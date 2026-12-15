@@ -14,6 +14,13 @@ final class ProfileServiceProvider extends ServiceProvider
     public function register(): void
     {
         $plan = $this->app->make(ProfileBootPlan::class);
+        if ($plan->profile !== 'store') {
+            foreach (array_keys($this->app['config']->all()) as $key) {
+                if ($key === 'storefront' || preg_match('/^commerz\b/i', (string)$key)) {
+                    throw new RuntimeException("foreign Store config cache: $key");
+                }
+            }
+        }
         foreach (['corex','corex-access','packman','modules'] as $key) {
             if (!$this->app['config']->has($key)) {
                 throw new RuntimeException("missing config $key");

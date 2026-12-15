@@ -66,10 +66,93 @@ final class ProfileCompositionTest extends TestCase
         }
     }
 
+    public static function storeCaches(): iterable
+    {
+        yield 'full Store cache' => ['full'];
+        yield 'without storefront' => ['commerz'];
+        yield 'storefront alone' => ['storefront'];
+    }
+
+    #[DataProvider('storeCaches')]
+    public function testDirectBootWithStoreCache(string $variant): void
+    {
+        $config = require '/store-cache/config.php';
+        self::assertArrayHasKey('storefront', $config);
+        self::assertArrayHasKey('commerz-sales', $config);
+        if ($variant === 'commerz') {
+            unset($config['storefront']);
+        } elseif ($variant === 'storefront') {
+            $config = array_filter($config, fn ($key) => !preg_match('/^commerz\b/i', $key), ARRAY_FILTER_USE_KEY);
+        }
+        $cache = tempnam(sys_get_temp_dir(), 'config-');
+        try {
+            file_put_contents($cache, '<?php return '.var_export($config, true).';');
+            $boot = new Process([PHP_BINARY, '-r', <<<'PHP'
+                require 'vendor/autoload.php';
+                try {
+                    $app = require 'bootstrap/app.php';
+                    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+                    echo $app->configurationIsCached() ? 'cached' : 'cold';
+                } catch (RuntimeException $error) {
+                    fwrite(STDERR, $error->getMessage());
+                    exit(1);
+                }
+                PHP], getcwd(), ['APP_CONFIG_CACHE'=>$cache]);
+            $boot->run();
+            if ($this->input->profile === 'store') {
+                self::assertSame(0, $boot->getExitCode(), $boot->getErrorOutput());
+                self::assertSame('cached', $boot->getOutput());
+            } else {
+                self::assertSame(1, $boot->getExitCode(), $boot->getOutput());
+                self::assertStringContainsString('foreign Store config', $boot->getErrorOutput());
+            }
+        } finally {
+            unlink($cache);
+        }
+    }
+
+    public static function extraFiles(): iterable
+    {
+        yield 'extra PHP' => ['file', 'unexpected file axiomasoft/corex/src/Extra.php'];
+        yield 'unlisted package' => ['directory', 'unexpected package other/extra'];
+        yield 'symlink' => ['link', 'symlink axiomasoft/corex/src/link'];
+        yield 'missing file' => ['missing', 'missing file axiomasoft/corex/LICENSE'];
+    }
+
+    #[DataProvider('extraFiles')]
+    public function testRejectUnlistedFiles(string $case, string $reason): void
+    {
+        $root = getcwd().'/.tree-'.bin2hex(random_bytes(6));
+        mkdir($root);
+        try {
+            // Link the immutable files into a disposable tree with separate directories.
+            (new Process(['cp', '-al', 'composer.json', 'composer.lock', 'vendor', $root]))->mustRun();
+            $input = new ProfileInput($this->input->profile, $root, $this->input->workspace);
+            $compiler = new CompileProfile;
+            $compiler->handle($input);
+            $package = "$root/vendor/axiomasoft/corex";
+            match ($case) {
+                'file' => file_put_contents("$package/src/Extra.php", '<?php'),
+                'directory' => mkdir("$root/vendor/other/extra", 0755, true),
+                'link' => symlink('../composer.json', "$package/src/link"),
+                'missing' => unlink("$package/LICENSE"),
+            };
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage($reason);
+            $compiler->handle($input);
+        } finally {
+            (new Process(['rm', '-rf', $root]))->mustRun();
+        }
+    }
+
     public static function corruptions(): iterable
     {
         yield 'same version different SHA' => ['sha', 'origin axiomasoft/packman'];
         yield 'path' => ['path', 'invalid package'];
+        yield 'path source and local dist' => ['both', 'invalid package psr/log'];
+        yield 'path source only' => ['source', 'invalid package psr/log'];
+        yield 'local dist only' => ['local', 'invalid dist psr/log'];
+        yield 'forged dist shasum' => ['shasum', 'origin axiomasoft/packman'];
         yield 'undefined version' => ['zero', 'invalid package'];
         yield 'cycle' => ['cycle', 'cycle'];
         yield 'CRM' => ['crm', 'excluded'];
@@ -85,6 +168,15 @@ final class ProfileCompositionTest extends TestCase
         switch ($case) {
             case 'sha': $pack['dist']['reference'] = str_repeat('a',40); break;
             case 'path': $pack['dist']['type'] = 'path'; break;
+            case 'both':
+            case 'source':
+                $packages['psr/log']['source'] = ['type'=>'path', 'url'=>'../local'];
+                if ($case === 'source') {
+                    break;
+                }
+                // Fall through to combine both local inputs.
+            case 'local': $packages['psr/log']['dist']['url'] = 'file:///tmp/local.zip'; break;
+            case 'shasum': $pack['dist']['shasum'] = str_repeat('f', 40); break;
             case 'zero': $pack['version'] = '0.0.0'; break;
             case 'cycle': $pack['require']['axiomasoft/corex'] = '^2'; break;
             case 'crm': $pack['name'] = 'products/flex-crm'; break;
@@ -103,9 +195,11 @@ final class ProfileCompositionTest extends TestCase
         $plan = (new CompileProfile)->handle($this->input);
         $facts = $this->probe();
         $facts['discovery'] = [];
+        $facts['configKeys'][] = 'Commerz-extra';
         $facts['registrations'][] = ['unexpected', $plan->providers()[0], true];
         $errors = (new InspectBoot)->handle($plan, new BootCapture($facts))->errors;
         self::assertContains('unexpected discovery', $errors);
+        self::assertContains('unexpected configKeys', $errors);
         self::assertContains('registration trace drift', $errors);
     }
 

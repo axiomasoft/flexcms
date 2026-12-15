@@ -34,9 +34,11 @@ for repo, unit in workspace.items():
     if not (src / repo).exists():
         subprocess.run(['git', 'init', '-q', src / repo], check=True)
         git('remote', 'add', 'origin', url)
-        git('fetch', '--depth=1', 'origin', ref)
     if git('remote', 'get-url', 'origin').decode().strip() != url:
         raise ValueError(repo)
+    if subprocess.run(['git', '-C', src / repo, 'rev-parse', '--verify', '--quiet',
+                       ref + '^{commit}'], stdout=subprocess.DEVNULL).returncode:
+        git('fetch', '--depth=1', 'origin', ref)
     if git('rev-parse', ref + '^{commit}').decode().strip() != ref:
         raise ValueError(ref)
     if unit['ecosystem'] == 'pnpm':
@@ -65,7 +67,7 @@ for repo, unit in workspace.items():
         packages[name] = {version: dict(manifest, version=version, dist=dist)}
         facts[name] = dict(url=url, path=path, commit=ref, version=version,
                            tree=git('rev-parse', ref + ':' + path).decode().strip(),
-                           sha256=digest, license=manifest['license'],
+                           sha256=digest, sha1=dist['shasum'], license=manifest['license'],
                            requires=manifest['require'], bytes=len(data))
 for filename, body in [('origins.json', facts), ('packages.json', dict(packages=packages))]:
     publish(out / filename, (json.dumps(body, indent=2, sort_keys=True) + '\n').encode())

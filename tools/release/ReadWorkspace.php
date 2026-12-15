@@ -64,6 +64,7 @@ final class ReadWorkspace
                     $digest = $origins[$name]['sha256'];
                     check(!in_array($digest, $withdrawn, true), "withdrawn $name");
                     check(hash_file('sha256', "/dist/$digest.zip") === $digest, "dist $name");
+                    check(hash_file('sha1', "/dist/$digest.zip") === ($origins[$name]['sha1'] ?? null), "dist shasum $name");
                 }
             }
             $roots[$profile] = $root['require'];
@@ -97,16 +98,20 @@ final class ReadWorkspace
         foreach ($packages as $p) {
             $name = $p['name'];
             check(!isset($edges[$name]) && ($p['dist']['type'] ?? '') === 'zip'
+                && ($p['source']['type'] ?? null) !== 'path'
                 && !in_array($p['type'], ['composer-plugin','composer-installer'], true)
                 && !preg_match('/^v?0\.0\.0(?:$|[-+])|dev/i', $p['version']), "invalid package $name");
             check(!preg_match('~flex-?crm|^products/|^axiomasoft/(tenant|chatom|billium|tariffler)~i', $name), "excluded $name");
             if (str_starts_with($name, 'axiomasoft/')) {
                 $fact = $origins[$name] ?? null;
                 check($fact && isset($requirements[$name]) && $p['version'] === $fact['version']
+                    && isset($fact['sha1']) && ($p['dist']['shasum'] ?? null) === $fact['sha1']
                     && $p['dist']['reference'] === $fact['commit']
                     && $p['dist']['url'] === "file:///dist/{$fact['sha256']}.zip", "origin $name");
                 check(!str_contains($name, 'commerz') || ($profile === 'store'
                     && preg_match('~^axiomasoft/commerz(?:-(catalog|pricing|inventory|shipping|sales))?$~D', $name)), "commerce $name");
+            } else {
+                check(str_starts_with($p['dist']['url'] ?? '', 'https://'), "invalid dist $name");
             }
             // Existing mutual requirements in the two locked upstream families.
             $back = match ([$name, $p['version']]) {

@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use ZipArchive;
 
 require_once __DIR__.'/ReadWorkspace.php';
 require_once __DIR__.'/../../app/Bridge/Boot/ProfileBootPlan.php';
@@ -26,6 +30,7 @@ final class CompileProfile
         }
         $lock = readJson("$root/composer.lock");
         $installed = readJson("$root/vendor/composer/installed.json");
+        self::checkPackageDirectories("$root/vendor", array_column($installed['packages'], 'name'));
         $packages = $lock['packages'];
         if ($installed['dev']) {
             array_push($packages, ...$lock['packages-dev']);
@@ -40,15 +45,10 @@ final class CompileProfile
             foreach (['version','dist','extra','autoload','require','type'] as $key) {
                 check(($entry[$key] ?? null) == ($p[$key] ?? null), "installed $key $name");
             }
-            if (isset($input->workspace->origins[$name])) {
-                $digest = $input->workspace->origins[$name]['sha256'];
-                $zip = new \ZipArchive;
-                check($zip->open("/dist/$digest.zip") === true, "unreadable $name");
-                for ($i = 0; $i < $zip->numFiles; ++$i) {
-                    $file = substr($zip->getNameIndex($i), strlen('package/'));
-                    check(hash_file('sha256', "$root/vendor/$name/$file") === hash('sha256', $zip->getFromIndex($i)), "installed drift $name/$file");
-                }
-                $zip->close();
+            if (str_starts_with($name, 'axiomasoft/')) {
+                $digest = $input->workspace->origins[$name]['sha256'] ?? null;
+                check(isset($digest), "unknown origin $name");
+                self::checkFiles("$root/vendor/$name", $name, $digest);
             }
             unset($expected[$name]);
             $declared = $p['extra']['laravel']['providers'] ?? [];
@@ -73,6 +73,49 @@ final class CompileProfile
             $providers[] = 'App\\Bridge\\Boot\\StorefrontServiceProvider';
         }
         return new ProfileBootPlan($profile, $providers, $modules, [], $writers, hash_file('sha256', "$root/composer.lock"));
+    }
+
+    private static function checkPackageDirectories(string $vendor, array $names): void
+    {
+        check(!is_link($vendor), 'symlink vendor');
+        $known = array_fill_keys($names, true);
+        foreach (new FilesystemIterator($vendor) as $publisher) {
+            $prefix = $publisher->getFilename();
+            check(!$publisher->isLink(), "symlink $prefix");
+            if (!$publisher->isDir() || in_array($prefix, ['composer', 'bin'], true)) {
+                continue;
+            }
+            foreach (new FilesystemIterator($publisher->getPathname()) as $package) {
+                $name = $prefix.'/'.$package->getFilename();
+                check(!$package->isLink(), "symlink $name");
+                check(!$package->isDir() || isset($known[$name]), "unexpected package $name");
+            }
+        }
+    }
+
+    private static function checkFiles(string $dir, string $name, string $digest): void
+    {
+        $zip = new ZipArchive;
+        check($zip->open("/dist/$digest.zip") === true, "unreadable $name");
+        $remaining = [];
+        for ($i = 0; $i < $zip->numFiles; ++$i) {
+            $remaining[substr($zip->getNameIndex($i), strlen('package/'))] = $i;
+        }
+        $tree = new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS);
+        foreach (new RecursiveIteratorIterator($tree, RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+            $file = substr($entry->getPathname(), strlen($dir) + 1);
+            check(!$entry->isLink(), "symlink $name/$file");
+            if ($entry->isDir()) {
+                continue;
+            }
+            check($entry->isFile() && isset($remaining[$file]), "unexpected file $name/$file");
+            $bytes = $zip->getFromIndex($remaining[$file]);
+            check($bytes !== false && hash_file('sha256', $entry->getPathname()) === hash('sha256', $bytes),
+                "installed drift $name/$file");
+            unset($remaining[$file]);
+        }
+        $zip->close();
+        check(!$remaining, "missing file $name/".array_key_first($remaining));
     }
 
     public static function claim(array &$owners, string $key, string $owner): void

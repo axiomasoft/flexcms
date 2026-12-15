@@ -50,6 +50,16 @@ final class InspectBoot
         if (hash('sha256', json_encode($facts['bootDeferred'])) !== $expected['bootDeferred']) {
             $errors[] = 'unexpected deferred services';
         }
+        $keys = $facts['configKeys'] ?? null;
+        $commerce = $plan->profile === 'store' ? [
+            'commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing',
+            'commerz-sales', 'commerz-shipping', 'storefront',
+        ] : [];
+        if (!is_array($keys) || array_diff(['corex','corex-access','packman','modules'], $keys)
+            || array_values(preg_grep('/^commerz\b|^storefront$/i', $keys)) !== $commerce) {
+            $errors[] = 'unexpected configKeys';
+        }
+        unset($facts['configKeys']);
         if ($plan->profile !== 'store' && preg_match('~commerz|storefront~i', json_encode($facts))) {
             $errors[] = 'commerce outside store';
         }

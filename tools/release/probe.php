@@ -16,9 +16,6 @@ try {
         ksort($beforeConsole);
     });
     $kernel->bootstrap();
-    if (getenv('PROFILE') !== 'store' && $app['config']->has('storefront')) {
-        throw new RuntimeException('foreign Store config cache');
-    }
     if ($argc > 1) {
         $code = $kernel->call($argv[1]);
         echo $kernel->output();
@@ -33,10 +30,13 @@ try {
     $plugins = Filament\Facades\Filament::getPanel('admin')->getPlugins();
     $loaded = array_keys($app->getLoadedProviders());
     sort($loaded);
+    $configKeys = array_keys($app['config']->all());
+    sort($configKeys);
     $deferred = $app->getDeferredServices();
     ksort($deferred);
     echo json_encode([
         'profile'=>getenv('PROFILE'), 'cached'=>$app->configurationIsCached(),
+        'configKeys'=>$configKeys,
         'bootDeferred'=>$beforeConsole,
         'plugins'=>array_map(fn($plugin)=>$plugin::class, $plugins),
         'schema'=>array_map(fn($set)=>$set->id(), $sets),
