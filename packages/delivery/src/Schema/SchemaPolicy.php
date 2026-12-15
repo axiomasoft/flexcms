@@ -25,6 +25,8 @@ final readonly class SchemaPolicy
      * @param  int  $statementTimeoutMs  PostgreSQL statement_timeout in milliseconds
      * @param  int  $advisoryLockNamespace  First 32-bit key for pg_advisory_xact_lock(ns, key)
      * @param  string  $schemaName  PostgreSQL schema name (default 'public')
+     * @param  array<string, array<string, mixed>>  $expectedSets  setId => approved release manifest metadata & migrations
+     * @param  array<string, SchemaCatalogSnapshot>  $intermediateCatalogs  sha256(json(appliedMigrationNames)) => expected snapshot
      */
     public function __construct(
         public string $releaseId,
@@ -42,5 +44,7 @@ final readonly class SchemaPolicy
         public int $statementTimeoutMs = 60000,
         public int $advisoryLockNamespace = 64021,
         public string $schemaName = 'public',
+        public array $expectedSets = [],
+        public array $intermediateCatalogs = [],
     ) {}
 }

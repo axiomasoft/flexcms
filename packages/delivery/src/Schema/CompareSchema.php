@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema;
 
+use FlexCMS\Delivery\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Enums\SchemaScope;
@@ -20,8 +21,55 @@ final readonly class CompareSchema
         private SchemaMigrator $migrator,
     ) {}
 
+    /**
+     * Verifies actual PostgreSQL current_database() and current_schema() match the SchemaPlan target.
+     * Shared by both CompareSchema and ApplySchema.
+     *
+     * @return array{database: string, schema: string, role: string, pid: int}
+     *
+     * @throws SchemaSplitConnectionException
+     */
+    public function assertTargetIdentity(SchemaPlan $plan): array
+    {
+        $conn = $this->db->connection($plan->connection);
+        $row = $conn->selectOne(
+            'SELECT current_database() AS db, current_schema() AS schema_name, current_user AS role_name, pg_backend_pid() AS pid',
+            [],
+            false,
+        );
+        assert($row instanceof stdClass);
+
+        $actualDb = (string) $row->db;
+        $actualSchema = (string) ($row->schema_name ?? '');
+
+        if ($actualDb !== $plan->database) {
+            throw new SchemaSplitConnectionException(
+                'foreign_database',
+                "Connection '{$plan->connection}' resolved to database '{$actualDb}', expected '{$plan->database}'.",
+                ['connection' => $plan->connection, 'expected' => $plan->database, 'actual' => $actualDb],
+            );
+        }
+
+        if ($actualSchema !== $plan->schemaName) {
+            throw new SchemaSplitConnectionException(
+                'foreign_schema',
+                "Connection '{$plan->connection}' resolved to schema '{$actualSchema}', expected '{$plan->schemaName}'.",
+                ['connection' => $plan->connection, 'database' => $actualDb, 'expected' => $plan->schemaName, 'actual' => $actualSchema],
+            );
+        }
+
+        return [
+            'database' => $actualDb,
+            'schema' => $actualSchema,
+            'role' => (string) $row->role_name,
+            'pid' => (int) $row->pid,
+        ];
+    }
+
     public function handle(SchemaPlan $plan): SchemaDiff
     {
+        $this->assertTargetIdentity($plan);
+
         $snapshot = $this->captureSnapshot($plan->connection, $plan->schemaName);
         $plannedMigrations = $plan->migrationNames();
         $applied = $snapshot->appliedMigrationNames();
@@ -65,9 +113,9 @@ final readonly class CompareSchema
         $extra = [];
         $changed = [];
         $ownerMismatch = [];
-        $expectedDigest = null;
+        $expectedDigest = $plan->expectedCatalog?->catalogDigest;
 
-        // Check invalid/unready indexes regardless of whether an expected catalog baseline exists.
+        // Check invalid/unready indexes regardless of journal state.
         foreach ($snapshot->indexes as $table => $idxs) {
             foreach ($idxs as $idxName => $meta) {
                 if (($meta['indisvalid'] ?? true) !== true || ($meta['indisready'] ?? true) !== true) {
@@ -83,42 +131,10 @@ final readonly class CompareSchema
             }
         }
 
-        if ($plan->expectedCatalog !== null) {
-            $expectedDigest = $plan->expectedCatalog->catalogDigest;
-            $this->diffCatalogs(
-                actual: $snapshot,
-                expected: $plan->expectedCatalog,
-                tableOwners: $plan->tableOwners,
-                missing: $missing,
-                extra: $extra,
-                changed: $changed,
-                ownerMismatch: $ownerMismatch,
-            );
-        } else {
-            // Without a full replay baseline, verify planned tables exist when migrations are applied,
-            // and do not exist before migrations are applied.
-            $actualTables = $snapshot->schemaTables();
-            $actualTableSet = array_fill_keys($actualTables, true);
-            $plannedTables = array_keys($plan->tableOwners);
-            sort($plannedTables, SORT_STRING);
-
-            if ($journalApplied !== [] && $journalPending === []) {
-                foreach ($plannedTables as $tbl) {
-                    if (! isset($actualTableSet[$tbl])) {
-                        $missing[] = [
-                            'kind' => 'table',
-                            'name' => $tbl,
-                            'setId' => $plan->tableOwners[$tbl] ?? null,
-                        ];
-                    }
-                }
-            }
-        }
-
-        $firstDifference = $this->pickFirstDifference($missing, $extra, $changed, $ownerMismatch);
-        $state = $this->classifyState(
+        $state = $this->evaluateAndClassifyState(
             snapshot: $snapshot,
             plan: $plan,
+            plannedMigrations: $plannedMigrations,
             journalApplied: $journalApplied,
             journalPending: $journalPending,
             journalUnknown: $journalUnknown,
@@ -128,15 +144,19 @@ final readonly class CompareSchema
             ownerMismatch: $ownerMismatch,
         );
 
+        $firstDifference = $this->pickFirstDifference($missing, $extra, $changed, $ownerMismatch);
+
+        // Never report matches=true when expectedDigest is null (T02-R1-01).
         $matches = $state === SchemaDiff::STATE_APPLIED_CLEAN
+            && $expectedDigest !== null
+            && hash_equals($expectedDigest, $snapshot->catalogDigest)
             && $missing === []
             && $extra === []
             && $changed === []
             && $ownerMismatch === []
             && $journalPending === []
             && $journalUnknown === []
-            && $snapshot->journalDuplicates === []
-            && ($expectedDigest === null || hash_equals($expectedDigest, $snapshot->catalogDigest));
+            && $snapshot->journalDuplicates === [];
 
         return new SchemaDiff(
             matches: $matches,
@@ -396,14 +416,17 @@ final readonly class CompareSchema
         }
         ksort($functions, SORT_STRING);
 
+        // Qualify migrations and mod_records explicitly with the target schema (T02-R1-06).
+        $quotedSchema = '"'.str_replace('"', '""', $schema).'"';
+
         $hasJournalTable = isset($relations['migrations']);
         $journal = [];
         $journalDuplicates = [];
         if ($hasJournalTable) {
-            foreach ($db->select('SELECT migration, batch FROM migrations ORDER BY batch, id', [], false) as $row) {
+            foreach ($db->select("SELECT migration, batch FROM {$quotedSchema}.\"migrations\" ORDER BY batch, id", [], false) as $row) {
                 $journal[] = ['migration' => (string) $row->migration, 'batch' => (int) $row->batch];
             }
-            foreach ($db->select('SELECT migration FROM migrations GROUP BY migration HAVING count(*) <> 1 ORDER BY migration', [], false) as $row) {
+            foreach ($db->select("SELECT migration FROM {$quotedSchema}.\"migrations\" GROUP BY migration HAVING count(*) <> 1 ORDER BY migration", [], false) as $row) {
                 $journalDuplicates[] = (string) $row->migration;
             }
         }
@@ -413,7 +436,7 @@ final readonly class CompareSchema
         if ($hasModuleRecordsTable) {
             foreach ($db->select(
                 "SELECT module_name, record_type, reference
-                   FROM mod_records
+                   FROM {$quotedSchema}.\"mod_records\"
                   WHERE record_type IN ('table','column','index')
                   ORDER BY record_type, reference, module_name",
                 [],
@@ -455,6 +478,208 @@ final readonly class CompareSchema
             moduleRecords: $moduleRecords,
             catalogDigest: SchemaCatalogSnapshot::computeDigest($normalized),
         );
+    }
+
+    /**
+     * Evaluates diffs against the appropriate baseline (previous, intermediate prefix, or expected final catalog)
+     * and classifies the 5-row state matrix from T02.md plus baseline_missing.
+     *
+     * @param  list<string>  $plannedMigrations
+     * @param  list<string>  $journalApplied
+     * @param  list<string>  $journalPending
+     * @param  list<string>  $journalUnknown
+     * @param  list<array<string, mixed>>  $missing
+     * @param  list<array<string, mixed>>  $extra
+     * @param  list<array<string, mixed>>  $changed
+     * @param  list<array<string, mixed>>  $ownerMismatch
+     */
+    private function evaluateAndClassifyState(
+        SchemaCatalogSnapshot $snapshot,
+        SchemaPlan $plan,
+        array $plannedMigrations,
+        array $journalApplied,
+        array $journalPending,
+        array $journalUnknown,
+        array &$missing,
+        array &$extra,
+        array &$changed,
+        array &$ownerMismatch,
+    ): string {
+        if ($snapshot->journalDuplicates !== [] || $journalUnknown !== [] || $changed !== []) {
+            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+        }
+
+        $actualTables = $snapshot->schemaTables();
+        $actualTableSet = array_fill_keys($actualTables, true);
+        $plannedTables = array_keys($plan->tableOwners);
+        sort($plannedTables, SORT_STRING);
+
+        // Case 1: No planned migrations recorded in journal yet.
+        if ($journalApplied === []) {
+            if ($plan->previousCatalog !== null) {
+                if (hash_equals($plan->previousCatalog->catalogDigest, $snapshot->catalogDigest)) {
+                    return SchemaDiff::STATE_BEFORE_CLEAN;
+                }
+                if ($plan->expectedCatalog !== null && hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
+                    return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
+                }
+                $this->diffCatalogs($snapshot, $plan->previousCatalog, $plan->tableOwners, $missing, $extra, $changed, $ownerMismatch);
+
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+
+            $existingPlanned = [];
+            foreach ($plannedTables as $tbl) {
+                if (isset($actualTableSet[$tbl])) {
+                    $existingPlanned[] = $tbl;
+                    $extra[] = ['kind' => 'relation', 'name' => $tbl, 'setId' => $plan->tableOwners[$tbl] ?? null];
+                }
+            }
+            if ($existingPlanned !== []) {
+                return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
+            }
+
+            if ($actualTables !== []) {
+                foreach ($actualTables as $tbl) {
+                    $extra[] = ['kind' => 'relation', 'name' => $tbl, 'setId' => null];
+                }
+
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+
+            return SchemaDiff::STATE_BEFORE_CLEAN;
+        }
+
+        // Case 2: All planned migrations are recorded in journal.
+        if ($journalPending === []) {
+            if ($plan->expectedCatalog === null) {
+                foreach ($plannedTables as $tbl) {
+                    if (! isset($actualTableSet[$tbl])) {
+                        $missing[] = [
+                            'kind' => 'relation',
+                            'name' => $tbl,
+                            'setId' => $plan->tableOwners[$tbl] ?? null,
+                        ];
+                    }
+                }
+                if ($missing !== []) {
+                    return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
+                }
+
+                // Refuse to report applied_clean without an expected catalog baseline (T02-R1-01).
+                return SchemaDiff::STATE_BASELINE_MISSING;
+            }
+
+            $this->diffCatalogs(
+                actual: $snapshot,
+                expected: $plan->expectedCatalog,
+                tableOwners: $plan->tableOwners,
+                missing: $missing,
+                extra: $extra,
+                changed: $changed,
+                ownerMismatch: $ownerMismatch,
+            );
+
+            if ($ownerMismatch !== [] || $changed !== [] || $extra !== []) {
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+            if ($missing !== []) {
+                foreach ($missing as $item) {
+                    if (($item['kind'] ?? '') === 'relation') {
+                        return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
+                    }
+                }
+
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+            if (! hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+
+            return SchemaDiff::STATE_APPLIED_CLEAN;
+        }
+
+        // Case 3: Partial prefix (some planned migrations applied, some pending).
+        // First require that applied migrations form an exact prefix of planned migrations.
+        if (array_slice($plannedMigrations, 0, count($journalApplied)) !== $journalApplied) {
+            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+        }
+
+        $sortedApplied = $journalApplied;
+        sort($sortedApplied, SORT_STRING);
+        $prefixKey = hash('sha256', json_encode($sortedApplied, JSON_THROW_ON_ERROR));
+        $prevMatchesPrefix = false;
+        if ($plan->previousCatalog !== null) {
+            $prevNames = $plan->previousCatalog->appliedMigrationNames();
+            sort($prevNames, SORT_STRING);
+            $prevMatchesPrefix = $prevNames === $sortedApplied;
+        }
+        $prefixExpected = $plan->intermediateCatalogs[$prefixKey]
+            ?? ($prevMatchesPrefix ? $plan->previousCatalog : null);
+
+        if ($prefixExpected !== null) {
+            $this->diffCatalogs(
+                actual: $snapshot,
+                expected: $prefixExpected,
+                tableOwners: $plan->tableOwners,
+                missing: $missing,
+                extra: $extra,
+                changed: $changed,
+                ownerMismatch: $ownerMismatch,
+            );
+
+            if ($ownerMismatch !== [] || $changed !== [] || $extra !== []) {
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+            if ($missing !== []) {
+                foreach ($missing as $item) {
+                    if (($item['kind'] ?? '') === 'relation') {
+                        return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
+                    }
+                }
+
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+            if (! hash_equals($prefixExpected->catalogDigest, $snapshot->catalogDigest)) {
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+
+            return SchemaDiff::STATE_PARTIAL_PREFIX;
+        }
+
+        // If the plan defines explicit intermediate group checkpoints, reject unverified mid-group partial states.
+        if ($plan->intermediateCatalogs !== []) {
+            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+        }
+
+        $appliedSet = array_fill_keys($journalApplied, true);
+        $expectedAppliedTables = [];
+        foreach ($plan->migrations as $m) {
+            $isApplied = isset($appliedSet[$m['migration']]);
+            foreach ($m['tables'] as $tbl) {
+                if ($isApplied) {
+                    $expectedAppliedTables[$tbl] = true;
+                    if (! isset($actualTableSet[$tbl])) {
+                        $missing[] = ['kind' => 'relation', 'name' => $tbl, 'setId' => $m['setId']];
+
+                        return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
+                    }
+                } elseif (isset($actualTableSet[$tbl])) {
+                    $extra[] = ['kind' => 'relation', 'name' => $tbl, 'setId' => $m['setId']];
+
+                    return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
+                }
+            }
+        }
+        foreach ($actualTables as $tbl) {
+            if (! isset($expectedAppliedTables[$tbl])) {
+                $extra[] = ['kind' => 'relation', 'name' => $tbl, 'setId' => $plan->tableOwners[$tbl] ?? null];
+
+                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+            }
+        }
+
+        return SchemaDiff::STATE_PARTIAL_PREFIX;
     }
 
     /**
@@ -647,99 +872,6 @@ final readonly class CompareSchema
                 $ownerMismatch[] = ['kind' => 'mod_record_extra', 'name' => $key, 'expected' => null, 'actual' => $actOwner];
             }
         }
-    }
-
-    /**
-     * Evaluates the 5-row state matrix from T02.md.
-     *
-     * @param  list<string>  $journalApplied
-     * @param  list<string>  $journalPending
-     * @param  list<string>  $journalUnknown
-     * @param  list<array<string, mixed>>  $missing
-     * @param  list<array<string, mixed>>  $extra
-     * @param  list<array<string, mixed>>  $changed
-     * @param  list<array<string, mixed>>  $ownerMismatch
-     */
-    private function classifyState(
-        SchemaCatalogSnapshot $snapshot,
-        SchemaPlan $plan,
-        array $journalApplied,
-        array $journalPending,
-        array $journalUnknown,
-        array $missing,
-        array $extra,
-        array $changed,
-        array $ownerMismatch,
-    ): string {
-        if ($snapshot->journalDuplicates !== [] || $journalUnknown !== [] || $ownerMismatch !== [] || $changed !== []) {
-            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-        }
-
-        $actualTables = $snapshot->schemaTables();
-        $actualTableSet = array_fill_keys($actualTables, true);
-        $plannedTables = array_keys($plan->tableOwners);
-
-        // Check if any planned tables exist when no planned migrations are recorded in journal.
-        if ($journalApplied === []) {
-            $anyPlannedTableExists = false;
-            foreach ($plannedTables as $tbl) {
-                if (isset($actualTableSet[$tbl])) {
-                    $anyPlannedTableExists = true;
-                    break;
-                }
-            }
-
-            if ($plan->previousCatalog !== null) {
-                if (hash_equals($plan->previousCatalog->catalogDigest, $snapshot->catalogDigest)) {
-                    return SchemaDiff::STATE_BEFORE_CLEAN;
-                }
-                if ($plan->expectedCatalog !== null && hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
-                    return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
-                }
-
-                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-            }
-
-            if ($anyPlannedTableExists) {
-                return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
-            }
-
-            return $actualTables === [] ? SchemaDiff::STATE_BEFORE_CLEAN : SchemaDiff::STATE_BEFORE_CLEAN;
-        }
-
-        // All planned migrations are in journal
-        if ($journalPending === []) {
-            if ($missing !== [] && $extra === []) {
-                // Journal has entries, but expected tables are missing -> Before snapshot + Has journal entry!
-                return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
-            }
-            if ($missing !== [] || $extra !== []) {
-                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-            }
-            if ($plan->expectedCatalog !== null && ! hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
-                return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-            }
-
-            return SchemaDiff::STATE_APPLIED_CLEAN;
-        }
-
-        // Some planned migrations are applied and some are pending (e.g., v1 -> v2 upgrade or partial prefix)
-        // Verify that the applied set is a valid prefix of planned migrations and their created tables exist.
-        $planned = $plan->migrationNames();
-        $appliedSet = array_fill_keys($journalApplied, true);
-        foreach ($plan->migrations as $m) {
-            $isApplied = isset($appliedSet[$m['migration']]);
-            foreach ($m['tables'] as $tbl) {
-                if ($isApplied && ! isset($actualTableSet[$tbl])) {
-                    return SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA;
-                }
-                if (! $isApplied && isset($actualTableSet[$tbl])) {
-                    return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
-                }
-            }
-        }
-
-        return SchemaDiff::STATE_PARTIAL_PREFIX;
     }
 
     /**

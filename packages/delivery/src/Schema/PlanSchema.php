@@ -49,7 +49,7 @@ final readonly class PlanSchema
 
         $prefixOwners = $this->validateOwnerPrefixes($this->policy->ownerPrefixes);
 
-        // Resolve requested sets and validate allowlist + connection + driver.
+        // Resolve requested sets and validate allowlist + connection + driver + release manifest metadata.
         $allowedLookup = array_fill_keys($this->policy->allowedSetIds, true);
         $resolved = [];
         foreach (array_values(array_unique($setIds)) as $id) {
@@ -110,6 +110,7 @@ final readonly class PlanSchema
         $migrations = [];
         $seenMigrationNames = [];
         $tableOwners = [];
+        $setDirectories = [];
         $compatibilityIssues = [];
 
         foreach ($bucketOrder as $bucketKey) {
@@ -136,6 +137,9 @@ final readonly class PlanSchema
                 $batches[] = $batchIds;
                 foreach ($levelSets as $set) {
                     $orderedSetIds[] = $set->id();
+                    $realDir = realpath($set->path);
+                    assert(is_string($realDir));
+                    $setDirectories[$set->id()] = $realDir;
                     $this->inspectSetMigrations(
                         $set,
                         $connection,
@@ -155,6 +159,53 @@ final readonly class PlanSchema
                 'setIds' => $orderedSetIds,
                 'batches' => $batches,
             ];
+        }
+
+        // Verify previously applied migrations from previousCatalog still exist in the plan (two-way upgrade immutability).
+        if ($this->policy->previousCatalog !== null) {
+            foreach ($this->policy->previousCatalog->appliedMigrationNames() as $prevMig) {
+                if (! isset($seenMigrationNames[$prevMig])) {
+                    throw new SchemaPlanException(
+                        'missing_migration_file',
+                        "Previously applied migration '{$prevMig}' from prior release is missing from planned sets.",
+                        ['migration' => $prevMig],
+                    );
+                }
+            }
+        }
+
+        // Verify table map completeness against expectedCatalog (prevents unmapped physical tables from escaping ownership!).
+        if ($this->policy->expectedCatalog !== null) {
+            $expectedTables = $this->policy->expectedCatalog->schemaTables();
+            $expectedTableLookup = array_fill_keys($expectedTables, true);
+            foreach ($expectedTables as $tbl) {
+                if (! isset($tableOwners[$tbl])) {
+                    throw new SchemaPlanException(
+                        'incomplete_table_map',
+                        "Expected catalog table '{$tbl}' has no owning migration in schema plan/map.",
+                        ['table' => $tbl],
+                    );
+                }
+            }
+            foreach ($tableOwners as $tbl => $ownerSet) {
+                if (! isset($expectedTableLookup[$tbl])) {
+                    throw new SchemaPlanException(
+                        'incomplete_table_map',
+                        "Planned table '{$tbl}' owned by '{$ownerSet}' is missing from expectedCatalog.",
+                        ['table' => $tbl, 'setId' => $ownerSet],
+                    );
+                }
+            }
+        }
+
+        // Clean catalog-delta compatibility validation (previousCatalog -> expectedCatalog) for expansion phase.
+        if ($this->policy->previousCatalog !== null && $this->policy->expectedCatalog !== null) {
+            $this->validateCatalogCompatibility(
+                $this->policy->previousCatalog,
+                $this->policy->expectedCatalog,
+                $tableOwners,
+                $compatibilityIssues,
+            );
         }
 
         // Reject incompatible expansion changes if policy enforces compatible-first-phase only.
@@ -196,6 +247,8 @@ final readonly class PlanSchema
             lockTimeoutMs: $this->policy->lockTimeoutMs,
             statementTimeoutMs: $this->policy->statementTimeoutMs,
             advisoryLockNamespace: $this->policy->advisoryLockNamespace,
+            setDirectories: $setDirectories,
+            intermediateCatalogs: $this->policy->intermediateCatalogs,
         );
     }
 
@@ -272,6 +325,55 @@ final readonly class PlanSchema
                 "SchemaSet '{$set->id()}' targets connection '{$set->connection}', not '{$connection}'.",
                 ['setId' => $set->id(), 'expected' => $set->connection, 'actual' => $connection],
             );
+        }
+
+        // Cross-check SchemaSet metadata against release manifest expectedSets when supplied.
+        if ($this->policy->expectedSets !== []) {
+            $spec = $this->policy->expectedSets[$set->id()] ?? null;
+            if (! is_array($spec)) {
+                throw new SchemaPlanException(
+                    'set_metadata_mismatch',
+                    "SchemaSet '{$set->id()}' is missing from release manifest sets metadata.",
+                    ['setId' => $set->id()],
+                );
+            }
+            $expectedPrereqs = is_array($spec['prerequisiteSets'] ?? null) ? array_values($spec['prerequisiteSets']) : [];
+            $actualPrereqs = array_values($set->prerequisiteSets);
+            sort($expectedPrereqs, SORT_STRING);
+            sort($actualPrereqs, SORT_STRING);
+
+            if (
+                ($spec['package'] ?? null) !== $set->package
+                || ($spec['name'] ?? null) !== $set->name
+                || ($spec['version'] ?? null) !== $set->version
+                || ($spec['scope'] ?? null) !== $set->scope->value
+                || ($spec['lifecycle'] ?? null) !== $set->lifecycle->value
+                || $expectedPrereqs !== $actualPrereqs
+            ) {
+                throw new SchemaPlanException(
+                    'set_metadata_mismatch',
+                    "SchemaSet '{$set->id()}' runtime metadata does not match approved release manifest.",
+                    [
+                        'setId' => $set->id(),
+                        'expected' => [
+                            'package' => $spec['package'] ?? null,
+                            'name' => $spec['name'] ?? null,
+                            'version' => $spec['version'] ?? null,
+                            'scope' => $spec['scope'] ?? null,
+                            'lifecycle' => $spec['lifecycle'] ?? null,
+                            'prerequisiteSets' => $expectedPrereqs,
+                        ],
+                        'actual' => [
+                            'package' => $set->package,
+                            'name' => $set->name,
+                            'version' => $set->version,
+                            'scope' => $set->scope->value,
+                            'lifecycle' => $set->lifecycle->value,
+                            'prerequisiteSets' => $actualPrereqs,
+                        ],
+                    ],
+                );
+            }
         }
 
         $realDir = realpath($set->path);
@@ -413,6 +515,21 @@ final readonly class PlanSchema
             ? realpath($this->policy->trustedRoots[$set->package])
             : null;
 
+        // Index expected migrations for this set (two-way check when expectedSets is supplied).
+        /** @var array<string, array<string, mixed>> $expectedMigrations */
+        $expectedMigrations = [];
+        $hasExpectedSetSpec = isset($this->policy->expectedSets[$set->id()]['migrations'])
+            && is_array($this->policy->expectedSets[$set->id()]['migrations']);
+        if ($hasExpectedSetSpec) {
+            foreach ($this->policy->expectedSets[$set->id()]['migrations'] as $em) {
+                if (is_array($em) && isset($em['migration']) && is_string($em['migration'])) {
+                    $expectedMigrations[$em['migration']] = $em;
+                }
+            }
+        }
+
+        $actualNamesInSet = [];
+
         foreach ($files as $file) {
             if (is_link($file)) {
                 throw new SchemaPlanException(
@@ -431,6 +548,17 @@ final readonly class PlanSchema
             }
 
             $name = basename($realFile, '.php');
+            $actualNamesInSet[$name] = true;
+
+            // Two-way check (part 1): reject extra/unlisted migration file when expectedSets is enforced.
+            if ($hasExpectedSetSpec && ! isset($expectedMigrations[$name])) {
+                throw new SchemaPlanException(
+                    'unexpected_migration_file',
+                    "Unexpected migration file '{$name}' found in '{$set->id()}' directory '{$realDir}'.",
+                    ['setId' => $set->id(), 'migration' => $name, 'path' => $realFile],
+                );
+            }
+
             // Cross-scope uniqueness on the same physical connection (Central + Tenant share one `migrations` table!)
             if (isset($seenMigrationNames[$name])) {
                 throw new SchemaPlanException(
@@ -444,6 +572,20 @@ final readonly class PlanSchema
             $sha256 = hash_file('sha256', $realFile);
             if ($sha256 === false) {
                 throw new SchemaPlanException('unreadable_migration', "Unable to hash migration '{$realFile}'.");
+            }
+
+            // Verify against expectedSets manifest hash when present.
+            $manifestEntry = $expectedMigrations[$name] ?? null;
+            $manifestHashVerified = false;
+            if ($manifestEntry !== null && isset($manifestEntry['sha256']) && is_string($manifestEntry['sha256'])) {
+                if (! hash_equals($manifestEntry['sha256'], $sha256)) {
+                    throw new SchemaPlanException(
+                        'migration_hash_mismatch',
+                        "Migration '{$name}' in '{$set->id()}' does not match release manifest SHA-256: expected '{$manifestEntry['sha256']}', got '{$sha256}'.",
+                        ['migration' => $name, 'setId' => $set->id(), 'expected' => $manifestEntry['sha256'], 'actual' => $sha256],
+                    );
+                }
+                $manifestHashVerified = true;
             }
 
             // Frozen applied migration hash check
@@ -460,6 +602,21 @@ final readonly class PlanSchema
             }
 
             $analysis = $this->analyzer->analyzeFile($realFile);
+
+            // Approved compatibility overrides ONLY apply when exact SHA-256 matched the verified release manifest.
+            /** @var list<string> $approvedCompatibility */
+            $approvedCompatibility = ($manifestHashVerified && is_array($manifestEntry['approvedCompatibility'] ?? null))
+                ? array_values($manifestEntry['approvedCompatibility'])
+                : [];
+
+            // Reject unrecognized dynamic/delegated DDL effects unless explicitly inventoried with verified SHA-256 in release manifest.
+            if ($analysis['unrecognizedEffects'] !== [] && ! $manifestHashVerified) {
+                throw new SchemaPlanException(
+                    'unconfirmed_ddl_effect',
+                    "Migration '{$name}' in '{$set->id()}' contains unrecognized or delegated DDL (".implode(', ', $analysis['unrecognizedEffects']).') without a verified release manifest entry.',
+                    ['migration' => $name, 'setId' => $set->id(), 'effects' => $analysis['unrecognizedEffects']],
+                );
+            }
 
             // Hard-block non-transactional / CONCURRENTLY / unsupported index / explicit tx / wrong connection immediately
             foreach ($analysis['issues'] as $issue) {
@@ -479,6 +636,10 @@ final readonly class PlanSchema
                     );
                 }
 
+                if (in_array($code, $approvedCompatibility, true)) {
+                    continue;
+                }
+
                 $compatibilityIssues[] = [
                     'migration' => $name,
                     'setId' => $set->id(),
@@ -496,27 +657,68 @@ final readonly class PlanSchema
                 );
             }
 
-            // Resolve physical table names after configured package prefixes (e.g. CommerzMigration -> cmz_, VaulterMigration -> v_),
-            // preserving literal physical names for hasTables()===false (e.g. med_files, dlv_*, cst_*).
-            $physicalCreated = [];
+            // Resolve physical table names after configured package prefixes, merging verified manifest tables for delegated installers.
+            $rawCreated = [];
             foreach ($analysis['createdTables'] as $logical) {
-                $table = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $rawCreated[] = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+            }
+            if ($manifestHashVerified && is_array($manifestEntry['tables'] ?? null)) {
+                foreach ($manifestEntry['tables'] as $manifestTable) {
+                    if (is_string($manifestTable) && ! in_array($manifestTable, $rawCreated, true)) {
+                        $rawCreated[] = $manifestTable;
+                    }
+                }
+            }
+
+            $physicalCreated = [];
+            foreach ($rawCreated as $table) {
                 $this->assertPhysicalTableAllowed($table, $set, $name, $prefixOwners);
-                if (isset($tableOwners[$table]) && $tableOwners[$table] !== $set->id()) {
+                // Reject duplicate physical table creation BOTH across sets AND within the same set!
+                if (isset($tableOwners[$table])) {
                     throw new SchemaPlanException(
                         'duplicate_table',
-                        "Physical table '{$table}' is created by both '{$tableOwners[$table]}' and '{$set->id()}'.",
-                        ['table' => $table, 'first' => $tableOwners[$table], 'second' => $set->id()],
+                        "Physical table '{$table}' is created more than once (first by '{$tableOwners[$table]}', again by '{$set->id()}' in '{$name}').",
+                        ['table' => $table, 'first' => $tableOwners[$table], 'second' => $set->id(), 'migration' => $name],
                     );
                 }
                 $tableOwners[$table] = $set->id();
                 $physicalCreated[] = $table;
             }
 
-            $physicalAltered = [];
+            $rawAltered = [];
             foreach ($analysis['alteredTables'] as $logical) {
-                $table = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $tbl = $this->resolvePhysicalTableName($logical, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                if (! in_array($tbl, $physicalCreated, true) && ! in_array($tbl, $rawAltered, true)) {
+                    $rawAltered[] = $tbl;
+                }
+            }
+            if ($manifestHashVerified && is_array($manifestEntry['alteredTables'] ?? null)) {
+                foreach ($manifestEntry['alteredTables'] as $manifestAltered) {
+                    if (is_string($manifestAltered) && ! in_array($manifestAltered, $physicalCreated, true) && ! in_array($manifestAltered, $rawAltered, true)) {
+                        $rawAltered[] = $manifestAltered;
+                    }
+                }
+            }
+
+            $physicalAltered = [];
+            foreach ($rawAltered as $table) {
                 $this->assertPhysicalTableAllowed($table, $set, $name, $prefixOwners);
+                // Enforce ALTER target ownership: table must belong to this set (or exist in previousCatalog).
+                if (isset($tableOwners[$table])) {
+                    if ($tableOwners[$table] !== $set->id()) {
+                        throw new SchemaPlanException(
+                            'foreign_table_alter',
+                            "Migration '{$name}' in '{$set->id()}' alters table '{$table}' owned by '{$tableOwners[$table]}'.",
+                            ['migration' => $name, 'table' => $table, 'owner' => $tableOwners[$table], 'alteringSet' => $set->id()],
+                        );
+                    }
+                } elseif ($this->policy->previousCatalog !== null && ! isset($this->policy->previousCatalog->relations[$table])) {
+                    throw new SchemaPlanException(
+                        'unknown_alter_target',
+                        "Migration '{$name}' in '{$set->id()}' alters unknown table '{$table}'.",
+                        ['migration' => $name, 'table' => $table, 'setId' => $set->id()],
+                    );
+                }
                 $physicalAltered[] = $table;
             }
 
@@ -536,6 +738,142 @@ final readonly class PlanSchema
                 'hasTablesFalse' => $analysis['hasTablesFalse'],
             ];
         }
+
+        // Two-way check (part 2): reject any expected migration missing from disk!
+        if ($hasExpectedSetSpec) {
+            foreach ($expectedMigrations as $expectedName => $_meta) {
+                if (! isset($actualNamesInSet[$expectedName])) {
+                    throw new SchemaPlanException(
+                        'missing_migration_file',
+                        "Expected migration file '{$expectedName}' is missing from '{$set->id()}' directory '{$realDir}'.",
+                        ['setId' => $set->id(), 'migration' => $expectedName, 'directory' => $realDir],
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * Verifies clean catalog delta (previousCatalog -> expectedCatalog) satisfies expansion-phase compatibility.
+     *
+     * @param  array<string, string>  $tableOwners
+     * @param  list<array{migration: string, setId: string, code: string, message: string, detail?: string}>  $compatibilityIssues
+     */
+    private function validateCatalogCompatibility(
+        SchemaCatalogSnapshot $previous,
+        SchemaCatalogSnapshot $expected,
+        array $tableOwners,
+        array &$compatibilityIssues,
+    ): void {
+        foreach ($previous->relations as $rel => $prevMeta) {
+            if ($rel === 'migrations') {
+                continue;
+            }
+            if (! isset($expected->relations[$rel])) {
+                $compatibilityIssues[] = [
+                    'migration' => 'catalog_delta',
+                    'setId' => $tableOwners[$rel] ?? 'unknown',
+                    'code' => 'incompatible_drop',
+                    'message' => "Relation '{$rel}' from previous release is missing in target catalog.",
+                    'detail' => $rel,
+                ];
+            }
+        }
+
+        foreach ($previous->columns as $table => $prevCols) {
+            if ($table === 'migrations' || ! isset($expected->columns[$table])) {
+                continue;
+            }
+            $expCols = $expected->columns[$table];
+            $expByName = [];
+            foreach ($expCols as $pos => $col) {
+                $expByName[$col['attname']] = ['pos' => $pos, 'col' => $col];
+            }
+            $prevNames = [];
+            foreach ($prevCols as $pos => $prevCol) {
+                $colName = (string) $prevCol['attname'];
+                $prevNames[$colName] = true;
+                if (! isset($expByName[$colName])) {
+                    $compatibilityIssues[] = [
+                        'migration' => 'catalog_delta',
+                        'setId' => $tableOwners[$table] ?? 'unknown',
+                        'code' => 'incompatible_drop',
+                        'message' => "Column '{$table}.{$colName}' from previous release was dropped in target catalog.",
+                        'detail' => "{$table}.{$colName}",
+                    ];
+                    continue;
+                }
+                $expEntry = $expByName[$colName];
+                $expCol = $expEntry['col'];
+                if ($expEntry['pos'] !== $pos) {
+                    $compatibilityIssues[] = [
+                        'migration' => 'catalog_delta',
+                        'setId' => $tableOwners[$table] ?? 'unknown',
+                        'code' => 'incompatible_column_order',
+                        'message' => "Column '{$table}.{$colName}' changed position from {$pos} to {$expEntry['pos']}.",
+                        'detail' => "{$table}.{$colName}",
+                    ];
+                }
+                if (($prevCol['attnotnull'] ?? false) === false && ($expCol['attnotnull'] ?? false) === true) {
+                    $compatibilityIssues[] = [
+                        'migration' => 'catalog_delta',
+                        'setId' => $tableOwners[$table] ?? 'unknown',
+                        'code' => 'incompatible_not_null',
+                        'message' => "Existing nullable column '{$table}.{$colName}' became NOT NULL in target catalog.",
+                        'detail' => "{$table}.{$colName}",
+                    ];
+                }
+                $prevType = (string) ($prevCol['data_type'] ?? '');
+                $expType = (string) ($expCol['data_type'] ?? '');
+                if ($prevType !== $expType && ! $this->isSafeTypeWidening($prevType, $expType)) {
+                    $compatibilityIssues[] = [
+                        'migration' => 'catalog_delta',
+                        'setId' => $tableOwners[$table] ?? 'unknown',
+                        'code' => 'incompatible_type_change',
+                        'message' => "Column '{$table}.{$colName}' changed type incompatibly from '{$prevType}' to '{$expType}'.",
+                        'detail' => "{$table}.{$colName}",
+                    ];
+                }
+            }
+
+            // Newly added columns on existing tables must be nullable or carry a default expression.
+            foreach ($expCols as $expCol) {
+                $colName = (string) $expCol['attname'];
+                if (! isset($prevNames[$colName]) && ($expCol['attnotnull'] ?? false) === true && ($expCol['default_expression'] ?? null) === null) {
+                    $compatibilityIssues[] = [
+                        'migration' => 'catalog_delta',
+                        'setId' => $tableOwners[$table] ?? 'unknown',
+                        'code' => 'incompatible_not_null',
+                        'message' => "New column '{$table}.{$colName}' on existing table is NOT NULL without DEFAULT.",
+                        'detail' => "{$table}.{$colName}",
+                    ];
+                }
+            }
+        }
+    }
+
+    private function isSafeTypeWidening(string $from, string $to): bool
+    {
+        if ($from === 'smallint' && in_array($to, ['integer', 'bigint'], true)) {
+            return true;
+        }
+        if ($from === 'integer' && $to === 'bigint') {
+            return true;
+        }
+        if (str_starts_with($from, 'numeric(') && $to === 'numeric') {
+            return true;
+        }
+        if (str_starts_with($from, 'character varying(') && $to === 'text') {
+            return true;
+        }
+        if (str_starts_with($from, 'character varying(') && str_starts_with($to, 'character varying(')) {
+            $fromLen = (int) substr($from, strlen('character varying('), -1);
+            $toLen = (int) substr($to, strlen('character varying('), -1);
+
+            return $fromLen > 0 && $toLen >= $fromLen;
+        }
+
+        return false;
     }
 
     private function resolvePhysicalTableName(string $logical, ?string $extendsClass, bool $hasTablesFalse): string

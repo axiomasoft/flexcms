@@ -15,6 +15,7 @@ use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaSplitConnectionException;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
 use FlexCMS\Delivery\Schema\PlanSchema;
+use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaDiff;
 use FlexCMS\Delivery\Schema\SchemaExecutionHooks;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
@@ -35,7 +36,11 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
+    require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
+} else {
+    require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+}
 
 final class SchemaReplayTest extends TestCase
 {
@@ -45,6 +50,7 @@ final class SchemaReplayTest extends TestCase
     private string $profile;
     private string $repoRoot;
     private string $fixturesDir;
+    private string $mapPath;
     /** @var array<string, mixed> */
     private array $schemaMap;
     private DisposableDatabaseGuard $guard;
@@ -57,9 +63,10 @@ final class SchemaReplayTest extends TestCase
         $this->profile = (string) (getenv('PROFILE') ?: 'cms');
         $this->repoRoot = dirname(__DIR__, 3);
         $this->fixturesDir = __DIR__.'/Fixtures';
-        $mapPath = $this->repoRoot.'/profiles/schema-map.json';
-        self::assertFileExists($mapPath);
-        $this->schemaMap = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
+        $builtMap = getcwd().'/profiles/schema-map.json';
+        $this->mapPath = is_file($builtMap) ? $builtMap : $this->repoRoot.'/profiles/schema-map.json';
+        self::assertFileExists($this->mapPath);
+        $this->schemaMap = json_decode((string) file_get_contents($this->mapPath), true, flags: JSON_THROW_ON_ERROR);
         $this->guard = DisposableDatabaseGuard::fromEnvironment();
     }
 
@@ -74,17 +81,14 @@ final class SchemaReplayTest extends TestCase
     }
 
     /**
-     * Boots a fresh isolated Laravel Application instance configured for the T02 disposable PG17 stand.
+     * Boots a fresh isolated Laravel Application from the built profile without any test-only Delivery registration.
      *
      * @param  list<SchemaSetProvider>  $extraProviders
      */
-    private function bootFreshApp(array $extraProviders = [], bool $registerDelivery = true): Application
+    private function bootFreshApp(array $extraProviders = []): Application
     {
         /** @var Application $app */
         $app = require getcwd().'/bootstrap/app.php';
-        if ($registerDelivery) {
-            $app->register(DeliverySchemaServiceProvider::class);
-        }
         $app->booting(static function () use ($app, $extraProviders): void {
             foreach ($extraProviders as $idx => $provider) {
                 $key = 't02.extra_schema_provider.'.$idx;
@@ -94,6 +98,12 @@ final class SchemaReplayTest extends TestCase
         });
         $app->make(Kernel::class)->bootstrap();
         ++$this->bootedApps;
+
+        // T02-R1-08: DeliverySchemaServiceProvider must be auto-registered by host ProfileServiceProvider before SchemaSets.
+        self::assertNotNull(
+            $app->getProvider(DeliverySchemaServiceProvider::class),
+            'DeliverySchemaServiceProvider must be registered automatically by host boot without test bootstrap.',
+        );
 
         $appAHost = (string) (getenv('T02_PG_APP_A_HOST') ?: 't02-pg-app-a');
         $appBHost = (string) (getenv('T02_PG_APP_B_HOST') ?: 't02-pg-app-b');
@@ -186,6 +196,138 @@ final class SchemaReplayTest extends TestCase
         return $this->profileSpec()['packageTablePrefixes'];
     }
 
+    /** @return array<string, array<string, mixed>> */
+    private function expectedSets(): array
+    {
+        return $this->profileSpec()['sets'];
+    }
+
+    /** @return array<string, string> */
+    private function trustedRootsForApp(Application $app): array
+    {
+        $basePath = $app->basePath();
+        $roots = ['flexcms/delivery' => $basePath.'/packages/delivery'];
+        foreach ($this->expectedSets() as $setSpec) {
+            $pkg = (string) $setSpec['package'];
+            if ($pkg !== 'flexcms/delivery') {
+                $roots[$pkg] = $basePath.'/vendor/'.$pkg;
+            }
+        }
+
+        return $roots;
+    }
+
+    /** @return array<string, mixed> */
+    private function resolveCatalogEntry(mixed $entry): array
+    {
+        if (is_string($entry)) {
+            return $this->schemaMap['catalogBaselines'][$entry];
+        }
+
+        return $entry;
+    }
+
+    private function mapExpectedCatalog(string $connKey, string $connection, string $database): SchemaCatalogSnapshot
+    {
+        $raw = $this->resolveCatalogEntry($this->profileSpec()['connections'][$connKey]['expectedCatalog']);
+
+        return SchemaCatalogSnapshot::fromNormalizedArray($raw, $connection, $database, 'public');
+    }
+
+    /** @return array<string, SchemaCatalogSnapshot> */
+    private function mapIntermediateCatalogs(string $connKey, string $connection, string $database): array
+    {
+        $out = [];
+        foreach ($this->profileSpec()['connections'][$connKey]['intermediateCatalogs'] ?? [] as $k => $raw) {
+            $out[$k] = SchemaCatalogSnapshot::fromNormalizedArray($this->resolveCatalogEntry($raw), $connection, $database, 'public');
+        }
+
+        return $out;
+    }
+
+    private function buildProfilePolicy(
+        Application $app,
+        string $releaseId,
+        string $connKey,
+        string $connection,
+        ?int $lockTimeoutMs = null,
+    ): SchemaPolicy {
+        $dbName = $this->dbName($app, $connection);
+        $connSpec = $this->profileSpec()['connections'][$connKey];
+
+        return new SchemaPolicy(
+            releaseId: $releaseId,
+            profile: $this->profile,
+            expectedDatabase: $dbName,
+            allowedSetIds: $connSpec['allowedSetIds'],
+            trustedRoots: $this->trustedRootsForApp($app),
+            ownerPrefixes: $this->ownerPrefixes(),
+            frozenMigrationHashes: $connSpec['migrationHashes'],
+            packageTablePrefixes: $this->packageTablePrefixes(),
+            expectedCatalog: $this->mapExpectedCatalog($connKey, $connection, $dbName),
+            lockTimeoutMs: $lockTimeoutMs ?? 10000,
+            expectedSets: $this->expectedSets(),
+            intermediateCatalogs: $this->mapIntermediateCatalogs($connKey, $connection, $dbName),
+        );
+    }
+
+    /**
+     * Captures a clean PG17 baseline snapshot for test-only fixture subsets (not present in production schema-map.json).
+     *
+     * @param  list<SchemaSetProvider>  $extraProviders
+     * @param  list<list<string>>  $orderedGroupSetIds
+     */
+    private function captureCleanFixtureBaseline(array $extraProviders, array $orderedGroupSetIds): SchemaCatalogSnapshot
+    {
+        $cleanApp = $this->bootFreshApp($extraProviders);
+        $cleanApp['config']->set('database.default', 'replay_app');
+        $this->resetDisposable($cleanApp, 'replay_app');
+        $migrator = $cleanApp->make(SchemaMigrator::class);
+        foreach ($orderedGroupSetIds as $groupSets) {
+            $migrator->migrateSets($groupSets, 'replay_app');
+        }
+        $snap = (new CompareSchema($cleanApp->make('db'), $migrator))->captureSnapshot('replay_app', 'public');
+        $this->resetDisposable($cleanApp, 'replay_app');
+
+        return $snap;
+    }
+
+    /**
+     * Executes standalone `php artisan flexcms:schema` from the built profile root with zero test bootstrap.
+     *
+     * @param  list<string>  $args
+     * @param  array<string, string>  $env
+     */
+    private function runArtisanSchema(array $args, array $env = []): Process
+    {
+        $appAHost = (string) (getenv('T02_PG_APP_A_HOST') ?: 't02-pg-app-a');
+        $controlHost = (string) (getenv('T02_PG_CONTROL_HOST') ?: 't02-pg-control');
+        $appADb = (string) (getenv('T02_DB_APP_A') ?: ($this->profile === 'store' ? 't02_app_store' : 't02_app_a'));
+        $controlDb = (string) (getenv('T02_DB_CONTROL') ?: 't02_control');
+
+        $baseEnv = [
+            'APP_ENV' => 'testing',
+            'PROFILE' => $this->profile,
+            'PROFILE_PLAN_SHA256' => (string) getenv('PROFILE_PLAN_SHA256'),
+            'DB_CONNECTION' => 'pgsql',
+            'DB_HOST' => $appAHost,
+            'DB_PORT' => '5432',
+            'DB_DATABASE' => $appADb,
+            'DB_USERNAME' => 'postgres',
+            'DB_PASSWORD' => 'postgres',
+            'DB_CONTROL_HOST' => $controlHost,
+            'DB_CONTROL_PORT' => '5432',
+            'DB_CONTROL_DATABASE' => $controlDb,
+            'DB_CONTROL_USERNAME' => 'postgres',
+            'DB_CONTROL_PASSWORD' => 'postgres',
+        ];
+
+        $process = new Process([PHP_BINARY, getcwd().'/artisan', 'flexcms:schema', ...$args], getcwd(), $env + $baseEnv);
+        $process->run();
+
+        return $process;
+    }
+
     public function testDisposableDatabaseGuardBlocksUnsafeResetWithoutTouchingState(): void
     {
         $app = $this->bootFreshApp();
@@ -246,12 +388,7 @@ final class SchemaReplayTest extends TestCase
         $badConfig = new ConfigRepository($badFixture);
         self::assertTrue(SchemaMigrationGuard::isEnabled($badConfig));
 
-        $policy = new SchemaPolicy(
-            releaseId: 't02-neg-autoload',
-            profile: $this->profile,
-            expectedDatabase: $this->dbName($app, 'app_a'),
-            allowedSetIds: $this->appAllowedSets(),
-        );
+        $policy = $this->buildProfilePolicy($app, 't02-neg-autoload', 'app', 'app_a');
         $planner = new PlanSchema($app->make(SchemaSets::class), $badConfig, $app->make('migrator'), $policy);
         try {
             $planner->handle($this->appAllowedSets(), 'app_a');
@@ -276,21 +413,21 @@ final class SchemaReplayTest extends TestCase
     {
         $app = $this->bootFreshApp();
         $allowed = $this->appAllowedSets();
-        $policy = new SchemaPolicy(
-            releaseId: 't02-plan-check',
-            profile: $this->profile,
-            expectedDatabase: $this->dbName($app, 'app_a'),
-            allowedSetIds: $allowed,
-            ownerPrefixes: $this->ownerPrefixes(),
-            frozenMigrationHashes: $this->appHashes(),
-            packageTablePrefixes: $this->packageTablePrefixes(),
-        );
+        $policy = $this->buildProfilePolicy($app, 't02-plan-check', 'app', 'app_a');
         $planner = new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $policy);
         $plan1 = $planner->handle($allowed, 'app_a');
         $plan2 = $planner->handle(array_reverse($allowed), 'app_a');
 
         self::assertSame($plan1->planDigest, $plan2->planDigest);
         self::assertSame([], $plan1->compatibilityIssues);
+
+        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=39, Store=127)
+        $expectedTableCount = $this->profile === 'store' ? 127 : 39;
+        self::assertCount($expectedTableCount, $plan1->tableOwners);
+        self::assertArrayHasKey('sys_settings', $plan1->tableOwners);
+        self::assertArrayHasKey('sys_audit_log', $plan1->tableOwners);
+        self::assertArrayHasKey('v_outbox', $plan1->tableOwners);
+        self::assertArrayHasKey('azg_permissions', $plan1->tableOwners);
 
         // Verify med_files physical name control sample (no implicit pmn_ prefix)
         $medFiles = array_values(array_filter(
@@ -371,7 +508,7 @@ final class SchemaReplayTest extends TestCase
             'foreign_prefix',
         );
 
-        // 4. Disallowed set / unknown owner (e.g. commerz in CMS or unlisted set)
+        // 4. Disallowed set / unknown owner
         $this->assertPlanFails(
             $app->make(SchemaSets::class),
             $app,
@@ -394,7 +531,7 @@ final class SchemaReplayTest extends TestCase
             'missing_prerequisite',
         );
 
-        // 6. Prerequisite cycle (distinct filenames so cycle validator triggers)
+        // 6. Prerequisite cycle
         $cycleSets = new TaggedSchemaSets([
             $this->providerOf([
                 new SchemaSet('test/a', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/studio-pickup-v1', 1, prerequisiteSets: ['test/b:tenant']),
@@ -521,14 +658,8 @@ final class SchemaReplayTest extends TestCase
         $appSysId = (string) $dbManager->connection('app_a')->selectOne('SELECT system_identifier::text AS id FROM pg_control_system()')->id;
         self::assertNotSame($controlSysId, $appSysId, 'control and app must be independent PostgreSQL clusters');
 
-        // 1. Apply control Dedicated set on control cluster
-        $controlPolicy = new SchemaPolicy(
-            releaseId: 't02-control',
-            profile: $this->profile,
-            expectedDatabase: $this->dbName($app, 'control'),
-            allowedSetIds: [DeliverySchemaSets::CONTROL_SET_ID],
-            frozenMigrationHashes: $this->profileSpec()['connections']['control']['migrationHashes'],
-        );
+        // 1. Apply control Dedicated set on control cluster using schema-map expectedCatalog!
+        $controlPolicy = $this->buildProfilePolicy($app, 't02-control', 'control', 'control');
         $controlPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $controlPolicy))
             ->handle([DeliverySchemaSets::CONTROL_SET_ID], 'control');
 
@@ -538,6 +669,9 @@ final class SchemaReplayTest extends TestCase
         $controlReport = $apply->handle($controlPlan);
         self::assertSame(['2026_12_15_000010_install_corex_scope_control'], $controlReport->applied);
         self::assertTrue($controlReport->diff->matches);
+        self::assertNotNull($controlReport->diff->expectedDigest);
+        self::assertSame($controlReport->diff->expectedDigest, $controlReport->diff->actualDigest);
+        self::assertArrayHasKey('snapshot', $controlReport->diff->toArray());
         self::assertSame(
             ['corex_provider_observations', 'corex_scope_routes', 'corex_scope_tickets'],
             $controlReport->diff->snapshot->schemaTables(),
@@ -555,23 +689,17 @@ final class SchemaReplayTest extends TestCase
         self::assertSame(0, $controlRepeat->groupTraces[0]['ddlCount']);
         self::assertSame($controlReport->diff->actualDigest, $controlRepeat->diff->actualDigest);
 
-        // 2. Apply full profile (Central Platform, Tenant Platform, Tenant Module) on app_a (same active $app!)
+        // 2. Apply full profile (Central Platform, Tenant Platform, Tenant Module) on app_a using schema-map expectedCatalog!
         $allowedApp = $this->appAllowedSets();
-        $appPolicy = new SchemaPolicy(
-            releaseId: 't02-app-a',
-            profile: $this->profile,
-            expectedDatabase: $this->dbName($app, 'app_a'),
-            allowedSetIds: $allowedApp,
-            ownerPrefixes: $this->ownerPrefixes(),
-            frozenMigrationHashes: $this->appHashes(),
-            packageTablePrefixes: $this->packageTablePrefixes(),
-        );
+        $appPolicy = $this->buildProfilePolicy($app, 't02-app-a', 'app', 'app_a');
         $appPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $appPolicy))
             ->handle($allowedApp, 'app_a');
 
         $appReport = $apply->handle($appPlan);
         self::assertCount(count($appPlan->migrations), $appReport->applied);
         self::assertTrue($appReport->diff->matches);
+        self::assertNotNull($appReport->diff->expectedDigest);
+        self::assertSame($appReport->diff->expectedDigest, $appReport->diff->actualDigest);
 
         // Verify control tables are ABSENT on app_a, and med_files + dlv_installations exist physically!
         $appTables = $appReport->diff->snapshot->schemaTables();
@@ -589,13 +717,19 @@ final class SchemaReplayTest extends TestCase
         ));
         self::assertContains('med_files', array_column($mediaClaims, 'reference'));
 
-        // Verify single PID and single xact for EVERY group on app_a (N02)
+        // Verify single PID and single xact for EVERY group (DDL, claims for module, and journal) on app_a (N02 / T02-R1-02)
         foreach ($appReport->groupTraces as $trace) {
             self::assertSame($trace['pidBefore'], $trace['pidDdl'], "PID mismatch on group {$trace['group']}");
             self::assertSame($trace['pidBefore'], $trace['pidJournal'], "Journal PID mismatch on group {$trace['group']}");
             self::assertSame($trace['xactBefore'], $trace['xactDdl'], "Xact mismatch on group {$trace['group']}");
             self::assertSame($trace['xactBefore'], $trace['xactJournal'], "Journal xact mismatch on group {$trace['group']}");
             self::assertGreaterThan(0, $trace['ddlCount']);
+            self::assertGreaterThan(0, $trace['journalCount']);
+            if ($trace['lifecycle'] === SchemaLifecycle::Module->value) {
+                self::assertSame($trace['pidBefore'], $trace['pidClaims']);
+                self::assertSame($trace['xactBefore'], $trace['xactClaims']);
+                self::assertGreaterThan(0, $trace['claimsCount']);
+            }
         }
 
         // Idempotent repeat on app_a: ZERO new DDL, identical digest!
@@ -612,7 +746,7 @@ final class SchemaReplayTest extends TestCase
         $replayControlApp['config']->set('database.connections.control.database', $this->dbName($app, 'replay_control'));
         $replayControlApp->make('db')->purge('control');
         $rcCompare = new CompareSchema($replayControlApp->make('db'), $replayControlApp->make(SchemaMigrator::class));
-        $rcPolicy = new SchemaPolicy('t02-rc', $this->profile, $this->dbName($app, 'replay_control'), [DeliverySchemaSets::CONTROL_SET_ID]);
+        $rcPolicy = $this->buildProfilePolicy($replayControlApp, 't02-rc', 'control', 'control');
         $rcPlan = (new PlanSchema($replayControlApp->make(SchemaSets::class), $replayControlApp['config'], $replayControlApp->make('migrator'), $rcPolicy))
             ->handle([DeliverySchemaSets::CONTROL_SET_ID], 'control');
         $rcReport = (new ApplySchema($replayControlApp->make('db'), $replayControlApp->make(SchemaMigrator::class), $rcCompare))->handle($rcPlan);
@@ -620,19 +754,11 @@ final class SchemaReplayTest extends TestCase
         self::assertTrue($ctrlReplayDiff->matches);
         self::assertSame($rcReport->diff->actualDigest, $controlReport->diff->actualDigest);
 
-        // 4. N02 Independent Replay on clean replay_app DB using fresh app instance (so AzGuard StorageRegistry binds cleanly!)
+        // 4. N02 Independent Replay on clean replay_app DB using fresh app instance
         $replayApp = $this->bootFreshApp();
         $replayApp['config']->set('database.default', 'replay_app');
         $replayCompare = new CompareSchema($replayApp->make('db'), $replayApp->make(SchemaMigrator::class));
-        $replayPolicy = new SchemaPolicy(
-            releaseId: 't02-replay-app',
-            profile: $this->profile,
-            expectedDatabase: $this->dbName($replayApp, 'replay_app'),
-            allowedSetIds: $allowedApp,
-            ownerPrefixes: $this->ownerPrefixes(),
-            frozenMigrationHashes: $this->appHashes(),
-            packageTablePrefixes: $this->packageTablePrefixes(),
-        );
+        $replayPolicy = $this->buildProfilePolicy($replayApp, 't02-replay-app', 'app', 'replay_app');
         $replayPlan = (new PlanSchema($replayApp->make(SchemaSets::class), $replayApp['config'], $replayApp->make('migrator'), $replayPolicy))
             ->handle($allowedApp, 'replay_app');
         $replayReport = (new ApplySchema($replayApp->make('db'), $replayApp->make(SchemaMigrator::class), $replayCompare))
@@ -646,9 +772,11 @@ final class SchemaReplayTest extends TestCase
         self::assertSame([], $n02Diff->changed);
         self::assertSame([], $n02Diff->ownerMismatch);
 
-        // Write P4 evidence snapshots if T02_EVIDENCE_DIR is set
+        // Write P4 evidence snapshots with real command and verified status (no hardcoded fake EXIT_CODE)
         $evidenceDir = getenv('T02_EVIDENCE_DIR');
         if (is_string($evidenceDir) && $evidenceDir !== '' && is_dir($evidenceDir)) {
+            $realCmd = PHP_BINARY.' '.implode(' ', $_SERVER['argv'] ?? ['vendor/bin/phpunit']);
+            $sha = (string) (getenv('CANDIDATE_SHA') ?: 'uncommitted');
             file_put_contents(
                 "{$evidenceDir}/p4-{$this->profile}-apply.json",
                 json_encode([
@@ -663,9 +791,9 @@ final class SchemaReplayTest extends TestCase
             );
             file_put_contents(
                 "{$evidenceDir}/p4-{$this->profile}-sql.log",
-                "# COMMAND: SchemaReplayTest::testControlAndAppIsolatedApplyReplayAndIdempotentRepeat\n"
-                ."# ENV: APP_ENV=testing PROFILE={$this->profile} DB_APP={$appReport->database} DB_CONTROL={$controlReport->database}\n"
-                ."# EXIT_CODE: 0\n"
+                "# COMMAND: {$realCmd}\n"
+                ."# ENV: APP_ENV=testing PROFILE={$this->profile} DB_APP={$appReport->database} DB_CONTROL={$controlReport->database} SHA={$sha}\n"
+                ."# TEST_CASE: SchemaReplayTest::testControlAndAppIsolatedApplyReplayAndIdempotentRepeat (assertions_verified=true)\n"
                 ."-- CONTROL SQL (no data) --\n".implode("\n", $controlReport->sqlLog)."\n"
                 ."-- APP SQL (no data) --\n".implode("\n", $appReport->sqlLog)."\n",
             );
@@ -678,27 +806,29 @@ final class SchemaReplayTest extends TestCase
         $this->resetDisposable($appA, 'app_a');
         $this->resetDisposable($appA, 'app_b');
 
-        $subset = [
-            'axiomasoft/packman-modules:tenant',
-            'flexcms/delivery:tenant',
-            'axiomasoft/corex-media:tenant',
-        ];
-        $policyA = new SchemaPolicy('t02-db-a', $this->profile, $this->dbName($appA, 'app_a'), $subset);
+        $allowed = $this->appAllowedSets();
+        $policyA = $this->buildProfilePolicy($appA, 't02-db-a', 'app', 'app_a');
         $planA = (new PlanSchema($appA->make(SchemaSets::class), $appA['config'], $appA->make('migrator'), $policyA))
-            ->handle($subset, 'app_a');
+            ->handle($allowed, 'app_a');
         $compareA = new CompareSchema($appA->make('db'), $appA->make(SchemaMigrator::class));
         $reportA = (new ApplySchema($appA->make('db'), $appA->make(SchemaMigrator::class), $compareA))->handle($planA);
         self::assertTrue($reportA->diff->matches);
 
-        // Negative injection: try to apply planA (built for t02_app_a) when connection 'app_a' actually points to t02_app_b!
+        // Negative injection 1: try to apply AND compare planA (for app_a) when connection 'app_a' points to empty app_b!
         $appTampered = $this->bootFreshApp();
         $appTampered['config']->set('database.connections.app_a.host', (string) (getenv('T02_PG_APP_B_HOST') ?: 't02-pg-app-b'));
         $appTampered['config']->set('database.connections.app_a.database', $this->dbName($appTampered, 'app_b'));
         $appTampered->make('db')->purge('app_a');
         $tamperedCompare = new CompareSchema($appTampered->make('db'), $appTampered->make(SchemaMigrator::class));
         try {
+            $tamperedCompare->handle($planA);
+            self::fail('Expected SchemaSplitConnectionException(foreign_database) from CompareSchema on app_b.');
+        } catch (SchemaSplitConnectionException $e) {
+            self::assertSame('foreign_database', $e->errorCode);
+        }
+        try {
             (new ApplySchema($appTampered->make('db'), $appTampered->make(SchemaMigrator::class), $tamperedCompare))->handle($planA);
-            self::fail('Expected SchemaSplitConnectionException(foreign_database) when targeting app_b with app_a plan.');
+            self::fail('Expected SchemaSplitConnectionException(foreign_database) from ApplySchema on app_b.');
         } catch (SchemaSplitConnectionException $e) {
             self::assertSame('foreign_database', $e->errorCode);
         }
@@ -706,9 +836,9 @@ final class SchemaReplayTest extends TestCase
         // Verify app_b is still completely empty and does NOT inherit app_a's migrations journal!
         $appB = $this->bootFreshApp();
         $appB['config']->set('database.default', 'app_b');
-        $policyB = new SchemaPolicy('t02-db-b', $this->profile, $this->dbName($appB, 'app_b'), $subset);
+        $policyB = $this->buildProfilePolicy($appB, 't02-db-b', 'app', 'app_b');
         $planB = (new PlanSchema($appB->make(SchemaSets::class), $appB['config'], $appB->make('migrator'), $policyB))
-            ->handle($subset, 'app_b');
+            ->handle($allowed, 'app_b');
         $compareB = new CompareSchema($appB->make('db'), $appB->make(SchemaMigrator::class));
         $preDiffB = $compareB->handle($planB);
         self::assertSame(SchemaDiff::STATE_BEFORE_CLEAN, $preDiffB->state);
@@ -719,6 +849,28 @@ final class SchemaReplayTest extends TestCase
         $reportB = (new ApplySchema($appB->make('db'), $appB->make(SchemaMigrator::class), $compareB))->handle($planB);
         self::assertCount(count($planB->migrations), $reportB->applied);
         self::assertSame($reportA->diff->actualDigest, $reportB->diff->actualDigest);
+
+        // T02-R1-06: Even AFTER app_b has the IDENTICAL schema & journal as app_a, CompareSchema(planA) against app_b MUST reject with foreign_database!
+        try {
+            $tamperedCompare->handle($planA);
+            self::fail('Expected SchemaSplitConnectionException(foreign_database) even when app_b has identical schema.');
+        } catch (SchemaSplitConnectionException $e) {
+            self::assertSame('foreign_database', $e->errorCode);
+        }
+
+        // T02-R1-06: Wrong current_schema() (search_path mismatch) MUST fail with foreign_schema!
+        $wrongSchemaConn = $appB->make('db')->connection('app_b');
+        $wrongSchemaConn->statement('CREATE SCHEMA IF NOT EXISTS t02_wrong_schema');
+        $wrongSchemaConn->statement('SET search_path TO t02_wrong_schema');
+        try {
+            $compareB->handle($planB);
+            self::fail('Expected SchemaSplitConnectionException(foreign_schema) when current_schema() != planned schema.');
+        } catch (SchemaSplitConnectionException $e) {
+            self::assertSame('foreign_schema', $e->errorCode);
+        } finally {
+            $wrongSchemaConn->statement('SET search_path TO public');
+            $wrongSchemaConn->statement('DROP SCHEMA IF EXISTS t02_wrong_schema CASCADE');
+        }
     }
 
     public function testConcurrentTwoProcessApplySerializesWithRealLockOverlap(): void
@@ -742,12 +894,18 @@ final class SchemaReplayTest extends TestCase
             'T02_WORKER_DB_NAME' => $appADb,
         ];
 
+        // T02-R1-05: Process 1 connects as alias `app_a` and pauses BETWEEN groups (after tenant:platform commits, before tenant:module).
+        // Process 2 connects as a DIFFERENT alias `pgsql` to the SAME physical database `t02_app_a`!
         $p1 = new Process([PHP_BINARY, $worker], getcwd(), $baseEnv + [
+            'T02_WORKER_CONN_ALIAS' => 'app_a',
+            'T02_PAUSE_BETWEEN_GROUPS' => '1',
             'T02_HOLD_MS' => '5000',
             'T02_SIGNAL_FILE' => $signalFile,
             'T02_RELEASE_FILE' => $releaseFile,
         ]);
         $p2 = new Process([PHP_BINARY, $worker], getcwd(), $baseEnv + [
+            'T02_WORKER_CONN_ALIAS' => 'pgsql',
+            'T02_PAUSE_BETWEEN_GROUPS' => '0',
             'T02_HOLD_MS' => '0',
             'T02_SIGNAL_FILE' => '',
             'T02_RELEASE_FILE' => '',
@@ -756,19 +914,20 @@ final class SchemaReplayTest extends TestCase
         try {
             $p1->start();
 
-            // Wait until Process 1 actually holds the PostgreSQL advisory xact lock!
-            $deadline = microtime(true) + 10.0;
+            // Wait until Process 1 commits tenant:platform and pauses between groups while STILL holding outer session lock!
+            $deadline = microtime(true) + 15.0;
             while (! is_file($signalFile) && microtime(true) < $deadline) {
                 usleep(20_000);
             }
-            self::assertFileExists($signalFile, 'Process 1 did not acquire lock in time: '.$p1->getErrorOutput());
+            self::assertFileExists($signalFile, 'Process 1 did not reach inter-group hold in time: '.$p1->getErrorOutput());
             $p1Info = json_decode((string) file_get_contents($signalFile), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('between_groups', $p1Info['phase']);
             $p1Pid = (int) $p1Info['pid'];
 
-            // Start Process 2 while Process 1 holds the advisory xact lock!
+            // Start Process 2 on alias `pgsql` while Process 1 (`app_a`) is paused between groups!
             $p2->start();
 
-            // 3rd observer connection checks pg_stat_activity + pg_blocking_pids() for real lock overlap!
+            // 3rd observer checks pg_stat_activity + pg_blocking_pids() for real advisory lock overlap across aliases!
             $observer = $app->make('db')->connection('app_a');
             $observedWaiterPid = null;
             $observedBlockers = [];
@@ -790,7 +949,7 @@ final class SchemaReplayTest extends TestCase
                 usleep(25_000);
             }
 
-            // Release Process 1 after observing real contention!
+            // Release Process 1 after observing real cross-alias inter-group contention!
             file_put_contents($releaseFile, 'go');
 
             $p1->wait();
@@ -802,11 +961,11 @@ final class SchemaReplayTest extends TestCase
             $r1 = json_decode($p1->getOutput(), true, flags: JSON_THROW_ON_ERROR);
             $r2 = json_decode($p2->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-            // Prove real overlap: distinct PIDs, PG advisory blocker observed, and Process 2 lockWaitMs > 0!
+            // Prove real overlap across aliases (`app_a` vs `pgsql`): distinct PIDs, PG advisory blocker observed, and p2 lockWaitMs > 0!
             $p2Pid = (int) $r2['groupTraces'][0]['pidBefore'];
             self::assertNotSame($p1Pid, $p2Pid);
-            self::assertSame($p2Pid, $observedWaiterPid, 'Observer must see Process 2 waiting on PG advisory lock');
-            self::assertContains($p1Pid, $observedBlockers, 'Observer must confirm Process 1 blocks Process 2');
+            self::assertSame($p2Pid, $observedWaiterPid, 'Observer must see Process 2 (pgsql) waiting on PG advisory lock held by Process 1 (app_a)');
+            self::assertContains($p1Pid, $observedBlockers, 'Observer must confirm Process 1 blocks Process 2 between groups');
             self::assertGreaterThan(0.0, (float) $r2['groupTraces'][0]['lockWaitMs']);
 
             // Exactly ONE process ran DDL; the second ran ZERO DDL and returned already-applied!
@@ -818,32 +977,25 @@ final class SchemaReplayTest extends TestCase
             self::assertSame($r1['diff']['actualDigest'], $r2['diff']['actualDigest']);
             self::assertSame([], $r2['diff']['journalDuplicates']);
 
-            // Also test lock_timeout negative injection while an independent connection holds the host advisory lock!
-            $blockerDb = $app->make('db')->connection('app_a');
-            $subset = ['axiomasoft/packman-modules:tenant', 'flexcms/delivery:tenant'];
-            $shortPolicy = new SchemaPolicy('t02-timeout', $this->profile, $appADb, $subset, lockTimeoutMs: 150);
+            // Lock timeout negative injection across different aliases (`pgsql` holds lock, `app_a` times out)
+            $shortPolicy = $this->buildProfilePolicy($app, 't02-timeout', 'app', 'app_a', lockTimeoutMs: 150);
             $shortPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $shortPolicy))
-                ->handle($subset, 'app_a');
+                ->handle($this->appAllowedSets(), 'app_a');
 
-            // Hold the exact advisory xact lock in an outer transaction on a separate connection
             $blockerApp = $this->bootFreshApp();
-            $blockerConn = $blockerApp->make('db')->connection('app_a');
-            $exactKey = crc32("flexcms:schema:app_a:{$appADb}");
-            if ($exactKey > 2_147_483_647) {
-                $exactKey -= 4_294_967_296;
-            }
-            $blockerConn->beginTransaction();
+            $blockerConn = $blockerApp->make('db')->connection('pgsql');
+            $exactKey = ApplySchema::advisoryLockKey($appADb, 'public');
+            $blockerConn->selectOne('SELECT pg_advisory_lock(?, ?)', [$shortPlan->advisoryLockNamespace, $exactKey], false);
             try {
-                $blockerConn->selectOne('SELECT pg_advisory_xact_lock(?, ?)', [$shortPlan->advisoryLockNamespace, $exactKey], false);
                 $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
                 try {
                     (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($shortPlan);
-                    self::fail('Expected SchemaLockTimeoutException(lock_timeout) when competing runner holds lock.');
+                    self::fail('Expected SchemaLockTimeoutException(lock_timeout) when competing runner holds lock on another alias.');
                 } catch (SchemaLockTimeoutException $e) {
                     self::assertSame('lock_timeout', $e->errorCode);
                 }
             } finally {
-                $blockerConn->rollBack();
+                $blockerConn->selectOne('SELECT pg_advisory_unlock(?, ?)', [$shortPlan->advisoryLockNamespace, $exactKey], false);
             }
 
             $evidenceDir = getenv('T02_EVIDENCE_DIR');
@@ -853,9 +1005,12 @@ final class SchemaReplayTest extends TestCase
                     json_encode([
                         'pid1' => $p1Pid,
                         'pid2' => $p2Pid,
+                        'alias1' => 'app_a',
+                        'alias2' => 'pgsql',
+                        'pausePhase' => 'between_groups',
                         'observedWaiterPid' => $observedWaiterPid,
                         'observedBlockers' => $observedBlockers,
-                        'p1LockHoldMs' => $r1['groupTraces'][0]['lockHoldMs'],
+                        'p1OuterLockHoldMs' => $r1['groupTraces'][0]['outerLockHoldMs'] ?? $r1['groupTraces'][0]['lockHoldMs'],
                         'p2LockWaitMs' => $r2['groupTraces'][0]['lockWaitMs'],
                         'p1AppliedCount' => count($r1['applied']),
                         'p2AppliedCount' => count($r2['applied']),
@@ -889,6 +1044,15 @@ final class SchemaReplayTest extends TestCase
                 prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
             ),
         ]);
+
+        // Capture clean expected snapshots for test-only subsets so CompareSchema never bypasses baseline checks.
+        $platBaseline = $this->captureCleanFixtureBaseline([], [['flexcms/delivery:tenant']]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $modBaseline = $this->captureCleanFixtureBaseline(
+            [$studioV1Provider],
+            [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]],
+        );
+
         $app = $this->bootFreshApp([$studioV1Provider]);
         $this->resetDisposable($app, 'app_a');
         $this->resetDisposable($app, 'app_b');
@@ -899,7 +1063,7 @@ final class SchemaReplayTest extends TestCase
 
         // --- CRASH 1A: Failure AFTER DDL BEFORE journal mark on PLATFORM set ---
         $platSets = ['flexcms/delivery:tenant'];
-        $platPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-plat', $this->profile, $appADb, $platSets)))
+        $platPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-plat', $this->profile, $appADb, $platSets, expectedCatalog: $platBaseline)))
             ->handle($platSets, 'app_a');
         $crashHooks = new SchemaExecutionHooks(
             afterDdlBeforeJournal: static function (Connection $c, string $groupKey, string $mig): void {
@@ -912,19 +1076,17 @@ final class SchemaReplayTest extends TestCase
         } catch (RuntimeException $e) {
             self::assertStringStartsWith('simulated_crash_after_ddl:', $e->getMessage());
         }
-        // Assert FULL rollback: ZERO partial tables and ZERO journal rows!
         $snapAfterPlatCrash = $compare->captureSnapshot('app_a');
         self::assertSame([], $snapAfterPlatCrash->schemaTables());
         self::assertSame([], $snapAfterPlatCrash->appliedMigrationNames());
 
         // --- CRASH 1B: Failure AFTER DDL BEFORE journal mark on MODULE set ---
-        // First cleanly apply prerequisite Platform packman-modules:tenant
-        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'])))
+        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'], expectedCatalog: $prereqBaseline)))
             ->handle(['axiomasoft/packman-modules:tenant'], 'app_a');
         (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($prereqPlan);
 
         $modSets = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
-        $modPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-mod', $this->profile, $appADb, $modSets)))
+        $modPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-mod', $this->profile, $appADb, $modSets, expectedCatalog: $modBaseline)))
             ->handle($modSets, 'app_a');
         try {
             (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare, $crashHooks))->handle($modPlan);
@@ -932,7 +1094,6 @@ final class SchemaReplayTest extends TestCase
         } catch (RuntimeException $e) {
             self::assertStringStartsWith('simulated_crash_after_ddl:', $e->getMessage());
         }
-        // Assert FULL rollback of Module DDL + journal + mod_records (zero orphan owner claims!)
         $snapAfterModCrash = $compare->captureSnapshot('app_a');
         self::assertNotContains('cst_pickup_points', $snapAfterModCrash->schemaTables());
         self::assertNotContains('2026_12_15_810010_create_cst_pickup_tables', $snapAfterModCrash->appliedMigrationNames());
@@ -961,23 +1122,15 @@ final class SchemaReplayTest extends TestCase
 
         // --- N02 DRIFT CASE C: Extra rogue column detected with firstDifference + setId ---
         $db->statement('ALTER TABLE cst_pickup_points ADD COLUMN rogue_col text');
-        $driftedSnap = $compare->captureSnapshot('app_a');
-        $driftDiff = $compare->compareSnapshots($driftedSnap, $cleanExpectedSnap, $modPlan);
+        $driftDiff = $compare->handle($modPlan);
         self::assertFalse($driftDiff->matches);
-        self::assertNotSame($cleanExpectedSnap->catalogDigest, $driftedSnap->catalogDigest);
+        self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $driftDiff->state);
         self::assertNotNull($driftDiff->firstDifference);
         self::assertSame('extra', $driftDiff->firstDifference['category']);
         self::assertSame('cst_pickup_points.rogue_col', $driftDiff->firstDifference['name']);
         self::assertSame(self::STUDIO_SET_ID, $driftDiff->firstDifference['setId']);
-        // And ApplySchema with expectedCatalog refuses to continue on drift!
-        $modPlanWithExpected = (new PlanSchema(
-            $app->make(SchemaSets::class),
-            $app['config'],
-            $app->make('migrator'),
-            new SchemaPolicy('drift-block', $this->profile, $appADb, $modSets, expectedCatalog: $cleanExpectedSnap),
-        ))->handle($modSets, 'app_a');
         try {
-            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($modPlanWithExpected);
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($modPlan);
             self::fail('Expected SchemaDriftException(structure_mismatch) on extra column.');
         } catch (SchemaDriftException $e) {
             self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $e->errorCode);
@@ -987,10 +1140,9 @@ final class SchemaReplayTest extends TestCase
         // --- N02 DRIFT CASE E: Owner mismatch detected ---
         $db->statement("DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 't02_legacy_owner') THEN CREATE ROLE t02_legacy_owner NOLOGIN; END IF; END \$\$");
         $db->statement('ALTER TABLE cst_pickup_points OWNER TO t02_legacy_owner');
-        $ownerDriftedSnap = $compare->captureSnapshot('app_a');
-        $ownerDiff = $compare->compareSnapshots($ownerDriftedSnap, $cleanExpectedSnap, $modPlan);
+        $ownerDiff = $compare->handle($modPlan);
         self::assertFalse($ownerDiff->matches);
-        self::assertNotSame($cleanExpectedSnap->catalogDigest, $ownerDriftedSnap->catalogDigest);
+        self::assertNotSame($cleanExpectedSnap->catalogDigest, $ownerDiff->actualDigest);
         self::assertNotEmpty($ownerDiff->ownerMismatch);
         self::assertSame('cst_pickup_points', $ownerDiff->ownerMismatch[0]['name']);
         self::assertSame('t02_legacy_owner', $ownerDiff->ownerMismatch[0]['actual']);
@@ -1020,45 +1172,550 @@ final class SchemaReplayTest extends TestCase
         } catch (SchemaDriftException $e) {
             self::assertSame(SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL, $e->errorCode);
         }
+    }
 
-        // --- N02 CASE D: split_connection (DDL executed on app_b while journal runs on app_a) ---
-        $this->resetDisposable($app, 'app_a');
-        $this->resetDisposable($app, 'app_b');
-        $splitApp = $this->bootFreshApp([
+    /**
+     * T02-R1-02: Split-connection DDL is blocked BEFORE SQL executes on app-B (both unopened and already-open connections,
+     * and even when followed by local DDL), leaving app-A, app-B, and mod_records 100% unchanged.
+     */
+    public function testR2SplitConnectionBlockedBeforeSqlWithBothDbsAndModRecordsUnchanged(): void
+    {
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $app = $this->bootFreshApp([
             $this->providerOf([
-                new SchemaSet('test/split', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/negative/split-connection', 1),
+                new SchemaSet('test/split', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/negative/split-connection', 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
             ]),
         ]);
-        $splitCompare = new CompareSchema($splitApp->make('db'), $splitApp->make(SchemaMigrator::class));
-        $splitPlan = (new PlanSchema($splitApp->make(SchemaSets::class), $splitApp['config'], $splitApp->make('migrator'), new SchemaPolicy('split-conn', $this->profile, $appADb, ['test/split:tenant'])))
-            ->handle(['test/split:tenant'], 'app_a');
+        $this->resetDisposable($app, 'app_a');
+        $this->resetDisposable($app, 'app_b');
+
+        $appADb = $this->dbName($app, 'app_a');
+        $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+
+        // Seed mod_records prerequisite on app_a to verify mod_records remains untouched on split_connection abort.
+        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'], expectedCatalog: $prereqBaseline)))
+            ->handle(['axiomasoft/packman-modules:tenant'], 'app_a');
+        (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($prereqPlan);
+
+        $beforeA = $compare->captureSnapshot('app_a');
+        $beforeB = $compare->captureSnapshot('app_b');
+
+        // Case 1: app_b is NOT yet open (ConnectionEstablished blocks pre-SQL)
+        $app->make('db')->purge('app_b');
+        $splitSets1 = ['axiomasoft/packman-modules:tenant', 'test/split:tenant'];
+        $splitPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-1', $this->profile, $appADb, $splitSets1, previousCatalog: $beforeA)))
+            ->handle($splitSets1, 'app_a');
         try {
-            (new ApplySchema($splitApp->make('db'), $splitApp->make(SchemaMigrator::class), $splitCompare))->handle($splitPlan);
-            self::fail('Expected SchemaSplitConnectionException(split_connection).');
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($splitPlan);
+            self::fail('Expected SchemaSplitConnectionException(split_connection) for unopened foreign connection.');
         } catch (SchemaSplitConnectionException $e) {
             self::assertSame('split_connection', $e->errorCode);
         }
-        // app_a transaction was rolled back (no journal entry accepted on app_a!)
-        self::assertSame([], $splitCompare->captureSnapshot('app_a')->appliedMigrationNames());
+        $afterA1 = $compare->captureSnapshot('app_a');
+        $afterB1 = $compare->captureSnapshot('app_b');
+        self::assertNotContains('cst_split_leak', $afterB1->schemaTables());
+        self::assertSame($beforeB->catalogDigest, $afterB1->catalogDigest);
+        self::assertSame($beforeA->catalogDigest, $afterA1->catalogDigest);
+        self::assertSame($beforeA->appliedMigrationNames(), $afterA1->appliedMigrationNames());
+        self::assertSame($beforeA->moduleRecords, $afterA1->moduleRecords);
+
+        // Case 2: app_b IS ALREADY open before apply, AND migration attempts foreign DDL + subsequent local DDL!
+        $tmpSplitDir = sys_get_temp_dir().'/t02-split-local-'.bin2hex(random_bytes(4));
+        mkdir($tmpSplitDir, 0755, true);
+        file_put_contents($tmpSplitDir.'/2026_12_15_900051_split_plus_local.php', <<<'PHP'
+<?php
+declare(strict_types=1);
+use Illuminate\Database\DatabaseManager;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        app(DatabaseManager::class)->connection('app_b')->statement('CREATE TABLE cst_split_leak (id uuid PRIMARY KEY)');
+        $this->db()->statement('CREATE TABLE cst_local_after_split (id uuid PRIMARY KEY)');
+    }
+};
+PHP);
+        try {
+            $app2 = $this->bootFreshApp([
+                $this->providerOf([
+                    new SchemaSet('test/split-local', 'tenant', SchemaScope::Tenant, $tmpSplitDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                ]),
+            ]);
+            // Pre-open app_b connection so ConnectionEstablished does NOT fire — beforeExecuting MUST block before SQL!
+            $app2->make('db')->connection('app_b')->selectOne('SELECT 1');
+            $compare2 = new CompareSchema($app2->make('db'), $app2->make(SchemaMigrator::class));
+            $splitSets2 = ['axiomasoft/packman-modules:tenant', 'test/split-local:tenant'];
+            $splitPlan2 = (new PlanSchema($app2->make(SchemaSets::class), $app2['config'], $app2->make('migrator'), new SchemaPolicy('split-2', $this->profile, $appADb, $splitSets2, previousCatalog: $beforeA)))
+                ->handle($splitSets2, 'app_a');
+            try {
+                (new ApplySchema($app2->make('db'), $app2->make(SchemaMigrator::class), $compare2))->handle($splitPlan2);
+                self::fail('Expected SchemaSplitConnectionException(split_connection) for already-open foreign connection.');
+            } catch (SchemaSplitConnectionException $e) {
+                self::assertSame('split_connection', $e->errorCode);
+            }
+            $afterA2 = $compare2->captureSnapshot('app_a');
+            $afterB2 = $compare2->captureSnapshot('app_b');
+            self::assertNotContains('cst_split_leak', $afterB2->schemaTables());
+            self::assertNotContains('cst_local_after_split', $afterA2->schemaTables());
+            self::assertSame($beforeB->catalogDigest, $afterB2->catalogDigest);
+            self::assertSame($beforeA->catalogDigest, $afterA2->catalogDigest);
+            self::assertSame($beforeA->moduleRecords, $afterA2->moduleRecords);
+        } finally {
+            foreach (glob($tmpSplitDir.'/*') ?: [] as $f) {
+                unlink($f);
+            }
+            rmdir($tmpSplitDir);
+        }
+    }
+
+    /**
+     * T02-R1-01: Disallow matches=true when expectedDigest=null; standalone CLI detects med_files.r1_extra
+     * and dropped corex_provider_observations without any manual test-supplied baseline.
+     */
+    public function testR2DriftDetectionWithoutManualBaselineAndBaselineMissingBlocked(): void
+    {
+        $app = $this->bootFreshApp();
+        $this->resetDisposable($app, 'control');
+        $this->resetDisposable($app, 'app_a');
+        $appADb = $this->dbName($app, 'app_a');
+        $controlDb = $this->dbName($app, 'control');
+
+        // 1. Apply control and app via standalone CLI (`php artisan flexcms:schema`)
+        $applyCtrl = $this->runArtisanSchema(['--mode=apply', '--connection=control', '--database='.$controlDb, '--json']);
+        self::assertSame(0, $applyCtrl->getExitCode(), $applyCtrl->getOutput().$applyCtrl->getErrorOutput());
+        $applyApp = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertSame(0, $applyApp->getExitCode(), $applyApp->getOutput().$applyApp->getErrorOutput());
+
+        // 2. Directly prove CompareSchema NEVER returns matches=true when expectedCatalog is null!
+        $noBaselinePolicy = new SchemaPolicy(
+            releaseId: 'no-baseline',
+            profile: $this->profile,
+            expectedDatabase: $controlDb,
+            allowedSetIds: [DeliverySchemaSets::CONTROL_SET_ID],
+            expectedCatalog: null,
+            expectedSets: $this->expectedSets(),
+        );
+        $noBaselinePlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $noBaselinePolicy))
+            ->handle([DeliverySchemaSets::CONTROL_SET_ID], 'control');
+        $noBaselineDiff = (new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class)))->handle($noBaselinePlan);
+        self::assertFalse($noBaselineDiff->matches);
+        self::assertNull($noBaselineDiff->expectedDigest);
+        self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, $noBaselineDiff->state);
+
+        // 3. Inject extra column med_files.r1_extra -> standalone CLI compare AND apply MUST fail with firstDifference + setId!
+        $appDb = $app->make('db')->connection('app_a');
+        $appDb->statement('ALTER TABLE med_files ADD COLUMN r1_extra text');
+        try {
+            $cmpApp = $this->runArtisanSchema(['--mode=compare', '--connection=pgsql', '--database='.$appADb, '--json']);
+            self::assertNotSame(0, $cmpApp->getExitCode(), 'CLI compare must exit non-zero on med_files.r1_extra');
+            $cmpAppJson = json_decode($cmpApp->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertFalse($cmpAppJson['matches']);
+            self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $cmpAppJson['state']);
+            self::assertSame('med_files.r1_extra', $cmpAppJson['firstDifference']['name']);
+            self::assertSame('axiomasoft/corex-media:tenant', $cmpAppJson['firstDifference']['setId']);
+            self::assertArrayHasKey('snapshot', $cmpAppJson);
+            self::assertArrayHasKey('relations', $cmpAppJson['snapshot']);
+
+            $reapplyApp = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--json']);
+            self::assertNotSame(0, $reapplyApp->getExitCode(), 'CLI apply must block on med_files.r1_extra drift');
+            $reapplyAppJson = json_decode($reapplyApp->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $reapplyAppJson['error']);
+        } finally {
+            $appDb->statement('ALTER TABLE med_files DROP COLUMN IF EXISTS r1_extra');
+        }
+
+        // 4. Drop corex_provider_observations on control while keeping migrations row -> standalone CLI compare & apply MUST fail!
+        $ctrlDbConn = $app->make('db')->connection('control');
+        $ctrlDbConn->statement('DROP TABLE corex_provider_observations');
+        $cmpCtrl = $this->runArtisanSchema(['--mode=compare', '--connection=control', '--database='.$controlDb, '--json']);
+        self::assertNotSame(0, $cmpCtrl->getExitCode(), 'CLI compare must exit non-zero when corex_provider_observations is dropped');
+        $cmpCtrlJson = json_decode($cmpCtrl->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertFalse($cmpCtrlJson['matches']);
+        self::assertSame(SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA, $cmpCtrlJson['state']);
+        self::assertSame('corex_provider_observations', $cmpCtrlJson['firstDifference']['name']);
+        self::assertSame(DeliverySchemaSets::CONTROL_SET_ID, $cmpCtrlJson['firstDifference']['setId']);
+
+        $reapplyCtrl = $this->runArtisanSchema(['--mode=apply', '--connection=control', '--database='.$controlDb, '--json']);
+        self::assertNotSame(0, $reapplyCtrl->getExitCode(), 'CLI apply must block when control table is missing');
+        $reapplyCtrlJson = json_decode($reapplyCtrl->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA, $reapplyCtrlJson['error']);
+    }
+
+    /**
+     * T02-R1-03: Missing table in schema map, intra-set duplicate table creation, and foreign-table ALTER are blocked before DDL.
+     */
+    public function testR2TableMapCompletenessIntraSetDuplicateAndForeignAlterBlocked(): void
+    {
+        $app = $this->bootFreshApp();
+        $appADb = $this->dbName($app, 'app_a');
+        $controlDb = $this->dbName($app, 'control');
+
+        // 1. Omitting a table from control schema-map -> incomplete_table_map before DDL!
+        $incompleteSets = $this->expectedSets();
+        $incompleteSets[DeliverySchemaSets::CONTROL_SET_ID]['migrations'][0]['tables'] = ['corex_scope_routes', 'corex_scope_tickets'];
+        $incompletePolicy = new SchemaPolicy(
+            releaseId: 'neg-incomplete-map',
+            profile: $this->profile,
+            expectedDatabase: $controlDb,
+            allowedSetIds: [DeliverySchemaSets::CONTROL_SET_ID],
+            trustedRoots: $this->trustedRootsForApp($app),
+            expectedCatalog: $this->mapExpectedCatalog('control', 'control', $controlDb),
+            expectedSets: $incompleteSets,
+        );
+        try {
+            (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $incompletePolicy))
+                ->handle([DeliverySchemaSets::CONTROL_SET_ID], 'control');
+            self::fail('Expected SchemaPlanException(incomplete_table_map).');
+        } catch (SchemaPlanException $e) {
+            self::assertSame('incomplete_table_map', $e->errorCode);
+        }
+
+        // 2. Duplicate physical table creation WITHIN THE SAME SET -> duplicate_table before DDL!
+        $tmpDir = sys_get_temp_dir().'/t02-intradup-'.bin2hex(random_bytes(4));
+        mkdir($tmpDir.'/dup', 0755, true);
+        mkdir($tmpDir.'/owner', 0755, true);
+        mkdir($tmpDir.'/alterer', 0755, true);
+        file_put_contents($tmpDir.'/dup/2026_12_15_910001_first.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void { $this->create('cst_same_tbl', fn (Blueprint $t) => $t->uuid('id')); }
+};
+PHP);
+        file_put_contents($tmpDir.'/dup/2026_12_15_910002_second.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void { $this->create('cst_same_tbl', fn (Blueprint $t) => $t->uuid('id')); }
+};
+PHP);
+        file_put_contents($tmpDir.'/owner/2026_12_15_910010_create_owner.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void { $this->create('cst_owned_tbl', fn (Blueprint $t) => $t->uuid('id')); }
+};
+PHP);
+        file_put_contents($tmpDir.'/alterer/2026_12_15_910011_alter_foreign.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void { $this->schema()->table('cst_owned_tbl', fn (Blueprint $t) => $t->string('note')->nullable()); }
+};
+PHP);
+
+        try {
+            $dupSet = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/dup', 'tenant', SchemaScope::Tenant, $tmpDir.'/dup', 1)]),
+            ]);
+            $this->assertPlanFails(
+                $dupSet,
+                $app,
+                new SchemaPolicy('neg-intradup', $this->profile, $appADb, ['studio/dup:tenant']),
+                ['studio/dup:tenant'],
+                'duplicate_table',
+            );
+
+            // 3. Altering a table owned by a DIFFERENT set -> foreign_table_alter before DDL!
+            $alterSets = new TaggedSchemaSets([
+                $this->providerOf([
+                    new SchemaSet('studio/owner-a', 'tenant', SchemaScope::Tenant, $tmpDir.'/owner', 1),
+                    new SchemaSet('studio/owner-b', 'tenant', SchemaScope::Tenant, $tmpDir.'/alterer', 1, prerequisiteSets: ['studio/owner-a:tenant']),
+                ]),
+            ]);
+            $this->assertPlanFails(
+                $alterSets,
+                $app,
+                new SchemaPolicy('neg-falter', $this->profile, $appADb, ['studio/owner-a:tenant', 'studio/owner-b:tenant']),
+                ['studio/owner-a:tenant', 'studio/owner-b:tenant'],
+                'foreign_table_alter',
+            );
+        } finally {
+            foreach ([$tmpDir.'/dup', $tmpDir.'/owner', $tmpDir.'/alterer'] as $d) {
+                foreach (glob($d.'/*') ?: [] as $f) {
+                    unlink($f);
+                }
+                rmdir($d);
+            }
+            rmdir($tmpDir);
+        }
+    }
+
+    /**
+     * T02-R1-04: CLI binds to ProfileBootPlan (rejects cross-profile & lock mismatch), PlanSchema & ApplySchema
+     * enforce two-way migration file inventory and prior-version SHA immutability before and under lock.
+     */
+    public function testR2ReleaseBindingProfileLockTwoWayFilesAndPriorVersionImmutability(): void
+    {
+        $app = $this->bootFreshApp();
+        $appADb = $this->dbName($app, 'app_a');
+
+        // 1. Cross-profile CLI attempt (e.g. --profile=store on cms boot or --profile=cms on store boot)
+        $wrongProfile = $this->profile === 'store' ? 'cms' : 'store';
+        $crossProc = $this->runArtisanSchema(['--mode=plan', '--profile='.$wrongProfile, '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertNotSame(0, $crossProc->getExitCode());
+        $crossJson = json_decode($crossProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('profile_mismatch', $crossJson['error']);
+
+        // 2. Tampered lockSha256 in schema map -> CLI rejects with lock_mismatch
+        $tmpDir = sys_get_temp_dir().'/t02-r104-'.bin2hex(random_bytes(4));
+        mkdir($tmpDir.'/set', 0755, true);
+        $badMap = $this->schemaMap;
+        $badMap['profiles'][$this->profile]['lockSha256'] = str_repeat('a', 64);
+        $badMapPath = $tmpDir.'/bad-map.json';
+        file_put_contents($badMapPath, json_encode($badMap, JSON_THROW_ON_ERROR));
+
+        try {
+            $lockProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--map='.$badMapPath, '--json']);
+            self::assertNotSame(0, $lockProc->getExitCode());
+            $lockJson = json_decode($lockProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('lock_mismatch', $lockJson['error']);
+
+            // 3. Two-way file inventory in PlanSchema (extra file & missing file)
+            $v1File = $this->fixturesDir.'/studio-pickup-v1/2026_12_15_810010_create_cst_pickup_tables.php';
+            copy($v1File, $tmpDir.'/set/2026_12_15_810010_create_cst_pickup_tables.php');
+            $v1Sha = (string) hash_file('sha256', $v1File);
+
+            $expectedSetMeta = [
+                'studio/pickup:tenant' => [
+                    'package' => 'studio/pickup',
+                    'name' => 'tenant',
+                    'version' => 1,
+                    'scope' => 'tenant',
+                    'lifecycle' => 'platform',
+                    'prerequisiteSets' => [],
+                    'migrations' => [
+                        ['migration' => '2026_12_15_810010_create_cst_pickup_tables', 'sha256' => $v1Sha, 'tables' => ['cst_cities', 'cst_pickup_points']],
+                    ],
+                ],
+            ];
+            $customSets = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/pickup', 'tenant', SchemaScope::Tenant, $tmpDir.'/set', 1)]),
+            ]);
+
+            // Extra rogue file -> unexpected_migration_file
+            file_put_contents($tmpDir.'/set/2026_12_15_999999_extra.php', '<?php return new class extends \Illuminate\Database\Migrations\Migration { public function up(): void {} };');
+            $this->assertPlanFails(
+                $customSets,
+                $app,
+                new SchemaPolicy('neg-extra-file', $this->profile, $appADb, ['studio/pickup:tenant'], trustedRoots: ['studio/pickup' => $tmpDir], expectedSets: $expectedSetMeta),
+                ['studio/pickup:tenant'],
+                'unexpected_migration_file',
+            );
+            unlink($tmpDir.'/set/2026_12_15_999999_extra.php');
+
+            // Under-lock two-way check in ApplySchema: plan succeeds cleanly, THEN an extra file is dropped before ApplySchema runs!
+            $this->resetDisposable($app, 'app_a');
+            $cleanPlan = (new PlanSchema(
+                $customSets,
+                $app['config'],
+                $app->make('migrator'),
+                new SchemaPolicy('under-lock', $this->profile, $appADb, ['studio/pickup:tenant'], trustedRoots: ['studio/pickup' => $tmpDir], expectedSets: $expectedSetMeta),
+            ))->handle(['studio/pickup:tenant'], 'app_a');
+            file_put_contents($tmpDir.'/set/2026_12_15_999998_toctou.php', '<?php return new class extends \Illuminate\Database\Migrations\Migration { public function up(): void {} };');
+            try {
+                $cmp = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+                (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $cmp))->handle($cleanPlan);
+                self::fail('Expected SchemaPlanException(unexpected_migration_file) under lock.');
+            } catch (SchemaPlanException $e) {
+                self::assertSame('unexpected_migration_file', $e->errorCode);
+            }
+            unlink($tmpDir.'/set/2026_12_15_999998_toctou.php');
+
+            // Missing expected file -> missing_migration_file
+            unlink($tmpDir.'/set/2026_12_15_810010_create_cst_pickup_tables.php');
+            $this->assertPlanFails(
+                $customSets,
+                $app,
+                new SchemaPolicy('neg-missing-file', $this->profile, $appADb, ['studio/pickup:tenant'], trustedRoots: ['studio/pickup' => $tmpDir], expectedSets: $expectedSetMeta),
+                ['studio/pickup:tenant'],
+                'missing_migration_file',
+            );
+
+            // Modified bytes of prior v1 migration in a v2 upgrade -> migration_hash_mismatch
+            file_put_contents($tmpDir.'/set/2026_12_15_810010_create_cst_pickup_tables.php', file_get_contents($v1File)."\n// tampered v1\n");
+            copy($this->fixturesDir.'/studio-pickup-v2/2026_12_15_810020_add_cst_district.php', $tmpDir.'/set/2026_12_15_810020_add_cst_district.php');
+            $this->assertPlanFails(
+                $customSets,
+                $app,
+                new SchemaPolicy('neg-v1-tamper', $this->profile, $appADb, ['studio/pickup:tenant'], frozenMigrationHashes: ['2026_12_15_810010_create_cst_pickup_tables' => $v1Sha]),
+                ['studio/pickup:tenant'],
+                'migration_hash_mismatch',
+            );
+        } finally {
+            foreach (glob($tmpDir.'/set/*') ?: [] as $f) {
+                unlink($f);
+            }
+            if (is_dir($tmpDir.'/set')) {
+                rmdir($tmpDir.'/set');
+            }
+            if (is_file($badMapPath)) {
+                unlink($badMapPath);
+            }
+            if (is_dir($tmpDir)) {
+                rmdir($tmpDir);
+            }
+        }
+    }
+
+    /**
+     * T02-R1-07: PostgreSQL ALTER TABLE without optional COLUMN keyword, helper-method DDL,
+     * and clean v1->v2 catalog-delta incompatibilities are rejected before DDL on preserved v1 data.
+     */
+    public function testR2IncompatiblePgFormsWithoutColumnHelpersAndCatalogDeltaBlocked(): void
+    {
+        $studioV1Provider = $this->providerOf([
+            new SchemaSet(
+                package: self::STUDIO_PACKAGE,
+                name: 'tenant',
+                scope: SchemaScope::Tenant,
+                path: $this->fixturesDir.'/studio-pickup-v1',
+                version: 1,
+                drivers: ['pgsql'],
+                lifecycle: SchemaLifecycle::Module,
+                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+            ),
+        ]);
+        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
+
+        $app = $this->bootFreshApp([$studioV1Provider]);
+        $app['config']->set('database.default', 'app_v1v2');
+        $this->resetDisposable($app, 'app_v1v2');
+
+        $setsV1 = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+        $planV1 = (new PlanSchema(
+            $app->make(SchemaSets::class),
+            $app['config'],
+            $app->make('migrator'),
+            new SchemaPolicy('r107-v1', $this->profile, 't02_app_v1v2', $setsV1, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline),
+        ))->handle($setsV1, 'app_v1v2');
+        $reportV1 = (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($planV1);
+        $v1Snap = $reportV1->diff->snapshot;
+
+        // Seed preserved v1 row
+        $db = $app->make('db')->connection('app_v1v2');
+        $instId = '11111111-1111-4111-8111-111111111111';
+        $siteId = '22222222-2222-4222-8222-222222222222';
+        $db->table('cst_cities')->insert(['installation_id' => $instId, 'site_id' => $siteId, 'id' => 'c1', 'locale' => 'ru', 'title' => 'Москва', 'version' => 1]);
+        $db->table('cst_pickup_points')->insert(['installation_id' => $instId, 'site_id' => $siteId, 'id' => 'p1', 'locale' => 'ru', 'version' => 1, 'title' => 'Точка 1', 'address' => 'ул. 1', 'city_id' => 'c1', 'hours_text' => null]);
+
+        $tmpDir = sys_get_temp_dir().'/t02-r107-'.bin2hex(random_bytes(4));
+        $cases = [
+            'drop_without_column' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points DROP hours_text'); } };\n",
+            'not_null_without_column' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
+            'helper_method_incompatible' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->tighten(); } private function tighten(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
+        ];
+
+        try {
+            foreach ($cases as $name => $php) {
+                $caseDir = $tmpDir.'/'.$name;
+                mkdir($caseDir, 0755, true);
+                copy($this->fixturesDir.'/studio-pickup-v1/2026_12_15_810010_create_cst_pickup_tables.php', $caseDir.'/2026_12_15_810010_create_cst_pickup_tables.php');
+                file_put_contents($caseDir.'/2026_12_15_810020_bad_v2.php', $php);
+
+                $badSets = new TaggedSchemaSets([
+                    $this->providerOf([
+                        $app->make(SchemaSets::class)->get('axiomasoft/packman-modules:tenant'),
+                        new SchemaSet(self::STUDIO_PACKAGE, 'tenant', SchemaScope::Tenant, $caseDir, 2, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                    ]),
+                ]);
+                $planner = new PlanSchema(
+                    $badSets,
+                    $app['config'],
+                    $app->make('migrator'),
+                    new SchemaPolicy("neg-{$name}", $this->profile, 't02_app_v1v2', $setsV1, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], frozenMigrationHashes: $planV1->migrationHashes(), packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], previousCatalog: $v1Snap, enforceCompatibleExpansionOnly: true),
+                );
+                try {
+                    $planner->handle($setsV1, 'app_v1v2');
+                    self::fail("Expected SchemaPlanException(incompatible_schema_change) for {$name}.");
+                } catch (SchemaPlanException $e) {
+                    self::assertSame('incompatible_schema_change', $e->errorCode, "Wrong error code for {$name}: {$e->getMessage()}");
+                }
+            }
+
+            // Catalog-delta check: even if migration had no static issue, an expectedCatalog dropping hours_text or making it NOT NULL is rejected!
+            $badExpectedArr = $v1Snap->normalizedStructure();
+            foreach ($badExpectedArr['columns']['cst_pickup_points'] as &$col) {
+                if ($col['attname'] === 'hours_text') {
+                    $col['attnotnull'] = true;
+                }
+            }
+            unset($col);
+            $badExpectedSnap = SchemaCatalogSnapshot::fromNormalizedArray($badExpectedArr, 'app_v1v2', 't02_app_v1v2', 'public');
+            try {
+                (new PlanSchema(
+                    $app->make(SchemaSets::class),
+                    $app['config'],
+                    $app->make('migrator'),
+                    new SchemaPolicy('neg-delta', $this->profile, 't02_app_v1v2', $setsV1, previousCatalog: $v1Snap, expectedCatalog: $badExpectedSnap, enforceCompatibleExpansionOnly: true),
+                ))->handle($setsV1, 'app_v1v2');
+                self::fail('Expected SchemaPlanException(incompatible_schema_change) from catalog delta check.');
+            } catch (SchemaPlanException $e) {
+                self::assertSame('incompatible_schema_change', $e->errorCode);
+            }
+
+            // Confirm preserved v1 data is 100% untouched!
+            $row = $db->table('cst_pickup_points')->where('id', 'p1')->first();
+            self::assertNotNull($row);
+            self::assertNull($row->hours_text);
+            self::assertSame($v1Snap->catalogDigest, $compare->captureSnapshot('app_v1v2')->catalogDigest);
+        } finally {
+            foreach (array_keys($cases) as $name) {
+                $caseDir = $tmpDir.'/'.$name;
+                if (is_dir($caseDir)) {
+                    foreach (glob($caseDir.'/*') ?: [] as $f) {
+                        unlink($f);
+                    }
+                    rmdir($caseDir);
+                }
+            }
+            if (is_dir($tmpDir)) {
+                rmdir($tmpDir);
+            }
+        }
     }
 
     public function testStudioPickupV1ToV2CompatibleUpgradeMatchesCleanV2AndSupportsOldCode(): void
     {
-        // 1. Install Studio Pickup v1 on t02_app_v1v2 and insert old v1 records
-        $appV1 = $this->bootFreshApp([
-            $this->providerOf([
-                new SchemaSet(
-                    package: self::STUDIO_PACKAGE,
-                    name: 'tenant',
-                    scope: SchemaScope::Tenant,
-                    path: $this->fixturesDir.'/studio-pickup-v1',
-                    version: 1,
-                    drivers: ['pgsql'],
-                    lifecycle: SchemaLifecycle::Module,
-                    prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
-                ),
-            ]),
+        $studioV1Provider = $this->providerOf([
+            new SchemaSet(
+                package: self::STUDIO_PACKAGE,
+                name: 'tenant',
+                scope: SchemaScope::Tenant,
+                path: $this->fixturesDir.'/studio-pickup-v1',
+                version: 1,
+                drivers: ['pgsql'],
+                lifecycle: SchemaLifecycle::Module,
+                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+            ),
         ]);
+        $studioV2Provider = $this->providerOf([
+            new SchemaSet(
+                package: self::STUDIO_PACKAGE,
+                name: 'tenant',
+                scope: SchemaScope::Tenant,
+                path: $this->fixturesDir.'/studio-pickup-v2',
+                version: 2,
+                drivers: ['pgsql'],
+                lifecycle: SchemaLifecycle::Module,
+                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+            ),
+        ]);
+
+        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
+        $v2Baseline = $this->captureCleanFixtureBaseline([$studioV2Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
+
+        // 1. Install Studio Pickup v1 on t02_app_v1v2 and insert old v1 records
+        $appV1 = $this->bootFreshApp([$studioV1Provider]);
         $appV1['config']->set('database.default', 'app_v1v2');
         $this->resetDisposable($appV1, 'app_v1v2');
 
@@ -1068,7 +1725,7 @@ final class SchemaReplayTest extends TestCase
             $appV1->make(SchemaSets::class),
             $appV1['config'],
             $appV1->make('migrator'),
-            new SchemaPolicy('pickup-v1', $this->profile, 't02_app_v1v2', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']]),
+            new SchemaPolicy('pickup-v1', $this->profile, 't02_app_v1v2', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline),
         ))->handle($setsV1V2, 'app_v1v2');
         $reportV1 = (new ApplySchema($appV1->make('db'), $appV1->make(SchemaMigrator::class), $compareV1))->handle($planV1);
         self::assertTrue($reportV1->diff->matches);
@@ -1096,21 +1753,8 @@ final class SchemaReplayTest extends TestCase
             'hours_text' => '09:00-21:00',
         ]);
 
-        // 2. Upgrade t02_app_v1v2 to Studio Pickup v2 (adds nullable `district` + CHECK)
-        $appV2 = $this->bootFreshApp([
-            $this->providerOf([
-                new SchemaSet(
-                    package: self::STUDIO_PACKAGE,
-                    name: 'tenant',
-                    scope: SchemaScope::Tenant,
-                    path: $this->fixturesDir.'/studio-pickup-v2',
-                    version: 2,
-                    drivers: ['pgsql'],
-                    lifecycle: SchemaLifecycle::Module,
-                    prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
-                ),
-            ]),
-        ]);
+        // 2. Upgrade t02_app_v1v2 to Studio Pickup v2 (with previousCatalog + expectedCatalog delta validation!)
+        $appV2 = $this->bootFreshApp([$studioV2Provider]);
         $appV2['config']->set('database.default', 'app_v1v2');
         $compareV2 = new CompareSchema($appV2->make('db'), $appV2->make(SchemaMigrator::class));
         $planV2Upgrade = (new PlanSchema(
@@ -1125,6 +1769,8 @@ final class SchemaReplayTest extends TestCase
                 ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'],
                 frozenMigrationHashes: $planV1->migrationHashes(),
                 packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']],
+                expectedCatalog: $v2Baseline,
+                previousCatalog: $reportV1->diff->snapshot,
             ),
         ))->handle($setsV1V2, 'app_v1v2');
         $upgradeReport = (new ApplySchema($appV2->make('db'), $appV2->make(SchemaMigrator::class), $compareV2))->handle($planV2Upgrade);
@@ -1148,7 +1794,6 @@ final class SchemaReplayTest extends TestCase
         self::assertNull($existing->district);
         self::assertSame('Пункт на площади', $existing->title);
 
-        // Old v1 writer updates explicit known columns and inserts a new row without district
         $updated = $dbUpgraded->table('cst_pickup_points')
             ->where('installation_id', $instId)->where('site_id', $siteId)->where('id', 'p1')->where('locale', 'ru')->where('version', 1)
             ->update(['title' => 'Пункт на площади (v1 edit)', 'version' => 2]);
@@ -1165,20 +1810,7 @@ final class SchemaReplayTest extends TestCase
         ]);
 
         // 3. Clean v2 install on t02_app_v2clean and verify catalog structure matches v1->v2 upgrade!
-        $appClean = $this->bootFreshApp([
-            $this->providerOf([
-                new SchemaSet(
-                    package: self::STUDIO_PACKAGE,
-                    name: 'tenant',
-                    scope: SchemaScope::Tenant,
-                    path: $this->fixturesDir.'/studio-pickup-v2',
-                    version: 2,
-                    drivers: ['pgsql'],
-                    lifecycle: SchemaLifecycle::Module,
-                    prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
-                ),
-            ]),
-        ]);
+        $appClean = $this->bootFreshApp([$studioV2Provider]);
         $appClean['config']->set('database.default', 'app_v2clean');
         $this->resetDisposable($appClean, 'app_v2clean');
         $compareClean = new CompareSchema($appClean->make('db'), $appClean->make(SchemaMigrator::class));
@@ -1186,12 +1818,11 @@ final class SchemaReplayTest extends TestCase
             $appClean->make(SchemaSets::class),
             $appClean['config'],
             $appClean->make('migrator'),
-            new SchemaPolicy('pickup-v2-clean', $this->profile, 't02_app_v2clean', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']]),
+            new SchemaPolicy('pickup-v2-clean', $this->profile, 't02_app_v2clean', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v2Baseline),
         ))->handle($setsV1V2, 'app_v2clean');
         $cleanReport = (new ApplySchema($appClean->make('db'), $appClean->make(SchemaMigrator::class), $compareClean))->handle($planCleanV2);
         self::assertTrue($cleanReport->diff->matches);
 
-        // Compare catalog structure of v1->v2 upgraded DB vs clean v2 DB!
         $v1v2VsClean = $compareClean->compareSnapshots($upgradeReport->diff->snapshot, $cleanReport->diff->snapshot, $planCleanV2);
         self::assertTrue(
             $v1v2VsClean->matches,
@@ -1200,77 +1831,48 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($cleanReport->diff->actualDigest, $upgradeReport->diff->actualDigest);
     }
 
+    /**
+     * T02-R1-08: Runs standalone `php artisan flexcms:schema --mode=plan|compare|apply` as separate OS processes
+     * from the built profile without any test registration or manually injected baseline.
+     */
     public function testSingleHostCliCommandPlanCompareApply(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
         $appADb = $this->dbName($app, 'app_a');
-        $mapPath = $this->repoRoot.'/profiles/schema-map.json';
-        $subset = 'axiomasoft/packman-modules:tenant,flexcms/delivery:tenant,axiomasoft/corex-media:tenant';
 
-        /** @var Kernel $kernel */
-        $kernel = $app->make(Kernel::class);
-
-        // 1. --mode=plan
-        $rcPlan = $kernel->call('flexcms:schema', [
-            '--mode' => 'plan',
-            '--profile' => $this->profile,
-            '--connection' => 'app_a',
-            '--database' => $appADb,
-            '--map' => $mapPath,
-            '--sets' => $subset,
-            '--json' => true,
-        ]);
-        $planOut = $kernel->output();
-        self::assertSame(0, $rcPlan, $planOut);
-        $planJson = json_decode($planOut, true, flags: JSON_THROW_ON_ERROR);
+        // 1. Standalone process: --mode=plan
+        $pPlan = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertSame(0, $pPlan->getExitCode(), $pPlan->getOutput().$pPlan->getErrorOutput());
+        $planJson = json_decode($pPlan->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame($this->profile, $planJson['profile']);
 
-        // 2. --mode=compare (before apply -> fails with exit 1, state=before_clean)
-        $rcCompareBefore = $kernel->call('flexcms:schema', [
-            '--mode' => 'compare',
-            '--profile' => $this->profile,
-            '--connection' => 'app_a',
-            '--database' => $appADb,
-            '--map' => $mapPath,
-            '--sets' => $subset,
-            '--json' => true,
-        ]);
-        $cmpBeforeOut = $kernel->output();
-        self::assertSame(1, $rcCompareBefore, $cmpBeforeOut);
-        $cmpBefore = json_decode($cmpBeforeOut, true, flags: JSON_THROW_ON_ERROR);
+        // 2. Standalone process: --mode=compare (before apply -> exit 1, state=before_clean)
+        $pCmpBefore = $this->runArtisanSchema(['--mode=compare', '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertSame(1, $pCmpBefore->getExitCode(), $pCmpBefore->getOutput().$pCmpBefore->getErrorOutput());
+        $cmpBefore = json_decode($pCmpBefore->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(SchemaDiff::STATE_BEFORE_CLEAN, $cmpBefore['state']);
+        self::assertNotNull($cmpBefore['expectedDigest']);
 
-        // 3. --mode=apply
-        $rcApply = $kernel->call('flexcms:schema', [
-            '--mode' => 'apply',
-            '--profile' => $this->profile,
-            '--connection' => 'app_a',
-            '--database' => $appADb,
-            '--map' => $mapPath,
-            '--sets' => $subset,
-            '--json' => true,
-        ]);
-        $applyOut = $kernel->output();
-        self::assertSame(0, $rcApply, $applyOut);
-        $applyJson = json_decode($applyOut, true, flags: JSON_THROW_ON_ERROR);
+        // 3. Standalone process: --mode=apply
+        $pApply = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertSame(0, $pApply->getExitCode(), $pApply->getOutput().$pApply->getErrorOutput());
+        $applyJson = json_decode($pApply->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertNotEmpty($applyJson['applied']);
+        self::assertTrue($applyJson['diff']['matches']);
+        self::assertNotNull($applyJson['diff']['expectedDigest']);
+        self::assertSame($applyJson['diff']['expectedDigest'], $applyJson['diff']['actualDigest']);
 
-        // 4. --mode=compare (after apply -> exit 0, matches=true, state=applied_clean)
-        $rcCompareAfter = $kernel->call('flexcms:schema', [
-            '--mode' => 'compare',
-            '--profile' => $this->profile,
-            '--connection' => 'app_a',
-            '--database' => $appADb,
-            '--map' => $mapPath,
-            '--sets' => $subset,
-            '--json' => true,
-        ]);
-        $cmpAfterOut = $kernel->output();
-        self::assertSame(0, $rcCompareAfter, $cmpAfterOut);
-        $cmpAfter = json_decode($cmpAfterOut, true, flags: JSON_THROW_ON_ERROR);
+        // 4. Standalone process: --mode=compare (after apply -> exit 0, matches=true, state=applied_clean, snapshot serialized)
+        $pCmpAfter = $this->runArtisanSchema(['--mode=compare', '--connection=pgsql', '--database='.$appADb, '--json']);
+        self::assertSame(0, $pCmpAfter->getExitCode(), $pCmpAfter->getOutput().$pCmpAfter->getErrorOutput());
+        $cmpAfter = json_decode($pCmpAfter->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertTrue($cmpAfter['matches']);
         self::assertSame(SchemaDiff::STATE_APPLIED_CLEAN, $cmpAfter['state']);
+        self::assertNotNull($cmpAfter['expectedDigest']);
+        self::assertSame($cmpAfter['expectedDigest'], $cmpAfter['actualDigest']);
+        self::assertArrayHasKey('snapshot', $cmpAfter);
+        self::assertArrayHasKey('relations', $cmpAfter['snapshot']);
     }
 
     /** @param list<string> $setIds */

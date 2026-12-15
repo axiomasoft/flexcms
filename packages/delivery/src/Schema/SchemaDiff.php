@@ -15,6 +15,7 @@ final readonly class SchemaDiff
     public const string STATE_SCHEMA_WITHOUT_JOURNAL = 'schema_without_journal';
     public const string STATE_STRUCTURE_MISMATCH = 'structure_mismatch';
     public const string STATE_PARTIAL_PREFIX = 'partial_prefix';
+    public const string STATE_BASELINE_MISSING = 'baseline_missing';
 
     /**
      * @param  list<array<string, mixed>>  $missing
@@ -67,6 +68,7 @@ final readonly class SchemaDiff
             'journalUnknown' => $this->journalUnknown,
             'journalDuplicates' => $this->journalDuplicates,
             'firstDifference' => $this->firstDifference,
+            'snapshot' => $this->snapshot->toArray(),
         ];
     }
 }

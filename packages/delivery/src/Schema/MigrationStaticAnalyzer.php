@@ -13,7 +13,7 @@ use PhpToken;
 final class MigrationStaticAnalyzer
 {
     /** Allowed PostgreSQL index access methods in W1 transactional migrations. */
-    private const array ALLOWED_INDEX_METHODS = ['btree', 'gin', 'gist'];
+    private const array ALLOWED_INDEX_METHODS = ['btree', 'gin', 'gist', 'brin'];
 
     /**
      * @return array{
@@ -24,6 +24,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
+     *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
      */
@@ -39,6 +40,7 @@ final class MigrationStaticAnalyzer
                 'createdTables' => [],
                 'alteredTables' => [],
                 'droppedTables' => [],
+                'unrecognizedEffects' => [],
                 'issues' => [['code' => 'unreadable_migration', 'message' => "Cannot read migration file {$path}."]],
             ];
         }
@@ -55,6 +57,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
+     *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
      */
@@ -76,11 +79,14 @@ final class MigrationStaticAnalyzer
         $createdTables = [];
         $alteredTables = [];
         $droppedTables = [];
+        $unrecognizedEffects = [];
         $issues = [];
 
         $count = count($tokens);
+        /** @var array<string, array{params: list<string>, body: list<PhpToken>}> $methods */
+        $methods = [];
 
-        // First scan class-level properties and helper methods (extends, withinTransaction, hasTables, getConnection).
+        // Pass 1: collect class metadata and all method bodies (so helper methods called from up() can be analyzed).
         for ($i = 0; $i < $count; ++$i) {
             $tok = $tokens[$i];
 
@@ -103,15 +109,33 @@ final class MigrationStaticAnalyzer
 
             if ($tok->id === T_FUNCTION && isset($tokens[$i + 1]) && $tokens[$i + 1]->id === T_STRING) {
                 $fnName = $tokens[$i + 1]->text;
+                $params = $this->extractMethodParamNames($tokens, $i + 2);
                 $body = $this->extractBraceBlock($tokens, $i + 2);
-                if ($fnName === 'hasTables' && $body !== null) {
-                    $hasTablesFalse = $this->blockReturnsLiteral($body, 'false');
-                } elseif ($fnName === 'getConnection' && $body !== null) {
-                    $declaredConnection = $this->blockReturnsString($body);
-                } elseif ($fnName === 'up' && $body !== null) {
-                    $this->analyzeUpBody($body, $createdTables, $alteredTables, $droppedTables, $issues);
+                if ($body !== null) {
+                    $methods[$fnName] = ['params' => $params, 'body' => $body];
                 }
             }
+        }
+
+        if (isset($methods['hasTables'])) {
+            $hasTablesFalse = $this->blockReturnsLiteral($methods['hasTables']['body'], 'false');
+        }
+        if (isset($methods['getConnection'])) {
+            $declaredConnection = $this->blockReturnsString($methods['getConnection']['body']);
+        }
+        if (isset($methods['up'])) {
+            $visited = ['up' => true];
+            $this->analyzeMethodBody(
+                body: $methods['up']['body'],
+                methods: $methods,
+                visited: $visited,
+                stringVars: [],
+                createdTables: $createdTables,
+                alteredTables: $alteredTables,
+                droppedTables: $droppedTables,
+                unrecognizedEffects: $unrecognizedEffects,
+                issues: $issues,
+            );
         }
 
         return [
@@ -122,8 +146,32 @@ final class MigrationStaticAnalyzer
             'createdTables' => array_values(array_unique($createdTables)),
             'alteredTables' => array_values(array_unique($alteredTables)),
             'droppedTables' => array_values(array_unique($droppedTables)),
+            'unrecognizedEffects' => array_values(array_unique($unrecognizedEffects)),
             'issues' => $issues,
         ];
+    }
+
+    /**
+     * @param  list<PhpToken>  $tokens
+     * @return list<string>
+     */
+    private function extractMethodParamNames(array $tokens, int $parenIndex): array
+    {
+        $args = $this->extractCallArgs($tokens, $parenIndex);
+        if ($args === null) {
+            return [];
+        }
+        $names = [];
+        foreach ($args as $paramTokens) {
+            foreach ($paramTokens as $tok) {
+                if ($tok->id === T_VARIABLE) {
+                    $names[] = $tok->text;
+                    break;
+                }
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -193,22 +241,41 @@ final class MigrationStaticAnalyzer
 
     /**
      * @param  list<PhpToken>  $body
+     * @param  array<string, array{params: list<string>, body: list<PhpToken>}>  $methods
+     * @param  array<string, true>  $visited
+     * @param  array<string, string>  $stringVars
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
+     * @param  list<string>  $unrecognizedEffects
      * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
-    private function analyzeUpBody(
+    private function analyzeMethodBody(
         array $body,
+        array $methods,
+        array &$visited,
+        array $stringVars,
         array &$createdTables,
         array &$alteredTables,
         array &$droppedTables,
+        array &$unrecognizedEffects,
         array &$issues,
     ): void {
         $n = count($body);
 
         for ($i = 0; $i < $n; ++$i) {
             $tok = $body[$i];
+
+            // Track simple local string variable assignments: $table = 'sys_settings'; / $blobs = $this->table('blobs'); / wrapTable('...')
+            if ($tok->id === T_VARIABLE && isset($body[$i + 1]) && $body[$i + 1]->text === '=') {
+                $rhs = $this->extractStatementRhs($body, $i + 2);
+                $resolved = $this->resolveSimpleStringExpr($rhs, $stringVars);
+                if ($resolved !== null) {
+                    $stringVars[$tok->text] = $resolved;
+                } elseif (isset($stringVars[$tok->text])) {
+                    unset($stringVars[$tok->text]);
+                }
+            }
 
             if (($tok->id === T_OBJECT_OPERATOR || $tok->id === T_DOUBLE_COLON) && isset($body[$i + 1]) && $body[$i + 1]->id === T_STRING) {
                 $method = $body[$i + 1]->text;
@@ -217,31 +284,83 @@ final class MigrationStaticAnalyzer
                     continue;
                 }
 
-                $firstString = $args !== [] ? $this->extractSimpleString($args[0]) : null;
+                $firstString = $args !== [] ? $this->resolveSimpleStringExpr($args[0], $stringVars) : null;
                 $caller = $i > 0 ? $body[$i - 1]->text : '';
+                $prevContext = $this->precedingCallContext($body, $i);
 
-                if ($method === 'create' && $firstString !== null && ! in_array($caller, ['StorageSchema'], true)) {
-                    // Distinguish Schema::create / $this->create / ->schema()->create from StorageSchema::create('default')
-                    $prevContext = $this->precedingCallContext($body, $i);
-                    if (! str_contains($prevContext, 'StorageSchema')) {
+                // Follow local helper methods ($this->helper(...), self::helper(...), static::helper(...))
+                if (
+                    in_array($caller, ['$this', 'self', 'static'], true)
+                    && isset($methods[$method])
+                    && ! isset($visited[$method])
+                    && ! in_array($method, ['up', 'down', 'hasTables', 'getConnection'], true)
+                ) {
+                    $helperVars = [];
+                    foreach ($methods[$method]['params'] as $pIdx => $pName) {
+                        if (isset($args[$pIdx])) {
+                            $argVal = $this->resolveSimpleStringExpr($args[$pIdx], $stringVars);
+                            if ($argVal !== null) {
+                                $helperVars[$pName] = $argVal;
+                            }
+                        }
+                    }
+                    $visited[$method] = true;
+                    $this->analyzeMethodBody(
+                        body: $methods[$method]['body'],
+                        methods: $methods,
+                        visited: $visited,
+                        stringVars: $helperVars,
+                        createdTables: $createdTables,
+                        alteredTables: $alteredTables,
+                        droppedTables: $droppedTables,
+                        unrecognizedEffects: $unrecognizedEffects,
+                        issues: $issues,
+                    );
+                    continue;
+                }
+
+                // Delegated schema installers (AzGuard StorageSchema, Vaulter KernelSchema/MediaSchema, CoreX ScopeControlSchema)
+                if (
+                    ($method === 'create' && (str_contains($prevContext, 'StorageSchema') || str_contains($prevContext, 'KernelSchema') || str_contains($prevContext, 'MediaSchema')))
+                    || ($method === 'install' && str_contains($prevContext, 'ScopeControlSchema'))
+                ) {
+                    $unrecognizedEffects[] = "delegated:{$prevContext}->{$method}";
+                    continue;
+                }
+
+                if ($method === 'create' && $this->isSchemaCreateReceiver($body, $i)) {
+                    if ($firstString !== null) {
                         $createdTables[] = $firstString;
+                    } else {
+                        $unrecognizedEffects[] = 'dynamic_create_table';
                     }
-                } elseif ($method === 'table' && $firstString !== null && $this->isSchemaReceiver($body, $i)) {
-                    $alteredTables[] = $firstString;
+                } elseif ($method === 'table' && $this->isSchemaReceiver($body, $i)) {
+                    if ($firstString !== null) {
+                        $alteredTables[] = $firstString;
+                    } else {
+                        $unrecognizedEffects[] = 'dynamic_alter_table';
+                    }
                     if (isset($args[1])) {
-                        $this->analyzeTableAlterBlueprint($args[1], $firstString, $issues);
+                        $this->analyzeTableAlterBlueprint($args[1], $firstString ?? '__unknown__', $issues);
                     }
-                } elseif (($method === 'drop' || $method === 'dropIfExists') && $firstString !== null) {
-                    $droppedTables[] = $firstString;
+                } elseif (($method === 'drop' || $method === 'dropIfExists') && $this->isSchemaCreateReceiver($body, $i)) {
+                    $target = $firstString ?? '__unknown__';
+                    $droppedTables[] = $target;
                     $issues[] = [
                         'code' => 'incompatible_drop',
-                        'message' => "Migration up() drops table '{$firstString}', forbidden in compatible expansion phase.",
-                        'detail' => $firstString,
+                        'message' => "Migration up() drops table '{$target}', forbidden in compatible expansion phase.",
+                        'detail' => $target,
                     ];
                 } elseif ($method === 'dropColumn') {
                     $issues[] = [
                         'code' => 'incompatible_drop',
                         'message' => 'Migration up() drops column via Blueprint::dropColumn(), forbidden in compatible expansion phase.',
+                        'detail' => $firstString ?? 'column',
+                    ];
+                } elseif ($method === 'renameColumn') {
+                    $issues[] = [
+                        'code' => 'incompatible_rename',
+                        'message' => 'Migration up() renames column via Blueprint::renameColumn(), forbidden in compatible expansion phase.',
                         'detail' => $firstString ?? 'column',
                     ];
                 } elseif ($method === 'spatialIndex' || $method === 'fullText') {
@@ -260,7 +379,7 @@ final class MigrationStaticAnalyzer
                         ];
                     }
                 } elseif (($method === 'index' || $method === 'unique') && isset($args[2])) {
-                    $algo = $this->extractSimpleString($args[2]);
+                    $algo = $this->resolveSimpleStringExpr($args[2], $stringVars);
                     if ($algo !== null && ! in_array(strtolower($algo), self::ALLOWED_INDEX_METHODS, true)) {
                         $issues[] = [
                             'code' => 'unsupported_index_type',
@@ -269,9 +388,14 @@ final class MigrationStaticAnalyzer
                         ];
                     }
                 } elseif (($method === 'statement' || $method === 'unprepared') && $args !== []) {
-                    $sql = $this->concatStringArg($args[0]);
-                    if ($sql !== null) {
+                    $sql = $this->concatStringArg($args[0], $stringVars);
+                    if ($sql !== null && trim(str_replace('__expr__', '', $sql)) !== '') {
                         $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $issues);
+                        if (str_contains($sql, '__expr__') && ! $this->sqlTargetResolved($sql)) {
+                            $unrecognizedEffects[] = 'dynamic_sql_statement';
+                        }
+                    } else {
+                        $unrecognizedEffects[] = 'dynamic_sql_statement';
                     }
                 } elseif ($method === 'connection' && $firstString !== null && $i > 0 && in_array($body[$i - 1]->text, ['DB', 'Schema'], true)) {
                     $issues[] = [
@@ -294,7 +418,6 @@ final class MigrationStaticAnalyzer
     private function analyzeTableAlterBlueprint(array $argTokens, string $table, array &$issues): void
     {
         $n = count($argTokens);
-        // Walk each statement inside the closure separated by ';'
         $stmt = [];
         for ($i = 0; $i <= $n; ++$i) {
             if ($i === $n || $argTokens[$i]->text === ';') {
@@ -317,7 +440,6 @@ final class MigrationStaticAnalyzer
             'integer', 'bigInteger', 'smallInteger', 'tinyInteger', 'unsignedBigInteger', 'unsignedInteger',
             'boolean', 'decimal', 'float', 'double', 'uuid', 'json', 'jsonb', 'date', 'dateTime', 'timestamp', 'timestampTz',
         ];
-        $calls = [];
         $firstColumnName = null;
         $nullableExplicitFalse = false;
         $hasNullableTrue = false;
@@ -328,7 +450,6 @@ final class MigrationStaticAnalyzer
             if ($stmt[$i]->id === T_OBJECT_OPERATOR && isset($stmt[$i + 1]) && $stmt[$i + 1]->id === T_STRING) {
                 $m = $stmt[$i + 1]->text;
                 $args = $this->extractCallArgs($stmt, $i + 2) ?? [];
-                $calls[] = $m;
 
                 if (in_array($m, $columnMethods, true) && $firstColumnName === null && isset($args[0])) {
                     $firstColumnName = $this->extractSimpleString($args[0]);
@@ -437,7 +558,10 @@ final class MigrationStaticAnalyzer
                     $idx += 3;
                 }
                 if (isset($stmt[$idx])) {
-                    $createdTables[] = $stmt[$idx]['value'];
+                    $tbl = trim($stmt[$idx]['value'], '"');
+                    if ($tbl !== '' && ! str_contains($tbl, '__expr__')) {
+                        $createdTables[] = $tbl;
+                    }
                 }
             }
 
@@ -446,7 +570,7 @@ final class MigrationStaticAnalyzer
                 if (($words[$idx] ?? '') === 'IF' && ($words[$idx + 1] ?? '') === 'EXISTS') {
                     $idx += 2;
                 }
-                $tbl = $stmt[$idx]['value'] ?? 'unknown';
+                $tbl = trim($stmt[$idx]['value'] ?? 'unknown', '"');
                 $droppedTables[] = $tbl;
                 $issues[] = [
                     'code' => 'incompatible_drop',
@@ -460,19 +584,44 @@ final class MigrationStaticAnalyzer
                 if (($words[$idx] ?? '') === 'IF' && ($words[$idx + 1] ?? '') === 'EXISTS') {
                     $idx += 2;
                 }
-                $tbl = $stmt[$idx]['value'] ?? 'unknown';
-                $alteredTables[] = $tbl;
+                if (($words[$idx] ?? '') === 'ONLY') {
+                    ++$idx;
+                }
+                $tbl = trim($stmt[$idx]['value'] ?? 'unknown', '"');
+                $createdInSameMigration = $tbl !== '' && in_array($tbl, $createdTables, true);
+                if ($tbl !== '' && $tbl !== 'unknown' && ! str_contains($tbl, '__expr__') && ! $createdInSameMigration) {
+                    $alteredTables[] = $tbl;
+                }
 
-                for ($k = $idx + 1, $m = count($words); $k < $m; ++$k) {
-                    if ($words[$k] === 'DROP' && ($words[$k + 1] ?? '') === 'COLUMN') {
-                        $issues[] = [
-                            'code' => 'incompatible_drop',
-                            'message' => "SQL ALTER TABLE {$tbl} DROP COLUMN is forbidden in compatible expansion phase.",
-                            'detail' => $tbl,
-                        ];
+                // Split ALTER TABLE actions by top-level commas (PostgreSQL supports optional COLUMN keyword!).
+                $actionClauses = $this->splitTopLevelCommaClauses(array_slice($stmt, $idx + 1));
+                foreach ($actionClauses as $clause) {
+                    if ($clause === []) {
+                        continue;
                     }
-                    if ($words[$k] === 'ALTER' && ($words[$k + 1] ?? '') === 'COLUMN') {
-                        $rest = array_slice($words, $k + 2, 6);
+                    $cw = array_values(array_map(static fn (array $t): string => $t['upper'], $clause));
+                    $verb = $cw[0] ?? '';
+
+                    // DROP [COLUMN] [IF EXISTS] <col> (exclude DROP CONSTRAINT / DROP INDEX)
+                    if ($verb === 'DROP') {
+                        $next = $cw[1] ?? '';
+                        if ($next !== 'CONSTRAINT' && $next !== 'INDEX' && $next !== '') {
+                            $issues[] = [
+                                'code' => 'incompatible_drop',
+                                'message' => "SQL ALTER TABLE {$tbl} DROP COLUMN is forbidden in compatible expansion phase.",
+                                'detail' => $tbl,
+                            ];
+                        }
+                        continue;
+                    }
+
+                    // ALTER [COLUMN] <col> [SET DATA] TYPE ... | SET NOT NULL
+                    if ($verb === 'ALTER') {
+                        if ($createdInSameMigration) {
+                            continue;
+                        }
+                        $colIdx = ($cw[1] ?? '') === 'COLUMN' ? 2 : 1;
+                        $rest = array_slice($cw, $colIdx + 1);
                         if (in_array('TYPE', $rest, true)) {
                             $issues[] = [
                                 'code' => 'incompatible_type_change',
@@ -480,16 +629,30 @@ final class MigrationStaticAnalyzer
                                 'detail' => $tbl,
                             ];
                         }
-                        if (in_array('SET', $rest, true) && in_array('NOT', $rest, true) && in_array('NULL', $rest, true)) {
-                            $issues[] = [
-                                'code' => 'incompatible_not_null',
-                                'message' => "SQL ALTER TABLE {$tbl} SET NOT NULL is incompatible over existing rows.",
-                                'detail' => $tbl,
-                            ];
+                        for ($j = 0, $rn = count($rest); $j <= $rn - 3; ++$j) {
+                            if ($rest[$j] === 'SET' && $rest[$j + 1] === 'NOT' && $rest[$j + 2] === 'NULL') {
+                                $issues[] = [
+                                    'code' => 'incompatible_not_null',
+                                    'message' => "SQL ALTER TABLE {$tbl} SET NOT NULL is incompatible over existing rows.",
+                                    'detail' => $tbl,
+                                ];
+                                break;
+                            }
                         }
+                        continue;
                     }
-                    if ($words[$k] === 'ADD' && ($words[$k + 1] ?? '') === 'COLUMN') {
-                        $tail = array_slice($words, $k + 2);
+
+                    // ADD [COLUMN] [IF NOT EXISTS] <col> <type> ... NOT NULL without DEFAULT
+                    if ($verb === 'ADD') {
+                        if ($createdInSameMigration) {
+                            continue;
+                        }
+                        $next = $cw[1] ?? '';
+                        if (in_array($next, ['CONSTRAINT', 'PRIMARY', 'UNIQUE', 'FOREIGN', 'CHECK', 'EXCLUDE'], true)) {
+                            continue;
+                        }
+                        $tailStart = $next === 'COLUMN' ? 2 : 1;
+                        $tail = array_slice($cw, $tailStart);
                         $hasNotNull = false;
                         for ($j = 0, $tn = count($tail); $j < $tn - 1; ++$j) {
                             if ($tail[$j] === 'NOT' && $tail[$j + 1] === 'NULL') {
@@ -504,10 +667,53 @@ final class MigrationStaticAnalyzer
                                 'detail' => $tbl,
                             ];
                         }
+                        continue;
+                    }
+
+                    // RENAME [COLUMN] ... (exclude RENAME CONSTRAINT)
+                    if ($verb === 'RENAME' && ($cw[1] ?? '') !== 'CONSTRAINT') {
+                        $issues[] = [
+                            'code' => 'incompatible_rename',
+                            'message' => "SQL ALTER TABLE {$tbl} RENAME is forbidden in compatible expansion phase.",
+                            'detail' => $tbl,
+                        ];
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Splits SQL token slice on top-level commas (depth 0 parentheses).
+     *
+     * @param  list<array{type: string, value: string, upper: string}>  $tokens
+     * @return list<list<array{type: string, value: string, upper: string}>>
+     */
+    private function splitTopLevelCommaClauses(array $tokens): array
+    {
+        $clauses = [];
+        $current = [];
+        $depth = 0;
+
+        foreach ($tokens as $tok) {
+            if ($tok['value'] === '(') {
+                ++$depth;
+            } elseif ($tok['value'] === ')') {
+                $depth = max(0, $depth - 1);
+            } elseif ($tok['value'] === ',' && $depth === 0) {
+                if ($current !== []) {
+                    $clauses[] = $current;
+                    $current = [];
+                }
+                continue;
+            }
+            $current[] = $tok;
+        }
+        if ($current !== []) {
+            $clauses[] = $current;
+        }
+
+        return $clauses;
     }
 
     /**
@@ -550,6 +756,72 @@ final class MigrationStaticAnalyzer
         return null;
     }
 
+    /**
+     * @param  list<PhpToken>  $body
+     * @return list<PhpToken>
+     */
+    private function extractStatementRhs(array $body, int $start): array
+    {
+        $rhs = [];
+        $depth = 0;
+        for ($i = $start, $n = count($body); $i < $n; ++$i) {
+            $text = $body[$i]->text;
+            if ($text === '(' || $text === '[' || $text === '{') {
+                ++$depth;
+            } elseif ($text === ')' || $text === ']' || $text === '}') {
+                if ($depth === 0) {
+                    break;
+                }
+                --$depth;
+            } elseif ($text === ';' && $depth === 0) {
+                break;
+            }
+            $rhs[] = $body[$i];
+        }
+
+        return $rhs;
+    }
+
+    /**
+     * Resolves a literal string, local string variable, `$this->table('x')`, or `->wrapTable('x')`.
+     *
+     * @param  list<PhpToken>  $tokens
+     * @param  array<string, string>  $stringVars
+     */
+    private function resolveSimpleStringExpr(array $tokens, array $stringVars): ?string
+    {
+        if ($tokens === []) {
+            return null;
+        }
+        if (count($tokens) === 1) {
+            if ($tokens[0]->id === T_CONSTANT_ENCAPSED_STRING) {
+                return $this->unquotePhpString($tokens[0]->text);
+            }
+            if ($tokens[0]->id === T_VARIABLE && isset($stringVars[$tokens[0]->text])) {
+                return $stringVars[$tokens[0]->text];
+            }
+
+            return null;
+        }
+
+        // Support $this->table('logical'), $this->create('logical', ...), and ->wrapTable('physical')
+        $n = count($tokens);
+        for ($i = 0; $i < $n - 2; ++$i) {
+            if (
+                $tokens[$i]->id === T_OBJECT_OPERATOR
+                && $tokens[$i + 1]->id === T_STRING
+                && in_array($tokens[$i + 1]->text, ['table', 'wrapTable', 'create'], true)
+            ) {
+                $args = $this->extractCallArgs($tokens, $i + 2);
+                if ($args !== null && isset($args[0])) {
+                    return $this->resolveSimpleStringExpr($args[0], $stringVars);
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @param list<PhpToken> $tokens */
     private function extractSimpleString(array $tokens): ?string
     {
@@ -560,22 +832,73 @@ final class MigrationStaticAnalyzer
         return null;
     }
 
-    /** @param list<PhpToken> $tokens */
-    private function concatStringArg(array $tokens): ?string
+    /**
+     * Reconstructs a SQL string from single/double-quoted literals, concatenations, and interpolated variables.
+     *
+     * @param  list<PhpToken>  $tokens
+     * @param  array<string, string>  $stringVars
+     */
+    private function concatStringArg(array $tokens, array $stringVars): ?string
     {
         $parts = [];
-        foreach ($tokens as $tok) {
+        $inDoubleQuote = false;
+        $n = count($tokens);
+
+        for ($i = 0; $i < $n; ++$i) {
+            $tok = $tokens[$i];
+            if ($tok->text === '"' || $tok->id === T_START_HEREDOC || $tok->id === T_END_HEREDOC) {
+                if ($tok->id === T_START_HEREDOC) {
+                    $inDoubleQuote = true;
+                } elseif ($tok->id === T_END_HEREDOC) {
+                    $inDoubleQuote = false;
+                } else {
+                    $inDoubleQuote = ! $inDoubleQuote;
+                }
+                continue;
+            }
+            if ($inDoubleQuote) {
+                if ($tok->id === T_ENCAPSED_AND_WHITESPACE) {
+                    $parts[] = stripcslashes($tok->text);
+                } elseif ($tok->id === T_CURLY_OPEN || $tok->text === '}') {
+                    continue;
+                } elseif ($tok->id === T_VARIABLE) {
+                    $parts[] = $stringVars[$tok->text] ?? ' __expr__ ';
+                } else {
+                    $parts[] = ' __expr__ ';
+                }
+                continue;
+            }
+
             if ($tok->id === T_CONSTANT_ENCAPSED_STRING) {
                 $parts[] = $this->unquotePhpString($tok->text);
             } elseif ($tok->text === '.') {
                 continue;
+            } elseif ($tok->id === T_VARIABLE && isset($stringVars[$tok->text])) {
+                $parts[] = $stringVars[$tok->text];
             } else {
-                // Keep literal prefix/suffix parts if concatenated with expressions (e.g., table vars)
                 $parts[] = ' __expr__ ';
             }
         }
 
         return $parts === [] ? null : implode('', $parts);
+    }
+
+    private function sqlTargetResolved(string $sql): bool
+    {
+        $tokens = SqlTokenLexer::tokenize($sql);
+        foreach (SqlTokenLexer::splitStatements($tokens) as $stmt) {
+            if ($stmt === []) {
+                continue;
+            }
+            $first = $stmt[0]['upper'];
+            $second = $stmt[1]['upper'] ?? '';
+            // Known safe DDL with dynamic constraint/index name after resolved table name
+            if (in_array($first, ['CREATE', 'ALTER'], true) && in_array($second, ['TABLE', 'INDEX', 'UNIQUE'], true)) {
+                return ! str_contains($stmt[2]['value'] ?? '', '__expr__');
+            }
+        }
+
+        return false;
     }
 
     /** @param list<PhpToken> $body */
@@ -585,6 +908,21 @@ final class MigrationStaticAnalyzer
         $slice = array_slice($body, $start, $opIndex - $start);
 
         return implode('', array_map(static fn (PhpToken $t): string => $t->text, $slice));
+    }
+
+    /** @param list<PhpToken> $body */
+    private function isSchemaCreateReceiver(array $body, int $opIndex): bool
+    {
+        $ctx = $this->precedingCallContext($body, $opIndex);
+        if (str_contains($ctx, 'StorageSchema') || str_contains($ctx, 'KernelSchema') || str_contains($ctx, 'MediaSchema')) {
+            return false;
+        }
+
+        return str_ends_with($ctx, '$this')
+            || str_ends_with($ctx, 'Schema')
+            || str_ends_with($ctx, 'schema()')
+            || str_ends_with($ctx, 'getSchemaBuilder()')
+            || str_ends_with($ctx, '$schema');
     }
 
     /** @param list<PhpToken> $body */

@@ -36,7 +36,7 @@ entry = 'theme-' + digest(css) + '.css'
 (root / 'public/LICENSE.themeply').write_bytes((theme / 'LICENSE').read_bytes())
 files = {}
 inventory = {k: [] for k in ('migrations', 'Models', 'Jobs', 'Events')}
-for name in ['config','bootstrap','vendor','public','composer.json','composer.lock']:
+for name in ['config','bootstrap','vendor','public','packages','profiles','artisan','composer.json','composer.lock']:
     path = root / name
     for f in (sorted(path.rglob('*')) if path.is_dir() else [path]):
         if f.is_symlink():
@@ -82,7 +82,7 @@ with zipfile.ZipFile(archive, 'x') as z:
         if digest(data) != files[key]['sha256']:
             raise ValueError(key)
         info = zipfile.ZipInfo(key)
-        info.external_attr = (0o100755 if key.startswith('vendor/bin/') else 0o100644) << 16
+        info.external_attr = (0o100755 if (key == 'artisan' or key.startswith('vendor/bin/')) else 0o100644) << 16
         z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 save(out/'manifest.json', dict(profile=profile, tree=tree, lock=plan['lock'],
      files=len(files), artifacts={p.name:digest(p.read_bytes()) for p in out.iterdir()}))

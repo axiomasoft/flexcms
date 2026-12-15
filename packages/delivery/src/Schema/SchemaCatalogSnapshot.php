@@ -80,4 +80,86 @@ final readonly class SchemaCatalogSnapshot
     {
         return hash('sha256', json_encode($normalizedStructure, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return [
+            'connection' => $this->connection,
+            'database' => $this->database,
+            'schema' => $this->schema,
+            'session' => $this->session,
+            'relations' => $this->relations,
+            'columns' => $this->columns,
+            'constraints' => $this->constraints,
+            'indexes' => $this->indexes,
+            'triggers' => $this->triggers,
+            'functions' => $this->functions,
+            'hasJournalTable' => $this->hasJournalTable,
+            'journal' => $this->journal,
+            'journalDuplicates' => $this->journalDuplicates,
+            'hasModuleRecordsTable' => $this->hasModuleRecordsTable,
+            'moduleRecords' => $this->moduleRecords,
+            'catalogDigest' => $this->catalogDigest,
+        ];
+    }
+
+    /**
+     * Reconstructs a verified normalized catalog baseline from schema-map.json or saved evidence.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromNormalizedArray(
+        array $data,
+        string $connection = '',
+        string $database = '',
+        string $schema = 'public',
+    ): self {
+        $relations = is_array($data['relations'] ?? null) ? $data['relations'] : [];
+        $columns = is_array($data['columns'] ?? null) ? $data['columns'] : [];
+        $constraints = is_array($data['constraints'] ?? null) ? $data['constraints'] : [];
+        $indexes = is_array($data['indexes'] ?? null) ? $data['indexes'] : [];
+        $triggers = is_array($data['triggers'] ?? null) ? $data['triggers'] : [];
+        $functions = is_array($data['functions'] ?? null) ? $data['functions'] : [];
+        $moduleRecords = is_array($data['moduleRecords'] ?? null) ? $data['moduleRecords'] : [];
+        $journal = is_array($data['journal'] ?? null) ? $data['journal'] : [];
+
+        $normalized = [
+            'relations' => $relations,
+            'columns' => $columns,
+            'constraints' => $constraints,
+            'indexes' => $indexes,
+            'triggers' => $triggers,
+            'functions' => $functions,
+            'moduleRecords' => $moduleRecords,
+        ];
+        $computedDigest = self::computeDigest($normalized);
+        $declaredDigest = is_string($data['catalogDigest'] ?? null) ? $data['catalogDigest'] : null;
+        if ($declaredDigest !== null && ! hash_equals($declaredDigest, $computedDigest)) {
+            throw new Exceptions\SchemaPlanException(
+                'catalog_baseline_corrupt',
+                "Catalog baseline digest mismatch: declared '{$declaredDigest}', computed '{$computedDigest}'.",
+                ['declared' => $declaredDigest, 'computed' => $computedDigest],
+            );
+        }
+
+        return new self(
+            connection: $connection,
+            database: $database,
+            schema: $schema,
+            session: is_array($data['session'] ?? null) ? $data['session'] : [],
+            relations: $relations,
+            columns: $columns,
+            constraints: $constraints,
+            indexes: $indexes,
+            triggers: $triggers,
+            functions: $functions,
+            hasJournalTable: isset($relations['migrations']),
+            journal: $journal,
+            journalDuplicates: [],
+            hasModuleRecordsTable: isset($relations['mod_records']),
+            moduleRecords: $moduleRecords,
+            catalogDigest: $computedDigest,
+        );
+    }
 }

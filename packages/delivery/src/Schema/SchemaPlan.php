@@ -35,6 +35,8 @@ final readonly class SchemaPlan
      * @param  array<string, string>  $prefixOwners  prefix => owner package
      * @param  array<string, string>  $tableOwners  physical table name => setId
      * @param  list<array{migration: string, setId: string, code: string, message: string, detail?: string}>  $compatibilityIssues
+     * @param  array<string, string>  $setDirectories  setId => resolved realpath directory
+     * @param  array<string, SchemaCatalogSnapshot>  $intermediateCatalogs  sha256(json(appliedMigrationNames)) => expected snapshot
      */
     public function __construct(
         public string $releaseId,
@@ -53,6 +55,8 @@ final readonly class SchemaPlan
         public int $lockTimeoutMs = 10000,
         public int $statementTimeoutMs = 60000,
         public int $advisoryLockNamespace = 64021,
+        public array $setDirectories = [],
+        public array $intermediateCatalogs = [],
     ) {}
 
     /** @return list<string> */

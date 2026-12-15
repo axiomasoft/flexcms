@@ -37,6 +37,11 @@ final class ProfileServiceProvider extends ServiceProvider
         foreach ($plan->providers() as $class) {
             $this->app->register($class);
         }
+        $deliveryAutoload = $this->app->basePath('packages/delivery/src/Schema/autoload.php');
+        if (is_file($deliveryAutoload)) {
+            require_once $deliveryAutoload;
+            $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
+        }
         Filament::registerPanel(Panel::make()->id('admin')->path('admin')
             ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce()));
     }

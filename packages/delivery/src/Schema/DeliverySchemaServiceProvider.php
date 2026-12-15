@@ -24,6 +24,19 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
             throw new RuntimeException('DeliverySchemaServiceProvider must register before SchemaSets is resolved.');
         }
 
+        $config = $this->app['config'];
+        if (! $config->has('database.connections.control') && is_array($config->get('database.connections.pgsql'))) {
+            $pgsql = $config->get('database.connections.pgsql');
+            $config->set('database.connections.control', array_merge($pgsql, [
+                'host' => getenv('DB_CONTROL_HOST') !== false ? (string) getenv('DB_CONTROL_HOST') : ($pgsql['host'] ?? '127.0.0.1'),
+                'port' => getenv('DB_CONTROL_PORT') !== false ? (string) getenv('DB_CONTROL_PORT') : ($pgsql['port'] ?? '5432'),
+                'database' => getenv('DB_CONTROL_DATABASE') !== false ? (string) getenv('DB_CONTROL_DATABASE') : 'control',
+                'username' => getenv('DB_CONTROL_USERNAME') !== false ? (string) getenv('DB_CONTROL_USERNAME') : ($pgsql['username'] ?? 'postgres'),
+                'password' => getenv('DB_CONTROL_PASSWORD') !== false ? (string) getenv('DB_CONTROL_PASSWORD') : ($pgsql['password'] ?? ''),
+                'search_path' => getenv('DB_CONTROL_SCHEMA') !== false ? (string) getenv('DB_CONTROL_SCHEMA') : ($pgsql['search_path'] ?? 'public'),
+            ]));
+        }
+
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
     }
 
