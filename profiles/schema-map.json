@@ -1,0 +1,2098 @@
+{
+  "schemaMapVersion": "T02-P4.1",
+  "autoLoadMigrations": false,
+  "singleHostCommand": "flexcms:schema",
+  "profiles": {
+    "cms": {
+      "lockSha256": "7e8e3e0587dd514f692e25ebc01ce516c464aa9aa3ca10fef1185a680dba86ba",
+      "autoLoadMigrations": false,
+      "ownerPrefixes": {
+        "axiomasoft/corex-media": "med",
+        "flexcms/delivery": "dlv",
+        "studio/pickup": "cst"
+      },
+      "packageTablePrefixes": {
+        "axiomasoft/corex-media": [
+          "med_"
+        ],
+        "flexcms/delivery": [
+          "dlv_"
+        ],
+        "axiomasoft/packman-modules": [
+          "mod_"
+        ],
+        "axiomasoft/packman-panels": [
+          "sys_"
+        ],
+        "axiomasoft/corex": [
+          "sys_"
+        ],
+        "axiomasoft/corex-access": [
+          "aut_"
+        ],
+        "studio/pickup": [
+          "cst_"
+        ]
+      },
+      "executionOrder": {
+        "control": [
+          {
+            "scope": "dedicated",
+            "lifecycle": "platform",
+            "sets": [
+              "flexcms/delivery:scope-control"
+            ]
+          }
+        ],
+        "app": [
+          {
+            "scope": "central",
+            "lifecycle": "platform",
+            "sets": [
+              "axiomasoft/azguard:azguard-storage",
+              "axiomasoft/vaulter-core:core",
+              "axiomasoft/vaulter-media:media"
+            ]
+          },
+          {
+            "scope": "tenant",
+            "lifecycle": "platform",
+            "sets": [
+              "axiomasoft/packman-modules:tenant",
+              "axiomasoft/packman-panels:tenant",
+              "axiomasoft/corex:tenant",
+              "axiomasoft/corex-access:tenant",
+              "flexcms/delivery:tenant"
+            ]
+          },
+          {
+            "scope": "tenant",
+            "lifecycle": "module",
+            "sets": [
+              "axiomasoft/corex-media:tenant"
+            ]
+          }
+        ]
+      },
+      "connections": {
+        "control": {
+          "allowedSetIds": [
+            "flexcms/delivery:scope-control"
+          ],
+          "migrationHashes": {
+            "2026_12_15_000010_install_corex_scope_control": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204"
+          }
+        },
+        "app": {
+          "allowedSetIds": [
+            "axiomasoft/azguard:azguard-storage",
+            "axiomasoft/corex-access:tenant",
+            "axiomasoft/corex-media:tenant",
+            "axiomasoft/corex:tenant",
+            "axiomasoft/packman-modules:tenant",
+            "axiomasoft/packman-panels:tenant",
+            "axiomasoft/vaulter-core:core",
+            "axiomasoft/vaulter-media:media",
+            "flexcms/delivery:tenant"
+          ],
+          "migrationHashes": {
+            "0001_01_01_000001_create_v_outbox_table": "c908a8109ceb1464892b94569cce883be058718b942b9cadb1fcdc4105367f1f",
+            "0001_01_01_000002_create_v_outbox_consumers_table": "c23379e5787a52078080a017e4fa88624a2554702f4e82232f542511d6e80bb6",
+            "0001_01_01_000003_create_v_outbox_deliveries_table": "02ca50ec8e20c24bea786a92c3f49e1378346351532a84b76ba1c09e6241cfd0",
+            "0001_01_01_000004_create_v_idempotency_keys_table": "f37a5a86fd5f9f66c7fb52ffbcb235b9ef04449a3a9c770272dd7cf97af8d681",
+            "0001_01_01_000005_tune_autovacuum_to_v_outbox_table": "88e3433bafc9c10dc5af281811d2689990ad37b8538df20b3bb9c715ac0774ae",
+            "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table": "b0bcf913e73a20e0c024bbf6829032a2fe79d8660351d6d50380a28679b8cda3",
+            "0001_01_01_000101_create_v_blobs_table": "dc50bc49dbac64e172b411da6b03d655b1388db8b0f65ad2b96fc39569c834fa",
+            "0001_01_01_000102_create_v_blob_references_table": "905b23fbeacb6043a36c3502fe1195748c2dc69324eb27a442d76385647d99c7",
+            "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table": "49deae25d6f48b7d8b02b2d54424d71369e558a2c70d89f149c6816f5b8a74fd",
+            "2026_10_01_000000_create_azguard_storage": "2fcb8e666ce87780a6a86232a41c7640cbee93efc4635adc673f7eac765e4fb4",
+            "2026_10_01_010010_create_mod_modules": "5bf9b3de10b26d641885235685ed7c353a899a579d30b2ad0ef020979a9df36e",
+            "2026_10_01_010020_create_mod_records": "383d0193e1fea1f44d531aeb8ecf37af65d7c761ac2cd2979c7e8646104a1adb",
+            "2026_10_01_010030_create_mod_lifecycle_log": "f484fdc74b68b0a4ba4a216f50adfe1b6c3536dac35f8e0641d335712115c3f1",
+            "2026_10_01_010040_create_sys_settings": "fbbad0d289198e87f8e03e76a1d01a3adfabb4f68a14e079d620f1a4af6dc696",
+            "2026_10_01_010050_create_sys_audit_log": "8d3538f98ceb19d66838d191fa21580dda6f0d4132c9eb29271ba08d32d9b72f",
+            "2026_10_01_010060_create_sys_feature_flags": "cb9c5acb7d5570d52a114e8739b4afee521e98aaa004e59bc9455d7dd1f1b43d",
+            "2026_10_01_010070_create_sys_feature_overrides": "b3ab597d070c3812f88e3b2766cd9ed6adc5046e499c84a414a5030785af4be0",
+            "2026_10_01_010080_create_sys_departments": "5da85288cb0be6c32b3bcb017cecd981264b3abe93b944193fabef45e3cfba7c",
+            "2026_10_01_010090_create_sys_department_user": "c714fca37d3fbb990f386534c19fb2dc78a56602b3f172209decf2a3276cef3a",
+            "2026_10_01_010100_create_sys_pubsub_messages": "1daa23876fe688797209990ec66cee2e51091ca6760e1f25bcba761da0fcca47",
+            "2026_10_01_010110_create_sys_pubsub_cursors": "3416ec8cceb48dc048e615d88f3bb335eb8ab5e71d8c6a83787ef3f284846a98",
+            "2026_10_01_010120_create_sys_outbox_messages": "c5c73f710305b3be5bbb1f2b931aae58c204a1572745580edaa91da0f06275df",
+            "2026_10_01_010130_create_sys_inbox_messages": "0a290c9657d3a5bf3446d4673741052e3087373188ad9567acff6ad404cecf90",
+            "2026_10_01_010140_create_sys_lifecycle_plans": "a86e6058cce113a0ab3245750c64f414cce360155b350f04486ee1c70a8b3b6b",
+            "2026_10_01_010995_add_lookup_indexes": "ebf350b7e7e97ba4a4721c2dd27f78237dab8ac74e024b76ece117ac1aedc990",
+            "2026_10_01_030010_create_aut_roles": "d1a59c6ce4213c66c23c095579d7a3d4d1dfd30f203eedffb480d397b7a3e241",
+            "2026_10_01_030020_create_aut_role_matrix": "fb04c534d4047a97e10f7548cebc674e8957725768f4efdc9d08a95153f84b3a",
+            "2026_10_01_030030_create_aut_role_assignments": "798964d9f0bd73c035600bf278451f252e895c3f42f825cce26968527dd0b863",
+            "2026_10_01_030040_create_aut_direct_grants": "0f6c7899043e81db141ebb8931e00af855412e806512ddaf5415e304ff184515",
+            "2026_10_01_030995_add_lookup_indexes": "6698d6720af7e0495b954c8e4df46a2ee2cd93bda79c6ce117aef3ead6112d98",
+            "2026_10_01_070010_create_sys_saved_view_scopes": "422e00d5e0c7b7366e8342bdc9aae5057b496d228564808f9103dd780790827b",
+            "2026_10_01_070020_create_sys_saved_views": "5494827ea49b4df190ec7e839b1a58e6392079d33d2647b6c475e0b58ff1fd30",
+            "2026_10_01_100010_create_med_files": "aef3992ff6d4c0791fa6c9dad0b4b96de86f87fbcdebb06ae1a4abbf7158ff8f",
+            "2026_10_01_100020_create_med_relations": "c7de85ca39b04bc400a6e678502c65b60753a01565e847e2f465765454076955",
+            "2026_10_01_100030_create_med_operations": "a41a99bf49c0e288bae01dfbbe3f58c26155473a3955833d98b191da16902520",
+            "2026_10_01_100040_create_med_conversions": "f3499173f93024380febd17ae1d73e72236c83ca45eb21204bb2a2014bf88f4f",
+            "2026_10_01_100995_add_lookup_indexes": "479f1783ae2cffeb272f5c6ae2f375c3e200a3aba24826e18e0efffe3ce5391c",
+            "2026_12_15_000020_create_dlv_tables": "43b71a2adb64fed7e8ba25866271450e4a8a2c7cc5d01c74a2fea96c7fb1bfb1"
+          }
+        }
+      },
+      "sets": {
+        "axiomasoft/azguard:azguard-storage": {
+          "id": "axiomasoft/azguard:azguard-storage",
+          "package": "axiomasoft/azguard",
+          "name": "azguard-storage",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "mysql",
+            "mariadb",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_000000_create_azguard_storage",
+              "sha256": "2fcb8e666ce87780a6a86232a41c7640cbee93efc4635adc673f7eac765e4fb4",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex-access:tenant": {
+          "id": "axiomasoft/corex-access:tenant",
+          "package": "axiomasoft/corex-access",
+          "name": "tenant",
+          "version": 2,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_030010_create_aut_roles",
+              "sha256": "d1a59c6ce4213c66c23c095579d7a3d4d1dfd30f203eedffb480d397b7a3e241",
+              "tables": [
+                "aut_roles"
+              ],
+              "alteredTables": [
+                "aut_roles"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030020_create_aut_role_matrix",
+              "sha256": "fb04c534d4047a97e10f7548cebc674e8957725768f4efdc9d08a95153f84b3a",
+              "tables": [
+                "aut_role_matrix"
+              ],
+              "alteredTables": [
+                "aut_role_matrix"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030030_create_aut_role_assignments",
+              "sha256": "798964d9f0bd73c035600bf278451f252e895c3f42f825cce26968527dd0b863",
+              "tables": [
+                "aut_role_assignments"
+              ],
+              "alteredTables": [
+                "aut_role_assignments"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030040_create_aut_direct_grants",
+              "sha256": "0f6c7899043e81db141ebb8931e00af855412e806512ddaf5415e304ff184515",
+              "tables": [
+                "aut_direct_grants"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030995_add_lookup_indexes",
+              "sha256": "6698d6720af7e0495b954c8e4df46a2ee2cd93bda79c6ce117aef3ead6112d98",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex-media:tenant": {
+          "id": "axiomasoft/corex-media:tenant",
+          "package": "axiomasoft/corex-media",
+          "name": "tenant",
+          "version": 3,
+          "scope": "tenant",
+          "lifecycle": "module",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_100010_create_med_files",
+              "sha256": "aef3992ff6d4c0791fa6c9dad0b4b96de86f87fbcdebb06ae1a4abbf7158ff8f",
+              "tables": [
+                "med_files"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100020_create_med_relations",
+              "sha256": "c7de85ca39b04bc400a6e678502c65b60753a01565e847e2f465765454076955",
+              "tables": [
+                "med_relations"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100030_create_med_operations",
+              "sha256": "a41a99bf49c0e288bae01dfbbe3f58c26155473a3955833d98b191da16902520",
+              "tables": [
+                "med_operations"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100040_create_med_conversions",
+              "sha256": "f3499173f93024380febd17ae1d73e72236c83ca45eb21204bb2a2014bf88f4f",
+              "tables": [
+                "med_conversions"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100995_add_lookup_indexes",
+              "sha256": "479f1783ae2cffeb272f5c6ae2f375c3e200a3aba24826e18e0efffe3ce5391c",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex:tenant": {
+          "id": "axiomasoft/corex:tenant",
+          "package": "axiomasoft/corex",
+          "name": "tenant",
+          "version": 3,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_010040_create_sys_settings",
+              "sha256": "fbbad0d289198e87f8e03e76a1d01a3adfabb4f68a14e079d620f1a4af6dc696",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010050_create_sys_audit_log",
+              "sha256": "8d3538f98ceb19d66838d191fa21580dda6f0d4132c9eb29271ba08d32d9b72f",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010060_create_sys_feature_flags",
+              "sha256": "cb9c5acb7d5570d52a114e8739b4afee521e98aaa004e59bc9455d7dd1f1b43d",
+              "tables": [
+                "sys_feature_flags"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010070_create_sys_feature_overrides",
+              "sha256": "b3ab597d070c3812f88e3b2766cd9ed6adc5046e499c84a414a5030785af4be0",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010080_create_sys_departments",
+              "sha256": "5da85288cb0be6c32b3bcb017cecd981264b3abe93b944193fabef45e3cfba7c",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010090_create_sys_department_user",
+              "sha256": "c714fca37d3fbb990f386534c19fb2dc78a56602b3f172209decf2a3276cef3a",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010100_create_sys_pubsub_messages",
+              "sha256": "1daa23876fe688797209990ec66cee2e51091ca6760e1f25bcba761da0fcca47",
+              "tables": [
+                "sys_pubsub_messages"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010110_create_sys_pubsub_cursors",
+              "sha256": "3416ec8cceb48dc048e615d88f3bb335eb8ab5e71d8c6a83787ef3f284846a98",
+              "tables": [
+                "sys_pubsub_cursors"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010120_create_sys_outbox_messages",
+              "sha256": "c5c73f710305b3be5bbb1f2b931aae58c204a1572745580edaa91da0f06275df",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010130_create_sys_inbox_messages",
+              "sha256": "0a290c9657d3a5bf3446d4673741052e3087373188ad9567acff6ad404cecf90",
+              "tables": [
+                "sys_inbox_messages"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010140_create_sys_lifecycle_plans",
+              "sha256": "a86e6058cce113a0ab3245750c64f414cce360155b350f04486ee1c70a8b3b6b",
+              "tables": [
+                "sys_lifecycle_plans"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010995_add_lookup_indexes",
+              "sha256": "ebf350b7e7e97ba4a4721c2dd27f78237dab8ac74e024b76ece117ac1aedc990",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/packman-modules:tenant": {
+          "id": "axiomasoft/packman-modules:tenant",
+          "package": "axiomasoft/packman-modules",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_010010_create_mod_modules",
+              "sha256": "5bf9b3de10b26d641885235685ed7c353a899a579d30b2ad0ef020979a9df36e",
+              "tables": [
+                "mod_modules"
+              ],
+              "alteredTables": [
+                "mod_modules"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_010020_create_mod_records",
+              "sha256": "383d0193e1fea1f44d531aeb8ecf37af65d7c761ac2cd2979c7e8646104a1adb",
+              "tables": [
+                "mod_records"
+              ],
+              "alteredTables": [
+                "mod_records"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_010030_create_mod_lifecycle_log",
+              "sha256": "f484fdc74b68b0a4ba4a216f50adfe1b6c3536dac35f8e0641d335712115c3f1",
+              "tables": [
+                "mod_lifecycle_log"
+              ],
+              "alteredTables": [
+                "mod_lifecycle_log"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            }
+          ]
+        },
+        "axiomasoft/packman-panels:tenant": {
+          "id": "axiomasoft/packman-panels:tenant",
+          "package": "axiomasoft/packman-panels",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_070010_create_sys_saved_view_scopes",
+              "sha256": "422e00d5e0c7b7366e8342bdc9aae5057b496d228564808f9103dd780790827b",
+              "tables": [
+                "sys_saved_view_scopes"
+              ],
+              "alteredTables": [
+                "sys_saved_view_scopes"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_070020_create_sys_saved_views",
+              "sha256": "5494827ea49b4df190ec7e839b1a58e6392079d33d2647b6c475e0b58ff1fd30",
+              "tables": [
+                "sys_saved_views"
+              ],
+              "alteredTables": [
+                "sys_saved_views"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            }
+          ]
+        },
+        "axiomasoft/vaulter-core:core": {
+          "id": "axiomasoft/vaulter-core:core",
+          "package": "axiomasoft/vaulter-core",
+          "name": "core",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite",
+            "mysql",
+            "mariadb"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "0001_01_01_000001_create_v_outbox_table",
+              "sha256": "c908a8109ceb1464892b94569cce883be058718b942b9cadb1fcdc4105367f1f",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000002_create_v_outbox_consumers_table",
+              "sha256": "c23379e5787a52078080a017e4fa88624a2554702f4e82232f542511d6e80bb6",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000003_create_v_outbox_deliveries_table",
+              "sha256": "02ca50ec8e20c24bea786a92c3f49e1378346351532a84b76ba1c09e6241cfd0",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000004_create_v_idempotency_keys_table",
+              "sha256": "f37a5a86fd5f9f66c7fb52ffbcb235b9ef04449a3a9c770272dd7cf97af8d681",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000005_tune_autovacuum_to_v_outbox_table",
+              "sha256": "88e3433bafc9c10dc5af281811d2689990ad37b8538df20b3bb9c715ac0774ae",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table",
+              "sha256": "b0bcf913e73a20e0c024bbf6829032a2fe79d8660351d6d50380a28679b8cda3",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            }
+          ]
+        },
+        "axiomasoft/vaulter-media:media": {
+          "id": "axiomasoft/vaulter-media:media",
+          "package": "axiomasoft/vaulter-media",
+          "name": "media",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite",
+            "mysql",
+            "mariadb"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "0001_01_01_000101_create_v_blobs_table",
+              "sha256": "dc50bc49dbac64e172b411da6b03d655b1388db8b0f65ad2b96fc39569c834fa",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000102_create_v_blob_references_table",
+              "sha256": "905b23fbeacb6043a36c3502fe1195748c2dc69324eb27a442d76385647d99c7",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table",
+              "sha256": "49deae25d6f48b7d8b02b2d54424d71369e558a2c70d89f149c6816f5b8a74fd",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            }
+          ]
+        },
+        "flexcms/delivery:scope-control": {
+          "id": "flexcms/delivery:scope-control",
+          "package": "flexcms/delivery",
+          "name": "scope-control",
+          "version": 1,
+          "scope": "dedicated",
+          "lifecycle": "platform",
+          "connection": "control",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_12_15_000010_install_corex_scope_control",
+              "sha256": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "flexcms/delivery:tenant": {
+          "id": "flexcms/delivery:tenant",
+          "package": "flexcms/delivery",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_12_15_000020_create_dlv_tables",
+              "sha256": "43b71a2adb64fed7e8ba25866271450e4a8a2c7cc5d01c74a2fea96c7fb1bfb1",
+              "tables": [
+                "dlv_installations",
+                "dlv_steps",
+                "dlv_receipts"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        }
+      }
+    },
+    "store": {
+      "lockSha256": "12cefb43fb705b8485dbed0246444ac8844fe4a9b5fb734e2df8904cf6712b57",
+      "autoLoadMigrations": false,
+      "ownerPrefixes": {
+        "axiomasoft/corex-media": "med",
+        "flexcms/delivery": "dlv",
+        "studio/pickup": "cst"
+      },
+      "packageTablePrefixes": {
+        "axiomasoft/corex-media": [
+          "med_"
+        ],
+        "flexcms/delivery": [
+          "dlv_"
+        ],
+        "axiomasoft/packman-modules": [
+          "mod_"
+        ],
+        "axiomasoft/packman-panels": [
+          "sys_"
+        ],
+        "axiomasoft/corex": [
+          "sys_"
+        ],
+        "axiomasoft/corex-access": [
+          "aut_"
+        ],
+        "studio/pickup": [
+          "cst_"
+        ],
+        "axiomasoft/commerz": [
+          "cmz_"
+        ],
+        "axiomasoft/commerz-catalog": [
+          "cmz_"
+        ],
+        "axiomasoft/commerz-inventory": [
+          "cmz_"
+        ],
+        "axiomasoft/commerz-pricing": [
+          "cmz_"
+        ],
+        "axiomasoft/commerz-shipping": [
+          "cmz_"
+        ],
+        "axiomasoft/commerz-sales": [
+          "cmz_"
+        ]
+      },
+      "executionOrder": {
+        "control": [
+          {
+            "scope": "dedicated",
+            "lifecycle": "platform",
+            "sets": [
+              "flexcms/delivery:scope-control"
+            ]
+          }
+        ],
+        "app": [
+          {
+            "scope": "central",
+            "lifecycle": "platform",
+            "sets": [
+              "axiomasoft/azguard:azguard-storage",
+              "axiomasoft/vaulter-core:core",
+              "axiomasoft/vaulter-media:media",
+              "axiomasoft/commerz:commerz",
+              "axiomasoft/commerz-catalog:commerz-catalog",
+              "axiomasoft/commerz-inventory:commerz-inventory",
+              "axiomasoft/commerz-pricing:commerz-pricing",
+              "axiomasoft/commerz-shipping:commerz-shipping",
+              "axiomasoft/commerz-sales:commerz-sales"
+            ]
+          },
+          {
+            "scope": "tenant",
+            "lifecycle": "platform",
+            "sets": [
+              "axiomasoft/packman-modules:tenant",
+              "axiomasoft/packman-panels:tenant",
+              "axiomasoft/corex:tenant",
+              "axiomasoft/corex-access:tenant",
+              "flexcms/delivery:tenant"
+            ]
+          },
+          {
+            "scope": "tenant",
+            "lifecycle": "module",
+            "sets": [
+              "axiomasoft/corex-media:tenant"
+            ]
+          }
+        ]
+      },
+      "connections": {
+        "control": {
+          "allowedSetIds": [
+            "flexcms/delivery:scope-control"
+          ],
+          "migrationHashes": {
+            "2026_12_15_000010_install_corex_scope_control": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204"
+          }
+        },
+        "app": {
+          "allowedSetIds": [
+            "axiomasoft/azguard:azguard-storage",
+            "axiomasoft/commerz-catalog:commerz-catalog",
+            "axiomasoft/commerz-inventory:commerz-inventory",
+            "axiomasoft/commerz-pricing:commerz-pricing",
+            "axiomasoft/commerz-sales:commerz-sales",
+            "axiomasoft/commerz-shipping:commerz-shipping",
+            "axiomasoft/commerz:commerz",
+            "axiomasoft/corex-access:tenant",
+            "axiomasoft/corex-media:tenant",
+            "axiomasoft/corex:tenant",
+            "axiomasoft/packman-modules:tenant",
+            "axiomasoft/packman-panels:tenant",
+            "axiomasoft/vaulter-core:core",
+            "axiomasoft/vaulter-media:media",
+            "flexcms/delivery:tenant"
+          ],
+          "migrationHashes": {
+            "0001_01_01_000001_create_v_outbox_table": "c908a8109ceb1464892b94569cce883be058718b942b9cadb1fcdc4105367f1f",
+            "0001_01_01_000002_create_v_outbox_consumers_table": "c23379e5787a52078080a017e4fa88624a2554702f4e82232f542511d6e80bb6",
+            "0001_01_01_000003_create_v_outbox_deliveries_table": "02ca50ec8e20c24bea786a92c3f49e1378346351532a84b76ba1c09e6241cfd0",
+            "0001_01_01_000004_create_v_idempotency_keys_table": "f37a5a86fd5f9f66c7fb52ffbcb235b9ef04449a3a9c770272dd7cf97af8d681",
+            "0001_01_01_000005_tune_autovacuum_to_v_outbox_table": "88e3433bafc9c10dc5af281811d2689990ad37b8538df20b3bb9c715ac0774ae",
+            "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table": "b0bcf913e73a20e0c024bbf6829032a2fe79d8660351d6d50380a28679b8cda3",
+            "0001_01_01_000101_create_v_blobs_table": "dc50bc49dbac64e172b411da6b03d655b1388db8b0f65ad2b96fc39569c834fa",
+            "0001_01_01_000102_create_v_blob_references_table": "905b23fbeacb6043a36c3502fe1195748c2dc69324eb27a442d76385647d99c7",
+            "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table": "49deae25d6f48b7d8b02b2d54424d71369e558a2c70d89f149c6816f5b8a74fd",
+            "2026_10_01_000000_create_azguard_storage": "2fcb8e666ce87780a6a86232a41c7640cbee93efc4635adc673f7eac765e4fb4",
+            "2026_10_01_010010_create_mod_modules": "5bf9b3de10b26d641885235685ed7c353a899a579d30b2ad0ef020979a9df36e",
+            "2026_10_01_010020_create_mod_records": "383d0193e1fea1f44d531aeb8ecf37af65d7c761ac2cd2979c7e8646104a1adb",
+            "2026_10_01_010030_create_mod_lifecycle_log": "f484fdc74b68b0a4ba4a216f50adfe1b6c3536dac35f8e0641d335712115c3f1",
+            "2026_10_01_010040_create_sys_settings": "fbbad0d289198e87f8e03e76a1d01a3adfabb4f68a14e079d620f1a4af6dc696",
+            "2026_10_01_010050_create_sys_audit_log": "8d3538f98ceb19d66838d191fa21580dda6f0d4132c9eb29271ba08d32d9b72f",
+            "2026_10_01_010060_create_sys_feature_flags": "cb9c5acb7d5570d52a114e8739b4afee521e98aaa004e59bc9455d7dd1f1b43d",
+            "2026_10_01_010070_create_sys_feature_overrides": "b3ab597d070c3812f88e3b2766cd9ed6adc5046e499c84a414a5030785af4be0",
+            "2026_10_01_010080_create_sys_departments": "5da85288cb0be6c32b3bcb017cecd981264b3abe93b944193fabef45e3cfba7c",
+            "2026_10_01_010090_create_sys_department_user": "c714fca37d3fbb990f386534c19fb2dc78a56602b3f172209decf2a3276cef3a",
+            "2026_10_01_010100_create_sys_pubsub_messages": "1daa23876fe688797209990ec66cee2e51091ca6760e1f25bcba761da0fcca47",
+            "2026_10_01_010110_create_sys_pubsub_cursors": "3416ec8cceb48dc048e615d88f3bb335eb8ab5e71d8c6a83787ef3f284846a98",
+            "2026_10_01_010120_create_sys_outbox_messages": "c5c73f710305b3be5bbb1f2b931aae58c204a1572745580edaa91da0f06275df",
+            "2026_10_01_010130_create_sys_inbox_messages": "0a290c9657d3a5bf3446d4673741052e3087373188ad9567acff6ad404cecf90",
+            "2026_10_01_010140_create_sys_lifecycle_plans": "a86e6058cce113a0ab3245750c64f414cce360155b350f04486ee1c70a8b3b6b",
+            "2026_10_01_010995_add_lookup_indexes": "ebf350b7e7e97ba4a4721c2dd27f78237dab8ac74e024b76ece117ac1aedc990",
+            "2026_10_01_030010_create_aut_roles": "d1a59c6ce4213c66c23c095579d7a3d4d1dfd30f203eedffb480d397b7a3e241",
+            "2026_10_01_030020_create_aut_role_matrix": "fb04c534d4047a97e10f7548cebc674e8957725768f4efdc9d08a95153f84b3a",
+            "2026_10_01_030030_create_aut_role_assignments": "798964d9f0bd73c035600bf278451f252e895c3f42f825cce26968527dd0b863",
+            "2026_10_01_030040_create_aut_direct_grants": "0f6c7899043e81db141ebb8931e00af855412e806512ddaf5415e304ff184515",
+            "2026_10_01_030995_add_lookup_indexes": "6698d6720af7e0495b954c8e4df46a2ee2cd93bda79c6ce117aef3ead6112d98",
+            "2026_10_01_070010_create_sys_saved_view_scopes": "422e00d5e0c7b7366e8342bdc9aae5057b496d228564808f9103dd780790827b",
+            "2026_10_01_070020_create_sys_saved_views": "5494827ea49b4df190ec7e839b1a58e6392079d33d2647b6c475e0b58ff1fd30",
+            "2026_10_01_100010_create_med_files": "aef3992ff6d4c0791fa6c9dad0b4b96de86f87fbcdebb06ae1a4abbf7158ff8f",
+            "2026_10_01_100020_create_med_relations": "c7de85ca39b04bc400a6e678502c65b60753a01565e847e2f465765454076955",
+            "2026_10_01_100030_create_med_operations": "a41a99bf49c0e288bae01dfbbe3f58c26155473a3955833d98b191da16902520",
+            "2026_10_01_100040_create_med_conversions": "f3499173f93024380febd17ae1d73e72236c83ca45eb21204bb2a2014bf88f4f",
+            "2026_10_01_100995_add_lookup_indexes": "479f1783ae2cffeb272f5c6ae2f375c3e200a3aba24826e18e0efffe3ce5391c",
+            "2026_10_08_000001_create_commerz_schema_state_table": "a68b3339436ab7f0f5c73e210066e7268788f3f44a93997d9abff116ff3b0922",
+            "2026_10_08_000002_create_commerz_operation_receipts_table": "5e3fcc95475b8e0a4dc1b2e451dd6d126e02c3a65c314f6d6150f485f1ad5ba0",
+            "2026_10_08_000003_create_commerz_outbox_messages_table": "429f6c1573c5d0dbb419dbaed3f4223458a6014a8162d68475dfd514c095b3c7",
+            "2026_10_08_000004_create_commerz_stores_table": "9f864feb407504713a50de26924f1c2e560b9b23f816f53da8cd1c0b5f7a26cb",
+            "2026_10_08_000005_create_commerz_channels_table": "1b89eb9875361d8ef12d6d9b1f8ecad958ca235af14c8bd7c0a90741b7d236a3",
+            "2026_10_09_100001_create_commerz_attribute_tables": "376ef4549ba0e3a42a61d117c869096e408e7f3be98ff5936dd73a78d82651b5",
+            "2026_10_09_100002_create_commerz_option_tables": "08e39a752692fce92dd05056c2ac9a1049fa4ca4d464bb300f5512fe01da3ef7",
+            "2026_10_09_100003_create_commerz_product_type_tables": "a5af383e49b1534a58728b17e247cb08a940b0f351819874eb44d57ef79feb4f",
+            "2026_10_09_100004_create_commerz_product_tables": "cf94696ee0f68046beecfa1dd13a3dff51677d7f3bdabf46ee403921828151c3",
+            "2026_10_09_100005_create_commerz_variant_tables": "efeebae05ba4c8247a02af41194c61600f3e80e5977c22a527eafaa8bca5ec14",
+            "2026_10_09_100006_create_commerz_attribute_index_table": "6276ba1c51a91634154669f33664b4b23033cb987260eed6f6c1a416d82053d4",
+            "2026_10_09_100007_create_commerz_category_tables": "421986b9fe6a9d741b82075f1986deff9840def5d47d625152caa3913ac784bd",
+            "2026_10_09_100008_create_commerz_listing_tables": "89fb2c5b9eb0804385ddbb7d19f60850dbe02e32591ff1ec82b90f59778ba6bc",
+            "2026_10_09_100009_widen_commerz_attribute_numbers": "d65fca24daecf84a7e4ba58c8ebdd7e05981304e048190a3b9e3ddbed9065ad7",
+            "2026_10_09_100010_widen_commerz_catalog_integers": "6061b2fbeefda18face53402a7527f6841c088de838501af49223e3d8e528f17",
+            "2026_10_10_100001_create_commerz_stock_location_tables": "52ef5f2722b561b3ac115cca15ad2dae9b312169bf3b572b499bcaa86fd39687",
+            "2026_10_10_100002_create_commerz_stock_level_tables": "e83746e8f13271760a2f19eae1ac7f6abb7aa718a1cf143701b4daafff798f90",
+            "2026_10_10_100003_create_commerz_stock_reservation_tables": "150cdffa4a35e73addedcb4d5221e8750b9746cd7c5e51267f73855286dbfcac",
+            "2026_10_10_100004_create_commerz_stock_transfer_tables": "fa4bce5921ea3ea07d5fa4641361bb4816b103fb346bf2eb632ed8d27a12c959",
+            "2026_10_11_100001_create_commerz_price_tables": "8cf36143e4465868cb9db4fc1cbbd20711249100eb3a00cb585e088e94ecedd5",
+            "2026_10_11_100002_create_commerz_tax_tables": "edf3dfcf6dbd73cdd84f8eb1fdd8ec91babefdce9c96a3a6405a2272b33bca85",
+            "2026_10_13_100001_create_commerz_shipping_zone_tables": "10304da0902fa5068a1b9eb87a7ff24a7fb82d5771b75a6af070e9c529d8f232",
+            "2026_10_13_100002_create_commerz_shipping_method_tables": "24b31254a4c932f987b838d94c72513dbe30b2fe5912cde336ac4d503ca4763c",
+            "2026_10_13_100003_create_commerz_shipping_booking_tables": "6857a91c1599975d3fd096ff05cd635be77e8ad106a4c7758d5aa91aa8b93636",
+            "2026_10_14_100001_create_commerz_cart_tables": "3fb7a01acad1a81521ac07b6f979cdd4094ed8b32e5c031ed61c9d40064a5be3",
+            "2026_10_14_100002_create_commerz_order_tables": "04c80f6c90b52182747030457048d3d265944f6de6aab9453d872cde96b9d6d9",
+            "2026_10_14_100003_create_commerz_fulfillment_tables": "5fa81ad1a21f4bb5240fb51f35a1e076ea3afa820169a7117881470bbeab6f15",
+            "2026_10_14_100004_create_commerz_payment_tables": "922a28af75802631a425419c375f93a6ed09603e7005cbdda5e133952c0839a2",
+            "2026_10_14_100005_add_commerz_fulfillment_booking_intent": "fac64d0aea1b21acdfe60ac8ee097eab2aa6bc0d790aa8e22c1fa41525ca6156",
+            "2026_10_14_100006_add_commerz_seller_ref_to_lines": "e770d9437d6545282df6f1b355819502c623a01d90fcb4f8fb8dc600d0968a43",
+            "2026_11_19_000001_identify_commerz_schema_owner": "d1a422727101196976b86cdaec64bdf08f080640736ce3d3c69c4f173afc3b43",
+            "2026_11_26_000001_create_commerz_entity_links_table": "0a1091f6e2f7f729717873d05ee435fd9e2557c1c43be3a5ab5ff0ba0cfe8748",
+            "2026_11_26_100001_create_commerz_custom_field_index_table": "cdb809a9ee36faf44ed6ae0830f91d614349d9899a9a518c60a947416577a8fb",
+            "2026_11_26_100002_create_commerz_webhooks_tables": "246e4ef58dde22ae2140436ee52ea00e8f80614b95b7fa106925db2e07ac6f95",
+            "2026_11_26_200001_create_catalog_merchandising_tables": "b92327266febf17984a80f32b828cd7d7b058d796690bc3e6a97d521fe0f4692",
+            "2026_11_26_200002_create_catalog_url_routes_table": "822df162e3efa9d561eef83bbb06b2d26072d7db64b55796f115d658172a7109",
+            "2026_11_26_200003_add_overridable_variant_level": "7441fcb19cdad0d7230b51b65b48bbb86e0ceaa1be21a3255120243f7bc4ff41",
+            "2026_11_26_200004_create_catalog_collections_tables": "7114e33e22fb66387b9ecbad4b32c05b226664d4b839b942d67b73355b4aa2f9",
+            "2026_11_26_200005_create_catalog_storefront_products_table": "e41556dede0b4070073313e375f5b13fc1947153a2c6dd3d11216a471e7d17ef",
+            "2026_11_26_300001_create_pricing_markets_table": "23987b882937e9d9a39c4006e4189132cb6c9db630d130788fd9b678953066fa",
+            "2026_11_26_300002_add_price_list_formulas_and_staged_prices": "73d11b6a0097ffec59d993a67844f60b48a9481e9d2e6d15c3f8b121a1371763",
+            "2026_11_26_300003_create_price_history_table": "47e53d068aa308885726e220aab1396703944349248eaefe3369f44a1f2846eb",
+            "2026_11_26_400001_add_customs_fields_to_stock_items": "d65a03664868254219ab325911adb82520dead227f6786ae48658b52c1107767",
+            "2026_11_26_400002_create_shipping_parcels_and_pudo": "2211ef890c87be40e7ec050291c64cff0d1d594815ac6142efb2f4d6f2b1918d",
+            "2026_11_26_400003_create_fulfillment_orders_table": "1e9bd09bd67bbb8a7e2acc18a53bcab7bea9581b812e85d4303f24e20cd8e832",
+            "2026_11_26_400004_add_commerz_cart_delivery_groups": "8ad3bc2ce7b974b15da48df97064e808c55b5fd0fdb8fdd96f387cf98a2a9a58",
+            "2026_11_26_500001_create_payment_collections_tables": "f89c294cf2fa03c9b479f754c5f824f0ceb3020a2a144a67c5b3030b3d0d11ef",
+            "2026_11_26_500002_create_order_changes_tables": "8cd64f4c4f86eec6ed6f392beb908c35c0b2e490f286a03fe93ec0427ec17d80",
+            "2026_11_26_500003_create_exchanges_and_rma_disposition": "3215de453dce116656df04e8ddb1b4b71ca9d378d71f6afdd89f2f5ac7489c3e",
+            "2026_11_26_500031_add_write_off_to_stock_movements": "3870f75727141b42e185379cc6ca784f830f5c347af12472fd0a1f450feac96c",
+            "2026_12_02_000001_create_commerz_order_groups": "29fd6c7ead5e0b53ef510357bb0dffa15ca6a767b71a3e5e5d4aa249f1698e66",
+            "2026_12_15_000020_create_dlv_tables": "43b71a2adb64fed7e8ba25866271450e4a8a2c7cc5d01c74a2fea96c7fb1bfb1"
+          }
+        }
+      },
+      "sets": {
+        "axiomasoft/azguard:azguard-storage": {
+          "id": "axiomasoft/azguard:azguard-storage",
+          "package": "axiomasoft/azguard",
+          "name": "azguard-storage",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "mysql",
+            "mariadb",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_000000_create_azguard_storage",
+              "sha256": "2fcb8e666ce87780a6a86232a41c7640cbee93efc4635adc673f7eac765e4fb4",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz-catalog:commerz-catalog": {
+          "id": "axiomasoft/commerz-catalog:commerz-catalog",
+          "package": "axiomasoft/commerz-catalog",
+          "name": "commerz-catalog",
+          "version": 2,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_09_100001_create_commerz_attribute_tables",
+              "sha256": "376ef4549ba0e3a42a61d117c869096e408e7f3be98ff5936dd73a78d82651b5",
+              "tables": [
+                "cmz_attributes",
+                "cmz_attribute_choices"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100002_create_commerz_option_tables",
+              "sha256": "08e39a752692fce92dd05056c2ac9a1049fa4ca4d464bb300f5512fe01da3ef7",
+              "tables": [
+                "cmz_options",
+                "cmz_option_values"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100003_create_commerz_product_type_tables",
+              "sha256": "a5af383e49b1534a58728b17e247cb08a940b0f351819874eb44d57ef79feb4f",
+              "tables": [
+                "cmz_product_types",
+                "cmz_product_type_attributes",
+                "cmz_product_type_options"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100004_create_commerz_product_tables",
+              "sha256": "cf94696ee0f68046beecfa1dd13a3dff51677d7f3bdabf46ee403921828151c3",
+              "tables": [
+                "cmz_products",
+                "cmz_product_options"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100005_create_commerz_variant_tables",
+              "sha256": "efeebae05ba4c8247a02af41194c61600f3e80e5977c22a527eafaa8bca5ec14",
+              "tables": [
+                "cmz_variants",
+                "cmz_variant_option_values"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100006_create_commerz_attribute_index_table",
+              "sha256": "6276ba1c51a91634154669f33664b4b23033cb987260eed6f6c1a416d82053d4",
+              "tables": [
+                "cmz_attribute_index"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100007_create_commerz_category_tables",
+              "sha256": "421986b9fe6a9d741b82075f1986deff9840def5d47d625152caa3913ac784bd",
+              "tables": [
+                "cmz_categories",
+                "cmz_category_products"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100008_create_commerz_listing_tables",
+              "sha256": "89fb2c5b9eb0804385ddbb7d19f60850dbe02e32591ff1ec82b90f59778ba6bc",
+              "tables": [
+                "cmz_listings"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100009_widen_commerz_attribute_numbers",
+              "sha256": "d65fca24daecf84a7e4ba58c8ebdd7e05981304e048190a3b9e3ddbed9065ad7",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_09_100010_widen_commerz_catalog_integers",
+              "sha256": "6061b2fbeefda18face53402a7527f6841c088de838501af49223e3d8e528f17",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_200001_create_catalog_merchandising_tables",
+              "sha256": "b92327266febf17984a80f32b828cd7d7b058d796690bc3e6a97d521fe0f4692",
+              "tables": [
+                "cmz_brands",
+                "cmz_product_relations",
+                "cmz_asset_attachments"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_200002_create_catalog_url_routes_table",
+              "sha256": "822df162e3efa9d561eef83bbb06b2d26072d7db64b55796f115d658172a7109",
+              "tables": [
+                "cmz_url_routes"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_200003_add_overridable_variant_level",
+              "sha256": "7441fcb19cdad0d7230b51b65b48bbb86e0ceaa1be21a3255120243f7bc4ff41",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_200004_create_catalog_collections_tables",
+              "sha256": "7114e33e22fb66387b9ecbad4b32c05b226664d4b839b942d67b73355b4aa2f9",
+              "tables": [
+                "cmz_collections",
+                "cmz_collection_products"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_200005_create_catalog_storefront_products_table",
+              "sha256": "e41556dede0b4070073313e375f5b13fc1947153a2c6dd3d11216a471e7d17ef",
+              "tables": [
+                "cmz_storefront_products"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz-inventory:commerz-inventory": {
+          "id": "axiomasoft/commerz-inventory:commerz-inventory",
+          "package": "axiomasoft/commerz-inventory",
+          "name": "commerz-inventory",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_10_100001_create_commerz_stock_location_tables",
+              "sha256": "52ef5f2722b561b3ac115cca15ad2dae9b312169bf3b572b499bcaa86fd39687",
+              "tables": [
+                "cmz_stock_locations",
+                "cmz_stock_items",
+                "cmz_stock_item_links",
+                "cmz_stock_sources"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_10_100002_create_commerz_stock_level_tables",
+              "sha256": "e83746e8f13271760a2f19eae1ac7f6abb7aa718a1cf143701b4daafff798f90",
+              "tables": [
+                "cmz_stock_levels",
+                "cmz_stock_movements"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_10_100003_create_commerz_stock_reservation_tables",
+              "sha256": "150cdffa4a35e73addedcb4d5221e8750b9746cd7c5e51267f73855286dbfcac",
+              "tables": [
+                "cmz_stock_reservations",
+                "cmz_stock_reservation_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_10_100004_create_commerz_stock_transfer_tables",
+              "sha256": "fa4bce5921ea3ea07d5fa4641361bb4816b103fb346bf2eb632ed8d27a12c959",
+              "tables": [
+                "cmz_stock_transfers",
+                "cmz_stock_transfer_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_400001_add_customs_fields_to_stock_items",
+              "sha256": "d65a03664868254219ab325911adb82520dead227f6786ae48658b52c1107767",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_500031_add_write_off_to_stock_movements",
+              "sha256": "3870f75727141b42e185379cc6ca784f830f5c347af12472fd0a1f450feac96c",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz-pricing:commerz-pricing": {
+          "id": "axiomasoft/commerz-pricing:commerz-pricing",
+          "package": "axiomasoft/commerz-pricing",
+          "name": "commerz-pricing",
+          "version": 2,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_11_100001_create_commerz_price_tables",
+              "sha256": "8cf36143e4465868cb9db4fc1cbbd20711249100eb3a00cb585e088e94ecedd5",
+              "tables": [
+                "cmz_price_lists",
+                "cmz_price_list_channels",
+                "cmz_prices"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_11_100002_create_commerz_tax_tables",
+              "sha256": "edf3dfcf6dbd73cdd84f8eb1fdd8ec91babefdce9c96a3a6405a2272b33bca85",
+              "tables": [
+                "cmz_tax_classes",
+                "cmz_tax_zones",
+                "cmz_tax_zone_members",
+                "cmz_tax_rates"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_300001_create_pricing_markets_table",
+              "sha256": "23987b882937e9d9a39c4006e4189132cb6c9db630d130788fd9b678953066fa",
+              "tables": [
+                "cmz_markets",
+                "cmz_market_countries"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_300002_add_price_list_formulas_and_staged_prices",
+              "sha256": "73d11b6a0097ffec59d993a67844f60b48a9481e9d2e6d15c3f8b121a1371763",
+              "tables": [
+                "cmz_staged_prices"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_300003_create_price_history_table",
+              "sha256": "47e53d068aa308885726e220aab1396703944349248eaefe3369f44a1f2846eb",
+              "tables": [
+                "cmz_price_history"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz-sales:commerz-sales": {
+          "id": "axiomasoft/commerz-sales:commerz-sales",
+          "package": "axiomasoft/commerz-sales",
+          "name": "commerz-sales",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_14_100001_create_commerz_cart_tables",
+              "sha256": "3fb7a01acad1a81521ac07b6f979cdd4094ed8b32e5c031ed61c9d40064a5be3",
+              "tables": [
+                "cmz_carts",
+                "cmz_cart_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_14_100002_create_commerz_order_tables",
+              "sha256": "04c80f6c90b52182747030457048d3d265944f6de6aab9453d872cde96b9d6d9",
+              "tables": [
+                "cmz_orders",
+                "cmz_order_lines",
+                "cmz_order_events"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_14_100003_create_commerz_fulfillment_tables",
+              "sha256": "5fa81ad1a21f4bb5240fb51f35a1e076ea3afa820169a7117881470bbeab6f15",
+              "tables": [
+                "cmz_fulfillments",
+                "cmz_fulfillment_lines",
+                "cmz_returns",
+                "cmz_return_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_14_100004_create_commerz_payment_tables",
+              "sha256": "922a28af75802631a425419c375f93a6ed09603e7005cbdda5e133952c0839a2",
+              "tables": [
+                "cmz_payments",
+                "cmz_refunds",
+                "cmz_payment_events"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_14_100005_add_commerz_fulfillment_booking_intent",
+              "sha256": "fac64d0aea1b21acdfe60ac8ee097eab2aa6bc0d790aa8e22c1fa41525ca6156",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_14_100006_add_commerz_seller_ref_to_lines",
+              "sha256": "e770d9437d6545282df6f1b355819502c623a01d90fcb4f8fb8dc600d0968a43",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_400003_create_fulfillment_orders_table",
+              "sha256": "1e9bd09bd67bbb8a7e2acc18a53bcab7bea9581b812e85d4303f24e20cd8e832",
+              "tables": [
+                "cmz_fulfillment_orders",
+                "cmz_fulfillment_order_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_400004_add_commerz_cart_delivery_groups",
+              "sha256": "8ad3bc2ce7b974b15da48df97064e808c55b5fd0fdb8fdd96f387cf98a2a9a58",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_500001_create_payment_collections_tables",
+              "sha256": "f89c294cf2fa03c9b479f754c5f824f0ceb3020a2a144a67c5b3030b3d0d11ef",
+              "tables": [
+                "cmz_payment_collections",
+                "cmz_payment_sessions",
+                "cmz_payment_captures"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_500002_create_order_changes_tables",
+              "sha256": "8cd64f4c4f86eec6ed6f392beb908c35c0b2e490f286a03fe93ec0427ec17d80",
+              "tables": [
+                "cmz_order_changes",
+                "cmz_order_change_actions"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_500003_create_exchanges_and_rma_disposition",
+              "sha256": "3215de453dce116656df04e8ddb1b4b71ca9d378d71f6afdd89f2f5ac7489c3e",
+              "tables": [
+                "cmz_exchanges",
+                "cmz_exchange_inbound_lines",
+                "cmz_exchange_outbound_lines",
+                "cmz_claims",
+                "cmz_claim_lines"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_12_02_000001_create_commerz_order_groups",
+              "sha256": "29fd6c7ead5e0b53ef510357bb0dffa15ca6a767b71a3e5e5d4aa249f1698e66",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz-shipping:commerz-shipping": {
+          "id": "axiomasoft/commerz-shipping:commerz-shipping",
+          "package": "axiomasoft/commerz-shipping",
+          "name": "commerz-shipping",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_13_100001_create_commerz_shipping_zone_tables",
+              "sha256": "10304da0902fa5068a1b9eb87a7ff24a7fb82d5771b75a6af070e9c529d8f232",
+              "tables": [
+                "cmz_shipping_zones",
+                "cmz_shipping_zone_members"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_13_100002_create_commerz_shipping_method_tables",
+              "sha256": "24b31254a4c932f987b838d94c72513dbe30b2fe5912cde336ac4d503ca4763c",
+              "tables": [
+                "cmz_shipping_methods",
+                "cmz_shipping_method_channels",
+                "cmz_shipping_rates"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_13_100003_create_commerz_shipping_booking_tables",
+              "sha256": "6857a91c1599975d3fd096ff05cd635be77e8ad106a4c7758d5aa91aa8b93636",
+              "tables": [
+                "cmz_shipping_bookings"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_400002_create_shipping_parcels_and_pudo",
+              "sha256": "2211ef890c87be40e7ec050291c64cff0d1d594815ac6142efb2f4d6f2b1918d",
+              "tables": [
+                "cmz_shipping_pickup_points",
+                "cmz_shipping_booking_parcels"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/commerz:commerz": {
+          "id": "axiomasoft/commerz:commerz",
+          "package": "axiomasoft/commerz",
+          "name": "commerz",
+          "version": 3,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_08_000001_create_commerz_schema_state_table",
+              "sha256": "a68b3339436ab7f0f5c73e210066e7268788f3f44a93997d9abff116ff3b0922",
+              "tables": [
+                "cmz_schema_state"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_08_000002_create_commerz_operation_receipts_table",
+              "sha256": "5e3fcc95475b8e0a4dc1b2e451dd6d126e02c3a65c314f6d6150f485f1ad5ba0",
+              "tables": [
+                "cmz_operation_receipts"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_08_000003_create_commerz_outbox_messages_table",
+              "sha256": "429f6c1573c5d0dbb419dbaed3f4223458a6014a8162d68475dfd514c095b3c7",
+              "tables": [
+                "cmz_outbox_messages"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_08_000004_create_commerz_stores_table",
+              "sha256": "9f864feb407504713a50de26924f1c2e560b9b23f816f53da8cd1c0b5f7a26cb",
+              "tables": [
+                "cmz_stores"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_10_08_000005_create_commerz_channels_table",
+              "sha256": "1b89eb9875361d8ef12d6d9b1f8ecad958ca235af14c8bd7c0a90741b7d236a3",
+              "tables": [
+                "cmz_channels"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_19_000001_identify_commerz_schema_owner",
+              "sha256": "d1a422727101196976b86cdaec64bdf08f080640736ce3d3c69c4f173afc3b43",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_000001_create_commerz_entity_links_table",
+              "sha256": "0a1091f6e2f7f729717873d05ee435fd9e2557c1c43be3a5ab5ff0ba0cfe8748",
+              "tables": [
+                "cmz_entity_links"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_100001_create_commerz_custom_field_index_table",
+              "sha256": "cdb809a9ee36faf44ed6ae0830f91d614349d9899a9a518c60a947416577a8fb",
+              "tables": [
+                "cmz_custom_field_index"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            },
+            {
+              "migration": "2026_11_26_100002_create_commerz_webhooks_tables",
+              "sha256": "246e4ef58dde22ae2140436ee52ea00e8f80614b95b7fa106925db2e07ac6f95",
+              "tables": [
+                "cmz_webhook_subscriptions",
+                "cmz_webhook_deliveries",
+                "cmz_webhook_inbound_events"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "CommerzMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex-access:tenant": {
+          "id": "axiomasoft/corex-access:tenant",
+          "package": "axiomasoft/corex-access",
+          "name": "tenant",
+          "version": 2,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_030010_create_aut_roles",
+              "sha256": "d1a59c6ce4213c66c23c095579d7a3d4d1dfd30f203eedffb480d397b7a3e241",
+              "tables": [
+                "aut_roles"
+              ],
+              "alteredTables": [
+                "aut_roles"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030020_create_aut_role_matrix",
+              "sha256": "fb04c534d4047a97e10f7548cebc674e8957725768f4efdc9d08a95153f84b3a",
+              "tables": [
+                "aut_role_matrix"
+              ],
+              "alteredTables": [
+                "aut_role_matrix"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030030_create_aut_role_assignments",
+              "sha256": "798964d9f0bd73c035600bf278451f252e895c3f42f825cce26968527dd0b863",
+              "tables": [
+                "aut_role_assignments"
+              ],
+              "alteredTables": [
+                "aut_role_assignments"
+              ],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030040_create_aut_direct_grants",
+              "sha256": "0f6c7899043e81db141ebb8931e00af855412e806512ddaf5415e304ff184515",
+              "tables": [
+                "aut_direct_grants"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_030995_add_lookup_indexes",
+              "sha256": "6698d6720af7e0495b954c8e4df46a2ee2cd93bda79c6ce117aef3ead6112d98",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex-media:tenant": {
+          "id": "axiomasoft/corex-media:tenant",
+          "package": "axiomasoft/corex-media",
+          "name": "tenant",
+          "version": 3,
+          "scope": "tenant",
+          "lifecycle": "module",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_100010_create_med_files",
+              "sha256": "aef3992ff6d4c0791fa6c9dad0b4b96de86f87fbcdebb06ae1a4abbf7158ff8f",
+              "tables": [
+                "med_files"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100020_create_med_relations",
+              "sha256": "c7de85ca39b04bc400a6e678502c65b60753a01565e847e2f465765454076955",
+              "tables": [
+                "med_relations"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100030_create_med_operations",
+              "sha256": "a41a99bf49c0e288bae01dfbbe3f58c26155473a3955833d98b191da16902520",
+              "tables": [
+                "med_operations"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100040_create_med_conversions",
+              "sha256": "f3499173f93024380febd17ae1d73e72236c83ca45eb21204bb2a2014bf88f4f",
+              "tables": [
+                "med_conversions"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_100995_add_lookup_indexes",
+              "sha256": "479f1783ae2cffeb272f5c6ae2f375c3e200a3aba24826e18e0efffe3ce5391c",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/corex:tenant": {
+          "id": "axiomasoft/corex:tenant",
+          "package": "axiomasoft/corex",
+          "name": "tenant",
+          "version": 3,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_010040_create_sys_settings",
+              "sha256": "fbbad0d289198e87f8e03e76a1d01a3adfabb4f68a14e079d620f1a4af6dc696",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010050_create_sys_audit_log",
+              "sha256": "8d3538f98ceb19d66838d191fa21580dda6f0d4132c9eb29271ba08d32d9b72f",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010060_create_sys_feature_flags",
+              "sha256": "cb9c5acb7d5570d52a114e8739b4afee521e98aaa004e59bc9455d7dd1f1b43d",
+              "tables": [
+                "sys_feature_flags"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010070_create_sys_feature_overrides",
+              "sha256": "b3ab597d070c3812f88e3b2766cd9ed6adc5046e499c84a414a5030785af4be0",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010080_create_sys_departments",
+              "sha256": "5da85288cb0be6c32b3bcb017cecd981264b3abe93b944193fabef45e3cfba7c",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010090_create_sys_department_user",
+              "sha256": "c714fca37d3fbb990f386534c19fb2dc78a56602b3f172209decf2a3276cef3a",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010100_create_sys_pubsub_messages",
+              "sha256": "1daa23876fe688797209990ec66cee2e51091ca6760e1f25bcba761da0fcca47",
+              "tables": [
+                "sys_pubsub_messages"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010110_create_sys_pubsub_cursors",
+              "sha256": "3416ec8cceb48dc048e615d88f3bb335eb8ab5e71d8c6a83787ef3f284846a98",
+              "tables": [
+                "sys_pubsub_cursors"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010120_create_sys_outbox_messages",
+              "sha256": "c5c73f710305b3be5bbb1f2b931aae58c204a1572745580edaa91da0f06275df",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010130_create_sys_inbox_messages",
+              "sha256": "0a290c9657d3a5bf3446d4673741052e3087373188ad9567acff6ad404cecf90",
+              "tables": [
+                "sys_inbox_messages"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010140_create_sys_lifecycle_plans",
+              "sha256": "a86e6058cce113a0ab3245750c64f414cce360155b350f04486ee1c70a8b3b6b",
+              "tables": [
+                "sys_lifecycle_plans"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            },
+            {
+              "migration": "2026_10_01_010995_add_lookup_indexes",
+              "sha256": "ebf350b7e7e97ba4a4721c2dd27f78237dab8ac74e024b76ece117ac1aedc990",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "axiomasoft/packman-modules:tenant": {
+          "id": "axiomasoft/packman-modules:tenant",
+          "package": "axiomasoft/packman-modules",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_010010_create_mod_modules",
+              "sha256": "5bf9b3de10b26d641885235685ed7c353a899a579d30b2ad0ef020979a9df36e",
+              "tables": [
+                "mod_modules"
+              ],
+              "alteredTables": [
+                "mod_modules"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_010020_create_mod_records",
+              "sha256": "383d0193e1fea1f44d531aeb8ecf37af65d7c761ac2cd2979c7e8646104a1adb",
+              "tables": [
+                "mod_records"
+              ],
+              "alteredTables": [
+                "mod_records"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_010030_create_mod_lifecycle_log",
+              "sha256": "f484fdc74b68b0a4ba4a216f50adfe1b6c3536dac35f8e0641d335712115c3f1",
+              "tables": [
+                "mod_lifecycle_log"
+              ],
+              "alteredTables": [
+                "mod_lifecycle_log"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            }
+          ]
+        },
+        "axiomasoft/packman-panels:tenant": {
+          "id": "axiomasoft/packman-panels:tenant",
+          "package": "axiomasoft/packman-panels",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_10_01_070010_create_sys_saved_view_scopes",
+              "sha256": "422e00d5e0c7b7366e8342bdc9aae5057b496d228564808f9103dd780790827b",
+              "tables": [
+                "sys_saved_view_scopes"
+              ],
+              "alteredTables": [
+                "sys_saved_view_scopes"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            },
+            {
+              "migration": "2026_10_01_070020_create_sys_saved_views",
+              "sha256": "5494827ea49b4df190ec7e839b1a58e6392079d33d2647b6c475e0b58ff1fd30",
+              "tables": [
+                "sys_saved_views"
+              ],
+              "alteredTables": [
+                "sys_saved_views"
+              ],
+              "hasTablesFalse": false,
+              "extendsClass": "Migration"
+            }
+          ]
+        },
+        "axiomasoft/vaulter-core:core": {
+          "id": "axiomasoft/vaulter-core:core",
+          "package": "axiomasoft/vaulter-core",
+          "name": "core",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite",
+            "mysql",
+            "mariadb"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "0001_01_01_000001_create_v_outbox_table",
+              "sha256": "c908a8109ceb1464892b94569cce883be058718b942b9cadb1fcdc4105367f1f",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000002_create_v_outbox_consumers_table",
+              "sha256": "c23379e5787a52078080a017e4fa88624a2554702f4e82232f542511d6e80bb6",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000003_create_v_outbox_deliveries_table",
+              "sha256": "02ca50ec8e20c24bea786a92c3f49e1378346351532a84b76ba1c09e6241cfd0",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000004_create_v_idempotency_keys_table",
+              "sha256": "f37a5a86fd5f9f66c7fb52ffbcb235b9ef04449a3a9c770272dd7cf97af8d681",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000005_tune_autovacuum_to_v_outbox_table",
+              "sha256": "88e3433bafc9c10dc5af281811d2689990ad37b8538df20b3bb9c715ac0774ae",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table",
+              "sha256": "b0bcf913e73a20e0c024bbf6829032a2fe79d8660351d6d50380a28679b8cda3",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            }
+          ]
+        },
+        "axiomasoft/vaulter-media:media": {
+          "id": "axiomasoft/vaulter-media:media",
+          "package": "axiomasoft/vaulter-media",
+          "name": "media",
+          "version": 1,
+          "scope": "central",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql",
+            "sqlite",
+            "mysql",
+            "mariadb"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "0001_01_01_000101_create_v_blobs_table",
+              "sha256": "dc50bc49dbac64e172b411da6b03d655b1388db8b0f65ad2b96fc39569c834fa",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000102_create_v_blob_references_table",
+              "sha256": "905b23fbeacb6043a36c3502fe1195748c2dc69324eb27a442d76385647d99c7",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            },
+            {
+              "migration": "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table",
+              "sha256": "49deae25d6f48b7d8b02b2d54424d71369e558a2c70d89f149c6816f5b8a74fd",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": false,
+              "extendsClass": "VaulterMigration"
+            }
+          ]
+        },
+        "flexcms/delivery:scope-control": {
+          "id": "flexcms/delivery:scope-control",
+          "package": "flexcms/delivery",
+          "name": "scope-control",
+          "version": 1,
+          "scope": "dedicated",
+          "lifecycle": "platform",
+          "connection": "control",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_12_15_000010_install_corex_scope_control",
+              "sha256": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204",
+              "tables": [],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        },
+        "flexcms/delivery:tenant": {
+          "id": "flexcms/delivery:tenant",
+          "package": "flexcms/delivery",
+          "name": "tenant",
+          "version": 1,
+          "scope": "tenant",
+          "lifecycle": "platform",
+          "connection": "app",
+          "drivers": [
+            "pgsql"
+          ],
+          "requires": [],
+          "prerequisiteSets": [],
+          "migrations": [
+            {
+              "migration": "2026_12_15_000020_create_dlv_tables",
+              "sha256": "43b71a2adb64fed7e8ba25866271450e4a8a2c7cc5d01c74a2fea96c7fb1bfb1",
+              "tables": [
+                "dlv_installations",
+                "dlv_steps",
+                "dlv_receipts"
+              ],
+              "alteredTables": [],
+              "hasTablesFalse": true,
+              "extendsClass": "PackmanMigration"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "handoff": {
+    "T03": {
+      "contract": "FlexCMS\\Delivery\\Schema\\DeliverySchemaSets + isolated control/app migrations",
+      "status": "deferred"
+    },
+    "T06": {
+      "entryPoint": "php artisan flexcms:schema --mode=plan|compare|apply --profile=<profile> --connection=<conn> --database=<db> --map=profiles/schema-map.json",
+      "status": "deferred"
+    },
+    "T07": {
+      "mapPath": "profiles/schema-map.json",
+      "studioPrefix": "cst",
+      "studioSetId": "studio/pickup:tenant",
+      "prerequisiteSet": "axiomasoft/packman-modules:tenant",
+      "status": "deferred"
+    },
+    "T18": {
+      "oldCodeCompatibility": {
+        "expansionPhaseOnly": true,
+        "nullableDuringTransition": [
+          "cst_pickup_points.district"
+        ],
+        "noEmergencyDown": true,
+        "requireZeroNullCheckBeforeNotNull": true
+      },
+      "status": "deferred"
+    }
+  }
+}

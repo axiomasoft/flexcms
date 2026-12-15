@@ -26,6 +26,9 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("missing config $key");
             }
         }
+        if (!$this->app['config']->has('packman.schema.auto_load_migrations')) {
+            $this->app['config']->set('packman.schema.auto_load_migrations', false);
+        }
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
             if ($this->app->resolved($contract)) {
                 throw new RuntimeException("early resolve $contract");
