@@ -17,10 +17,18 @@ final class CheckOverride
     public function handle(OverrideDescriptor $override, ViewContract $contract): CompatibilityEntry
     {
         $missingSlots = TemplateGuard::missingRequiredSlots($override->templateSource, $contract->requiredSlots);
-        $baseAvailable = $contract->currentBaseHash !== null;
+        $declaredMissing = $override->declaredSlots !== []
+            ? array_values(array_diff($contract->requiredSlots, $override->declaredSlots))
+            : [];
+
+        $originAvailable = $contract->previousBaseHash !== null;
+        $currentBaseAvailable = $contract->currentBaseHash !== null;
+        $baseAvailable = $originAvailable && $currentBaseAvailable;
         $baseChanged = $baseAvailable && !hash_equals($override->baseHash, (string) $contract->currentBaseHash);
-        $originMismatch = $contract->previousBaseHash !== null
-            && !hash_equals($override->baseHash, $contract->previousBaseHash);
+        $originMismatch = $originAvailable
+            && !hash_equals($override->baseHash, (string) $contract->previousBaseHash);
+        $basePathMismatch = $contract->expectedBasePath !== null
+            && $override->basePath !== $contract->expectedBasePath;
 
         $compatible = true;
         $requiresReview = false;
@@ -30,15 +38,23 @@ final class CheckOverride
         if ($override->viewContract !== $contract->version) {
             $compatible = false;
             $status = 'view_contract_mismatch';
-            $reason = "view_contract_mismatch:expected={$contract->version},actual={$override->viewContract}";
+            $reason = "view_contract_mismatch:expected={$contract->version},actual={$override->viewContract}:{$override->overridePath}";
         } elseif ($missingSlots !== []) {
             $compatible = false;
             $status = 'view_contract_mismatch';
-            $reason = 'view_contract_mismatch:missing_required_slot:' . implode(',', $missingSlots);
+            $reason = 'view_contract_mismatch:missing_required_slot:' . implode(',', $missingSlots) . ':' . $override->overridePath;
+        } elseif ($declaredMissing !== []) {
+            $compatible = false;
+            $status = 'view_contract_mismatch';
+            $reason = 'view_contract_mismatch:declared_slots_missing:' . implode(',', $declaredMissing) . ':' . $override->overridePath;
         } elseif ($override->assets !== 'inherit' && $override->assetVersion !== $contract->assetVersion) {
             $compatible = false;
             $status = 'asset_version_mismatch';
             $reason = "asset_version_mismatch:expected={$contract->assetVersion},actual={$override->assetVersion}";
+        } elseif ($basePathMismatch) {
+            $compatible = false;
+            $status = 'base_path_mismatch';
+            $reason = "base_path_mismatch:expected={$contract->expectedBasePath},actual={$override->basePath}";
         } elseif ($originMismatch) {
             $compatible = false;
             $status = 'base_hash_mismatch';
@@ -52,6 +68,20 @@ final class CheckOverride
             $status = 'review_required';
             $reason = 'base_source_changed';
         }
+
+        $originSource = $contract->previousBaseSource
+            ?? ($originAvailable ? $contract->currentBaseSource : null);
+        $baseToNew = self::computeDiff(
+            $originSource,
+            $contract->currentBaseSource,
+            'base_upgrade',
+        );
+        $baseToLocal = self::computeDiff(
+            $originSource,
+            $override->templateSource,
+            'local_vs_base',
+        );
+        $sourceDiff = $baseChanged ? $baseToNew : $baseToLocal;
 
         return new CompatibilityEntry(
             block: $override->block,
@@ -69,11 +99,7 @@ final class CheckOverride
             requiresReview: $requiresReview,
             status: $status,
             reason: $reason,
-            sourceDiff: self::computeDiff(
-                $contract->previousBaseSource ?? $contract->currentBaseSource,
-                $baseChanged ? $contract->currentBaseSource : $override->templateSource,
-                $baseChanged ? 'base_upgrade' : 'local_vs_base',
-            ),
+            sourceDiff: $sourceDiff,
             expectedInputs: [
                 'viewContract' => $contract->version,
                 'requiredSlots' => $contract->requiredSlots,
@@ -86,26 +112,88 @@ final class CheckOverride
                 'expected' => $contract->expectedAssets,
                 'replaced' => $override->replacedAssets,
             ],
+            comparisons: [
+                'baseToNew' => $baseToNew,
+                'baseToLocal' => $baseToLocal,
+            ],
         );
     }
 
     /**
+     * Computes an ordered line-by-line LCS diff so line reorderings are never hidden.
+     *
      * @return array<string, mixed>
      */
     private static function computeDiff(?string $from, ?string $to, string $kind): array
     {
         if ($from === null || $to === null) {
-            return ['kind' => $kind, 'available' => false, 'removed' => [], 'added' => []];
+            return [
+                'kind' => $kind,
+                'available' => false,
+                'removed' => [],
+                'added' => [],
+                'operations' => [],
+            ];
         }
 
-        $fromLines = explode("\n", rtrim($from, "\n"));
-        $toLines = explode("\n", rtrim($to, "\n"));
+        $normFrom = str_replace(["\r\n", "\r"], "\n", $from);
+        $normTo = str_replace(["\r\n", "\r"], "\n", $to);
+        $fromLines = explode("\n", rtrim($normFrom, "\n"));
+        $toLines = explode("\n", rtrim($normTo, "\n"));
+
+        $n = count($fromLines);
+        $m = count($toLines);
+        $dp = array_fill(0, $n + 1, array_fill(0, $m + 1, 0));
+
+        for ($i = $n - 1; $i >= 0; --$i) {
+            for ($j = $m - 1; $j >= 0; --$j) {
+                if ($fromLines[$i] === $toLines[$j]) {
+                    $dp[$i][$j] = $dp[$i + 1][$j + 1] + 1;
+                } else {
+                    $dp[$i][$j] = max($dp[$i + 1][$j], $dp[$i][$j + 1]);
+                }
+            }
+        }
+
+        $removed = [];
+        $added = [];
+        $operations = [];
+        $i = 0;
+        $j = 0;
+
+        while ($i < $n && $j < $m) {
+            if ($fromLines[$i] === $toLines[$j]) {
+                ++$i;
+                ++$j;
+            } elseif ($dp[$i + 1][$j] >= $dp[$i][$j + 1]) {
+                $removed[] = $fromLines[$i];
+                $operations[] = ['op' => 'remove', 'line' => $i + 1, 'text' => $fromLines[$i]];
+                ++$i;
+            } else {
+                $added[] = $toLines[$j];
+                $operations[] = ['op' => 'add', 'line' => $j + 1, 'text' => $toLines[$j]];
+                ++$j;
+            }
+        }
+
+        while ($i < $n) {
+            $removed[] = $fromLines[$i];
+            $operations[] = ['op' => 'remove', 'line' => $i + 1, 'text' => $fromLines[$i]];
+            ++$i;
+        }
+
+        while ($j < $m) {
+            $added[] = $toLines[$j];
+            $operations[] = ['op' => 'add', 'line' => $j + 1, 'text' => $toLines[$j]];
+            ++$j;
+        }
 
         return [
             'kind' => $kind,
             'available' => true,
-            'removed' => array_values(array_diff($fromLines, $toLines)),
-            'added' => array_values(array_diff($toLines, $fromLines)),
+            'removed' => $removed,
+            'added' => $added,
+            'operations' => $operations,
         ];
     }
 }

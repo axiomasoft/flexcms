@@ -26,5 +26,6 @@ final readonly class ViewContract
         public ?string $previousBaseSource = null,
         public int $assetVersion = 1,
         public array $expectedAssets = [],
+        public ?string $expectedBasePath = null,
     ) {}
 }

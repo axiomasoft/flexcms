@@ -17,6 +17,7 @@ use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Render\Data\ThemeSelection;
 use FlexCMS\Render\Data\ViewContract;
+use FlexCMS\Render\Internal\PathGuard;
 use FlexCMS\Render\Internal\TemplateGuard;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderModule;
@@ -133,7 +134,7 @@ final class BlockResolutionTest extends TestCase
     }
 
     /**
-     * Covers all 15 C5 cases: 1-10 pure resolution matrix and 11-15 real graph, multi-site, assets, and releases.
+     * Covers all 15 C5 cases: pure ResolveVariant matrix AND real CompileBlocks + BuildLayers + RenderPage pipeline.
      *
      * @param array<string, mixed> $case
      */
@@ -163,7 +164,7 @@ final class BlockResolutionTest extends TestCase
             return;
         }
 
-        // Cases 1-10: exact C5 layer resolution matrix.
+        // 1. Pure ResolveVariant matrix check.
         $declared = ['default' => false, 'compact' => false, 'legacy' => true];
         $resolve = new ResolveVariant();
         $layers = [];
@@ -177,16 +178,23 @@ final class BlockResolutionTest extends TestCase
         }
 
         if (!str_contains($case['expect'], ':')) {
-            $this->expectException(DomainException::class);
-            $this->expectExceptionMessage($case['expect']);
-            $resolve->handle($layers, $declared, 1, $case['requested']);
-            return;
+            $thrown = false;
+            try {
+                $resolve->handle($layers, $declared, 1, $case['requested']);
+            } catch (DomainException $e) {
+                $thrown = true;
+                self::assertStringContainsString($case['expect'], $e->getMessage(), "Case {$name}");
+            }
+            self::assertTrue($thrown, "Expected exception {$case['expect']} for case {$name}");
+        } else {
+            $result = $resolve->handle($layers, $declared, 1, $case['requested']);
+            self::assertSame($case['expect'], $result['view'], "Case {$name}");
+            self::assertSame($case['expect'], $result['layer'] . ':' . $result['variant']);
+            self::assertSame($case['fallback'] ?? false, $result['fallback']);
         }
 
-        $result = $resolve->handle($layers, $declared, 1, $case['requested']);
-        self::assertSame($case['expect'], $result['view'], "Case {$name}");
-        self::assertSame($case['expect'], $result['layer'] . ':' . $result['variant']);
-        self::assertSame($case['fallback'] ?? false, $result['fallback']);
+        // 2. Real CompileBlocks + BuildLayers + RenderPage end-to-end execution for cases 1-10.
+        $this->assertRealCompiledC5Case($case);
     }
 
     public function testHtmlWithoutJsAndPreviewIsolationAndWarmup(): void
@@ -338,11 +346,15 @@ final class BlockResolutionTest extends TestCase
 
         $b1 = $this->compileFromRoot($ws, 'b1', 'b1', $out, publicAssetsDir: $publicAssets);
 
-        // Upgrade base compact template in separate b2 release tree while keeping viewContract=1.
+        // Upgrade base compact template AND compact CSS in separate b2 release tree while keeping viewContract=1.
         $pkgCompact = $b2Ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         $b1Source = (string) file_get_contents($pkgCompact);
         $b2Source = str_replace('pickup__row', 'pickup__row pickup__row--b2', $b1Source);
         file_put_contents($pkgCompact, $b2Source);
+
+        $pkgCompactCss = $b2Ws . '/packages/studio-pickup/blocks/PickupPoints/assets/compact.css';
+        $b1Css = (string) file_get_contents($pkgCompactCss);
+        file_put_contents($pkgCompactCss, $b1Css . "\n.pickup__row--b2 { gap: 0.75rem; }\n");
 
         $b2 = $this->compileFromRoot(
             $b2Ws,
@@ -393,6 +405,11 @@ final class BlockResolutionTest extends TestCase
         self::assertStringContainsString('pickup__row--b2', $renderedB2->html);
         self::assertStringStartsWith('/assets/b1/', $renderedB1->assets->styles[0]['publicPath']);
         self::assertStringStartsWith('/assets/b2/', $renderedB2->assets->styles[0]['publicPath']);
+        self::assertNotSame(
+            $restoredB1->assets->entries['studio.pickup-points:compact@1']['sha256'] ?? null,
+            $b2->assets->entries['studio.pickup-points:compact@1']['sha256'] ?? null,
+        );
+        self::assertNotSame($renderedB1->assets->styleHashes(), $renderedB2->assets->styleHashes());
     }
 
     public function testT09EditorSchemaHandoffContract(): void
@@ -887,6 +904,587 @@ final class BlockResolutionTest extends TestCase
         $this->compileFromRoot($ws, 'b3', 'b1', $out, previousRegistry: $b1, oldAssetsRequired: true, publicAssetsDir: $publicAssets);
     }
 
+    public function testR1Defect01IncompleteReleaseAndNullPreviousBlocked(): void
+    {
+        $ws = $this->copyWorkspaceToTemp();
+        $out = $this->tempDir . '/r1-01';
+
+        try {
+            $this->compileFromRoot($ws, 'b1-no-prev', 'b1', $out, previousRegistry: null, oldAssetsRequired: true);
+            self::fail('Expected previous_release_assets_missing when oldAssetsRequired=true and previousRegistry=null');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('previous_release_assets_missing', $e->getMessage());
+        }
+
+        $b1 = $this->compileFromRoot($ws, 'b1', 'b1', $out);
+        $compactCss = $b1->assets->publicAssetsDir . '/../public' . $b1->assets->entries['studio.pickup-points:compact@1']['publicPath'];
+        $compactCss = $out . '/b1/public' . $b1->assets->entries['studio.pickup-points:compact@1']['publicPath'];
+        unlink($compactCss);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('release_asset_missing');
+        BlockRegistry::fromCacheFile(
+            $out . '/b1/bootstrap/cache/flex-blocks.php',
+            $b1->rootMap,
+            $b1->bladeCacheDir,
+            $b1->assets->publicAssetsDir,
+        );
+    }
+
+    public function testR1Defect02TruncatedCompiledBladeRejected(): void
+    {
+        $ws = $this->copyWorkspaceToTemp();
+        $out = $this->tempDir . '/r1-02';
+        $registry = $this->compileFromRoot($ws, 'b1', 'b1', $out);
+
+        $firstKey = array_key_first($registry->compiledViews['public']);
+        $compiledPath = $registry->compiledViewFile(RenderMode::Public, $firstKey);
+        $firstLine = strtok((string) file_get_contents($compiledPath), "\n") . "\n";
+        file_put_contents($compiledPath, $firstLine);
+
+        try {
+            (new RenderPage())->handle(
+                new SiteContext('s1'),
+                new PagePresentation('delivery', 'agency', [
+                    new BlockPresentation('intro-2', 'core.text-media', 'default', 'main', $this->textMediaView('H', 'T')),
+                ], $registry),
+                RenderMode::Public,
+            );
+            self::fail('Expected compiled_view_mismatch when compiled Blade is truncated');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('compiled_view_mismatch', $e->getMessage());
+        }
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('compiled_view_mismatch');
+        BlockRegistry::fromCacheFile(
+            $out . '/b1/bootstrap/cache/flex-blocks.php',
+            $registry->rootMap,
+            $registry->bladeCacheDir,
+            $registry->assets->publicAssetsDir,
+        );
+    }
+
+    public function testR1Defect03RequiredSlotsFromContractAndCommentsIgnored(): void
+    {
+        // Baseline compatibility entry must expose provider contract requiredSlots, never [].
+        $baseline = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-03-base');
+        self::assertSame(['title', 'address'], $baseline->compatibility[1]->expectedInputs['requiredSlots']);
+
+        // Blade comments must never satisfy requiredSlots.
+        self::assertSame(['address'], TemplateGuard::missingRequiredSlots('{{-- $point->address --}} {{ $point->title }}', ['title', 'address']));
+
+        // Renaming $point->address in local compact without baseSnapshots must fail with override path.
+        $ws = $this->copyWorkspaceToTemp();
+        $localCompact = $ws . '/projects/s1/blocks/studio.pickup-points/compact.blade.php';
+        file_put_contents(
+            $localCompact,
+            str_replace('$point->address', '$point->renamedStreet', (string) file_get_contents($localCompact)),
+        );
+
+        try {
+            $this->compileFromRoot($ws, 'b1-missing-slot', 'b1', $this->tempDir . '/r1-03-rename');
+            self::fail('Expected view_contract_mismatch when required slot is renamed in local override');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('view_contract_mismatch', $e->getMessage());
+            self::assertStringContainsString('blocks/studio.pickup-points/compact.blade.php', $e->getMessage());
+        }
+
+        // Keeping old slot only in a Blade comment must also fail.
+        file_put_contents(
+            $localCompact,
+            "{{-- \$point->address --}}\n<strong>{{ \$point->title }}</strong>\n",
+        );
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('view_contract_mismatch');
+        $this->compileFromRoot($ws, 'b1-comment-slot', 'b1', $this->tempDir . '/r1-03-comment');
+    }
+
+    public function testR1Defect04OrderedLineDiffAndUnverifiedBaseOrigin(): void
+    {
+        $baseline = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-04-base');
+        $compactCompat = $baseline->compatibility[1];
+        self::assertNotEmpty($compactCompat->sourceDiff['removed']);
+        self::assertNotEmpty($compactCompat->sourceDiff['added']);
+        self::assertSame('local_vs_base', $compactCompat->comparisons['baseToLocal']['kind']);
+        self::assertNotEmpty($compactCompat->comparisons['baseToLocal']['operations']);
+
+        // Unavailable baseRelease ('b0') must report incomplete_base + baseAvailable=false even if baseHash matches current file.
+        $ws = $this->copyWorkspaceToTemp();
+        $overridePath = $ws . '/projects/s1/blocks/studio.pickup-points/override.json';
+        $json = json_decode((string) file_get_contents($overridePath), true, flags: JSON_THROW_ON_ERROR);
+        $json['baseRelease'] = 'b0';
+        file_put_contents($overridePath, json_encode($json, JSON_THROW_ON_ERROR));
+        $incompleteReg = $this->compileFromRoot($ws, 'b1-b0', 'b1', $this->tempDir . '/r1-04-b0');
+        $entry = $incompleteReg->compatibility[1];
+        self::assertFalse($entry->baseAvailable);
+        self::assertTrue($entry->requiresReview);
+        self::assertSame('incomplete_base', $entry->status);
+
+        // Wrong basePath must block compilation.
+        $json['baseRelease'] = 'b1';
+        $json['basePath'] = 'blocks/PickupPoints/views/wrong.blade.php';
+        file_put_contents($overridePath, json_encode($json, JSON_THROW_ON_ERROR));
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('base_path_mismatch');
+        $this->compileFromRoot($ws, 'b1-bad-path', 'b1', $this->tempDir . '/r1-04-path');
+    }
+
+    public function testR1Defect05FallbackVariantReachableViaCompileBlocks(): void
+    {
+        $ws = $this->copyWorkspaceToTemp();
+        $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+        $className = 'FlexCMS\\R105Fallback\\Blocks\\PickupPoints\\Definition';
+        $php = str_replace(
+            [
+                'namespace Studio\\Pickup\\Blocks\\PickupPoints;',
+                "'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],",
+            ],
+            [
+                'namespace FlexCMS\\R105Fallback\\Blocks\\PickupPoints;',
+                "'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],\n                'legacy' => ['view' => null, 'allowFallback' => true],",
+            ],
+            (string) file_get_contents($defFile),
+        );
+        file_put_contents($defFile, $php);
+        require_once $defFile;
+
+        $sources = [
+            new BlockPackageSource(
+                ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]),
+                $ws . '/packages/content',
+                'FlexCMS\\Content\\Blocks\\',
+            ),
+            new BlockPackageSource(
+                ModuleManifest::make('studio/pickup')->components([$className]),
+                $ws . '/packages/studio-pickup',
+                'FlexCMS\\R105Fallback\\Blocks\\',
+            ),
+        ];
+
+        $registry = $this->compileWithSources($ws, $sources, 'b1-fallback', 'b1', $this->tempDir . '/r1-05');
+        $spec = $registry->require('studio.pickup-points');
+        self::assertArrayNotHasKey('legacy', $spec->variants);
+        self::assertTrue($spec->allowFallback['legacy']);
+        self::assertContains('legacy', $spec->toEditorDescriptor()['allowedVariants']);
+
+        $rendered = (new RenderPage())->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('p1', 'studio.pickup-points', 'legacy', 'main', $this->pickupView('Пункты', [
+                    ['title' => 'A', 'address' => 'B'],
+                ])),
+            ], $registry),
+            RenderMode::Preview,
+        );
+        self::assertSame('theme', $rendered->trace[0]['layer']);
+        self::assertSame('default', $rendered->trace[0]['variant']);
+        self::assertTrue($rendered->trace[0]['fallback']);
+    }
+
+    public function testR1Defect06AssetReplacePreservesDepsAndRejectsInvalidTargets(): void
+    {
+        $ws = $this->copyWorkspaceToTemp();
+        $overrideDir = $ws . '/projects/s1/blocks/studio.pickup-points';
+        $overrideJsonPath = $overrideDir . '/override.json';
+        $baseJson = json_decode((string) file_get_contents($overrideJsonPath), true, flags: JSON_THROW_ON_ERROR);
+
+        // 1. Empty replace array must be rejected.
+        $emptyReplace = $baseJson;
+        $emptyReplace['assets'] = ['replace' => []];
+        $emptyReplace['assetVersion'] = 1;
+        file_put_contents($overrideJsonPath, json_encode($emptyReplace, JSON_THROW_ON_ERROR));
+        try {
+            $this->compileFromRoot($ws, 'b1-empty-rep', 'b1', $this->tempDir . '/r1-06-empty');
+            self::fail('Expected invalid_override_assets for empty replace');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('invalid_override_assets', $e->getMessage());
+        }
+
+        // 2. Unknown target must be rejected.
+        file_put_contents($overrideDir . '/ghost.css', ".x{}\n");
+        $unknownTarget = $baseJson;
+        $unknownTarget['assets'] = ['replace' => ['ghost' => 'ghost.css']];
+        $unknownTarget['assetVersion'] = 1;
+        file_put_contents($overrideJsonPath, json_encode($unknownTarget, JSON_THROW_ON_ERROR));
+        try {
+            $this->compileFromRoot($ws, 'b1-unknown-rep', 'b1', $this->tempDir . '/r1-06-unknown');
+            self::fail('Expected unknown_replace_target');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('unknown_replace_target', $e->getMessage());
+        }
+
+        // 3. Non-CSS asset type for CSS target must be rejected.
+        file_put_contents($overrideDir . '/not-css.js', "console.log(1);\n");
+        $badType = $baseJson;
+        $badType['assets'] = ['replace' => ['compact' => 'not-css.js']];
+        $badType['assetVersion'] = 1;
+        file_put_contents($overrideJsonPath, json_encode($badType, JSON_THROW_ON_ERROR));
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('incompatible_asset_type');
+        $this->compileFromRoot($ws, 'b1-bad-type', 'b1', $this->tempDir . '/r1-06-type');
+    }
+
+    public function testR1Defect07ManifestDependencyOrderAndControlledJs(): void
+    {
+        // 1. Verify base->variant order in manifest.json.
+        $registry = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-07-order');
+        $manifest = $registry->assets->manifest;
+        $ids = array_column($manifest['assets'], 'id');
+        self::assertSame(
+            ['theme:agency', 'theme:showcase', 'studio.pickup-points:list', 'studio.pickup-points:compact'],
+            $ids,
+        );
+        self::assertSame(['studio.pickup-points:list'], $manifest['assets'][3]['dependencies']);
+        self::assertSame([], $manifest['javascript']);
+
+        // 2. Controlled JS widget asset builds into manifest['javascript'] and deduplicates via CollectAssets.
+        $ws = $this->copyWorkspaceToTemp();
+        $jsPath = $ws . '/packages/studio-pickup/blocks/PickupPoints/assets/widget.js';
+        file_put_contents($jsPath, "export function init(){}\n");
+        $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+        $className = 'FlexCMS\\R107Widget\\Blocks\\PickupPoints\\Definition';
+        $php = str_replace(
+            [
+                'namespace Studio\\Pickup\\Blocks\\PickupPoints;',
+                "'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],",
+            ],
+            [
+                'namespace FlexCMS\\R107Widget\\Blocks\\PickupPoints;',
+                "'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css'], 'js' => ['assets/widget.js']],",
+            ],
+            (string) file_get_contents($defFile),
+        );
+        file_put_contents($defFile, $php);
+        require_once $defFile;
+
+        $sources = [
+            new BlockPackageSource(ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]), $ws . '/packages/content', 'FlexCMS\\Content\\Blocks\\'),
+            new BlockPackageSource(ModuleManifest::make('studio/pickup')->components([$className]), $ws . '/packages/studio-pickup', 'FlexCMS\\R107Widget\\Blocks\\'),
+        ];
+        $jsReg = $this->compileWithSources($ws, $sources, 'b1-js', 'b1', $this->tempDir . '/r1-07-js');
+        self::assertCount(1, $jsReg->assets->manifest['javascript']);
+        self::assertSame('studio.pickup-points:widget', $jsReg->assets->manifest['javascript'][0]['id']);
+
+        $rendered = (new RenderPage())->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('p1', 'studio.pickup-points', 'compact', 'main', $this->pickupView('A', [['title' => 'T', 'address' => 'A']])),
+                new BlockPresentation('p2', 'studio.pickup-points', 'compact', 'main', $this->pickupView('B', [['title' => 'T2', 'address' => 'A2']])),
+            ], $jsReg),
+            RenderMode::Public,
+        );
+        self::assertSame(['studio.pickup-points:widget'], $rendered->assets->scriptIds());
+
+        // Missing declared JS must block build.
+        unlink($jsPath);
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('missing_file');
+        $this->compileWithSources($ws, $sources, 'b1-js-missing', 'b1', $this->tempDir . '/r1-07-js-missing');
+    }
+
+    public function testR1Defect08DomOwnerParserHandlesSingleQuotesAndPageScope(): void
+    {
+        try {
+            TemplateGuard::assertSingleDomOwnerInHtml(
+                "<div data-widget-root='pickup'></div><div data-widget-root='pickup'></div>",
+            );
+            self::fail('Expected second_dom_owner for single-quoted attributes');
+        } catch (DomainException $e) {
+            self::assertSame('second_dom_owner:pickup', $e->getMessage());
+        }
+
+        try {
+            TemplateGuard::assertSingleDomOwnerInHtml(
+                '<div data-widget-root=pickup></div><div data-widget-root="pickup"></div>',
+            );
+            self::fail('Expected second_dom_owner for unquoted + double-quoted attributes');
+        } catch (DomainException $e) {
+            self::assertSame('second_dom_owner:pickup', $e->getMessage());
+        }
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('second_dom_owner');
+        TemplateGuard::assertSafeTemplate(
+            "<div data-widget-root='a'></div><div data-widget-root='b'></div>",
+            'widget.blade.php',
+        );
+    }
+
+    public function testR1Defect09BladeIncludeAndEachForbiddenAtBuild(): void
+    {
+        foreach (["@include('missing.partial')", "@includeIf('x')", "@each('item', \$items, 'p')"] as $snippet) {
+            $thrown = false;
+            try {
+                TemplateGuard::assertSafeTemplate($snippet, 'bad.blade.php');
+            } catch (DomainException $e) {
+                $thrown = true;
+                self::assertStringContainsString('forbidden_template_construct', $e->getMessage());
+            }
+            self::assertTrue($thrown, "Expected rejection for {$snippet}");
+        }
+
+        $ws = $this->copyWorkspaceToTemp();
+        file_put_contents($ws . '/projects/s1/blocks/studio.pickup-points/compact.blade.php', "@include('missing.partial')\n");
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('blade_include_forbidden');
+        $this->compileFromRoot($ws, 'b1-include', 'b1', $this->tempDir . '/r1-09');
+    }
+
+    public function testR1Defect10CatalogScansGenuinelyInstrumented(): void
+    {
+        $registry = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-10');
+        $reloaded = BlockRegistry::fromCacheFile(
+            $this->tempDir . '/r1-10/bootstrap/cache/flex-blocks.php',
+            $registry->rootMap,
+            $registry->bladeCacheDir,
+            $registry->assets->publicAssetsDir,
+        );
+
+        // Verify PathGuard scan counter actually increments during directory scans.
+        $beforeScan = PathGuard::directoryScanCount();
+        PathGuard::resolveWithinRoot($this->repoRoot . '/packages/content', 'blocks/TextMedia/Definition.php', [$this->repoRoot . '/packages/content']);
+        self::assertGreaterThan($beforeScan, PathGuard::directoryScanCount());
+
+        // Verify RenderPage uses prevalidated paths and measures 0 scans on both first and repeat renders.
+        $page = new PagePresentation('delivery', 'agency', [
+            new BlockPresentation('intro-2', 'core.text-media', 'default', 'main', $this->textMediaView('H', 'T')),
+            new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('P', [['title' => 'A', 'address' => 'B']])),
+        ], $reloaded);
+        $renderer = new RenderPage();
+        $first = $renderer->handle(new SiteContext('s1'), $page, RenderMode::Public);
+        $second = $renderer->handle(new SiteContext('s1'), $page, RenderMode::Public);
+        self::assertSame(0, $first->catalogScans);
+        self::assertSame(0, $second->catalogScans);
+    }
+
+    public function testR1Defect11ChecksumIndependentOfBuildDirectory(): void
+    {
+        $wsOne = $this->tempDir . '/build-path-one/repo';
+        $wsTwo = $this->tempDir . '/build-path-two/repo';
+        foreach (['packages/content', 'packages/studio-pickup', 'themes', 'projects'] as $rel) {
+            $this->copyDir($this->repoRoot . '/' . $rel, $wsOne . '/' . $rel);
+            $this->copyDir($this->repoRoot . '/' . $rel, $wsTwo . '/' . $rel);
+        }
+
+        $regOne = $this->compileFromRoot($wsOne, 'b1-studio-1', 'b1', $this->tempDir . '/out-one');
+        $regTwo = $this->compileFromRoot($wsTwo, 'b1-studio-1', 'b1', $this->tempDir . '/out-two');
+
+        self::assertSame($regOne->checksum, $regTwo->checksum);
+        $cacheOne = (string) file_get_contents($this->tempDir . '/out-one/b1-studio-1/bootstrap/cache/flex-blocks.php');
+        self::assertStringNotContainsString($wsOne, $cacheOne);
+        self::assertStringNotContainsString($this->tempDir, $cacheOne);
+    }
+
+    public function testR1Defect12ImmutableReleaseAndAtomicStagingRollback(): void
+    {
+        $ws = $this->copyWorkspaceToTemp();
+        $out = $this->tempDir . '/r1-12';
+        $this->compileFromRoot($ws, 'b1-immutable', 'b1', $out);
+
+        try {
+            $this->compileFromRoot($ws, 'b1-immutable', 'b1', $out);
+            self::fail('Expected release_already_exists when re-compiling same releaseId');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('release_already_exists', $e->getMessage());
+        }
+
+        // Write failure during build must leave zero partial target artifacts or staging leftovers.
+        $failOut = $this->tempDir . '/r1-12-fail';
+        $cacheParentAsFile = $failOut . '/b1-fail/bootstrap/cache';
+        mkdir(dirname($cacheParentAsFile), 0755, true);
+        file_put_contents($cacheParentAsFile, 'not-a-directory');
+
+        try {
+            $this->compileFromRoot($ws, 'b1-fail', 'b1', $failOut);
+            self::fail('Expected release_write_failed when cache parent path is a file');
+        } catch (\Throwable $e) {
+            self::assertStringContainsString('release_write_failed', $e->getMessage());
+            self::assertDirectoryDoesNotExist($failOut . '/b1-fail/storage/framework/views/b1-fail');
+            self::assertDirectoryDoesNotExist($failOut . '/b1-fail/public/assets/b1-fail');
+            self::assertSame([], glob($failOut . '/b1-fail/storage/framework/views/.staging-*') ?: []);
+            self::assertSame([], glob($failOut . '/b1-fail/public/assets/.staging-*') ?: []);
+        }
+    }
+
+    public function testR1Defect13StudioProfileAndProductionCliIntegration(): void
+    {
+        $cms = $this->compileWithSources($this->repoRoot, $this->defaultSources($this->repoRoot), 'r2-cms', 'b1', $this->tempDir . '/r1-13-cms', profile: 'cms');
+        $studio = $this->compileWithSources($this->repoRoot, $this->defaultSources($this->repoRoot), 'r2-studio', 'b1', $this->tempDir . '/r1-13-studio', profile: 'studio');
+
+        self::assertSame('cms', $cms->profile);
+        self::assertSame('studio', $studio->profile);
+        self::assertNotSame($cms->checksum, $studio->checksum);
+        self::assertNotSame($cms->assets->themeAssets['agency']['sha256'], $studio->assets->themeAssets['agency']['sha256']);
+
+        $cmsThemeCss = (string) file_get_contents($this->tempDir . '/r1-13-cms/public' . $cms->assets->themeAssets['agency']['publicPath']);
+        $studioThemeCss = (string) file_get_contents($this->tempDir . '/r1-13-studio/public' . $studio->assets->themeAssets['agency']['publicPath']);
+        self::assertStringContainsString(':root{--accent:#195354}', $cmsThemeCss);
+        self::assertStringContainsString(':root{--accent:#3642aa}', $studioThemeCss);
+
+        // Execute host CLI directly for studio profile.
+        $cliOut = $this->tempDir . '/r1-13-cli';
+        $proc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-studio',
+            '--out=' . $cliOut,
+        ]);
+        $proc->mustRun();
+        $cliJson = json_decode($proc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('studio', $cliJson['profile']);
+        self::assertSame('#3642aa', $cliJson['accent']);
+        self::assertFileExists($cliJson['cacheFile']);
+        self::assertFileExists($cliJson['manifestPath']);
+    }
+
+    /**
+     * Runs C5 cases 1-10 through the real CompileBlocks + BuildLayers + RenderPage pipeline.
+     *
+     * @param array<string, mixed> $case
+     */
+    private function assertRealCompiledC5Case(array $case): void
+    {
+        $name = $case['name'];
+        $ws = $this->copyWorkspaceToTemp();
+        $out = $this->tempDir . '/real-c5-' . $name;
+
+        // Clean existing overrides in temp workspace so we construct exact C5 layer layout.
+        $this->removeDirectory($ws . '/projects/s1/blocks');
+        $this->removeDirectory($ws . '/themes/agency/blocks');
+        $this->removeDirectory($ws . '/themes/showcase/blocks');
+
+        $pkgCompactPath = $ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
+        $pkgDefaultPath = $ws . '/packages/studio-pickup/blocks/PickupPoints/views/default.blade.php';
+        $pkgCompactSrc = (string) file_get_contents($pkgCompactPath);
+        $pkgDefaultSrc = (string) file_get_contents($pkgDefaultPath);
+
+        $available = $case['available'];
+        $hasPkgCompact = in_array('package:compact', $available, true);
+
+        // Build custom Definition for cases where package omits compact or declares fallback-only legacy.
+        $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+        $nsSuffix = 'C5_' . preg_replace('/[^a-zA-Z0-9]/', '_', $name) . '_' . bin2hex(random_bytes(3));
+        $defClass = "FlexCMS\\{$nsSuffix}\\Blocks\\PickupPoints\\Definition";
+        $variantsPhp = "'default' => ['view' => 'views/default.blade.php', 'css' => []],";
+        if ($hasPkgCompact) {
+            $variantsPhp .= "\n                'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],";
+        } else {
+            // Keep compact declared as non-package variant if overrides provide it, or fallback legacy.
+            $variantsPhp .= "\n                'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],";
+        }
+        if ($case['requested'] === 'legacy') {
+            $variantsPhp .= "\n                'legacy' => ['view' => null, 'allowFallback' => true],";
+        }
+
+        $defPhp = str_replace(
+            [
+                'namespace Studio\\Pickup\\Blocks\\PickupPoints;',
+                "'default' => ['view' => 'views/default.blade.php', 'css' => []],\n                'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],",
+            ],
+            [
+                "namespace FlexCMS\\{$nsSuffix}\\Blocks\\PickupPoints;",
+                $variantsPhp,
+            ],
+            (string) file_get_contents($defFile),
+        );
+        file_put_contents($defFile, $defPhp);
+        require_once $defFile;
+
+        $sources = [
+            new BlockPackageSource(
+                ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]),
+                $ws . '/packages/content',
+                'FlexCMS\\Content\\Blocks\\',
+            ),
+            new BlockPackageSource(
+                ModuleManifest::make('studio/pickup')->components([$defClass]),
+                $ws . '/packages/studio-pickup',
+                "FlexCMS\\{$nsSuffix}\\Blocks\\",
+            ),
+        ];
+
+        $layerPaths = [
+            'project' => ['dir' => $ws . '/projects/s1/blocks/studio.pickup-points', 'owner' => 'studio'],
+            'theme' => ['dir' => $ws . '/themes/showcase/blocks/studio.pickup-points', 'owner' => 'showcase'],
+            'parent' => ['dir' => $ws . '/themes/agency/blocks/studio.pickup-points', 'owner' => 'agency'],
+        ];
+
+        foreach ($available as $candidate) {
+            [$layer, $variant] = explode(':', $candidate, 2);
+            if ($layer === 'package') {
+                continue;
+            }
+            $dir = $layerPaths[$layer]['dir'];
+            mkdir($dir, 0755, true);
+            $baseSrc = $variant === 'compact' ? $pkgCompactSrc : $pkgDefaultSrc;
+            $viewContract = ($case['badContract'] ?? '') === $candidate ? 2 : 1;
+            $assetsCfg = 'inherit';
+            if (($case['missingAsset'] ?? '') === $candidate) {
+                $assetsCfg = ['replace' => ['compact' => 'missing-style.css']];
+            }
+            file_put_contents($dir . "/{$variant}.blade.php", str_replace('pickup__list', "pickup__list pickup--{$layer}-{$variant}", $baseSrc));
+            file_put_contents($dir . '/override.json', json_encode([
+                'block' => 'studio.pickup-points',
+                'variant' => $variant,
+                'owner' => $layerPaths[$layer]['owner'],
+                'baseRelease' => 'b1',
+                'basePath' => "blocks/PickupPoints/views/{$variant}.blade.php",
+                'baseHash' => hash('sha256', $baseSrc),
+                'viewContract' => $viewContract,
+                'assets' => $assetsCfg,
+                'assetVersion' => 1,
+            ], JSON_THROW_ON_ERROR));
+        }
+
+        if (isset($case['badContract']) || isset($case['missingAsset'])) {
+            $thrown = false;
+            try {
+                $this->compileWithSources($ws, $sources, "b1-{$name}", 'b1', $out);
+            } catch (DomainException $e) {
+                $thrown = true;
+                $expectedErr = isset($case['badContract']) ? 'view_contract_mismatch' : 'missing_file';
+                self::assertStringContainsString($expectedErr, $e->getMessage(), "Real C5 {$name}");
+            }
+            self::assertTrue($thrown, "Expected compile failure for real C5 {$name}");
+            return;
+        }
+
+        $registry = $this->compileWithSources($ws, $sources, "b1-{$name}", 'b1', $out);
+        $renderer = new RenderPage();
+
+        if (!str_contains($case['expect'], ':')) {
+            $thrown = false;
+            try {
+                $renderer->handle(
+                    new SiteContext('s1'),
+                    new PagePresentation('p', 'showcase', [
+                        new BlockPresentation('b1', 'studio.pickup-points', $case['requested'], 'main', $this->pickupView('P', [['title' => 'T', 'address' => 'A']])),
+                    ], $registry),
+                    RenderMode::Preview,
+                );
+            } catch (DomainException $e) {
+                $thrown = true;
+                self::assertStringContainsString($case['expect'], $e->getMessage(), "Real C5 {$name}");
+            }
+            self::assertTrue($thrown, "Expected render error {$case['expect']} for real C5 {$name}");
+            return;
+        }
+
+        $rendered = $renderer->handle(
+            new SiteContext('s1'),
+            new PagePresentation('p', 'showcase', [
+                new BlockPresentation('b1', 'studio.pickup-points', $case['requested'], 'main', $this->pickupView('P', [['title' => 'T', 'address' => 'A']])),
+            ], $registry),
+            RenderMode::Preview,
+        );
+        [$expLayer, $expVariant] = explode(':', $case['expect'], 2);
+        self::assertSame($expLayer, $rendered->trace[0]['layer'], "Real C5 {$name} layer");
+        self::assertSame($expVariant, $rendered->trace[0]['variant'], "Real C5 {$name} variant");
+        self::assertSame($case['fallback'] ?? false, $rendered->trace[0]['fallback'], "Real C5 {$name} fallback");
+    }
+
     private function compileDefaultRelease(
         string $releaseId,
         string $baseRelease,
@@ -913,6 +1511,7 @@ final class BlockResolutionTest extends TestCase
         array $baseSnapshots = [],
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
+        string $profile = 'cms',
     ): BlockRegistry {
         return $this->compileWithSources(
             $root,
@@ -924,6 +1523,7 @@ final class BlockResolutionTest extends TestCase
             $baseSnapshots,
             $oldAssetsRequired,
             $publicAssetsDir,
+            $profile,
         );
     }
 
@@ -941,6 +1541,7 @@ final class BlockResolutionTest extends TestCase
         array $baseSnapshots = [],
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
+        string $profile = 'cms',
     ): BlockRegistry {
         $inputs = $this->buildInputs(
             $root,
@@ -952,6 +1553,7 @@ final class BlockResolutionTest extends TestCase
             $baseSnapshots,
             $oldAssetsRequired,
             $publicAssetsDir,
+            $profile,
         );
 
         return (new CompileBlocks())->handle($inputs);
@@ -971,19 +1573,17 @@ final class BlockResolutionTest extends TestCase
         array $baseSnapshots = [],
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
+        string $profile = 'cms',
     ): ReleaseInputs {
         $themeJson = json_decode((string) file_get_contents($this->repoRoot . '/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
         $workspaceJson = json_decode((string) file_get_contents($this->repoRoot . '/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyCssDir = getenv('THEMEPLY_CSS_DIR') ?: ($this->repoRoot . '/tests/Fixtures/themeply/packages/css');
-        $publicRoot = $publicAssetsDir ?? ($outDir . '/public/assets');
-        if ($previousRegistry !== null && $publicAssetsDir === null) {
-            $publicRoot = $previousRegistry->assets->publicAssetsDir;
-        }
+        $resolvedPublicAssets = $publicAssetsDir ?? ($outDir . '/public/assets');
 
         return new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: $baseRelease,
-            profile: 'cms',
+            profile: $profile,
             sources: $sources,
             themes: [$root . '/themes/agency', $root . '/themes/showcase'],
             projects: ['s1' => $root . '/projects/s1'],
@@ -995,7 +1595,7 @@ final class BlockResolutionTest extends TestCase
             ],
             cacheFile: $outDir . '/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir . '/storage/framework/views',
-            publicAssetsDir: $publicAssetsDir ?? ($outDir . '/public/assets'),
+            publicAssetsDir: $resolvedPublicAssets,
             themeply: [
                 'commit' => $workspaceJson['themeon']['commit'],
                 'lock' => $themeJson['lock'],

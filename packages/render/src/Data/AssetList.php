@@ -33,4 +33,12 @@ final readonly class AssetList
     {
         return array_values(array_map(static fn (array $entry): string => $entry['sha256'], $this->styles));
     }
+
+    /**
+     * @return list<string>
+     */
+    public function scriptIds(): array
+    {
+        return array_values(array_map(static fn (array $entry): string => $entry['id'], $this->scripts));
+    }
 }

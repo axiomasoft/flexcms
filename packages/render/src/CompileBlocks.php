@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Render;
 
 use DomainException;
+use FilesystemIterator;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\BlockSpec;
@@ -21,9 +22,13 @@ use Illuminate\Filesystem\Filesystem;
 use Illuminate\View\Compilers\BladeCompiler;
 use JsonException;
 use PhpToken;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use Throwable;
 
 /**
- * Compiles trusted block definitions, themes, project overrides, CSS manifests,
+ * Compiles trusted block definitions, themes, project overrides, CSS/JS manifests,
  * and precompiled Blade templates into an immutable release BlockRegistry.
  */
 final class CompileBlocks
@@ -52,34 +57,166 @@ final class CompileBlocks
     public function handle(ReleaseInputs $inputs): BlockRegistry
     {
         $this->validateInputs($inputs);
+        $this->assertReleaseNotExists($inputs);
+
+        if ($inputs->oldAssetsRequired) {
+            if ($inputs->previousRegistry === null) {
+                throw new DomainException('previous_release_assets_missing:previous_registry_required');
+            }
+            $this->verifyPreviousReleaseAssets($inputs->previousRegistry);
+        }
+
         $themeply = $this->validateThemeply($inputs);
 
         $assetEntries = [];
+        $jsEntries = [];
+        $assetSourcePaths = [];
+        $assetDependencies = [];
+        $orderedAssetKeys = [];
+        $orderedJsKeys = [];
         $rootMap = [];
         $compatibility = [];
 
-        $blocks = $this->compileSources($inputs, $assetEntries, $rootMap);
-        $themes = $this->compileThemes($inputs, $blocks, $themeply, $assetEntries, $compatibility, $rootMap, $themeAssets);
-        $projects = $this->compileProjects($inputs, $blocks, $assetEntries, $compatibility, $rootMap);
+        $blocks = $this->compileSources(
+            $inputs,
+            $assetEntries,
+            $jsEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedAssetKeys,
+            $orderedJsKeys,
+            $rootMap,
+        );
+        $themes = $this->compileThemes(
+            $inputs,
+            $blocks,
+            $themeply,
+            $assetEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedAssetKeys,
+            $compatibility,
+            $rootMap,
+            $themeAssets,
+        );
+        $projects = $this->compileProjects(
+            $inputs,
+            $blocks,
+            $assetEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedAssetKeys,
+            $compatibility,
+            $rootMap,
+        );
 
-        $compiledViews = $this->warmBladeTemplates($inputs, $blocks, $themes, $projects);
-        $releaseAssets = $this->writeReleaseManifest($inputs, $themeply, $themeAssets, $assetEntries);
+        $nonce = bin2hex(random_bytes(6));
+        $bladeTarget = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
+        $assetsTarget = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
+        $bladeStaging = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . '.staging-' . $inputs->releaseId . '-' . $nonce;
+        $assetsStaging = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . '.staging-' . $inputs->releaseId . '-' . $nonce;
+        $cacheStaging = $inputs->cacheFile . '.staging-' . $nonce;
 
-        $payload = [
-            'releaseId' => $inputs->releaseId,
-            'baseRelease' => $inputs->baseRelease,
-            'profile' => $inputs->profile,
-            'blocks' => array_map(static fn (BlockSpec $s): array => $s->toArray(), $blocks),
-            'themes' => $themes,
-            'projects' => $projects,
-            'assets' => $releaseAssets->toArray(),
-            'compiledViews' => $compiledViews,
-            'compatibility' => array_map(static fn (CompatibilityEntry $e): array => $e->toArray(), $compatibility),
-        ];
+        $movedBlade = false;
+        $movedAssets = false;
+        $movedCache = false;
 
-        $checksum = BlockRegistry::computeChecksum($payload);
-        $payload['checksum'] = $checksum;
-        $this->writeRegistryCache($inputs->cacheFile, $payload);
+        try {
+            $compiledViews = $this->warmBladeTemplates(
+                $inputs,
+                $blocks,
+                $themes,
+                $projects,
+                $rootMap,
+                $bladeStaging,
+            );
+            $releaseAssets = $this->writeReleaseManifest(
+                $inputs,
+                $themeply,
+                $themeAssets,
+                $assetEntries,
+                $jsEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
+                $orderedJsKeys,
+                $assetsStaging,
+            );
+
+            $payload = [
+                'releaseId' => $inputs->releaseId,
+                'baseRelease' => $inputs->baseRelease,
+                'profile' => $inputs->profile,
+                'blocks' => array_map(static fn (BlockSpec $s): array => $s->toArray(), $blocks),
+                'themes' => $themes,
+                'projects' => $projects,
+                'assets' => $releaseAssets->toArray(),
+                'compiledViews' => $compiledViews,
+                'compatibility' => array_map(static fn (CompatibilityEntry $e): array => $e->toArray(), $compatibility),
+            ];
+
+            $checksum = BlockRegistry::computeChecksum($payload);
+            $payload['checksum'] = $checksum;
+            $this->writeRegistryCache($cacheStaging, $payload);
+
+            // Verify staged artifacts before publishing atomically.
+            $stagedRegistry = new BlockRegistry(
+                releaseId: $inputs->releaseId,
+                baseRelease: $inputs->baseRelease,
+                profile: $inputs->profile,
+                blocks: $blocks,
+                themes: $themes,
+                projects: $projects,
+                assets: new ReleaseAssets(
+                    releaseId: $releaseAssets->releaseId,
+                    baseRelease: $releaseAssets->baseRelease,
+                    profile: $releaseAssets->profile,
+                    themeply: $releaseAssets->themeply,
+                    themeAssets: $releaseAssets->themeAssets,
+                    entries: $releaseAssets->entries,
+                    manifestRelativePath: basename($assetsStaging) . '/manifest.json',
+                    publicAssetsDir: $inputs->publicAssetsDir,
+                    manifest: $releaseAssets->manifest,
+                    jsEntries: $releaseAssets->jsEntries,
+                ),
+                compiledViews: $this->remapCompiledPathsForStaging($compiledViews, $inputs->releaseId, basename($bladeStaging)),
+                compatibility: $compatibility,
+                rootMap: $rootMap,
+                bladeCacheDir: $inputs->bladeCacheDir,
+                checksum: $checksum,
+            );
+            $stagedRegistry->verifyIntegrity();
+
+            if (!@rename($bladeStaging, $bladeTarget)) {
+                throw new RuntimeException("release_write_failed:rename_blade:{$bladeTarget}");
+            }
+            $movedBlade = true;
+
+            if (!@rename($assetsStaging, $assetsTarget)) {
+                throw new RuntimeException("release_write_failed:rename_assets:{$assetsTarget}");
+            }
+            $movedAssets = true;
+
+            if (!@rename($cacheStaging, $inputs->cacheFile)) {
+                throw new RuntimeException("release_write_failed:rename_cache:{$inputs->cacheFile}");
+            }
+            $movedCache = true;
+        } catch (Throwable $e) {
+            if ($movedCache && is_file($inputs->cacheFile)) {
+                @unlink($inputs->cacheFile);
+            }
+            if ($movedAssets && is_dir($assetsTarget)) {
+                $this->removeDirectory($assetsTarget);
+            }
+            if ($movedBlade && is_dir($bladeTarget)) {
+                $this->removeDirectory($bladeTarget);
+            }
+            @unlink($cacheStaging);
+            $this->removeDirectory($assetsStaging);
+            $this->removeDirectory($bladeStaging);
+
+            throw $e;
+        }
 
         return new BlockRegistry(
             releaseId: $inputs->releaseId,
@@ -107,6 +244,16 @@ final class CompileBlocks
         }
         if ($inputs->allowedRoots === []) {
             throw new DomainException('missing_allowed_roots');
+        }
+    }
+
+    private function assertReleaseNotExists(ReleaseInputs $inputs): void
+    {
+        $assetsDir = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
+        $bladeDir = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
+
+        if (file_exists($inputs->cacheFile) || is_dir($assetsDir) || is_dir($bladeDir)) {
+            throw new DomainException("release_already_exists:{$inputs->releaseId}");
         }
     }
 
@@ -160,11 +307,24 @@ final class CompileBlocks
 
     /**
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, array<string, mixed>> $jsEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
+     * @param list<string> $orderedJsKeys
      * @param array<string, string> $rootMap
      * @return array<string, BlockSpec>
      */
-    private function compileSources(ReleaseInputs $inputs, array &$assetEntries, array &$rootMap): array
-    {
+    private function compileSources(
+        ReleaseInputs $inputs,
+        array &$assetEntries,
+        array &$jsEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
+        array &$orderedJsKeys,
+        array &$rootMap,
+    ): array {
         $seenModules = [];
         $sortedSources = $inputs->sources;
         usort(
@@ -202,6 +362,11 @@ final class CompileBlocks
                     $rootAlias,
                     $componentClass,
                     $assetEntries,
+                    $jsEntries,
+                    $assetSourcePaths,
+                    $assetDependencies,
+                    $orderedAssetKeys,
+                    $orderedJsKeys,
                 );
 
                 if (isset($blocks[$spec->key])) {
@@ -218,6 +383,11 @@ final class CompileBlocks
 
     /**
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, array<string, mixed>> $jsEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
+     * @param list<string> $orderedJsKeys
      */
     private function compileBlockDefinition(
         ReleaseInputs $inputs,
@@ -226,6 +396,11 @@ final class CompileBlocks
         string $rootAlias,
         string $componentClass,
         array &$assetEntries,
+        array &$jsEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
+        array &$orderedJsKeys,
     ): BlockSpec {
         if (!str_starts_with($componentClass, $source->namespacePrefix)) {
             throw new DomainException("foreign_component_namespace:{$componentClass}");
@@ -264,20 +439,50 @@ final class CompileBlocks
 
         $variants = [];
         $allowFallback = [];
+        $requiredSlotsByVariant = [];
         $declaredViewRelatives = [];
         $declaredAssetRelatives = [];
+        $assetVersion = (int) ($raw['assetVersion'] ?? 1);
 
-        $baseCssEntries = $this->registerPackageCssList(
+        $baseCssEntries = $this->registerPackageAssetList(
             $raw['baseCss'] ?? [],
             $key,
             'base',
-            (int) ($raw['assetVersion'] ?? 1),
+            $assetVersion,
+            'text/css',
+            'css',
+            $rootAlias,
             $realRoot,
             $blockSubPath,
             $inputs->allowedRoots,
             $assetEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedAssetKeys,
+            [],
             $declaredAssetRelatives,
         );
+        $baseCssIds = array_column($baseCssEntries, 'id');
+
+        $baseJsEntries = $this->registerPackageAssetList(
+            $raw['baseJs'] ?? [],
+            $key,
+            'base',
+            $assetVersion,
+            'application/javascript',
+            'js',
+            $rootAlias,
+            $realRoot,
+            $blockSubPath,
+            $inputs->allowedRoots,
+            $jsEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedJsKeys,
+            [],
+            $declaredAssetRelatives,
+        );
+        $baseJsIds = array_column($baseJsEntries, 'id');
 
         $rawVariants = $raw['variants'] ?? [];
         if (!is_array($rawVariants) || !isset($rawVariants['default'])) {
@@ -285,22 +490,60 @@ final class CompileBlocks
         }
 
         foreach ($rawVariants as $variantName => $variantCfg) {
-            $viewRel = PathGuard::assertSafeRelativePath((string) ($variantCfg['view'] ?? ''));
+            $variantName = (string) $variantName;
+            $viewValue = $variantCfg['view'] ?? null;
+            $canFallback = (bool) ($variantCfg['allowFallback'] ?? false);
+
+            if ($viewValue === null || $viewValue === '') {
+                if (!$canFallback || $variantName === 'default') {
+                    throw new DomainException("missing_variant_view:{$key}:{$variantName}");
+                }
+                $allowFallback[$variantName] = true;
+                continue;
+            }
+
+            $viewRel = PathGuard::assertSafeRelativePath((string) $viewValue);
             $pkgRelView = $blockSubPath . '/' . $viewRel;
             $resolvedView = PathGuard::resolveWithinRoot($realRoot, $pkgRelView, $inputs->allowedRoots);
             $sourceCode = (string) file_get_contents($resolvedView);
             TemplateGuard::assertSafeTemplate($sourceCode, $pkgRelView);
             $declaredViewRelatives[] = $viewRel;
 
-            $variantCssEntries = $this->registerPackageCssList(
+            $variantCssEntries = $this->registerPackageAssetList(
                 $variantCfg['css'] ?? [],
                 $key,
-                (string) $variantName,
-                (int) ($raw['assetVersion'] ?? 1),
+                $variantName,
+                $assetVersion,
+                'text/css',
+                'css',
+                $rootAlias,
                 $realRoot,
                 $blockSubPath,
                 $inputs->allowedRoots,
                 $assetEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
+                $baseCssIds,
+                $declaredAssetRelatives,
+            );
+
+            $variantJsEntries = $this->registerPackageAssetList(
+                $variantCfg['js'] ?? [],
+                $key,
+                $variantName,
+                $assetVersion,
+                'application/javascript',
+                'js',
+                $rootAlias,
+                $realRoot,
+                $blockSubPath,
+                $inputs->allowedRoots,
+                $jsEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedJsKeys,
+                $baseJsIds,
                 $declaredAssetRelatives,
             );
 
@@ -308,8 +551,22 @@ final class CompileBlocks
                 array_column($baseCssEntries, 'key'),
                 array_column($variantCssEntries, 'key'),
             );
+            $jsKeys = array_merge(
+                array_column($baseJsEntries, 'key'),
+                array_column($variantJsEntries, 'key'),
+            );
 
-            $variants[(string) $variantName] = [
+            $requiredSlots = $this->resolveVariantRequiredSlots(
+                $raw,
+                $variantCfg,
+                $publicData,
+                $sourceCode,
+                $key,
+                $variantName,
+            );
+            $requiredSlotsByVariant[$variantName] = $requiredSlots;
+
+            $variants[$variantName] = [
                 'layer' => 'package',
                 'owner' => $source->manifest->composerName,
                 'rootAlias' => $rootAlias,
@@ -320,8 +577,22 @@ final class CompileBlocks
                 'assetsReady' => true,
                 'assetPolicy' => 'inherit',
                 'assetKeys' => $assetKeys,
+                'jsKeys' => $jsKeys,
             ];
-            $allowFallback[(string) $variantName] = (bool) ($variantCfg['allowFallback'] ?? false);
+            $allowFallback[$variantName] = $canFallback;
+        }
+
+        if (isset($raw['fallbackVariants']) && is_array($raw['fallbackVariants'])) {
+            foreach ($raw['fallbackVariants'] as $fallbackKey => $fallbackFlag) {
+                $name = is_int($fallbackKey) ? (string) $fallbackFlag : (string) $fallbackKey;
+                $enabled = is_int($fallbackKey) ? true : (bool) $fallbackFlag;
+                if (!preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name)) {
+                    throw new DomainException("invalid_fallback_variant:{$key}:{$name}");
+                }
+                if (!isset($allowFallback[$name])) {
+                    $allowFallback[$name] = $enabled;
+                }
+            }
         }
 
         $this->assertNoUnexpectedBlockFiles(
@@ -347,8 +618,65 @@ final class CompileBlocks
             publicData: $publicData,
             lang: $lang,
             schemaRef: isset($raw['schemaRef']) ? (string) $raw['schemaRef'] : null,
-            assetVersion: (int) ($raw['assetVersion'] ?? 1),
+            assetVersion: $assetVersion,
+            baseJs: $baseJsEntries,
+            requiredSlotsByVariant: $requiredSlotsByVariant,
         );
+    }
+
+    /**
+     * Derives versioned required slots from the provider Definition and base template contract.
+     *
+     * @param array<string, mixed> $raw
+     * @param array<string, mixed> $variantCfg
+     * @param array<string, mixed> $publicData
+     * @return list<string>
+     */
+    private function resolveVariantRequiredSlots(
+        array $raw,
+        array $variantCfg,
+        array $publicData,
+        string $templateSource,
+        string $blockKey,
+        string $variantName,
+    ): array {
+        $explicit = $variantCfg['requiredSlots'] ?? $raw['requiredSlots'] ?? null;
+        if (is_array($explicit)) {
+            $slots = array_values(array_unique(array_filter(array_map('strval', $explicit), static fn (string $s): bool => $s !== '')));
+            if ($slots === []) {
+                throw new DomainException("missing_view_contract:{$blockKey}:{$variantName}");
+            }
+
+            return $slots;
+        }
+
+        $requiredData = array_values(array_map('strval', $publicData['required'] ?? []));
+        $optionalData = array_flip(array_values(array_map('strval', $publicData['optional'] ?? [])));
+        $accessedAll = TemplateGuard::extractAccessedProperties($templateSource);
+
+        $slots = [];
+        foreach ($requiredData as $field) {
+            if (in_array($field, $accessedAll, true)) {
+                $slots[] = $field;
+            }
+        }
+
+        $entityPrefix = isset($publicData['entityPrefix']) && is_string($publicData['entityPrefix'])
+            ? $publicData['entityPrefix']
+            : null;
+        $entityVars = $entityPrefix !== null ? [$entityPrefix] : ['view'];
+        foreach (TemplateGuard::extractPropertiesForVariables($templateSource, $entityVars) as $prop) {
+            if (!isset($optionalData[$prop])) {
+                $slots[] = $prop;
+            }
+        }
+
+        $slots = array_values(array_unique($slots));
+        if ($slots === []) {
+            throw new DomainException("missing_view_contract:{$blockKey}:{$variantName}");
+        }
+
+        return $slots;
     }
 
     /**
@@ -386,26 +714,40 @@ final class CompileBlocks
     }
 
     /**
-     * @param list<string> $cssList
+     * @param list<string> $assetList
      * @param list<string> $allowedRoots
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedKeys
+     * @param list<string> $dependencies
      * @param list<string> $declaredAssetRelatives
      * @return list<array<string, mixed>>
      */
-    private function registerPackageCssList(
-        array $cssList,
+    private function registerPackageAssetList(
+        array $assetList,
         string $blockKey,
         string $scopeName,
         int $assetVersion,
+        string $mimeType,
+        string $expectedExt,
+        string $rootAlias,
         string $realRoot,
         string $blockSubPath,
         array $allowedRoots,
         array &$assetEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedKeys,
+        array $dependencies,
         array &$declaredAssetRelatives,
     ): array {
         $result = [];
-        foreach ($cssList as $cssRel) {
-            $cleanRel = PathGuard::assertSafeRelativePath((string) $cssRel);
+        foreach ($assetList as $assetRel) {
+            $cleanRel = PathGuard::assertSafeRelativePath((string) $assetRel);
+            if (!str_ends_with(strtolower($cleanRel), '.' . $expectedExt)) {
+                throw new DomainException("incompatible_asset_type:{$blockKey}:{$cleanRel}");
+            }
             $pkgRel = $blockSubPath . '/' . $cleanRel;
             $resolved = PathGuard::resolveWithinRoot($realRoot, $pkgRel, $allowedRoots);
             $sha = hash_file('sha256', $resolved);
@@ -420,14 +762,20 @@ final class CompileBlocks
                 'key' => $key,
                 'id' => $logicalId,
                 'version' => $assetVersion,
-                'type' => 'text/css',
+                'type' => $mimeType,
                 'sha256' => $sha,
                 'bytes' => filesize($resolved),
-                'sourceFile' => $resolved,
-                'fileName' => str_replace('.', '-', $blockKey) . '-' . pathinfo($cleanRel, PATHINFO_FILENAME) . '-' . substr($sha, 0, 12) . '.css',
+                'rootAlias' => $rootAlias,
+                'relativePath' => $pkgRel,
+                'fileName' => str_replace('.', '-', $blockKey) . '-' . pathinfo($cleanRel, PATHINFO_FILENAME) . '-' . substr($sha, 0, 12) . '.' . $expectedExt,
                 'scope' => $scopeName,
             ];
+            if (!isset($assetEntries[$key])) {
+                $orderedKeys[] = $key;
+            }
             $assetEntries[$key] = $entry;
+            $assetSourcePaths[$key] = $resolved;
+            $assetDependencies[$key] = array_values(array_unique(array_merge($assetDependencies[$key] ?? [], $dependencies)));
             $declaredAssetRelatives[] = $cleanRel;
             $result[] = $entry;
         }
@@ -488,6 +836,9 @@ final class CompileBlocks
      * @param array<string, BlockSpec> $blocks
      * @param array<string, mixed> $themeply
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
      * @param list<CompatibilityEntry> $compatibility
      * @param array<string, string> $rootMap
      * @param array<string, array<string, mixed>>|null $themeAssets
@@ -498,6 +849,9 @@ final class CompileBlocks
         array $blocks,
         array $themeply,
         array &$assetEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
         array &$compatibility,
         array &$rootMap,
         ?array &$themeAssets = null,
@@ -539,6 +893,9 @@ final class CompileBlocks
                 'theme',
                 $blocks,
                 $assetEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
                 $compatibility,
             );
 
@@ -570,12 +927,12 @@ final class CompileBlocks
         }
 
         ksort($themes, SORT_STRING);
+        ksort($themeAssets, SORT_STRING);
 
         return $themes;
     }
 
     /**
-     * @param array<string, mixed> $tokens
      * @return array<string, string>
      */
     private function validateThemeTokens(mixed $tokens, string $themeKey): array
@@ -620,6 +977,9 @@ final class CompileBlocks
     /**
      * @param array<string, BlockSpec> $blocks
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
      * @param list<CompatibilityEntry> $compatibility
      * @param array<string, string> $rootMap
      * @return array<string, array<string, mixed>>
@@ -628,6 +988,9 @@ final class CompileBlocks
         ReleaseInputs $inputs,
         array $blocks,
         array &$assetEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
         array &$compatibility,
         array &$rootMap,
     ): array {
@@ -648,6 +1011,9 @@ final class CompileBlocks
                 'project',
                 $blocks,
                 $assetEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
                 $compatibility,
                 $siteId,
             );
@@ -664,6 +1030,9 @@ final class CompileBlocks
     /**
      * @param array<string, BlockSpec> $blocks
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
      * @param list<CompatibilityEntry> $compatibility
      * @return array<string, array<string, array<string, mixed>>>
      */
@@ -675,6 +1044,9 @@ final class CompileBlocks
         string $layerName,
         array $blocks,
         array &$assetEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
         array &$compatibility,
         ?string $siteId = null,
     ): array {
@@ -723,10 +1095,14 @@ final class CompileBlocks
                 $overrideJson,
                 $spec,
                 $variant,
+                $rootAlias,
                 $realRoot,
                 $blockKey,
                 $siteId ?? $expectedOwner,
                 $assetEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
                 $allowedBlockFiles,
                 $replacedList,
             );
@@ -740,7 +1116,7 @@ final class CompileBlocks
             $compat = $this->runOverrideCompatibility(
                 $inputs,
                 $overrideJson,
-                $overrideRel,
+                $templateRel,
                 $templateSource,
                 $spec,
                 $replacedList,
@@ -766,6 +1142,7 @@ final class CompileBlocks
                 'assetsReady' => true,
                 'assetPolicy' => is_string($overrideJson['assets']) ? $overrideJson['assets'] : 'replace',
                 'assetKeys' => $assetKeys,
+                'jsKeys' => $spec->variants[$variant]['jsKeys'] ?? [],
             ];
         }
 
@@ -804,6 +1181,9 @@ final class CompileBlocks
     /**
      * @param array<string, mixed> $overrideJson
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
      * @param list<string> $allowedBlockFiles
      * @param list<string>|null $replacedList
      * @return list<string>
@@ -813,23 +1193,30 @@ final class CompileBlocks
         array $overrideJson,
         BlockSpec $spec,
         string $variant,
+        string $rootAlias,
         string $realRoot,
         string $blockKey,
         string $scopeOwner,
         array &$assetEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
         array &$allowedBlockFiles,
         ?array &$replacedList = null,
     ): array {
         $replacedList = [];
         $policy = $overrideJson['assets'];
-        $baseAssetKeys = array_map(static fn (array $a): string => $a['key'], $spec->baseCss);
         $variantAssetKeys = $spec->variants[$variant]['assetKeys'];
 
         if ($policy === 'inherit') {
+            if (isset($overrideJson['assetVersion']) && (int) $overrideJson['assetVersion'] !== $spec->assetVersion) {
+                throw new DomainException("asset_version_mismatch:{$blockKey}");
+            }
+
             return $variantAssetKeys;
         }
 
-        if (!is_array($policy) || !isset($policy['replace']) || !is_array($policy['replace'])) {
+        if (!is_array($policy) || !isset($policy['replace']) || !is_array($policy['replace']) || $policy['replace'] === []) {
             throw new DomainException("invalid_override_assets:{$blockKey}");
         }
 
@@ -838,12 +1225,32 @@ final class CompileBlocks
             throw new DomainException("asset_version_mismatch:{$blockKey}");
         }
 
-        $resultingKeys = $baseAssetKeys;
+        // Map replaceable target names (e.g. "list", "compact") to their declared variant asset keys.
+        $targetToKey = [];
+        foreach ($variantAssetKeys as $existingKey) {
+            $entry = $assetEntries[$existingKey] ?? null;
+            if (!is_array($entry)) {
+                continue;
+            }
+            $short = substr((string) $entry['id'], strlen($blockKey) + 1);
+            $targetToKey[$short] = $existingKey;
+        }
+
+        $resultingKeys = $variantAssetKeys;
         foreach ($policy['replace'] as $targetName => $cssFile) {
+            $targetName = (string) $targetName;
+            if (!isset($targetToKey[$targetName])) {
+                throw new DomainException("unknown_replace_target:{$blockKey}:{$targetName}");
+            }
+
             $cleanFile = PathGuard::assertSafeRelativePath((string) $cssFile);
             if (str_contains($cleanFile, '/')) {
                 throw new DomainException("invalid_override_assets:nested_path:{$cleanFile}");
             }
+            if (!str_ends_with(strtolower($cleanFile), '.css')) {
+                throw new DomainException("incompatible_asset_type:{$blockKey}:{$cleanFile}");
+            }
+
             $cssRel = "blocks/{$blockKey}/{$cleanFile}";
             $resolved = PathGuard::resolveWithinRoot($realRoot, $cssRel, $inputs->allowedRoots);
             $sha = hash_file('sha256', $resolved);
@@ -854,20 +1261,33 @@ final class CompileBlocks
                 throw new DomainException("asset_version_conflict:{$key}");
             }
 
-            $assetEntries[$key] = [
+            $oldKey = $targetToKey[$targetName];
+            $entry = [
                 'key' => $key,
                 'id' => $logicalId,
                 'version' => $assetVersion,
                 'type' => 'text/css',
                 'sha256' => $sha,
                 'bytes' => filesize($resolved),
-                'sourceFile' => $resolved,
+                'rootAlias' => $rootAlias,
+                'relativePath' => $cssRel,
                 'fileName' => "{$scopeOwner}-" . str_replace('.', '-', $blockKey) . "-{$targetName}-" . substr($sha, 0, 12) . '.css',
                 'scope' => $variant,
             ];
+
+            if (!isset($assetEntries[$key])) {
+                $orderedAssetKeys[] = $key;
+            }
+            $assetEntries[$key] = $entry;
+            $assetSourcePaths[$key] = $resolved;
+            $assetDependencies[$key] = $assetDependencies[$oldKey] ?? [];
             $allowedBlockFiles[] = $cleanFile;
             $replacedList[] = $key;
-            $resultingKeys[] = $key;
+
+            $pos = array_search($oldKey, $resultingKeys, true);
+            if ($pos !== false) {
+                $resultingKeys[$pos] = $key;
+            }
         }
 
         return array_values(array_unique($resultingKeys));
@@ -894,17 +1314,35 @@ final class CompileBlocks
         $baseRelease = (string) $overrideJson['baseRelease'];
         $prevSnapshot = $inputs->baseSnapshots[$baseRelease][$spec->key][$variant] ?? null;
 
-        $previousBaseHash = is_array($prevSnapshot)
-            ? ($prevSnapshot['baseHash'] ?? null)
-            : ($baseRelease === $inputs->baseRelease ? $packageVariant['sourceHash'] : null);
-        $previousBaseSource = is_array($prevSnapshot)
-            ? ($prevSnapshot['source'] ?? null)
-            : ($baseRelease === $inputs->baseRelease ? $currentBaseSource : null);
+        $previousBaseHash = null;
+        $previousBaseSource = null;
+        if (is_array($prevSnapshot)) {
+            $previousBaseHash = $prevSnapshot['baseHash'] ?? null;
+            $previousBaseSource = $prevSnapshot['source'] ?? null;
+        } elseif ($inputs->previousRegistry !== null && $inputs->previousRegistry->releaseId === $baseRelease) {
+            $prevBlock = $inputs->previousRegistry->blocks[$spec->key] ?? null;
+            $prevVariant = $prevBlock?->variants[$variant] ?? null;
+            if (is_array($prevVariant)) {
+                $previousBaseHash = $prevVariant['sourceHash'] ?? null;
+                $prevRoot = $inputs->previousRegistry->rootMap[$prevVariant['rootAlias']] ?? null;
+                if (is_string($prevRoot) && is_dir($prevRoot)) {
+                    $prevPath = PathGuard::resolveTrustedRelativeFile($prevRoot, $prevVariant['relativePath']);
+                    $previousBaseSource = (string) file_get_contents($prevPath);
+                }
+            }
+        } elseif ($baseRelease === $inputs->baseRelease && $inputs->previousRegistry === null) {
+            $previousBaseHash = $packageVariant['sourceHash'];
+            $previousBaseSource = $currentBaseSource;
+        }
 
         $contractSnapshot = $inputs->baseSnapshots[$inputs->releaseId][$spec->key][$variant] ?? [];
-        $requiredSlots = is_array($contractSnapshot['requiredSlots'] ?? null)
-            ? $contractSnapshot['requiredSlots']
+        $snapshotSlots = is_array($contractSnapshot['requiredSlots'] ?? null)
+            ? array_values(array_map('strval', $contractSnapshot['requiredSlots']))
             : [];
+        $requiredSlots = array_values(array_unique(array_merge(
+            $spec->requiredSlotsFor($variant),
+            $snapshotSlots,
+        )));
 
         $descriptor = new OverrideDescriptor(
             block: $overrideJson['block'],
@@ -919,7 +1357,7 @@ final class CompileBlocks
             templateSource: $templateSource,
             sourceHash: hash('sha256', $templateSource),
             assetVersion: (int) ($overrideJson['assetVersion'] ?? 1),
-            declaredSlots: $overrideJson['requiredSlots'] ?? [],
+            declaredSlots: array_values(array_map('strval', $overrideJson['requiredSlots'] ?? [])),
             replacedAssets: $replacedList,
         );
 
@@ -935,6 +1373,7 @@ final class CompileBlocks
             previousBaseSource: $previousBaseSource,
             assetVersion: $spec->assetVersion,
             expectedAssets: $packageVariant['assetKeys'],
+            expectedBasePath: $packageVariant['relativePath'],
         );
 
         return $this->checkOverride->handle($descriptor, $contract);
@@ -952,36 +1391,22 @@ final class CompileBlocks
     }
 
     /**
-     * Precompiles every reachable template for both Public and Preview modes and verifies PHP tokens.
+     * Precompiles every reachable template into staging for both Public and Preview modes and verifies PHP tokens.
      *
      * @param array<string, BlockSpec> $blocks
      * @param array<string, array<string, mixed>> $themes
      * @param array<string, array<string, mixed>> $projects
-     * @return array<string, array<string, string>>
+     * @param array<string, string> $rootMap
+     * @return array<string, array<string, array{path: string, sha256: string, bytes: int}>>
      */
     private function warmBladeTemplates(
         ReleaseInputs $inputs,
         array $blocks,
         array $themes,
         array $projects,
+        array $rootMap,
+        string $bladeStaging,
     ): array {
-        $resolvedRoots = [];
-        foreach ($inputs->sources as $source) {
-            $resolvedRoots['pkg:' . $source->manifest->composerName] = PathGuard::assertAllowedRoot($source->root, $inputs->allowedRoots);
-        }
-        foreach ($themes as $themeKey => $theme) {
-            foreach ($inputs->themes as $themeDir) {
-                $realTheme = PathGuard::assertAllowedRoot($themeDir, $inputs->allowedRoots);
-                $manifest = $this->decodeJsonFile($realTheme . DIRECTORY_SEPARATOR . 'theme.json', 'invalid_theme_manifest');
-                if (($manifest['key'] ?? null) === $themeKey) {
-                    $resolvedRoots['theme:' . $themeKey] = $realTheme;
-                }
-            }
-        }
-        foreach ($inputs->projects as $siteId => $projDir) {
-            $resolvedRoots['project:' . $siteId] = PathGuard::assertAllowedRoot($projDir, $inputs->allowedRoots);
-        }
-
         $templates = [];
         foreach ($blocks as $spec) {
             foreach ($spec->variants as $entry) {
@@ -1009,15 +1434,13 @@ final class CompileBlocks
 
         foreach ([RenderMode::Public, RenderMode::Preview] as $mode) {
             $relModeDir = $inputs->releaseId . '/' . $mode->value;
-            $modeDir = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $inputs->releaseId . DIRECTORY_SEPARATOR . $mode->value;
-            if (!is_dir($modeDir)) {
-                mkdir($modeDir, 0755, true);
-            }
+            $stagingModeDir = $bladeStaging . DIRECTORY_SEPARATOR . $mode->value;
+            $this->ensureDirectory($stagingModeDir);
             $compiled[$mode->value] = [];
 
             foreach ($templates as $entry) {
                 $abs = PathGuard::resolveWithinRoot(
-                    $resolvedRoots[$entry['rootAlias']],
+                    $rootMap[$entry['rootAlias']],
                     $entry['relativePath'],
                     $inputs->allowedRoots,
                 );
@@ -1029,14 +1452,18 @@ final class CompileBlocks
 
                 $id = sha1($inputs->releaseId . '|' . $mode->value . '|' . $entry['rootAlias'] . '|' . $entry['path'] . '|' . $expectedHash);
                 $relFile = $relModeDir . '/' . $id . '.php';
-                $target = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $relFile;
+                $target = $stagingModeDir . DIRECTORY_SEPARATOR . $id . '.php';
                 $php = "<?php /* release={$inputs->releaseId} mode={$mode->value} hash={$expectedHash} */ ?>\n"
                     . $compiler->compileString($actualSource);
 
                 PhpToken::tokenize($php, TOKEN_PARSE);
-                file_put_contents($target, $php);
+                $this->writeCheckedFile($target, $php);
 
-                $compiled[$mode->value][$entry['rootAlias'] . ':' . $entry['path']] = $relFile;
+                $compiled[$mode->value][$entry['rootAlias'] . ':' . $entry['path']] = [
+                    'path' => $relFile,
+                    'sha256' => hash('sha256', $php),
+                    'bytes' => strlen($php),
+                ];
             }
         }
 
@@ -1047,42 +1474,67 @@ final class CompileBlocks
      * @param array<string, mixed> $themeply
      * @param array<string, array<string, mixed>> $themeAssets
      * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, array<string, mixed>> $jsEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
+     * @param list<string> $orderedJsKeys
      */
     private function writeReleaseManifest(
         ReleaseInputs $inputs,
         array $themeply,
         array $themeAssets,
         array $assetEntries,
+        array $jsEntries,
+        array $assetSourcePaths,
+        array $assetDependencies,
+        array $orderedAssetKeys,
+        array $orderedJsKeys,
+        string $assetsStaging,
     ): ReleaseAssets {
-        if ($inputs->oldAssetsRequired && $inputs->previousRegistry !== null) {
-            $this->verifyPreviousReleaseAssets($inputs->previousRegistry);
-        }
-
-        $releaseDir = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
-        if (!is_dir($releaseDir)) {
-            mkdir($releaseDir, 0755, true);
-        }
+        $this->ensureDirectory($assetsStaging);
 
         $publicEntries = [];
         $resolvedEntries = [];
+        $order = 0;
 
         foreach ($themeAssets as $themeKey => $entry) {
             $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
-            file_put_contents($releaseDir . DIRECTORY_SEPARATOR . $entry['fileName'], $entry['inlineContent']);
+            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $this->writeCheckedFile($targetFile, $entry['inlineContent'], $entry['sha256']);
             unset($entry['inlineContent']);
             $entry['publicPath'] = $publicPath;
+            $entry['order'] = $order++;
+            $entry['dependencies'] = [];
             $themeAssets[$themeKey] = $entry;
             $publicEntries[] = $this->toPublicAssetRecord($entry);
         }
 
-        ksort($assetEntries, SORT_STRING);
-        foreach ($assetEntries as $key => $entry) {
+        foreach ($orderedAssetKeys as $key) {
+            $entry = $assetEntries[$key];
             $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
-            copy($entry['sourceFile'], $releaseDir . DIRECTORY_SEPARATOR . $entry['fileName']);
-            unset($entry['sourceFile']);
+            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $this->copyCheckedFile($assetSourcePaths[$key], $targetFile, $entry['sha256'], (int) $entry['bytes']);
             $entry['publicPath'] = $publicPath;
+            $entry['order'] = $order++;
+            $entry['dependencies'] = $assetDependencies[$key] ?? [];
             $resolvedEntries[$key] = $entry;
             $publicEntries[] = $this->toPublicAssetRecord($entry);
+        }
+
+        $publicJsEntries = [];
+        $resolvedJsEntries = [];
+        $jsOrder = 0;
+        foreach ($orderedJsKeys as $key) {
+            $entry = $jsEntries[$key];
+            $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
+            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $this->copyCheckedFile($assetSourcePaths[$key], $targetFile, $entry['sha256'], (int) $entry['bytes']);
+            $entry['publicPath'] = $publicPath;
+            $entry['order'] = $jsOrder++;
+            $entry['dependencies'] = $assetDependencies[$key] ?? [];
+            $resolvedJsEntries[$key] = $entry;
+            $publicJsEntries[] = $this->toPublicAssetRecord($entry);
         }
 
         $manifest = [
@@ -1097,14 +1549,12 @@ final class CompileBlocks
                 'sourceSha256' => $themeply['sourceSha256'],
             ],
             'assets' => $publicEntries,
-            'javascript' => [],
+            'javascript' => $publicJsEntries,
         ];
 
-        $manifestPath = $releaseDir . DIRECTORY_SEPARATOR . 'manifest.json';
-        file_put_contents(
-            $manifestPath,
-            json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
-        );
+        $manifestJson = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+        $manifestPath = $assetsStaging . DIRECTORY_SEPARATOR . 'manifest.json';
+        $this->writeCheckedFile($manifestPath, $manifestJson);
 
         return new ReleaseAssets(
             releaseId: $inputs->releaseId,
@@ -1116,21 +1566,16 @@ final class CompileBlocks
             manifestRelativePath: $inputs->releaseId . '/manifest.json',
             publicAssetsDir: $inputs->publicAssetsDir,
             manifest: $manifest,
+            jsEntries: $resolvedJsEntries,
         );
     }
 
     private function verifyPreviousReleaseAssets(BlockRegistry $previous): void
     {
-        $manifestFile = $previous->assets->manifestFilePath();
-        if (!is_file($manifestFile)) {
-            throw new DomainException("previous_release_assets_missing:{$previous->releaseId}");
-        }
-        $dir = dirname($manifestFile);
-        foreach ($previous->assets->manifest['assets'] ?? [] as $asset) {
-            $file = $dir . DIRECTORY_SEPARATOR . basename((string) $asset['publicPath']);
-            if (!is_file($file) || !hash_equals((string) $asset['sha256'], (string) hash_file('sha256', $file))) {
-                throw new DomainException("previous_release_assets_missing:{$previous->releaseId}:{$asset['id']}");
-            }
+        try {
+            $previous->verifyIntegrity();
+        } catch (DomainException $e) {
+            throw new DomainException("previous_release_assets_missing:{$previous->releaseId}:{$e->getMessage()}", 0, $e);
         }
     }
 
@@ -1150,6 +1595,8 @@ final class CompileBlocks
             'bytes' => $entry['bytes'],
             'publicPath' => $entry['publicPath'],
             'scope' => $entry['scope'],
+            'order' => $entry['order'],
+            'dependencies' => $entry['dependencies'],
         ];
     }
 
@@ -1158,13 +1605,82 @@ final class CompileBlocks
      */
     private function writeRegistryCache(string $cacheFile, array $payload): void
     {
-        $dir = dirname($cacheFile);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        $this->ensureDirectory(dirname($cacheFile));
+        $export = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
+        $this->writeCheckedFile($cacheFile, $export);
+    }
+
+    private function ensureDirectory(string $dir): void
+    {
+        if (is_dir($dir)) {
+            return;
+        }
+        if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException("release_write_failed:mkdir:{$dir}");
+        }
+    }
+
+    private function writeCheckedFile(string $target, string $contents, ?string $expectedSha = null): void
+    {
+        $written = @file_put_contents($target, $contents);
+        if ($written === false || $written !== strlen($contents)) {
+            throw new RuntimeException("release_write_failed:write:{$target}");
+        }
+        if ($expectedSha !== null) {
+            $actual = hash_file('sha256', $target);
+            if ($actual === false || !hash_equals($expectedSha, $actual)) {
+                throw new RuntimeException("release_write_failed:digest:{$target}");
+            }
+        }
+    }
+
+    private function copyCheckedFile(string $source, string $target, string $expectedSha, int $expectedBytes): void
+    {
+        if (!@copy($source, $target)) {
+            throw new RuntimeException("release_write_failed:copy:{$target}");
+        }
+        $actualBytes = @filesize($target);
+        $actualSha = @hash_file('sha256', $target);
+        if ($actualBytes !== $expectedBytes || $actualSha === false || !hash_equals($expectedSha, $actualSha)) {
+            throw new RuntimeException("release_write_failed:verify_copy:{$target}");
+        }
+    }
+
+    /**
+     * @param array<string, array<string, array{path: string, sha256: string, bytes: int}>> $compiledViews
+     * @return array<string, array<string, array{path: string, sha256: string, bytes: int}>>
+     */
+    private function remapCompiledPathsForStaging(array $compiledViews, string $releaseId, string $stagingDirName): array
+    {
+        $prefix = $releaseId . '/';
+        $remapped = [];
+        foreach ($compiledViews as $mode => $entries) {
+            foreach ($entries as $key => $meta) {
+                $meta['path'] = $stagingDirName . '/' . substr($meta['path'], strlen($prefix));
+                $remapped[$mode][$key] = $meta;
+            }
         }
 
-        $export = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
-        file_put_contents($cacheFile, $export);
+        return $remapped;
+    }
+
+    private function removeDirectory(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($iterator as $item) {
+            if ($item->isLink() || !$item->isDir()) {
+                @unlink($item->getPathname());
+            } else {
+                @rmdir($item->getPathname());
+            }
+        }
+        @rmdir($dir);
     }
 
     /**

@@ -14,6 +14,53 @@ use RecursiveIteratorIterator;
  */
 final class PathGuard
 {
+    private static int $directoryScans = 0;
+
+    public static function directoryScanCount(): int
+    {
+        return self::$directoryScans;
+    }
+
+    public static function resetDirectoryScanCount(): void
+    {
+        self::$directoryScans = 0;
+    }
+
+    /**
+     * Resolves a pre-verified relative file path directly without directory enumeration.
+     */
+    public static function resolveTrustedRelativeFile(string $root, string $relativePath): string
+    {
+        $clean = self::assertSafeRelativePath($relativePath);
+        if ($root === '' || is_link($root) || !is_dir($root)) {
+            throw new DomainException("invalid_root:{$root}");
+        }
+
+        $realRoot = realpath($root);
+        if ($realRoot === false) {
+            throw new DomainException("invalid_root:{$root}");
+        }
+
+        $current = $realRoot;
+        foreach (explode('/', $clean) as $segment) {
+            $current .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                throw new DomainException("symlink_forbidden:{$relativePath}");
+            }
+        }
+
+        if (!is_file($current)) {
+            throw new DomainException("missing_file:{$relativePath}");
+        }
+
+        $realTarget = realpath($current);
+        if ($realTarget === false || !str_starts_with($realTarget, $realRoot . DIRECTORY_SEPARATOR)) {
+            throw new DomainException("path_escape:{$relativePath}");
+        }
+
+        return $realTarget;
+    }
+
     public static function assertSafeRelativePath(string $relativePath): string
     {
         if (
@@ -76,6 +123,7 @@ final class PathGuard
         $current = $realRoot;
 
         foreach (explode('/', $clean) as $segment) {
+            ++self::$directoryScans;
             $entries = scandir($current);
             if ($entries === false || !in_array($segment, $entries, true)) {
                 $lower = strtolower($segment);
@@ -128,6 +176,7 @@ final class PathGuard
 
         $files = [];
         $seenLower = [];
+        ++self::$directoryScans;
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($realDir, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST,
@@ -139,6 +188,7 @@ final class PathGuard
                 throw new DomainException('symlink_forbidden:' . substr($pathname, strlen($realDir) + 1));
             }
             if ($entry->isDir()) {
+                ++self::$directoryScans;
                 continue;
             }
             $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($pathname, strlen($realDir) + 1));

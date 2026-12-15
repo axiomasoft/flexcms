@@ -7,6 +7,7 @@ namespace FlexCMS\Render\Data;
 use DomainException;
 use FlexCMS\Render\Internal\PathGuard;
 use FlexCMS\Render\RenderMode;
+use JsonException;
 
 /**
  * Immutable compiled block registry for a single release.
@@ -17,7 +18,7 @@ final readonly class BlockRegistry
      * @param array<string, BlockSpec> $blocks
      * @param array<string, array<string, mixed>> $themes
      * @param array<string, array<string, mixed>> $projects
-     * @param array<string, array<string, string>> $compiledViews Mode => logicalKey => relative compiled file path
+     * @param array<string, array<string, array{path: string, sha256: string, bytes: int}>> $compiledViews
      * @param list<CompatibilityEntry> $compatibility
      * @param array<string, string> $rootMap Logical root aliases => absolute paths
      */
@@ -45,14 +46,40 @@ final readonly class BlockRegistry
         return $this->blocks[$key];
     }
 
-    public function compiledViewFile(RenderMode $mode, string $logicalKey): string
+    /**
+     * @return array{path: string, sha256: string, bytes: int}
+     */
+    public function compiledViewMeta(RenderMode $mode, string $logicalKey): array
     {
-        $relative = $this->compiledViews[$mode->value][$logicalKey] ?? null;
-        if (!is_string($relative) || $relative === '') {
+        $meta = $this->compiledViews[$mode->value][$logicalKey] ?? null;
+        if (
+            !is_array($meta)
+            || !is_string($meta['path'] ?? null)
+            || $meta['path'] === ''
+            || !is_string($meta['sha256'] ?? null)
+            || !is_int($meta['bytes'] ?? null)
+        ) {
             throw new DomainException("missing_compiled_view:{$logicalKey}");
         }
 
-        return PathGuard::resolveWithinRoot($this->bladeCacheDir, $relative, [$this->bladeCacheDir]);
+        return $meta;
+    }
+
+    public function compiledViewFile(RenderMode $mode, string $logicalKey): string
+    {
+        $meta = $this->compiledViewMeta($mode, $logicalKey);
+
+        return PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta['path']);
+    }
+
+    /**
+     * Verifies completeness and cryptographic integrity of sources, manifest, assets, and compiled views.
+     */
+    public function verifyIntegrity(): void
+    {
+        $this->verifyTemplateSources();
+        $this->verifyManifestAndAssets();
+        $this->verifyCompiledViews();
     }
 
     /**
@@ -119,7 +146,7 @@ final readonly class BlockRegistry
     }
 
     /**
-     * Loads a previously cached bootstrap/cache/flex-blocks.php registry and verifies its integrity.
+     * Loads a previously cached bootstrap/cache/flex-blocks.php registry and verifies its full bundle integrity.
      *
      * @param array<string, string> $rootMap Logical root aliases => absolute paths
      */
@@ -144,20 +171,6 @@ final readonly class BlockRegistry
             throw new DomainException('registry_checksum_mismatch');
         }
 
-        $allowedRoots = array_values($rootMap);
-        foreach ($data['blocks'] as $blockData) {
-            foreach ($blockData['variants'] as $variantData) {
-                $rootAlias = $variantData['rootAlias'];
-                if (!isset($rootMap[$rootAlias])) {
-                    throw new DomainException("unknown_root_alias:{$rootAlias}");
-                }
-                $resolved = PathGuard::resolveWithinRoot($rootMap[$rootAlias], $variantData['relativePath'], $allowedRoots);
-                if (!hash_equals($variantData['sourceHash'], hash_file('sha256', $resolved))) {
-                    throw new DomainException("registry_source_drift:{$variantData['relativePath']}");
-                }
-            }
-        }
-
         $blocks = [];
         foreach ($data['blocks'] as $key => $blockData) {
             $blocks[$key] = BlockSpec::fromArray($blockData);
@@ -168,7 +181,7 @@ final readonly class BlockRegistry
             $data['compatibility'],
         );
 
-        return new self(
+        $registry = new self(
             releaseId: $data['releaseId'],
             baseRelease: $data['baseRelease'],
             profile: $data['profile'],
@@ -182,6 +195,10 @@ final readonly class BlockRegistry
             bladeCacheDir: $bladeCacheDir,
             checksum: $expectedChecksum,
         );
+
+        $registry->verifyIntegrity();
+
+        return $registry;
     }
 
     /**
@@ -190,5 +207,131 @@ final readonly class BlockRegistry
     public static function computeChecksum(array $payload): string
     {
         return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+    }
+
+    private function verifyTemplateSources(): void
+    {
+        $allowedRoots = array_values($this->rootMap);
+        $entries = [];
+
+        foreach ($this->blocks as $spec) {
+            foreach ($spec->variants as $variantData) {
+                $entries[] = $variantData;
+            }
+        }
+        foreach ($this->themes as $theme) {
+            foreach ($theme['blocks'] ?? [] as $variants) {
+                foreach ($variants as $variantData) {
+                    $entries[] = $variantData;
+                }
+            }
+        }
+        foreach ($this->projects as $project) {
+            foreach ($project['blocks'] ?? [] as $variants) {
+                foreach ($variants as $variantData) {
+                    $entries[] = $variantData;
+                }
+            }
+        }
+
+        foreach ($entries as $variantData) {
+            $rootAlias = $variantData['rootAlias'] ?? '';
+            if (!is_string($rootAlias) || !isset($this->rootMap[$rootAlias])) {
+                throw new DomainException("unknown_root_alias:{$rootAlias}");
+            }
+            $resolved = PathGuard::resolveWithinRoot($this->rootMap[$rootAlias], $variantData['relativePath'], $allowedRoots);
+            if (!hash_equals($variantData['sourceHash'], (string) hash_file('sha256', $resolved))) {
+                throw new DomainException("registry_source_drift:{$variantData['relativePath']}");
+            }
+        }
+    }
+
+    private function verifyManifestAndAssets(): void
+    {
+        $manifestFile = $this->assets->manifestFilePath();
+        if (!is_file($manifestFile) || is_link($manifestFile)) {
+            throw new DomainException("release_manifest_missing:{$this->releaseId}");
+        }
+
+        try {
+            $diskManifest = json_decode((string) file_get_contents($manifestFile), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw new DomainException("release_manifest_invalid:{$this->releaseId}");
+        }
+
+        if ($diskManifest !== $this->assets->manifest) {
+            throw new DomainException("release_manifest_mismatch:{$this->releaseId}");
+        }
+
+        $expectedPublicPrefix = "/assets/{$this->releaseId}/";
+        $manifestDir = dirname($manifestFile);
+        $assetGroups = [
+            ...($diskManifest['assets'] ?? []),
+            ...($diskManifest['javascript'] ?? []),
+        ];
+
+        $diskIndex = [];
+        foreach ($assetGroups as $asset) {
+            $publicPath = (string) ($asset['publicPath'] ?? '');
+            if (!str_starts_with($publicPath, $expectedPublicPrefix)) {
+                throw new DomainException("release_asset_invalid_path:{$this->releaseId}:{$publicPath}");
+            }
+            $fileName = basename($publicPath);
+            try {
+                $resolved = PathGuard::resolveTrustedRelativeFile($manifestDir, $fileName);
+            } catch (DomainException $e) {
+                throw new DomainException("release_asset_missing:{$this->releaseId}:{$asset['id']}:{$e->getMessage()}", 0, $e);
+            }
+            $actualBytes = filesize($resolved);
+            $actualSha = hash_file('sha256', $resolved);
+            if (
+                $actualBytes === false
+                || $actualBytes !== (int) ($asset['bytes'] ?? -1)
+                || $actualSha === false
+                || !hash_equals((string) ($asset['sha256'] ?? ''), $actualSha)
+            ) {
+                throw new DomainException("release_asset_mismatch:{$this->releaseId}:{$asset['id']}");
+            }
+            $diskIndex[(string) $asset['id'] . '@' . (string) $asset['version']] = $asset;
+        }
+
+        foreach ([...array_values($this->assets->themeAssets), ...array_values($this->assets->entries), ...array_values($this->assets->jsEntries)] as $entry) {
+            $key = (string) $entry['key'];
+            $diskAsset = $diskIndex[$key] ?? null;
+            if ($diskAsset === null || !hash_equals((string) $entry['sha256'], (string) $diskAsset['sha256'])) {
+                throw new DomainException("release_asset_missing:{$this->releaseId}:{$key}");
+            }
+        }
+    }
+
+    private function verifyCompiledViews(): void
+    {
+        foreach ([RenderMode::Public, RenderMode::Preview] as $mode) {
+            foreach ($this->compiledViews[$mode->value] ?? [] as $logicalKey => $meta) {
+                if (
+                    !is_array($meta)
+                    || !is_string($meta['path'] ?? null)
+                    || !is_string($meta['sha256'] ?? null)
+                    || !is_int($meta['bytes'] ?? null)
+                ) {
+                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
+                }
+                try {
+                    $resolved = PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta['path']);
+                } catch (DomainException) {
+                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
+                }
+                $actualBytes = filesize($resolved);
+                $actualSha = hash_file('sha256', $resolved);
+                if (
+                    $actualBytes === false
+                    || $actualBytes !== $meta['bytes']
+                    || $actualSha === false
+                    || !hash_equals($meta['sha256'], $actualSha)
+                ) {
+                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
+                }
+            }
+        }
     }
 }

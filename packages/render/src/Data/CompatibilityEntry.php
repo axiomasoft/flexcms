@@ -33,6 +33,7 @@ final readonly class CompatibilityEntry
         public array $sourceDiff,
         public array $expectedInputs,
         public array $assets,
+        public array $comparisons = [],
     ) {}
 
     /**
@@ -59,6 +60,7 @@ final readonly class CompatibilityEntry
             'sourceDiff' => $this->sourceDiff,
             'expectedInputs' => $this->expectedInputs,
             'assets' => $this->assets,
+            'comparisons' => $this->comparisons,
         ];
     }
 
@@ -86,6 +88,7 @@ final readonly class CompatibilityEntry
             sourceDiff: $data['sourceDiff'],
             expectedInputs: $data['expectedInputs'],
             assets: $data['assets'],
+            comparisons: $data['comparisons'] ?? [],
         );
     }
 }

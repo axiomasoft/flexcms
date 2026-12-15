@@ -12,8 +12,9 @@ final readonly class ReleaseAssets
     /**
      * @param array<string, mixed> $themeply
      * @param array<string, array<string, mixed>> $themeAssets Map of themeKey => asset entry
-     * @param array<string, array<string, mixed>> $entries Map of logicalKey => asset entry
+     * @param array<string, array<string, mixed>> $entries Map of logicalKey => CSS asset entry
      * @param array<string, mixed> $manifest Public manifest payload
+     * @param array<string, array<string, mixed>> $jsEntries Map of logicalKey => JS asset entry
      */
     public function __construct(
         public string $releaseId,
@@ -25,6 +26,7 @@ final readonly class ReleaseAssets
         public string $manifestRelativePath,
         public string $publicAssetsDir,
         public array $manifest,
+        public array $jsEntries = [],
     ) {}
 
     public function manifestFilePath(): string
@@ -44,6 +46,7 @@ final readonly class ReleaseAssets
             'themeply' => $this->themeply,
             'themeAssets' => $this->themeAssets,
             'entries' => $this->entries,
+            'jsEntries' => $this->jsEntries,
             'manifestRelativePath' => $this->manifestRelativePath,
             'manifest' => $this->manifest,
         ];
@@ -64,6 +67,7 @@ final readonly class ReleaseAssets
             manifestRelativePath: $data['manifestRelativePath'],
             publicAssetsDir: $publicAssetsDir,
             manifest: $data['manifest'],
+            jsEntries: $data['jsEntries'] ?? [],
         );
     }
 }

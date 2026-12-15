@@ -12,6 +12,7 @@ use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\Data\RenderedPage;
 use FlexCMS\Render\Data\SelectedViews;
 use FlexCMS\Render\Data\ThemeSelection;
+use FlexCMS\Render\Internal\PathGuard;
 use FlexCMS\Render\Internal\TemplateGuard;
 use FlexCMS\Render\Themes\BuildLayers;
 use Illuminate\Events\Dispatcher;
@@ -20,6 +21,7 @@ use Illuminate\View\Engines\EngineResolver;
 use Illuminate\View\Engines\PhpEngine;
 use Illuminate\View\Factory;
 use Illuminate\View\FileViewFinder;
+use Illuminate\View\ViewFinderInterface;
 
 /**
  * Renders pre-resolved PagePresentation using precompiled Blade templates and site-bound layers.
@@ -40,13 +42,16 @@ final class RenderPage
         PagePresentation $presentation,
         RenderMode $mode,
     ): RenderedPage {
+        $scansBefore = PathGuard::directoryScanCount();
+        $finderLookups = 0;
+
         $siteId = SiteContext::siteIdOf($scope);
         $registry = $presentation->registry;
         $layers = $this->buildLayers->handle($scope, new ThemeSelection($presentation->theme), $registry);
 
         $files = new Filesystem();
         $engine = new PhpEngine($files);
-        $viewFactory = $this->createLoopEnv($files, $engine);
+        $viewFactory = $this->createLoopEnv($files, $engine, $finderLookups);
 
         $fragments = [];
         $selectedEntries = [];
@@ -77,6 +82,7 @@ final class RenderPage
             entries: $selectedEntries,
         );
         $assets = $this->collectAssets->handle($registry->assets, $selectedViews);
+        $catalogScans = (PathGuard::directoryScanCount() - $scansBefore) + $finderLookups;
 
         return new RenderedPage(
             siteId: $siteId,
@@ -87,7 +93,7 @@ final class RenderPage
             assets: $assets,
             selectedViews: $selectedViews,
             trace: $trace,
-            catalogScans: 0,
+            catalogScans: $catalogScans,
         );
     }
 
@@ -115,7 +121,19 @@ final class RenderPage
 
         $entry = $blockLayers[$resolved['layer']][$resolved['variant']];
         $compiledKey = $entry['rootAlias'] . ':' . $entry['path'];
+        $compiledMeta = $registry->compiledViewMeta($mode, $compiledKey);
         $compiledPath = $registry->compiledViewFile($mode, $compiledKey);
+
+        $actualSize = filesize($compiledPath);
+        $actualHash = hash_file('sha256', $compiledPath);
+        if (
+            $actualSize === false
+            || $actualSize !== $compiledMeta['bytes']
+            || $actualHash === false
+            || !hash_equals($compiledMeta['sha256'], $actualHash)
+        ) {
+            throw new DomainException("compiled_view_mismatch:{$compiledKey}");
+        }
 
         $header = (string) file_get_contents($compiledPath, false, null, 0, 256);
         $expectedHeader = "release={$registry->releaseId} mode={$mode->value} hash={$entry['sourceHash']}";
@@ -133,6 +151,7 @@ final class RenderPage
                 'layer' => $resolved['layer'],
                 'variant' => $resolved['variant'],
                 'assetKeys' => $entry['assetKeys'],
+                'jsKeys' => $entry['jsKeys'] ?? [],
             ],
             'trace' => [
                 'instanceId' => $block->instanceId,
@@ -144,18 +163,64 @@ final class RenderPage
                 'fallback' => $resolved['fallback'],
                 'sourceHash' => $entry['sourceHash'],
                 'assetKeys' => $entry['assetKeys'],
+                'jsKeys' => $entry['jsKeys'] ?? [],
             ],
         ];
     }
 
     /**
-     * Creates a Laravel View Factory with empty finder paths so compiled Blade loops work with zero FS scans.
+     * Creates a Laravel View Factory with an empty, scan-instrumented finder so loops work without FS scans.
      */
-    private function createLoopEnv(Filesystem $files, PhpEngine $engine): Factory
+    private function createLoopEnv(Filesystem $files, PhpEngine $engine, int &$finderLookups): Factory
     {
         $engines = new EngineResolver();
         $engines->register('php', static fn (): PhpEngine => $engine);
 
-        return new Factory($engines, new FileViewFinder($files, []), new Dispatcher());
+        $innerFinder = new FileViewFinder($files, []);
+        $countingFinder = new class($innerFinder, $finderLookups) implements ViewFinderInterface {
+            public function __construct(
+                private readonly FileViewFinder $inner,
+                private int &$lookups,
+            ) {}
+
+            public function find($view): string
+            {
+                ++$this->lookups;
+
+                return $this->inner->find($view);
+            }
+
+            public function addLocation($location): void
+            {
+                $this->inner->addLocation($location);
+            }
+
+            public function addNamespace($namespace, $hints): void
+            {
+                $this->inner->addNamespace($namespace, $hints);
+            }
+
+            public function prependNamespace($namespace, $hints): void
+            {
+                $this->inner->prependNamespace($namespace, $hints);
+            }
+
+            public function replaceNamespace($namespace, $hints): void
+            {
+                $this->inner->replaceNamespace($namespace, $hints);
+            }
+
+            public function addExtension($extension): void
+            {
+                $this->inner->addExtension($extension);
+            }
+
+            public function flush(): void
+            {
+                $this->inner->flush();
+            }
+        };
+
+        return new Factory($engines, $countingFinder, new Dispatcher());
     }
 }
