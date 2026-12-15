@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Запрос подтверждаемого предложения",
+  "type": "object",
+  "required": [
+    "expectedVersion"
+  ],
+  "properties": {
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,133 @@
+-- PostgreSQL 17. Эскиз двух независимых up(), не сценарий установки.
+-- Delivery, свой SchemaSet. В коробке одна строка установки на БД.
+CREATE TABLE dlv_installations (
+    installation_id uuid NOT NULL,
+    profile varchar(8) NOT NULL,
+    activation_id uuid NOT NULL,
+    deployment_id varchar(128) NOT NULL,
+    account_id varchar(128) NOT NULL,
+    binding_id varchar(128) NOT NULL,
+    binding_generation bigint NOT NULL,
+    account_incarnation varchar(128) NOT NULL,
+    restore_epoch varchar(64) NOT NULL,
+    desired_release varchar(128) NOT NULL,
+    active_release varchar(128),
+    stage varchar(16) NOT NULL,
+    restriction_position bigint NOT NULL DEFAULT 0,
+    restriction_digest varchar(64),
+    CONSTRAINT dlv_installations_pk PRIMARY KEY (installation_id),
+    CONSTRAINT dlv_installations_profile_ck CHECK (profile IN ('cms','store')),
+    CONSTRAINT dlv_installations_binding_ck CHECK (
+        binding_generation >= 1 AND octet_length(account_id) BETWEEN 1 AND 128
+        AND account_id !~ '[[:cntrl:]]'
+        AND deployment_id COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$'
+        AND binding_id COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$'
+        AND account_incarnation COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$'
+        AND position('://' IN deployment_id) = 0 AND position('://' IN binding_id) = 0
+        AND position('://' IN account_incarnation) = 0),
+    CONSTRAINT dlv_installations_phase_ck CHECK (
+        restore_epoch ~ '^[0-9a-f]{64}$' AND stage IN ('installing','validating','ready','recovering')
+        AND (stage <> 'ready' OR active_release IS NOT DISTINCT FROM desired_release)
+        AND btrim(desired_release) <> ''
+        AND (active_release IS NULL OR btrim(active_release) <> '')),
+    CONSTRAINT dlv_installations_cursor_ck CHECK (
+        (restriction_position = 0 AND restriction_digest IS NULL) OR
+        (restriction_position > 0 AND restriction_digest IS NOT NULL
+         AND restriction_digest ~ '^[0-9a-f]{64}$'))
+);
+CREATE UNIQUE INDEX dlv_installations_singleton_uq ON dlv_installations ((true));
+
+CREATE TABLE dlv_steps (
+    installation_id uuid NOT NULL,
+    operation_id uuid NOT NULL,
+    step varchar(96) NOT NULL,
+    site_id uuid,
+    input_hash varchar(64) NOT NULL,
+    attempt integer NOT NULL,
+    stage varchar(16) NOT NULL,
+    postcondition_digest varchar(64),
+    result_refs jsonb,
+    error_code varchar(64),
+    updated_at timestamptz(6) NOT NULL,
+    CONSTRAINT dlv_steps_pk PRIMARY KEY (installation_id, operation_id, step),
+    CONSTRAINT dlv_steps_installation_id_fk FOREIGN KEY (installation_id)
+        REFERENCES dlv_installations (installation_id) ON DELETE RESTRICT,
+    CONSTRAINT dlv_steps_input_ck CHECK (attempt > 0 AND btrim(step) <> ''
+        AND input_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT dlv_steps_outcome_ck CHECK (
+        (stage = 'done' AND postcondition_digest IS NOT NULL
+         AND postcondition_digest ~ '^[0-9a-f]{64}$'
+         AND result_refs IS NOT NULL AND jsonb_typeof(result_refs) = 'object'
+         AND error_code IS NULL)
+        OR (stage IN ('started','failed') AND postcondition_digest IS NULL
+            AND result_refs IS NULL AND (stage = 'failed') = (error_code IS NOT NULL)))
+);
+CREATE INDEX dlv_steps_installation_id_updated_at_ix
+    ON dlv_steps (installation_id, updated_at) WHERE stage <> 'done';
+
+-- Храним историю проверенных политик, текущая определяется наибольшим sequence.
+CREATE TABLE dlv_receipts (
+    installation_id uuid NOT NULL,
+    issuer varchar(128) NOT NULL,
+    sequence bigint NOT NULL,
+    receipt_id varchar(128) NOT NULL,
+    receipt_digest varchar(64) NOT NULL,
+    verified_at timestamptz(6) NOT NULL,
+    CONSTRAINT dlv_receipts_pk PRIMARY KEY (installation_id, issuer, sequence),
+    CONSTRAINT dlv_receipts_installation_id_issuer_receipt_id_uq
+        UNIQUE (installation_id, issuer, receipt_id),
+    CONSTRAINT dlv_receipts_installation_id_fk FOREIGN KEY (installation_id)
+        REFERENCES dlv_installations (installation_id) ON DELETE RESTRICT,
+    CONSTRAINT dlv_receipts_valid_ck CHECK (
+        sequence >= 1 AND issuer <> '' AND receipt_id <> ''
+        AND receipt_digest ~ '^[0-9a-f]{64}$')
+);
+
+-- Sites, свой SchemaSet. Пара S разрешается в проверенном физическом контексте.
+CREATE TABLE sit_sites (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    account_id varchar(128) NOT NULL,
+    workspace_id varchar(128),
+    locale varchar(16) NOT NULL,
+    canonical_domain varchar(253) COLLATE "C" NOT NULL,
+    version bigint NOT NULL DEFAULT 1,
+    active boolean NOT NULL DEFAULT false,
+    CONSTRAINT sit_sites_pk PRIMARY KEY (installation_id, site_id),
+    CONSTRAINT sit_sites_scope_ck CHECK (account_id <> '' AND workspace_id IS NULL
+        AND locale = 'ru' AND version > 0)
+);
+
+CREATE TABLE sit_domains (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    host varchar(253) COLLATE "C" NOT NULL,
+    CONSTRAINT sit_domains_pk PRIMARY KEY (installation_id, site_id, host),
+    CONSTRAINT sit_domains_installation_id_host_uq UNIQUE (installation_id, host),
+    CONSTRAINT sit_domains_installation_id_site_id_fk FOREIGN KEY (installation_id, site_id)
+        REFERENCES sit_sites (installation_id, site_id) ON DELETE RESTRICT,
+    CONSTRAINT sit_domains_host_ck CHECK (
+        host ~ '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' AND position('..' IN host) = 0)
+);
+-- site и первая привязка входят в один commit, затем проверяется обратное ребро.
+ALTER TABLE sit_sites ADD CONSTRAINT sit_sites_canonical_domain_fk
+    FOREIGN KEY (installation_id, site_id, canonical_domain)
+    REFERENCES sit_domains (installation_id, site_id, host) DEFERRABLE INITIALLY DEFERRED;
+
+CREATE TABLE sit_users (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    subject_id uuid NOT NULL,
+    login_key varchar(191) COLLATE "C" NOT NULL,
+    password_hash varchar(255) NOT NULL,
+    version bigint NOT NULL DEFAULT 1,
+    revoked_at timestamptz(6),
+    CONSTRAINT sit_users_pk PRIMARY KEY (installation_id, site_id, subject_id),
+    CONSTRAINT sit_users_installation_id_subject_id_uq UNIQUE (installation_id, subject_id),
+    CONSTRAINT sit_users_installation_id_site_id_login_key_uq
+        UNIQUE (installation_id, site_id, login_key),
+    CONSTRAINT sit_users_installation_id_site_id_fk FOREIGN KEY (installation_id, site_id)
+        REFERENCES sit_sites (installation_id, site_id) ON DELETE RESTRICT,
+    CONSTRAINT sit_users_valid_ck CHECK (version > 0 AND btrim(login_key) <> ''
+        AND password_hash <> '')
+);

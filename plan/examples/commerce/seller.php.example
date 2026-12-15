@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+// Эскиз resources/views/filament/orders/show.blade.php.
+// Только фильтрованная проекция ReadSellerOrder после разрешения C2.
+// До рендера проверены принадлежность магазину и состояние testMode.
+// Для текущего размещения отсутствие снимка означает повреждение.
+// Для доказанно старого заказа допустим режим legacy.
+// Метки событий и суммы в DTO заранее подготовлены сервером.
+
+$h = static fn (string|int $v): string =>
+    htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$accepted = $view['accepted'];
+$now = $view['current'];
+if (!$view['testMode'] || ($accepted === null && !$view['legacy'])) {
+    throw new LogicException('Нужна сверка истории магазина');
+}
+?>
+<main lang="ru" aria-labelledby="order">
+    <p>Тестовые данные · <?= $h($view['store']) ?> · <?= $h($view['channel']) ?></p>
+    <h1 id="order">Заказ <?= $h($view['number']) ?></h1>
+
+    <section aria-labelledby="current">
+        <h2 id="current">Сейчас</h2>
+        <dl>
+            <dt>Заказ</dt><dd><?= $h($now['orderLabel']) ?></dd>
+            <dt>Оплата</dt><dd><?= $h($now['paymentLabel']) ?></dd>
+            <dt>Исполнение</dt><dd><?= $h($now['fulfillmentLabel']) ?></dd>
+            <dt>К оплате по данным заказа</dt><dd><?= $h($now['amountDueLabel']) ?></dd>
+            <dt>Версия заказа</dt><dd><?= $h($now['version']) ?></dd>
+        </dl>
+    </section>
+
+    <section aria-labelledby="accepted">
+        <h2 id="accepted">При оформлении</h2>
+        <?php if ($accepted === null): ?>
+            <p>Данные неполны. У этого заказа нет сохранённого предложения.</p>
+            <p>Первоначальные адрес и часы выдачи неизвестны.</p>
+        <?php else: ?>
+            <p><time datetime="<?= $h($accepted['at']) ?>"><?= $h($accepted['timeUtc']) ?> UTC</time></p>
+            <p><?= $h($accepted['orderLabel']) ?> · <?= $h($accepted['paymentLabel']) ?>
+                · <?= $h($accepted['fulfillmentLabel']) ?></p>
+            <ul>
+                <?php foreach ($accepted['lines'] as $line): ?>
+                    <li><?= $h($line['title']) ?> (<?= $h($line['variantId']) ?>)
+                        · <?= $h($line['quantity']) ?> шт.
+                        · <?= $h($line['lineTotalLabel']) ?></li>
+                <?php endforeach ?>
+            </ul>
+            <p>Самовывоз · <?= $h($accepted['pointName']) ?> · <?= $h($accepted['pointCode']) ?></p>
+            <p><?= $h($accepted['addressLabel']) ?> · <?= $h($accepted['hours']) ?></p>
+            <p>Получение <?= $h($accepted['deliveryLabel']) ?></p>
+            <p>Итог при оформлении <strong><?= $h($accepted['totalLabel']) ?></strong></p>
+        <?php endif ?>
+    </section>
+
+    <section aria-labelledby="timeline">
+        <h2 id="timeline">История заказа</h2>
+        <ol>
+            <?php foreach ($view['events'] as $event): ?>
+                <li><time datetime="<?= $h($event['at']) ?>"><?= $h($event['timeUtc']) ?> UTC</time>
+                    · <?= $h($event['label']) ?></li>
+            <?php endforeach ?>
+        </ol>
+    </section>
+</main>

@@ -1,0 +1,15 @@
+[
+  {
+    "kind": "text",
+    "heading": "Как получить заказ",
+    "text": "Вход со двора."
+  },
+  {
+    "kind": "offer",
+    "variantId": "v1",
+    "title": "Кружка",
+    "minor": "129900",
+    "currency": "RUB",
+    "available": true
+  }
+]

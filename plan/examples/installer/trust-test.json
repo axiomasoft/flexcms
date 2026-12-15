@@ -1,0 +1,36 @@
+{
+  "testOnly": true,
+  "algorithm": "Ed25519",
+  "keys": [
+    {
+      "kid": "test-a",
+      "issuer": "issuer-test",
+      "format": "entitlement.v1",
+      "publicKeyB64": "v/AMbYMLJ/RyZ6L3SkZbuUN0LN1/waoEws/ZeAGeXbs="
+    },
+    {
+      "kid": "test-blocks",
+      "issuer": "issuer-test",
+      "format": "block-data.v1",
+      "publicKeyB64": "E5R9NAGAG2lishloy5NB4BG/ESAjX8STqN0Dga8faT4="
+    },
+    {
+      "kid": "test-release",
+      "issuer": "issuer-test",
+      "format": "release.v1",
+      "publicKeyB64": "RbvDI+r1gIrpkjWnJgwGUwcngzBJEz7aKz9a9tKF5Xk="
+    },
+    {
+      "kid": "test-studio",
+      "issuer": "studio-test",
+      "format": "release.v1",
+      "publicKeyB64": "mW1DCUWXg9VzEMGOTDWoyMz1PxVpxY4y/MndXHU2n5U="
+    },
+    {
+      "kid": "test-delivery",
+      "issuer": "catalog-test",
+      "format": "delivery.v1",
+      "publicKeyB64": "CXJPst1mHKOXOlZavTfrN3PGvW1NHjVs1KX+E0QEQiA="
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+-- Media publication. Ссылка CoreX MediaFileRef.id как uuid.
+CREATE TABLE mga_sources (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    file_ref uuid NOT NULL,
+    source_version bigint NOT NULL,
+    subject_id uuid NOT NULL,
+    request_key varchar(128) NOT NULL,
+    input_hash varchar(64) NOT NULL,
+    purpose varchar(64) NOT NULL,
+    sha256 varchar(64) NOT NULL,
+    publish_allowed boolean NOT NULL DEFAULT false,
+    revoked_at timestamptz(6),
+    CONSTRAINT mga_sources_pk PRIMARY KEY (installation_id, site_id, file_ref),
+    CONSTRAINT mga_sources_installation_id_file_ref_uq UNIQUE (installation_id, file_ref),
+    CONSTRAINT mga_sources_request_uq UNIQUE (installation_id, site_id, subject_id, request_key),
+    CONSTRAINT mga_sources_version_uq UNIQUE (installation_id, site_id, file_ref, source_version),
+    CONSTRAINT mga_sources_valid_ck CHECK (
+        source_version > 0 AND purpose <> '' AND request_key <> ''
+        AND sha256 ~ '^[0-9a-f]{64}$' AND input_hash ~ '^[0-9a-f]{64}$'
+        AND (revoked_at IS NULL OR NOT publish_allowed))
+);
+
+CREATE TABLE mga_grants (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    version integer NOT NULL,
+    locale varchar(16) NOT NULL,
+    consumer varchar(128) NOT NULL,
+    use_id varchar(128) NOT NULL,
+    file_ref uuid NOT NULL,
+    source_version bigint NOT NULL,
+    profile varchar(128) NOT NULL,
+    conversion_ref varchar(128) NOT NULL,
+    blob_ref varchar(128) NOT NULL,
+    sha256 varchar(64) NOT NULL,
+    mime_type varchar(32) NOT NULL,
+    size_bytes bigint NOT NULL,
+    width integer NOT NULL,
+    height integer NOT NULL,
+    prepared_at timestamptz(6) NOT NULL,
+    first_published_at timestamptz(6),
+    revoked_at timestamptz(6),
+    released_at timestamptz(6),
+    CONSTRAINT mga_grants_pk PRIMARY KEY (installation_id, site_id, grant_id),
+    CONSTRAINT mga_grants_grant_id_uq UNIQUE (grant_id),
+    CONSTRAINT mga_grants_source_fk FOREIGN KEY
+        (installation_id, site_id, file_ref, source_version)
+        REFERENCES mga_sources (installation_id, site_id, file_ref, source_version)
+        ON DELETE RESTRICT,
+    CONSTRAINT mga_grants_usage_uq UNIQUE
+        (installation_id, site_id, locale, consumer, use_id, file_ref, source_version, profile),
+    CONSTRAINT mga_grants_ref_ck CHECK (locale <> '' AND consumer <> '' AND use_id <> ''
+        AND profile <> '' AND conversion_ref <> '' AND blob_ref <> '' AND version > 0),
+    CONSTRAINT mga_grants_image_ck CHECK (sha256 ~ '^[0-9a-f]{64}$'
+        AND mime_type IN ('image/jpeg','image/png') AND size_bytes BETWEEN 1 AND 2097152
+        AND width BETWEEN 1 AND 960 AND height BETWEEN 1 AND 960),
+    CONSTRAINT mga_grants_history_ck CHECK (
+        (first_published_at IS NULL OR first_published_at >= prepared_at)
+        AND (revoked_at IS NULL OR revoked_at >= prepared_at)
+        AND (released_at IS NULL OR released_at >= prepared_at))
+);
+CREATE INDEX mga_grants_source_ix ON mga_grants
+    (installation_id, site_id, file_ref, source_version);
+CREATE INDEX mga_grants_usage_ix ON mga_grants
+    (installation_id, site_id, use_id);
+CREATE INDEX mga_grants_retained_ix ON mga_grants
+    (installation_id, site_id, prepared_at, grant_id) WHERE released_at IS NULL;

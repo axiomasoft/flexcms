@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Размещение из опубликованной страницы",
+  "type": "object",
+  "required": [
+    "instance",
+    "type",
+    "schemaVersion",
+    "variant",
+    "status",
+    "data"
+  ],
+  "properties": {
+    "instance": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "variant": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "unavailable"
+      ]
+    },
+    "data": {
+      "type": "object"
+    },
+    "fallback": {
+      "type": "object",
+      "required": [
+        "href"
+      ],
+      "properties": {
+        "href": {
+          "type": "string",
+          "pattern": "^/(?!/)[^?#\\s\\\\]*$"
+        },
+        "variant": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "core.text-media"
+          },
+          "schemaVersion": {
+            "const": 1
+          },
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "heading",
+              "text"
+            ],
+            "properties": {
+              "heading": {
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "type": "string"
+              },
+              "image": {
+                "type": "object",
+                "required": [
+                  "src",
+                  "alt",
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "pattern": "^/(?!/)[^?#\\s\\\\]*$"
+                  },
+                  "alt": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "fileRef": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "store.offer-grid"
+          },
+          "schemaVersion": {
+            "const": 1
+          },
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "limit",
+              "refs"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^offer:[^,\\s/]+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "studio.pickup-points"
+          },
+          "schemaVersion": {
+            "const": 1
+          },
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "limit",
+              "refs"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^point:[^,\\s/]+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "unavailable"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "fallback"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "refs"
+            ],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "maxItems": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+<?php
+declare(strict_types=1);
+
+// Эскиз PHP 8.5. В пакете разместить каждый тип в одноимённом файле.
+// ListOffers и типы Sites импортированы из будущих модулей.
+// Его расчёт через публичные порты остаётся в Storefront.
+
+namespace FlexStore\Storefront\Data;
+
+use InvalidArgumentException;
+use UnexpectedValueException;
+
+final readonly class OfferSelection
+{
+    /** @param list<string> $ids */
+    public function __construct(public array $ids)
+    {
+        if (!array_is_list($ids) || count($ids) < 1 || count($ids) > 24) {
+            throw new InvalidArgumentException('invalid_input');
+        }
+        foreach ($ids as $id) {
+            if (!is_string($id) || preg_match('~\A[^,\s/]+\z~u', $id) !== 1) {
+                throw new InvalidArgumentException('invalid_input');
+            }
+        }
+        // Повторы удаляет обработчик после проверки границы запроса.
+    }
+}
+
+final readonly class PriceData
+{
+    public function __construct(public string $minor, public string $currency)
+    {
+        if (preg_match('/\A(?:0|[1-9][0-9]*)\z/', $minor) !== 1 || $currency !== 'RUB') {
+            throw new UnexpectedValueException('invalid_offer');
+        }
+    }
+}
+
+final readonly class OfferItem
+{
+    public function __construct(
+        public string $variantId,
+        public string $title,
+        public PriceData $price,
+        public bool $available,
+    ) {}
+}
+
+final readonly class OfferList
+{
+    /** @param list<OfferItem> $items */
+    public function __construct(public array $items) {}
+}
+
+namespace FlexStore\Storefront\Http;
+
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Data\OfferItem;
+use FlexStore\Storefront\Data\OfferList;
+use FlexStore\Storefront\Data\OfferSelection;
+use FlexStore\Storefront\Queries\ListOffers;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
+
+final readonly class PublicOffers
+{
+    public function __construct(private ListOffers $query) {}
+
+    /** @param array<string,mixed> $input */
+    public function read(SiteScope $scope, Viewer $viewer, array $input): array
+    {
+        if (array_keys($input) !== ['ids'] || !is_string($input['ids'])) {
+            throw new InvalidArgumentException('invalid_input');
+        }
+
+        $selection = new OfferSelection(ids: explode(',', $input['ids']));
+        $list = $this->query->handle($scope, $viewer, $selection);
+        return self::project($list);
+    }
+
+    /** @return array{items:list<array<string,mixed>>} */
+    public static function project(OfferList $list): array
+    {
+        return ['items' => array_map(static fn (OfferItem $offer): array => [
+            'variantId' => $offer->variantId,
+            'title' => $offer->title,
+            'price' => [
+                'minor' => $offer->price->minor,
+                'currency' => $offer->price->currency,
+            ],
+            'available' => $offer->available,
+        ], $list->items)];
+    }
+}
+
+// Адаптер хоста реализует эту границу по C2. Отказ до вызова read.
+interface PublicOfferAccess
+{
+    /** @return array{SiteScope,Viewer} */
+    public function forRequest(Request $request): array;
+}
+
+final readonly class OffersController
+{
+    public function __construct(private PublicOfferAccess $access, private PublicOffers $offers) {}
+
+    public function __invoke(Request $request): JsonResponse
+    {
+        [$scope, $viewer] = $this->access->forRequest($request);
+        $data = $this->offers->read($scope, $viewer, $request->query());
+        return new JsonResponse($data, 200, ['Cache-Control' => 'private, no-store']);
+    }
+}
+
+namespace FlexStore\Storefront\Tests\Support;
+
+use CoreX\Invocation\Contracts\OperationHandler;
+use CoreX\Invocation\Contracts\RequestContext;
+use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Http\PublicOffers;
+use InvalidArgumentException;
+use LogicException;
+
+interface VerifiedOfferAccess
+{
+    /** @return array{SiteScope,Viewer} */
+    public function forClient(ClientRequestContext $context): array;
+}
+
+// Отдельная закрытая проба для теста паритета. Не регистрирует публичный URL.
+final readonly class CoreXOffersHandler implements OperationHandler
+{
+    public function __construct(private VerifiedOfferAccess $access, private PublicOffers $offers) {}
+
+    public function handle(RequestContext $context, array $input, array $parameters): array
+    {
+        if (!$context instanceof ClientRequestContext) {
+            throw new LogicException('missing_verified_context');
+        }
+        if ($parameters !== []) {
+            throw new InvalidArgumentException('invalid_input');
+        }
+        [$scope, $viewer] = $this->access->forClient($context);
+        return $this->offers->read($scope, $viewer, $input);
+    }
+}

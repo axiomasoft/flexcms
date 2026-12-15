@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+use FlexCMS\Render\ResolveVariant;
+
+it('resolves only the compiled site layers', function (): void {
+    $file = dirname(__DIR__, 2).'/fixtures/cases/variants.json';
+    $rows = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    $declared = ['default' => false, 'compact' => false, 'legacy' => true];
+    $resolve = new ResolveVariant;
+
+    // Cases 11–15 need a graph, a second site or a real asset manifest.
+    foreach (array_slice($rows, 0, 10) as $case) {
+        $layers = [];
+        foreach ($case['available'] as $candidate) {
+            [$layer, $variant] = explode(':', $candidate, 2);
+            $layers[$layer][$variant] = [
+                'path' => $candidate,
+                'viewContract' => ($case['badContract'] ?? '') === $candidate ? 2 : 1,
+                'assetsReady' => ($case['missingAsset'] ?? '') !== $candidate,
+            ];
+        }
+        $act = fn () => $resolve->handle($layers, $declared, 1, $case['requested']);
+        if (!str_contains($case['expect'], ':')) {
+            expect($act)->toThrow(DomainException::class, $case['expect']);
+            continue;
+        }
+        $result = $act();
+        expect($result['view'])->toBe($case['expect']);
+        expect($result['layer'].':'.$result['variant'])->toBe($case['expect']);
+        expect($result['fallback'])->toBe($case['fallback'] ?? false);
+    }
+});
+
+it('matches the b1-studio-1 views and all their style sources byte for byte', function (): void {
+    $root = dirname(__DIR__, 2);
+    $file = $root.'/fixtures/expected/registry-b1-studio-1.json';
+    $registry = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+    foreach ($registry['selected'] as $variant => $view) {
+        $path = $root.'/'.$view['path'];
+        expect(hash_file('sha256', $path))->toBe($view['sourceHash']);
+        $local = json_decode(file_get_contents(dirname($path).'/override.json'), true, flags: JSON_THROW_ON_ERROR);
+        expect($local['variant'])->toBe($variant);
+        $base = $root.'/packages/studio-pickup/'.$local['basePath'];
+        expect(hash_file('sha256', $base))->toBe($local['baseHash']);
+        foreach ($view['styles'] as $digest) {
+            expect(hash_file('sha256', $root.'/'.$registry['sources'][$digest]))->toBe($digest);
+        }
+    }
+});

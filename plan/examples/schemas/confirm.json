@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Пять полей PlaceOrder до заголовка повтора",
+  "type": "object",
+  "required": [
+    "cartId",
+    "cartVersion",
+    "offerId",
+    "termsHash",
+    "expectedTotal"
+  ],
+  "properties": {
+    "cartId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "cartVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "offerId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "termsHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "expectedTotal": {
+      "$ref": "money.json",
+      "unevaluatedProperties": false
+    }
+  },
+  "additionalProperties": false
+}

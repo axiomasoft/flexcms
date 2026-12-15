@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+use Fixtures\Clients\NMinusOne;
+use FlexCMS\Content\Editing\ResolveField;
+
+function blockFixture(string $relative): array
+{
+    $file = dirname(__DIR__, 2).'/fixtures/'.$relative.'.json';
+    return json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+}
+
+it('keeps the previous client able to read a base card', function (string $fixture): void {
+    $cards = (new NMinusOne)->read(blockFixture('expected/'.$fixture));
+    expect($cards)->toBe(blockFixture('expected/reader-n-minus-one'));
+})->with(['page-g41', 'page-g43', 'page-g44-after-district', 'older-client-input']);
+
+it('preserves the meaning of a minor unit', function (): void {
+    $page = blockFixture('expected/store-g43');
+    $reader = new NMinusOne;
+    expect($reader->read($page))->toBe(blockFixture('expected/reader-store-n-minus-one'));
+    $page['entities']['offer:v1']['price']['minor'] = 129900;
+    expect(fn () => $reader->read($page))->toThrow(UnexpectedValueException::class, 'invalid_offer');
+});
+
+it('distinguishes a missing key from an explicit value', function (): void {
+    $resolve = new ResolveField;
+    foreach (blockFixture('cases/presence') as $case) {
+        $actual = $resolve->handle('value', $case['layers'], static fn (mixed $v): bool => true);
+        expect([$actual['source'], $actual['value']])->toBe($case['expected']);
+    }
+});
+
+it('does not silently clip a shared limit', function (): void {
+    $layers = ['shared' => ['limit' => 8], 'schema' => ['limit' => 2]];
+    $rule = static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 5;
+    expect(fn () => (new ResolveField)->handle('limit', $layers, $rule))
+        ->toThrow(DomainException::class, 'field_out_of_range/shared/limit');
+});
+
+it('retains the single reviewed link for an unknown required action', function (): void {
+    $reader = new NMinusOne;
+    $page = blockFixture('expected/older-client-input');
+    $expected = blockFixture('expected/reader-n-minus-one');
+    $expected[] = ['kind' => 'link', 'href' => '/delivery'];
+    expect($reader->read($page, ['promo-3']))->toBe($expected);
+    $page['blocks'][2]['fallback']['href'] = '/outside';
+    expect(fn () => $reader->read($page, ['promo-3']))
+        ->toThrow(UnexpectedValueException::class, 'missing_action_fallback');
+});
+
+it('requires a map even if the remaining placements have no entities', function (): void {
+    $file = dirname(__DIR__, 2).'/fixtures/expected/optional-unavailable.json';
+    $response = json_decode(file_get_contents($file), false, flags: JSON_THROW_ON_ERROR);
+    expect($response->entities)->toBeInstanceOf(stdClass::class);
+    expect(get_object_vars($response->entities))->toBe([]);
+    expect($response->blocks[1]->data->refs)->toBe([]);
+    expect($response->blocks[1]->status)->toBe('unavailable');
+});
+
+it('does not accept an entity that disappeared from a list', function (): void {
+    $reader = new NMinusOne;
+    $page = blockFixture('expected/page-g43');
+    $page['blocks'][1]['data']['refs'][0] = 'point:deleted';
+    expect(fn () => $reader->read($page))->toThrow(UnexpectedValueException::class, 'unresolved_reference');
+});
+
+it('checks the previous meaning independently of the schema type', function (): void {
+    $reader = new NMinusOne;
+    $page = blockFixture('expected/store-g43');
+    $page['entities']['offer:v1']['available'] = false;
+    expect($reader->read($page))->not->toBe(blockFixture('expected/reader-store-n-minus-one'));
+    $page['entities']['offer:v1']['available'] = 'false';
+    expect(fn () => $reader->read($page))->toThrow(UnexpectedValueException::class, 'invalid_offer');
+    $page['entities']['offer:v1']['available'] = true;
+    unset($page['entities']['offer:v1']['price']['currency']);
+    expect(fn () => $reader->read($page))->toThrow(UnexpectedValueException::class, 'invalid_offer');
+});

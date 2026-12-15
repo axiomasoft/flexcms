@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ссылка на точку",
+  "type": "object",
+  "required": [
+    "provider",
+    "code"
+  ],
+  "properties": {
+    "provider": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case": "A",
+  "installationId": "i1",
+  "at": "2026-12-16T10:11:00Z",
+  "failedRelease": "b3-studio-1",
+  "failedDigest": "5281475e56c255e4414fac49b7b8bd3e36b31eeacdb190ce8323e4cf469cafa1",
+  "compatibleSchemaVersion": 2,
+  "ready": false,
+  "checksBeforeSwitchBack": [
+    "read_n_minus_1",
+    "write_n_minus_1",
+    "stored_outcome",
+    "asset_versions",
+    "inbox_compatibility"
+  ],
+  "targetRelease": "b2-studio-1",
+  "manifestDigest": "39c8934fa928f5b529090d6e1920255db5ec65e557de335a2f05826fdecb9227",
+  "controlTransition": false,
+  "restoreEpoch": "e1",
+  "restrictionPosition": 58,
+  "maxSequence": {
+    "release:issuer-test:store": 3,
+    "release:studio-test:store": 103,
+    "entitlement:issuer-test:i1": 7
+  },
+  "orderIds": [
+    "01a2792e-30c0-7000-8000-000000000001",
+    "01a2792f-30c0-7000-8000-000000000001"
+  ],
+  "expectedGeneration": "g46",
+  "pendingDraft": "d8",
+  "maxWritePauseSeconds": 120
+}

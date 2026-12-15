@@ -1,0 +1,20 @@
+{
+  "name": "publication.changed",
+  "contractVersion": 1,
+  "envelopeVersion": 2,
+  "messageId": "019bf6ad-1656-7a8a-838b-5caf55918c42",
+  "source": "urn:flex:publication",
+  "subject": {
+    "entity": "cms.site",
+    "id": "s1"
+  },
+  "correlationId": "publish-42",
+  "payload": {
+    "installationId": "i1",
+    "siteId": "s1",
+    "restoreEpoch": "e1",
+    "previousGeneration": "g41",
+    "generation": "g42",
+    "manifestHash": "b48044932d03dd92f82ac6dc2310bb972bc6bbeb2941dbc0e59633f9459d6492"
+  }
+}

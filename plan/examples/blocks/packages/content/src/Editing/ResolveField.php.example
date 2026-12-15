@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Content\Editing;
+
+use DomainException;
+
+final class ResolveField
+{
+    /** @param array<string,array<string,mixed>> $layers */
+    public function handle(string $field, array $layers, callable $accepts): array
+    {
+        foreach (['locked', 'local', 'shared', 'call', 'theme', 'schema'] as $source) {
+            $values = $layers[$source] ?? [];
+            if (!array_key_exists($field, $values)) {
+                continue;
+            }
+
+            $value = $values[$field];
+            if (!$accepts($value)) {
+                throw new DomainException("field_out_of_range/$source/$field");
+            }
+
+            return [
+                'present' => true,
+                'value' => $value,
+                'source' => $source,
+                'locked' => $source === 'locked',
+            ];
+        }
+
+        return ['present' => false];
+    }
+}

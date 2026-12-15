@@ -1,0 +1,79 @@
+{
+  "cartId": "01a2792a-8740-7000-8000-000000000001",
+  "cartVersion": 3,
+  "offerId": "01a2792d-4660-7000-8000-000000000001",
+  "issuedAt": "2026-12-15T10:09:00Z",
+  "expiresAt": "2026-12-15T10:24:00Z",
+  "termsHash": "7a51a2718169c60349f94944f6e22e06356f77aabbee20f4b959e902bb0a1eaa",
+  "total": {
+    "minor": "129900",
+    "currency": "RUB"
+  },
+  "terms": {
+    "schema": "terms.v1",
+    "testMode": true,
+    "storeId": "shop1",
+    "sellerId": "seller1",
+    "channel": "retail",
+    "locale": "ru",
+    "currency": "RUB",
+    "saleTermsVersion": "demo-1",
+    "rulesVersion": "retail-1",
+    "lines": [
+      {
+        "lineId": "01a2792b-71a0-7000-8000-000000000001",
+        "position": 1,
+        "variantId": "v1",
+        "title": "Кружка",
+        "options": [],
+        "quantity": 1,
+        "unitMinor": "129900",
+        "adjustments": [],
+        "taxes": [
+          {
+            "code": "demo",
+            "rateBp": 0,
+            "included": true,
+            "minor": "0"
+          }
+        ],
+        "totalMinor": "129900"
+      }
+    ],
+    "pickup": {
+      "methodCode": "pickup",
+      "mode": "local_pickup",
+      "pickupRef": {
+        "provider": "local",
+        "code": "p1"
+      },
+      "name": "Пункт 1",
+      "address": {
+        "country": "RU",
+        "city": "Тестград",
+        "lines": [
+          "Проезд Макетов, 1"
+        ]
+      },
+      "openingHours": "10–18",
+      "tariffMinor": "0",
+      "adjustments": [],
+      "taxes": [
+        {
+          "code": "demo",
+          "rateBp": 0,
+          "included": true,
+          "minor": "0"
+        }
+      ]
+    },
+    "totals": {
+      "subtotalMinor": "129900",
+      "discountMinor": "0",
+      "deliveryMinor": "0",
+      "includedTaxMinor": "0",
+      "addedTaxMinor": "0",
+      "totalMinor": "129900"
+    }
+  }
+}

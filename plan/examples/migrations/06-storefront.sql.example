@@ -1,0 +1,22 @@
+-- Storefront. Один авторизованный субъект для корзины в установке.
+CREATE TABLE str_cart_access (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    account_id varchar(128) NOT NULL,
+    workspace_id varchar(128),
+    store_id varchar(128) NOT NULL,
+    seller_id varchar(128) NOT NULL,
+    channel varchar(128) NOT NULL,
+    cart_id uuid NOT NULL,
+    subject_id uuid NOT NULL,
+    access_generation bigint NOT NULL DEFAULT 1,
+    revoked_at timestamptz(6),
+    CONSTRAINT str_cart_access_pk PRIMARY KEY (installation_id, site_id, cart_id),
+    CONSTRAINT str_cart_access_installation_id_cart_id_uq UNIQUE (installation_id, cart_id),
+    CONSTRAINT str_cart_access_scope_ck CHECK (
+        workspace_id IS NULL AND account_id <> '' AND store_id <> ''
+        AND seller_id <> '' AND channel <> '' AND access_generation > 0)
+);
+CREATE INDEX str_cart_access_subject_ix ON str_cart_access
+    (installation_id, site_id, subject_id, cart_id) WHERE revoked_at IS NULL;
+GRANT SELECT, INSERT, UPDATE (access_generation, revoked_at) ON str_cart_access TO flex_app;

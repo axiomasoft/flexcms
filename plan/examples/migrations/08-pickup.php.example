@@ -1,0 +1,70 @@
+<?php
+// Независимые фрагменты проекта. В рабочем пакете это разные файлы.
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Eloquent\Model;
+use Packman\Schema\Laravel\PackmanMigration;
+use Packman\Schema\Data\Migration\SchemaSet;
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
+
+// В методе sets() провайдера. $root указывает на проверенный корень пакета.
+$set = new SchemaSet(
+    package: 'studio/pickup', name: 'tenant', scope: SchemaScope::Tenant,
+    path: $root.'/database/migrations/tenant', version: 2,
+    drivers: ['pgsql'], lifecycle: SchemaLifecycle::Module,
+    prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+);
+
+// В отдельном 2026_12_15_810020_add_cst_district.php вернуть эту миграцию.
+$migration = new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+
+    public function up(): void
+    {
+        $this->schema()->table('cst_pickup_points', function (Blueprint $t): void {
+            $t->string('district', 120)->nullable();
+        });
+        $this->check('cst_pickup_points', 'district', "district IS NULL OR btrim(district) <> ''");
+    }
+};
+
+// Выписка из create() v1. Остальные колонки и CHECK заданы в 02-pickup.
+$keys = static function (Blueprint $t): void {
+    $t->uuid('installation_id');
+    $t->uuid('site_id');
+    $t->string('id', 96)->collation('C');
+    $t->string('locale', 16);
+    $t->string('city_id', 96)->collation('C');
+    $t->bigInteger('version')->default(1);
+    $t->primary(['installation_id','site_id','id','locale'], 'cst_pickup_points_pk');
+    $t->foreign(['installation_id','site_id','city_id','locale'], 'cst_pickup_points_city_fk')
+      ->references(['installation_id','site_id','id','locale'])->on('cst_cities')->restrictOnDelete();
+    $t->index(['installation_id','site_id','locale','city_id','id'],
+              'cst_pickup_points_installation_id_site_id_locale_city_id_id_ix');
+};
+
+// Внутренняя модель чтения, не выставляется в route model binding или API.
+final class PickupPointRow extends Model
+{
+    protected $table = 'cst_pickup_points';
+    public $incrementing = false;
+    public $timestamps = false;
+    protected $keyType = 'string';
+    protected $guarded = ['*'];
+    protected function casts(): array { return ['version' => 'integer']; }
+}
+
+// Внутри репозитория после C2 и под блокировкой S, то же имя соединения.
+$query = PickupPointRow::on($connectionName)
+    ->where('installation_id', $scope->installationId)
+    ->where('site_id', $scope->siteId)
+    ->where('locale', $scope->locale)
+    ->where('id', $pointId);
+$before = (clone $query)->lockForUpdate()->firstOrFail();
+$rows = (clone $query)->where('version', $expectedVersion)
+    ->update(['title' => $validatedTitle, 'version' => $expectedVersion + 1]);
+if ($rows !== 1) {
+    throw new DomainException('stale_point');
+}
+// Не применять find($id), save(), delete() экземпляра, refresh() или обычную
+// связь по одному city_id. Для составного ключа каждый предикат задаёт репозиторий.

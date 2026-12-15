@@ -1,0 +1,112 @@
+[
+  {
+    "fixture": "static",
+    "click": "text.label",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "intro-2",
+      "fieldId": "heading",
+      "layer": "local",
+      "definition": "core.text-media"
+    }
+  },
+  {
+    "fixture": "include",
+    "click": "card.heading",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "slot",
+    "click": "card.body",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "conditional-hidden",
+    "click": "missing",
+    "expected": null
+  },
+  {
+    "fixture": "loop-keyed",
+    "click": "row.info1",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points",
+      "itemKey": "info1"
+    }
+  },
+  {
+    "fixture": "loop-reordered",
+    "click": "row.info1",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points",
+      "itemKey": "info1"
+    }
+  },
+  {
+    "fixture": "clone",
+    "click": "card.heading",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-8",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "dynamic-unknown",
+    "click": "unknown",
+    "expected": null
+  },
+  {
+    "fixture": "multiple-roots",
+    "click": "ambiguous",
+    "expected": null
+  },
+  {
+    "fixture": "unbound-markup",
+    "click": "decoration",
+    "expected": null
+  },
+  {
+    "fixture": "livewire-unbound",
+    "click": "foreign-root",
+    "expected": null
+  },
+  {
+    "fixture": "public-cache",
+    "click": "no-marker",
+    "expected": null
+  }
+]

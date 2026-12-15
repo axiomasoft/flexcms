@@ -1,0 +1,14 @@
+{
+  "key": "agency",
+  "parent": null,
+  "defaults": {
+    "studio.pickup-points": {
+      "limit": 3
+    }
+  },
+  "tokens": {
+    "--site-ink": "#172737",
+    "--site-accent": "#125644",
+    "--site-paper": "#ffffff"
+  }
+}

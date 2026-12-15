@@ -1,0 +1,52 @@
+[
+  {
+    "actor": "A",
+    "operation": "readHead",
+    "expect": "g41"
+  },
+  {
+    "actor": "B",
+    "operation": "prepare",
+    "expect": "w2"
+  },
+  {
+    "actor": "B",
+    "operation": "confirmAgainst",
+    "expect": "g41"
+  },
+  {
+    "actor": "B",
+    "operation": "commit",
+    "expect": "g42"
+  },
+  {
+    "actor": "A",
+    "operation": "finish",
+    "expect": "g41"
+  },
+  {
+    "actor": "C",
+    "operation": "readHead",
+    "expect": "g42"
+  },
+  {
+    "actor": "B",
+    "operation": "repeat",
+    "expect": "g42"
+  },
+  {
+    "actor": "relay",
+    "operation": "event",
+    "expect": "g42"
+  },
+  {
+    "actor": "relay",
+    "operation": "duplicate",
+    "expect": "g42"
+  },
+  {
+    "actor": "relay",
+    "operation": "late",
+    "expect": "g41"
+  }
+]

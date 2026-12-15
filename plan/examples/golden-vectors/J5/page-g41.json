@@ -1,0 +1,53 @@
+{
+  "pageId": "delivery",
+  "revision": "r8",
+  "generation": "g41",
+  "canonical": "https://shop.example.test/delivery",
+  "blocks": [
+    {
+      "instance": "intro-2",
+      "type": "core.text-media",
+      "schemaVersion": 1,
+      "variant": "default",
+      "status": "ok",
+      "data": {
+        "heading": "Как получить заказ",
+        "text": "Вход со двора.",
+        "image": {
+          "src": "/media/gnt7/v1",
+          "alt": "Вывеска над входом",
+          "width": 960,
+          "height": 640
+        }
+      }
+    },
+    {
+      "instance": "front-7",
+      "type": "store.offer-grid",
+      "schemaVersion": 1,
+      "variant": "compact",
+      "status": "ok",
+      "data": {
+        "limit": 4,
+        "refs": [
+          "offer:v1"
+        ]
+      },
+      "fallback": {
+        "variant": "default",
+        "href": "/delivery"
+      }
+    }
+  ],
+  "entities": {
+    "offer:v1": {
+      "variantId": "v1",
+      "title": "Кружка",
+      "price": {
+        "minor": "129900",
+        "currency": "RUB"
+      },
+      "available": true
+    }
+  }
+}

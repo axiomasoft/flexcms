@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+
+// Эскиз resources/views/cart/confirm.blade.php. Будущий PHP-адаптер выдаёт
+// $proposal из QuoteCart и $form из серверной сессии проверенного гостя.
+// Вход строго ограничен примером J6 для одного физического товара.
+// $form['amounts'] сгенерирован форматированием целых копеек из $proposal.
+// $form['action'] и $form['termsUrl'] создаёт доверенный маршрутизатор хоста.
+// Пример не вызывает Sales, не исполняет POST и не создаёт пользовательскую сессию.
+
+$h = static fn (string|int $v): string =>
+    htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$terms = $proposal['terms'];
+$point = $terms['pickup'];
+$item = $terms['lines'][0];
+$sum = $proposal['total'];
+$amounts = $form['amounts'];
+
+if ($terms['schema'] !== 'terms.v1' || $terms['testMode'] !== true
+    || count($terms['lines']) !== 1 || $sum['minor'] !== $terms['totals']['totalMinor']
+    || $sum['currency'] !== $terms['currency'] || $point['mode'] !== 'local_pickup'
+    || $terms['currency'] !== 'RUB' || $terms['totals']['discountMinor'] !== '0'
+    || $terms['totals']['addedTaxMinor'] !== '0' || $item['options'] !== []
+    || $item['adjustments'] !== [] || $point['adjustments'] !== []) {
+    throw new LogicException('Нужен шаблон для полного набора условий');
+}
+?>
+<main lang="ru" aria-labelledby="heading">
+    <h1 id="heading">Проверьте заказ</h1>
+    <p>Тестовая покупка. Оплата и выдача не проводятся.</p>
+
+    <?php if ($form['notice'] !== null): ?>
+        <section aria-labelledby="change" role="alert" tabindex="-1">
+            <h2 id="change">Проверьте изменения</h2>
+            <p><?= $h($form['notice']) ?></p>
+        </section>
+    <?php endif ?>
+
+    <section aria-labelledby="goods">
+        <h2 id="goods"><?= $h($item['title']) ?></h2>
+        <dl>
+            <dt>Вариант</dt><dd><?= $h($item['variantId']) ?></dd>
+            <dt>Цена за штуку</dt>
+            <dd><data value="<?= $h($item['unitMinor']) ?>"><?= $h($amounts['unit']) ?></data></dd>
+            <dt>Количество</dt><dd><?= $h($item['quantity']) ?></dd>
+            <dt>Стоимость товара</dt><dd><?= $h($amounts['line']) ?></dd>
+        </dl>
+    </section>
+
+    <section aria-labelledby="pickup">
+        <h2 id="pickup">Самовывоз</h2>
+        <p><?= $h($point['name']) ?> · <?= $h($point['pickupRef']['code']) ?></p>
+        <p><?= $h($point['address']['city']) ?>,
+            <?= $h(implode(', ', $point['address']['lines'])) ?></p>
+        <p>Часы работы <?= $h($point['openingHours']) ?></p>
+        <p>Стоимость получения <?= $h($amounts['pickup']) ?></p>
+    </section>
+
+    <p>Продавец <?= $h($terms['sellerId']) ?></p>
+    <p><a href="<?= $h($form['termsUrl']) ?>">Условия покупки
+        <?= $h($terms['saleTermsVersion']) ?></a></p>
+    <p>Включённый тестовый налог <?= $h($amounts['includedTax']) ?></p>
+    <p><strong>Итого <data value="<?= $h($sum['minor']) ?>"
+        data-currency="<?= $h($sum['currency']) ?>"><?= $h($amounts['total']) ?></data></strong></p>
+    <p>Предложение действует до
+        <time datetime="<?= $h($proposal['expiresAt']) ?>"><?= $h($form['expiryUtc']) ?> UTC</time>.
+        Резерв появится после оформления.</p>
+
+    <?php if (in_array($form['mode'], ['review', 'unknown'], true)): ?>
+        <form method="post" action="<?= $h($form['action']) ?>">
+            <input type="hidden" name="_token" value="<?= $h($form['csrf']) ?>">
+            <input type="hidden" name="clientKey" value="<?= $h($form['clientKey']) ?>">
+            <input type="hidden" name="cartId" value="<?= $h($proposal['cartId']) ?>">
+            <input type="hidden" name="cartVersion" value="<?= $h($proposal['cartVersion']) ?>">
+            <input type="hidden" name="offerId" value="<?= $h($proposal['offerId']) ?>">
+            <input type="hidden" name="termsHash" value="<?= $h($proposal['termsHash']) ?>">
+            <input type="hidden" name="expectedTotal[minor]" value="<?= $h($sum['minor']) ?>">
+            <input type="hidden" name="expectedTotal[currency]" value="<?= $h($sum['currency']) ?>">
+            <?php if ($form['mode'] === 'unknown'): ?>
+                <p>Ответ мог потеряться. Мы повторим ту же команду.</p>
+                <button type="submit">Проверить результат заказа</button>
+            <?php else: ?>
+                <button type="submit">Подтвердить тестовый заказ</button>
+            <?php endif ?>
+        </form>
+    <?php else: ?>
+        <a href="<?= $h($form['cartUrl']) ?>">Вернуться к своей корзине</a>
+    <?php endif ?>
+</main>

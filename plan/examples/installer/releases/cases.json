@@ -1,0 +1,64 @@
+[
+  {
+    "name": "first-install",
+    "time": "2026-12-15T06:05:00Z",
+    "policy": "entitlement-7",
+    "delivery": "delivery-b1",
+    "release": "b1",
+    "decision": "verify_artifact"
+  },
+  {
+    "name": "expired-delivery",
+    "time": "2026-12-15T06:15:00Z",
+    "policy": "entitlement-7",
+    "delivery": "delivery-b1",
+    "release": "b1",
+    "decision": "renew_delivery"
+  },
+  {
+    "name": "wrong-base",
+    "release": "b2-studio-wrong-base",
+    "base": "b2",
+    "decision": "base_manifest_mismatch"
+  },
+  {
+    "name": "same-sequence-changed-bytes",
+    "accepted": "entitlement-7",
+    "candidate": "entitlement-conflict",
+    "decision": "sequence_conflict"
+  },
+  {
+    "name": "older-policy",
+    "accepted": "entitlement-8",
+    "candidate": "entitlement-7",
+    "decision": "sequence_regression"
+  },
+  {
+    "name": "existing-order",
+    "policy": "entitlement-8",
+    "retryOfAccepted": "K1",
+    "decision": "read_after_authorization"
+  },
+  {
+    "name": "new-sale",
+    "policy": "entitlement-8",
+    "decision": "store_restricted"
+  },
+  {
+    "name": "forbidden-data",
+    "package": "pickup-invalid-field",
+    "decision": "unknown_field"
+  },
+  {
+    "name": "studio-base-not-granted",
+    "release": "b4",
+    "decision": "no_grant"
+  },
+  {
+    "name": "offline-already-granted",
+    "time": "2027-01-05T06:00:00Z",
+    "policy": "entitlement-7",
+    "release": "b2-studio-1",
+    "decision": "verify_local_copy"
+  }
+]

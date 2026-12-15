@@ -1,0 +1,27 @@
+{
+  "block": {
+    "instance": "front-7",
+    "type": "studio.pickup-points",
+    "schemaVersion": 1,
+    "variant": "compact",
+    "status": "ok",
+    "data": {
+      "limit": 4,
+      "refs": [
+        "point:info1"
+      ]
+    },
+    "fallback": {
+      "variant": "default",
+      "href": "/delivery"
+    }
+  },
+  "entities": {
+    "point:info1": {
+      "id": "info1",
+      "title": "Пункт на площади",
+      "address": "Тестовая площадь, 1",
+      "district": "Северный"
+    }
+  }
+}

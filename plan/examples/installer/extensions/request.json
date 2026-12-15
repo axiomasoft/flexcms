@@ -1,0 +1,11 @@
+{
+  "installationId": "i1",
+  "siteId": "s1",
+  "subjectId": "019bf6ad-1656-7a8a-838b-5caf55918102",
+  "action": "install",
+  "operationKey": "ext-71",
+  "packageId": "pickup.terms",
+  "desiredVersion": "1.0.0",
+  "expectedVersion": 0,
+  "grantId": "g-term"
+}

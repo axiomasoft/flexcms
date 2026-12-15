@@ -1,0 +1,65 @@
+-- Studio Pickup v1, SchemaScope::Tenant, SchemaLifecycle::Module.
+CREATE TABLE cst_cities (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    title varchar(120) NOT NULL,
+    version bigint NOT NULL DEFAULT 1,
+    CONSTRAINT cst_cities_pk PRIMARY KEY (installation_id, site_id, id, locale),
+    CONSTRAINT cst_cities_valid_ck CHECK (
+        id <> '' AND locale <> '' AND btrim(title) <> '' AND version > 0)
+);
+
+CREATE TABLE cst_pickup_points (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    version bigint NOT NULL DEFAULT 1,
+    title varchar(120) NOT NULL,
+    address varchar(512),
+    city_id varchar(96) COLLATE "C" NOT NULL,
+    hours_text varchar(512),
+    provider varchar(64),
+    point_code varchar(191),
+    CONSTRAINT cst_pickup_points_pk PRIMARY KEY (installation_id, site_id, id, locale),
+    CONSTRAINT cst_pickup_points_city_fk FOREIGN KEY (installation_id, site_id, city_id, locale)
+        REFERENCES cst_cities (installation_id, site_id, id, locale) ON DELETE RESTRICT,
+    CONSTRAINT cst_pickup_points_valid_ck CHECK (
+        id <> '' AND version > 0 AND btrim(title) <> ''
+        AND (hours_text IS NULL OR btrim(hours_text) <> '')),
+    CONSTRAINT cst_pickup_points_destination_ck CHECK (
+        (provider IS NULL AND point_code IS NULL AND address IS NOT NULL AND btrim(address) <> '')
+        OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL
+            AND provider COLLATE "C" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$'
+            AND point_code COLLATE "C" ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$'))
+);
+CREATE INDEX cst_pickup_points_installation_id_site_id_locale_city_id_id_ix
+    ON cst_pickup_points (installation_id, site_id, locale, city_id, id);
+
+CREATE TABLE cst_pickup_photos (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    point_id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    position smallint NOT NULL,
+    file_ref uuid NOT NULL,
+    alt varchar(512) NOT NULL,
+    decorative boolean NOT NULL,
+    CONSTRAINT cst_pickup_photos_pk PRIMARY KEY
+        (installation_id, site_id, point_id, locale, position),
+    CONSTRAINT cst_pickup_photos_point_fk FOREIGN KEY
+        (installation_id, site_id, point_id, locale)
+        REFERENCES cst_pickup_points (installation_id, site_id, id, locale)
+        ON DELETE RESTRICT,
+    CONSTRAINT cst_pickup_photos_presentation_ck CHECK (
+        position > 0 AND ((decorative AND alt = '') OR (NOT decorative AND btrim(alt) <> '')))
+);
+CREATE INDEX cst_pickup_photos_installation_id_site_id_file_ref_ix
+    ON cst_pickup_photos (installation_id, site_id, file_ref);
+
+-- Отдельная миграция 2026_12_15_810020_add_cst_district.php, стадия расширения v2.
+ALTER TABLE cst_pickup_points ADD COLUMN district varchar(120);
+ALTER TABLE cst_pickup_points ADD CONSTRAINT cst_pickup_points_district_ck
+    CHECK (district IS NULL OR btrim(district) <> '');

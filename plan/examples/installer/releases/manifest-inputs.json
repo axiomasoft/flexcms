@@ -1,0 +1,218 @@
+{
+  "b1": {
+    "format": "release.v1",
+    "issuer": "issuer-test",
+    "kid": "test-release",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b1",
+    "sequence": 1,
+    "sourceCommit": "6eee333a74580ec28a5ee633b10c61adda3e6785",
+    "packageSetDigest": "978f79213bf7a63a1036c68f6f49be27165c6ad53799d280e8869a3b84ad8ee2",
+    "composerLockDigest": "997e28b19e9d73b20cb7a2d98c1f3629be2b0a2b385380bb33eea8043214af1b",
+    "pnpmLockDigest": "e9bca53014e04f806b073ff5adb1138e78350b90c67f5974c9cce7ca652eca4e",
+    "assetsDigest": "e117cab13c2c791ea8372d41b2a816439ad09c6e0eb5f83f0579f79289129afc",
+    "registryDigest": "cc1ff36cc3a8f91d63ddb5a12e13c5a4b51958a97eb877b78d731eedff30c77c",
+    "schemaPlanDigest": "716159edd02a89729090103d829e12ff1bcab778320b6c5ac30562391d4d36c8",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "501d41be4ff58f1b5e73d7d72817c1d5d3994579daebb17abd30b64287d3b8c2",
+    "size": 134,
+    "expandedSize": 16,
+    "expiresAt": "2027-01-31T23:59:59Z"
+  },
+  "b1-studio-1": {
+    "format": "release.v1",
+    "issuer": "studio-test",
+    "kid": "test-studio",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b1-studio-1",
+    "sequence": 101,
+    "sourceCommit": "fe55c8aa886ef258453308f27460f0282147012a",
+    "packageSetDigest": "54c06624d910bc4479f01d660ce43f82aeb4c79a1c0d0ce32d2c91f9ec711eee",
+    "composerLockDigest": "87b96b65a6834b72b24ee8718ca6c3d77237c188d7db1eaca628e0ea6934977e",
+    "pnpmLockDigest": "03d785d44d01bfa7ce5207f61b03d73ad4f866d0fbcf2a9fe66b0612f5a6b826",
+    "assetsDigest": "9e1708cf79fe1054ca7184228f5f1e45e370420352cb9302da68223be4d0f1db",
+    "registryDigest": "1fe3702a02de0ffb96f40576d0b1b74b36e3f679e71b15cb73f587ca337e4ecf",
+    "schemaPlanDigest": "716159edd02a89729090103d829e12ff1bcab778320b6c5ac30562391d4d36c8",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "068f5295c455881e13c9fab38c48904c5e426cf3c114b41f535912b052650aa2",
+    "size": 143,
+    "expandedSize": 25,
+    "expiresAt": "2027-01-31T23:59:59Z",
+    "baseReleaseId": "b1",
+    "baseManifestDigest": "18612eb43e7ca81b7bc31c402038e509665ae5bc5f77c47124f9219772615868"
+  },
+  "b2": {
+    "format": "release.v1",
+    "issuer": "issuer-test",
+    "kid": "test-release",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b2",
+    "sequence": 2,
+    "sourceCommit": "a34a9753d5f7f758ea580700c36b0d95a8d405c8",
+    "packageSetDigest": "215d2788fb63a666a7199d660829d0d16a3821e7c9576c827796c3a51496b197",
+    "composerLockDigest": "9e75f937f7d6608647f124d4ae11d3b5b44445a8e402d418386f03bb9c67c308",
+    "pnpmLockDigest": "2a6b853ecafda3a4c9d3255c55b9caf2eefe04b5bb26b52cb495509438935f47",
+    "assetsDigest": "f54be3cc1e2a4f1caf5acba8113ab59d7d7ec213a38d378adb6f4200fc8968f0",
+    "registryDigest": "5ba40cb1868178a80aa6c050bdcd3e5b9bbefe4455b380c4c99be1db875c58a3",
+    "schemaPlanDigest": "39ef1722ffaf8525437a27bd91f5292bd136ebf2f993c8279bb8d0fc49f38586",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "ab97fa5998178939d0ab5fdb59062fce36ab5215a62a22a1a4bc14906b3cbca4",
+    "size": 134,
+    "expandedSize": 16,
+    "expiresAt": "2027-01-31T23:59:59Z"
+  },
+  "b2-studio-1": {
+    "format": "release.v1",
+    "issuer": "studio-test",
+    "kid": "test-studio",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b2-studio-1",
+    "sequence": 102,
+    "sourceCommit": "7c8745a2c24e797251740107e929a504956994d0",
+    "packageSetDigest": "616f5276cc158b3954dff98e4de761dde16d216442ca0acd4a4db0ca6a467480",
+    "composerLockDigest": "910857d91348b7830643e533631d42181bb2d13b74d92c291d9577465e00395b",
+    "pnpmLockDigest": "39aecb9cb3663eb27483dfeb5b2180ee994fc676bcb89310a024a4dba4504ff0",
+    "assetsDigest": "50afe2b10aa5e8c3332931242a9d23318c7aa304dbb709cbe902d8014a4d451b",
+    "registryDigest": "69ddcae7158836d4feb8515006d37710a3d14ad651755aef98347b8bedff8ac7",
+    "schemaPlanDigest": "39ef1722ffaf8525437a27bd91f5292bd136ebf2f993c8279bb8d0fc49f38586",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "bcff70b92c74aece2214f3dbfa97dbb4618c26315abf58ae564866a302975866",
+    "size": 143,
+    "expandedSize": 25,
+    "expiresAt": "2027-01-31T23:59:59Z",
+    "baseReleaseId": "b2",
+    "baseManifestDigest": "3d10f2a20a3f401ad2ae4b04520f6b2ac9723a02e50de47b68d67752a3ff6116"
+  },
+  "b3": {
+    "format": "release.v1",
+    "issuer": "issuer-test",
+    "kid": "test-release",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b3",
+    "sequence": 3,
+    "sourceCommit": "c7e237a4b518ca1f5c51f4ebc7738faa51468fe1",
+    "packageSetDigest": "a641699bf950d24e6f2a390df91b7bb40d75dd92063884c9dafd0afcc4103da5",
+    "composerLockDigest": "aeba2bb2779bb32e9fa2bf55c4560d7ba219718ca93ee40bb47242bdb111acef",
+    "pnpmLockDigest": "4faaa6295153e0c8a17b2ec11ab816e4cf360086da558c72bb1a34ace70b6bfd",
+    "assetsDigest": "062371ce4462b50119a7e917cc83bd5c367d61eef58a24c862cf9f720eb0b3f3",
+    "registryDigest": "8e08b2dbb136f10b9aa893236875688103b8316626776ec3b8cd51a4e359e0bf",
+    "schemaPlanDigest": "39ef1722ffaf8525437a27bd91f5292bd136ebf2f993c8279bb8d0fc49f38586",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "68a1657afe0fdcbfc0961a9ff6d65a55dae9b637515846d700b6ba318b907b79",
+    "size": 134,
+    "expandedSize": 16,
+    "expiresAt": "2027-01-31T23:59:59Z"
+  },
+  "b3-studio-1": {
+    "format": "release.v1",
+    "issuer": "studio-test",
+    "kid": "test-studio",
+    "product": "flexstore",
+    "profile": "store",
+    "releaseId": "b3-studio-1",
+    "sequence": 103,
+    "sourceCommit": "ca70d2541b0492ff39db9566662ef8a0e2da2eb5",
+    "packageSetDigest": "2131a54f7c73ee2fb8e68497c4963944385dff2aac7884c3754473c56208f21a",
+    "composerLockDigest": "fbfc06811a5b02f2894fe4b70545c89e179784e54cae1c9a99e539d5a7fe3eda",
+    "pnpmLockDigest": "9aaf61cd5ca8628736959ec2ad3ae74341f1d17baf0d02861b1385775eaa35bf",
+    "assetsDigest": "0c0b97b494ad659f91fd6ae69841dd887f8b855357df93c0a1c53f1a199ef7d5",
+    "registryDigest": "f2ec1e9acd8079fcf5e053ae6accf86c8c9c98ec2a57a71c4fa9e1f828b21b46",
+    "schemaPlanDigest": "39ef1722ffaf8525437a27bd91f5292bd136ebf2f993c8279bb8d0fc49f38586",
+    "platform": {
+      "php": "8.5",
+      "laravel": 13,
+      "postgresql": 17,
+      "os": "linux",
+      "architecture": "x86_64"
+    },
+    "readRange": [
+      1,
+      2
+    ],
+    "writeRange": [
+      1,
+      2
+    ],
+    "artifactDigest": "df0f987b73dd2e7fd5bd9e7353f68fe88ed3ae24214e5ba39e9d4698ec196e95",
+    "size": 143,
+    "expandedSize": 25,
+    "expiresAt": "2027-01-31T23:59:59Z",
+    "baseReleaseId": "b3",
+    "baseManifestDigest": "66bab56cd3abdbd688af7651500eeeea3027391c622c8e9c80b65c3908d8f1dd"
+  }
+}

@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Bridge\Lifecycle;
+
+use Packman\Context\Contracts\ContextScopeInterface;
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
+use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;
+
+// Проект хоста. Context ID означает account. Здесь нет решения о публикации на сайте.
+interface CurrentActivation
+{
+    public function permits(string $accountId, string $module, string $edition): bool;
+}
+
+final readonly class ProfileActivationPolicy implements ModuleActivationGate
+{
+    public function __construct(private CurrentActivation $current) {}
+
+    public function check(
+        ContextScopeInterface $ctx,
+        string $module,
+        string $edition,
+    ): ModuleActivationDecision {
+        if (!$this->current->permits($ctx->id(), $module, $edition)) {
+            return ModuleActivationDecision::deny('activation_intent_denied');
+        }
+        return ModuleActivationDecision::allow();
+    }
+}

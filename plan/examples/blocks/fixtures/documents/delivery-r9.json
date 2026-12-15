@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "schemaVersion": 1,
+  "siteId": "s1",
+  "nodeId": "delivery",
+  "locale": "ru",
+  "revision": "r9",
+  "parentId": null,
+  "slug": "delivery",
+  "seo": {
+    "title": "Как получить заказ",
+    "index": true
+  },
+  "slots": {
+    "main": [
+      {
+        "instance": "intro-2",
+        "type": "core.text-media",
+        "schemaVersion": 1,
+        "variant": "default",
+        "overrides": {
+          "heading": "Как получить заказ",
+          "text": "Вход со двора.",
+          "image": {
+            "fileRef": "f7",
+            "alt": "Вывеска над входом",
+            "decorative": false
+          }
+        }
+      },
+      {
+        "instance": "front-7",
+        "type": "studio.pickup-points",
+        "schemaVersion": 1,
+        "variant": "compact",
+        "preset": "weekly",
+        "overrides": {
+          "collection": "city"
+        }
+      }
+    ]
+  }
+}

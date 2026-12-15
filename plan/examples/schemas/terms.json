@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Показанные условия terms.v1 в пилоте с самовывозом",
+  "type": "object",
+  "required": [
+    "schema",
+    "testMode",
+    "storeId",
+    "sellerId",
+    "channel",
+    "locale",
+    "currency",
+    "saleTermsVersion",
+    "rulesVersion",
+    "lines",
+    "pickup",
+    "totals"
+  ],
+  "properties": {
+    "schema": {
+      "const": "terms.v1"
+    },
+    "testMode": {
+      "const": true
+    },
+    "storeId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "sellerId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "channel": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "locale": {
+      "const": "ru"
+    },
+    "currency": {
+      "const": "RUB"
+    },
+    "saleTermsVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rulesVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "lineId",
+          "position",
+          "variantId",
+          "title",
+          "options",
+          "quantity",
+          "unitMinor",
+          "adjustments",
+          "taxes",
+          "totalMinor"
+        ],
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "variantId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s/]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 0,
+            "description": "В синтетическом опыте у кружки нет опций и корректировок."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitMinor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "not": {
+              "pattern": "[^0-9]"
+            }
+          },
+          "adjustments": {
+            "type": "array",
+            "maxItems": 0,
+            "description": "В синтетическом опыте у кружки нет опций и корректировок."
+          },
+          "taxes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "rateBp",
+                "included",
+                "minor"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rateBp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "included": {
+                  "type": "boolean"
+                },
+                "minor": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$",
+                  "not": {
+                    "pattern": "[^0-9]"
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "totalMinor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "not": {
+              "pattern": "[^0-9]"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "pickup": {
+      "type": "object",
+      "required": [
+        "methodCode",
+        "mode",
+        "pickupRef",
+        "name",
+        "address",
+        "openingHours",
+        "tariffMinor",
+        "adjustments",
+        "taxes"
+      ],
+      "properties": {
+        "methodCode": {
+          "const": "pickup"
+        },
+        "mode": {
+          "const": "local_pickup"
+        },
+        "pickupRef": {
+          "$ref": "pickup-ref.json",
+          "unevaluatedProperties": false
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "object",
+          "required": [
+            "country",
+            "city",
+            "lines"
+          ],
+          "properties": {
+            "country": {
+              "const": "RU"
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "openingHours": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tariffMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "adjustments": {
+          "type": "array",
+          "maxItems": 0,
+          "description": "В синтетическом опыте у кружки нет опций и корректировок."
+        },
+        "taxes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "rateBp",
+              "included",
+              "minor"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rateBp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "included": {
+                "type": "boolean"
+              },
+              "minor": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "not": {
+                  "pattern": "[^0-9]"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "totals": {
+      "type": "object",
+      "required": [
+        "subtotalMinor",
+        "discountMinor",
+        "deliveryMinor",
+        "includedTaxMinor",
+        "addedTaxMinor",
+        "totalMinor"
+      ],
+      "properties": {
+        "subtotalMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "discountMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "deliveryMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "includedTaxMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "addedTaxMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        },
+        "totalMinor": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "not": {
+            "pattern": "[^0-9]"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

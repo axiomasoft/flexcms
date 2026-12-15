@@ -1,0 +1,15 @@
+{
+  "format": "restriction.v1",
+  "installationId": "i1",
+  "position": 58,
+  "previous": 57,
+  "previousDigest": "4fc3a5f19a78f2fe340335e4dbf4d8832ea5959a35dcd89526726c5bac82e18c",
+  "stage": "confirmed",
+  "restoreEpoch": "e1",
+  "changeId": "change-57",
+  "siteId": "s1",
+  "owner": "media-publication",
+  "objectRef": "use-8",
+  "action": "revoke",
+  "recordedAt": "2026-12-16T10:09:01Z"
+}

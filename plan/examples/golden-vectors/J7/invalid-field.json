@@ -1,0 +1,27 @@
+{
+  "format": "block-data.v1",
+  "kid": "test-blocks",
+  "packageId": "pickup.terms",
+  "version": "1.0.0",
+  "publisher": "issuer-test",
+  "renderer": "notice.v1",
+  "hostContract": "extension.v1",
+  "allowedProfiles": [
+    "cms",
+    "store"
+  ],
+  "fields": [
+    {
+      "key": "caption",
+      "type": "plainText",
+      "required": true,
+      "maxLength": 80
+    }
+  ],
+  "values": {
+    "caption": "Покажите номер заказа при выдаче"
+  },
+  "fallback": "pickup-info-link",
+  "permissions": [],
+  "script": "forbidden"
+}

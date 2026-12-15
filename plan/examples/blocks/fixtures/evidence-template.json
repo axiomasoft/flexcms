@@ -1,0 +1,37 @@
+{
+  "runId": null,
+  "branch": null,
+  "case": null,
+  "profile": null,
+  "releaseDigest": null,
+  "fixtureDigest": null,
+  "scope": {
+    "installationId": null,
+    "siteId": null,
+    "locale": null,
+    "restoreEpoch": null
+  },
+  "actorKind": null,
+  "baseGeneration": null,
+  "readGeneration": null,
+  "responseGeneration": null,
+  "effectiveLimits": null,
+  "observed": {
+    "status": null,
+    "requestId": null,
+    "canonical": null,
+    "sourceVersion": null,
+    "projectionDigest": null,
+    "sqlFamilies": [],
+    "internalHttp": null,
+    "sourceBatches": null,
+    "bytes": null,
+    "publishedTransitions": null,
+    "outboxEvents": null,
+    "imageBytes": null,
+    "selectionErrors": null,
+    "elapsedMs": null
+  },
+  "assessment": null,
+  "reason": null
+}

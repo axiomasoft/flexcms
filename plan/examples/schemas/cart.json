@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Корзина после команды",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "lines",
+    "pickupRef"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "variantId",
+          "quantity"
+        ],
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s/]+$"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "pickupRef": {
+      "anyOf": [
+        {
+          "$ref": "pickup-ref.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false
+  }
+}

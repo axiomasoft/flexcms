@@ -1,0 +1,56 @@
+[
+  {
+    "generation": "g40",
+    "delivery": "r7",
+    "promo": "r2",
+    "weekly": "w1",
+    "image": null,
+    "limits": [
+      4,
+      6
+    ],
+    "impact": null
+  },
+  {
+    "generation": "g41",
+    "delivery": "r8",
+    "promo": "r2",
+    "weekly": "w1",
+    "image": "gnt7",
+    "limits": [
+      4,
+      6
+    ],
+    "impact": [
+      "delivery"
+    ]
+  },
+  {
+    "generation": "g42",
+    "delivery": "r8",
+    "promo": "r2",
+    "weekly": "w2",
+    "image": "gnt7",
+    "limits": [
+      4,
+      8
+    ],
+    "impact": [
+      "promo"
+    ]
+  },
+  {
+    "generation": "g43",
+    "delivery": "r9",
+    "promo": "r2",
+    "weekly": "w2",
+    "image": "gnt7",
+    "limits": [
+      8,
+      8
+    ],
+    "impact": [
+      "delivery"
+    ]
+  }
+]

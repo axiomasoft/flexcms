@@ -1,0 +1,109 @@
+-- Эскизы для отдельных одноразовых БД. Метки :i, :s, :s2, :f — параметры UUID.
+-- Сценарий 1. До старта в обеих S нет city-a. Исходная схема уже расширена до v2.
+BEGIN;
+INSERT INTO cst_cities (installation_id,site_id,id,locale,title)
+VALUES (:i,:s,'city-a','ru','Тестград');
+
+INSERT INTO cst_pickup_points
+    (installation_id,site_id,id,locale,title,address,city_id,district)
+VALUES (:i,:s,'info1','ru','Пункт','Площадь, 1','city-a',NULL);
+
+INSERT INTO cst_pickup_points
+    (installation_id,site_id,id,locale,title,provider,point_code,city_id,district)
+VALUES (:i,:s,'info2','ru','Вход','local','p1','city-a','Северный');
+
+SAVEPOINT before_cross_site;
+INSERT INTO cst_pickup_points
+    (installation_id,site_id,id,locale,title,address,city_id)
+VALUES (:i,:s2,'info3','ru','Чужая ссылка','Площадь, 2','city-a');
+-- Драйвер ожидает 23503 cst_pickup_points_city_fk, затем откатывает к точке.
+ROLLBACK TO SAVEPOINT before_cross_site;
+
+SAVEPOINT before_half;
+UPDATE cst_pickup_points SET provider='local',address=NULL
+ WHERE installation_id=:i AND site_id=:s AND id='info1' AND locale='ru';
+-- Ожидается 23514 cst_pickup_points_destination_ck, в том числе при NULL point_code.
+ROLLBACK TO SAVEPOINT before_half;
+
+SAVEPOINT before_double_address;
+UPDATE cst_pickup_points SET address='Дубликат адреса'
+ WHERE installation_id=:i AND site_id=:s AND id='info2' AND locale='ru';
+-- Ожидается 23514 cst_pickup_points_destination_ck.
+ROLLBACK TO SAVEPOINT before_double_address;
+
+INSERT INTO cst_pickup_photos
+    (installation_id,site_id,point_id,locale,position,file_ref,alt,decorative)
+VALUES (:i,:s,'info1','ru',1,:f,'Вход',false);
+
+SAVEPOINT before_photo;
+INSERT INTO cst_pickup_photos
+    (installation_id,site_id,point_id,locale,position,file_ref,alt,decorative)
+VALUES (:i,:s,'info1','ru',1,:f,'',true);
+-- Ожидается 23505 cst_pickup_photos_pk.
+ROLLBACK TO SAVEPOINT before_photo;
+
+SAVEPOINT before_alt;
+UPDATE cst_pickup_photos SET alt=''
+ WHERE installation_id=:i AND site_id=:s AND point_id='info1' AND locale='ru' AND position=1;
+-- Ожидается 23514 cst_pickup_photos_presentation_ck.
+ROLLBACK TO SAVEPOINT before_alt;
+ROLLBACK;
+
+-- Сценарий 2. Синтетическая новая S без публикаций.
+-- Фиктивные хеши допустимы только для изолированной проверки ограничений БД.
+BEGIN;
+INSERT INTO pub_generations
+    (installation_id,site_id,generation,base_generation,operation_key,
+     input_hash,subject_id,impact_hash,manifest,manifest_hash,event_id,created_at)
+VALUES (:i,:s,1,NULL,'first',repeat('1',64),:author,repeat('2',64),
+        '{"nodes":{},"routes":[],"grants":[]}'::jsonb,repeat('3',64),:event,clock_timestamp());
+
+INSERT INTO pub_routes
+    (installation_id,site_id,locale,generation,normalized_path,owner,target,kind,indexable)
+VALUES (:i,:s,'ru',1,'/old','cms.content','delivery','redirect',false),
+       (:i,:s,'ru',1,'/delivery','cms.content','delivery','canonical',true);
+SET CONSTRAINTS pub_routes_redirect_ck IMMEDIATE;
+-- Допустимо добавить цель после редиректа в той же транзакции.
+SAVEPOINT before_missing;
+INSERT INTO pub_routes
+    (installation_id,site_id,locale,generation,normalized_path,owner,target,kind,indexable)
+VALUES (:i,:s,'ru',1,'/dead','cms.content','missing','redirect',false);
+-- Ожидается 23514 missing_canonical.
+ROLLBACK TO SAVEPOINT before_missing;
+
+SAVEPOINT before_alias;
+INSERT INTO pub_routes
+    (installation_id,site_id,locale,generation,normalized_path,owner,target,kind,indexable)
+VALUES (:i,:s,'en',1,'/delivery','cms.content','other','canonical',true);
+-- Ожидается 23505 pub_routes_external_uq.
+ROLLBACK TO SAVEPOINT before_alias;
+
+SAVEPOINT before_duplicate;
+INSERT INTO pub_routes
+    (installation_id,site_id,locale,generation,normalized_path,owner,target,kind,indexable)
+VALUES (:i,:s,'ru',1,'/duplicate','cms.content','delivery','canonical',true);
+-- Ожидается 23505 pub_routes_canonical_uq.
+ROLLBACK TO SAVEPOINT before_duplicate;
+ROLLBACK;
+
+-- Сценарий 3. На отдельной копии Sales A уже принята, Q2 той же корзины создана, но ещё не принята.
+BEGIN;
+SAVEPOINT before_rewrite;
+UPDATE cmz_checkout_offers SET execution_refs='{}'::jsonb
+ WHERE offer_id=:accepted AND cart_id=:cart AND scope_ref=:scope_ref AND subject_ref=:subject_ref;
+-- Ожидается 23514 accepted_offer_immutable. Ноль найденных строк ломает тест.
+ROLLBACK TO SAVEPOINT before_rewrite;
+
+SAVEPOINT before_second_accept;
+UPDATE cmz_checkout_offers SET accepted_order_id=:same_order, accepted_at=:inside_q2
+ WHERE offer_id=:q2 AND cart_id=:cart AND scope_ref=:scope_ref AND subject_ref=:subject_ref;
+-- Для существующего single, верной пары и времени в интервале Q2 ожидается 23505.
+-- Нарушены обе частичные уникальности, не зависеть от порядка сообщения СУБД.
+ROLLBACK TO SAVEPOINT before_second_accept;
+
+SAVEPOINT before_erase;
+DELETE FROM cmz_checkout_offers
+ WHERE offer_id=:accepted AND cart_id=:cart AND scope_ref=:scope_ref AND subject_ref=:subject_ref;
+-- Ожидается 23514 accepted_offer_immutable.
+ROLLBACK TO SAVEPOINT before_erase;
+ROLLBACK;

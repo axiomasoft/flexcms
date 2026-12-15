@@ -1,0 +1,16 @@
+{
+  "orderId": "01a2792e-30c0-7000-8000-000000000001",
+  "offerId": "01a2792d-4660-7000-8000-000000000001",
+  "acceptedAt": "2026-12-15T10:10:00Z",
+  "cartVersion": 3,
+  "testMode": true,
+  "total": {
+    "minor": "129900",
+    "currency": "RUB"
+  },
+  "atAcceptance": {
+    "order": "placed",
+    "payment": "unpaid",
+    "fulfillment": "unfulfilled"
+  }
+}

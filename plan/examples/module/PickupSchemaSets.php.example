@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+
+namespace Studio\Pickup\Schema;
+
+use Packman\Schema\Contracts\Migration\SchemaSetProvider;
+use Packman\Schema\Data\Migration\SchemaSet;
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
+
+final readonly class PickupSchemaSets implements SchemaSetProvider
+{
+    /** @return list<SchemaSet> */
+    public function sets(): array
+    {
+        return [new SchemaSet(
+            package: 'studio/pickup',
+            name: 'tenant',
+            scope: SchemaScope::Tenant,
+            path: dirname(__DIR__, 2).'/database/migrations/tenant',
+            version: 2,
+            drivers: ['pgsql'],
+            lifecycle: SchemaLifecycle::Module,
+            prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+        )];
+    }
+}

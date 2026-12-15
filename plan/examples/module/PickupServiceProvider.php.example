@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+
+namespace Studio\Pickup;
+
+use Illuminate\Support\ServiceProvider;
+use Packman\Schema\Contracts\Migration\SchemaSetProvider;
+
+// Только подключение набора. Применение остаётся отдельной командой Delivery.
+final class PickupServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->tag((new PickupModule())->schemaSetProviders(), SchemaSetProvider::class);
+    }
+}

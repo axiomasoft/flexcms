@@ -1,0 +1,24 @@
+{
+  "format": "local-state.v1",
+  "installationId": "i1",
+  "activationId": "a1",
+  "operationId": "019bf6ad-1656-7a8a-838b-5caf55918101",
+  "desiredRelease": "b1",
+  "activeRelease": null,
+  "intentHash": "e18f76b44090ff0ad99853d44fff5237ea1f9158e8c880ff15cf2d955c4518ab",
+  "receiptDigest": "c11adbdfeefc99c72d1ad5f0c42fe701d463a4b41b13fb3515e432e09a7411ff",
+  "maxSequence": {
+    "entitlement:issuer-test:i1": 7,
+    "release:issuer-test:store": 1
+  },
+  "verified": {
+    "releaseId": "b1",
+    "manifestDigest": "18612eb43e7ca81b7bc31c402038e509665ae5bc5f77c47124f9219772615868",
+    "artifactDigest": "501d41be4ff58f1b5e73d7d72817c1d5d3994579daebb17abd30b64287d3b8c2",
+    "receiptDigest": "c11adbdfeefc99c72d1ad5f0c42fe701d463a4b41b13fb3515e432e09a7411ff"
+  },
+  "stage": "verified",
+  "attempt": 2,
+  "postconditionDigest": "417b0167d62ba9b8051754307dd362ed8dd934a8baca944d65825142ffdb8a03",
+  "errorCode": null
+}

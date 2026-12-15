@@ -1,0 +1,834 @@
+{
+  "openapi": "3.1.0",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "info": {
+    "title": "FlexCMS и FlexStore · публичное API v1",
+    "version": "0.1.0",
+    "description": "Проект W1 для C6 и C7. В CMS доступна только опубликованная страница. В Store демонстрационные покупки проходят без оплаты и выдачи товара. Методы формы Blade и закрытые операции панели описаны отдельно."
+  },
+  "tags": [
+    {
+      "name": "Publication",
+      "description": "Опубликованная страница своего сайта"
+    },
+    {
+      "name": "Storefront",
+      "description": "Динамическая выдача и тестовая покупка в Store"
+    }
+  ],
+  "paths": {
+    "/api/v1/page": {
+      "get": {
+        "operationId": "ResolvePage",
+        "tags": [
+          "Publication"
+        ],
+        "summary": "Получить опубликованную страницу",
+        "description": "Согласованное поколение своего сайта. Необязательный отказ помечается unavailable с резервной ссылкой.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SitePath"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Разрешённые блоки и карта фактов.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/page.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/offers": {
+      "get": {
+        "operationId": "ListOffers",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Найти предложения",
+        "description": "Опущены невидимые варианты. В профиле CMS маршрут отсутствует.",
+        "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OfferIds"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Текущая цена и доступность в порядке запроса.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/offer-list.json"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/carts": {
+      "post": {
+        "operationId": "CreateCart",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Создать корзину",
+        "description": "Субъект установлен до записи. Корзина и привязка создаются совместно.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../examples/schemas/create-cart.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Корзина версии 1.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/cart.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/MissingKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/carts/{cartId}/quantity": {
+      "post": {
+        "operationId": "SetQuantity",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Указать абсолютное количество",
+        "description": "Ноль удаляет строку. Повтор проверяется до актуальной версии корзины.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CartId"
+          },
+          {
+            "$ref": "#/components/parameters/RequestKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../examples/schemas/quantity.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Состав и версия после применения команды.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/cart.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/MissingKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/carts/{cartId}/pickup": {
+      "post": {
+        "operationId": "SelectPickup",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Выбрать точку самовывоза",
+        "description": "Поставщик и код разрешаются вместе. Адрес и режим подтверждает Shipping.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CartId"
+          },
+          {
+            "$ref": "#/components/parameters/RequestKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../examples/schemas/pickup.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Подтверждённый выбор пункта и версия корзины.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/cart.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/MissingKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/carts/{cartId}/quotes": {
+      "post": {
+        "operationId": "QuoteCart",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Подготовить предложение",
+        "description": "На стенде срок 15 минут. Остаток и цена до принятия не удерживаются.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CartId"
+          },
+          {
+            "$ref": "#/components/parameters/RequestKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../examples/schemas/quote-input.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Снимок без закрытых ссылок на исполнение.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/quote.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/MissingKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "operationId": "PlaceOrder",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Принять показанные условия",
+        "description": "Размещение только под проверкой версии, срока, всей структуры условий и соответствия внутренним ID. Для ранее принятого ввода возвращается исходный результат.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../examples/schemas/confirm.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Неизменяемый результат на момент принятия. Успешный повтор имеет тот же статус.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              },
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/Replayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/placement.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/MissingKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}": {
+      "get": {
+        "operationId": "ReadOrder",
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Прочитать свой заказ",
+        "description": "Номер заказа не даёт разрешения. Проверить связь корзины с субъектом и областью.",
+        "security": [
+          {
+            "GuestSession": []
+          },
+          {
+            "MobileGuest": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Текущие состояния и принятый снимок, если он велся владельцем.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/PrivateCache"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../../examples/schemas/order.json"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "$ref": "#/components/responses/RetryLater"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "GuestSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "flex_guest",
+        "description": "Предложенное имя защищённой гостевой сессии C2. Для записи из браузера дополнительно требуется проверка CSRF."
+      },
+      "MobileGuest": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Удостоверение проверенного субъекта на стенде N−1. Не заменяет полномочий конкретной корзины."
+      }
+    },
+    "parameters": {
+      "SitePath": {
+        "name": "path",
+        "in": "query",
+        "required": true,
+        "description": "Один раз декодировать параметр HTTP и проверить значение как путь по C4. Черновики недоступны.",
+        "schema": {
+          "type": "string",
+          "pattern": "^/(?!/)[^?#\\s\\\\]*$"
+        },
+        "example": "/delivery"
+      },
+      "OfferIds": {
+        "name": "ids",
+        "in": "query",
+        "required": true,
+        "style": "form",
+        "explode": false,
+        "description": "Список публичных ID через запятую. Проверить длину входа, оставить первое вхождение каждой ссылки, скрытые опустить.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^,\\s/]+$"
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "example": [
+          "v1"
+        ]
+      },
+      "CartId": {
+        "name": "cartId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "example": "01a2792a-8740-7000-8000-000000000001"
+      },
+      "OrderId": {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "example": "01a2792e-30c0-7000-8000-000000000001"
+      },
+      "RequestKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Отдельный UUIDv4 для каждой команды. После обрыва сохранить исходный ввод и тот же ключ.",
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "example": "0632cd90-adad-47b2-9563-d9124d2ec9a1"
+      }
+    },
+    "headers": {
+      "PrivateCache": {
+        "required": true,
+        "schema": {
+          "type": "string",
+          "const": "private, no-store"
+        },
+        "description": "Динамический ответ не сохраняется в общем кэше."
+      },
+      "Replayed": {
+        "description": "При повторе подтверждённой команды тот же ответ 201 сопровождается значением true.",
+        "schema": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "RetryAfter": {
+        "required": true,
+        "description": "Для опыта задержка в секундах до повторения исходной команды.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "responses": {
+      "MissingKey": {
+        "description": "Отсутствует Idempotency-Key.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 400
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Недоступное действие в своей области или запрет новой продажи.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 403
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Чужой или отсутствующий ресурс без раскрытия причины.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 404
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Конфликт ключа, версии, условий, размещения или доступности.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 409
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "InvalidInput": {
+        "description": "Недопустимый формат, поле или значение.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 422
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "RetryLater": {
+        "description": "Источник недоступен или результат неизвестен. Сохранить исходный ключ и тело.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/PrivateCache"
+          },
+          "Retry-After": {
+            "$ref": "#/components/headers/RetryAfter"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "../../examples/schemas/problem.json"
+                },
+                {
+                  "properties": {
+                    "status": {
+                      "const": 503
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Money": {
+        "$ref": "../../examples/schemas/money.json"
+      },
+      "OfferItem": {
+        "$ref": "../../examples/schemas/offer-item.json"
+      },
+      "OfferList": {
+        "$ref": "../../examples/schemas/offer-list.json"
+      },
+      "Block": {
+        "$ref": "../../examples/schemas/block.json"
+      },
+      "Entities": {
+        "$ref": "../../examples/schemas/entities.json"
+      },
+      "Page": {
+        "$ref": "../../examples/schemas/page.json"
+      },
+      "PickupRef": {
+        "$ref": "../../examples/schemas/pickup-ref.json"
+      },
+      "CreateCart": {
+        "$ref": "../../examples/schemas/create-cart.json"
+      },
+      "Quantity": {
+        "$ref": "../../examples/schemas/quantity.json"
+      },
+      "Pickup": {
+        "$ref": "../../examples/schemas/pickup.json"
+      },
+      "QuoteInput": {
+        "$ref": "../../examples/schemas/quote-input.json"
+      },
+      "Cart": {
+        "$ref": "../../examples/schemas/cart.json"
+      },
+      "Terms": {
+        "$ref": "../../examples/schemas/terms.json"
+      },
+      "Quote": {
+        "$ref": "../../examples/schemas/quote.json"
+      },
+      "Confirm": {
+        "$ref": "../../examples/schemas/confirm.json"
+      },
+      "Placement": {
+        "$ref": "../../examples/schemas/placement.json"
+      },
+      "Order": {
+        "$ref": "../../examples/schemas/order.json"
+      },
+      "Problem": {
+        "$ref": "../../examples/schemas/problem.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Выбор разрешённой точки",
+  "type": "object",
+  "required": [
+    "pickupRef",
+    "expectedVersion"
+  ],
+  "properties": {
+    "pickupRef": {
+      "$ref": "pickup-ref.json",
+      "unevaluatedProperties": false
+    },
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}
