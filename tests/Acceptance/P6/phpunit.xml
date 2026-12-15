@@ -1,0 +1,7 @@
+<phpunit cacheResult="false" failOnEmptyTestSuite="true">
+  <testsuites>
+    <testsuite name="P6">
+      <directory>/repo/tests/Acceptance/P6</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>
