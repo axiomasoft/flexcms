@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Commerz\Errors\CommerzException;
 use Commerz\Identity\IdempotencyKey;
 use Commerz\Money\Money;
 use Commerz\Sales\Carts\Data\CartId;
@@ -46,6 +47,7 @@ $startedAtNs = hrtime(true);
 $outcome = 'ok';
 $orderId = null;
 $exceptionClass = null;
+$exceptionCode = null;
 $exceptionMessage = null;
 
 try {
@@ -58,6 +60,7 @@ try {
 } catch (Throwable $e) {
     $outcome = 'error';
     $exceptionClass = $e::class;
+    $exceptionCode = $e instanceof CommerzException ? $e->code() : null;
     $exceptionMessage = $e->getMessage();
 }
 
@@ -71,6 +74,7 @@ echo json_encode([
     'outcome' => $outcome,
     'orderId' => $orderId,
     'exceptionClass' => $exceptionClass,
+    'exceptionCode' => $exceptionCode,
     'exceptionMessage' => $exceptionMessage,
     'startedAtNs' => $startedAtNs,
     'finishedAtNs' => $finishedAtNs,

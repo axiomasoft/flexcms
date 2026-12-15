@@ -71,6 +71,143 @@ final class ShopFixture
     public const string POINT_PROVIDER = 'local';
     public const string LOCAL_POINT_CODE = 'p1';
     public const string PUDO_POINT_CODE = 'p2';
+    public const string DISPOSABLE_MARKER = 'p6-disposable-stand';
+
+    /** @var list<string> */
+    private const array FORBIDDEN_DATABASE_NAMES = [
+        'postgres',
+        'template0',
+        'template1',
+        'flexcms',
+        'app',
+        'main',
+        'prod',
+        'production',
+        'staging',
+    ];
+
+    /**
+     * Explicit allowlist of Commerz data tables (excluding cmz_schema_state, migrations, mod_*, and any unrelated tables).
+     *
+     * @var list<string>
+     */
+    private const array ALLOWED_COMMERZ_TABLES = [
+        'cmz_asset_attachments',
+        'cmz_attribute_choices',
+        'cmz_attribute_index',
+        'cmz_attributes',
+        'cmz_b2b_approval_flows',
+        'cmz_b2b_approval_rules',
+        'cmz_b2b_associates',
+        'cmz_b2b_business_units',
+        'cmz_b2b_credit_accounts',
+        'cmz_b2b_credit_holds',
+        'cmz_b2b_negotiated_quotes',
+        'cmz_b2b_payment_terms',
+        'cmz_b2b_quote_requests',
+        'cmz_b2b_staged_quotes',
+        'cmz_brands',
+        'cmz_campaigns',
+        'cmz_cart_lines',
+        'cmz_cart_placements',
+        'cmz_carts',
+        'cmz_categories',
+        'cmz_category_products',
+        'cmz_channels',
+        'cmz_claim_lines',
+        'cmz_claims',
+        'cmz_collection_products',
+        'cmz_collections',
+        'cmz_coupon_batches',
+        'cmz_coupon_holds',
+        'cmz_coupons',
+        'cmz_custom_field_index',
+        'cmz_entity_links',
+        'cmz_exchange_inbound_lines',
+        'cmz_exchange_outbound_lines',
+        'cmz_exchanges',
+        'cmz_fulfillment_lines',
+        'cmz_fulfillment_order_lines',
+        'cmz_fulfillment_orders',
+        'cmz_fulfillments',
+        'cmz_listings',
+        'cmz_market_countries',
+        'cmz_markets',
+        'cmz_operation_receipts',
+        'cmz_option_values',
+        'cmz_options',
+        'cmz_order_change_actions',
+        'cmz_order_changes',
+        'cmz_order_events',
+        'cmz_order_group_allocations',
+        'cmz_order_groups',
+        'cmz_order_lines',
+        'cmz_orders',
+        'cmz_outbox_messages',
+        'cmz_payment_captures',
+        'cmz_payment_collections',
+        'cmz_payment_events',
+        'cmz_payment_sessions',
+        'cmz_payments',
+        'cmz_price_history',
+        'cmz_price_list_channels',
+        'cmz_price_lists',
+        'cmz_prices',
+        'cmz_product_options',
+        'cmz_product_relations',
+        'cmz_product_type_attributes',
+        'cmz_product_type_options',
+        'cmz_product_types',
+        'cmz_products',
+        'cmz_promotion_channels',
+        'cmz_promotion_customer_usages',
+        'cmz_promotion_redemptions',
+        'cmz_promotion_rules',
+        'cmz_promotion_usages',
+        'cmz_promotions',
+        'cmz_refunds',
+        'cmz_return_lines',
+        'cmz_returns',
+        'cmz_shipping_booking_parcels',
+        'cmz_shipping_bookings',
+        'cmz_shipping_method_channels',
+        'cmz_shipping_methods',
+        'cmz_shipping_pickup_points',
+        'cmz_shipping_rates',
+        'cmz_shipping_zone_members',
+        'cmz_shipping_zones',
+        'cmz_staged_prices',
+        'cmz_stock_item_links',
+        'cmz_stock_items',
+        'cmz_stock_levels',
+        'cmz_stock_locations',
+        'cmz_stock_movements',
+        'cmz_stock_reservation_lines',
+        'cmz_stock_reservations',
+        'cmz_stock_sources',
+        'cmz_stock_transfer_lines',
+        'cmz_stock_transfers',
+        'cmz_stored_value_accounts',
+        'cmz_stored_value_holds',
+        'cmz_stored_value_ledger',
+        'cmz_storefront_products',
+        'cmz_stores',
+        'cmz_subscription_billing_cycles',
+        'cmz_subscription_contract_lines',
+        'cmz_subscription_contracts',
+        'cmz_subscription_processed_events',
+        'cmz_subscription_renewal_orders',
+        'cmz_tax_classes',
+        'cmz_tax_rates',
+        'cmz_tax_zone_members',
+        'cmz_tax_zones',
+        'cmz_url_routes',
+        'cmz_variant_option_values',
+        'cmz_variants',
+        'cmz_webhook_deliveries',
+        'cmz_webhook_inbound_events',
+        'cmz_webhook_subscriptions',
+    ];
 
     private static ?Application $bootedApp = null;
 
@@ -115,17 +252,76 @@ final class ShopFixture
     }
 
     /**
-     * Truncates all Commerz data tables (preserving schema state and migrations) and resets order sequence.
+     * Verifies testing/pgsql mode, explicit P6_DISPOSABLE_DB match against current_database(),
+     * and the presence of the disposable-stand marker before any destructive operation.
+     */
+    public static function assertDisposableDatabase(
+        ?string $expectedDb = null,
+        string $requiredMarker = self::DISPOSABLE_MARKER,
+    ): string {
+        $app = self::$bootedApp ?? app();
+        if (! $app->environment('testing') || DB::connection()->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('P6 requires APP_ENV=testing and a PostgreSQL connection.');
+        }
+
+        $configuredDb = $expectedDb ?? getenv('P6_DISPOSABLE_DB');
+        if (! is_string($configuredDb) || trim($configuredDb) === '') {
+            throw new RuntimeException('P6_DISPOSABLE_DB must be set to the disposable database name before resetting P6 database.');
+        }
+        $configuredDb = trim($configuredDb);
+
+        $row = DB::selectOne(
+            'SELECT current_database() AS db, pg_catalog.shobj_description(oid, \'pg_database\') AS db_comment FROM pg_database WHERE datname = current_database()',
+        );
+        $currentDb = is_object($row) ? (string) ($row->db ?? '') : '';
+        if ($currentDb === '' || $currentDb !== $configuredDb) {
+            throw new RuntimeException("Refusing destructive reset on database '{$currentDb}': does not match P6_DISPOSABLE_DB='{$configuredDb}'.");
+        }
+
+        if (in_array(strtolower($currentDb), self::FORBIDDEN_DATABASE_NAMES, true)) {
+            throw new RuntimeException("Refusing destructive reset on protected database name '{$currentDb}'.");
+        }
+
+        $dbComment = is_object($row) ? (string) ($row->db_comment ?? '') : '';
+        $hasCommentMarker = $requiredMarker !== '' && str_contains($dbComment, $requiredMarker);
+
+        $hasTableMarker = false;
+        if (! $hasCommentMarker && $requiredMarker !== '') {
+            $reg = DB::selectOne("SELECT to_regclass('public.p6_disposable_stand') AS rel");
+            if (is_object($reg) && ($reg->rel ?? null) !== null) {
+                $markerRow = DB::selectOne('SELECT marker FROM public.p6_disposable_stand WHERE marker = ? LIMIT 1', [$requiredMarker]);
+                $hasTableMarker = $markerRow !== null;
+            }
+        }
+
+        if (! $hasCommentMarker && ! $hasTableMarker) {
+            throw new RuntimeException(
+                "Refusing destructive reset on database '{$currentDb}': disposable stand marker '{$requiredMarker}' not found in pg_database comment or public.p6_disposable_stand.",
+            );
+        }
+
+        return $currentDb;
+    }
+
+    /**
+     * Truncates only the explicit allowlist of Commerz data tables (without CASCADE, preserving
+     * cmz_schema_state, migrations, mod_*, and any unrelated tables) and resets order sequence.
      */
     public static function resetDatabase(): void
     {
-        $rows = DB::select(
-            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'cmz\\_%' ESCAPE '\\' AND tablename <> 'cmz_schema_state' ORDER BY tablename",
-        );
+        self::assertDisposableDatabase();
 
-        $tables = array_map(static fn (object $row): string => (string) $row->tablename, $rows);
+        $rows = DB::select("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
+        $existing = array_flip(array_map(static fn (object $row): string => (string) $row->tablename, $rows));
+
+        $tables = array_values(array_filter(
+            self::ALLOWED_COMMERZ_TABLES,
+            static fn (string $table): bool => isset($existing[$table]),
+        ));
+
         if ($tables !== []) {
-            DB::statement('TRUNCATE TABLE ' . implode(', ', $tables) . ' RESTART IDENTITY CASCADE');
+            $quoted = array_map(static fn (string $table): string => '"' . $table . '"', $tables);
+            DB::statement('TRUNCATE TABLE ' . implode(', ', $quoted) . ' RESTART IDENTITY');
         }
 
         DB::statement('ALTER SEQUENCE IF EXISTS cmz_order_number_seq RESTART WITH 1');

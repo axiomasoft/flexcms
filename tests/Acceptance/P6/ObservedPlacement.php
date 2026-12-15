@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Tests\Acceptance\P6;
 
+use Commerz\Errors\CommerzException;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Ports\Delivery\Contracts\DeliveryOptions;
+use Commerz\Ports\Delivery\Data\Address;
+use Commerz\Ports\Delivery\Data\PickupPointDestination;
 use Commerz\Ports\Prices\Contracts\PriceResolver;
 use Commerz\Ports\Promotions\Contracts\PromotionUsage;
 use Commerz\Ports\Sellables\Contracts\Sellables;
@@ -19,6 +22,7 @@ use Commerz\Sales\Orders\Data\OrderView;
 use Commerz\Shipping\PickupPoints\Contracts\PickupPoints;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Normalizes P6 probe inputs, stock/order/outbox states, and lock/timing traces across
@@ -150,10 +154,36 @@ final class ObservedPlacement
             'outboxOrderPlacedCount' => (int) DB::table('cmz_outbox_messages')->where('type', 'sales.order_placed')->count(),
             'cartState' => $cart?->state->value,
             'cartVersion' => $cart?->version,
+            'cartDeliveryMethod' => $cart?->deliveryMethod,
+            'cartPickupPoint' => $cart?->pickupPoint === null ? null : [
+                'provider' => $cart->pickupPoint->provider,
+                'code' => $cart->pickupPoint->pointId,
+                'mode' => $cart->pickupPoint->mode->value,
+                'addressLines' => $cart->pickupPoint->address->lines,
+            ],
+            'cartShippingAddress' => self::describeAddress($cart?->shippingAddress),
         ];
     }
 
     /**
+     * @return array<string, mixed>|null
+     */
+    public static function describeAddress(?Address $address): ?array
+    {
+        if ($address === null) {
+            return null;
+        }
+
+        return [
+            'country' => $address->country,
+            'city' => $address->city,
+            'lines' => $address->lines,
+        ];
+    }
+
+    /**
+     * Dynamically inspects DeliveryCharge fields without hardcoding snapshot presence.
+     *
      * @return array<string, mixed>|null
      */
     public static function describeDeliveryCharge(?DeliveryCharge $charge): ?array
@@ -162,13 +192,31 @@ final class ObservedPlacement
             return null;
         }
 
+        $vars = get_object_vars($charge);
+        $candidateSnapshotKeys = ['pickupPoint', 'pickup_point', 'pointId', 'pointCode', 'provider', 'mode', 'pointAddress', 'address'];
+        $presentSnapshot = [];
+        foreach ($candidateSnapshotKeys as $key) {
+            if (array_key_exists($key, $vars) && $vars[$key] !== null) {
+                $presentSnapshot[$key] = self::normalizeSnapshotValue($vars[$key]);
+            }
+        }
+
+        $expectedFields = ['provider', 'pointCode', 'mode', 'pointAddress'];
+        $missingFields = $presentSnapshot === [] ? $expectedFields : array_values(array_filter(
+            $expectedFields,
+            static fn (string $field): bool => ! self::snapshotHasField($presentSnapshot, $field),
+        ));
+
         return [
             'methodCode' => $charge->methodCode,
             'name' => $charge->name,
             'carrier' => $charge->carrier,
             'priceMinor' => $charge->price->amountMinor,
             'taxIncluded' => $charge->taxIncluded,
-            'hasPickupPointSnapshot' => false,
+            'availableFields' => array_keys($vars),
+            'hasPickupPointSnapshot' => $presentSnapshot !== [] && $missingFields === [],
+            'pickupPointSnapshot' => $presentSnapshot !== [] ? $presentSnapshot : null,
+            'missingSnapshotFields' => $missingFields,
         ];
     }
 
@@ -177,6 +225,18 @@ final class ObservedPlacement
      */
     public function describeOrder(OrderView $order): array
     {
+        $orderVars = get_object_vars($order);
+        $orderSnapshot = null;
+        foreach (['pickupPoint', 'pickup_point', 'deliveryDestination'] as $prop) {
+            if (array_key_exists($prop, $orderVars) && $orderVars[$prop] !== null) {
+                $orderSnapshot = self::normalizeSnapshotValue($orderVars[$prop]);
+                break;
+            }
+        }
+
+        $delivery = self::describeDeliveryCharge($order->delivery);
+        $hasSnapshot = $orderSnapshot !== null || ($delivery['hasPickupPointSnapshot'] ?? false);
+
         return [
             'orderId' => $this->maskUuid('order', $order->id->value),
             'state' => $order->state->value,
@@ -188,13 +248,81 @@ final class ObservedPlacement
                 fn ($line): string => $this->maskUuid('sellable', (string) $line->sellable),
                 $order->lines,
             ),
-            'shippingAddress' => $order->shippingAddress === null ? null : [
-                'country' => $order->shippingAddress->country,
-                'city' => $order->shippingAddress->city,
-                'lines' => $order->shippingAddress->lines,
-            ],
-            'delivery' => self::describeDeliveryCharge($order->delivery),
+            'shippingAddress' => self::describeAddress($order->shippingAddress),
+            'delivery' => $delivery,
+            'orderPickupPointSnapshot' => $orderSnapshot,
+            'hasPickupPointSnapshot' => $hasSnapshot,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public static function describeException(?Throwable $e): ?array
+    {
+        if ($e === null) {
+            return null;
+        }
+
+        $prev = $e->getPrevious();
+
+        return [
+            'class' => $e::class,
+            'code' => $e instanceof CommerzException ? $e->code() : null,
+            'message' => $e->getMessage(),
+            'previousClass' => $prev !== null ? $prev::class : null,
+            'previousCode' => $prev instanceof CommerzException ? $prev->code() : null,
+        ];
+    }
+
+    private static function normalizeSnapshotValue(mixed $value): mixed
+    {
+        if ($value instanceof PickupPointDestination) {
+            return [
+                'provider' => $value->provider,
+                'code' => $value->pointId,
+                'mode' => $value->mode->value,
+                'address' => self::describeAddress($value->address),
+                'name' => $value->name,
+            ];
+        }
+
+        if ($value instanceof Address) {
+            return self::describeAddress($value);
+        }
+
+        if (is_object($value)) {
+            return get_object_vars($value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     */
+    private static function snapshotHasField(array $snapshot, string $field): bool
+    {
+        if (isset($snapshot[$field])) {
+            return true;
+        }
+
+        foreach (['pickupPoint', 'pickup_point'] as $nestedKey) {
+            $nested = $snapshot[$nestedKey] ?? null;
+            if (is_array($nested)) {
+                if (isset($nested[$field])) {
+                    return true;
+                }
+                if ($field === 'pointCode' && (isset($nested['code']) || isset($nested['pointId']))) {
+                    return true;
+                }
+                if ($field === 'pointAddress' && isset($nested['address'])) {
+                    return true;
+                }
+            }
+        }
+
+        return $field === 'pointCode' && (isset($snapshot['pointId']) || isset($snapshot['code']));
     }
 
     /**
