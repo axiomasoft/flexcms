@@ -1,0 +1,13 @@
+{
+    "name": "studio/pickup",
+    "type": "packman-module",
+    "version": "1.0.0",
+    "license": "proprietary",
+    "require": {
+        "axiomasoft/packman-modules": "^0.1.2",
+        "axiomasoft/packman-schema": "^0.1.2",
+        "filament/actions": "^5.0"
+    },
+    "autoload": {"psr-4": {"Studio\\Pickup\\": ""}},
+    "extra": {"packman": {"module": "Studio\\Pickup\\PickupModule"}}
+}
