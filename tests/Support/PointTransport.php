@@ -50,6 +50,7 @@ final readonly class PointTransport
     private function respond(Request $request, string $operation): Response
     {
         $id = (string) Str::uuid();
+        $handler = null;
         try {
             if ($operation === 'public' || $operation === 'blade') {
                 $site = app(ResolveSite::class)->handle(SiteInput::http($request));
@@ -67,11 +68,7 @@ final readonly class PointTransport
             $meta = new InvocationMetadata($id, 'v1', $operation, $request->method());
             $context = self::context($request, $meta);
             $handler = new CoreXPointHandler($request, $this->read, $this->pageBySite);
-            if ($operation === 'draft.patch' && $request->query->count() !== 0) {
-                throw new Denied('invalid_input', 422);
-            }
-            $input = $operation === 'draft.patch' ? $request->all() : $this->selection($request);
-            return response()->json($handler->handle($context, $input, []));
+            return response()->json($handler->handle($context, $request->all(), []));
         } catch (ApiError $error) {
             if ($error->errorCode !== 'operations.authentication_required' || $error->status !== 401) {
                 throw $error;
@@ -85,7 +82,7 @@ final readonly class PointTransport
             401 => 'authentication_required', 403 => 'forbidden', 404 => 'hidden',
             409 => 'conflict', 422 => 'invalid_input', 503 => 'unavailable',
         };
-        logger()->notice('points.denied', ['operation' => $operation, 'site' => $site->siteId ?? null,
+        logger()->notice('points.denied', ['operation' => $operation, 'site' => ($site ?? $handler?->resolvedSite())?->siteId,
             'version' => 'v1', 'reason' => $code, 'requestId' => $id]);
         return response()->json([
             'type' => 'urn:points:'.$code, 'title' => Response::$statusTexts[$status],

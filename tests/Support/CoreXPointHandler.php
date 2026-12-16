@@ -9,19 +9,27 @@ use CoreX\Invocation\Contracts\{OperationHandler, RequestContext};
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
+use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SiteScope, Viewer};
 use Illuminate\Http\Request;
 
-final readonly class CoreXPointHandler implements OperationHandler
+final class CoreXPointHandler implements OperationHandler
 {
+    private ?SiteScope $resolvedSite = null;
+
     public function __construct(
-        private Request $request,
-        private ListPickupPoints $read,
-        private array $pageBySite,
+        private readonly Request $request,
+        private readonly ListPickupPoints $read,
+        private readonly array $pageBySite,
     ) {}
+
+    public function resolvedSite(): ?SiteScope
+    {
+        return $this->resolvedSite;
+    }
 
     public function handle(RequestContext $context, array $input, array $parameters): array
     {
+        $this->resolvedSite = null;
         if (!$context instanceof ClientRequestContext || $context->clientId() !== 'editor-client'
             || $context->clientId() !== $this->request->attributes->get('corex.client_id')) {
             throw new Denied('authentication_required', 401);
@@ -34,15 +42,27 @@ final readonly class CoreXPointHandler implements OperationHandler
             throw new Denied();
         }
         $scope = app(ResolveSite::class)->handle(SiteInput::http($this->request));
+        $this->resolvedSite = $scope;
         $viewer = Viewer::authenticated($scope);
 
         return app(SiteExecution::class)->run($scope, $viewer, function () use ($scope, $viewer, $meta, $input, $parameters) {
-            return match ([$meta->method, $meta->operationId]) {
-                ['GET', 'points.read'] => $this->read->handle($scope, $viewer, PointSelection::validated($input, $parameters))->project(),
-                ['PATCH', 'draft.patch'] => ['version' => DraftPatch::validated($input, $parameters)
-                    ->apply($scope, $viewer, $this->pageBySite[$scope->siteId] ?? throw new Denied('hidden', 404))],
-                default => throw new Denied(),
-            };
+            if ($meta->method === 'GET' && $meta->operationId === 'points.read') {
+                // Direct CoreX calls may supply the selection without an HTTP query.
+                $query = $this->request->server->get('QUERY_STRING', '');
+                if ($this->request->getContent() !== '' || str_contains($query, '&')
+                    || ($query !== '' && urldecode(explode('=', $query, 2)[0]) !== 'ids')) {
+                    throw new Denied('invalid_input', 422);
+                }
+                return $this->read->handle($scope, $viewer, PointSelection::validated($input, $parameters))->project();
+            }
+            if ($meta->method === 'PATCH' && $meta->operationId === 'draft.patch') {
+                if ($this->request->query->count() !== 0) {
+                    throw new Denied('invalid_input', 422);
+                }
+                return ['version' => DraftPatch::validated($input, $parameters)
+                    ->apply($scope, $viewer, $this->pageBySite[$scope->siteId] ?? throw new Denied('hidden', 404))];
+            }
+            throw new Denied();
         });
     }
 }

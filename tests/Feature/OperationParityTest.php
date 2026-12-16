@@ -145,11 +145,27 @@ final class OperationParityTest extends SiteCase
         ];
     }
 
-    private function problem(Request $request, string $code, bool $rollback = false): void
-    {
+    private function problem(
+        Request $request,
+        string $code,
+        bool $rollback = false,
+        ?string $site = self::A,
+        ?string $coreReason = null,
+    ): void {
         $before = $this->state();
-        $response = $this->send($request);
         $status = $this->errors[$code];
+        $operation = match ($request->getPathInfo()) {
+            '/points' => 'public', '/cards' => 'blade', '/staff/points' => 'points.read', '/staff/draft' => 'draft.patch',
+        };
+        if ($coreReason !== null) {
+            $context = PointTransport::context($request, new InvocationMetadata('probe', 'v1', $operation, $request->method()));
+            $handler = new CoreXPointHandler($request, $this->read, self::PAGES);
+            $this->rejected(fn () => $handler->handle($context, $request->all(), []), $coreReason, $status);
+            self::assertSame($before, $this->state());
+            $forwarded = $request->headers->has('X-Forwarded-Host') ? ' forwarded' : '';
+            fwrite(STDOUT, " CoreX $operation {$request->getHost()}$forwarded $status $coreReason\n");
+        }
+        $response = $this->send($request);
         self::assertSame($status, $response->getStatusCode(), $request->getPathInfo());
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
         $body = json_decode($response->getContent(), true, flags: JSON_THROW_ON_ERROR);
@@ -157,7 +173,8 @@ final class OperationParityTest extends SiteCase
         self::assertSame(['type' => 'urn:points:'.$code, 'title' => Response::$statusTexts[$status],
             'status' => $status, 'code' => $code, 'requestId' => $body['requestId']], $body);
         $last = $this->messages[array_key_last($this->messages)];
-        self::assertSame(['points.denied', $code, $body['requestId']], [$last[0], $last[1]['reason'], $last[1]['requestId']]);
+        self::assertSame(['points.denied', ['operation' => $operation, 'site' => $status === 401 ? null : $site,
+            'version' => 'v1', 'reason' => $code, 'requestId' => $body['requestId']]], $last);
         if ($rollback) {
             $before['tickets'][] = 'rolled-back';
         }
@@ -195,13 +212,16 @@ final class OperationParityTest extends SiteCase
         $context = PointTransport::context($request, new InvocationMetadata('before', 'v1', 'points.read', 'GET'));
         $handler = new CoreXPointHandler($request, $this->read, self::PAGES);
         $tickets = $this->localWrites();
+        self::assertNull($handler->resolvedSite());
         self::assertSame($this->facts['s1'], $handler->handle($context, $input, []));
+        self::assertSame(self::A, $handler->resolvedSite()?->siteId);
         app(WorkAuthentication::class)->run(null, function () use ($handler, $context, $input, $patch) {
             self::assertSame($this->facts['s1'], (array) $this->local($this->a, $input));
             $before = $this->state();
             $this->problem($this->requestFor('staff/points?ids=info1'), 'authentication_required');
             $this->problem($this->requestFor('staff/draft', patch: $patch + ['principal' => self::ADMIN]), 'authentication_required');
             $this->rejected(fn () => $handler->handle($context, $input, []), 'forbidden');
+            self::assertNull($handler->resolvedSite());
             $this->rejected(fn () => app(PublicExecution::class)->run($this->a, Viewer::guest(), PublicAction::Read,
                 fn () => DraftPatch::validated($patch)->apply($this->a, app(Viewer::class), self::NODE)), 'forbidden');
             self::assertSame($before, $this->state());
@@ -227,6 +247,8 @@ final class OperationParityTest extends SiteCase
         fwrite(STDOUT, " revoke committed reader=$reader version=2\n");
         $before = $this->state();
         $this->rejected(fn () => $handler->handle($context, $input, []), 'membership');
+        $this->problem($this->requestFor('staff/points?ids=info1&internal=true'), 'forbidden', coreReason: 'membership');
+        $this->problem($this->requestFor('staff/draft?extra=1', patch: $patch), 'forbidden', coreReason: 'membership');
         $this->problem($request, 'forbidden');
         $this->problem($this->requestFor('staff/draft', patch: $patch), 'forbidden');
         self::assertSame($before, $this->state());
@@ -262,15 +284,39 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
+    public function testStaffAccessPrecedesWireValidation(): void
+    {
+        $this->register();
+        $patch = ['version' => 1, 'title' => 'ok'];
+        foreach (['staff/points?ids=info1&internal=true' => null, 'staff/draft?extra=1' => $patch] as $path => $body) {
+            $this->problem($this->requestFor($path, client: 'other', patch: $body),
+                'authentication_required', coreReason: 'authentication_required');
+            $this->problem($this->requestFor($path, 'b', patch: $body), 'forbidden', site: self::B, coreReason: 'membership');
+            $this->problem($this->requestFor($path, 'unknown', patch: $body), 'hidden', site: null, coreReason: 'domain');
+            $forwarded = $this->requestFor($path, patch: $body);
+            $forwarded->headers->set('X-Forwarded-Host', 'b.test');
+            $this->problem($forwarded, 'hidden', site: null, coreReason: 'domain');
+        }
+        $get = Request::create('https://a.test/staff/points?ids=info1', content: '{"siteId":"s2"}');
+        $get->attributes->set('corex.client_id', 'other');
+        $this->problem($get, 'authentication_required', coreReason: 'authentication_required');
+        $get->attributes->set('corex.client_id', 'editor-client');
+        $this->problem($get, 'invalid_input', coreReason: 'invalid_input');
+        $this->problem($this->requestFor('staff/points?%20ids=info1'), 'invalid_input', coreReason: 'invalid_input');
+        $this->problem($this->requestFor('staff/points?ids=info1&ids=info2'), 'invalid_input', coreReason: 'invalid_input');
+        $this->changeEpoch();
+    }
+
     public function testScopeAndInputAreSeparate(): void
     {
         $this->register();
         $before = $this->state();
         $input = $this->facts['input'];
-        $this->problem($this->requestFor('points?ids=info1', 'unknown'), 'hidden');
-        $this->problem($this->requestFor('staff/points?ids=info1', 'b'), 'forbidden');
+        $this->problem($this->requestFor('points?ids=info1', 'unknown'), 'hidden', site: null);
+        $this->problem($this->requestFor('staff/points?ids=info1', 'b'), 'forbidden', site: self::B);
         $this->problem($this->requestFor('points?ids=info1&ids=info2'), 'invalid_input');
-        $this->problem($this->requestFor('staff/draft?title=override', patch: ['version' => 1, 'title' => 'ok']), 'invalid_input');
+        $this->problem($this->requestFor('staff/draft?title=override', patch: ['version' => 1, 'title' => 'ok']),
+            'invalid_input', coreReason: 'invalid_input');
         $this->problem(Request::create('https://a.test/points?ids=info1', content: '{"siteId":"s2"}'), 'invalid_input');
         $this->rejected(fn () => app(PublicExecution::class)->run($this->a, Viewer::guest(), PublicAction::Read,
             fn () => $this->read->handle($this->b, app(Viewer::class), PointSelection::validated($input))), 'hidden', 404);
