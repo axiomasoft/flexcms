@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * Low-level PostgreSQL repository owned exclusively by CMS Publication (`pub_generations`, `pub_heads`, `pub_routes`).
  * Every query is strictly scoped by (installation_id, site_id) from a verified SiteScope.
  */
-final class GenerationRows
+class GenerationRows
 {
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Data;
 
+use FlexCMS\MediaPublication\GrantRef;
 use FlexCMS\MediaPublication\PreparedGrant;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Exceptions\PublicationException;
@@ -22,7 +23,9 @@ final readonly class ChangeSet
      * @param list<string> $reservedSubtrees
      * @param list<array{path: string, locale: string, owner: string, target: string}> $goneEntries
      * @param list<string> $domainAliases
-     * @param array<string, array<string, mixed>> $assets
+     * @param array<string, mixed> $assets
+     * @param list<string> $supportedLocales
+     * @param list<string> $replacedRouteOwners
      */
     public function __construct(
         public ?int $baseGeneration,
@@ -44,6 +47,9 @@ final readonly class ChangeSet
         public ?CatalogRouteAdapter $catalogAdapter = null,
         public array $assets = [],
         public bool $preservePreviousRoutes = true,
+        public array $supportedLocales = ['ru', 'en'],
+        public array $replacedRouteOwners = [],
+        public bool $releaseReservedSubtrees = false,
     ) {
         if (!in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
@@ -75,5 +81,119 @@ final readonly class ChangeSet
         }
 
         return $out;
+    }
+
+    /** @return array<string, mixed> */
+    public function toCacheArray(): array
+    {
+        return [
+            'baseGeneration' => $this->baseGeneration,
+            'revisions' => $this->normalizedRevisions(),
+            'snapshots' => $this->snapshots,
+            'grants' => array_map(static fn (PreparedGrant $g): array => [
+                'grantId' => $g->ref->id,
+                'version' => $g->ref->version,
+                'consumer' => $g->consumer,
+                'useId' => $g->useId,
+                'profile' => $g->profile,
+                'sha256' => $g->sha256,
+                'mimeType' => $g->mimeType,
+                'sizeBytes' => $g->sizeBytes,
+                'width' => $g->width,
+                'height' => $g->height,
+            ], $this->grants),
+            'theme' => $this->theme,
+            'release' => $this->release,
+            'purpose' => $this->purpose,
+            'lockedValuesByInstance' => $this->lockedValuesByInstance,
+            'themeDefaultsByBlock' => $this->themeDefaultsByBlock,
+            'activeExtensions' => $this->activeExtensions,
+            'routeContributions' => array_map(static fn (RouteContribution $c): array => [
+                'locale' => $c->locale,
+                'path' => $c->path,
+                'owner' => $c->owner,
+                'target' => $c->target,
+                'kind' => $c->kind,
+                'indexable' => $c->indexable,
+                'entityId' => $c->entityId,
+                'entityType' => $c->entityType,
+                'redirectToPath' => $c->redirectToPath,
+            ], $this->routeContributions),
+            'reservedPrefixes' => $this->reservedPrefixes,
+            'reservedSubtrees' => $this->reservedSubtrees,
+            'goneEntries' => $this->goneEntries,
+            'canonicalDomain' => $this->canonicalDomain,
+            'domainAliases' => $this->domainAliases,
+            'assets' => $this->assets,
+            'preservePreviousRoutes' => $this->preservePreviousRoutes,
+            'supportedLocales' => $this->supportedLocales,
+            'replacedRouteOwners' => $this->replacedRouteOwners,
+            'releaseReservedSubtrees' => $this->releaseReservedSubtrees,
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public static function fromCacheArray(array $data, ?CatalogRouteAdapter $catalogAdapter = null): self
+    {
+        $grants = [];
+        foreach (($data['grants'] ?? []) as $g) {
+            if (!is_array($g)) {
+                continue;
+            }
+            $grants[] = new PreparedGrant(
+                ref: new GrantRef((string) $g['grantId'], (int) $g['version']),
+                consumer: (string) $g['consumer'],
+                useId: (string) $g['useId'],
+                profile: (string) $g['profile'],
+                sha256: (string) $g['sha256'],
+                mimeType: (string) $g['mimeType'],
+                sizeBytes: (int) $g['sizeBytes'],
+                width: (int) $g['width'],
+                height: (int) $g['height'],
+            );
+        }
+
+        $contribs = [];
+        foreach (($data['routeContributions'] ?? []) as $c) {
+            if (!is_array($c)) {
+                continue;
+            }
+            $contribs[] = new RouteContribution(
+                locale: (string) $c['locale'],
+                path: (string) $c['path'],
+                owner: (string) $c['owner'],
+                target: (string) $c['target'],
+                kind: (string) ($c['kind'] ?? 'canonical'),
+                indexable: (bool) ($c['indexable'] ?? true),
+                entityId: isset($c['entityId']) ? (string) $c['entityId'] : null,
+                entityType: isset($c['entityType']) ? (string) $c['entityType'] : null,
+                redirectToPath: isset($c['redirectToPath']) ? (string) $c['redirectToPath'] : null,
+            );
+        }
+
+        return new self(
+            baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
+            revisions: is_array($data['revisions'] ?? null) ? $data['revisions'] : [],
+            snapshots: is_array($data['snapshots'] ?? null) ? $data['snapshots'] : [],
+            grants: $grants,
+            theme: (string) ($data['theme'] ?? 'agency'),
+            release: (string) ($data['release'] ?? 'b1'),
+            purpose: (string) ($data['purpose'] ?? 'publish'),
+            lockedValuesByInstance: is_array($data['lockedValuesByInstance'] ?? null) ? $data['lockedValuesByInstance'] : [],
+            themeDefaultsByBlock: is_array($data['themeDefaultsByBlock'] ?? null) ? $data['themeDefaultsByBlock'] : [],
+            activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
+            routeContributions: $contribs,
+            reservedPrefixes: is_array($data['reservedPrefixes'] ?? null) ? array_values($data['reservedPrefixes']) : [],
+            reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],
+            goneEntries: is_array($data['goneEntries'] ?? null) ? array_values($data['goneEntries']) : [],
+            canonicalDomain: isset($data['canonicalDomain']) ? (string) $data['canonicalDomain'] : null,
+            domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
+            catalogAdapter: $catalogAdapter,
+            assets: is_array($data['assets'] ?? null) ? $data['assets'] : [],
+            preservePreviousRoutes: (bool) ($data['preservePreviousRoutes'] ?? true),
+            supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
+            replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
+            releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
+        );
     }
 }

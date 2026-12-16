@@ -19,6 +19,7 @@ use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ImpactReport;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CanonicalJson;
+use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 
@@ -134,9 +135,9 @@ final class CompareImpact
             $idxEdgeCount = $srcEdgeCount;
         }
 
-        // 4. Build section value maps before & after per locale.
-        $beforeSections = $this->extractSections($beforeRevs);
-        $afterSections = $this->extractSections($afterRevs);
+        // 4. Build full resolved section value maps + ancestor chains before & after per locale (T11-R1-09).
+        $beforeSections = EffectiveValuesResolver::resolveSectionsFromRevisions($beforeRevs);
+        $afterSections = EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs);
 
         // 5. Compare every candidate page (per nodeId + locale): linked occurrences, effective value changes, exceptions.
         $affectedPages = [];
@@ -253,7 +254,7 @@ final class CompareImpact
     /**
      * @param array<string, array<string, Revision>> $revs
      */
-    private function validateGraphIntegrity(array $revs): void
+    public function validateGraphIntegrity(array $revs): void
     {
         // Organize by locale for tree/section/menu validation.
         /** @var array<string, array<string, Revision>> $byLocale */
@@ -456,8 +457,8 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, array<string, mixed>> $beforeSections
-     * @param array<string, array<string, mixed>> $afterSections
+     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $beforeSections
+     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $afterSections
      * @param array<string, array<string, mixed>> $lockedByInstance
      * @param array<string, array<string, mixed>> $themeDefaults
      * @param array<string, array<string, mixed>> $sectionAccumulator
@@ -516,11 +517,15 @@ final class CompareImpact
             /** @var ?Placement $beforeP */
             $beforeP = $beforeByChain[$chainKey] ?? null;
 
-            $afterShared = $afterP->preset !== null ? ($afterSections[$afterP->preset] ?? []) : [];
-            $beforeShared = ($beforeP !== null && $beforeP->preset !== null) ? ($beforeSections[$beforeP->preset] ?? []) : [];
+            $afterSecEntry = $afterP->preset !== null ? ($afterSections[$afterP->preset] ?? null) : null;
+            $beforeSecEntry = ($beforeP !== null && $beforeP->preset !== null) ? ($beforeSections[$beforeP->preset] ?? null) : null;
+            $afterShared = $afterSecEntry !== null ? $afterSecEntry['values'] : [];
+            $beforeShared = $beforeSecEntry !== null ? $beforeSecEntry['values'] : [];
+            $afterAncestors = $afterSecEntry !== null ? $afterSecEntry['ancestors'] : ($afterP->preset !== null ? [$afterP->preset] : []);
 
             $locked = $lockedByInstance[$afterP->instance] ?? [];
             $theme = $themeDefaults[$afterP->type] ?? [];
+            $schema = EffectiveValuesResolver::SCHEMA_DEFAULTS[$afterP->type] ?? [];
 
             $fieldNames = array_values(array_unique(array_merge(
                 array_keys($afterP->overrides),
@@ -529,25 +534,32 @@ final class CompareImpact
                 array_keys($beforeShared),
                 array_keys($locked),
                 array_keys($theme),
+                array_keys($schema),
             )));
             sort($fieldNames, SORT_STRING);
 
             $placementChangedFields = [];
 
             foreach ($fieldNames as $field) {
-                $afterRes = $this->resolveField->handle($field, [
-                    'locked' => $locked,
-                    'local' => $afterP->overrides,
-                    'shared' => $afterShared,
-                    'theme' => $theme,
-                ], static fn (mixed $v): bool => true);
+                $afterRes = EffectiveValuesResolver::resolveFieldValue(
+                    resolveField: $this->resolveField,
+                    blockType: $afterP->type,
+                    field: $field,
+                    localOverrides: $afterP->overrides,
+                    sharedValues: $afterShared,
+                    lockedValues: $locked,
+                    themeDefaults: $theme,
+                );
 
-                $beforeRes = $beforeP !== null ? $this->resolveField->handle($field, [
-                    'locked' => $locked,
-                    'local' => $beforeP->overrides,
-                    'shared' => $beforeShared,
-                    'theme' => $theme,
-                ], static fn (mixed $v): bool => true) : ['present' => false];
+                $beforeRes = $beforeP !== null ? EffectiveValuesResolver::resolveFieldValue(
+                    resolveField: $this->resolveField,
+                    blockType: $beforeP->type,
+                    field: $field,
+                    localOverrides: $beforeP->overrides,
+                    sharedValues: $beforeShared,
+                    lockedValues: $locked,
+                    themeDefaults: $theme,
+                ) : ['present' => false];
 
                 $afterVal = $afterRes['present'] ? $afterRes['value'] : null;
                 $beforeVal = $beforeRes['present'] ? $beforeRes['value'] : null;
@@ -622,34 +634,36 @@ final class CompareImpact
                 ];
             }
 
-            // Track shared section impact per unique page (nodeId + locale) AND per occurrence!
-            if ($afterP->preset !== null) {
+            // Track shared section impact across the FULL section inheritance chain (T11-R1-09)
+            // per unique page (nodeId + locale) AND per occurrence!
+            if ($afterAncestors !== []) {
                 ++$pageOccurrences;
-                $secKey = $afterP->preset;
                 $pageKey = "{$nodeId}:{$locale}";
-                if (!isset($sectionAccumulator[$secKey])) {
-                    $sectionAccumulator[$secKey] = ['pages' => []];
-                }
-                if (!isset($sectionAccumulator[$secKey]['pages'][$pageKey])) {
-                    $sectionAccumulator[$secKey]['pages'][$pageKey] = [
-                        'nodeId' => $nodeId,
-                        'locale' => $locale,
-                        'slug' => '/'.ltrim($afterPage->slug, '/'),
-                        'occurrences' => 0,
-                        'changedOccurrences' => 0,
-                        'details' => [],
+                $occChanged = $placementChangedFields !== [];
+                foreach ($afterAncestors as $secKey) {
+                    if (!isset($sectionAccumulator[$secKey])) {
+                        $sectionAccumulator[$secKey] = ['pages' => []];
+                    }
+                    if (!isset($sectionAccumulator[$secKey]['pages'][$pageKey])) {
+                        $sectionAccumulator[$secKey]['pages'][$pageKey] = [
+                            'nodeId' => $nodeId,
+                            'locale' => $locale,
+                            'slug' => '/'.ltrim($afterPage->slug, '/'),
+                            'occurrences' => 0,
+                            'changedOccurrences' => 0,
+                            'details' => [],
+                        ];
+                    }
+                    ++$sectionAccumulator[$secKey]['pages'][$pageKey]['occurrences'];
+                    if ($occChanged) {
+                        ++$sectionAccumulator[$secKey]['pages'][$pageKey]['changedOccurrences'];
+                    }
+                    $sectionAccumulator[$secKey]['pages'][$pageKey]['details'][] = [
+                        'instanceChain' => $chain,
+                        'changed' => $occChanged,
+                        'changedFields' => $placementChangedFields,
                     ];
                 }
-                ++$sectionAccumulator[$secKey]['pages'][$pageKey]['occurrences'];
-                $occChanged = $placementChangedFields !== [];
-                if ($occChanged) {
-                    ++$sectionAccumulator[$secKey]['pages'][$pageKey]['changedOccurrences'];
-                }
-                $sectionAccumulator[$secKey]['pages'][$pageKey]['details'][] = [
-                    'instanceChain' => $chain,
-                    'changed' => $occChanged,
-                    'changedFields' => $placementChangedFields,
-                ];
             }
         }
 

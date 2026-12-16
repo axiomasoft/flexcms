@@ -4,48 +4,51 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
-use Closure;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\MediaPublication\Internal\Grants;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
+use FlexCMS\Publication\Internal\PublicationAuthorizer;
+use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
-use FlexCMS\Render\SiteContext;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PDOException;
-use Studio\Pickup\Queries\CollectionKey;
 use Studio\Pickup\Queries\ConfirmedSnapshot;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PointSelection;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
- * Single-head public page reader (PHP + Blade HTML) for M3 (C4/C5/J2/J3/J4):
- * - Captures pub_heads ONCE per request and holds immutable manifest + revisions for the entire response.
- * - Never mixes two generations (CrossingRead).
- * - Always re-checks media grants, C10 RestrictionJournal, and ExtensionGate even on cache hit.
- * - Returns Cache-Control: private, no-store (never 304); 503 if active head cannot be confirmed.
+ * Single-head public page reader (PHP + full Blade HTML document) for M3 (C4/C5/J2/J3/J4):
+ * - Validates bound SiteScope, Viewer, and active site/module context on entry (T11-R1-04).
+ * - Captures pub_heads ONCE per request and holds immutable manifest, pinned release bundle, and revisions
+ *   for the entire response (T11-R1-05, T11-R1-08).
+ * - Uses placement-bound grants (T11-R1-01) with fail-closed RestrictionJournal (T11-R1-02) without re-querying pub_heads (T11-R1-05).
+ * - Verifies snapshot content against stored sourceDigest without silently recomputing (T11-R1-07).
+ * - Computes effective values via EffectiveValuesResolver matching CompareImpact (T11-R1-09).
+ * - Renders full HTML5 document with canonical, SEO metadata, pinned CSS assets, and pinned menu links (T11-R1-13).
+ * - Replaces disabled extension placements with host fallback BEFORE invoking extension providers (T11-R1-15).
  */
 final class ReadPublishedPage
 {
@@ -58,14 +61,11 @@ final class ReadPublishedPage
         private readonly RenderPage $renderPage = new RenderPage(),
         private readonly ?ListPickupPoints $listPickupPoints = null,
         private readonly ?ExtensionGate $extensionGate = null,
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private readonly ?ReleaseStore $releaseStore = null,
     ) {}
 
     /**
-     * @param ?Closure(int): void $afterHeadCaptured Optional pause hook after capturing head (for CrossingRead race test)
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
-     * @param list<string> $supportedLocales
-     * @param list<string> $domainAliases
      * @return array<string, mixed>
      */
     public function handle(
@@ -73,15 +73,10 @@ final class ReadPublishedPage
         Viewer $viewer,
         string $rawUri,
         string $requestHost = '',
-        ?Closure $afterHeadCaptured = null,
-        array $lockedValuesByInstance = [],
-        array $themeDefaultsByBlock = [],
-        ?string $siteAlias = null,
-        array $supportedLocales = ['ru', 'en'],
-        array $domainAliases = [],
-        ?string $canonicalDomainOverride = null,
-        ?int $pinnedGenerationOverride = null,
     ): array {
+        // 0. Validate active bound SiteScope, Viewer, site status, and operation (T11-R1-04).
+        $this->authorizer->assertPublicReadContext($scope, $viewer);
+
         $baseHeaders = ['Cache-Control' => 'private, no-store'];
 
         // 1. Normalize raw path (rejects //, %2F, %252F, control chars, dot segments with 400).
@@ -98,14 +93,10 @@ final class ReadPublishedPage
         }
 
         $normalizedPath = $norm['normalized'];
-        $locale = CompileRoutes::detectLocale($normalizedPath, $scope->locale, $supportedLocales);
 
         // 2. Capture active head ONCE from primary PostgreSQL (fail closed 503 on DB error).
         try {
-            $head = $pinnedGenerationOverride !== null
-                ? new \FlexCMS\Publication\Data\GenerationRef($scope->installationId, $scope->siteId, $pinnedGenerationOverride)
-                : $this->generations->head($scope);
-            $canonicalDomain = $canonicalDomainOverride ?? $this->resolveCanonicalDomain($scope);
+            $head = $this->generations->head($scope);
         } catch (QueryException|PDOException) {
             return [
                 'status' => 503,
@@ -128,15 +119,24 @@ final class ReadPublishedPage
 
         $pinnedGen = $head->generation;
 
-        // Allow race tests (CrossingRead) to advance head to g42 after reader captured g41!
-        if ($afterHeadCaptured !== null) {
-            $afterHeadCaptured($pinnedGen);
-        }
-
-        // 3. Load immutable manifest & resolve route strictly inside $pinnedGen.
+        // 3. Load immutable manifest & resolve route strictly inside $pinnedGen using shared locale config (T11-R1-12).
         try {
             $manifest = $this->generations->load($scope, $head);
+            if ($manifest === null) {
+                return [
+                    'status' => 404,
+                    'code' => 'not_found',
+                    'headers' => $baseHeaders,
+                    'generation' => $pinnedGen,
+                    'generationLabel' => 'g'.$pinnedGen,
+                    'html' => '',
+                ];
+            }
+            $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : ['ru', 'en'];
+            $locale = CompileRoutes::detectLocale($normalizedPath, $scope->locale, $supportedLocales);
             $route = $this->generations->resolveRoute($scope, $locale, $normalizedPath, $pinnedGen);
+            $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : $this->resolveCanonicalDomain($scope);
+            $domainAliases = $this->resolveDomainAliases($scope, $manifest, $canonicalDomain);
         } catch (QueryException|PDOException) {
             return [
                 'status' => 503,
@@ -147,7 +147,7 @@ final class ReadPublishedPage
             ];
         }
 
-        if ($manifest === null || $route === null) {
+        if ($route === null) {
             return [
                 'status' => 404,
                 'code' => 'not_found',
@@ -171,7 +171,7 @@ final class ReadPublishedPage
 
         $hostLower = strtolower($requestHost);
         $canonicalLower = strtolower($canonicalDomain);
-        $isAliasHost = $hostLower !== '' && $hostLower !== $canonicalLower && in_array($hostLower, array_map('strtolower', $domainAliases), true);
+        $isAliasHost = $hostLower !== '' && $hostLower !== $canonicalLower && in_array($hostLower, $domainAliases, true);
 
         if ($route['kind'] === 'redirect') {
             $targetPath = $route['canonical_path'] ?? '/';
@@ -224,7 +224,31 @@ final class ReadPublishedPage
             ];
         }
 
-        // 4. Read immutable CMS page & shared sections strictly from $manifest ($pinnedGen).
+        // 4. Resolve pinned BlockRegistry for $manifest->release (T11-R1-08).
+        $pinnedRegistry = $this->resolveRelease($manifest->release);
+        if ($pinnedRegistry === null) {
+            return [
+                'status' => 503,
+                'code' => 'release_unavailable',
+                'headers' => $baseHeaders,
+                'generation' => $pinnedGen,
+                'generationLabel' => 'g'.$pinnedGen,
+                'html' => '',
+            ];
+        }
+        $expectedChecksum = $manifest->assets['registryChecksum'] ?? null;
+        if (is_string($expectedChecksum) && $expectedChecksum !== '' && !hash_equals($expectedChecksum, $pinnedRegistry->checksum)) {
+            return [
+                'status' => 503,
+                'code' => 'release_checksum_mismatch',
+                'headers' => $baseHeaders,
+                'generation' => $pinnedGen,
+                'generationLabel' => 'g'.$pinnedGen,
+                'html' => '',
+            ];
+        }
+
+        // 5. Read immutable CMS page, inherited shared sections, & published menus strictly from $manifest ($pinnedGen).
         $nodeId = $route['target'];
         $pageRevNum = $manifest->nodes[$nodeId][$locale] ?? null;
         if ($pageRevNum === null) {
@@ -238,12 +262,19 @@ final class ReadPublishedPage
             ];
         }
 
+        $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
+            ? $manifest->assets['releaseDigest']
+            : hash('sha256', $manifest->release);
+        $themeDigest = is_string($manifest->assets['themeDigest'] ?? null)
+            ? $manifest->assets['themeDigest']
+            : hash('sha256', $manifest->theme);
+
         $cacheKey = InMemoryPageCache::buildKey(
             scope: $scope,
             locale: $locale,
             generation: $pinnedGen,
-            releaseDigest: hash('sha256', $manifest->release),
-            themeDigest: hash('sha256', $manifest->theme),
+            releaseDigest: $releaseDigest,
+            themeDigest: $themeDigest,
             nodeId: $nodeId,
             representation: 'html',
             contractVersion: 1,
@@ -263,10 +294,14 @@ final class ReadPublishedPage
             ];
         }
 
-        $sharedSections = $this->loadPinnedSections($scope, $manifest, $locale);
-        $grantsByFile = $this->indexManifestGrants($manifest);
+        $resolvedSections = $this->loadPinnedResolvedSections($scope, $manifest, $locale);
+        $grantsByPlacement = $this->indexManifestGrantsByPlacement($manifest);
+        $lockedByInstance = $manifest->lockedValues;
+        $themeDefaults = $manifest->themeDefaults !== []
+            ? $manifest->themeDefaults
+            : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
-        // 5. Resolve blocks, live grants/C10 restrictions, ExtensionGate, and render Blade HTML.
+        // 6. Resolve blocks, placement-bound grants (pinned manifest + live C10), ExtensionGate/fallback, and render Blade HTML.
         $resolvedBlocks = [];
         $presentations = [];
 
@@ -276,28 +311,42 @@ final class ReadPublishedPage
                     scope: $scope,
                     viewer: $viewer,
                     manifest: $manifest,
+                    nodeId: $nodeId,
+                    locale: $locale,
                     slotName: $slotName,
                     placement: $placement,
-                    sharedSections: $sharedSections,
-                    grantsByFile: $grantsByFile,
-                    lockedByInstance: $lockedValuesByInstance,
-                    themeDefaults: $themeDefaultsByBlock,
+                    resolvedSections: $resolvedSections,
+                    grantsByPlacement: $grantsByPlacement,
+                    lockedByInstance: $lockedByInstance,
+                    themeDefaults: $themeDefaults,
                 );
                 $resolvedBlocks[] = $built['dto'];
                 $presentations[] = $built['presentation'];
             }
         }
 
-        $renderScope = $siteAlias !== null ? new SiteContext($siteAlias) : $scope;
         $rendered = $this->renderPage->handle(
-            $renderScope,
+            $scope,
             new PagePresentation(
                 pageId: $nodeId,
                 theme: $manifest->theme,
                 blocks: $presentations,
-                registry: $this->registry,
+                registry: $pinnedRegistry,
             ),
             RenderMode::Public,
+        );
+
+        // 7. Build pinned navigation menu from the SAME generation manifest & route map (T11-R1-13).
+        $menuLinks = $this->buildPinnedMenus($scope, $manifest, $locale);
+
+        // 8. Assemble full HTML5 document with canonical, SEO metadata, pinned CSS assets, and navigation (T11-R1-13).
+        $fullHtml = $this->assembleHtmlDocument(
+            locale: $locale,
+            canonicalUrl: $canonicalUrl,
+            seo: $pageRev->body->seo,
+            styles: $rendered->assets->styles,
+            menuLinks: $menuLinks,
+            mainFragmentsHtml: $rendered->html,
         );
 
         // Store only safe structure in generation-scoped cache (no personal data, no final access grants).
@@ -327,6 +376,7 @@ final class ReadPublishedPage
             'revisionLabel' => $pageRev->key->label($pageRev->kind),
             'canonical' => $canonicalUrl,
             'seo' => $pageRev->body->seo,
+            'menu' => $menuLinks,
             'release' => $manifest->release,
             'theme' => $manifest->theme,
             'assets' => [
@@ -335,15 +385,16 @@ final class ReadPublishedPage
             ],
             'pinnedManifestAssets' => $manifest->assets,
             'blocks' => $resolvedBlocks,
-            'html' => $rendered->html,
+            'fragmentsHtml' => $rendered->html,
+            'html' => $fullHtml,
             'cacheKey' => $cacheKey,
             'cacheHit' => $cacheHit,
         ];
     }
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $grantsByFile
+     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $resolvedSections
+     * @param array<string, array<string, mixed>> $grantsByPlacement
      * @param array<string, array<string, mixed>> $lockedByInstance
      * @param array<string, array<string, mixed>> $themeDefaults
      * @return array{dto: array<string, mixed>, presentation: BlockPresentation}
@@ -352,32 +403,79 @@ final class ReadPublishedPage
         SiteScope $scope,
         Viewer $viewer,
         Manifest $manifest,
+        string $nodeId,
+        string $locale,
         string $slotName,
         Placement $placement,
-        array $sharedSections,
-        array $grantsByFile,
+        array $resolvedSections,
+        array $grantsByPlacement,
         array $lockedByInstance,
         array $themeDefaults,
     ): array {
-        $shared = $placement->preset !== null ? ($sharedSections[$placement->preset] ?? []) : [];
+        $shared = ($placement->preset !== null && isset($resolvedSections[$placement->preset]))
+            ? $resolvedSections[$placement->preset]['values']
+            : [];
         $locked = $lockedByInstance[$placement->instance] ?? [];
-        $theme = $themeDefaults[$placement->type] ?? ['limit' => 3];
+        $theme = $themeDefaults[$placement->type] ?? [];
 
-        // Check extension fallback & live ExtensionGate (even on cache hit!).
+        // Check extension fallback & live ExtensionGate BEFORE calling any extension data provider (T11-R1-15)!
         $variant = $placement->variant;
         $fallbackActive = false;
+        $fallbackPackage = null;
+        $fallbackVariant = 'host_fallback';
         foreach ($manifest->activeExtensions as $ext) {
             if (($ext['blockType'] ?? null) === $placement->type && is_string($ext['package'] ?? null)) {
                 $pkg = $ext['package'];
                 if (isset($manifest->fallbackPackages[$pkg])) {
                     $fallbackActive = true;
+                    $fallbackPackage = $pkg;
+                    $fallbackVariant = (string) $manifest->fallbackPackages[$pkg];
                 } elseif ($this->extensionGate !== null) {
                     $decision = $this->extensionGate->forRender($scope, $pkg, (int) ($ext['grantVersion'] ?? 1));
                     if (!$decision['allowed'] || $decision['fallback']) {
                         $fallbackActive = true;
+                        $fallbackPackage = $pkg;
+                        $fallbackVariant = 'host_fallback';
                     }
                 }
             }
+        }
+
+        // T11-R1-15: Replace disabled extension placement with independent host view BEFORE extension data loading!
+        if ($fallbackActive) {
+            $fallbackHeading = 'Раздел временно недоступен';
+            $fallbackText = 'Содержимое дополнения временно скрыто.';
+            $viewObj = (object) [
+                'heading' => $fallbackHeading,
+                'text' => $fallbackText,
+                'image' => null,
+            ];
+
+            return [
+                'dto' => [
+                    'instance' => $placement->instance,
+                    'type' => $placement->type,
+                    'renderedBlockKey' => 'core.text-media',
+                    'variant' => $fallbackVariant,
+                    'preset' => $placement->preset,
+                    'fallbackActive' => true,
+                    'fallbackPackage' => $fallbackPackage,
+                    'data' => [
+                        'fallback' => true,
+                        'package' => $fallbackPackage,
+                        'heading' => $fallbackHeading,
+                        'text' => $fallbackText,
+                        'items' => [],
+                    ],
+                ],
+                'presentation' => new BlockPresentation(
+                    instanceId: $placement->instance,
+                    blockKey: 'core.text-media',
+                    slot: $slotName,
+                    variant: 'default',
+                    viewData: $viewObj,
+                ),
+            ];
         }
 
         if ($placement->type === 'core.text-media') {
@@ -388,8 +486,15 @@ final class ReadPublishedPage
             $rawImg = $placement->overrides['image'] ?? null;
             if (is_array($rawImg) && is_string($rawImg['fileRef'] ?? null)) {
                 $fileRef = $rawImg['fileRef'];
-                $grantEntry = $grantsByFile[$fileRef] ?? null;
-                if ($grantEntry !== null && $this->isGrantLivePermitted($scope, $grantEntry)) {
+                $locHash = hash('sha256', json_encode([$placement->instance, 'image'], JSON_THROW_ON_ERROR));
+                $placementKey = "{$locale}|{$nodeId}|{$locHash}";
+                $grantEntry = $grantsByPlacement[$placementKey] ?? null;
+
+                if (
+                    $grantEntry !== null
+                    && ($grantEntry['fileRef'] ?? null) === $fileRef
+                    && $this->isGrantLivePermitted($scope, $manifest, $grantEntry)
+                ) {
                     $imageData = [
                         'src' => sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']),
                         'alt' => ($rawImg['decorative'] ?? false) ? '' : (string) ($rawImg['alt'] ?? ''),
@@ -410,7 +515,7 @@ final class ReadPublishedPage
                     'instance' => $placement->instance,
                     'type' => $placement->type,
                     'variant' => $variant ?? 'default',
-                    'fallbackActive' => $fallbackActive,
+                    'fallbackActive' => false,
                     'data' => [
                         'heading' => $heading,
                         'text' => $text,
@@ -428,16 +533,16 @@ final class ReadPublishedPage
         }
 
         if ($placement->type === 'studio.pickup-points') {
-            $limitRes = $this->resolveField->handle(
-                'limit',
-                [
-                    'locked' => $locked,
-                    'local' => $placement->overrides,
-                    'shared' => $shared,
-                    'theme' => $theme,
-                    'schema' => ['limit' => 6],
-                ],
-                static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12,
+            // T11-R1-09: Use the EXACT same EffectiveValuesResolver as CompareImpact!
+            $limitRes = EffectiveValuesResolver::resolveFieldValue(
+                resolveField: $this->resolveField,
+                blockType: $placement->type,
+                field: 'limit',
+                localOverrides: $placement->overrides,
+                sharedValues: $shared,
+                lockedValues: $locked,
+                themeDefaults: $theme,
+                accepts: static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12,
             );
             $effectiveLimit = (int) ($limitRes['value'] ?? 6);
             $collection = (string) ($placement->overrides['collection'] ?? 'city');
@@ -445,7 +550,7 @@ final class ReadPublishedPage
             $items = [];
             $snapData = $manifest->snapshots[$collection] ?? null;
             if (is_array($snapData) && $this->listPickupPoints !== null) {
-                $confirmed = $this->hydrateConfirmedSnapshot($scope, $manifest, $snapData);
+                $confirmed = $this->hydrateConfirmedSnapshot($scope, $manifest, $collection, $snapData);
                 $pointList = $this->listPickupPoints->handle(
                     $scope,
                     $viewer,
@@ -476,7 +581,6 @@ final class ReadPublishedPage
                 'limit' => $effectiveLimit,
                 'collection' => $collection,
                 'items' => $viewItems,
-                'fallbackActive' => $fallbackActive,
             ];
 
             return [
@@ -485,7 +589,7 @@ final class ReadPublishedPage
                     'type' => $placement->type,
                     'variant' => $variant ?? 'default',
                     'preset' => $placement->preset,
-                    'fallbackActive' => $fallbackActive,
+                    'fallbackActive' => false,
                     'data' => [
                         'collection' => $collection,
                         'limit' => $effectiveLimit,
@@ -509,7 +613,7 @@ final class ReadPublishedPage
                 'instance' => $placement->instance,
                 'type' => $placement->type,
                 'variant' => $variant ?? 'default',
-                'fallbackActive' => $fallbackActive,
+                'fallbackActive' => false,
                 'data' => $placement->overrides,
             ],
             'presentation' => new BlockPresentation(
@@ -523,35 +627,53 @@ final class ReadPublishedPage
     }
 
     /**
-     * Re-checks live grant revocation, source revocation, ActiveGrantUses, and C10 RestrictionJournal
-     * on every render (even on cache hit).
+     * Checks grant inclusion strictly in the ALREADY-PINNED manifest (never re-reading pub_heads, T11-R1-05)
+     * and enforces fail-closed RestrictionJournal (T11-R1-02) + live T10 revocation/release columns.
      *
      * @param array<string, mixed> $grantEntry
      */
-    private function isGrantLivePermitted(SiteScope $scope, array $grantEntry): bool
+    private function isGrantLivePermitted(SiteScope $scope, Manifest $manifest, array $grantEntry): bool
     {
         $grantId = (string) ($grantEntry['grantId'] ?? '');
         $version = (int) ($grantEntry['version'] ?? 1);
         $fileRef = (string) ($grantEntry['fileRef'] ?? '');
         $useId = isset($grantEntry['useId']) ? (string) $grantEntry['useId'] : null;
+        $locationHash = (string) ($grantEntry['locationHash'] ?? '');
 
-        if ($grantId === '') {
+        if ($grantId === '' || $fileRef === '' || $locationHash === '') {
             return false;
         }
 
-        if (app()->bound(RestrictionJournal::class)) {
+        // 1. Confirm membership in the ALREADY-PINNED generation manifest (NO second pub_heads query! T11-R1-05).
+        $inPinnedManifest = false;
+        foreach ($manifest->grants as $mg) {
+            if (
+                ($mg['grantId'] ?? null) === $grantId
+                && (int) ($mg['version'] ?? 0) === $version
+                && ($mg['locationHash'] ?? null) === $locationHash
+                && ($mg['fileRef'] ?? null) === $fileRef
+            ) {
+                $inPinnedManifest = true;
+                break;
+            }
+        }
+        if (!$inPinnedManifest) {
+            return false;
+        }
+
+        // 2. Fail-closed C10 RestrictionJournal check (T11-R1-02).
+        if (!app()->bound(RestrictionJournal::class)) {
+            return false;
+        }
+        try {
             if (!app(RestrictionJournal::class)->permits($scope, $fileRef, $useId)) {
                 return false;
             }
+        } catch (\Throwable) {
+            return false;
         }
 
-        if (app()->bound(ActiveGrantUses::class)) {
-            if (!app(ActiveGrantUses::class)->contains($scope, new GrantRef($grantId, $version))) {
-                return false;
-            }
-        }
-
-        // Also check live mga_grants & mga_sources revocation columns directly.
+        // 3. Check live T10 mga_grants & mga_sources revocation / release / profile / source_version columns.
         $row = DB::table('mga_grants as g')
             ->join('mga_sources as s', static function ($join): void {
                 $join->on('s.installation_id', '=', 'g.installation_id')
@@ -562,9 +684,28 @@ final class ReadPublishedPage
             ->where('g.site_id', $scope->siteId)
             ->where('g.grant_id', $grantId)
             ->where('g.version', $version)
-            ->first(['g.revoked_at as g_revoked', 'g.released_at as g_released', 's.revoked_at as s_revoked', 's.publish_allowed']);
+            ->first([
+                'g.revoked_at as g_revoked',
+                'g.released_at as g_released',
+                'g.source_version as g_source_version',
+                'g.conversion_ref as g_conversion_ref',
+                'g.profile as g_profile',
+                's.revoked_at as s_revoked',
+                's.publish_allowed',
+                's.source_version as s_source_version',
+                's.conversion_ref as s_conversion_ref',
+            ]);
 
-        if ($row === null || $row->g_revoked !== null || $row->g_released !== null || $row->s_revoked !== null || !$row->publish_allowed) {
+        if (
+            $row === null
+            || $row->g_revoked !== null
+            || $row->g_released !== null
+            || $row->s_revoked !== null
+            || !$row->publish_allowed
+            || (int) $row->g_source_version !== (int) $row->s_source_version
+            || (string) $row->g_conversion_ref !== (string) $row->s_conversion_ref
+            || (string) $row->g_profile !== Grants::PROFILE
+        ) {
             return false;
         }
 
@@ -572,11 +713,13 @@ final class ReadPublishedPage
     }
 
     /**
-     * @return array<string, array<string, mixed>>
+     * Loads ALL pinned shared sections for $locale and resolves full preset inheritance chains (T11-R1-09).
+     *
+     * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
      */
-    private function loadPinnedSections(SiteScope $scope, Manifest $manifest, string $locale): array
+    private function loadPinnedResolvedSections(SiteScope $scope, Manifest $manifest, string $locale): array
     {
-        $out = [];
+        $rawSections = [];
         foreach ($manifest->nodes as $nodeId => $locales) {
             if (!isset($locales[$locale])) {
                 continue;
@@ -587,46 +730,43 @@ final class ReadPublishedPage
             }
             $rev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $locales[$locale]));
             if ($rev->body instanceof SectionBody) {
-                $out[(string) $nodeId] = $rev->body->values;
+                $rawSections[(string) $nodeId] = $rev->body->values;
             }
         }
 
-        return $out;
+        return EffectiveValuesResolver::resolveSectionsForLocale($rawSections);
     }
 
-    /** @return array<string, array<string, mixed>> */
-    private function indexManifestGrants(Manifest $manifest): array
+    /**
+     * Indexes manifest grants strictly by placement identity "{locale}|{nodeId}|{locationHash}" (T11-R1-01).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function indexManifestGrantsByPlacement(Manifest $manifest): array
     {
         $out = [];
         foreach ($manifest->grants as $g) {
-            if (is_string($g['fileRef'] ?? null)) {
-                $out[$g['fileRef']] = $g;
+            $loc = (string) ($g['locale'] ?? $manifest->locale);
+            $nodeId = (string) ($g['nodeId'] ?? '');
+            $locHash = (string) ($g['locationHash'] ?? '');
+            if ($nodeId !== '' && $locHash !== '') {
+                $out["{$loc}|{$nodeId}|{$locHash}"] = $g;
             }
         }
 
         return $out;
     }
 
-    /** @param array<string, mixed> $snapData */
-    private function hydrateConfirmedSnapshot(SiteScope $scope, Manifest $manifest, array $snapData): ConfirmedSnapshot
+    /**
+     * Hydrates a ConfirmedSnapshot strictly verifying stored sourceDigest against normalized payload (T11-R1-07).
+     *
+     * @param array<string, mixed> $snapData
+     */
+    private function hydrateConfirmedSnapshot(SiteScope $scope, Manifest $manifest, string $collection, array $snapData): ConfirmedSnapshot
     {
-        $col = is_array($snapData['collection'] ?? null) ? $snapData['collection'] : [];
-        $key = new CollectionKey(
-            cityId: (string) ($col['cityId'] ?? 'c1'),
-            limit: (int) ($col['limit'] ?? 12),
-            afterId: isset($col['afterId']) && is_string($col['afterId']) ? $col['afterId'] : null,
-            schemaVersion: (int) ($snapData['schemaVersion'] ?? 1),
-        );
-        $city = is_array($snapData['city'] ?? null) ? [
-            'id' => (string) $snapData['city']['id'],
-            'title' => (string) $snapData['city']['title'],
-            'version' => (int) $snapData['city']['version'],
-        ] : null;
-        $items = array_values(is_array($snapData['items'] ?? null) ? $snapData['items'] : []);
-        // Recompute canonical digest over the manifest-verified hydrated payload (PG jsonb reorders object keys).
-        $digest = RecordSnapshot::computeDigest($scope, $key, $city, $items);
+        $verified = SnapshotNormalizer::verifyAndNormalize($scope, $snapData, $collection);
 
-        $revLabel = (string) ($snapData['revision'] ?? 'r7');
+        $revLabel = $verified['revision'];
         if (strtolower(trim($revLabel)) === 'draft' || trim($revLabel) === '') {
             $revLabel = 'r'.$manifest->generation;
         }
@@ -635,15 +775,136 @@ final class ReadPublishedPage
             revision: $revLabel,
             generation: 'g'.$manifest->generation,
             confirmedBy: 'flexcms/publication',
-            installationId: (string) ($snapData['installationId'] ?? $scope->installationId),
-            siteId: (string) ($snapData['siteId'] ?? $scope->siteId),
-            locale: (string) ($snapData['locale'] ?? $scope->locale),
-            schemaVersion: (int) ($snapData['schemaVersion'] ?? 1),
-            collectionKey: $key,
-            city: $city,
-            items: $items,
-            sourceDigest: $digest,
+            installationId: $scope->installationId,
+            siteId: $scope->siteId,
+            locale: $scope->locale,
+            schemaVersion: $verified['schemaVersion'],
+            collectionKey: $verified['collectionKey'],
+            city: $verified['city'],
+            items: $verified['items'],
+            sourceDigest: $verified['sourceDigest'],
         );
+    }
+
+    /**
+     * Resolves published menu items strictly from the SAME pinned generation manifest & route map (T11-R1-13).
+     *
+     * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>
+     */
+    private function buildPinnedMenus(SiteScope $scope, Manifest $manifest, string $locale): array
+    {
+        $canonicalPathByNode = [];
+        foreach ($manifest->routes as $route) {
+            if ($route->kind === 'canonical' && $route->owner === 'cms.content' && $route->locale === $locale) {
+                $canonicalPathByNode[$route->target] = CompileRoutes::encodeCanonicalPath($route->normalizedPath);
+            }
+        }
+
+        $links = [];
+        $nodeIds = array_keys($manifest->nodes);
+        sort($nodeIds, SORT_STRING);
+        foreach ($nodeIds as $nodeId) {
+            if (!isset($manifest->nodes[$nodeId][$locale])) {
+                continue;
+            }
+            $node = $this->documentRows->findNode($scope, (string) $nodeId);
+            if ($node === null || $node['kind']->value !== 'menu') {
+                continue;
+            }
+            $rev = $this->documentRows->read(
+                $scope,
+                new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $manifest->nodes[$nodeId][$locale]),
+            );
+            if (!$rev->body instanceof MenuBody) {
+                continue;
+            }
+            foreach ($rev->body->items as $item) {
+                $href = $item->targetNodeId !== null
+                    ? ($canonicalPathByNode[$item->targetNodeId] ?? null)
+                    : $item->externalUrl;
+                if ($href === null || $href === '') {
+                    continue;
+                }
+                $links[] = [
+                    'menuId' => (string) $nodeId,
+                    'label' => $item->label,
+                    'href' => $href,
+                    'targetNodeId' => $item->targetNodeId,
+                ];
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Assembles a full HTML5 document with canonical link, SEO metadata, pinned CSS assets, and navigation (T11-R1-13).
+     *
+     * @param array<string, mixed> $seo
+     * @param list<array<string, mixed>|string> $styles
+     * @param list<array{menuId: string, label: string, href: string, targetNodeId: ?string}> $menuLinks
+     */
+    private function assembleHtmlDocument(
+        string $locale,
+        string $canonicalUrl,
+        array $seo,
+        array $styles,
+        array $menuLinks,
+        string $mainFragmentsHtml,
+    ): string {
+        $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        $title = is_string($seo['title'] ?? null) ? $seo['title'] : '';
+        $description = is_string($seo['description'] ?? null) ? $seo['description'] : null;
+        $indexable = !array_key_exists('index', $seo) || (bool) $seo['index'];
+        $robots = $indexable ? 'index, follow' : 'noindex, nofollow';
+
+        $headLines = [
+            '<meta charset="utf-8">',
+            '<title>'.$e($title).'</title>',
+        ];
+        if ($description !== null && $description !== '') {
+            $headLines[] = '<meta name="description" content="'.$e($description).'">';
+        }
+        $headLines[] = '<meta name="robots" content="'.$robots.'">';
+        $headLines[] = '<link rel="canonical" href="'.$e($canonicalUrl).'">';
+        foreach ($styles as $style) {
+            $href = is_array($style) ? (string) ($style['publicPath'] ?? '') : (string) $style;
+            if ($href !== '') {
+                $headLines[] = '<link rel="stylesheet" href="'.$e($href).'">';
+            }
+        }
+
+        $navHtml = '';
+        if ($menuLinks !== []) {
+            $items = [];
+            foreach ($menuLinks as $link) {
+                $items[] = '<li><a href="'.$e($link['href']).'">'.$e($link['label']).'</a></li>';
+            }
+            $navHtml = '<header><nav aria-label="Site navigation"><ul>'.implode('', $items).'</ul></nav></header>';
+        }
+
+        return "<!DOCTYPE html>\n"
+            .'<html lang="'.$e($locale)."\">\n"
+            ."<head>\n    ".implode("\n    ", $headLines)."\n</head>\n"
+            ."<body>\n"
+            .($navHtml !== '' ? $navHtml."\n" : '')
+            ."<main>\n".$mainFragmentsHtml."\n</main>\n"
+            ."</body>\n"
+            ."</html>";
+    }
+
+    private function resolveRelease(string $releaseId): ?BlockRegistry
+    {
+        $store = $this->releaseStore ?? (app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
+        if ($store !== null) {
+            $found = $store->find($releaseId, $this->registry);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return $this->registry->releaseId === $releaseId ? $this->registry : null;
     }
 
     private function resolveCanonicalDomain(SiteScope $scope): string
@@ -656,5 +917,33 @@ final class ReadPublishedPage
         return ($row !== null && is_string($row->canonical_domain) && $row->canonical_domain !== '')
             ? $row->canonical_domain
             : 'site.test';
+    }
+
+    /** @return list<string> */
+    private function resolveDomainAliases(SiteScope $scope, Manifest $manifest, string $canonicalDomain): array
+    {
+        $canonicalLower = strtolower($canonicalDomain);
+        $dbHosts = DB::table('sit_domains')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->siteId)
+            ->pluck('host')
+            ->all();
+
+        $all = [...$manifest->domainAliases];
+        foreach ($dbHosts as $h) {
+            if (is_string($h)) {
+                $all[] = $h;
+            }
+        }
+
+        $aliases = [];
+        foreach ($all as $h) {
+            $lower = strtolower($h);
+            if ($lower !== '' && $lower !== $canonicalLower) {
+                $aliases[] = $lower;
+            }
+        }
+
+        return array_values(array_unique($aliases));
     }
 }

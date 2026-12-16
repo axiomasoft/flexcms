@@ -20,15 +20,17 @@ use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteKey;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * HTTP boundary for CMS Publication admin commands and public page delivery.
+ * HTTP boundary for CMS Publication admin commands and public GET/HEAD page delivery (T11-R1-06/07/13).
  *
  * STRICT SECURITY ORDER on protected publication endpoints (BEFORE payload decoding/validation):
  * 1. Domain/site resolution via ResolveSite::handle(SiteInput::http($request)) -> 404 hidden (site: null)
@@ -37,8 +39,9 @@ use Symfony\Component\HttpFoundation\Response;
  * 4. CoreX AccessChecker `publish` right inside SiteExecution -> 403 forbidden (with resolved site!)
  * 5. ONLY THEN strict JSON decoding (duplicate key rejection) and ChangeSet/PublishInput validation -> 422 / 409 / 200
  *
- * Every denial logs `publication.denied` with resolved `site` (or null when domain resolution failed)
- * and returns `application/problem+json` with `Cache-Control: private, no-store`.
+ * Public GET/HEAD fallback route runs AFTER all system routes (`admin/*`, `api/*`, `pages/{slug}`, `media/*`),
+ * resolves trusted canonical + alias hosts from `sit_domains`, serves full HTML5 document with SEO/canonical/menu,
+ * and ALWAYS responds with `Cache-Control: private, no-store` (never stale 304).
  */
 final readonly class PublicationRoutes
 {
@@ -59,7 +62,10 @@ final readonly class PublicationRoutes
     {
         $router->post('admin/publication/prepare', static fn (Request $request): Response => app(self::class)->prepareEndpoint($request))->middleware('web');
         $router->post('admin/publication/publish', static fn (Request $request): Response => app(self::class)->publishEndpoint($request))->middleware('web');
-        $router->get('public-page', static fn (Request $request): Response => app(self::class)->publicPageEndpoint($request));
+        $router->match(['GET', 'HEAD'], 'public-page', static fn (Request $request): Response => app(self::class)->publicPageEndpoint($request));
+
+        // T11-R1-13: Real public GET/HEAD route registered as lowest-priority fallback AFTER all system routes!
+        $router->fallback(static fn (Request $request): Response => app(self::class)->publicPathEndpoint($request));
     }
 
     public function prepareEndpoint(Request $request): Response
@@ -78,7 +84,36 @@ final readonly class PublicationRoutes
             $theme = is_string($payload['theme'] ?? null) ? $payload['theme'] : 'agency';
             $release = is_string($payload['release'] ?? null) ? $payload['release'] : 'b1';
             $purpose = is_string($payload['purpose'] ?? null) ? $payload['purpose'] : 'publish';
-            $sessionId = (string) ($request->headers->get('X-Publication-Session') ?: 'http-session');
+
+            // T11-R1-07: Forward validated snapshots from HTTP payload into ChangeSet!
+            $snapshots = [];
+            if (array_key_exists('snapshots', $payload)) {
+                if (!is_array($payload['snapshots'])) {
+                    throw new PublicationException('invalid_snapshots', 422, 'snapshots must be an object map.');
+                }
+                foreach ($payload['snapshots'] as $colName => $snap) {
+                    if (!is_string($colName) || $colName === '' || !is_array($snap)) {
+                        throw new PublicationException('invalid_snapshots', 422, 'Each snapshot entry must map a collection name to an object.');
+                    }
+                    $snapshots[$colName] = $snap;
+                }
+            }
+
+            $domainAliases = [];
+            if (array_key_exists('domainAliases', $payload)) {
+                if (!is_array($payload['domainAliases']) || !array_is_list($payload['domainAliases'])) {
+                    throw new PublicationException('invalid_domain_aliases', 422, 'domainAliases must be a list of hostnames.');
+                }
+                foreach ($payload['domainAliases'] as $h) {
+                    if (!is_string($h) || trim($h) === '') {
+                        throw new PublicationException('invalid_domain_aliases', 422, 'Each domain alias must be a non-empty string.');
+                    }
+                    $domainAliases[] = strtolower(trim($h));
+                }
+            }
+
+            // T11-R1-06: Bind prepared candidate strictly to the server-side Laravel session ID!
+            $sessionId = $this->requireServerSessionId($request);
 
             $candidate = $this->prepare->handle(
                 scope: $scope,
@@ -86,9 +121,11 @@ final readonly class PublicationRoutes
                 changeSet: new ChangeSet(
                     baseGeneration: $baseGen,
                     revisions: $revisions,
+                    snapshots: $snapshots,
                     theme: $theme,
                     release: $release,
                     purpose: $purpose,
+                    domainAliases: $domainAliases,
                 ),
                 sessionId: $sessionId,
             );
@@ -114,7 +151,7 @@ final readonly class PublicationRoutes
             $impactRef = is_string($payload['impactRef'] ?? null) ? $payload['impactRef'] : '';
             $manifestRef = is_string($payload['manifestRef'] ?? null) ? $payload['manifestRef'] : '';
             $purpose = is_string($payload['purpose'] ?? null) ? $payload['purpose'] : 'publish';
-            $sessionId = (string) ($request->headers->get('X-Publication-Session') ?: 'http-session');
+            $sessionId = $this->requireServerSessionId($request);
 
             $receipt = $this->publish->handle(
                 $scope,
@@ -136,24 +173,49 @@ final readonly class PublicationRoutes
 
     public function publicPageEndpoint(Request $request): Response
     {
+        $rawPath = (string) ($request->query('path') ?? '/');
+
+        return $this->servePublicPath($request, $rawPath);
+    }
+
+    public function publicPathEndpoint(Request $request): Response
+    {
+        if (!in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            return response('', 405, ['Allow' => 'GET, HEAD', 'Cache-Control' => 'private, no-store']);
+        }
+
+        $rawUri = (string) ($request->server->get('REQUEST_URI') ?: $request->getRequestUri());
+        if ($rawUri === '') {
+            $rawUri = '/';
+        }
+
+        return $this->servePublicPath($request, $rawUri);
+    }
+
+    private function servePublicPath(Request $request, string $rawUri): Response
+    {
         $resolvedSite = null;
         try {
-            $resolvedSite = app(ResolveSite::class)->handle(SiteInput::http($request));
+            $resolvedSite = $this->resolvePublicSite($request);
             $viewer = Viewer::guest();
+            $isHead = $request->isMethod('HEAD');
 
-            return app(PublicExecution::class)->run($resolvedSite, $viewer, PublicAction::Read, function () use ($request, $resolvedSite, $viewer): Response {
-                $rawPath = (string) ($request->query('path') ?? '/');
+            return app(PublicExecution::class)->run($resolvedSite, $viewer, PublicAction::Read, function () use ($request, $resolvedSite, $viewer, $rawUri, $isHead): Response {
                 $result = $this->reader->handle(
                     scope: $resolvedSite,
                     viewer: $viewer,
-                    rawUri: $rawPath,
+                    rawUri: $rawUri,
                     requestHost: (string) $request->getHost(),
                 );
 
                 $status = (int) $result['status'];
-                $headers = $result['headers'] ?? ['Cache-Control' => 'private, no-store'];
+                $headers = ($result['headers'] ?? []) + ['Cache-Control' => 'private, no-store'];
                 if ($status === 200) {
-                    return response((string) ($result['html'] ?? ''), 200, $headers + ['Content-Type' => 'text/html; charset=UTF-8']);
+                    return response(
+                        $isHead ? '' : (string) ($result['html'] ?? ''),
+                        200,
+                        $headers + ['Content-Type' => 'text/html; charset=UTF-8'],
+                    );
                 }
 
                 return response('', $status, $headers);
@@ -166,7 +228,62 @@ final readonly class PublicationRoutes
             ]);
 
             return response('', $e->getCode() ?: 404, ['Cache-Control' => 'private, no-store']);
+        } catch (PublicationException $e) {
+            logger()->notice('publication.denied', [
+                'operation' => 'publication.read_public',
+                'site' => $resolvedSite?->siteId,
+                'reason' => $e->errorCode,
+            ]);
+
+            return response('', $e->httpStatus, ['Cache-Control' => 'private, no-store']);
         }
+    }
+
+    /**
+     * Resolves canonical domain OR registered alias host in `sit_domains` through ResolveSite (T11-R1-13).
+     */
+    private function resolvePublicSite(Request $request): SiteScope
+    {
+        $resolver = app(ResolveSite::class);
+        try {
+            return $resolver->handle(SiteInput::http($request));
+        } catch (Denied $e) {
+            if ($e->getCode() !== 404) {
+                throw $e;
+            }
+            $host = strtolower(trim((string) $request->getHost()));
+            if ($host === '') {
+                throw $e;
+            }
+            $row = DB::table('sit_domains as d')
+                ->join('sit_sites as s', static function ($join): void {
+                    $join->on('s.installation_id', '=', 'd.installation_id')
+                        ->on('s.site_id', '=', 'd.site_id');
+                })
+                ->where('d.host', $host)
+                ->whereNull('s.workspace_id')
+                ->where('s.active', true)
+                ->first(['d.installation_id', 'd.site_id']);
+
+            if ($row === null) {
+                throw $e;
+            }
+
+            return $resolver->handle(SiteInput::registered(new SiteKey((string) $row->installation_id, (string) $row->site_id)));
+        }
+    }
+
+    private function requireServerSessionId(Request $request): string
+    {
+        if (!$request->hasSession()) {
+            throw new PublicationException('session_required', 403, 'Server session is required for publication commands.');
+        }
+        $id = $request->session()->getId();
+        if (!is_string($id) || $id === '') {
+            throw new PublicationException('session_required', 403, 'Invalid server session.');
+        }
+
+        return $id;
     }
 
     /**
@@ -261,6 +378,7 @@ final readonly class PublicationRoutes
             if ($all === []) {
                 throw new PublicationException('invalid_input', 422, 'Request JSON body is required.');
             }
+
             return $all;
         }
 

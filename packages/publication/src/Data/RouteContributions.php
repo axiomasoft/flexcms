@@ -15,6 +15,9 @@ final readonly class RouteContributions
      * @param list<array{path: string, locale: string, owner: string, target: string}> $goneEntries
      * @param list<RouteEntry> $previousRoutes
      * @param list<string> $domainAliases
+     * @param list<string> $supportedLocales
+     * @param list<string> $replacedRouteOwners
+     * @param list<string> $previousReservedSubtrees
      */
     public function __construct(
         public int $generation,
@@ -26,5 +29,9 @@ final readonly class RouteContributions
         public array $previousRoutes = [],
         public array $domainAliases = [],
         public ?CatalogRouteAdapter $catalogAdapter = null,
+        public array $supportedLocales = ['ru', 'en'],
+        public array $replacedRouteOwners = [],
+        public array $previousReservedSubtrees = [],
+        public bool $releaseReservedSubtrees = false,
     ) {}
 }

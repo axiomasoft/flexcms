@@ -55,4 +55,24 @@ final readonly class ImpactReport
             'impactHash' => $this->impactHash,
         ];
     }
+
+    /** @param array<string, mixed> $data */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
+            graphPin: (string) $data['graphPin'],
+            coveredPairs: (int) $data['coveredPairs'],
+            idxEdgeCount: (int) $data['idxEdgeCount'],
+            srcEdgeCount: (int) $data['srcEdgeCount'],
+            idxDigest: (string) $data['idxDigest'],
+            srcDigest: (string) $data['srcDigest'],
+            parity: (string) $data['parity'],
+            sectionImpacts: is_array($data['sectionImpacts'] ?? null) ? $data['sectionImpacts'] : [],
+            affectedPages: is_array($data['affectedPages'] ?? null) ? array_values($data['affectedPages']) : [],
+            exceptions: is_array($data['exceptions'] ?? null) ? array_values($data['exceptions']) : [],
+            sourceVersions: is_array($data['sourceVersions'] ?? null) ? $data['sourceVersions'] : [],
+            impactHash: (string) $data['impactHash'],
+        );
+    }
 }

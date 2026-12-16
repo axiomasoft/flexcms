@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Data;
 
 use FlexCMS\Publication\Internal\CanonicalJson;
+use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use stdClass;
 
 final readonly class Manifest
@@ -17,6 +18,11 @@ final readonly class Manifest
      * @param list<array<string, mixed>> $grants
      * @param array<string, mixed> $assets
      * @param array<string, string> $fallbackPackages package => fallbackVariant
+     * @param array<string, array<string, mixed>> $lockedValues instance => field => value
+     * @param array<string, array<string, mixed>> $themeDefaults blockType => field => value
+     * @param list<string> $reservedSubtrees
+     * @param list<string> $domainAliases
+     * @param list<string> $supportedLocales
      */
     public function __construct(
         public string $installationId,
@@ -34,6 +40,12 @@ final readonly class Manifest
         public array $assets,
         public array $fallbackPackages,
         public string $manifestHash,
+        public array $lockedValues = [],
+        public array $themeDefaults = [],
+        public array $reservedSubtrees = [],
+        public array $domainAliases = [],
+        public string $canonicalDomain = '',
+        public array $supportedLocales = ['ru', 'en'],
     ) {}
 
     /**
@@ -47,6 +59,11 @@ final readonly class Manifest
      * @param list<array<string, mixed>> $grants
      * @param array<string, mixed> $assets
      * @param array<string, string> $fallbackPackages
+     * @param array<string, array<string, mixed>> $lockedValues
+     * @param array<string, array<string, mixed>> $themeDefaults
+     * @param list<string> $reservedSubtrees
+     * @param list<string> $domainAliases
+     * @param list<string> $supportedLocales
      */
     public static function create(
         string $installationId,
@@ -63,6 +80,12 @@ final readonly class Manifest
         array $grants = [],
         array $assets = [],
         array $fallbackPackages = [],
+        array $lockedValues = [],
+        array $themeDefaults = [],
+        array $reservedSubtrees = [],
+        array $domainAliases = [],
+        string $canonicalDomain = '',
+        array $supportedLocales = ['ru', 'en'],
     ): self {
         $sortedNodes = [];
         $nodeKeys = array_keys($nodes);
@@ -78,11 +101,24 @@ final readonly class Manifest
         $sortedGrants = $grants;
         usort($sortedGrants, static function (array $a, array $b): int {
             return strcmp((string) ($a['grantId'] ?? ''), (string) ($b['grantId'] ?? ''))
-                ?: ((int) ($a['version'] ?? 0) <=> (int) ($b['version'] ?? 0));
+                ?: ((int) ($a['version'] ?? 0) <=> (int) ($b['version'] ?? 0))
+                ?: strcmp((string) ($a['locale'] ?? ''), (string) ($b['locale'] ?? ''))
+                ?: strcmp((string) ($a['consumer'] ?? ''), (string) ($b['consumer'] ?? ''))
+                ?: strcmp((string) ($a['locationHash'] ?? ''), (string) ($b['locationHash'] ?? ''));
         });
 
         ksort($snapshots, SORT_STRING);
         ksort($fallbackPackages, SORT_STRING);
+
+        $normLocked = EffectiveValuesResolver::normalizeNestedMap($lockedValues);
+        $normThemeDefaults = EffectiveValuesResolver::normalizeNestedMap($themeDefaults);
+        $normSubtrees = array_values(array_unique(array_map('strval', $reservedSubtrees)));
+        sort($normSubtrees, SORT_STRING);
+        $normAliases = array_values(array_unique(array_map(static fn (string $a): string => strtolower($a), $domainAliases)));
+        sort($normAliases, SORT_STRING);
+        $normLocales = array_values(array_unique(array_map('strval', $supportedLocales)));
+        sort($normLocales, SORT_STRING);
+        $normDomain = strtolower($canonicalDomain);
 
         $payload = self::canonicalBody(
             installationId: $installationId,
@@ -99,6 +135,12 @@ final readonly class Manifest
             grants: $sortedGrants,
             assets: $assets,
             fallbackPackages: $fallbackPackages,
+            lockedValues: $normLocked,
+            themeDefaults: $normThemeDefaults,
+            reservedSubtrees: $normSubtrees,
+            domainAliases: $normAliases,
+            canonicalDomain: $normDomain,
+            supportedLocales: $normLocales,
         );
 
         $hash = CanonicalJson::hash($payload);
@@ -119,6 +161,12 @@ final readonly class Manifest
             assets: $assets,
             fallbackPackages: $fallbackPackages,
             manifestHash: $hash,
+            lockedValues: $normLocked,
+            themeDefaults: $normThemeDefaults,
+            reservedSubtrees: $normSubtrees,
+            domainAliases: $normAliases,
+            canonicalDomain: $normDomain,
+            supportedLocales: $normLocales,
         );
     }
 
@@ -140,6 +188,12 @@ final readonly class Manifest
             grants: $this->grants,
             assets: $this->assets,
             fallbackPackages: $this->fallbackPackages,
+            lockedValues: $this->lockedValues,
+            themeDefaults: $this->themeDefaults,
+            reservedSubtrees: $this->reservedSubtrees,
+            domainAliases: $this->domainAliases,
+            canonicalDomain: $this->canonicalDomain,
+            supportedLocales: $this->supportedLocales,
         );
     }
 
@@ -182,6 +236,12 @@ final readonly class Manifest
             grants: is_array($data['grants'] ?? null) ? array_values($data['grants']) : [],
             assets: is_array($data['assets'] ?? null) ? $data['assets'] : [],
             fallbackPackages: is_array($data['fallbackPackages'] ?? null) ? $data['fallbackPackages'] : [],
+            lockedValues: is_array($data['lockedValues'] ?? null) ? $data['lockedValues'] : [],
+            themeDefaults: is_array($data['themeDefaults'] ?? null) ? $data['themeDefaults'] : [],
+            reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],
+            domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
+            canonicalDomain: is_string($data['canonicalDomain'] ?? null) ? $data['canonicalDomain'] : '',
+            supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
         );
     }
 
@@ -193,6 +253,11 @@ final readonly class Manifest
      * @param list<array<string, mixed>> $grants
      * @param array<string, mixed> $assets
      * @param array<string, string> $fallbackPackages
+     * @param array<string, array<string, mixed>> $lockedValues
+     * @param array<string, array<string, mixed>> $themeDefaults
+     * @param list<string> $reservedSubtrees
+     * @param list<string> $domainAliases
+     * @param list<string> $supportedLocales
      * @return array<string, mixed>
      */
     private static function canonicalBody(
@@ -210,6 +275,12 @@ final readonly class Manifest
         array $grants,
         array $assets,
         array $fallbackPackages,
+        array $lockedValues,
+        array $themeDefaults,
+        array $reservedSubtrees,
+        array $domainAliases,
+        string $canonicalDomain,
+        array $supportedLocales,
     ): array {
         $routeArrays = array_map(static fn (RouteEntry $e): array => $e->toArray(), array_values($routes));
 
@@ -217,17 +288,23 @@ final readonly class Manifest
             'activeExtensions' => array_values($activeExtensions),
             'assets' => $assets === [] ? new stdClass() : $assets,
             'baseGeneration' => $baseGeneration,
+            'canonicalDomain' => $canonicalDomain,
+            'domainAliases' => array_values($domainAliases),
             'fallbackPackages' => $fallbackPackages === [] ? new stdClass() : $fallbackPackages,
             'generation' => $generation,
             'grants' => array_values($grants),
             'installationId' => $installationId,
             'locale' => $locale,
+            'lockedValues' => $lockedValues === [] ? new stdClass() : $lockedValues,
             'nodes' => $nodes === [] ? new stdClass() : $nodes,
             'release' => $release,
+            'reservedSubtrees' => array_values($reservedSubtrees),
             'routes' => $routeArrays,
             'siteId' => $siteId,
             'snapshots' => $snapshots === [] ? new stdClass() : $snapshots,
+            'supportedLocales' => array_values($supportedLocales),
             'theme' => $theme,
+            'themeDefaults' => $themeDefaults === [] ? new stdClass() : $themeDefaults,
         ];
     }
 }

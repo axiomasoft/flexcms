@@ -9,28 +9,32 @@ use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
+use FlexCMS\MediaPublication\GrantRef;
 use FlexCMS\MediaPublication\Internal\Grants;
 use FlexCMS\MediaPublication\PreparedGrant;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ChangeSet;
-use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Publication\Data\RouteContributions;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
+use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
+use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ThemeSelection;
@@ -39,12 +43,15 @@ use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Prepares a deterministic, verified PublicationCandidate outside any write transaction (C4).
  * Reads ONE snapshot of active head, replaces ONLY revisions explicitly named in ChangeSet,
- * validates documents, references (N09), routes (C4), media grants (T10/C10), theme & release,
- * and never mutates pub_heads.
+ * enforces per-document authorization (T11-R1-03), release/theme integrity (T11-R1-08),
+ * placement-bound media grants with mandatory RestrictionJournal (T11-R1-01/02),
+ * full snapshot content verification (T11-R1-07), unified effective values (T11-R1-09),
+ * N09 reference parity, and route/catalog verification (T11-R1-10/11/12).
  */
 final class PreparePublication
 {
@@ -60,6 +67,7 @@ final class PreparePublication
         private readonly CollectReferences $collectReferences = new CollectReferences(),
         private readonly BuildLayers $buildLayers = new BuildLayers(),
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
+        private readonly ?ReleaseStore $releaseStore = null,
     ) {}
 
     public function handle(
@@ -72,8 +80,10 @@ final class PreparePublication
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'publish');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'publish');
 
-        // 1. Verify theme & release compatibility BEFORE loading candidate data.
-        $this->verifyReleaseAndTheme($scope, $changeSet->release, $changeSet->theme);
+        // 1. Verify pinned release & theme compatibility BEFORE loading candidate data (T11-R1-08).
+        $releaseInfo = $this->verifyReleaseAndTheme($scope, $changeSet->release, $changeSet->theme);
+        /** @var BlockRegistry $pinnedRegistry */
+        $pinnedRegistry = $releaseInfo['registry'];
 
         // 2. Take ONE snapshot of active head & manifest.
         $head = $this->generations->head($scope);
@@ -96,7 +106,8 @@ final class PreparePublication
         // 3. Build candidate revision map: start from active manifest ONLY, replace ONLY explicit ChangeSet entries.
         $beforeNodeMap = $activeManifest !== null ? $activeManifest->nodes : [];
         $afterNodeMap = $beforeNodeMap;
-        foreach ($changeSet->normalizedRevisions() as $nodeId => $locales) {
+        $explicitRevisionsMap = $changeSet->normalizedRevisions();
+        foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
                 $afterNodeMap[$nodeId][$locale] = $revNum;
             }
@@ -109,6 +120,19 @@ final class PreparePublication
         $beforeRevs = $this->loadRevisions($scope, $beforeNodeMap);
         $afterRevs = $this->loadRevisions($scope, $afterNodeMap);
 
+        // 4b. Per-document authorization on every explicitly targeted document BEFORE impact/routes (T11-R1-03).
+        $explicitRevisionObjects = [];
+        foreach ($explicitRevisionsMap as $nodeId => $locales) {
+            foreach ($locales as $locale => $_revNum) {
+                if (isset($afterRevs[$nodeId][$locale])) {
+                    $explicitRevisionObjects[] = $afterRevs[$nodeId][$locale];
+                }
+            }
+        }
+        if ($explicitRevisionObjects !== []) {
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $explicitRevisionObjects, 'publish');
+        }
+
         $revisionHashes = [];
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
@@ -116,8 +140,24 @@ final class PreparePublication
             }
         }
 
-        // 5. Validate every document in candidate against BlockRegistry, shared sections, locks & theme defaults.
-        $sharedByLocale = $this->extractSharedSectionValues($afterRevs);
+        // 5. Compute unified theme defaults & locked pins (T11-R1-09) and validate every document.
+        $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults(
+            $pinnedRegistry,
+            $changeSet->theme,
+            $changeSet->themeDefaultsByBlock,
+        );
+        $effectiveLocked = $changeSet->lockedValuesByInstance !== []
+            ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
+            : ($activeManifest !== null ? $activeManifest->lockedValues : []);
+
+        $resolvedSectionsByLocale = EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs);
+        $sharedValuesByLocale = [];
+        foreach ($resolvedSectionsByLocale as $locale => $secMap) {
+            foreach ($secMap as $secId => $entry) {
+                $sharedValuesByLocale[$locale][$secId] = $entry['values'];
+            }
+        }
+
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 try {
@@ -125,9 +165,9 @@ final class PreparePublication
                         $scope,
                         $viewer,
                         $rev->toDraftDocument(0),
-                        $sharedByLocale[$locale] ?? [],
-                        $changeSet->lockedValuesByInstance,
-                        $changeSet->themeDefaultsByBlock,
+                        $sharedValuesByLocale[$locale] ?? [],
+                        $effectiveLocked,
+                        $effectiveThemeDefaults,
                     );
                 } catch (ContentException $e) {
                     throw new PublicationException(
@@ -141,34 +181,53 @@ final class PreparePublication
             }
         }
 
-        // 6. Verify all referenced media files have valid, unrevoked, C10-permitted grants (T10/C10).
+        // 5b. Fail fast on graph integrity errors (dangling links, cycles, duplicate instances) before external I/O.
+        $this->compareImpact->validateGraphIntegrity($afterRevs);
+
+        // 6. Verify all referenced media usages have placement-bound, unrevoked, C10-permitted grants (T11-R1-01/02).
         $manifestGrants = $this->resolveAndVerifyMediaGrants($scope, $afterRevs, $changeSet->grants, $activeManifest);
 
-        // 7. Merge & verify external collection snapshots (e.g. Studio Pickup).
+        // 7. Merge & verify external collection snapshots (T11-R1-07: mandatory presence + full content digest + owner confirm).
+        $requiredCollections = $this->collectRequiredCollections($scope, $afterRevs);
         $mergedSnapshots = $activeManifest !== null ? $activeManifest->snapshots : [];
         foreach ($changeSet->snapshots as $collectionName => $snapshotData) {
-            if (($snapshotData['siteId'] ?? null) !== $scope->siteId || ($snapshotData['installationId'] ?? null) !== $scope->installationId) {
-                throw new PublicationException(
-                    'snapshot_scope_mismatch',
-                    403,
-                    "Snapshot '{$collectionName}' does not belong to current SiteScope.",
-                    ['collection' => $collectionName],
-                );
+            if (!is_array($snapshotData)) {
+                throw new PublicationException('invalid_snapshot_shape', 422, "Snapshot '{$collectionName}' must be an object.");
             }
             $mergedSnapshots[(string) $collectionName] = $snapshotData;
         }
         ksort($mergedSnapshots, SORT_STRING);
 
+        foreach ($requiredCollections as $reqCol) {
+            if (!array_key_exists($reqCol, $mergedSnapshots)) {
+                throw new PublicationException(
+                    'missing_snapshot',
+                    422,
+                    "Required external collection snapshot '{$reqCol}' is missing from candidate.",
+                    ['collection' => $reqCol],
+                );
+            }
+        }
+
+        if ($mergedSnapshots !== [] && $this->snapshotVerifier === null) {
+            throw new PublicationException(
+                'snapshot_verifier_unavailable',
+                503,
+                'SnapshotVerifier is required to confirm external collection snapshots.',
+            );
+        }
+
+        $verifiedSnapshots = [];
         $sourceVersions = [
-            'release' => $changeSet->release,
-            'theme' => $changeSet->theme,
+            'release' => $changeSet->release.':'.$releaseInfo['releaseDigest'],
+            'theme' => $changeSet->theme.':'.$releaseInfo['themeDigest'],
         ];
         foreach ($mergedSnapshots as $colName => $snap) {
-            if (is_string($snap['sourceDigest'] ?? null)) {
-                $sourceVersions['snapshot:'.$colName] = $snap['sourceDigest'];
-            }
+            $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, (string) $colName);
+            $sourceVersions['snapshot:'.$colName] = $normSnap['sourceDigest'];
+
             if ($this->snapshotVerifier !== null) {
-                $check = $this->snapshotVerifier->confirm($scope, $viewer, $colName, $snap);
+                $check = $this->snapshotVerifier->confirm($scope, $viewer, (string) $colName, $normSnap['canonical']);
                 if ($check['status'] !== 'unchanged') {
                     throw new PublicationException(
                         $check['status'] === 'denied' ? 'forbidden' : 'source_changed',
@@ -178,9 +237,10 @@ final class PreparePublication
                     );
                 }
             }
+            $verifiedSnapshots[(string) $colName] = $normSnap['canonical'];
         }
         foreach ($manifestGrants as $g) {
-            $sourceVersions['grant:'.$g['grantId']] = $g['version'].':'.$g['sha256'];
+            $sourceVersions['grant:'.$g['grantId'].':'.$g['locationHash']] = $g['version'].':'.$g['sha256'];
         }
 
         // 8. Run CompareImpact (full N09 cms_references vs tree parity + linked/changed + exceptions).
@@ -191,16 +251,42 @@ final class PreparePublication
                 baseGeneration: $head->generation,
                 beforeRevisions: $beforeRevs,
                 afterRevisions: $afterRevs,
-                lockedValuesByInstance: $changeSet->lockedValuesByInstance,
-                themeDefaultsByBlock: $changeSet->themeDefaultsByBlock,
+                lockedValuesByInstance: $effectiveLocked,
+                themeDefaultsByBlock: $effectiveThemeDefaults,
                 sourceVersions: $sourceVersions,
                 verifyIndex: true,
             ),
         );
 
-        // 9. Compile & validate routes (system prefixes, catalog subtrees, NFC, redirects, cycles, sitemap).
-        $canonicalDomain = $changeSet->canonicalDomain ?? $this->resolveCanonicalDomain($scope);
+        // 8b. Re-check per-document authorization for ALL pages affected by this change (e.g. via shared section) (T11-R1-03).
+        $affectedRevObjects = [];
+        foreach ($impact->affectedPages as $ap) {
+            $apNode = (string) ($ap['nodeId'] ?? '');
+            $apLocale = (string) ($ap['locale'] ?? '');
+            if (isset($afterRevs[$apNode][$apLocale])) {
+                $affectedRevObjects[] = $afterRevs[$apNode][$apLocale];
+            }
+        }
+        if ($affectedRevObjects !== []) {
+            $this->authorizer->assertDocumentsAllowed($scope, $viewer, $affectedRevObjects, 'publish');
+        }
+
+        // 9. Compile & validate routes (system prefixes, catalog subtrees, NFC, redirects, cycles, sitemap, locales) (T11-R1-10/11/12).
+        $canonicalDomain = $changeSet->canonicalDomain
+            ?? ($activeManifest !== null && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : $this->resolveCanonicalDomain($scope));
         $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest !== null) ? $activeManifest->routes : [];
+        $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest !== null) ? $activeManifest->reservedSubtrees : [];
+        $mergedAliases = array_values(array_unique(array_map(
+            'strtolower',
+            [
+                ...($activeManifest !== null ? $activeManifest->domainAliases : []),
+                ...$this->resolveSiteDomainAliases($scope, $canonicalDomain),
+                ...$changeSet->domainAliases,
+            ],
+        )));
+        $supportedLocales = $changeSet->supportedLocales !== []
+            ? $changeSet->supportedLocales
+            : ($activeManifest !== null && $activeManifest->supportedLocales !== [] ? $activeManifest->supportedLocales : ['ru', 'en']);
 
         $routeMap = $this->compileRoutes->handle(
             $scope,
@@ -213,16 +299,42 @@ final class PreparePublication
                 reservedSubtrees: $changeSet->reservedSubtrees,
                 goneEntries: $changeSet->goneEntries,
                 previousRoutes: $previousRoutes,
-                domainAliases: $changeSet->domainAliases,
+                domainAliases: $mergedAliases,
                 catalogAdapter: $changeSet->catalogAdapter,
+                supportedLocales: $supportedLocales,
+                replacedRouteOwners: $changeSet->replacedRouteOwners,
+                previousReservedSubtrees: $previousReservedSubtrees,
+                releaseReservedSubtrees: $changeSet->releaseReservedSubtrees,
             ),
         );
 
-        // 10. Assemble immutable Manifest and deterministic hashes.
+        // Capture verified catalog entity metadata for re-verification inside Publish before CAS (T11-R1-10).
+        $catalogVerifications = [];
+        if ($changeSet->catalogAdapter !== null) {
+            foreach ($changeSet->routeContributions as $contrib) {
+                if ($contrib->owner === 'store.catalog' && $contrib->entityId !== null && $contrib->entityType !== null) {
+                    $adapterCanonical = $changeSet->catalogAdapter->findCanonical($scope, $contrib->entityType, $contrib->entityId, $contrib->locale);
+                    if ($adapterCanonical !== null) {
+                        $k = "{$contrib->locale}|{$contrib->entityType}|{$contrib->entityId}";
+                        $catalogVerifications[$k] = [
+                            'entityType' => $contrib->entityType,
+                            'entityId' => $contrib->entityId,
+                            'locale' => $contrib->locale,
+                            'canonicalSlug' => (string) $adapterCanonical['slug'],
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 10. Assemble immutable Manifest with pinned release/theme digests, effective inputs, and route metadata.
         $assets = $changeSet->assets !== [] ? $changeSet->assets : [
-            'releaseId' => $changeSet->release,
-            'registryRelease' => $this->registry->releaseId,
-            'manifest' => $this->registry->assets->toArray(),
+            'releaseId' => $pinnedRegistry->releaseId,
+            'registryRelease' => $pinnedRegistry->releaseId,
+            'registryChecksum' => $pinnedRegistry->checksum,
+            'releaseDigest' => $releaseInfo['releaseDigest'],
+            'themeDigest' => $releaseInfo['themeDigest'],
+            'manifest' => $pinnedRegistry->assets->toArray(),
         ];
 
         $activeExtensions = $changeSet->activeExtensions !== []
@@ -241,11 +353,17 @@ final class PreparePublication
             theme: $changeSet->theme,
             nodes: $afterNodeMap,
             routes: $routeMap->entries,
-            snapshots: $mergedSnapshots,
+            snapshots: $verifiedSnapshots,
             activeExtensions: $activeExtensions,
             grants: $manifestGrants,
             assets: $assets,
             fallbackPackages: $fallbackPackages,
+            lockedValues: $effectiveLocked,
+            themeDefaults: $effectiveThemeDefaults,
+            reservedSubtrees: $routeMap->reservedSubtrees,
+            domainAliases: $routeMap->domainAliases,
+            canonicalDomain: $routeMap->canonicalDomain,
+            supportedLocales: $supportedLocales,
         );
 
         $candidateId = 'manifest-'.substr(CanonicalJson::hash([$manifest->manifestHash, $impact->impactHash]), 0, 16).'-g'.$nextGeneration;
@@ -256,7 +374,7 @@ final class PreparePublication
             scope: $scope,
             purpose: $changeSet->purpose,
             baseGeneration: $head->generation,
-            revisions: $changeSet->normalizedRevisions(),
+            revisions: $explicitRevisionsMap,
             impactRef: $impactRef,
             manifestRef: $candidateId,
         );
@@ -283,6 +401,8 @@ final class PreparePublication
             expiresAt: $expiresAt,
             sessionId: $sessionId,
             revisionHashes: $revisionHashes,
+            fallbackPackage: null,
+            catalogVerifications: $catalogVerifications,
         );
 
         $this->candidates->put($candidate);
@@ -312,39 +432,99 @@ final class PreparePublication
         ]);
     }
 
-    public function verifyReleaseAndTheme(SiteScope $scope, string $release, string $theme): void
+    /**
+     * Verifies that the exact requested release exists, passes full cryptographic bundle integrity,
+     * has no incompatible template overrides, and supports the requested theme for this site (T11-R1-08).
+     *
+     * @return array{registry: BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string}
+     */
+    public function verifyReleaseAndTheme(SiteScope $scope, string $release, string $theme): array
     {
-        if (!isset($this->registry->themes[$theme])) {
+        $registry = $this->resolveRelease($release);
+        if ($registry === null) {
+            throw new PublicationException(
+                'release_not_available',
+                422,
+                "Release '{$release}' is not registered or unavailable.",
+                ['release' => $release, 'activeRelease' => $this->registry->releaseId],
+            );
+        }
+
+        try {
+            $registry->verifyIntegrity();
+        } catch (\DomainException $e) {
+            throw new PublicationException(
+                'release_integrity_error',
+                409,
+                "Release '{$release}' failed integrity verification: {$e->getMessage()}",
+                ['release' => $release],
+                $e,
+            );
+        }
+
+        foreach ($registry->compatibility as $entry) {
+            if (!$entry->compatible) {
+                throw new PublicationException(
+                    'incompatible_release_override',
+                    409,
+                    "Release '{$release}' contains incompatible template override '{$entry->overridePath}' ({$entry->status}).",
+                    ['release' => $release, 'override' => $entry->overridePath, 'status' => $entry->status],
+                );
+            }
+        }
+
+        if (!isset($registry->themes[$theme])) {
             throw new PublicationException(
                 'theme_not_available',
                 422,
-                "Theme '{$theme}' is not registered in release '{$this->registry->releaseId}'.",
+                "Theme '{$theme}' is not registered in release '{$registry->releaseId}'.",
                 ['theme' => $theme, 'release' => $release],
             );
         }
 
-        // Verify BuildLayers succeeds for this site and theme without falling back to an arbitrary theme.
         try {
-            $this->buildLayers->handle($scope, new ThemeSelection($theme), $this->registry);
+            $layers = $this->buildLayers->handle($scope, new ThemeSelection($theme), $registry);
         } catch (\DomainException $e) {
             throw new PublicationException(
                 'theme_layer_error',
                 422,
                 $e->getMessage(),
-                ['theme' => $theme],
+                ['theme' => $theme, 'release' => $release],
                 $e,
             );
         }
 
-        // Check incompatible release override errors in registry compatibility entries if present.
-        if (property_exists($this->registry, 'incompatibleOverrides') && $this->registry->incompatibleOverrides !== []) {
-            throw new PublicationException(
-                'incompatible_release_override',
-                409,
-                'Release contains incompatible template overrides.',
-                ['release' => $release],
-            );
+        $releaseDigest = CanonicalJson::hash([
+            'assets' => $registry->assets->toArray(),
+            'checksum' => $registry->checksum,
+            'releaseId' => $registry->releaseId,
+        ]);
+        $themeDigest = CanonicalJson::hash([
+            'parent' => $layers->parentTheme,
+            'parentSpec' => $layers->parentTheme !== null ? ($registry->themes[$layers->parentTheme] ?? null) : null,
+            'theme' => $theme,
+            'themeSpec' => $registry->themes[$theme],
+        ]);
+
+        return [
+            'registry' => $registry,
+            'releaseDigest' => $releaseDigest,
+            'themeDigest' => $themeDigest,
+            'registryChecksum' => $registry->checksum,
+        ];
+    }
+
+    private function resolveRelease(string $releaseId): ?BlockRegistry
+    {
+        $store = $this->releaseStore ?? (app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
+        if ($store !== null) {
+            $found = $store->find($releaseId, $this->registry);
+            if ($found !== null) {
+                return $found;
+            }
         }
+
+        return $this->registry->releaseId === $releaseId ? $this->registry : null;
     }
 
     /**
@@ -381,25 +561,8 @@ final class PreparePublication
     }
 
     /**
-     * @param array<string, array<string, Revision>> $revs
-     * @return array<string, array<string, array<string, mixed>>>
-     */
-    private function extractSharedSectionValues(array $revs): array
-    {
-        $out = [];
-        foreach ($revs as $nodeId => $locales) {
-            foreach ($locales as $locale => $rev) {
-                if ($rev->body instanceof SectionBody) {
-                    $out[$locale][$nodeId] = $rev->body->values;
-                }
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * Verifies every fileRef in candidate pages has a valid, unrevoked, C10-permitted grant.
+     * Verifies every image usage in candidate pages has a placement-bound, unrevoked, C10-permitted grant (T11-R1-01/02).
+     * Rejects mismatched consumer/location_hash, extra unused grants, duplicate grants, and missing RestrictionJournal!
      *
      * @param array<string, array<string, Revision>> $afterRevs
      * @param list<PreparedGrant> $selectedGrants
@@ -411,74 +574,132 @@ final class PreparePublication
         array $selectedGrants,
         ?Manifest $activeManifest,
     ): array {
-        // Collect all referenced fileRefs across all candidate pages.
-        $referencedFiles = [];
-        foreach ($afterRevs as $locales) {
-            foreach ($locales as $rev) {
+        // 1. Collect EVERY image usage across all candidate pages with exact (locale, nodeId, consumer, instance, slot, locationHash, fileRef).
+        /** @var array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}> $usagesByConsumerLoc */
+        $usagesByConsumerLoc = [];
+        /** @var array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}> $usagesByNodeLoc */
+        $usagesByNodeLoc = [];
+
+        foreach ($afterRevs as $nodeId => $locales) {
+            foreach ($locales as $locale => $rev) {
                 if (!$rev->body instanceof PageBody) {
                     continue;
                 }
-                $refs = $this->collectReferences->handle($scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
-                foreach ($refs->entries as $entry) {
-                    if ($entry->kind === 'file') {
-                        $referencedFiles[$entry->target] = true;
+                $consumer = $this->resolvePageConsumerId($scope, (string) $nodeId, $rev->body->slug);
+                $pageUsages = [];
+                $this->collectImageUsagesFromSlots($rev->body->slots, $pageUsages);
+                foreach ($pageUsages as $u) {
+                    $locHash = hash('sha256', json_encode([$u['instance'], $u['slot']], JSON_THROW_ON_ERROR));
+                    $entry = [
+                        'nodeId' => (string) $nodeId,
+                        'locale' => (string) $locale,
+                        'consumer' => $consumer,
+                        'instance' => $u['instance'],
+                        'slot' => $u['slot'],
+                        'locationHash' => $locHash,
+                        'fileRef' => $u['fileRef'],
+                    ];
+                    $nodeKey = "{$locale}|{$nodeId}|{$locHash}";
+                    $usagesByNodeLoc[$nodeKey] = $entry;
+                    if ($consumer !== null) {
+                        $consumerKey = "{$locale}|{$consumer}|{$locHash}";
+                        $usagesByConsumerLoc[$consumerKey] = $entry;
                     }
                 }
             }
         }
 
-        // Index selected PreparedGrants by fileRef and verify each against mga_sources / mga_grants / RestrictionJournal.
-        $grantsByFile = [];
-        $manifestGrants = [];
-        $grantsRepo = app()->bound(RestrictionJournal::class)
-            ? new Grants(app(RestrictionJournal::class))
-            : null;
+        $hasAnyMedia = $usagesByNodeLoc !== [] || $selectedGrants !== [];
+        if (!$hasAnyMedia) {
+            return [];
+        }
 
+        // T11-R1-02: RestrictionJournal is MANDATORY whenever media is present (zero fail-open fallback!).
+        if (!app()->bound(RestrictionJournal::class)) {
+            throw new PublicationException(
+                'journal_unavailable',
+                503,
+                'RestrictionJournal is required to verify media publication grants.',
+            );
+        }
+        $grantsRepo = new Grants(app(RestrictionJournal::class));
+
+        /** @var array<string, array<string, mixed>> $matchedByNodeLoc */
+        $matchedByNodeLoc = [];
+
+        // 2. Verify every explicitly selected PreparedGrant against T10 (consumer + location_hash + fileRef + C10).
         foreach ($selectedGrants as $prepared) {
-            $fileRef = null;
-            $sourceVersion = 1;
-            if ($grantsRepo !== null) {
-                try {
-                    [$source, $row] = $grantsRepo->pair($scope, $prepared->ref, null);
-                    $grantsRepo->allowed($scope, $source, $row);
-                    $fileRef = (string) $row->file_ref;
-                    $sourceVersion = (int) $row->source_version;
-                } catch (Denied $e) {
-                    throw new PublicationException(
-                        $e->getMessage(),
-                        $e->getCode() ?: 409,
-                        "Media grant '{$prepared->ref->id}' rejected: {$e->getMessage()}.",
-                        ['grantId' => $prepared->ref->id],
-                        $e,
-                    );
-                }
-                if ($prepared != PreparedGrant::fromRow($row) || !hash_equals((string) $row->sha256, $prepared->sha256)) {
-                    throw new PublicationException(
-                        'grant_changed',
-                        409,
-                        "Media grant '{$prepared->ref->id}' changed since preparation.",
-                        ['grantId' => $prepared->ref->id],
-                    );
-                }
-            } else {
-                $row = DB::table('mga_grants')
-                    ->where($scope->key()->columns())
-                    ->where('grant_id', $prepared->ref->id)
-                    ->where('version', $prepared->ref->version)
-                    ->first(['file_ref', 'source_version']);
-                if ($row === null) {
-                    throw new PublicationException('hidden', 404, "Media grant '{$prepared->ref->id}' not found.");
-                }
-                $fileRef = (string) $row->file_ref;
-                $sourceVersion = (int) $row->source_version;
+            try {
+                [$source, $row] = $grantsRepo->pair($scope, $prepared->ref, null);
+                $grantsRepo->allowed($scope, $source, $row);
+            } catch (Denied $e) {
+                throw new PublicationException(
+                    $e->getMessage(),
+                    $e->getCode() ?: 409,
+                    "Media grant '{$prepared->ref->id}' rejected: {$e->getMessage()}.",
+                    ['grantId' => $prepared->ref->id],
+                    $e,
+                );
+            }
+            if ($prepared != PreparedGrant::fromRow($row) || !hash_equals((string) $row->sha256, $prepared->sha256)) {
+                throw new PublicationException(
+                    'grant_changed',
+                    409,
+                    "Media grant '{$prepared->ref->id}' changed since preparation.",
+                    ['grantId' => $prepared->ref->id],
+                );
             }
 
-            $grantsByFile[$fileRef] = true;
-            $manifestGrants[$prepared->ref->id] = [
+            $rowLocale = (string) $row->locale;
+            $rowConsumer = (string) $row->consumer;
+            $rowLocHash = (string) $row->location_hash;
+            $rowFileRef = (string) $row->file_ref;
+            $consumerKey = "{$rowLocale}|{$rowConsumer}|{$rowLocHash}";
+
+            $usage = $usagesByConsumerLoc[$consumerKey] ?? null;
+            if ($usage === null) {
+                throw new PublicationException(
+                    'grant_use_mismatch',
+                    409,
+                    "Media grant '{$prepared->ref->id}' does not match any candidate placement (consumer/location mismatch or unused grant).",
+                    [
+                        'grantId' => $prepared->ref->id,
+                        'consumer' => $rowConsumer,
+                        'locationHash' => $rowLocHash,
+                        'locale' => $rowLocale,
+                    ],
+                );
+            }
+            if ($usage['fileRef'] !== $rowFileRef) {
+                throw new PublicationException(
+                    'grant_file_mismatch',
+                    409,
+                    "Media grant '{$prepared->ref->id}' fileRef does not match placement '{$usage['nodeId']}/{$usage['instance']}/{$usage['slot']}'.",
+                    ['grantId' => $prepared->ref->id, 'expectedFileRef' => $usage['fileRef'], 'grantFileRef' => $rowFileRef],
+                );
+            }
+
+            $nodeKey = "{$usage['locale']}|{$usage['nodeId']}|{$usage['locationHash']}";
+            if (isset($matchedByNodeLoc[$nodeKey])) {
+                throw new PublicationException(
+                    'duplicate_grant_for_use',
+                    409,
+                    "Duplicate media grant provided for '{$usage['nodeId']}/{$usage['instance']}/{$usage['slot']}'.",
+                    ['grantId' => $prepared->ref->id, 'nodeId' => $usage['nodeId'], 'instance' => $usage['instance']],
+                );
+            }
+
+            $matchedByNodeLoc[$nodeKey] = [
                 'grantId' => $prepared->ref->id,
                 'version' => $prepared->ref->version,
-                'fileRef' => $fileRef,
-                'sourceVersion' => $sourceVersion,
+                'locale' => $rowLocale,
+                'nodeId' => $usage['nodeId'],
+                'consumer' => $rowConsumer,
+                'instance' => $usage['instance'],
+                'slot' => $usage['slot'],
+                'locationHash' => $rowLocHash,
+                'fileRef' => $rowFileRef,
+                'sourceVersion' => (int) $row->source_version,
                 'useId' => $prepared->useId,
                 'profile' => $prepared->profile,
                 'sha256' => $prepared->sha256,
@@ -489,47 +710,207 @@ final class PreparePublication
             ];
         }
 
-        // Carry forward grants from active manifest for files still referenced (verifying they were NOT revoked!).
+        // 3. Carry forward grants from active manifest ONLY for exact still-present (locale, consumer, locationHash, fileRef) usages!
         if ($activeManifest !== null) {
             foreach ($activeManifest->grants as $existing) {
-                $fileRef = (string) ($existing['fileRef'] ?? '');
                 $grantId = (string) ($existing['grantId'] ?? '');
-                if ($fileRef === '' || !isset($referencedFiles[$fileRef]) || isset($grantsByFile[$fileRef])) {
+                $version = (int) ($existing['version'] ?? 1);
+                $exLocale = (string) ($existing['locale'] ?? $scope->locale);
+                $exConsumer = (string) ($existing['consumer'] ?? '');
+                $exLocHash = (string) ($existing['locationHash'] ?? '');
+                $exFileRef = (string) ($existing['fileRef'] ?? '');
+                if ($grantId === '' || $exConsumer === '' || $exLocHash === '' || $exFileRef === '') {
                     continue;
                 }
-                if ($grantsRepo !== null && $grantId !== '') {
-                    $ref = new \FlexCMS\MediaPublication\GrantRef($grantId, (int) ($existing['version'] ?? 1));
-                    try {
-                        [$source, $row] = $grantsRepo->pair($scope, $ref, null);
-                        $grantsRepo->allowed($scope, $source, $row);
-                    } catch (Denied $e) {
-                        throw new PublicationException(
-                            $e->getMessage(),
-                            $e->getCode() ?: 410,
-                            "Retained media grant '{$grantId}' is no longer permitted: {$e->getMessage()}.",
-                            ['grantId' => $grantId, 'fileRef' => $fileRef],
-                            $e,
-                        );
-                    }
+
+                $consumerKey = "{$exLocale}|{$exConsumer}|{$exLocHash}";
+                $usage = $usagesByConsumerLoc[$consumerKey] ?? null;
+                if ($usage === null || $usage['fileRef'] !== $exFileRef) {
+                    continue;
                 }
-                $grantsByFile[$fileRef] = true;
-                $manifestGrants[$grantId] = $existing;
+
+                $nodeKey = "{$usage['locale']}|{$usage['nodeId']}|{$usage['locationHash']}";
+                if (isset($matchedByNodeLoc[$nodeKey])) {
+                    continue;
+                }
+
+                try {
+                    [$source, $row] = $grantsRepo->pair($scope, new GrantRef($grantId, $version), null);
+                    $grantsRepo->allowed($scope, $source, $row);
+                } catch (Denied $e) {
+                    throw new PublicationException(
+                        $e->getMessage(),
+                        $e->getCode() ?: 410,
+                        "Retained media grant '{$grantId}' is no longer permitted: {$e->getMessage()}.",
+                        ['grantId' => $grantId, 'fileRef' => $exFileRef],
+                        $e,
+                    );
+                }
+
+                if (
+                    (string) $row->consumer !== $exConsumer
+                    || (string) $row->location_hash !== $exLocHash
+                    || (string) $row->file_ref !== $exFileRef
+                    || (string) $row->locale !== $exLocale
+                ) {
+                    throw new PublicationException(
+                        'grant_use_mismatch',
+                        409,
+                        "Retained media grant '{$grantId}' identity drifted from stored grant row.",
+                        ['grantId' => $grantId],
+                    );
+                }
+
+                $matchedByNodeLoc[$nodeKey] = [
+                    'grantId' => $grantId,
+                    'version' => $version,
+                    'locale' => $exLocale,
+                    'nodeId' => $usage['nodeId'],
+                    'consumer' => $exConsumer,
+                    'instance' => $usage['instance'],
+                    'slot' => $usage['slot'],
+                    'locationHash' => $exLocHash,
+                    'fileRef' => $exFileRef,
+                    'sourceVersion' => (int) $row->source_version,
+                    'useId' => (string) $row->use_id,
+                    'profile' => (string) $row->profile,
+                    'sha256' => (string) $row->sha256,
+                    'mimeType' => (string) $row->mime_type,
+                    'sizeBytes' => (int) $row->size_bytes,
+                    'width' => (int) $row->width,
+                    'height' => (int) $row->height,
+                ];
             }
         }
 
-        // Every referenced file MUST have a verified grant (unready/missing derivative blocks publish!).
-        foreach (array_keys($referencedFiles) as $fileRef) {
-            if (!isset($grantsByFile[$fileRef])) {
+        // 4. Completeness check: EVERY candidate image usage MUST have its own verified placement-bound grant!
+        foreach ($usagesByNodeLoc as $nodeKey => $usage) {
+            if (!isset($matchedByNodeLoc[$nodeKey])) {
                 throw new PublicationException(
                     'media_not_ready',
                     409,
-                    "Referenced image '{$fileRef}' has no verified prepared grant.",
-                    ['fileRef' => $fileRef],
+                    "Image usage '{$usage['nodeId']}/{$usage['instance']}/{$usage['slot']}' (file '{$usage['fileRef']}') has no verified placement-bound grant.",
+                    [
+                        'nodeId' => $usage['nodeId'],
+                        'instance' => $usage['instance'],
+                        'slot' => $usage['slot'],
+                        'locationHash' => $usage['locationHash'],
+                        'fileRef' => $usage['fileRef'],
+                    ],
                 );
             }
         }
 
-        return array_values($manifestGrants);
+        return array_values($matchedByNodeLoc);
+    }
+
+    /**
+     * @param array<string, Slot> $slots
+     * @param list<array{instance: string, slot: string, fileRef: string}> $out
+     */
+    private function collectImageUsagesFromSlots(array $slots, array &$out): void
+    {
+        foreach ($slots as $slot) {
+            foreach ($slot->placements as $placement) {
+                $keys = array_keys($placement->overrides);
+                sort($keys, SORT_STRING);
+                foreach ($keys as $fieldId) {
+                    $val = $placement->overrides[$fieldId];
+                    if (is_array($val) && is_string($val['fileRef'] ?? null) && $val['fileRef'] !== '') {
+                        $out[] = [
+                            'instance' => $placement->instance,
+                            'slot' => (string) $fieldId,
+                            'fileRef' => $val['fileRef'],
+                        ];
+                    }
+                }
+                if ($placement->slots !== []) {
+                    $this->collectImageUsagesFromSlots($placement->slots, $out);
+                }
+            }
+        }
+    }
+
+    private function resolvePageConsumerId(SiteScope $scope, string $nodeId, string $slug): ?string
+    {
+        if (Str::isUuid($nodeId)) {
+            $id = DB::table('sit_nodes')
+                ->where($scope->key()->columns())
+                ->where('id', $nodeId)
+                ->value('id');
+            if (is_string($id)) {
+                return $id;
+            }
+        }
+
+        $bySlug = DB::table('sit_nodes')
+            ->where($scope->key()->columns())
+            ->where('slug', $slug)
+            ->value('id');
+        if (is_string($bySlug)) {
+            return $bySlug;
+        }
+
+        $byNodeId = DB::table('sit_nodes')
+            ->where($scope->key()->columns())
+            ->where('slug', $nodeId)
+            ->value('id');
+
+        return is_string($byNodeId) ? $byNodeId : null;
+    }
+
+    /**
+     * Collects all required external collection names referenced by candidate pages (T11-R1-07).
+     *
+     * @param array<string, array<string, Revision>> $afterRevs
+     * @return list<string>
+     */
+    private function collectRequiredCollections(SiteScope $scope, array $afterRevs): array
+    {
+        $required = [];
+        foreach ($afterRevs as $locales) {
+            foreach ($locales as $rev) {
+                if (!$rev->body instanceof PageBody) {
+                    continue;
+                }
+                $refs = $this->collectReferences->handle($scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
+                foreach ($refs->entries as $entry) {
+                    if ($entry->kind === 'collection') {
+                        $parts = explode('/', $entry->target, 2);
+                        $colName = count($parts) === 2 ? $parts[1] : $entry->target;
+                        if ($colName !== '') {
+                            $required[$colName] = true;
+                        }
+                    }
+                }
+                $this->collectPickupCollectionsFromSlots($rev->body->slots, $required);
+            }
+        }
+        $names = array_keys($required);
+        sort($names, SORT_STRING);
+
+        return $names;
+    }
+
+    /**
+     * @param array<string, Slot> $slots
+     * @param array<string, true> $required
+     */
+    private function collectPickupCollectionsFromSlots(array $slots, array &$required): void
+    {
+        foreach ($slots as $slot) {
+            foreach ($slot->placements as $placement) {
+                if ($placement->type === 'studio.pickup-points') {
+                    $col = (string) ($placement->overrides['collection'] ?? 'city');
+                    if ($col !== '') {
+                        $required[$col] = true;
+                    }
+                }
+                if ($placement->slots !== []) {
+                    $this->collectPickupCollectionsFromSlots($placement->slots, $required);
+                }
+            }
+        }
     }
 
     private function resolveCanonicalDomain(SiteScope $scope): string
@@ -542,5 +923,25 @@ final class PreparePublication
         return ($row !== null && is_string($row->canonical_domain) && $row->canonical_domain !== '')
             ? $row->canonical_domain
             : 'site.test';
+    }
+
+    /** @return list<string> */
+    private function resolveSiteDomainAliases(SiteScope $scope, string $canonicalDomain): array
+    {
+        $canonicalLower = strtolower($canonicalDomain);
+        $hosts = DB::table('sit_domains')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->siteId)
+            ->pluck('host')
+            ->all();
+
+        $aliases = [];
+        foreach ($hosts as $h) {
+            if (is_string($h) && strtolower($h) !== $canonicalLower) {
+                $aliases[] = strtolower($h);
+            }
+        }
+
+        return array_values(array_unique($aliases));
     }
 }

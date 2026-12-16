@@ -43,6 +43,7 @@ use FlexCMS\MediaPublication\PrepareGrant;
 use FlexCMS\MediaPublication\SourceRef;
 use FlexCMS\MediaPublication\SourceUpload;
 use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\PublicationModule;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\CompileBlocks;
@@ -107,6 +108,7 @@ abstract class PublicationTestCase extends TestCase
     protected const string PUBLISHER = '00000000-0000-7000-8000-000000000010';
     protected const string EXT_ADMIN = '00000000-0000-7000-8000-000000000011';
     protected const string CONSUMER_DELIVERY = '00000000-0000-7000-8000-000000000008';
+    protected const string CONSUMER_IMG_PAGE = '00000000-0000-7000-8000-000000000009';
 
     protected string $repoRoot;
     protected string $profile;
@@ -187,6 +189,7 @@ abstract class PublicationTestCase extends TestCase
 
         $this->registry = $this->compileBlockRegistry('b1', $this->workDir.'/release-b1');
         $this->app->instance(BlockRegistry::class, $this->registry);
+        $this->app->make(ReleaseStore::class)->register($this->registry);
     }
 
     protected function tearDown(): void
@@ -439,12 +442,22 @@ abstract class PublicationTestCase extends TestCase
         }
 
         DB::table('sit_nodes')->insert([
-            'installation_id' => self::INSTALL,
-            'site_id' => self::SITE_A,
-            'id' => self::CONSUMER_DELIVERY,
-            'slug' => 'delivery',
-            'title' => 'Выдача',
-            'published_title' => 'Выдача',
+            [
+                'installation_id' => self::INSTALL,
+                'site_id' => self::SITE_A,
+                'id' => self::CONSUMER_DELIVERY,
+                'slug' => 'delivery',
+                'title' => 'Выдача',
+                'published_title' => 'Выдача',
+            ],
+            [
+                'installation_id' => self::INSTALL,
+                'site_id' => self::SITE_A,
+                'id' => self::CONSUMER_IMG_PAGE,
+                'slug' => 'img-page',
+                'title' => 'Фото',
+                'published_title' => 'Фото',
+            ],
         ]);
 
         $this->siteB = $this->resolveSite('b');
@@ -512,6 +525,7 @@ abstract class PublicationTestCase extends TestCase
             ],
             projects: [
                 's1' => $this->repoRoot.'/projects/s1',
+                self::SITE_A => $this->repoRoot.'/projects/s1',
             ],
             allowedRoots: [
                 $this->repoRoot.'/packages/content',
@@ -623,13 +637,19 @@ abstract class PublicationTestCase extends TestCase
      *
      * @return array{source: SourceRef, grant: PreparedGrant, jpeg: string}
      */
-    protected function prepareRealGdGrant(string $uploadId = 'upload-f7', string $useId = 'use-delivery-intro-2'): array
-    {
+    protected function prepareRealGdGrant(
+        string $uploadId = 'upload-f7',
+        string $useId = 'use-delivery-intro-2',
+        string $consumer = self::CONSUMER_DELIVERY,
+        string $instance = 'intro-2',
+        string $slot = 'image',
+        ?SourceRef $existingSource = null,
+    ): array {
         $jpeg = $this->generateRealJpeg(1920, 1280);
         /** @var array{source: SourceRef, grant: PreparedGrant} $res */
-        $res = $this->asPublisherA(function () use ($uploadId, $useId, $jpeg): array {
+        $res = $this->asPublisherA(function () use ($uploadId, $useId, $consumer, $instance, $slot, $existingSource, $jpeg): array {
             $viewer = Viewer::authenticated($this->siteA);
-            $source = app(StoreSource::class)->handle(
+            $source = $existingSource ?? app(StoreSource::class)->handle(
                 $this->siteA,
                 $viewer,
                 new SourceUpload($uploadId, 'attachment', 'sign.jpg', $jpeg),
@@ -641,11 +661,11 @@ abstract class PublicationTestCase extends TestCase
                 new ImageUse(
                     source: $source,
                     conversion: $conversionRef,
-                    consumer: self::CONSUMER_DELIVERY,
+                    consumer: $consumer,
                     revision: 1,
                     useId: $useId,
-                    instance: 'intro-2',
-                    slot: 'image',
+                    instance: $instance,
+                    slot: $slot,
                 ),
             );
 
@@ -837,6 +857,92 @@ abstract class PublicationTestCase extends TestCase
                 sharedSections: $sharedSections,
             );
         });
+    }
+
+    /**
+     * Saves a draft and seals it through real T09 SealRevision as a specific author (for Scope::Own testing, T11-R1-03).
+     *
+     * @param array<string, array<string, mixed>> $sharedSections
+     */
+    protected function sealDocumentAs(
+        SiteUser $author,
+        string $nodeId,
+        NodeKind $kind,
+        PageBody|SectionBody|MenuBody $body,
+        string $locale = 'ru',
+        array $sharedSections = [],
+    ): RevisionKey {
+        auth()->guard()->setUser($author);
+
+        return app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function () use ($author, $nodeId, $kind, $body, $locale, $sharedSections): RevisionKey {
+            $rows = new DocumentRows();
+            $rows->createNode($this->siteA, $nodeId, $kind);
+            $docKey = new DocumentKey($this->siteA, $nodeId, $locale);
+            $existing = $rows->readDraft($this->siteA, $docKey);
+            $nextVer = $existing !== null ? $existing->version + 1 : 1;
+            $expectedVer = $existing !== null ? $existing->version : 0;
+
+            $draft = new DraftDocument(
+                format: 1,
+                schemaVersion: 1,
+                kind: $kind,
+                key: $docKey,
+                version: $nextVer,
+                baseRevision: null,
+                body: $body,
+            );
+            $opKey = 'seed-'.bin2hex(random_bytes(8));
+            $hash = $draft->canonicalHash();
+            $rows->save(
+                $this->siteA,
+                $draft,
+                new \FlexCMS\Content\Editing\DraftReceipt(
+                    nodeId: $nodeId,
+                    locale: $locale,
+                    version: $nextVer,
+                    baseRevision: null,
+                    operationKey: $opKey,
+                    inputHash: $hash,
+                    documentHash: $hash,
+                    replayed: false,
+                ),
+                $author->principalId(),
+                $expectedVer,
+            );
+
+            return app(SealRevision::class)->handle(
+                $this->siteA,
+                Viewer::authenticated($this->siteA),
+                new SealRequest($nodeId, $locale, $nextVer),
+                sharedSections: $sharedSections,
+            );
+        });
+    }
+
+    /**
+     * Appends structured machine-verifiable protocol records to T11_PROTOCOL_DIR/protocol-{profile}.json (T11-R1-16).
+     *
+     * @param array<string, mixed> $record
+     */
+    protected function recordProtocol(string $section, array $record): void
+    {
+        $dir = (string) (getenv('T11_PROTOCOL_DIR') ?: '');
+        if ($dir === '' || !is_dir($dir)) {
+            return;
+        }
+        $file = rtrim($dir, '/').'/protocol-'.$this->profile.'.json';
+        $data = is_file($file)
+            ? json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)
+            : [
+                'task' => 'T11',
+                'round' => 'Exec R2',
+                'profile' => $this->profile,
+                'candidateSha' => (string) (getenv('CANDIDATE_SHA') ?: ''),
+                'phpVersion' => PHP_VERSION,
+                'sections' => [],
+            ];
+        $data['sections'][$section] = $record;
+        file_put_contents($file, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
     /**

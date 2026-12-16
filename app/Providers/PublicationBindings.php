@@ -13,6 +13,7 @@ use FlexCMS\MediaPublication\Contracts\Retention;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ContainsGrant;
@@ -42,6 +43,8 @@ final class PublicationBindings extends ServiceProvider
         $this->app->bind(HideExtension::class, static fn ($app): HideExtension => new HideExtension(
             prepareFallback: $app->make(PrepareExtensionFallback::class),
             publish: $app->make(Publish::class),
+            generations: $app->make(GenerationRows::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
         if (class_exists(PreparePointSnapshot::class) && class_exists(ConfirmPointSnapshot::class)) {

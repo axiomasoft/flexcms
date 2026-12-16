@@ -12,6 +12,7 @@ use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\MediaPublication\ConfirmGrantUses;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
@@ -22,18 +23,22 @@ use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
+use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\SchemaSets;
 use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\RenderPage;
+use FlexCMS\Render\Themes\BuildLayers;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 use Studio\Pickup\Queries\ListPickupPoints;
 
 /**
  * Registers CMS Publication SchemaSetProvider, MessageContract (`publication.changed.v1`),
- * services, and lazy HTTP routes. Never runs DDL on boot and never imports Storefront/Commerz.
+ * services, ReleaseStore, cache-backed CandidateStore, and lazy HTTP routes.
+ * Never runs DDL on boot and never imports Storefront/Commerz.
  */
 final class PublicationServiceProvider extends ServiceProvider
 {
@@ -54,7 +59,8 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->singleton(PublicationAuthorizer::class);
         $this->app->singleton(CompileRoutes::class);
-        $this->app->singleton(CandidateStore::class);
+        $this->app->singleton(ReleaseStore::class);
+        $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore());
         $this->app->singletonIf(PageCache::class, static fn (): PageCache => new InMemoryPageCache());
 
         $this->app->scoped(GenerationRows::class, static fn (): GenerationRows => new GenerationRows());
@@ -75,7 +81,9 @@ final class PublicationServiceProvider extends ServiceProvider
             candidates: $app->make(CandidateStore::class),
             authorizer: $app->make(PublicationAuthorizer::class),
             collectReferences: $app->make(CollectReferences::class),
+            buildLayers: new BuildLayers(),
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
+            releaseStore: $app->make(ReleaseStore::class),
         ));
 
         $this->app->bind(Publish::class, static fn ($app): Publish => new Publish(
@@ -84,8 +92,8 @@ final class PublicationServiceProvider extends ServiceProvider
             compareImpact: $app->make(CompareImpact::class),
             candidates: $app->make(CandidateStore::class),
             outbox: $app->make(Outbox::class),
-            confirmGrantUses: $app->bound(ConfirmGrantUses::class) || class_exists(ConfirmGrantUses::class)
-                ? ($app->bound(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class) ? $app->make(ConfirmGrantUses::class) : null)
+            confirmGrantUses: ($app->bound(RestrictionJournal::class) && ($app->bound(ConfirmGrantUses::class) || class_exists(ConfirmGrantUses::class)))
+                ? $app->make(ConfirmGrantUses::class)
                 : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
@@ -107,6 +115,7 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->bind(WarmPublishedPage::class, static fn ($app): WarmPublishedPage => new WarmPublishedPage(
             generations: $app->make(GenerationRows::class),
             cache: $app->make(PageCache::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
         $this->app->bind(ReadPublishedPage::class, static fn ($app): ReadPublishedPage => new ReadPublishedPage(
@@ -115,8 +124,11 @@ final class PublicationServiceProvider extends ServiceProvider
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
+            renderPage: new RenderPage(),
             listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
+            authorizer: $app->make(PublicationAuthorizer::class),
+            releaseStore: $app->make(ReleaseStore::class),
         ));
 
         $this->app->bind(PublicationRoutes::class, static fn ($app): PublicationRoutes => new PublicationRoutes(

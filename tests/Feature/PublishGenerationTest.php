@@ -46,6 +46,8 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
 use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\PublicationModule;
 use FlexCMS\Publication\Publish;
@@ -269,7 +271,7 @@ final class PublishGenerationTest extends PublicationTestCase
             $this->siteA,
             Viewer::guest(),
             '/delivery',
-            siteAlias: 's1',
+            'a.test',
         ));
         self::assertSame(200, $g1Page['status']);
         self::assertSame(1, $g1Page['generation']);
@@ -398,7 +400,7 @@ final class PublishGenerationTest extends PublicationTestCase
             $this->siteA,
             Viewer::guest(),
             '/delivery',
-            siteAlias: 's1',
+            'a.test',
         ));
         self::assertSame(200, $g2Page['status']);
         self::assertSame(2, $g2Page['generation']);
@@ -518,8 +520,8 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
 
         // Warm cache on g1 for both /delivery and /promo!
-        $warmDel = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
-        $warmPro = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', siteAlias: 's1'));
+        $warmDel = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+        $warmPro = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', 'a.test'));
         self::assertSame([4, 6], [$warmDel['blocks'][1]['data']['limit'], $warmPro['blocks'][0]['data']['limit']]);
         self::assertNotEmpty(app(PageCache::class)->keys());
 
@@ -612,27 +614,44 @@ final class PublishGenerationTest extends PublicationTestCase
             PublishInput::fromCandidate($g2Cand, 'j3-g2'),
         ));
 
-        // 100 consecutive reads of BOTH /delivery and /promo after commit with lost event & warmed g1 cache:
-        // ALL 100 must see g2 (4 and 8 in PHP & HTML), Cache-Control: private, no-store, 0 stale 304, 0 "Черновик"!
+        // 100 consecutive REAL HTTP GET reads of BOTH /delivery and /promo after commit with lost event,
+        // warmed g1 cache, AND conditional HTTP headers (If-None-Match / If-Modified-Since):
+        // ALL 100 must return assertStatus(200) (0 stale 304!), Cache-Control: private, no-store,
+        // full HTML with canonical, SEO title, menu, exact item counts (4 and 8), and 0 "Черновик"! (T11-R1-13 / T11-R1-16)
+        $httpCondHeaders = [
+            'If-None-Match' => '"stale-g1-etag"',
+            'If-Modified-Since' => 'Wed, 21 Oct 2025 07:28:00 GMT',
+        ];
+        $httpReadCount = 0;
+        $stale304Count = 0;
         for ($i = 0; $i < 100; ++$i) {
-            $d = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
-            $p = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', siteAlias: 's1'));
-            self::assertSame(200, $d['status']);
-            self::assertSame(200, $p['status']);
-            self::assertSame(2, $d['generation']);
-            self::assertSame(2, $p['generation']);
-            self::assertSame('private, no-store', $d['headers']['Cache-Control']);
-            self::assertSame('private, no-store', $p['headers']['Cache-Control']);
-            self::assertSame(4, $d['blocks'][1]['data']['limit']);
-            self::assertCount(4, $d['blocks'][1]['data']['items']);
-            self::assertSame(8, $p['blocks'][0]['data']['limit']);
-            self::assertCount(8, $p['blocks'][0]['data']['items']);
-            self::assertStringNotContainsString('Черновик', $p['html']);
-            self::assertSame('Где получить', $p['seo']['title']);
+            $dResp = $this->withHeaders($httpCondHeaders)->get('https://a.test/delivery');
+            $pResp = $this->withHeaders($httpCondHeaders)->get('https://a.test/promo');
+            if ($dResp->getStatusCode() === 304 || $pResp->getStatusCode() === 304) {
+                ++$stale304Count;
+            }
+            $dResp->assertStatus(200);
+            $pResp->assertStatus(200);
+            self::assertStringContainsString('no-store', (string) $dResp->headers->get('Cache-Control'));
+            self::assertStringContainsString('private', (string) $dResp->headers->get('Cache-Control'));
+            self::assertStringContainsString('no-store', (string) $pResp->headers->get('Cache-Control'));
+            $dHtml = (string) $dResp->getContent();
+            $pHtml = (string) $pResp->getContent();
+            self::assertStringContainsString('<link rel="canonical" href="https://a.test/delivery">', $dHtml);
+            self::assertStringContainsString('<link rel="canonical" href="https://a.test/promo">', $pHtml);
+            self::assertSame(4, substr_count($dHtml, 'pickup__row'));
+            self::assertSame(8, substr_count($pHtml, 'pickup__row'));
+            self::assertStringNotContainsString('Черновик', $pHtml);
+            self::assertStringContainsString('<title>Где получить</title>', $pHtml);
+            ++$httpReadCount;
         }
+        self::assertSame(100, $httpReadCount);
+        self::assertSame(0, $stale304Count);
 
-        // Detached copy on /branches stayed 6 even after weekly moved to 8!
-        $bPage = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/branches', siteAlias: 's1'));
+        // Locked pin branch-a = 2, shared branch-b = 8, detached copy branch-detached = 6! (T11-R1-09)
+        $bPage = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/branches', 'a.test'));
+        self::assertSame(2, $bPage['blocks'][0]['data']['limit']);
+        self::assertSame(8, $bPage['blocks'][1]['data']['limit']);
         self::assertSame(6, $bPage['blocks'][2]['data']['limit']);
 
         // Now reset local limit on /delivery (r9) and publish g3 -> 8/8!
@@ -664,10 +683,19 @@ final class PublishGenerationTest extends PublicationTestCase
             PublishInput::fromCandidate($g3Cand, 'j3-g3'),
         ));
 
-        $g3Del = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
-        $g3Pro = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', siteAlias: 's1'));
+        $g3Del = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+        $g3Pro = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', 'a.test'));
         self::assertSame([3, 8, 8], [$g3Del['generation'], $g3Del['blocks'][1]['data']['limit'], $g3Pro['blocks'][0]['data']['limit']]);
         self::assertCount(8, $g3Del['blocks'][1]['data']['items']);
+
+        $this->recordProtocol('j3_http_100_reads', [
+            'httpPairsExecuted' => $httpReadCount,
+            'stale304Count' => $stale304Count,
+            'g2ImpactHash' => $g2Cand->impact->impactHash,
+            'g3ManifestHash' => $g3Cand->manifest->manifestHash,
+            'g3DeliveryHtmlSha256' => hash('sha256', $g3Del['html']),
+            'g3PromoHtmlSha256' => hash('sha256', $g3Pro['html']),
+        ]);
     }
 
     public function testXDetachedReferenceCaughtByIndependentTraversalWithWarmedCache(): void
@@ -697,7 +725,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
 
         // Warm cache on g1.
-        $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', siteAlias: 's1'));
+        $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', 'a.test'));
         self::assertNotEmpty(app(PageCache::class)->keys());
 
         $w2Key = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
@@ -785,6 +813,16 @@ final class PublishGenerationTest extends PublicationTestCase
             PublishInput::fromCandidate($cand, 'x-g2'),
         ));
         self::assertSame(2, $receipt->generation);
+
+        $this->recordProtocol('x_index_parity', [
+            'missingRowCaught' => 'reference_index_mismatch/missing_from_index',
+            'extraRowCaught' => 'reference_index_mismatch/extra_in_index',
+            'recoveredParity' => $cand->impact->parity,
+            'graphPin' => $cand->impact->graphPin,
+            'srcDigest' => $cand->impact->srcDigest,
+            'idxDigest' => $cand->impact->idxDigest,
+            'generation' => $receipt->generation,
+        ]);
     }
 
     public function testNegativeGraphIntegrityDanglingLinksCyclesAndDuplicates(): void
@@ -835,6 +873,50 @@ final class PublishGenerationTest extends PublicationTestCase
         $this->assertPrepareRejected('dangling_section', 422, new ChangeSet(
             baseGeneration: null,
             revisions: ['delivery' => ['ru' => $revs['delivery']]], // missing `weekly` section!
+        ));
+
+        // 6. Dedicated duplicate_instance negative test (T11-R1-16): insert a revision row containing
+        // two placements with identical instance ID `dup-1` and verify CompareImpact rejects with 422 duplicate_instance!
+        $dupDoc = new \FlexCMS\Content\Documents\DraftDocument(
+            format: 1,
+            schemaVersion: 1,
+            kind: NodeKind::Page,
+            key: new DocumentKey($this->siteA, 'dup-page', 'ru'),
+            version: 1,
+            baseRevision: null,
+            body: new PageBody(null, 'dup-page', ['index' => true, 'title' => 'Dup'], [
+                'main' => new Slot('main', [
+                    new Placement('dup-1', 'core.text-media', 1, 'default', null, ['text' => 'T1', 'heading' => 'A']),
+                    new Placement('dup-1', 'core.text-media', 1, 'default', null, ['text' => 'T2', 'heading' => 'B']),
+                ]),
+            ]),
+        );
+        $dupJson = $dupDoc->canonicalJson('r1');
+        $dupNormalized = \FlexCMS\Content\Documents\DraftDocument::fromEnvelopeArray(
+            $this->siteA,
+            NodeKind::Page,
+            json_decode($dupJson, true, flags: JSON_THROW_ON_ERROR),
+            0,
+            1,
+        );
+        (new DocumentRows())->createNode($this->siteA, 'dup-page', NodeKind::Page);
+        DB::table('cms_revisions')->insert([
+            'installation_id' => $this->siteA->installationId,
+            'site_id' => $this->siteA->siteId,
+            'node_id' => 'dup-page',
+            'locale' => 'ru',
+            'revision' => 1,
+            'format' => 1,
+            'schema_version' => 1,
+            'document' => $dupNormalized->canonicalJson('r1'),
+            'author_id' => $this->publisherA->principalId(),
+            'source' => 'test-dup',
+            'document_hash' => $dupNormalized->canonicalHash('r1'),
+            'created_at' => now(),
+        ]);
+        $this->assertPrepareRejected('duplicate_instance', 422, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['dup-page' => ['ru' => 1]],
         ));
     }
 
@@ -929,6 +1011,15 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($beforeSrc, $this->dbSnapshot());
 
         // Restore row & re-prepare fresh snapshot, then test C10 RestrictionJournal denial between Prepare and Publish!
+        // Note (T11-R1-01): prepare a genuine grant bound to CONSUMER_IMG_PAGE / p1 / image!
+        $imgPageMedia = $this->prepareRealGdGrant(
+            uploadId: 'upload-neg-img-page',
+            useId: 'use-neg-img-page-p1',
+            consumer: self::CONSUMER_IMG_PAGE,
+            instance: 'p1',
+            slot: 'image',
+            existingSource: $media['source'],
+        );
         $freshSnap = $this->asPublisherA(fn () => app(\Studio\Pickup\Queries\PreparePointSnapshot::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
@@ -941,14 +1032,14 @@ final class PublishGenerationTest extends PublicationTestCase
             new ChangeSet(
                 baseGeneration: null,
                 revisions: ['img-page' => ['ru' => $imgPage->revision]],
-                grants: [$media['grant']],
+                grants: [$imgPageMedia['grant']],
                 snapshots: ['city' => $freshSnap->toArray()],
             ),
             'sess-c10',
         ));
 
         // Record pending C10 restriction intent (unconfirmed intent ALREADY denies!) before Publish!
-        $this->journal->intent($this->siteA, 'c10-block-photo', $media['grant']->useId);
+        $this->journal->intent($this->siteA, 'c10-block-photo', $imgPageMedia['grant']->useId);
         $beforeC10 = $this->dbSnapshot();
         try {
             $this->asPublisherA(fn () => app(Publish::class)->handle(
@@ -1014,15 +1105,40 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
         self::assertSame(1, $g1->generation);
 
+        // Dedicated negative test: unknown release='missing-release' with valid theme='agency' -> 422 release_not_available (T11-R1-08 / T11-R1-16)!
+        $this->assertPrepareRejected('release_not_available', 422, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['delivery' => ['ru' => $revs['delivery']]],
+            theme: 'agency',
+            release: 'missing-release',
+        ));
+
+        // Dedicated negative test: stale_base_generation (expecting baseGeneration=null when head=1) -> 409 (T11-R1-16)!
+        $this->assertPrepareRejected('stale_base_generation', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['delivery' => ['ru' => $revs['delivery']], 'weekly' => ['ru' => $revs['weekly']]],
+            snapshots: ['city' => $freshSnap->toArray()],
+        ));
+
         // Switch running code to compatible release b1-studio-1 WITHOUT re-publishing:
-        // existing g1 manifest, releaseId='b1', and pinned assets remain intact and readable!
+        // existing g1 keeps its pinned b1 release views AND /assets/b1/... stylesheet URLs (ZERO /assets/b1-studio-1/!) (T11-R1-08)!
         $compatRegistry = $this->compileBlockRegistry('b1-studio-1', $this->workDir.'/release-b1-studio-1');
+        $this->app->make(ReleaseStore::class)->register($compatRegistry);
         $this->app->instance(BlockRegistry::class, $compatRegistry);
-        $afterSwitch = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
+
+        $afterSwitch = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertSame(200, $afterSwitch['status']);
         self::assertSame(1, $afterSwitch['generation']);
         self::assertSame('b1', $afterSwitch['release']);
         self::assertSame('b1', $afterSwitch['pinnedManifestAssets']['releaseId']);
+        self::assertNotEmpty($afterSwitch['assets']['styles']);
+        foreach ($afterSwitch['assets']['styles'] as $style) {
+            $styleUrl = is_array($style) ? (string) ($style['publicPath'] ?? '') : (string) $style;
+            self::assertStringStartsWith('/assets/b1/', $styleUrl, 'T11-R1-08: g1 styles must remain pinned to /assets/b1/ after switching active registry to b1-studio-1');
+            self::assertStringNotContainsString('/assets/b1-studio-1/', $styleUrl);
+        }
+        self::assertStringContainsString('/assets/b1/', $afterSwitch['html']);
+        self::assertStringNotContainsString('/assets/b1-studio-1/', $afterSwitch['html']);
     }
 
     public function testNegativeHttpSecurityOrderBeforePayloadAndDeniedSiteLog(): void
@@ -1232,9 +1348,9 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
 
         // Verify g1 BEFORE move: /catalog = 200, /catalog/cup = 200, /old-cup = 301 -> /catalog/cup, /снято = 410!
-        $beforeCat = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/catalog/cup', 'shop.example.test', canonicalDomainOverride: 'shop.example.test'));
+        $beforeCat = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/catalog/cup', 'shop.example.test'));
         self::assertSame(200, $beforeCat['status']);
-        $beforeOldCup = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/old-cup', 'shop.example.test', canonicalDomainOverride: 'shop.example.test'));
+        $beforeOldCup = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/old-cup', 'shop.example.test'));
         self::assertSame([301, 'https://shop.example.test/catalog/cup'], [$beforeOldCup['status'], $beforeOldCup['location']]);
 
         // Publish g2 (AFTER move /catalog -> /shop for all 100 descendants!).
@@ -1249,6 +1365,7 @@ final class PublishGenerationTest extends PublicationTestCase
                 canonicalDomain: 'shop.example.test',
                 domainAliases: ['old.example.test'],
                 catalogAdapter: $catalogAdapter,
+                releaseReservedSubtrees: true,
             ),
             'sess-j4',
         ));
@@ -1273,9 +1390,6 @@ final class PublishGenerationTest extends PublicationTestCase
                 Viewer::guest(),
                 $uri,
                 $host,
-                siteAlias: 's1',
-                domainAliases: ['old.example.test'],
-                canonicalDomainOverride: 'shop.example.test',
             ),
         );
 
@@ -1291,8 +1405,13 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame(400, $read('/shop//cup')['status']);                                                         // 10
         self::assertSame(400, $read('/shop%2Fcup')['status']);                                                        // 11
         self::assertSame(400, $read('/shop%252Fcup')['status']);                                                      // 12
-        self::assertSame(404, $read('/admin')['status']); // 13: CMS has no /admin page (system panel owns /admin!)
-        self::assertSame(404, $read('/api/v1/offers?ids=v1')['status']); // 14: CMS returns 404 for Store API path
+        // 13 & 14 (T11-R1-16): Verify REAL mounted system routes via HTTP (not just 404 inside CMS reader!):
+        // - /admin/publication/prepare is owned by admin middleware (returns 401 auth required for guest, NOT 404!)
+        // - /pages/delivery is owned by Sites SiteRoutes (returns 200 from sit_nodes, NOT shadowed by CMS fallback!)
+        // - /api/pages/delivery is owned by Sites API (returns 200 JSON!)
+        $this->postJson('https://a.test/admin/publication/prepare', [])->assertStatus(401);                           // 13 (real admin route)
+        $this->get('https://a.test/pages/delivery')->assertStatus(200);                                               // 14a (real Sites route)
+        $this->get('https://a.test/api/pages/delivery')->assertStatus(200);                                           // 14b (real API route)
         self::assertSame(404, $read('/черновик')['status']);                                                          // 15
         self::assertSame(410, $read('/снято')['status']);                                                             // 16
         self::assertSame(200, $read('/чай')['status']);                                                               // 17
@@ -1315,6 +1434,7 @@ final class PublishGenerationTest extends PublicationTestCase
                 canonicalDomain: 'shop.example.test',
                 domainAliases: ['old.example.test'],
                 catalogAdapter: $catalogAdapter,
+                releaseReservedSubtrees: true,
             ),
             'sess-j4',
         ));
@@ -1366,6 +1486,9 @@ final class PublishGenerationTest extends PublicationTestCase
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
         $media = $this->prepareRealGdGrant('upload-b-f7', 'use-b-intro');
         $grant = $media['grant'];
+
+        // Grant extension render permission for g1..g5 until HideExtension disables it in g6 (T11-R1-15).
+        app(ExtensionDisplay::class)->setGrant($this->siteA, 'vendor/pickup-terms', true, 1, false);
 
         // g1: delivery r7 (limit=4, no image), promo r2 (shared=6), weekly w1=6
         $g1Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
@@ -1420,7 +1543,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
         $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g3Cand, 'b-g3')));
 
-        $beforeState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
+        $beforeState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertSame(4, $beforeState['blocks'][1]['data']['limit']);
 
         // g4: delivery r9 (reset local limit -> dirty state = 8/8!)
@@ -1447,7 +1570,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
         $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g4Cand, 'b-g4')));
 
-        $dirtyState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
+        $dirtyState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertNotSame($beforeState['blocks'][1]['data']['limit'], $dirtyState['blocks'][1]['data']['limit']);
         self::assertSame(8, $dirtyState['blocks'][1]['data']['limit']);
 
@@ -1472,7 +1595,7 @@ final class PublishGenerationTest extends PublicationTestCase
         $this->asPublisherA(fn () => app(RevokeGrant::class)->handle($this->siteA, Viewer::authenticated($this->siteA), $grant->ref, 'change-revoke-gnt7'));
         $this->get(sprintf('https://a.test/media/%s/v%d', $grant->ref->id, $grant->ref->version))
             ->assertStatus(410);
-        $afterRevokeRead = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
+        $afterRevokeRead = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertNull($afterRevokeRead['blocks'][0]['data']['image']);
         self::assertStringContainsString('Вход со двора.', $afterRevokeRead['html']);
         self::assertStringNotContainsString($media['source']->fileId, $afterRevokeRead['html']);
@@ -1503,32 +1626,904 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
         self::assertSame(5, $g5Receipt->generation);
 
-        $afterState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
-        $promoState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', siteAlias: 's1'));
+        $afterState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+        $promoState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', 'a.test'));
         self::assertSame($beforeState['blocks'][1]['data']['limit'], $afterState['blocks'][1]['data']['limit']); // 4 == 4!
         self::assertSame(8, $promoState['blocks'][0]['data']['limit']); // weekly/w2 preserved!
         self::assertCount(5, (new GenerationRows())->listGenerations($this->siteA)); // full history g1..g5 intact!
+        // Before HideExtension: HTML contains extension pickup data!
+        self::assertStringContainsString('Пункт на площади', $afterState['html']);
+        self::assertStringContainsString('pickup--agency', $afterState['html']);
+
         // Revoked grant STILL returns 410 after rollback!
         $this->get(sprintf('https://a.test/media/%s/v%d', $grant->ref->id, $grant->ref->version))
             ->assertStatus(410);
 
-        // Extension fallback handoff for T17: ExtAdmin (with ONLY extensions.disable, NO publish!) triggers HideExtension -> g6!
+        // T11-R1-15: PrepareExtensionFallback rejects package NOT present in published placements (422)!
+        try {
+            $this->asExtAdminA(fn () => app(PrepareExtensionFallback::class)->handle(
+                $this->siteA,
+                Viewer::authenticated($this->siteA),
+                new FallbackRequest('vendor/nonexistent-ext', 5, 'ext-hide-bad', 'sess-ext'),
+            ));
+            self::fail('Expected 422 unknown_extension_package');
+        } catch (PublicationException $e) {
+            self::assertSame('unknown_extension_package', $e->errorCode);
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        // Extension fallback handoff for T17: ExtAdmin (with ONLY extensions_disable, NO publish!) triggers HideExtension -> g6!
         $extDisplay = app(ExtensionDisplay::class);
         $extDisplay->setGrant($this->siteA, 'vendor/pickup-terms', true, 1, false);
+        $hideReq = new FallbackRequest('vendor/pickup-terms', 5, 'ext-hide-1', 'sess-ext');
         $g6Receipt = $this->asExtAdminA(fn () => app(HideExtension::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
-            new FallbackRequest('vendor/pickup-terms', 5, 'ext-hide-1', 'sess-ext'),
+            $hideReq,
         ));
         self::assertSame(6, $g6Receipt->generation);
-        // Re-enabling grant in ExtensionDisplay does NOT automatically clear fallback in g6!
+        self::assertFalse($g6Receipt->replayed);
+
+        // T11-R1-14: Repeating completed HideExtension with same operationKey & old expectedGeneration=5
+        // returns exact original receipt without creating a 7th generation or second outbox event!
+        $g6Replay = $this->asExtAdminA(fn () => app(HideExtension::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            $hideReq,
+        ));
+        self::assertTrue($g6Replay->replayed);
+        self::assertSame($g6Receipt->generation, $g6Replay->generation);
+        self::assertSame($g6Receipt->eventId, $g6Replay->eventId);
+        self::assertSame($g6Receipt->revisions, $g6Replay->revisions);
+        self::assertCount(6, (new GenerationRows())->listGenerations($this->siteA));
+        self::assertCount(1, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'ext-hide-1'])['rows']);
+
+        // T11-R1-15: Re-enabling grant in ExtensionDisplay does NOT clear fallback in g6,
+        // AND rendered HTML uses host fallback presentation with ZERO extension items/data!
         $extDisplay->setGrant($this->siteA, 'vendor/pickup-terms', true, 1, false);
-        $g6Page = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', siteAlias: 's1'));
+        $g6Page = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertSame(6, $g6Page['generation']);
         self::assertTrue($g6Page['blocks'][1]['fallbackActive']);
+        self::assertSame('core.text-media', $g6Page['blocks'][1]['renderedBlockKey']);
+        self::assertSame([], $g6Page['blocks'][1]['data']['items']);
+        self::assertStringContainsString('Раздел временно недоступен', $g6Page['html']);
+        self::assertStringNotContainsString('Пункт на площади', $g6Page['html']);
+        self::assertStringNotContainsString('pickup--agency', $g6Page['html']);
+        self::assertStringNotContainsString('pickup__row', $g6Page['html']);
+
         // And ContainsGrant still returns false for revoked grant / works via narrow port!
         $contains = $this->asGuestA(fn () => app(ContainsGrant::class)->handle($this->siteA, new PublishedGrantKey($grant->ref->id, $grant->ref->version)));
         self::assertFalse($contains);
+
+        $this->recordProtocol('b_rollback_and_fallback', [
+            'generations' => (new GenerationRows())->listGenerations($this->siteA),
+            'beforeLimit' => $beforeState['blocks'][1]['data']['limit'],
+            'dirtyLimit' => $dirtyState['blocks'][1]['data']['limit'],
+            'afterRollbackLimit' => $afterState['blocks'][1]['data']['limit'],
+            'fallbackHtmlSha256' => hash('sha256', $g6Page['html']),
+            'hideExtensionReplayEventId' => $g6Replay->eventId,
+        ]);
+    }
+
+    /**
+     * T11-R1-01 & T11-R1-02:
+     * - Grant prepared for delivery/intro-2/image is rejected when used on img-page/p1/image (409 grant_use_mismatch).
+     * - Extra unused grant with no matching placement is rejected (409 grant_use_mismatch).
+     * - Two distinct grants for the SAME fileRef on two placements render separately with their own URLs.
+     * - Unbinding RestrictionJournal fails closed (503 journal_unavailable) on Prepare, Publish, and Read.
+     * - Journal unavailable (503), stale epoch (503), and released_at (409) all block Prepare/Publish.
+     */
+    public function testR2MediaGrantIdentityAndMandatoryRestrictionJournal(): void
+    {
+        $revs = $this->seedBaselineRevisions();
+        $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
+
+        // Prepare grant #1 bound strictly to CONSUMER_DELIVERY / intro-2 / image.
+        $media1 = $this->prepareRealGdGrant('upload-r2-01', 'use-r2-delivery-intro-2', self::CONSUMER_DELIVERY, 'intro-2', 'image');
+        $grant1 = $media1['grant'];
+
+        // 1. T11-R1-01: Using delivery/intro-2 grant on img-page/p1/image MUST fail BEFORE CAS!
+        $imgPage = $this->sealDocument(
+            'img-page',
+            NodeKind::Page,
+            new PageBody(null, 'img-page', ['title' => 'Photo Page', 'index' => true], [
+                'main' => new Slot('main', [
+                    new Placement('p1', 'core.text-media', 1, 'default', null, [
+                        'heading' => 'Photo',
+                        'text' => 'Mismatch placement',
+                        'image' => ['fileRef' => $media1['source']->fileId, 'alt' => 'Alt', 'decorative' => false],
+                    ]),
+                ]),
+            ]),
+        );
+        $this->assertPrepareRejected('grant_use_mismatch', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['img-page' => ['ru' => $imgPage->revision]],
+            grants: [$grant1],
+        ));
+
+        // 2. T11-R1-01: Passing an extra grant when page has NO image placement MUST fail BEFORE CAS!
+        $this->assertPrepareRejected('grant_use_mismatch', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: [
+                'delivery' => ['ru' => $revs['delivery']],
+                'weekly' => ['ru' => $revs['weekly']],
+            ],
+            snapshots: ['city' => $snap->toArray()],
+            grants: [$grant1],
+        ));
+
+        // 3. T11-R1-01: Two distinct grants for the SAME fileRef on two placements (intro-2 and intro-3)
+        // must both be preserved in manifest and rendered separately without collapsing!
+        $media2 = $this->prepareRealGdGrant(
+            uploadId: 'upload-r2-01-b',
+            useId: 'use-r2-delivery-intro-3',
+            consumer: self::CONSUMER_DELIVERY,
+            instance: 'intro-3',
+            slot: 'image',
+            existingSource: $media1['source'],
+        );
+        $grant2 = $media2['grant'];
+        self::assertNotSame($grant1->ref->id, $grant2->ref->id);
+
+        $twoImgPage = $this->sealDocument(
+            'delivery',
+            NodeKind::Page,
+            new PageBody(null, 'delivery', ['title' => 'Два фото', 'index' => true], [
+                'main' => new Slot('main', [
+                    new Placement('intro-2', 'core.text-media', 1, 'default', null, [
+                        'heading' => 'Фото 1',
+                        'text' => 'Первое размещение',
+                        'image' => ['fileRef' => $media1['source']->fileId, 'alt' => 'Alt 1', 'decorative' => false],
+                    ]),
+                    new Placement('intro-3', 'core.text-media', 1, 'default', null, [
+                        'heading' => 'Фото 2',
+                        'text' => 'Второе размещение',
+                        'image' => ['fileRef' => $media1['source']->fileId, 'alt' => 'Alt 2', 'decorative' => false],
+                    ]),
+                ]),
+            ]),
+        );
+
+        // Providing only grant1 when TWO placements reference the same fileRef MUST fail!
+        $this->assertPrepareRejected('media_not_ready', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+            grants: [$grant1],
+        ));
+
+        // Providing BOTH placement-bound grants succeeds and renders BOTH distinct grant URLs!
+        $candBoth = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+                grants: [$grant1, $grant2],
+            ),
+            'sess-r2-01',
+        ));
+        self::assertCount(2, $candBoth->manifest->grants);
+        foreach ($candBoth->manifest->grants as $mg) {
+            self::assertArrayHasKey('consumer', $mg);
+            self::assertArrayHasKey('locationHash', $mg);
+            self::assertSame(self::CONSUMER_DELIVERY, $mg['consumer']);
+        }
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($candBoth, 'r2-01-two-grants'),
+        ));
+
+        $renderedBoth = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+        $url1 = sprintf('/media/%s/v%d', $grant1->ref->id, $grant1->ref->version);
+        $url2 = sprintf('/media/%s/v%d', $grant2->ref->id, $grant2->ref->version);
+        self::assertSame($url1, $renderedBoth['blocks'][0]['data']['image']['src']);
+        self::assertSame($url2, $renderedBoth['blocks'][1]['data']['image']['src']);
+        self::assertStringContainsString($url1, $renderedBoth['html']);
+        self::assertStringContainsString($url2, $renderedBoth['html']);
+
+        // 4. T11-R1-02: Removing RestrictionJournal binding fails closed (503) on Prepare, Publish, AND Read!
+        $candBeforeUnbind = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+            ),
+            'sess-r2-02-pub',
+        ));
+
+        $savedJournal = $this->journal;
+        $this->app->offsetUnset(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
+        try {
+            $this->assertPrepareRejected('journal_unavailable', 503, new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+            ));
+
+            $beforeUnboundPub = $this->dbSnapshot();
+            try {
+                $this->asPublisherA(fn () => app(Publish::class)->handle(
+                    $this->siteA,
+                    Viewer::authenticated($this->siteA),
+                    PublishInput::fromCandidate($candBeforeUnbind, 'r2-02-unbound-pub'),
+                ));
+                self::fail('Expected 503 journal_unavailable on Publish without RestrictionJournal');
+            } catch (PublicationException $e) {
+                self::assertSame('journal_unavailable', $e->errorCode);
+                self::assertSame(503, $e->httpStatus);
+            }
+            self::assertSame($beforeUnboundPub, $this->dbSnapshot());
+
+            // Read without RestrictionJournal omits images (fail closed)!
+            $readNoJournal = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+            self::assertNull($readNoJournal['blocks'][0]['data']['image']);
+            self::assertNull($readNoJournal['blocks'][1]['data']['image']);
+        } finally {
+            $this->app->instance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, $savedJournal);
+        }
+
+        // 5. T11-R1-02: Journal unavailable -> 503 unverified.
+        $this->journal->available = false;
+        try {
+            $this->assertPrepareRejected('unverified', 503, new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+            ));
+        } finally {
+            $this->journal->available = true;
+        }
+
+        // 6. T11-R1-02: Journal stale epoch -> 503 unverified.
+        $this->journal->failEpoch = true;
+        try {
+            $this->assertPrepareRejected('unverified', 503, new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+            ));
+        } finally {
+            $this->journal->failEpoch = false;
+        }
+
+        // 7. T11-R1-02 & T11-R1-16: Released grant (`released_at IS NOT NULL`) -> 409 released on Prepare/Publish and omitted on Read!
+        DB::table('mga_grants')
+            ->where('installation_id', $this->siteA->installationId)
+            ->where('site_id', $this->siteA->siteId)
+            ->where('grant_id', $grant1->ref->id)
+            ->update(['released_at' => now()]);
+        $this->assertPrepareRejected('released', 409, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['delivery' => ['ru' => $twoImgPage->revision]],
+        ));
+        $readReleased = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
+        self::assertNull($readReleased['blocks'][0]['data']['image']);
+        self::assertSame($url2, $readReleased['blocks'][1]['data']['image']['src']);
+    }
+
+    /**
+     * T11-R1-03 & T11-R1-04:
+     * - Publisher with Scope::Own is rejected (403) when publishing OR rolling back a document authored by another user (editorA).
+     * - Publisher with Scope::Dept (unsupported record mapping) fails closed (403).
+     * - Calling PHP ReadPublishedPage with siteA SiteScope inside siteB context is rejected (404 hidden).
+     * - Reflection asserts ReadPublishedPage::handle has NO pinnedGenerationOverride/siteAlias/domainAliases/canonicalDomainOverride parameters.
+     */
+    public function testR2PerDocumentScopeOwnAndReaderContextIsolation(): void
+    {
+        // T11-R1-04: Reflection proof that test-only override parameters were removed from production ReadPublishedPage API!
+        $refMethod = new \ReflectionMethod(ReadPublishedPage::class, 'handle');
+        $paramNames = array_map(static fn (\ReflectionParameter $p): string => $p->getName(), $refMethod->getParameters());
+        self::assertSame(['scope', 'viewer', 'rawUri', 'requestHost'], $paramNames);
+
+        // Seal one page authored by publisherA (own) and one page authored by editorA (foreign to publisherA).
+        $ownPage = $this->sealDocumentAs(
+            $this->publisherA,
+            'own-page',
+            NodeKind::Page,
+            new PageBody(null, 'own-page', ['title' => 'Своя страница', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+        $foreignPageV1 = $this->sealDocumentAs(
+            $this->editorA,
+            'foreign-page',
+            NodeKind::Page,
+            new PageBody(null, 'foreign-page', ['title' => 'Чужая v1', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+        $foreignPageV2 = $this->sealDocumentAs(
+            $this->editorA,
+            'foreign-page',
+            NodeKind::Page,
+            new PageBody(null, 'foreign-page', ['title' => 'Чужая v2', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+
+        // Publish g1 with Scope::Account so we can also test rollback under Scope::Own.
+        $g1Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'own-page' => ['ru' => $ownPage->revision],
+                    'foreign-page' => ['ru' => $foreignPageV1->revision],
+                ],
+            ),
+            'sess-own-g1',
+        ));
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g1Cand, 'own-g1'),
+        ));
+
+        // T11-R1-04: Inside siteB context, calling ReadPublishedPage with siteA scope MUST fail with 404 hidden!
+        try {
+            $this->asGuestB(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/own-page', 'a.test'));
+            self::fail('Expected 404 hidden when ReadPublishedPage receives mismatched SiteScope');
+        } catch (PublicationException $e) {
+            self::assertSame('hidden', $e->errorCode);
+            self::assertSame(404, $e->httpStatus);
+        }
+
+        // T11-R1-03: Restrict publisherA's `publish` right to Scope::Own!
+        $this->asAdminA(fn () => app(RoleAdministration::class)->setScope($this->publisherRoleId, SitesModule::NODE, 'publish', Scope::Own));
+
+        // 1. Publishing a foreign document (authored by editorA) under Scope::Own -> 403 forbidden!
+        $this->assertPrepareRejected('forbidden', 403, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['foreign-page' => ['ru' => $foreignPageV2->revision]],
+            purpose: 'publish',
+        ));
+
+        // 2. Rolling back a foreign document under Scope::Own -> 403 forbidden!
+        $this->assertPrepareRejected('forbidden', 403, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['foreign-page' => ['ru' => $foreignPageV1->revision]],
+            purpose: 'rollback',
+        ));
+
+        // 3. Publishing own document under Scope::Own succeeds!
+        $ownPageV2 = $this->sealDocumentAs(
+            $this->publisherA,
+            'own-page',
+            NodeKind::Page,
+            new PageBody(null, 'own-page', ['title' => 'Своя v2', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+        $ownCand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(baseGeneration: 1, revisions: ['own-page' => ['ru' => $ownPageV2->revision]]),
+            'sess-own-ok',
+        ));
+        $g2 = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($ownCand, 'own-g2'),
+        ));
+        self::assertSame(2, $g2->generation);
+
+        // 4. Restricted scope without record mapping (Scope::Dept) -> 403 forbidden even on own document!
+        $this->asAdminA(fn () => app(RoleAdministration::class)->setScope($this->publisherRoleId, SitesModule::NODE, 'publish', Scope::Dept));
+        $this->assertPrepareRejected('forbidden', 403, new ChangeSet(
+            baseGeneration: 2,
+            revisions: ['own-page' => ['ru' => $ownPage->revision]],
+            purpose: 'rollback',
+        ));
+        $this->asAdminA(fn () => app(RoleAdministration::class)->setScope($this->publisherRoleId, SitesModule::NODE, 'publish', Scope::Account));
+    }
+
+    /**
+     * T11-R1-06 & T11-R1-07:
+     * - Tampering items[0].title in a valid snapshot while preserving original sourceDigest fails with 409 source_changed.
+     * - Publishing a page with studio.pickup-points WITHOUT snapshot `city` fails with 422 missing_snapshot.
+     * - HTTP POST /admin/publication/prepare forwards `snapshots` and stores candidate in shared TTL cache bound to server session;
+     *   a BRAND NEW independent Laravel app boot with the SAME session cookie confirms POST /admin/publication/publish (200);
+     *   a DIFFERENT session cookie is rejected with 409 candidate_session_mismatch!
+     */
+    public function testR2CandidateSurvivesTwoIndependentLaravelBootsAndHttpSnapshots(): void
+    {
+        $revs = $this->seedBaselineRevisions();
+        $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
+
+        // 1. T11-R1-07: Tamper items[0].title while keeping original sourceDigest -> 409 source_changed!
+        $tampered = $snap->toArray();
+        $tampered['items'][0]['title'] = 'Подменённый пункт выдачи';
+        $this->assertPrepareRejected('source_changed', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: [
+                'delivery' => ['ru' => $revs['delivery']],
+                'promo' => ['ru' => $revs['promo']],
+                'weekly' => ['ru' => $revs['weekly']],
+                'main-menu' => ['ru' => $revs['menu']],
+            ],
+            snapshots: ['city' => $tampered],
+        ));
+
+        // 2. T11-R1-07: Omitting required snapshot `city` for studio.pickup-points -> 422 missing_snapshot!
+        $this->assertPrepareRejected('missing_snapshot', 422, new ChangeSet(
+            baseGeneration: null,
+            revisions: [
+                'delivery' => ['ru' => $revs['delivery']],
+                'weekly' => ['ru' => $revs['weekly']],
+            ],
+            snapshots: [],
+        ));
+
+        // 3. T11-R1-06 & T11-R1-07: Two COMPLETELY INDEPENDENT Laravel app boots sharing file cache + file session!
+        $sharedCacheDir = $this->workDir.'/shared-pub-cache';
+        $sharedSessionDir = $this->workDir.'/shared-pub-sessions';
+        mkdir($sharedCacheDir, 0777, true);
+        mkdir($sharedSessionDir, 0777, true);
+
+        $configureSharedStores = function (\Illuminate\Foundation\Application $app) use ($sharedCacheDir, $sharedSessionDir): void {
+            $app['config']->set('cache.stores.pub_shared_file', [
+                'driver' => 'file',
+                'path' => $sharedCacheDir,
+            ]);
+            $app['config']->set('publication.candidate_cache_store', 'pub_shared_file');
+            $app['config']->set('session.driver', 'file');
+            $app['config']->set('session.files', $sharedSessionDir);
+            $app->forgetInstance('session');
+            $app->forgetInstance('session.store');
+            $app->forgetInstance(\Illuminate\Session\Middleware\StartSession::class);
+            $app->forgetInstance('cache');
+            $app->forgetInstance('cache.store');
+            $app->forgetInstance(\FlexCMS\Publication\Internal\CandidateStore::class);
+            $app->instance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, $this->journal);
+            $app->instance(BlockRegistry::class, $this->registry);
+            $app->make(ReleaseStore::class)->register($this->registry);
+        };
+
+        $configureSharedStores($this->app);
+
+        // Boot #1: Seed a real file-backed server session & POST /admin/publication/prepare with real snapshots over HTTP!
+        $sessionCookieName = (string) $this->app['config']->get('session.cookie');
+        $rawSessionId = str_repeat('a', 40);
+        $this->app['session']->setId($rawSessionId);
+        $this->app['session']->start();
+        $this->app['session']->put(auth()->guard()->getName(), $this->publisherA->getAuthIdentifier());
+        $this->app['session']->save();
+
+        $prepResp = $this->withCredentials()->withCookie($sessionCookieName, $rawSessionId)->postJson('https://a.test/admin/publication/prepare', [
+            'baseGeneration' => null,
+            'revisions' => [
+                'delivery' => ['ru' => $revs['delivery']],
+                'promo' => ['ru' => $revs['promo']],
+                'weekly' => ['ru' => $revs['weekly']],
+                'main-menu' => ['ru' => $revs['menu']],
+            ],
+            'snapshots' => ['city' => $snap->toArray()],
+            'theme' => 'agency',
+            'release' => 'b1',
+        ]);
+        $prepResp->assertStatus(200);
+        $prepData = $prepResp->json();
+        self::assertNotEmpty($prepData['manifestRef']);
+        self::assertNotEmpty($prepData['impactRef']);
+        self::assertFileExists($sharedSessionDir.'/'.$rawSessionId);
+
+        // Capture the REAL encrypted session cookie emitted by Boot #1!
+        $encryptedSessionCookie = null;
+        foreach ($prepResp->headers->getCookies() as $cookie) {
+            if ($cookie->getName() === $sessionCookieName) {
+                $encryptedSessionCookie = $cookie->getValue();
+                break;
+            }
+        }
+        self::assertIsString($encryptedSessionCookie);
+        self::assertNotSame('', $encryptedSessionCookie);
+
+        // Boot #2: Destroy app #1 and create a BRAND NEW Laravel application instance (fresh in-memory container!)
+        $app1ObjectId = spl_object_id($this->app);
+        $this->refreshApplication();
+        $app2ObjectId = spl_object_id($this->app);
+        self::assertNotSame($app1ObjectId, $app2ObjectId, 'Second request must run in a brand new Laravel Application instance');
+        $configureSharedStores($this->app);
+
+        // Negative: Different server session in Boot #2 trying to publish Boot #1's candidate -> 409 candidate_session_mismatch!
+        $wrongSessionId = str_repeat('b', 40);
+        $this->app['session']->setId($wrongSessionId);
+        $this->app['session']->start();
+        $this->app['session']->put(auth()->guard()->getName(), $this->publisherA->getAuthIdentifier());
+        $this->app['session']->save();
+
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        $wrongSessResp = $this->withCredentials()->withCookie($sessionCookieName, $wrongSessionId)->postJson('https://a.test/admin/publication/publish', [
+            'operationKey' => 'http-2boot-wrong-sess',
+            'baseGeneration' => null,
+            'revisions' => [
+                'delivery' => ['ru' => $revs['delivery']],
+                'promo' => ['ru' => $revs['promo']],
+                'weekly' => ['ru' => $revs['weekly']],
+                'main-menu' => ['ru' => $revs['menu']],
+            ],
+            'impactRef' => $prepData['impactRef'],
+            'manifestRef' => $prepData['manifestRef'],
+        ]);
+        $wrongSessResp->assertStatus(409);
+        self::assertSame('candidate_session_mismatch', $wrongSessResp->json('code'));
+
+        // Positive: Boot #3 (completely independent Laravel boot with ZERO in-memory session/auth/candidate state!)
+        // presenting ONLY the encrypted session cookie emitted by Boot #1 loads BOTH auth session from file store
+        // AND prepared candidate from shared file cache -> 200!
+        $this->refreshApplication();
+        $app3ObjectId = spl_object_id($this->app);
+        self::assertNotSame($app1ObjectId, $app3ObjectId);
+        self::assertNotSame($app2ObjectId, $app3ObjectId);
+        $configureSharedStores($this->app);
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        $pubResp = $this->withCredentials()->withUnencryptedCookie($sessionCookieName, $encryptedSessionCookie)->postJson('https://a.test/admin/publication/publish', [
+            'operationKey' => 'http-2boot-ok',
+            'baseGeneration' => null,
+            'revisions' => [
+                'delivery' => ['ru' => $revs['delivery']],
+                'promo' => ['ru' => $revs['promo']],
+                'weekly' => ['ru' => $revs['weekly']],
+                'main-menu' => ['ru' => $revs['menu']],
+            ],
+            'impactRef' => $prepData['impactRef'],
+            'manifestRef' => $prepData['manifestRef'],
+        ]);
+        $pubResp->assertStatus(200);
+        self::assertSame('g1', $pubResp->json('generation'));
+        self::assertSame('http-2boot-ok', $pubResp->json('operationKey'));
+
+        // Verify published page via HTTP GET renders the 6 pickup points from the HTTP-passed snapshot!
+        $httpGet = $this->get('https://a.test/promo');
+        $httpGet->assertStatus(200);
+        self::assertSame(6, substr_count((string) $httpGet->getContent(), 'pickup__row'));
+    }
+
+    /**
+     * T11-R1-09:
+     * Single effective-values resolver produces IDENTICAL values (2, 8, 4) in CompareImpact AND ReadPublishedPage:
+     * - branch-a: local=5 with developer lock pin=2 -> 2
+     * - child-block: uses section `child` inheriting `weekly.limit=8` -> 8 (and `weekly` impact includes this page!)
+     * - theme-block: no local/shared value under theme `showcase` (defaults.limit=4) -> 4
+     */
+    public function testR2UnifiedEffectiveValuesImpactAndPublicReadParity(): void
+    {
+        $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
+
+        $weeklyV1 = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 6]));
+        $childSec = $this->sealDocument('child', NodeKind::Section, new SectionBody(['preset' => 'weekly']));
+
+        $matrixPage = $this->sealDocument(
+            'values-matrix',
+            NodeKind::Page,
+            new PageBody(null, 'values-matrix', ['title' => 'Матрица значений', 'index' => true], [
+                'main' => new Slot('main', [
+                    new Placement('branch-a', 'studio.pickup-points', 1, 'compact', 'weekly', ['collection' => 'city', 'limit' => 5]),
+                    new Placement('child-block', 'studio.pickup-points', 1, 'compact', 'child', ['collection' => 'city']),
+                    new Placement('theme-block', 'studio.pickup-points', 1, 'compact', null, ['collection' => 'city']),
+                ]),
+            ]),
+            sharedSections: ['weekly' => ['limit' => 6], 'child' => ['limit' => 6]],
+        );
+
+        // Publish g1 with theme `showcase` (defaults limit=4) and locked pin branch-a=2.
+        $g1Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'weekly' => ['ru' => $weeklyV1->revision],
+                    'child' => ['ru' => $childSec->revision],
+                    'values-matrix' => ['ru' => $matrixPage->revision],
+                ],
+                snapshots: ['city' => $snap->toArray()],
+                theme: 'showcase',
+                release: 'b1',
+                lockedValuesByInstance: ['branch-a' => ['limit' => 2]],
+            ),
+            'sess-r2-09',
+        ));
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g1Cand, 'r2-09-g1'),
+        ));
+
+        // Update weekly w2=8 -> verify CompareImpact reports:
+        // - branch-a locked at 2 (unchanged)
+        // - child-block changes 6 -> 8 AND is attributed to `weekly` ancestor section impact!
+        // - theme-block stays 4 (showcase theme default)!
+        $weeklyV2 = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
+        $g2Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['weekly' => ['ru' => $weeklyV2->revision]],
+                theme: 'showcase',
+                release: 'b1',
+                lockedValuesByInstance: ['branch-a' => ['limit' => 2]],
+            ),
+            'sess-r2-09',
+        ));
+
+        // Verify CompareImpact attributes BOTH branch-a AND child-block (via child->weekly inheritance!) to `weekly`!
+        $weeklyImpact = $g2Cand->impact->sectionImpacts['weekly'];
+        self::assertSame(1, $weeklyImpact['linkedPages']);
+        self::assertSame(2, $weeklyImpact['linkedOccurrences']);
+        self::assertSame(1, $weeklyImpact['changedPages']);
+        self::assertSame(1, $weeklyImpact['changedOccurrences']);
+
+        // Verify CompareImpact effective change on child-block is 6 -> 8!
+        $childChange = null;
+        foreach ($g2Cand->impact->affectedPages[0]['effectiveChanges'] as $ch) {
+            if (($ch['instanceChain'] ?? null) === ['child-block']) {
+                $childChange = $ch['fields']['limit'] ?? null;
+            }
+        }
+        self::assertSame(['before' => 6, 'after' => 8, 'source' => 'shared'], $childChange);
+
+        // Verify CompareImpact recorded locked exception for branch-a with effectiveValue=2!
+        $lockedExc = array_values(array_filter(
+            $g2Cand->impact->exceptions,
+            static fn (array $e): bool => $e['reason'] === 'locked' && $e['instanceChain'] === ['branch-a'] && $e['field'] === 'limit',
+        ));
+        self::assertCount(1, $lockedExc);
+        self::assertSame(2, $lockedExc[0]['effectiveValue']);
+
+        // Publish g2 and read via ReadPublishedPage WITHOUT passing any manual overrides!
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g2Cand, 'r2-09-g2'),
+        ));
+
+        $read = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/values-matrix', 'a.test'));
+        self::assertSame(200, $read['status']);
+        // Exact parity with CompareImpact: 2 (locked pin), 8 (inherited child->weekly), 4 (showcase theme default)!
+        self::assertSame(2, $read['blocks'][0]['data']['limit']);
+        self::assertSame('locked', $read['blocks'][0]['data']['limitSource']);
+        self::assertCount(2, $read['blocks'][0]['data']['items']);
+
+        self::assertSame(8, $read['blocks'][1]['data']['limit']);
+        self::assertSame('shared', $read['blocks'][1]['data']['limitSource']);
+        self::assertCount(8, $read['blocks'][1]['data']['items']);
+
+        self::assertSame(4, $read['blocks'][2]['data']['limit']);
+        self::assertSame('theme', $read['blocks'][2]['data']['limitSource']);
+        self::assertCount(4, $read['blocks'][2]['data']['items']);
+    }
+
+    /**
+     * T11-R1-10, T11-R1-11, T11-R1-12, T11-R1-13, T11-R1-14:
+     * - T11-R1-10: Spoofed RouteContribution::target with valid entityId -> 409 catalog_target_mismatch;
+     *   catalog mutation between Prepare and Publish -> 409 catalog_changed before CAS!
+     * - T11-R1-11: Sibling weekly-only publish preserves all 100 catalog routes, aliases, and /shop subtree reservation;
+     *   reclaiming another page's previous route -> 409 previous_route_conflict!
+     * - T11-R1-12: `ru` root page with slug `en` -> 422 ambiguous_locale_path; `/pages/delivery` -> 409 reserved_prefix_conflict!
+     * - T11-R1-13: Real HTTP GET/HEAD /delivery -> assertStatus(200), full HTML5 doc with canonical, SEO, menu, CSS;
+     *   permitted domain alias www.a.test -> 301 -> https://a.test/delivery!
+     * - T11-R1-14: Route-only publish with revisions=[] replayed after CandidateStore loss returns exact revisions=[]!
+     */
+    public function testR2CatalogTargetVerificationRoutePreservationCollisionsLocalesHtmlAndReplay(): void
+    {
+        $revs = $this->seedBaselineRevisions();
+        $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
+
+        // Register permitted domain alias www.a.test in sit_domains for siteA (T11-R1-13).
+        DB::table('sit_domains')->insert([
+            'installation_id' => $this->siteA->installationId,
+            'site_id' => $this->siteA->siteId,
+            'host' => 'www.a.test',
+        ]);
+
+        // --- T11-R1-12 Negatives ---
+        // 1. Russian (default locale) root page with slug 'en' -> 422 ambiguous_locale_path!
+        $ruEnPage = $this->sealDocument('ru-en-clash', NodeKind::Page, new PageBody(null, 'en', ['title' => 'Bad EN', 'index' => true], ['main' => new Slot('main', [])]));
+        $this->assertPrepareRejected('ambiguous_locale_path', 422, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['ru-en-clash' => ['ru' => $ruEnPage->revision]],
+        ));
+
+        // 2. Page with parent 'pages' and child 'delivery' (/pages/delivery) collides with Laravel SiteRoutes -> 409 reserved_prefix_conflict!
+        $pagesParent = $this->sealDocument('pages-root', NodeKind::Page, new PageBody(null, 'pages', ['title' => 'Pages', 'index' => true], ['main' => new Slot('main', [])]));
+        $pagesChild = $this->sealDocument('pages-del', NodeKind::Page, new PageBody('pages-root', 'delivery', ['title' => 'Del', 'index' => true], ['main' => new Slot('main', [])]));
+        $this->assertPrepareRejected('reserved_prefix_conflict', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['pages-root' => ['ru' => $pagesParent->revision], 'pages-del' => ['ru' => $pagesChild->revision]],
+        ));
+
+        // --- T11-R1-10 Negatives ---
+        $catalogData = [];
+        $g1CatalogEntries = [
+            new RouteContribution('ru', '/shop', 'store.catalog', 'catalog-root', 'canonical', true),
+        ];
+        for ($i = 0; $i < 100; ++$i) {
+            $slug = $i === 0 ? 'cup' : sprintf('item-%03d', $i);
+            $uuid = sprintf('00000000-0000-7000-8000-000000002%03d', $i);
+            $aliases = $i === 0 ? ['old-cup'] : [];
+            $catalogData[$slug] = ['entityId' => $uuid, 'canonical' => $slug, 'aliases' => $aliases];
+            $g1CatalogEntries[] = new RouteContribution('ru', '/shop/'.$slug, 'store.catalog', $uuid, 'canonical', true, entityId: $uuid, entityType: 'product');
+            if ($i === 0) {
+                $g1CatalogEntries[] = new RouteContribution('ru', '/old-cup', 'store.catalog', $uuid, 'redirect', false, entityId: $uuid, entityType: 'product');
+            }
+        }
+        $mutableAdapter = new MutableFixtureCatalogUrlRoutes($catalogData);
+        $this->app->instance(CatalogRouteAdapter::class, $mutableAdapter);
+
+        // T11-R1-10a: Keep valid entityId of `cup`, spoof ONLY RouteContribution::target -> 409 catalog_target_mismatch!
+        $cupUuid = '00000000-0000-7000-8000-000000002000';
+        $spoofedUuid = '00000000-0000-7000-8000-000000009999';
+        $this->assertPrepareRejected('catalog_target_mismatch', 409, new ChangeSet(
+            baseGeneration: null,
+            revisions: ['delivery' => ['ru' => $revs['delivery']], 'weekly' => ['ru' => $revs['weekly']]],
+            snapshots: ['city' => $snap->toArray()],
+            routeContributions: [
+                new RouteContribution('ru', '/shop/cup', 'store.catalog', $spoofedUuid, 'canonical', true, entityId: $cupUuid, entityType: 'product'),
+            ],
+            reservedSubtrees: ['/shop'],
+            catalogAdapter: $mutableAdapter,
+        ));
+
+        // Publish g1 with all 100 catalog products, /old-cup redirect, /shop subtree, and CMS pages + main-menu!
+        $g1Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'delivery' => ['ru' => $revs['delivery']],
+                    'promo' => ['ru' => $revs['promo']],
+                    'weekly' => ['ru' => $revs['weekly']],
+                    'main-menu' => ['ru' => $revs['menu']],
+                ],
+                snapshots: ['city' => $snap->toArray()],
+                routeContributions: $g1CatalogEntries,
+                reservedSubtrees: ['/shop'],
+                catalogAdapter: $mutableAdapter,
+            ),
+            'sess-r2-routes',
+        ));
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g1Cand, 'r2-routes-g1'),
+        ));
+
+        // T11-R1-10b: Prepare g2 with catalog routes, then mutate adapter BEFORE Publish -> 409 catalog_changed!
+        $g2CatCand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 1,
+                revisions: [],
+                routeContributions: $g1CatalogEntries,
+                reservedSubtrees: ['/shop'],
+                catalogAdapter: $mutableAdapter,
+            ),
+            'sess-r2-cat-race',
+        ));
+        $mutableAdapter->bySlug['cup']['canonical'] = 'cup-renamed';
+        $beforeCatRace = $this->dbSnapshot();
+        try {
+            $this->asPublisherA(fn () => app(Publish::class)->handle(
+                $this->siteA,
+                Viewer::authenticated($this->siteA),
+                PublishInput::fromCandidate($g2CatCand, 'r2-cat-race'),
+            ));
+            self::fail('Expected 409 catalog_changed when catalog mutates between Prepare and Publish');
+        } catch (PublicationException $e) {
+            self::assertSame('catalog_changed', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+        self::assertSame($beforeCatRace, $this->dbSnapshot());
+        $mutableAdapter->bySlug['cup']['canonical'] = 'cup';
+
+        // --- T11-R1-14: Route-only publish with revisions=[] + lost response replay returns exact revisions=[] ---
+        $g2RouteOnlyInput = PublishInput::fromCandidate($g2CatCand, 'r2-route-only-g2');
+        $g2RouteOnlyReceipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            $g2RouteOnlyInput,
+        ));
+        self::assertSame([], $g2RouteOnlyReceipt->revisions);
+        self::assertFalse($g2RouteOnlyReceipt->replayed);
+
+        app(CandidateStore::class)->clearAll();
+        $g2Replay = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            $g2RouteOnlyInput,
+        ));
+        self::assertTrue($g2Replay->replayed);
+        self::assertSame([], $g2Replay->revisions, 'T11-R1-14: Replay of revisions=[] publish must return exact [] revisions');
+        self::assertSame($g2RouteOnlyReceipt->eventId, $g2Replay->eventId);
+        self::assertCount(1, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'r2-route-only-g2'])['rows']);
+
+        // --- T11-R1-11: Sibling publish changing ONLY `weekly` (empty routeContributions & reservedSubtrees)
+        // MUST preserve all 100 catalog routes, /old-cup redirect, AND /shop subtree reservation! ---
+        $w2Key = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
+        $g3WeeklyOnlyCand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 2,
+                revisions: ['weekly' => ['ru' => $w2Key->revision]],
+            ),
+            'sess-r2-weekly-only',
+        ));
+        $g3Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g3WeeklyOnlyCand, 'r2-weekly-only-g3'),
+        ));
+        self::assertSame(3, $g3Receipt->generation);
+
+        // Verify ALL 100 products + /shop + /old-cup survived g3 intact!
+        $g3Routes = (new GenerationRows())->listRoutesForGeneration($this->siteA, 3);
+        $catalogRoutesG3 = array_values(array_filter($g3Routes, static fn (array $r): bool => $r['owner'] === 'store.catalog'));
+        self::assertCount(102, $catalogRoutesG3); // /shop + 100 products + /old-cup!
+        $readCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/shop/cup', 'a.test'));
+        self::assertSame(200, $readCupG3['status']);
+        self::assertSame($cupUuid, $readCupG3['target']);
+        $readOldCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/old-cup', 'a.test'));
+        self::assertSame([301, 'https://a.test/shop/cup'], [$readOldCupG3['status'], $readOldCupG3['location']]);
+
+        // Verify /shop subtree reservation was ALSO preserved: CMS page under /shop/new-item is STILL rejected!
+        $shopCmsRoot = $this->sealDocument('shop-cms-root', NodeKind::Page, new PageBody(null, 'shop', ['title' => 'Shop', 'index' => true], ['main' => new Slot('main', [])]));
+        $this->assertPrepareRejected('reserved_subtree_conflict', 409, new ChangeSet(
+            baseGeneration: 3,
+            revisions: ['shop-cms-root' => ['ru' => $shopCmsRoot->revision]],
+        ));
+
+        // T11-R1-11b: Collision when another page tries to take over a previous path of a moved page -> 409 previous_route_conflict!
+        $deliveryMoved = $this->sealDocument(
+            'delivery',
+            NodeKind::Page,
+            new PageBody(null, 'delivery-v2', ['title' => 'Выдача v2', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+        $hijacker = $this->sealDocument(
+            'hijack-page',
+            NodeKind::Page,
+            new PageBody(null, 'delivery', ['title' => 'Hijack', 'index' => true], ['main' => new Slot('main', [])]),
+        );
+        $this->assertPrepareRejected('previous_route_conflict', 409, new ChangeSet(
+            baseGeneration: 3,
+            revisions: [
+                'delivery' => ['ru' => $deliveryMoved->revision],
+                'hijack-page' => ['ru' => $hijacker->revision],
+            ],
+        ));
+
+        // --- T11-R1-13: Real HTTP GET /delivery, HEAD /delivery, full HTML5 SEO/canonical/menu, and permitted domain alias 301 ---
+        $getDel = $this->get('https://a.test/delivery');
+        $getDel->assertStatus(200);
+        self::assertStringContainsString('no-store', (string) $getDel->headers->get('Cache-Control'));
+        self::assertStringContainsString('text/html', (string) $getDel->headers->get('Content-Type'));
+        $html = (string) $getDel->getContent();
+        self::assertStringContainsString('<!DOCTYPE html>', $html);
+        self::assertStringContainsString('<html lang="ru">', $html);
+        self::assertStringContainsString('<title>Выдача</title>', $html);
+        self::assertStringContainsString('<meta name="robots" content="index, follow">', $html);
+        self::assertStringContainsString('<link rel="canonical" href="https://a.test/delivery">', $html);
+        self::assertStringContainsString('<nav aria-label="Site navigation">', $html);
+        self::assertStringContainsString('<a href="/delivery">Выдача</a>', $html);
+        self::assertStringContainsString('/assets/b1/', $html);
+
+        $headDel = $this->head('https://a.test/delivery');
+        $headDel->assertStatus(200);
+        self::assertSame('', (string) $headDel->getContent());
+        self::assertStringContainsString('no-store', (string) $headDel->headers->get('Cache-Control'));
+
+        // Permitted domain alias www.a.test -> single-hop 301 to canonical https://a.test/delivery!
+        $aliasResp = $this->get('https://www.a.test/delivery');
+        $aliasResp->assertStatus(301);
+        self::assertSame('https://a.test/delivery', $aliasResp->headers->get('Location'));
+
+        $this->recordProtocol('r2_routes_html_and_alias', [
+            'preservedCatalogRoutesG3' => count($catalogRoutesG3),
+            'httpGetDeliveryStatus' => $getDel->getStatusCode(),
+            'httpHeadDeliveryStatus' => $headDel->getStatusCode(),
+            'httpAliasRedirectStatus' => $aliasResp->getStatusCode(),
+            'httpAliasLocation' => $aliasResp->headers->get('Location'),
+            'deliveryHtmlSha256' => hash('sha256', $html),
+        ]);
     }
 
     private function assertPrepareRejected(string $expectedCode, int $expectedStatus, ChangeSet $changeSet): void
@@ -1599,6 +2594,66 @@ final readonly class FixtureCatalogUrlRoutes implements CatalogRouteAdapter
             ];
         }
         foreach ($this->bySlug as $row) {
+            if (in_array($slug, $row['aliases'], true)) {
+                return [
+                    'kind' => 'redirect',
+                    'slug' => $slug,
+                    'canonicalSlug' => $row['canonical'],
+                    'entityId' => $row['entityId'],
+                ];
+            }
+        }
+
+        return null;
+    }
+}
+
+/**
+ * Mutable catalog adapter fixture for testing catalog mutation between PreparePublication and Publish (T11-R1-10).
+ */
+final class MutableFixtureCatalogUrlRoutes implements CatalogRouteAdapter
+{
+    /** @param array<string, array{entityId: string, canonical: string, aliases: list<string>}> $bySlug */
+    public function __construct(public array $bySlug) {}
+
+    public function forEntity(SiteScope $scope, string $entityType, string $entityId, string $locale): array
+    {
+        $out = [];
+        foreach ($this->bySlug as $row) {
+            if ($row['entityId'] !== $entityId) {
+                continue;
+            }
+            $out[] = ['slug' => $row['canonical'], 'isCanonical' => true, 'entityId' => $row['entityId']];
+            foreach ($row['aliases'] as $alias) {
+                $out[] = ['slug' => $alias, 'isCanonical' => false, 'entityId' => $row['entityId']];
+            }
+        }
+
+        return $out;
+    }
+
+    public function findCanonical(SiteScope $scope, string $entityType, string $entityId, string $locale): ?array
+    {
+        foreach ($this->bySlug as $row) {
+            if ($row['entityId'] === $entityId) {
+                return ['slug' => $row['canonical'], 'entityId' => $row['entityId']];
+            }
+        }
+
+        return null;
+    }
+
+    public function resolve(SiteScope $scope, string $slug, string $locale): ?array
+    {
+        foreach ($this->bySlug as $row) {
+            if ($row['canonical'] === $slug) {
+                return [
+                    'kind' => 'canonical',
+                    'slug' => $row['canonical'],
+                    'canonicalSlug' => $row['canonical'],
+                    'entityId' => $row['entityId'],
+                ];
+            }
             if (in_array($slug, $row['aliases'], true)) {
                 return [
                     'kind' => 'redirect',
