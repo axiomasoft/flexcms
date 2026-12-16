@@ -82,6 +82,9 @@ final class RenderPage
             entries: $selectedEntries,
         );
         $assets = $this->collectAssets->handle($registry->assets, $selectedViews);
+        if ($mode === RenderMode::Public && $assets->scripts !== []) {
+            throw new DomainException('forbidden_public_js');
+        }
         $catalogScans = (PathGuard::directoryScanCount() - $scansBefore) + $finderLookups;
 
         return new RenderedPage(
@@ -91,7 +94,7 @@ final class RenderPage
             mode: $mode,
             html: $html,
             assets: $assets,
-            selectedViews: $selectedViews,
+            selectedViews: $mode === RenderMode::Preview ? $selectedViews : null,
             trace: $trace,
             catalogScans: $catalogScans,
         );
@@ -120,6 +123,9 @@ final class RenderPage
         );
 
         $entry = $blockLayers[$resolved['layer']][$resolved['variant']];
+        if ($mode === RenderMode::Public && (($entry['jsKeys'] ?? []) !== [])) {
+            throw new DomainException("forbidden_public_js:{$block->blockKey}:{$resolved['variant']}");
+        }
         $compiledKey = $entry['rootAlias'] . ':' . $entry['path'];
         $compiledMeta = $registry->compiledViewMeta($mode, $compiledKey);
         $compiledPath = $registry->compiledViewFile($mode, $compiledKey);

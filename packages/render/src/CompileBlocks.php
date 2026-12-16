@@ -76,6 +76,7 @@ final class CompileBlocks
         $orderedJsKeys = [];
         $rootMap = [];
         $compatibility = [];
+        $variantAssets = [];
 
         $blocks = $this->compileSources(
             $inputs,
@@ -86,6 +87,7 @@ final class CompileBlocks
             $orderedAssetKeys,
             $orderedJsKeys,
             $rootMap,
+            $variantAssets,
         );
         $themes = $this->compileThemes(
             $inputs,
@@ -98,6 +100,7 @@ final class CompileBlocks
             $compatibility,
             $rootMap,
             $themeAssets,
+            $variantAssets,
         );
         $projects = $this->compileProjects(
             $inputs,
@@ -108,6 +111,7 @@ final class CompileBlocks
             $orderedAssetKeys,
             $compatibility,
             $rootMap,
+            $variantAssets,
         );
 
         $nonce = bin2hex(random_bytes(6));
@@ -332,6 +336,7 @@ final class CompileBlocks
         array &$orderedAssetKeys,
         array &$orderedJsKeys,
         array &$rootMap,
+        array &$variantAssets,
     ): array {
         $seenModules = [];
         $sortedSources = $inputs->sources;
@@ -375,6 +380,7 @@ final class CompileBlocks
                     $assetDependencies,
                     $orderedAssetKeys,
                     $orderedJsKeys,
+                    $variantAssets,
                 );
 
                 if (isset($blocks[$spec->key])) {
@@ -409,6 +415,7 @@ final class CompileBlocks
         array &$assetDependencies,
         array &$orderedAssetKeys,
         array &$orderedJsKeys,
+        array &$variantAssets,
     ): BlockSpec {
         if (!str_starts_with($componentClass, $source->namespacePrefix)) {
             throw new DomainException("foreign_component_namespace:{$componentClass}");
@@ -502,11 +509,46 @@ final class CompileBlocks
             $viewValue = $variantCfg['view'] ?? null;
             $canFallback = (bool) ($variantCfg['allowFallback'] ?? false);
 
+            if (($viewValue === null || $viewValue === '') && $variantName === 'default') {
+                throw new DomainException("missing_variant_view:{$key}:{$variantName}");
+            }
+
+            [$assetKeys, $jsKeys] = $this->registerVariantAssetLists(
+                $variantCfg,
+                $key,
+                $variantName,
+                $assetVersion,
+                $rootAlias,
+                $realRoot,
+                $blockSubPath,
+                $inputs->allowedRoots,
+                $assetEntries,
+                $jsEntries,
+                $assetSourcePaths,
+                $assetDependencies,
+                $orderedAssetKeys,
+                $orderedJsKeys,
+                $baseCssEntries,
+                $baseCssIds,
+                $baseJsEntries,
+                $baseJsIds,
+                $declaredAssetRelatives,
+            );
+            $variantAssets[$key][$variantName] = [
+                'assetKeys' => $assetKeys,
+                'jsKeys' => $jsKeys,
+            ];
+            $allowFallback[$variantName] = $canFallback;
+
             if ($viewValue === null || $viewValue === '') {
-                if (!$canFallback || $variantName === 'default') {
-                    throw new DomainException("missing_variant_view:{$key}:{$variantName}");
+                $explicitSlots = $variantCfg['requiredSlots'] ?? $raw['requiredSlots'] ?? null;
+                if (is_array($explicitSlots)) {
+                    $slots = array_values(array_unique(array_filter(array_map('strval', $explicitSlots), static fn (string $s): bool => $s !== '')));
+                    if ($slots === []) {
+                        throw new DomainException("missing_view_contract:{$key}:{$variantName}");
+                    }
+                    $requiredSlotsByVariant[$variantName] = $slots;
                 }
-                $allowFallback[$variantName] = true;
                 continue;
             }
 
@@ -516,55 +558,6 @@ final class CompileBlocks
             $sourceCode = (string) file_get_contents($resolvedView);
             TemplateGuard::assertSafeTemplate($sourceCode, $pkgRelView);
             $declaredViewRelatives[] = $viewRel;
-
-            $variantCssEntries = $this->registerPackageAssetList(
-                $variantCfg['css'] ?? [],
-                $key,
-                $variantName,
-                $assetVersion,
-                'text/css',
-                'css',
-                $rootAlias,
-                $realRoot,
-                $blockSubPath,
-                $inputs->allowedRoots,
-                $assetEntries,
-                $assetSourcePaths,
-                $assetDependencies,
-                $orderedAssetKeys,
-                $baseCssIds,
-                $declaredAssetRelatives,
-            );
-
-            $variantJsEntries = $this->registerPackageAssetList(
-                $variantCfg['js'] ?? [],
-                $key,
-                $variantName,
-                $assetVersion,
-                'application/javascript',
-                'js',
-                $rootAlias,
-                $realRoot,
-                $blockSubPath,
-                $inputs->allowedRoots,
-                $jsEntries,
-                $assetSourcePaths,
-                $assetDependencies,
-                $orderedJsKeys,
-                $baseJsIds,
-                $declaredAssetRelatives,
-            );
-
-            $assetKeys = array_merge(
-                array_column($baseCssEntries, 'key'),
-                array_column($variantCssEntries, 'key'),
-            );
-            $this->assertAssetDependencyClosure($assetKeys, $assetEntries, $assetDependencies, $key);
-            $jsKeys = array_merge(
-                array_column($baseJsEntries, 'key'),
-                array_column($variantJsEntries, 'key'),
-            );
-            $this->assertAssetDependencyClosure($jsKeys, $jsEntries, $assetDependencies, $key);
 
             $requiredSlots = $this->resolveVariantRequiredSlots(
                 $raw,
@@ -590,7 +583,14 @@ final class CompileBlocks
                 'assetKeys' => $assetKeys,
                 'jsKeys' => $jsKeys,
             ];
-            $allowFallback[$variantName] = $canFallback;
+        }
+
+        if (isset($requiredSlotsByVariant['default'])) {
+            foreach (array_keys($allowFallback) as $variantName) {
+                if (!isset($requiredSlotsByVariant[$variantName])) {
+                    $requiredSlotsByVariant[$variantName] = $requiredSlotsByVariant['default'];
+                }
+            }
         }
 
         if (isset($raw['fallbackVariants']) && is_array($raw['fallbackVariants'])) {
@@ -633,6 +633,97 @@ final class CompileBlocks
             baseJs: $baseJsEntries,
             requiredSlotsByVariant: $requiredSlotsByVariant,
         );
+    }
+
+    /**
+     * Registers variant CSS and JS assets and verifies dependency closures.
+     *
+     * @param array<string, mixed> $variantCfg
+     * @param list<string> $allowedRoots
+     * @param array<string, array<string, mixed>> $assetEntries
+     * @param array<string, array<string, mixed>> $jsEntries
+     * @param array<string, string> $assetSourcePaths
+     * @param array<string, list<string>> $assetDependencies
+     * @param list<string> $orderedAssetKeys
+     * @param list<string> $orderedJsKeys
+     * @param list<array<string, mixed>> $baseCssEntries
+     * @param list<string> $baseCssIds
+     * @param list<array<string, mixed>> $baseJsEntries
+     * @param list<string> $baseJsIds
+     * @param list<string> $declaredAssetRelatives
+     * @return array{0: list<string>, 1: list<string>}
+     */
+    private function registerVariantAssetLists(
+        array $variantCfg,
+        string $key,
+        string $variantName,
+        int $assetVersion,
+        string $rootAlias,
+        string $realRoot,
+        string $blockSubPath,
+        array $allowedRoots,
+        array &$assetEntries,
+        array &$jsEntries,
+        array &$assetSourcePaths,
+        array &$assetDependencies,
+        array &$orderedAssetKeys,
+        array &$orderedJsKeys,
+        array $baseCssEntries,
+        array $baseCssIds,
+        array $baseJsEntries,
+        array $baseJsIds,
+        array &$declaredAssetRelatives,
+    ): array {
+        $variantCssEntries = $this->registerPackageAssetList(
+            $variantCfg['css'] ?? [],
+            $key,
+            $variantName,
+            $assetVersion,
+            'text/css',
+            'css',
+            $rootAlias,
+            $realRoot,
+            $blockSubPath,
+            $allowedRoots,
+            $assetEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedAssetKeys,
+            $baseCssIds,
+            $declaredAssetRelatives,
+        );
+
+        $variantJsEntries = $this->registerPackageAssetList(
+            $variantCfg['js'] ?? [],
+            $key,
+            $variantName,
+            $assetVersion,
+            'application/javascript',
+            'js',
+            $rootAlias,
+            $realRoot,
+            $blockSubPath,
+            $allowedRoots,
+            $jsEntries,
+            $assetSourcePaths,
+            $assetDependencies,
+            $orderedJsKeys,
+            $baseJsIds,
+            $declaredAssetRelatives,
+        );
+
+        $assetKeys = array_merge(
+            array_column($baseCssEntries, 'key'),
+            array_column($variantCssEntries, 'key'),
+        );
+        $this->assertAssetDependencyClosure($assetKeys, $assetEntries, $assetDependencies, $key);
+        $jsKeys = array_merge(
+            array_column($baseJsEntries, 'key'),
+            array_column($variantJsEntries, 'key'),
+        );
+        $this->assertAssetDependencyClosure($jsKeys, $jsEntries, $assetDependencies, $key);
+
+        return [$assetKeys, $jsKeys];
     }
 
     /**
@@ -872,6 +963,7 @@ final class CompileBlocks
         array &$compatibility,
         array &$rootMap,
         ?array &$themeAssets = null,
+        array $variantAssets = [],
     ): array {
         $themes = [];
         $themeAssets = [];
@@ -914,6 +1006,8 @@ final class CompileBlocks
                 $assetDependencies,
                 $orderedAssetKeys,
                 $compatibility,
+                null,
+                $variantAssets,
             );
 
             $themeCssContent = $this->buildThemeCss($themeply, $tokens);
@@ -1010,6 +1104,7 @@ final class CompileBlocks
         array &$orderedAssetKeys,
         array &$compatibility,
         array &$rootMap,
+        array $variantAssets = [],
     ): array {
         $projects = [];
         $siteIds = array_keys($inputs->projects);
@@ -1033,6 +1128,7 @@ final class CompileBlocks
                 $orderedAssetKeys,
                 $compatibility,
                 $siteId,
+                $variantAssets,
             );
 
             $projects[$siteId] = [
@@ -1066,6 +1162,7 @@ final class CompileBlocks
         array &$orderedAssetKeys,
         array &$compatibility,
         ?string $siteId = null,
+        array $variantAssets = [],
     ): array {
         $blocksRoot = $realRoot . DIRECTORY_SEPARATOR . 'blocks';
         $allFiles = PathGuard::scanFiles($blocksRoot, $realRoot, $inputs->allowedRoots);
@@ -1122,6 +1219,7 @@ final class CompileBlocks
                 $orderedAssetKeys,
                 $allowedBlockFiles,
                 $replacedList,
+                $variantAssets,
             );
 
             foreach ($files as $file) {
@@ -1137,6 +1235,7 @@ final class CompileBlocks
                 $templateSource,
                 $spec,
                 $replacedList,
+                $variantAssets,
             );
             $compatibility[] = $compat;
 
@@ -1159,7 +1258,7 @@ final class CompileBlocks
                 'assetsReady' => true,
                 'assetPolicy' => is_string($overrideJson['assets']) ? $overrideJson['assets'] : 'replace',
                 'assetKeys' => $assetKeys,
-                'jsKeys' => $spec->variants[$variant]['jsKeys'] ?? [],
+                'jsKeys' => $spec->variants[$variant]['jsKeys'] ?? $variantAssets[$blockKey][$variant]['jsKeys'] ?? [],
             ];
         }
 
@@ -1184,7 +1283,7 @@ final class CompileBlocks
         if ($json['block'] !== $blockKey || $json['owner'] !== $expectedOwner) {
             throw new DomainException("invalid_override_manifest:owner_or_block_mismatch:{$blockKey}");
         }
-        if (!is_string($json['variant']) || !isset($spec->variants[$json['variant']])) {
+        if (!is_string($json['variant']) || !array_key_exists($json['variant'], $spec->allowFallback)) {
             throw new DomainException("unknown_variant:{$json['variant']}");
         }
         if (!is_string($json['baseHash']) || !preg_match('/^[a-f0-9]{64}$/', $json['baseHash'])) {
@@ -1220,10 +1319,13 @@ final class CompileBlocks
         array &$orderedAssetKeys,
         array &$allowedBlockFiles,
         ?array &$replacedList = null,
+        array $variantAssets = [],
     ): array {
         $replacedList = [];
         $policy = $overrideJson['assets'];
-        $variantAssetKeys = $spec->variants[$variant]['assetKeys'];
+        $variantAssetKeys = $spec->variants[$variant]['assetKeys']
+            ?? $variantAssets[$blockKey][$variant]['assetKeys']
+            ?? array_column($spec->baseCss, 'key');
 
         if ($policy === 'inherit') {
             if (isset($overrideJson['assetVersion']) && (int) $overrideJson['assetVersion'] !== $spec->assetVersion) {
@@ -1359,13 +1461,17 @@ final class CompileBlocks
         string $templateSource,
         BlockSpec $spec,
         array $replacedList,
+        array $variantAssets = [],
     ): CompatibilityEntry {
         $variant = $overrideJson['variant'];
-        $packageVariant = $spec->variants[$variant];
-        $pkgRoot = $this->rootForPackage($inputs, $spec->owner);
-        $currentBaseSource = (string) file_get_contents(
-            PathGuard::resolveWithinRoot($pkgRoot, $packageVariant['relativePath'], $inputs->allowedRoots),
-        );
+        $packageVariant = $spec->variants[$variant] ?? null;
+        $currentBaseSource = null;
+        if (is_array($packageVariant)) {
+            $pkgRoot = $this->rootForPackage($inputs, $spec->owner);
+            $currentBaseSource = (string) file_get_contents(
+                PathGuard::resolveWithinRoot($pkgRoot, $packageVariant['relativePath'], $inputs->allowedRoots),
+            );
+        }
         $baseRelease = (string) $overrideJson['baseRelease'];
         $prevSnapshot = $inputs->baseSnapshots[$baseRelease][$spec->key][$variant] ?? null;
 
@@ -1424,19 +1530,23 @@ final class CompileBlocks
             replacedAssets: $replacedList,
         );
 
+        $expectedAssets = $packageVariant['assetKeys']
+            ?? $variantAssets[$spec->key][$variant]['assetKeys']
+            ?? array_column($spec->baseCss, 'key');
+
         $contract = new ViewContract(
             block: $spec->key,
             variant: $variant,
             version: $spec->viewContract,
             requiredSlots: $requiredSlots,
             requiredInputs: $spec->publicData['required'] ?? [],
-            currentBaseHash: $packageVariant['sourceHash'],
+            currentBaseHash: is_array($packageVariant) ? $packageVariant['sourceHash'] : null,
             currentBaseSource: $currentBaseSource,
             previousBaseHash: $previousBaseHash,
             previousBaseSource: $previousBaseSource,
             assetVersion: $spec->assetVersion,
-            expectedAssets: $packageVariant['assetKeys'],
-            expectedBasePath: $packageVariant['relativePath'],
+            expectedAssets: $expectedAssets,
+            expectedBasePath: is_array($packageVariant) ? $packageVariant['relativePath'] : null,
             contractVariables: $this->contractVariablesFor($spec->publicData),
         );
 

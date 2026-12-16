@@ -21,7 +21,7 @@ final readonly class RenderedPage
         public RenderMode $mode,
         public string $html,
         public AssetList $assets,
-        public SelectedViews $selectedViews,
+        public ?SelectedViews $selectedViews,
         public array $trace,
         public int $catalogScans = 0,
     ) {}

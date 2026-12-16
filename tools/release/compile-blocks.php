@@ -29,13 +29,37 @@ $opts = getopt('', [
     'fixtures',
 ]);
 
+$isFixtures = isset($opts['fixtures']);
 $t01RootArg = isset($opts['t01-root']) ? rtrim((string) $opts['t01-root'], '/') : null;
-$autoloadCandidates = array_values(array_filter([
-    $t01RootArg !== null ? $t01RootArg . '/vendor/autoload.php' : null,
-    getcwd() . '/vendor/autoload.php',
-    '/app/vendor/autoload.php',
-    $repoRoot . '/vendor/autoload.php',
-]));
+$t01AssetsPath = isset($opts['t01-assets']) ? (string) $opts['t01-assets'] : null;
+$t01HandoffPath = isset($opts['t01-handoff']) ? (string) $opts['t01-handoff'] : null;
+
+if (!$isFixtures) {
+    if (
+        $t01RootArg === null || $t01RootArg === ''
+        || $t01AssetsPath === null || $t01AssetsPath === ''
+        || $t01HandoffPath === null || $t01HandoffPath === ''
+    ) {
+        fwrite(STDERR, "Production build requires --t01-root, --t01-assets, and --t01-handoff (pass --fixtures only for isolated fixture tests)\n");
+        exit(3);
+    }
+    $t01Autoload = $t01RootArg . '/vendor/autoload.php';
+    if (!is_file($t01Autoload)) {
+        fwrite(STDERR, "Missing T01 vendor/autoload.php in {$t01RootArg}\n");
+        exit(3);
+    }
+    $autoloadCandidates = [$t01Autoload];
+} else {
+    if ($t01RootArg !== null || $t01AssetsPath !== null || $t01HandoffPath !== null) {
+        fwrite(STDERR, "--fixtures cannot be combined with --t01-root, --t01-assets, or --t01-handoff\n");
+        exit(3);
+    }
+    $autoloadCandidates = array_values(array_filter([
+        getcwd() . '/vendor/autoload.php',
+        '/app/vendor/autoload.php',
+        $repoRoot . '/vendor/autoload.php',
+    ]));
+}
 
 $loadedVendor = false;
 foreach ($autoloadCandidates as $candidate) {
@@ -74,7 +98,6 @@ if ($releaseId === '') {
     exit(2);
 }
 
-$isFixtures = isset($opts['fixtures']);
 $sourceRoot = isset($opts['source-root']) ? rtrim((string) $opts['source-root'], '/') : $repoRoot;
 if (!is_dir($sourceRoot)) {
     fwrite(STDERR, "Invalid --source-root={$sourceRoot}\n");
@@ -97,22 +120,12 @@ $writersJson = json_decode((string) file_get_contents($repoRoot . '/profiles/wri
 
 $t01Verified = null;
 $t01Root = $t01RootArg;
-$t01AssetsPath = isset($opts['t01-assets']) ? (string) $opts['t01-assets'] : null;
-$t01HandoffPath = isset($opts['t01-handoff']) ? (string) $opts['t01-handoff'] : null;
 
 if ($isFixtures) {
-    if ($t01Root !== null || $t01AssetsPath !== null || $t01HandoffPath !== null) {
-        fwrite(STDERR, "--fixtures cannot be combined with --t01-root, --t01-assets, or --t01-handoff\n");
-        exit(3);
-    }
     $themeplyDir = isset($opts['themeply-dir'])
         ? rtrim((string) $opts['themeply-dir'], '/')
         : ((string) (getenv('THEMEPLY_CSS_DIR') ?: ($repoRoot . '/tests/Fixtures/themeply/packages/css')));
 } else {
-    if ($t01Root === null || $t01AssetsPath === null) {
-        fwrite(STDERR, "Production build requires --t01-root and --t01-assets (pass --fixtures only for isolated fixture tests)\n");
-        exit(3);
-    }
     if (!is_dir($t01Root)) {
         fwrite(STDERR, "Missing T01 root directory: {$t01Root}\n");
         exit(3);
@@ -162,38 +175,38 @@ if ($isFixtures) {
     }
 
     $installedJson = $t01Root . '/vendor/composer/installed.json';
-    if (is_file($installedJson)) {
-        $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
-        $installedNames = array_column($installed['packages'] ?? [], 'name');
-        if (!in_array('axiomasoft/packman-modules', $installedNames, true)) {
-            fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
-            exit(3);
-        }
-        if ($profile !== 'store') {
-            foreach ($installedNames as $pkgName) {
-                if (str_starts_with((string) $pkgName, 'axiomasoft/commerz')) {
-                    fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
-                    exit(3);
-                }
+    if (!is_file($installedJson)) {
+        fwrite(STDERR, "Missing T01 vendor/composer/installed.json in {$t01Root}\n");
+        exit(3);
+    }
+    $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
+    $installedNames = array_column($installed['packages'] ?? [], 'name');
+    if (!in_array('axiomasoft/packman-modules', $installedNames, true)) {
+        fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
+        exit(3);
+    }
+    if ($profile !== 'store') {
+        foreach ($installedNames as $pkgName) {
+            if (str_starts_with((string) $pkgName, 'axiomasoft/commerz')) {
+                fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
+                exit(3);
             }
         }
     }
 
-    if ($t01HandoffPath !== null) {
-        if (!is_file($t01HandoffPath)) {
-            fwrite(STDERR, "Missing T01 handoff receipt at {$t01HandoffPath}\n");
-            exit(3);
-        }
-        $handoff = json_decode((string) file_get_contents($t01HandoffPath), true, flags: JSON_THROW_ON_ERROR);
-        $handoffProfile = $handoff['profiles'][$profile] ?? null;
-        if (
-            !is_array($handoffProfile)
-            || !hash_equals($declaredLock, (string) ($handoffProfile['lock'] ?? ''))
-            || !hash_equals((string) hash_file('sha256', $planFile), (string) ($handoffProfile['plan'] ?? ''))
-        ) {
-            fwrite(STDERR, "T01 handoff receipt mismatch for profile {$profile}\n");
-            exit(3);
-        }
+    if (!is_file($t01HandoffPath)) {
+        fwrite(STDERR, "Missing T01 handoff receipt at {$t01HandoffPath}\n");
+        exit(3);
+    }
+    $handoff = json_decode((string) file_get_contents($t01HandoffPath), true, flags: JSON_THROW_ON_ERROR);
+    $handoffProfile = $handoff['profiles'][$profile] ?? null;
+    if (
+        !is_array($handoffProfile)
+        || !hash_equals($declaredLock, (string) ($handoffProfile['lock'] ?? ''))
+        || !hash_equals((string) hash_file('sha256', $planFile), (string) ($handoffProfile['plan'] ?? ''))
+    ) {
+        fwrite(STDERR, "T01 handoff receipt mismatch for profile {$profile}\n");
+        exit(3);
     }
 
     if (!is_file($t01AssetsPath)) {
@@ -291,13 +304,15 @@ $sources = [
     ),
 ];
 
+$includeStudioProjects = ($profile === 'studio') && ($releaseId !== 'b1');
+
 $inputs = new ReleaseInputs(
     releaseId: $releaseId,
     baseRelease: $baseRelease,
     profile: $profile,
     sources: $sources,
     themes: [$sourceRoot . '/themes/agency', $sourceRoot . '/themes/showcase'],
-    projects: ['s1' => $sourceRoot . '/projects/s1'],
+    projects: $includeStudioProjects ? ['s1' => $sourceRoot . '/projects/s1'] : [],
     allowedRoots: [
         $sourceRoot . '/packages/content',
         $sourceRoot . '/packages/studio-pickup',

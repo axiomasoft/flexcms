@@ -231,6 +231,7 @@ final class BlockResolutionTest extends TestCase
         self::assertSame(0, $public->catalogScans);
         self::assertSame([], $public->assets->scripts);
         self::assertSame([], $public->trace);
+        self::assertNull($public->selectedViews);
         self::assertStringNotContainsString('<script', $public->html);
         self::assertStringNotContainsString('wire:id', $public->html);
         self::assertStringContainsString('<h2>Как получить заказ</h2>', $public->html);
@@ -240,11 +241,14 @@ final class BlockResolutionTest extends TestCase
         $publicRepeat = $renderer->handle(new SiteContext('s1'), $presentation, RenderMode::Public);
         self::assertSame($public->html, $publicRepeat->html);
         self::assertSame(0, $publicRepeat->catalogScans);
+        self::assertNull($publicRepeat->selectedViews);
 
-        // Preview renders identical HTML and exposes studio trace ONLY in preview mode.
+        // Preview renders identical HTML and exposes studio trace + selectedViews ONLY in preview mode.
         $preview = $renderer->handle(new SiteContext('s1'), $presentation, RenderMode::Preview);
         self::assertSame($public->html, $preview->html);
         self::assertCount(2, $preview->trace);
+        self::assertNotNull($preview->selectedViews);
+        self::assertCount(2, $preview->selectedViews->entries);
         self::assertSame('package', $preview->trace[0]['layer']);
         self::assertSame('project', $preview->trace[1]['layer']);
         self::assertSame('projects/s1/blocks/studio.pickup-points/compact.blade.php', $preview->trace[1]['view']);
@@ -368,12 +372,102 @@ final class BlockResolutionTest extends TestCase
 
     public function testRollbackRestoresPreviousReleaseRegistryAndAssets(): void
     {
+        // 1. T08v2-R1-02: Base b1 (CLI) excludes projects/s1 so s1 renders package (title -> address);
+        //    b1-studio-1 (CLI --profile=studio) includes projects/s1 (address -> title);
+        //    rolling back to b1 restores package (title -> address) and original CSS digest on s1.
+        $cliOut = $this->tempDir . '/rollback-cli';
+        $b1Cli = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=cms',
+            '--release=b1',
+            '--out=' . $cliOut . '/b1',
+        ]);
+        $b1Cli->mustRun();
+        $studioCli = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=studio',
+            '--release=b1-studio-1',
+            '--out=' . $cliOut . '/b1-studio-1',
+        ]);
+        $studioCli->mustRun();
+
+        $baseRootMap = [
+            'pkg:flexcms/content' => $this->repoRoot . '/packages/content',
+            'pkg:studio/pickup' => $this->repoRoot . '/packages/studio-pickup',
+            'theme:agency' => $this->repoRoot . '/themes/agency',
+            'theme:showcase' => $this->repoRoot . '/themes/showcase',
+        ];
+        $studioRootMap = $baseRootMap + ['project:s1' => $this->repoRoot . '/projects/s1'];
+
+        $regB1Base = BlockRegistry::fromCacheFile(
+            $cliOut . '/b1/bootstrap/cache/flex-blocks.php',
+            $baseRootMap,
+            $cliOut . '/b1/storage/framework/views',
+            $cliOut . '/b1/public/assets',
+        );
+        $regStudio = BlockRegistry::fromCacheFile(
+            $cliOut . '/b1-studio-1/bootstrap/cache/flex-blocks.php',
+            $studioRootMap,
+            $cliOut . '/b1-studio-1/storage/framework/views',
+            $cliOut . '/b1-studio-1/public/assets',
+        );
+        self::assertSame([], $regB1Base->projects);
+        self::assertArrayHasKey('s1', $regStudio->projects);
+
+        $renderer = new RenderPage();
+        $s1Facts = $this->pickupView('Пункты', [['title' => 'A', 'address' => 'B']]);
+        $s1InB1 = $renderer->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $s1Facts),
+            ], $regB1Base),
+            RenderMode::Preview,
+        );
+        $s1InStudio = $renderer->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $s1Facts),
+            ], $regStudio),
+            RenderMode::Preview,
+        );
+        self::assertSame('package', $s1InB1->trace[0]['layer']);
+        self::assertSame('packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php', $s1InB1->trace[0]['view']);
+        self::assertMatchesRegularExpression('/<strong>A<\/strong>\s*<span>B<\/span>/', $s1InB1->html);
+
+        self::assertSame('project', $s1InStudio->trace[0]['layer']);
+        self::assertSame('projects/s1/blocks/studio.pickup-points/compact.blade.php', $s1InStudio->trace[0]['view']);
+        self::assertMatchesRegularExpression('/<span>B<\/span>\s*<strong>A<\/strong>/', $s1InStudio->html);
+
+        // Reload b1 registry after switching back from b1-studio-1 -> s1 returns to package (title -> address) and original CSS hashes.
+        $restoredB1FromCli = BlockRegistry::fromCacheFile(
+            $cliOut . '/b1/bootstrap/cache/flex-blocks.php',
+            $baseRootMap,
+            $cliOut . '/b1/storage/framework/views',
+            $cliOut . '/b1/public/assets',
+        );
+        $s1AfterRollback = $renderer->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $s1Facts),
+            ], $restoredB1FromCli),
+            RenderMode::Preview,
+        );
+        self::assertSame('package', $s1AfterRollback->trace[0]['layer']);
+        self::assertSame($s1InB1->html, $s1AfterRollback->html);
+        self::assertSame($s1InB1->assets->styleHashes(), $s1AfterRollback->assets->styleHashes());
+        self::assertSame(0, $s1AfterRollback->catalogScans);
+
+        // 2. Also verify release asset rollback across b1 -> b2 (updated package compact CSS/Blade) -> b1 on s1.
         $ws = $this->copyWorkspaceToTemp();
         $b2Ws = $this->copyWorkspaceToTemp();
         $out = $this->tempDir . '/rollback';
         $publicAssets = $out . '/public/assets';
 
-        $b1 = $this->compileFromRoot($ws, 'b1', 'b1', $out, publicAssetsDir: $publicAssets);
+        $b1 = $this->compileFromRoot($ws, 'b1', 'b1', $out, publicAssetsDir: $publicAssets, includeProjects: false);
 
         // Upgrade base compact template AND compact CSS in separate b2 release tree while keeping viewContract=1.
         $pkgCompact = $b2Ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
@@ -402,16 +496,15 @@ final class BlockResolutionTest extends TestCase
             publicAssetsDir: $publicAssets,
         );
 
-        // Simulate rollback to b1 by reloading b1 cache file and rendering without recompiling or Node.
+        // Simulate rollback to b1 by reloading b1 cache file and rendering s1 without recompiling or Node.
         $restoredB1 = BlockRegistry::fromCacheFile(
             $out . '/b1/bootstrap/cache/flex-blocks.php',
             $b1->rootMap,
             $b1->bladeCacheDir,
             $b1->assets->publicAssetsDir,
         );
-        $renderer = new RenderPage();
         $renderedB1 = $renderer->handle(
-            new SiteContext('s2'),
+            new SiteContext('s1'),
             new PagePresentation('delivery', 'agency', [
                 new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('Пункты', [
                     ['title' => 'A', 'address' => 'B'],
@@ -420,6 +513,15 @@ final class BlockResolutionTest extends TestCase
             RenderMode::Public,
         );
         $renderedB2 = $renderer->handle(
+            new SiteContext('s1'),
+            new PagePresentation('delivery', 'agency', [
+                new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('Пункты', [
+                    ['title' => 'A', 'address' => 'B'],
+                ])),
+            ], $b2),
+            RenderMode::Public,
+        );
+        $renderedB2S2 = $renderer->handle(
             new SiteContext('s2'),
             new PagePresentation('delivery', 'agency', [
                 new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('Пункты', [
@@ -431,7 +533,9 @@ final class BlockResolutionTest extends TestCase
 
         self::assertSame('b1', $renderedB1->releaseId);
         self::assertStringNotContainsString('pickup__row--b2', $renderedB1->html);
-        self::assertStringContainsString('pickup__row--b2', $renderedB2->html);
+        self::assertMatchesRegularExpression('/<strong>A<\/strong>\s*<span>B<\/span>/', $renderedB1->html);
+        self::assertMatchesRegularExpression('/<span>B<\/span>\s*<strong>A<\/strong>/', $renderedB2->html);
+        self::assertStringContainsString('pickup__row--b2', $renderedB2S2->html);
         self::assertStringStartsWith('/assets/b1/', $renderedB1->assets->styles[0]['publicPath']);
         self::assertStringStartsWith('/assets/b2/', $renderedB2->assets->styles[0]['publicPath']);
         self::assertNotSame(
@@ -496,6 +600,8 @@ final class BlockResolutionTest extends TestCase
         yield 'tampered flex-blocks cache checksum' => ['tampered_cache_checksum', 'registry_checksum_mismatch'];
         yield 'tampered source after cache build' => ['tampered_source_after_cache', 'registry_source_drift'];
         yield 'tampered compiled blade header' => ['tampered_compiled_blade', 'compiled_view_mismatch'];
+        yield 'missing default variant view' => ['missing_default_variant_view', 'missing_variant_view'];
+        yield 'missing non-package variant at render' => ['missing_non_package_variant', 'variant_missing'];
     }
 
     #[DataProvider('negativeBoundaryInjections')]
@@ -795,6 +901,63 @@ final class BlockResolutionTest extends TestCase
                     new SiteContext('s1'),
                     new PagePresentation('delivery', 'agency', [
                         new BlockPresentation('intro-2', 'core.text-media', 'default', 'main', $this->textMediaView('a', 'b')),
+                    ], $registry),
+                    RenderMode::Public,
+                );
+                return;
+
+            case 'missing_default_variant_view':
+                $defFile = $ws . '/packages/content/blocks/TextMedia/Definition.php';
+                $cls = 'FlexCMS\\NegMissingDef_' . bin2hex(random_bytes(3)) . '\\Blocks\\TextMedia\\Definition';
+                $ns = substr($cls, 0, (int) strrpos($cls, '\\'));
+                $php = str_replace(
+                    [
+                        'namespace FlexCMS\\Content\\Blocks\\TextMedia;',
+                        "'default' => ['view' => 'views/default.blade.php', 'css' => []],",
+                    ],
+                    [
+                        "namespace {$ns};",
+                        "'default' => ['view' => null, 'css' => []],",
+                    ],
+                    (string) file_get_contents($defFile),
+                );
+                file_put_contents($defFile, $php);
+                require_once $defFile;
+                $sources = [
+                    new BlockPackageSource(ModuleManifest::make('flexcms/content')->components([$cls]), $ws . '/packages/content', substr($ns, 0, -strlen('TextMedia'))),
+                    new BlockPackageSource(ModuleManifest::make('studio/pickup')->components([\Studio\Pickup\Blocks\PickupPoints\Definition::class]), $ws . '/packages/studio-pickup', 'Studio\\Pickup\\Blocks\\'),
+                ];
+                $this->compileWithSources($ws, $sources, 'b1-neg', 'b1', $out);
+                return;
+
+            case 'missing_non_package_variant':
+                $this->removeDirectory($ws . '/projects/s1/blocks');
+                unlink($ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php');
+                $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+                $cls = 'FlexCMS\\NegMissingVar_' . bin2hex(random_bytes(3)) . '\\Blocks\\PickupPoints\\Definition';
+                $ns = substr($cls, 0, (int) strrpos($cls, '\\'));
+                $php = str_replace(
+                    [
+                        'namespace Studio\\Pickup\\Blocks\\PickupPoints;',
+                        "'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],",
+                    ],
+                    [
+                        "namespace {$ns};",
+                        "'compact' => ['view' => null, 'css' => ['assets/compact.css']],",
+                    ],
+                    (string) file_get_contents($defFile),
+                );
+                file_put_contents($defFile, $php);
+                require_once $defFile;
+                $sources = [
+                    new BlockPackageSource(ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]), $ws . '/packages/content', 'FlexCMS\\Content\\Blocks\\'),
+                    new BlockPackageSource(ModuleManifest::make('studio/pickup')->components([$cls]), $ws . '/packages/studio-pickup', substr($ns, 0, -strlen('PickupPoints'))),
+                ];
+                $registry = $this->compileWithSources($ws, $sources, 'b1-neg', 'b1', $out);
+                (new RenderPage())->handle(
+                    new SiteContext('s1'),
+                    new PagePresentation('delivery', 'agency', [
+                        new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('P', [['title' => 'T', 'address' => 'A']])),
                     ], $registry),
                     RenderMode::Public,
                 );
@@ -1285,7 +1448,8 @@ final class BlockResolutionTest extends TestCase
             self::assertStringContainsString('missing_asset_dependency:studio.pickup-points:compact:studio.pickup-points:list', $e->getMessage());
         }
 
-        // 2. Controlled JS widget asset builds into manifest['javascript'] and deduplicates via CollectAssets.
+        // 2. JS manifest format and CollectAssets deduplication can be verified on ReleaseAssets,
+        //    while RenderMode::Public in T08 light MUST reject any view requiring JS.
         $ws = $this->copyWorkspaceToTemp();
         $jsPath = $ws . '/packages/studio-pickup/blocks/PickupPoints/assets/widget.js';
         file_put_contents($jsPath, "export function init(){}\n");
@@ -1313,15 +1477,43 @@ final class BlockResolutionTest extends TestCase
         self::assertCount(1, $jsReg->assets->manifest['javascript']);
         self::assertSame('studio.pickup-points:widget', $jsReg->assets->manifest['javascript'][0]['id']);
 
-        $rendered = (new RenderPage())->handle(
-            new SiteContext('s1'),
-            new PagePresentation('delivery', 'agency', [
-                new BlockPresentation('p1', 'studio.pickup-points', 'compact', 'main', $this->pickupView('A', [['title' => 'T', 'address' => 'A']])),
-                new BlockPresentation('p2', 'studio.pickup-points', 'compact', 'main', $this->pickupView('B', [['title' => 'T2', 'address' => 'A2']])),
-            ], $jsReg),
-            RenderMode::Public,
+        $collectedJs = (new CollectAssets())->handle(
+            $jsReg->assets,
+            new \FlexCMS\Render\Data\SelectedViews('s1', 'agency', [
+                [
+                    'instanceId' => 'p1',
+                    'blockKey' => 'studio.pickup-points',
+                    'layer' => 'package',
+                    'variant' => 'compact',
+                    'assetKeys' => ['studio.pickup-points:list@1', 'studio.pickup-points:compact@1'],
+                    'jsKeys' => ['studio.pickup-points:widget@1'],
+                ],
+                [
+                    'instanceId' => 'p2',
+                    'blockKey' => 'studio.pickup-points',
+                    'layer' => 'package',
+                    'variant' => 'compact',
+                    'assetKeys' => ['studio.pickup-points:list@1', 'studio.pickup-points:compact@1'],
+                    'jsKeys' => ['studio.pickup-points:widget@1'],
+                ],
+            ]),
         );
-        self::assertSame(['studio.pickup-points:widget'], $rendered->assets->scriptIds());
+        self::assertSame(['studio.pickup-points:widget'], $collectedJs->scriptIds());
+
+        // T08v2-R1-04: Public render MUST fail with DomainException when selected view requires JS.
+        try {
+            (new RenderPage())->handle(
+                new SiteContext('s1'),
+                new PagePresentation('delivery', 'agency', [
+                    new BlockPresentation('p1', 'studio.pickup-points', 'compact', 'main', $this->pickupView('A', [['title' => 'T', 'address' => 'A']])),
+                    new BlockPresentation('p2', 'studio.pickup-points', 'compact', 'main', $this->pickupView('B', [['title' => 'T2', 'address' => 'A2']])),
+                ], $jsReg),
+                RenderMode::Public,
+            );
+            self::fail('Expected forbidden_public_js when rendering public page with required JS in T08 light');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('forbidden_public_js', $e->getMessage());
+        }
 
         // Missing declared JS must block build.
         unlink($jsPath);
@@ -1533,10 +1725,24 @@ final class BlockResolutionTest extends TestCase
         self::assertStringContainsString('--t01-root', $noT01Proc->getErrorOutput());
 
         // 2. Production CLI with tampered T01 composer.lock MUST fail lock verification.
+        $t01Dir = $this->resolveRealT01Dir();
+        $realHandoffPath = $t01Dir . '/handoff.json';
+        $handoffData = json_decode((string) file_get_contents($realHandoffPath), true, flags: JSON_THROW_ON_ERROR);
+        $realStudioTree = $handoffData['profiles']['studio']['tree'];
+        $realStudioRoot = $t01Dir . '/clean/studio';
+        $realStudioAssetsPath = $t01Dir . '/clean/profiles/studio/' . $realStudioTree . '/assets.json';
+        $realThemeplyCssDir = $t01Dir . '/clean/theme/packages/css';
+
         $t01Fake = $this->tempDir . '/t01-studio-fake';
         mkdir($t01Fake . '/bootstrap', 0755, true);
         mkdir($t01Fake . '/public', 0755, true);
+        mkdir($t01Fake . '/vendor/composer', 0755, true);
         copy($this->repoRoot . '/profiles/studio/composer.lock', $t01Fake . '/composer.lock');
+        copy($realStudioRoot . '/vendor/composer/installed.json', $t01Fake . '/vendor/composer/installed.json');
+        file_put_contents(
+            $t01Fake . '/vendor/autoload.php',
+            '<?php require ' . var_export($realStudioRoot . '/vendor/autoload.php', true) . ";\n",
+        );
         $locks = json_decode((string) file_get_contents($this->repoRoot . '/profiles/locks.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeCfg = json_decode((string) file_get_contents($this->repoRoot . '/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
         $wsCfg = json_decode((string) file_get_contents($this->repoRoot . '/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -1566,6 +1772,7 @@ final class BlockResolutionTest extends TestCase
             '--release=r2-cli-bad-lock',
             '--t01-root=' . $t01Fake,
             '--t01-assets=' . $t01Fake . '/assets.json',
+            '--t01-handoff=' . $realHandoffPath,
             '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
             '--out=' . $this->tempDir . '/r1-13-bad-lock',
         ]);
@@ -1573,22 +1780,101 @@ final class BlockResolutionTest extends TestCase
         self::assertNotSame(0, $badLockProc->getExitCode());
         self::assertStringContainsString('lock verification failed', $badLockProc->getErrorOutput());
 
-        // 3. Production CLI with verified T01 plan + lock + writers + assets succeeds.
-        file_put_contents($t01Fake . '/bootstrap/plan.json', json_encode([
+        // 3. T08v2-R1-01: Incomplete/fake T01 root (truncated plan, missing own vendor, missing installed.json, or missing --t01-handoff) MUST be rejected.
+        $t01Incomplete = $this->tempDir . '/t01-studio-incomplete';
+        $this->copyDir($t01Fake . '/bootstrap', $t01Incomplete . '/bootstrap');
+        $this->copyDir($t01Fake . '/public', $t01Incomplete . '/public');
+        copy($t01Fake . '/composer.lock', $t01Incomplete . '/composer.lock');
+        copy($t01Fake . '/assets.json', $t01Incomplete . '/assets.json');
+        file_put_contents($t01Incomplete . '/bootstrap/plan.json', json_encode([
             'profile' => 'studio',
             'modules' => ['axiomasoft/corex-media' => 'CoreX\\Media\\MediaModule'],
             'writers' => ['media' => 'axiomasoft/corex-media', 'access' => 'axiomasoft/corex-access'],
             'lock' => $locks['studio'],
         ], JSON_THROW_ON_ERROR));
+
+        // 3a. Missing vendor/ in --t01-root must not fall back to cwd/repo vendor (even without --t01-handoff).
+        $noVendorProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-no-vendor',
+            '--t01-root=' . $t01Incomplete,
+            '--t01-assets=' . $t01Incomplete . '/assets.json',
+            '--t01-handoff=' . $realHandoffPath,
+            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
+            '--out=' . $this->tempDir . '/r1-13-no-vendor',
+        ]);
+        $noVendorProc->run();
+        self::assertNotSame(0, $noVendorProc->getExitCode());
+        self::assertStringContainsString('vendor/autoload.php', $noVendorProc->getErrorOutput());
+
+        // 3b. Present autoload.php without vendor/composer/installed.json must fail.
+        mkdir($t01Incomplete . '/vendor', 0755, true);
+        copy($t01Fake . '/vendor/autoload.php', $t01Incomplete . '/vendor/autoload.php');
+        $noInstalledProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-no-installed',
+            '--t01-root=' . $t01Incomplete,
+            '--t01-assets=' . $t01Incomplete . '/assets.json',
+            '--t01-handoff=' . $realHandoffPath,
+            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
+            '--out=' . $this->tempDir . '/r1-13-no-installed',
+        ]);
+        $noInstalledProc->run();
+        self::assertNotSame(0, $noInstalledProc->getExitCode());
+        self::assertStringContainsString('installed.json', $noInstalledProc->getErrorOutput());
+
+        // 3c. Truncated plan.json even with installed.json fails T01 handoff receipt check.
+        mkdir($t01Incomplete . '/vendor/composer', 0755, true);
+        copy($realStudioRoot . '/vendor/composer/installed.json', $t01Incomplete . '/vendor/composer/installed.json');
+        $badHandoffProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-bad-handoff',
+            '--t01-root=' . $t01Incomplete,
+            '--t01-assets=' . $t01Incomplete . '/assets.json',
+            '--t01-handoff=' . $realHandoffPath,
+            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
+            '--out=' . $this->tempDir . '/r1-13-bad-handoff',
+        ]);
+        $badHandoffProc->run();
+        self::assertNotSame(0, $badHandoffProc->getExitCode());
+        self::assertStringContainsString('handoff receipt mismatch', $badHandoffProc->getErrorOutput());
+
+        // 3d. Real T01 root without --t01-handoff must fail.
+        $missingHandoffArgProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-missing-handoff-arg',
+            '--t01-root=' . $realStudioRoot,
+            '--t01-assets=' . $realStudioAssetsPath,
+            '--themeply-dir=' . $realThemeplyCssDir,
+            '--out=' . $this->tempDir . '/r1-13-missing-handoff-arg',
+        ]);
+        $missingHandoffArgProc->run();
+        self::assertNotSame(0, $missingHandoffArgProc->getExitCode());
+        self::assertStringContainsString('--t01-handoff', $missingHandoffArgProc->getErrorOutput());
+
+        // 4. Positive production CLI integration on verified real T01 studio artifact + CSS SHA-256 verification.
+        $realAssets = json_decode((string) file_get_contents($realStudioAssetsPath), true, flags: JSON_THROW_ON_ERROR);
+        $expectedEntryCssSha = (string) hash_file('sha256', $realStudioRoot . '/public/' . $realAssets['entry']);
+        self::assertSame($realAssets['sha256'], $expectedEntryCssSha);
+
         $cliOut = $this->tempDir . '/r1-13-cli';
         $proc = new \Symfony\Component\Process\Process([
             PHP_BINARY,
             $this->repoRoot . '/tools/release/compile-blocks.php',
             '--profile=studio',
             '--release=r2-cli-studio',
-            '--t01-root=' . $t01Fake,
-            '--t01-assets=' . $t01Fake . '/assets.json',
-            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
+            '--t01-root=' . $realStudioRoot,
+            '--t01-assets=' . $realStudioAssetsPath,
+            '--t01-handoff=' . $realHandoffPath,
+            '--themeply-dir=' . $realThemeplyCssDir,
             '--out=' . $cliOut,
         ]);
         $proc->mustRun();
@@ -1597,8 +1883,45 @@ final class BlockResolutionTest extends TestCase
         self::assertSame('production', $cliJson['mode']);
         self::assertSame('#3642aa', $cliJson['accent']);
         self::assertSame($locks['studio'], $cliJson['t01Verified']['planLock']);
+        self::assertSame($expectedEntryCssSha, $cliJson['t01Verified']['entryCssSha256']);
+        self::assertStringStartsWith('c4081530', $cliJson['t01Verified']['entryCssSha256']);
+        self::assertSame($studio->assets->themeAssets['agency']['sha256'], $cliJson['themeCss']['agency']['sha256']);
         self::assertFileExists($cliJson['cacheFile']);
         self::assertFileExists($cliJson['manifestPath']);
+
+        // Also verify real T01 CMS production CLI succeeds and excludes studio project s1.
+        $realCmsTree = $handoffData['profiles']['cms']['tree'];
+        $realCmsRoot = $t01Dir . '/clean/cms';
+        $realCmsAssetsPath = $t01Dir . '/clean/profiles/cms/' . $realCmsTree . '/assets.json';
+        $cmsCliOut = $this->tempDir . '/r1-13-cli-cms';
+        $cmsProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=cms',
+            '--release=r2-cli-cms',
+            '--t01-root=' . $realCmsRoot,
+            '--t01-assets=' . $realCmsAssetsPath,
+            '--t01-handoff=' . $realHandoffPath,
+            '--themeply-dir=' . $realThemeplyCssDir,
+            '--out=' . $cmsCliOut,
+        ]);
+        $cmsProc->mustRun();
+        $cmsCliJson = json_decode($cmsProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('cms', $cmsCliJson['profile']);
+        self::assertSame('production', $cmsCliJson['mode']);
+        self::assertSame($cms->assets->themeAssets['agency']['sha256'], $cmsCliJson['themeCss']['agency']['sha256']);
+        $cmsRegLoaded = BlockRegistry::fromCacheFile(
+            $cmsCliJson['cacheFile'],
+            [
+                'pkg:flexcms/content' => $this->repoRoot . '/packages/content',
+                'pkg:studio/pickup' => $this->repoRoot . '/packages/studio-pickup',
+                'theme:agency' => $this->repoRoot . '/themes/agency',
+                'theme:showcase' => $this->repoRoot . '/themes/showcase',
+            ],
+            $cmsCliOut . '/storage/framework/views',
+            $cmsCliOut . '/public/assets',
+        );
+        self::assertSame([], $cmsRegLoaded->projects);
 
         // 4. R2-04: CLI --previous-cache with --previous-source-root verifies b1 against b1's own sources even when b2 changes compact.blade.php.
         $b1Ws = $this->copyWorkspaceToTemp();
@@ -1748,6 +2071,9 @@ final class BlockResolutionTest extends TestCase
 
         $available = $case['available'];
         $hasPkgCompact = in_array('package:compact', $available, true);
+        if (!$hasPkgCompact) {
+            unlink($pkgCompactPath);
+        }
 
         // Build custom Definition for cases where package omits compact or declares fallback-only legacy.
         $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
@@ -1757,8 +2083,8 @@ final class BlockResolutionTest extends TestCase
         if ($hasPkgCompact) {
             $variantsPhp .= "\n                'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],";
         } else {
-            // Keep compact declared as non-package variant if overrides provide it, or fallback legacy.
-            $variantsPhp .= "\n                'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],";
+            // Package omits compact.blade.php; compact remains an allowed declared variant for theme/project layers.
+            $variantsPhp .= "\n                'compact' => ['view' => null, 'css' => ['assets/compact.css']],";
         }
         if ($case['requested'] === 'legacy') {
             $variantsPhp .= "\n                'legacy' => ['view' => null, 'allowFallback' => true],";
@@ -1838,6 +2164,16 @@ final class BlockResolutionTest extends TestCase
         }
 
         $registry = $this->compileWithSources($ws, $sources, "b1-{$name}", 'b1', $out);
+        $layers = (new BuildLayers())->handle(new SiteContext('s1'), new ThemeSelection('showcase'), $registry);
+        $pickupLayers = $layers->forBlock('studio.pickup-points');
+        if ($hasPkgCompact) {
+            self::assertArrayHasKey('compact', $pickupLayers['package'], "Real C5 {$name}");
+        } else {
+            self::assertArrayNotHasKey('compact', $pickupLayers['package'], "Real C5 {$name} package must omit compact");
+            self::assertArrayNotHasKey('compact', $registry->require('studio.pickup-points')->variants);
+            self::assertArrayHasKey('compact', $registry->require('studio.pickup-points')->allowFallback);
+        }
+
         $renderer = new RenderPage();
 
         if (!str_contains($case['expect'], ':')) {
@@ -1898,6 +2234,7 @@ final class BlockResolutionTest extends TestCase
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
         string $profile = 'cms',
+        bool $includeProjects = true,
     ): BlockRegistry {
         return $this->compileWithSources(
             $root,
@@ -1910,6 +2247,7 @@ final class BlockResolutionTest extends TestCase
             $oldAssetsRequired,
             $publicAssetsDir,
             $profile,
+            $includeProjects,
         );
     }
 
@@ -1928,6 +2266,7 @@ final class BlockResolutionTest extends TestCase
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
         string $profile = 'cms',
+        bool $includeProjects = true,
     ): BlockRegistry {
         $inputs = $this->buildInputs(
             $root,
@@ -1940,6 +2279,7 @@ final class BlockResolutionTest extends TestCase
             $oldAssetsRequired,
             $publicAssetsDir,
             $profile,
+            $includeProjects,
         );
 
         return (new CompileBlocks())->handle($inputs);
@@ -1960,6 +2300,7 @@ final class BlockResolutionTest extends TestCase
         bool $oldAssetsRequired = false,
         ?string $publicAssetsDir = null,
         string $profile = 'cms',
+        bool $includeProjects = true,
     ): ReleaseInputs {
         $themeJson = json_decode((string) file_get_contents($this->repoRoot . '/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
         $workspaceJson = json_decode((string) file_get_contents($this->repoRoot . '/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -1972,7 +2313,7 @@ final class BlockResolutionTest extends TestCase
             profile: $profile,
             sources: $sources,
             themes: [$root . '/themes/agency', $root . '/themes/showcase'],
-            projects: ['s1' => $root . '/projects/s1'],
+            projects: $includeProjects ? ['s1' => $root . '/projects/s1'] : [],
             allowedRoots: [
                 $root . '/packages/content',
                 $root . '/packages/studio-pickup',
@@ -2055,6 +2396,24 @@ final class BlockResolutionTest extends TestCase
         }
 
         return $target;
+    }
+
+    private function resolveRealT01Dir(): string
+    {
+        $candidates = array_values(array_filter([
+            getenv('T01_HANDOFF_DIR') ?: null,
+            dirname((string) getcwd()),
+            '/tmp/flexcms-w1/T01-r2',
+            '/t01',
+        ]));
+
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate . '/handoff.json') && is_dir($candidate . '/clean/studio')) {
+                return $candidate;
+            }
+        }
+
+        self::fail('Unable to locate real T01 handoff directory (checked T01_HANDOFF_DIR, dirname(cwd), /tmp/flexcms-w1/T01-r2, /t01)');
     }
 
     private function copyDir(string $src, string $dst): void
