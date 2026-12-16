@@ -27,7 +27,7 @@ use Studio\Pickup\Internal\PointPhotoInput;
 use Studio\Pickup\Internal\PointRows;
 use Studio\Pickup\LegacyV1\LegacyPointV1Client;
 use Studio\Pickup\PickupModule;
-use Studio\Pickup\Queries\ConfirmedSnapshot;
+use Studio\Pickup\Queries\HistoricalSnapshotLoader;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PointSelection;
 use Studio\Pickup\Schema\FormProposal;
@@ -547,10 +547,13 @@ final class PickupBackfillTest extends PickupTestCase
         self::assertNull($info3['district']);
 
         // 2) Confirmed old revision r7 (J4 v1 snapshot) opens cleanly in guest mode with ZERO SQL on cst_* working tables
-        $r7 = ConfirmedSnapshot::fromFixtureArray(
-            $this->siteA,
-            json_decode((string) file_get_contents($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json'), true, flags: JSON_THROW_ON_ERROR),
-        );
+        $r7 = (new HistoricalSnapshotLoader(
+            trustedSiteId: $this->siteA->siteId,
+            trustedRevision: 'r7',
+            trustedGeneration: 'g41',
+            authority: 'flexcms/historical-archive',
+            expectedSha256: '095337c0f948f917f21ced2c4b5084fd1db0ad3276f4d89c9c726bb23d18173f',
+        ))->loadFile($this->siteA, $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json');
 
         $cstSqlCount = 0;
         DB::listen(static function (QueryExecuted $e) use (&$cstSqlCount): void {

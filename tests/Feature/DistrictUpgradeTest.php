@@ -28,7 +28,7 @@ use Studio\Pickup\Internal\PointChange;
 use Studio\Pickup\Internal\PointRows;
 use Studio\Pickup\LegacyV1\LegacyPointV1Client;
 use Studio\Pickup\PickupModule;
-use Studio\Pickup\Queries\ConfirmedSnapshot;
+use Studio\Pickup\Queries\HistoricalSnapshotLoader;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PointSelection;
 use Studio\Pickup\Schema\FormProposal;
@@ -458,12 +458,14 @@ PHP);
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
-        $fixture = json_decode(
-            (string) file_get_contents($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json'),
-            true,
-            flags: JSON_THROW_ON_ERROR,
-        );
-        $r7 = ConfirmedSnapshot::fromFixtureArray($this->siteA, $fixture);
+        $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
+        $r7 = (new HistoricalSnapshotLoader(
+            trustedSiteId: $this->siteA->siteId,
+            trustedRevision: 'r7',
+            trustedGeneration: 'g41',
+            authority: 'flexcms/historical-archive',
+            expectedSha256: '095337c0f948f917f21ced2c4b5084fd1db0ad3276f4d89c9c726bb23d18173f',
+        ))->loadFile($this->siteA, $fixturePath);
 
         // Old v1 reader reads confirmed r7 cleanly without requiring district
         $reader = new ListPickupPoints($rows);

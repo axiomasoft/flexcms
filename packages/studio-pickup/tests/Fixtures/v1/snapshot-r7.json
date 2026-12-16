@@ -1,8 +1,6 @@
 {
   "revision": "r7",
   "generation": "g41",
-  "confirmed": true,
-  "confirmedBy": "flexcms/publish",
   "schemaVersion": 1,
   "typeKey": "studio.pickup-point",
   "collection": {

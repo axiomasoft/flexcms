@@ -100,6 +100,155 @@ final readonly class ConfirmedSnapshot
             );
         }
 
+        return self::buildFromPayload(
+            scope: $scope,
+            data: $data,
+            revision: (string) ($data['revision'] ?? ''),
+            generation: (string) ($data['generation'] ?? ''),
+            confirmedBy: (string) ($data['confirmedBy'] ?? ''),
+        );
+    }
+
+    /**
+     * Loads an unmodified historical published snapshot (such as legacy v1 r7/g41 without inline
+     * `confirmed`/`confirmedBy` fields) using trusted historical publication metadata.
+     *
+     * Fails closed on empty context, draft revision, explicit `confirmed !== true`, foreign site/locale,
+     * mismatched revision/generation/authority, or malformed payload.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromHistoricalArchive(
+        SiteScope $scope,
+        array $data,
+        string $trustedSiteId,
+        string $trustedRevision,
+        string $trustedGeneration,
+        string $authority,
+    ): self {
+        if (trim($trustedSiteId) === ''
+            || trim($trustedRevision) === ''
+            || trim($trustedGeneration) === ''
+            || trim($authority) === '') {
+            throw new PickupDomainException(
+                'invalid_historical_context',
+                'Historical snapshot loading requires non-empty siteId, revision, generation, and authority.',
+                409,
+            );
+        }
+
+        if (strtolower(trim($trustedRevision)) === 'draft') {
+            throw new PickupDomainException(
+                'unconfirmed_snapshot',
+                "Historical archive cannot confirm a draft revision '{$trustedRevision}'.",
+                409,
+            );
+        }
+
+        if (! hash_equals($trustedSiteId, $scope->siteId)) {
+            throw new PickupDomainException(
+                'historical_site_mismatch',
+                "SiteScope '{$scope->siteId}' does not match trusted historical siteId '{$trustedSiteId}'.",
+                403,
+            );
+        }
+
+        if (array_key_exists('siteId', $data)
+            && (! is_string($data['siteId']) || ! hash_equals($scope->siteId, $data['siteId']))) {
+            throw new PickupDomainException(
+                'historical_site_mismatch',
+                'Historical snapshot payload siteId does not match SiteScope.',
+                403,
+            );
+        }
+
+        if (array_key_exists('installationId', $data)
+            && (! is_string($data['installationId']) || ! hash_equals($scope->installationId, $data['installationId']))) {
+            throw new PickupDomainException(
+                'historical_site_mismatch',
+                'Historical snapshot payload installationId does not match SiteScope.',
+                403,
+            );
+        }
+
+        if (array_key_exists('confirmed', $data) && $data['confirmed'] !== true) {
+            throw new PickupDomainException(
+                'unconfirmed_snapshot',
+                'Historical snapshot explicitly marked unconfirmed cannot be loaded.',
+                409,
+            );
+        }
+
+        if (array_key_exists('confirmedBy', $data)
+            && (! is_string($data['confirmedBy']) || trim($data['confirmedBy']) === '' || ! hash_equals($authority, $data['confirmedBy']))) {
+            throw new PickupDomainException(
+                'historical_authority_mismatch',
+                'Historical snapshot confirmedBy does not match trusted authority.',
+                409,
+            );
+        }
+
+        $payloadRevision = is_string($data['revision'] ?? null) ? trim($data['revision']) : '';
+        if ($payloadRevision === '' || strtolower($payloadRevision) === 'draft') {
+            throw new PickupDomainException(
+                'unconfirmed_snapshot',
+                "Historical snapshot payload has missing or draft revision '{$payloadRevision}'.",
+                409,
+            );
+        }
+        if (! hash_equals($trustedRevision, $payloadRevision)) {
+            throw new PickupDomainException(
+                'historical_revision_mismatch',
+                "Historical snapshot revision '{$payloadRevision}' does not match trusted revision '{$trustedRevision}'.",
+                409,
+            );
+        }
+
+        $payloadGeneration = is_string($data['generation'] ?? null) ? trim($data['generation']) : '';
+        if ($payloadGeneration === '' || ! hash_equals($trustedGeneration, $payloadGeneration)) {
+            throw new PickupDomainException(
+                'historical_generation_mismatch',
+                "Historical snapshot generation '{$payloadGeneration}' does not match trusted generation '{$trustedGeneration}'.",
+                409,
+            );
+        }
+
+        if (! is_array($data['collection'] ?? null) || ! is_array($data['items'] ?? null)) {
+            throw new PickupDomainException(
+                'invalid_historical_snapshot',
+                'Historical snapshot payload must contain collection and items arrays.',
+                409,
+            );
+        }
+
+        $colLocale = $data['collection']['locale'] ?? null;
+        if ($colLocale !== null && (! is_string($colLocale) || ! hash_equals($scope->locale, $colLocale))) {
+            throw new PickupDomainException(
+                'historical_site_mismatch',
+                'Historical snapshot collection locale does not match SiteScope locale.',
+                403,
+            );
+        }
+
+        return self::buildFromPayload(
+            scope: $scope,
+            data: $data,
+            revision: $payloadRevision,
+            generation: $payloadGeneration,
+            confirmedBy: $authority,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function buildFromPayload(
+        SiteScope $scope,
+        array $data,
+        string $revision,
+        string $generation,
+        string $confirmedBy,
+    ): self {
         $col = $data['collection'] ?? [];
         $key = new CollectionKey(
             cityId: (string) ($col['cityId'] ?? ''),
@@ -118,9 +267,9 @@ final readonly class ConfirmedSnapshot
         $digest = RecordSnapshot::computeDigest($scope, $key, $city, $items);
 
         return new self(
-            revision: (string) ($data['revision'] ?? ''),
-            generation: (string) ($data['generation'] ?? ''),
-            confirmedBy: (string) ($data['confirmedBy'] ?? ''),
+            revision: $revision,
+            generation: $generation,
+            confirmedBy: $confirmedBy,
             installationId: $scope->installationId,
             siteId: $scope->siteId,
             locale: $scope->locale,

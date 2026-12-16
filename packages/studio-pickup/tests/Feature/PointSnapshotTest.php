@@ -31,6 +31,7 @@ use Studio\Pickup\Queries\CollectionKey;
 use Studio\Pickup\Queries\ConfirmedSnapshot;
 use Studio\Pickup\Queries\ConfirmPointSnapshot;
 use Studio\Pickup\Queries\ExpectedSourceDigest;
+use Studio\Pickup\Queries\HistoricalSnapshotLoader;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PointListViewAdapter;
 use Studio\Pickup\Queries\PointSelection;
@@ -342,11 +343,28 @@ final class PointSnapshotTest extends PickupTestCase
         $this->assertEpochCloseDrainReopen();
     }
 
+    private const string HISTORICAL_R7_SHA256 = '095337c0f948f917f21ced2c4b5084fd1db0ad3276f4d89c9c726bb23d18173f';
+
     public function testGuestReadOfConfirmedOldSnapshotNeverTouchesWorkingTablesAndEnforcesGeneratedClosedFields(): void
     {
         $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
+        self::assertSame(
+            self::HISTORICAL_R7_SHA256,
+            hash_file('sha256', $fixturePath),
+            'Historical r7/g41 fixture must remain unmodified (bb07f84 SHA-256)',
+        );
         $fixtureData = json_decode((string) file_get_contents($fixturePath), true, flags: JSON_THROW_ON_ERROR);
-        $r7 = ConfirmedSnapshot::fromFixtureArray($this->siteA, $fixtureData);
+        self::assertArrayNotHasKey('confirmed', $fixtureData);
+        self::assertArrayNotHasKey('confirmedBy', $fixtureData);
+
+        $historyLoader = new HistoricalSnapshotLoader(
+            trustedSiteId: $this->siteA->siteId,
+            trustedRevision: 'r7',
+            trustedGeneration: 'g41',
+            authority: 'flexcms/historical-archive',
+            expectedSha256: self::HISTORICAL_R7_SHA256,
+        );
+        $r7 = $historyLoader->loadFile($this->siteA, $fixturePath);
 
         // Mutate live working table to prove guest read of r7 NEVER reads live working cards!
         $rows = new PointRows(app(DatabaseManager::class));
@@ -524,7 +542,16 @@ final class PointSnapshotTest extends PickupTestCase
         }
 
         // Negative: snapshot from site B rejected in site A context
-        $foreignSnap = ConfirmedSnapshot::fromFixtureArray($this->siteB, $fixtureData);
+        $siteBFixture = $fixtureData;
+        $siteBFixture['collection']['locale'] = $this->siteB->locale;
+        $foreignSnap = ConfirmedSnapshot::fromHistoricalArchive(
+            scope: $this->siteB,
+            data: $siteBFixture,
+            trustedSiteId: $this->siteB->siteId,
+            trustedRevision: 'r7',
+            trustedGeneration: 'g41',
+            authority: 'flexcms/historical-archive',
+        );
         try {
             $this->asGuestA(fn () => $cmsList->handle($this->siteA, Viewer::guest(), new PointSelection(cityId: 'c1', snapshot: $foreignSnap)));
             self::fail('Expected Denied(hidden) for foreign-site snapshot');
@@ -532,5 +559,222 @@ final class PointSnapshotTest extends PickupTestCase
             self::assertSame('hidden', $e->getMessage());
             self::assertSame(404, $e->getCode());
         }
+    }
+
+    public function testHistoricalArchiveBoundaryRejectionsAndDraftIsolation(): void
+    {
+        $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
+        $fixtureShaBefore = hash_file('sha256', $fixturePath);
+        self::assertSame(self::HISTORICAL_R7_SHA256, $fixtureShaBefore);
+        $rawFixture = json_decode((string) file_get_contents($fixturePath), true, flags: JSON_THROW_ON_ERROR);
+        self::assertArrayNotHasKey('confirmed', $rawFixture);
+        self::assertArrayNotHasKey('confirmedBy', $rawFixture);
+
+        $rows = new PointRows(app(DatabaseManager::class));
+        $prepare = new PreparePointSnapshot($rows, app(DatabaseManager::class));
+        $this->asStaffA(function () use ($rows): void {
+            $rows->saveCity($this->siteA, 'c1', 'Новосибирск');
+            $rows->createPointV2($this->siteA, new PointChange(
+                id: 'live-draft-1',
+                cityId: 'c1',
+                title: 'Живой черновик',
+                address: 'Северная ул., д. 50',
+                district: 'Северный',
+            ));
+        });
+
+        $draftFromPrepare = $this->asStaffA(fn (): RecordSnapshot => $prepare->handle(
+            $this->siteA,
+            app(Viewer::class),
+            new CollectionKey(cityId: 'c1', limit: 12, schemaVersion: 2),
+        ));
+        self::assertSame('draft', $draftFromPrepare->revision);
+
+        $ticketsBefore = $this->assertCleanScopeTickets();
+        $liveRowBefore = $this->readPointInFreshConnection($this->siteA, 'live-draft-1');
+        self::assertNotNull($liveRowBefore);
+
+        // Branch 1: Unmodified historical fixture (r7/g41, SHA 095337c0...) loads via trusted HistoricalSnapshotLoader
+        // and serves guest ListPickupPoints::handle with zero SQL on working cst_* tables.
+        $loader = new HistoricalSnapshotLoader(
+            trustedSiteId: $this->siteA->siteId,
+            trustedRevision: 'r7',
+            trustedGeneration: 'g41',
+            authority: 'flexcms/historical-archive',
+            expectedSha256: self::HISTORICAL_R7_SHA256,
+        );
+        $r7 = $loader->loadFile($this->siteA, $fixturePath);
+        self::assertSame('r7', $r7->revision);
+        self::assertSame('g41', $r7->generation);
+        self::assertSame('flexcms/historical-archive', $r7->confirmedBy);
+
+        $reader = new ListPickupPoints($rows);
+        $cstQueries = 0;
+        DB::listen(static function (QueryExecuted $e) use (&$cstQueries): void {
+            if (str_contains($e->sql, 'cst_')) {
+                ++$cstQueries;
+            }
+        });
+        $guestList = $this->asGuestA(fn () => $reader->handle(
+            $this->siteA,
+            Viewer::guest(),
+            new PointSelection(cityId: 'c1', readerVersion: 2, snapshot: $r7),
+        ));
+        self::assertSame(0, $cstQueries);
+        self::assertSame(['info1', 'info2'], array_column($guestList->items, 'id'));
+        self::assertSame('r7', $guestList->revision);
+        self::assertSame(1, $guestList->sourceSchemaVersion);
+
+        // Branch 2a: Direct RecordSnapshot::fromFixtureArray(...) to guest ListPickupPoints -> 403 unconfirmed_snapshot
+        $rawRecord = RecordSnapshot::fromFixtureArray($this->siteA, $rawFixture);
+        try {
+            $this->asGuestA(fn () => $reader->handle(
+                $this->siteA,
+                Viewer::guest(),
+                new PointSelection(cityId: 'c1', readerVersion: 2, snapshot: $rawRecord),
+            ));
+            self::fail('Expected Denied(unconfirmed_snapshot, 403) for RecordSnapshot::fromFixtureArray');
+        } catch (Denied $e) {
+            self::assertSame('unconfirmed_snapshot', $e->getMessage());
+            self::assertSame(403, $e->getCode());
+        }
+
+        // Branch 2b: Direct PreparePointSnapshot draft to guest ListPickupPoints -> 403 unconfirmed_snapshot
+        try {
+            $this->asGuestA(fn () => $reader->handle(
+                $this->siteA,
+                Viewer::guest(),
+                new PointSelection(cityId: 'c1', readerVersion: 2, snapshot: $draftFromPrepare),
+            ));
+            self::fail('Expected Denied(unconfirmed_snapshot, 403) for PreparePointSnapshot draft');
+        } catch (Denied $e) {
+            self::assertSame('unconfirmed_snapshot', $e->getMessage());
+            self::assertSame(403, $e->getCode());
+        }
+
+        // Branch 2c: ConfirmedSnapshot::fromFixtureArray on raw r7 without confirmed=true -> 409 unconfirmed_snapshot
+        try {
+            ConfirmedSnapshot::fromFixtureArray($this->siteA, $rawFixture);
+            self::fail('Expected PickupDomainException(unconfirmed_snapshot, 409) for raw fixture without confirmed=true');
+        } catch (PickupDomainException $e) {
+            self::assertSame('unconfirmed_snapshot', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Branch 2d: Foreign site in HistoricalSnapshotLoader -> 403 historical_site_mismatch
+        try {
+            $loader->loadFile($this->siteB, $fixturePath);
+            self::fail('Expected PickupDomainException(historical_site_mismatch, 403) when scope site differs from trustedSiteId');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_site_mismatch', $e->errorCode);
+            self::assertSame(403, $e->getCode());
+        }
+
+        // Branch 2e: Foreign locale in payload -> 403 historical_site_mismatch
+        $wrongLocale = $rawFixture;
+        $wrongLocale['collection']['locale'] = 'en';
+        try {
+            $loader->loadArray($this->siteA, $wrongLocale);
+            self::fail('Expected PickupDomainException(historical_site_mismatch, 403) on mismatched collection locale');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_site_mismatch', $e->errorCode);
+            self::assertSame(403, $e->getCode());
+        }
+
+        // Branch 2f: Revision mismatch -> 409 historical_revision_mismatch
+        try {
+            (new HistoricalSnapshotLoader($this->siteA->siteId, 'r8', 'g41', 'flexcms/historical-archive'))
+                ->loadArray($this->siteA, $rawFixture);
+            self::fail('Expected PickupDomainException(historical_revision_mismatch, 409)');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_revision_mismatch', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Branch 2g: Generation mismatch -> 409 historical_generation_mismatch
+        try {
+            (new HistoricalSnapshotLoader($this->siteA->siteId, 'r7', 'g42', 'flexcms/historical-archive'))
+                ->loadArray($this->siteA, $rawFixture);
+            self::fail('Expected PickupDomainException(historical_generation_mismatch, 409)');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_generation_mismatch', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Branch 2h: Empty trusted context (siteId, revision, generation, authority) -> 409 invalid_historical_context
+        foreach ([
+            ['', 'r7', 'g41', 'flexcms/historical-archive'],
+            [$this->siteA->siteId, '', 'g41', 'flexcms/historical-archive'],
+            [$this->siteA->siteId, 'r7', '', 'flexcms/historical-archive'],
+            [$this->siteA->siteId, 'r7', 'g41', ''],
+        ] as [$siteId, $rev, $gen, $auth]) {
+            try {
+                new HistoricalSnapshotLoader($siteId, $rev, $gen, $auth);
+                self::fail('Expected PickupDomainException(invalid_historical_context, 409) in HistoricalSnapshotLoader');
+            } catch (PickupDomainException $e) {
+                self::assertSame('invalid_historical_context', $e->errorCode);
+                self::assertSame(409, $e->getCode());
+            }
+
+            try {
+                ConfirmedSnapshot::fromHistoricalArchive($this->siteA, $rawFixture, $siteId, $rev, $gen, $auth);
+                self::fail('Expected PickupDomainException(invalid_historical_context, 409) in ConfirmedSnapshot::fromHistoricalArchive');
+            } catch (PickupDomainException $e) {
+                self::assertSame('invalid_historical_context', $e->errorCode);
+                self::assertSame(409, $e->getCode());
+            }
+        }
+
+        // Branch 2i: Draft revision or explicit confirmed=false -> 409 unconfirmed_snapshot
+        try {
+            new HistoricalSnapshotLoader($this->siteA->siteId, 'draft', 'g41', 'flexcms/historical-archive');
+            self::fail('Expected PickupDomainException(unconfirmed_snapshot, 409) for draft trustedRevision');
+        } catch (PickupDomainException $e) {
+            self::assertSame('unconfirmed_snapshot', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        $explicitlyUnconfirmed = $rawFixture;
+        $explicitlyUnconfirmed['confirmed'] = false;
+        try {
+            $loader->loadArray($this->siteA, $explicitlyUnconfirmed);
+            self::fail('Expected PickupDomainException(unconfirmed_snapshot, 409) for confirmed=false');
+        } catch (PickupDomainException $e) {
+            self::assertSame('unconfirmed_snapshot', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Branch 2j: Tampered pinned SHA-256 digest -> 409 historical_digest_mismatch
+        try {
+            (new HistoricalSnapshotLoader(
+                trustedSiteId: $this->siteA->siteId,
+                trustedRevision: 'r7',
+                trustedGeneration: 'g41',
+                authority: 'flexcms/historical-archive',
+                expectedSha256: str_repeat('0', 64),
+            ))->loadFile($this->siteA, $fixturePath);
+            self::fail('Expected PickupDomainException(historical_digest_mismatch, 409) for mismatched file digest');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_digest_mismatch', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Branch 2k: Mismatched confirmedBy authority in payload -> 409 historical_authority_mismatch
+        $wrongAuthority = $rawFixture;
+        $wrongAuthority['confirmedBy'] = 'untrusted/caller';
+        try {
+            $loader->loadArray($this->siteA, $wrongAuthority);
+            self::fail('Expected PickupDomainException(historical_authority_mismatch, 409) for mismatched confirmedBy');
+        } catch (PickupDomainException $e) {
+            self::assertSame('historical_authority_mismatch', $e->errorCode);
+            self::assertSame(409, $e->getCode());
+        }
+
+        // Verify post-state equals pre-state (control tickets, DB row in fresh PG connection, fixture SHA-256, context)
+        self::assertSame($ticketsBefore, $this->assertCleanScopeTickets(), 'Historical reads/rejections must not create write tickets');
+        self::assertSame($liveRowBefore, $this->readPointInFreshConnection($this->siteA, 'live-draft-1'));
+        self::assertSame($fixtureShaBefore, hash_file('sha256', $fixturePath));
+        self::assertFalse(app()->bound(SiteScope::class));
+        $this->assertEpochCloseDrainReopen();
     }
 }
