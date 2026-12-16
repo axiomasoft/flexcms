@@ -185,7 +185,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -211,7 +212,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_roles_slug_uq",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030020_create_aut_role_matrix",
@@ -221,7 +229,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_matrix_entity_ix",
+                  "table": "aut_role_matrix",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030030_create_aut_role_assignments",
@@ -231,7 +246,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_principal_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030040_create_aut_direct_grants",
@@ -241,7 +263,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_030995_add_lookup_indexes",
@@ -249,7 +272,24 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_granted_by_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_role_assignments_workspace_id_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_roles_cloned_from_id_ix",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             }
           ]
         },
@@ -276,7 +316,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100020_create_med_relations",
@@ -286,7 +327,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100030_create_med_operations",
@@ -296,7 +338,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100040_create_med_conversions",
@@ -306,7 +349,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100995_add_lookup_indexes",
@@ -314,7 +358,19 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "med_conversions_file_ix",
+                  "table": "med_conversions",
+                  "owner": "axiomasoft/corex-media"
+                },
+                {
+                  "name": "med_operations_file_kind_ix",
+                  "table": "med_operations",
+                  "owner": "axiomasoft/corex-media"
+                }
+              ]
             }
           ]
         },
@@ -340,7 +396,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_settings_scope_ix",
+                  "table": "sys_settings",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010050_create_sys_audit_log",
@@ -350,7 +413,34 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_audit_log_seq_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_entity_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_actor_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_workspace_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_occurred_brin_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010060_create_sys_feature_flags",
@@ -360,7 +450,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010070_create_sys_feature_overrides",
@@ -370,7 +461,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010080_create_sys_departments",
@@ -380,7 +472,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_departments_path_gist_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010090_create_sys_department_user",
@@ -390,7 +494,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_primary_uq",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010100_create_sys_pubsub_messages",
@@ -400,7 +511,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010110_create_sys_pubsub_cursors",
@@ -410,7 +522,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010120_create_sys_outbox_messages",
@@ -420,7 +533,29 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_outbox_messages_claim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_reclaim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_published_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_dead_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010130_create_sys_inbox_messages",
@@ -430,7 +565,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010140_create_sys_lifecycle_plans",
@@ -440,7 +576,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010995_add_lookup_indexes",
@@ -448,7 +585,29 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_user_id_ix",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_parent_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_head_user_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             }
           ]
         },
@@ -474,7 +633,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010020_create_mod_records",
@@ -484,7 +644,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_records_module_seq_ix",
+                  "table": "mod_records",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010030_create_mod_lifecycle_log",
@@ -494,7 +661,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_lifecycle_log_module_ix",
+                  "table": "mod_lifecycle_log",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             }
           ]
         },
@@ -521,7 +695,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_070020_create_sys_saved_views",
@@ -531,7 +706,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             }
           ]
         },
@@ -560,7 +736,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000002_create_v_outbox_consumers_table",
@@ -570,7 +747,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000003_create_v_outbox_deliveries_table",
@@ -580,7 +758,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000004_create_v_idempotency_keys_table",
@@ -590,7 +769,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000005_tune_autovacuum_to_v_outbox_table",
@@ -601,7 +781,8 @@
                 "v_outbox_deliveries"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table",
@@ -609,7 +790,8 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             }
           ]
         },
@@ -638,7 +820,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000102_create_v_blob_references_table",
@@ -648,7 +831,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table",
@@ -659,7 +843,8 @@
               "extendsClass": "VaulterMigration",
               "approvedCompatibility": [
                 "incompatible_type_change"
-              ]
+              ],
+              "indexes": []
             }
           ]
         },
@@ -687,7 +872,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -715,7 +901,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "dlv_installations_singleton_uq",
+                  "table": "dlv_installations",
+                  "owner": "flexcms/delivery"
+                },
+                {
+                  "name": "dlv_steps_installation_id_updated_at_ix",
+                  "table": "dlv_steps",
+                  "owner": "flexcms/delivery"
+                }
+              ]
             }
           ]
         }
@@ -984,7 +1182,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -1011,7 +1210,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100002_create_commerz_option_tables",
@@ -1022,7 +1222,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100003_create_commerz_product_type_tables",
@@ -1034,7 +1235,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100004_create_commerz_product_tables",
@@ -1045,7 +1247,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100005_create_commerz_variant_tables",
@@ -1056,7 +1259,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100006_create_commerz_attribute_index_table",
@@ -1066,7 +1270,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100007_create_commerz_category_tables",
@@ -1077,7 +1282,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100008_create_commerz_listing_tables",
@@ -1087,7 +1293,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100009_widen_commerz_attribute_numbers",
@@ -1100,7 +1307,8 @@
               "extendsClass": "CommerzMigration",
               "approvedCompatibility": [
                 "incompatible_type_change"
-              ]
+              ],
+              "indexes": []
             },
             {
               "migration": "2026_10_09_100010_widen_commerz_catalog_integers",
@@ -1111,7 +1319,8 @@
                 "cmz_categories"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_200001_create_catalog_merchandising_tables",
@@ -1123,7 +1332,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_200002_create_catalog_url_routes_table",
@@ -1133,7 +1343,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_200003_add_overridable_variant_level",
@@ -1146,7 +1357,8 @@
               "extendsClass": "CommerzMigration",
               "approvedCompatibility": [
                 "incompatible_type_change"
-              ]
+              ],
+              "indexes": []
             },
             {
               "migration": "2026_11_26_200004_create_catalog_collections_tables",
@@ -1157,7 +1369,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_200005_create_catalog_storefront_products_table",
@@ -1167,7 +1380,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1196,7 +1410,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_10_100002_create_commerz_stock_level_tables",
@@ -1207,7 +1422,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_10_100003_create_commerz_stock_reservation_tables",
@@ -1218,7 +1434,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_10_100004_create_commerz_stock_transfer_tables",
@@ -1229,7 +1446,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_400001_add_customs_fields_to_stock_items",
@@ -1239,7 +1457,8 @@
                 "cmz_stock_items"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_500031_add_write_off_to_stock_movements",
@@ -1249,7 +1468,8 @@
                 "cmz_stock_movements"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1277,7 +1497,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_11_100002_create_commerz_tax_tables",
@@ -1290,7 +1511,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_300001_create_pricing_markets_table",
@@ -1301,7 +1523,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_300002_add_price_list_formulas_and_staged_prices",
@@ -1313,7 +1536,8 @@
                 "cmz_price_lists"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_300003_create_price_history_table",
@@ -1323,7 +1547,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1350,7 +1575,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_14_100002_create_commerz_order_tables",
@@ -1362,7 +1588,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_14_100003_create_commerz_fulfillment_tables",
@@ -1375,7 +1602,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_14_100004_create_commerz_payment_tables",
@@ -1387,7 +1615,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_14_100005_add_commerz_fulfillment_booking_intent",
@@ -1397,7 +1626,8 @@
                 "cmz_fulfillments"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_14_100006_add_commerz_seller_ref_to_lines",
@@ -1408,7 +1638,8 @@
                 "cmz_order_lines"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_400003_create_fulfillment_orders_table",
@@ -1419,7 +1650,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_400004_add_commerz_cart_delivery_groups",
@@ -1429,7 +1661,8 @@
                 "cmz_carts"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_500001_create_payment_collections_tables",
@@ -1441,7 +1674,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_500002_create_order_changes_tables",
@@ -1454,7 +1688,8 @@
                 "cmz_orders"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_500003_create_exchanges_and_rma_disposition",
@@ -1471,7 +1706,8 @@
                 "cmz_return_lines"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_12_02_000001_create_commerz_order_groups",
@@ -1485,7 +1721,8 @@
                 "cmz_orders"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1512,7 +1749,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_13_100002_create_commerz_shipping_method_tables",
@@ -1524,7 +1762,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_13_100003_create_commerz_shipping_booking_tables",
@@ -1534,7 +1773,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_400002_create_shipping_parcels_and_pudo",
@@ -1547,7 +1787,8 @@
                 "cmz_shipping_methods"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1573,7 +1814,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_08_000002_create_commerz_operation_receipts_table",
@@ -1583,7 +1825,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_08_000003_create_commerz_outbox_messages_table",
@@ -1593,7 +1836,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_08_000004_create_commerz_stores_table",
@@ -1603,7 +1847,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_08_000005_create_commerz_channels_table",
@@ -1613,7 +1858,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_19_000001_identify_commerz_schema_owner",
@@ -1621,7 +1867,8 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_000001_create_commerz_entity_links_table",
@@ -1631,7 +1878,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_100001_create_commerz_custom_field_index_table",
@@ -1641,7 +1889,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             },
             {
               "migration": "2026_11_26_100002_create_commerz_webhooks_tables",
@@ -1653,7 +1902,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "CommerzMigration"
+              "extendsClass": "CommerzMigration",
+              "indexes": []
             }
           ]
         },
@@ -1679,7 +1929,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_roles_slug_uq",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030020_create_aut_role_matrix",
@@ -1689,7 +1946,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_matrix_entity_ix",
+                  "table": "aut_role_matrix",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030030_create_aut_role_assignments",
@@ -1699,7 +1963,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_principal_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030040_create_aut_direct_grants",
@@ -1709,7 +1980,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_030995_add_lookup_indexes",
@@ -1717,7 +1989,24 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_granted_by_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_role_assignments_workspace_id_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_roles_cloned_from_id_ix",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             }
           ]
         },
@@ -1744,7 +2033,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100020_create_med_relations",
@@ -1754,7 +2044,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100030_create_med_operations",
@@ -1764,7 +2055,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100040_create_med_conversions",
@@ -1774,7 +2066,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100995_add_lookup_indexes",
@@ -1782,7 +2075,19 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "med_conversions_file_ix",
+                  "table": "med_conversions",
+                  "owner": "axiomasoft/corex-media"
+                },
+                {
+                  "name": "med_operations_file_kind_ix",
+                  "table": "med_operations",
+                  "owner": "axiomasoft/corex-media"
+                }
+              ]
             }
           ]
         },
@@ -1808,7 +2113,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_settings_scope_ix",
+                  "table": "sys_settings",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010050_create_sys_audit_log",
@@ -1818,7 +2130,34 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_audit_log_seq_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_entity_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_actor_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_workspace_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_occurred_brin_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010060_create_sys_feature_flags",
@@ -1828,7 +2167,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010070_create_sys_feature_overrides",
@@ -1838,7 +2178,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010080_create_sys_departments",
@@ -1848,7 +2189,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_departments_path_gist_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010090_create_sys_department_user",
@@ -1858,7 +2211,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_primary_uq",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010100_create_sys_pubsub_messages",
@@ -1868,7 +2228,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010110_create_sys_pubsub_cursors",
@@ -1878,7 +2239,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010120_create_sys_outbox_messages",
@@ -1888,7 +2250,29 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_outbox_messages_claim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_reclaim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_published_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_dead_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010130_create_sys_inbox_messages",
@@ -1898,7 +2282,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010140_create_sys_lifecycle_plans",
@@ -1908,7 +2293,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010995_add_lookup_indexes",
@@ -1916,7 +2302,29 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_user_id_ix",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_parent_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_head_user_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             }
           ]
         },
@@ -1942,7 +2350,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010020_create_mod_records",
@@ -1952,7 +2361,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_records_module_seq_ix",
+                  "table": "mod_records",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010030_create_mod_lifecycle_log",
@@ -1962,7 +2378,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_lifecycle_log_module_ix",
+                  "table": "mod_lifecycle_log",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             }
           ]
         },
@@ -1989,7 +2412,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_070020_create_sys_saved_views",
@@ -1999,7 +2423,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             }
           ]
         },
@@ -2028,7 +2453,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000002_create_v_outbox_consumers_table",
@@ -2038,7 +2464,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000003_create_v_outbox_deliveries_table",
@@ -2048,7 +2475,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000004_create_v_idempotency_keys_table",
@@ -2058,7 +2486,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000005_tune_autovacuum_to_v_outbox_table",
@@ -2069,7 +2498,8 @@
                 "v_outbox_deliveries"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table",
@@ -2077,7 +2507,8 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             }
           ]
         },
@@ -2106,7 +2537,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000102_create_v_blob_references_table",
@@ -2116,7 +2548,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table",
@@ -2127,7 +2560,8 @@
               "extendsClass": "VaulterMigration",
               "approvedCompatibility": [
                 "incompatible_type_change"
-              ]
+              ],
+              "indexes": []
             }
           ]
         },
@@ -2155,7 +2589,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -2183,7 +2618,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "dlv_installations_singleton_uq",
+                  "table": "dlv_installations",
+                  "owner": "flexcms/delivery"
+                },
+                {
+                  "name": "dlv_steps_installation_id_updated_at_ix",
+                  "table": "dlv_steps",
+                  "owner": "flexcms/delivery"
+                }
+              ]
             }
           ]
         }
@@ -2371,7 +2818,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -2397,7 +2845,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_roles_slug_uq",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030020_create_aut_role_matrix",
@@ -2407,7 +2862,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_matrix_entity_ix",
+                  "table": "aut_role_matrix",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030030_create_aut_role_assignments",
@@ -2417,7 +2879,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_principal_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_030040_create_aut_direct_grants",
@@ -2427,7 +2896,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_030995_add_lookup_indexes",
@@ -2435,7 +2905,24 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "aut_role_assignments_granted_by_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_role_assignments_workspace_id_ix",
+                  "table": "aut_role_assignments",
+                  "owner": "axiomasoft/corex-access"
+                },
+                {
+                  "name": "aut_roles_cloned_from_id_ix",
+                  "table": "aut_roles",
+                  "owner": "axiomasoft/corex-access"
+                }
+              ]
             }
           ]
         },
@@ -2462,7 +2949,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100020_create_med_relations",
@@ -2472,7 +2960,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100030_create_med_operations",
@@ -2482,7 +2971,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100040_create_med_conversions",
@@ -2492,7 +2982,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_100995_add_lookup_indexes",
@@ -2500,7 +2991,19 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "med_conversions_file_ix",
+                  "table": "med_conversions",
+                  "owner": "axiomasoft/corex-media"
+                },
+                {
+                  "name": "med_operations_file_kind_ix",
+                  "table": "med_operations",
+                  "owner": "axiomasoft/corex-media"
+                }
+              ]
             }
           ]
         },
@@ -2526,7 +3029,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_settings_scope_ix",
+                  "table": "sys_settings",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010050_create_sys_audit_log",
@@ -2536,7 +3046,34 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_audit_log_seq_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_entity_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_actor_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_workspace_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_audit_log_occurred_brin_ix",
+                  "table": "sys_audit_log",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010060_create_sys_feature_flags",
@@ -2546,7 +3083,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010070_create_sys_feature_overrides",
@@ -2556,7 +3094,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010080_create_sys_departments",
@@ -2566,7 +3105,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_departments_path_gist_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010090_create_sys_department_user",
@@ -2576,7 +3127,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_primary_uq",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010100_create_sys_pubsub_messages",
@@ -2586,7 +3144,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010110_create_sys_pubsub_cursors",
@@ -2596,7 +3155,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010120_create_sys_outbox_messages",
@@ -2606,7 +3166,29 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_outbox_messages_claim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_reclaim_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_published_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_outbox_messages_dead_ix",
+                  "table": "sys_outbox_messages",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010130_create_sys_inbox_messages",
@@ -2616,7 +3198,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010140_create_sys_lifecycle_plans",
@@ -2626,7 +3209,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010995_add_lookup_indexes",
@@ -2634,7 +3218,29 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "sys_department_user_user_id_ix",
+                  "table": "sys_department_user",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_parent_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_head_user_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                },
+                {
+                  "name": "sys_departments_workspace_id_ix",
+                  "table": "sys_departments",
+                  "owner": "axiomasoft/corex"
+                }
+              ]
             }
           ]
         },
@@ -2660,7 +3266,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_010020_create_mod_records",
@@ -2670,7 +3277,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_records_module_seq_ix",
+                  "table": "mod_records",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             },
             {
               "migration": "2026_10_01_010030_create_mod_lifecycle_log",
@@ -2680,7 +3294,14 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": [
+                {
+                  "name": "mod_lifecycle_log_module_ix",
+                  "table": "mod_lifecycle_log",
+                  "owner": "axiomasoft/packman-modules"
+                }
+              ]
             }
           ]
         },
@@ -2707,7 +3328,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             },
             {
               "migration": "2026_10_01_070020_create_sys_saved_views",
@@ -2717,7 +3339,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "Migration"
+              "extendsClass": "Migration",
+              "indexes": []
             }
           ]
         },
@@ -2746,7 +3369,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000002_create_v_outbox_consumers_table",
@@ -2756,7 +3380,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000003_create_v_outbox_deliveries_table",
@@ -2766,7 +3391,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000004_create_v_idempotency_keys_table",
@@ -2776,7 +3402,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000005_tune_autovacuum_to_v_outbox_table",
@@ -2787,7 +3414,8 @@
                 "v_outbox_deliveries"
               ],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000006_add_typed_request_hash_to_v_idempotency_keys_table",
@@ -2795,7 +3423,8 @@
               "tables": [],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             }
           ]
         },
@@ -2824,7 +3453,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000102_create_v_blob_references_table",
@@ -2834,7 +3464,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": false,
-              "extendsClass": "VaulterMigration"
+              "extendsClass": "VaulterMigration",
+              "indexes": []
             },
             {
               "migration": "0001_01_01_000103_add_wrapped_dek_to_v_blobs_table",
@@ -2845,7 +3476,8 @@
               "extendsClass": "VaulterMigration",
               "approvedCompatibility": [
                 "incompatible_type_change"
-              ]
+              ],
+              "indexes": []
             }
           ]
         },
@@ -2873,7 +3505,8 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": []
             }
           ]
         },
@@ -2901,7 +3534,19 @@
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
-              "extendsClass": "PackmanMigration"
+              "extendsClass": "PackmanMigration",
+              "indexes": [
+                {
+                  "name": "dlv_installations_singleton_uq",
+                  "table": "dlv_installations",
+                  "owner": "flexcms/delivery"
+                },
+                {
+                  "name": "dlv_steps_installation_id_updated_at_ix",
+                  "table": "dlv_steps",
+                  "owner": "flexcms/delivery"
+                }
+              ]
             }
           ]
         }

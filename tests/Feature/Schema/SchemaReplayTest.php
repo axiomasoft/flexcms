@@ -407,15 +407,19 @@ final class SchemaReplayTest extends TestCase
     public function testAutoLoadDisabledOnHostBootAndRejectedByNegativeFixture(): void
     {
         $app = $this->bootFreshApp();
+        $this->resetDisposable($app, 'app_a');
+        $comparer = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+
         self::assertFalse(SchemaMigrationGuard::shouldAutoLoad($app));
         self::assertSame([], $app->make('migrator')->paths());
 
-        // Negative fixture 1: explicit auto_load_migrations = true config
+        // Negative fixture 1: explicit auto_load_migrations = true config (T02v2-R1-03: verify PG catalog & journal unchanged)
         /** @var array<string, mixed> $badFixture */
         $badFixture = require $this->fixturesDir.'/negative/auto-load-config.php';
         $badConfig = new ConfigRepository($badFixture);
         self::assertTrue(SchemaMigrationGuard::isEnabled($badConfig));
 
+        $before1 = $comparer->captureSnapshot('app_a');
         $policy = $this->buildProfilePolicy($app, 't02-neg-autoload', 'app', 'app_a');
         $planner = new PlanSchema($app->make(SchemaSets::class), $badConfig, $app->make('migrator'), $policy);
         try {
@@ -424,8 +428,12 @@ final class SchemaReplayTest extends TestCase
         } catch (SchemaPlanException $e) {
             self::assertSame('auto_load_enabled', $e->errorCode);
         }
+        $after1 = $comparer->captureSnapshot('app_a');
+        self::assertSame($before1->catalogDigest, $after1->catalogDigest);
+        self::assertSame($before1->journal, $after1->journal);
 
         // Negative fixture 2: a provider secretly registered a path into Laravel Migrator even when config=false
+        $before2 = $comparer->captureSnapshot('app_a');
         $migrator = $app->make('migrator');
         $migrator->path($this->fixturesDir.'/studio-pickup-v1');
         $planner2 = new PlanSchema($app->make(SchemaSets::class), $app['config'], $migrator, $policy);
@@ -435,6 +443,9 @@ final class SchemaReplayTest extends TestCase
         } catch (SchemaPlanException $e) {
             self::assertSame('auto_load_paths_present', $e->errorCode);
         }
+        $after2 = $comparer->captureSnapshot('app_a');
+        self::assertSame($before2->catalogDigest, $after2->catalogDigest);
+        self::assertSame($before2->journal, $after2->journal);
     }
 
     public function testPlanSchemaValidatesGraphRealpathHashesPrefixesAndMedFilesSample(): void
@@ -466,6 +477,47 @@ final class SchemaReplayTest extends TestCase
         self::assertTrue($medFiles[0]['hasTablesFalse']);
         self::assertSame(['med_files'], $medFiles[0]['tables']);
         self::assertSame('axiomasoft/corex-media', $medFiles[0]['owner']);
+
+        // T02v2-R1-02: Verify all 3 add_lookup_indexes migrations expose all 9 physical indexes in both PlanSchema and schema-map.json
+        $expectedLookupIndexes = [
+            '2026_10_01_010995_add_lookup_indexes' => [
+                ['name' => 'sys_department_user_user_id_ix', 'table' => 'sys_department_user', 'owner' => 'axiomasoft/corex'],
+                ['name' => 'sys_departments_parent_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
+                ['name' => 'sys_departments_head_user_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
+                ['name' => 'sys_departments_workspace_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
+            ],
+            '2026_10_01_030995_add_lookup_indexes' => [
+                ['name' => 'aut_role_assignments_granted_by_ix', 'table' => 'aut_role_assignments', 'owner' => 'axiomasoft/corex-access'],
+                ['name' => 'aut_role_assignments_workspace_id_ix', 'table' => 'aut_role_assignments', 'owner' => 'axiomasoft/corex-access'],
+                ['name' => 'aut_roles_cloned_from_id_ix', 'table' => 'aut_roles', 'owner' => 'axiomasoft/corex-access'],
+            ],
+            '2026_10_01_100995_add_lookup_indexes' => [
+                ['name' => 'med_conversions_file_ix', 'table' => 'med_conversions', 'owner' => 'axiomasoft/corex-media'],
+                ['name' => 'med_operations_file_kind_ix', 'table' => 'med_operations', 'owner' => 'axiomasoft/corex-media'],
+            ],
+        ];
+        $planMigsByName = [];
+        foreach ($plan1->migrations as $m) {
+            $planMigsByName[$m['migration']] = $m;
+        }
+        $mapMigsByName = [];
+        foreach ($this->expectedSets() as $setSpec) {
+            foreach ($setSpec['migrations'] ?? [] as $m) {
+                if (is_array($m) && isset($m['migration'])) {
+                    $mapMigsByName[$m['migration']] = $m;
+                }
+            }
+        }
+        foreach ($expectedLookupIndexes as $migName => $expectedIdxs) {
+            self::assertArrayHasKey($migName, $planMigsByName);
+            self::assertSame($expectedIdxs, $planMigsByName[$migName]['indexes']);
+            self::assertArrayHasKey($migName, $mapMigsByName);
+            self::assertSame($expectedIdxs, $mapMigsByName[$migName]['indexes'] ?? []);
+            foreach ($expectedIdxs as $idxSpec) {
+                self::assertArrayHasKey($idxSpec['name'], $plan1->indexOwners);
+                self::assertSame($planMigsByName[$migName]['setId'], $plan1->indexOwners[$idxSpec['name']]);
+            }
+        }
 
         // Verify profile isolation: CMS has zero commerz sets; neither profile has tenant-cloud
         $setIdsInPlan = array_values(array_unique(array_column($plan1->migrations, 'setId')));
@@ -704,12 +756,13 @@ final class SchemaReplayTest extends TestCase
             ['corex_provider_observations', 'corex_scope_routes', 'corex_scope_tickets'],
             $controlReport->diff->snapshot->schemaTables(),
         );
-        // Verify single PID and single xact for control DDL + journal
+        // Verify single PID and single xact for control DDL + journal, and independent post-commit verify PID (T02v2-R1-01)
         $ctrlTrace = $controlReport->groupTraces[0];
         self::assertSame($ctrlTrace['pidBefore'], $ctrlTrace['pidDdl']);
         self::assertSame($ctrlTrace['pidBefore'], $ctrlTrace['pidJournal']);
         self::assertSame($ctrlTrace['xactBefore'], $ctrlTrace['xactDdl']);
         self::assertSame($ctrlTrace['xactBefore'], $ctrlTrace['xactJournal']);
+        self::assertNotSame($ctrlTrace['pidDdl'], $controlReport->diff->snapshot->session['pid']);
 
         // Idempotent repeat on control: ZERO new DDL
         $controlRepeat = $apply->handle($controlPlan);
@@ -745,10 +798,12 @@ final class SchemaReplayTest extends TestCase
         ));
         self::assertContains('med_files', array_column($mediaClaims, 'reference'));
 
-        // Verify single PID and single xact for EVERY group (DDL, claims for module, and journal) on app_a (N02 / T02-R1-02)
+        // Verify single PID and single xact for EVERY group (DDL, claims for module, and journal) on app_a (N02 / T02-R1-02 / T02v2-R1-01)
+        $appPostCommitPid = $appReport->diff->snapshot->session['pid'];
         foreach ($appReport->groupTraces as $trace) {
             self::assertSame($trace['pidBefore'], $trace['pidDdl'], "PID mismatch on group {$trace['group']}");
             self::assertSame($trace['pidBefore'], $trace['pidJournal'], "Journal PID mismatch on group {$trace['group']}");
+            self::assertNotSame($trace['pidDdl'], $appPostCommitPid, "Post-commit verify PID must differ from DDL PID on {$trace['group']}");
             self::assertSame($trace['xactBefore'], $trace['xactDdl'], "Xact mismatch on group {$trace['group']}");
             self::assertSame($trace['xactBefore'], $trace['xactJournal'], "Journal xact mismatch on group {$trace['group']}");
             self::assertGreaterThan(0, $trace['ddlCount']);
@@ -1107,6 +1162,43 @@ final class SchemaReplayTest extends TestCase
         $snapAfterPlatCrash = $compare->captureSnapshot('app_a');
         self::assertSame([], $snapAfterPlatCrash->schemaTables());
         self::assertSame([], $snapAfterPlatCrash->appliedMigrationNames());
+
+        // --- CRASH 1C (T02v2-R1-01): Drift injected in beforeCommit aborts BEFORE COMMIT and rolls back DDL + journal ---
+        $preCommitDriftHooks = new SchemaExecutionHooks(
+            beforeCommit: static function (Connection $c, string $groupKey): void {
+                $c->statement('ALTER TABLE dlv_installations ADD COLUMN t02_precommit_drift text NULL');
+            },
+        );
+        try {
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare, $preCommitDriftHooks))->handle($platPlan);
+            self::fail('Expected SchemaDriftException(structure_mismatch) on pre-commit drift injection.');
+        } catch (SchemaDriftException $e) {
+            self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $e->errorCode);
+        }
+        $snapAfterPreCommitDrift = $compare->captureSnapshot('app_a');
+        self::assertSame([], $snapAfterPreCommitDrift->schemaTables(), 'Pre-commit drift must roll back all group DDL');
+        self::assertSame([], $snapAfterPreCommitDrift->appliedMigrationNames(), 'Pre-commit drift must roll back journal');
+
+        // --- CRASH 1D (T02v2-R1-01): Intermediate group drift injected in beforeCommit aborts BEFORE COMMIT against intermediateCatalogs ---
+        $modSetsPre = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $modPlanPre = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('precommit-inter', $this->profile, $appADb, $modSetsPre, expectedCatalog: $modBaseline, intermediateCatalogs: [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline])))
+            ->handle($modSetsPre, 'app_a');
+        $interDriftHooks = new SchemaExecutionHooks(
+            beforeCommit: static function (Connection $c, string $groupKey): void {
+                if ($groupKey === 'tenant:platform') {
+                    $c->statement('CREATE TABLE t02_inter_precommit_drift (id integer PRIMARY KEY)');
+                }
+            },
+        );
+        try {
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare, $interDriftHooks))->handle($modPlanPre);
+            self::fail('Expected SchemaDriftException(structure_mismatch) on intermediate-group pre-commit drift.');
+        } catch (SchemaDriftException $e) {
+            self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $e->errorCode);
+        }
+        $snapAfterInterDrift = $compare->captureSnapshot('app_a');
+        self::assertSame([], $snapAfterInterDrift->schemaTables(), 'Intermediate pre-commit drift must roll back group 0 DDL');
+        self::assertSame([], $snapAfterInterDrift->appliedMigrationNames(), 'Intermediate pre-commit drift must roll back group 0 journal');
 
         // --- CRASH 1B: Failure AFTER DDL BEFORE journal mark on MODULE set ---
         $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'], expectedCatalog: $prereqBaseline)))
@@ -1550,12 +1642,19 @@ PHP);
             self::assertSame('incomplete_table_map', $e->errorCode);
         }
 
-        // 2. Duplicate physical table creation WITHIN THE SAME SET -> duplicate_table before DDL!
+        // 2. Duplicate physical table/index creation, foreign-table ALTER/INDEX, and unknown targets -> blocked before DDL!
+        $this->resetDisposable($app, 'app_a');
+        $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+        $beforeIdxSnap = $compare->captureSnapshot('app_a');
+
         $tmpDir = sys_get_temp_dir().'/t02-intradup-'.bin2hex(random_bytes(4));
         mkdir($tmpDir.'/dup', 0755, true);
         mkdir($tmpDir.'/samefile', 0755, true);
         mkdir($tmpDir.'/owner', 0755, true);
         mkdir($tmpDir.'/alterer', 0755, true);
+        mkdir($tmpDir.'/idxdup', 0755, true);
+        mkdir($tmpDir.'/idxforeign', 0755, true);
+        mkdir($tmpDir.'/idxprefix', 0755, true);
         file_put_contents($tmpDir.'/dup/2026_12_15_910001_first.php', <<<'PHP'
 <?php
 use Illuminate\Database\Schema\Blueprint;
@@ -1602,6 +1701,52 @@ use Packman\Schema\Laravel\PackmanMigration;
 return new class extends PackmanMigration {
     protected function hasTables(): bool { return false; }
     public function up(): void { $this->schema()->table('cst_owned_tbl', fn (Blueprint $t) => $t->string('note')->nullable()); }
+};
+PHP);
+        file_put_contents($tmpDir.'/idxdup/2026_12_15_910020_create_base.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        $this->create('cst_idx_tbl', fn (Blueprint $t) => $t->uuid('id'));
+        $t = $this->db()->getQueryGrammar()->wrapTable('cst_idx_tbl');
+        $this->db()->statement("CREATE INDEX IF NOT EXISTS cst_dup_idx_ix ON {$t} (id)");
+    }
+};
+PHP);
+        file_put_contents($tmpDir.'/idxdup/2026_12_15_910021_dup_idx.php', <<<'PHP'
+<?php
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        $t = $this->db()->getQueryGrammar()->wrapTable('cst_idx_tbl');
+        $this->db()->statement("CREATE INDEX IF NOT EXISTS cst_dup_idx_ix ON {$t} (id)");
+    }
+};
+PHP);
+        file_put_contents($tmpDir.'/idxforeign/2026_12_15_910030_foreign_idx.php', <<<'PHP'
+<?php
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        $t = $this->db()->getQueryGrammar()->wrapTable('cst_owned_tbl');
+        $this->db()->statement("CREATE INDEX IF NOT EXISTS cst_foreign_tbl_ix ON {$t} (id)");
+    }
+};
+PHP);
+        file_put_contents($tmpDir.'/idxprefix/2026_12_15_910040_foreign_prefix_idx.php', <<<'PHP'
+<?php
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        $t = $this->db()->getQueryGrammar()->wrapTable('med_files');
+        $this->db()->statement("CREATE INDEX IF NOT EXISTS cst_bad_prefix_ix ON {$t} (id)");
+    }
 };
 PHP);
 
@@ -1672,8 +1817,77 @@ PHP);
                 ['studio/only-alterer:tenant'],
                 'unknown_alter_target',
             );
+
+            // 4a. T02v2-R1-02: Duplicate physical index name -> duplicate_index before DDL!
+            $dupIdxSets = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/idxdup', 'tenant', SchemaScope::Tenant, $tmpDir.'/idxdup', 1)]),
+            ]);
+            $this->assertPlanFails(
+                $dupIdxSets,
+                $app,
+                new SchemaPolicy('neg-dup-idx', $this->profile, $appADb, ['studio/idxdup:tenant']),
+                ['studio/idxdup:tenant'],
+                'duplicate_index',
+            );
+
+            // 4b. T02v2-R1-02: Creating an index on a table owned by another set (both planning orders) -> foreign_index_target!
+            $foreignIdxSets = new TaggedSchemaSets([
+                $this->providerOf([
+                    new SchemaSet('studio/owner-a', 'tenant', SchemaScope::Tenant, $tmpDir.'/owner', 1),
+                    new SchemaSet('studio/indexer-b', 'tenant', SchemaScope::Tenant, $tmpDir.'/idxforeign', 1, prerequisiteSets: ['studio/owner-a:tenant']),
+                ]),
+            ]);
+            $this->assertPlanFails(
+                $foreignIdxSets,
+                $app,
+                new SchemaPolicy('neg-foreign-idx', $this->profile, $appADb, ['studio/owner-a:tenant', 'studio/indexer-b:tenant']),
+                ['studio/owner-a:tenant', 'studio/indexer-b:tenant'],
+                'foreign_index_target',
+            );
+            $foreignIdxOooSets = new TaggedSchemaSets([
+                $this->providerOf([
+                    new SchemaSet('studio/0-indexer', 'tenant', SchemaScope::Tenant, $tmpDir.'/idxforeign', 1),
+                    new SchemaSet('studio/z-owner', 'tenant', SchemaScope::Tenant, $tmpDir.'/owner', 1),
+                ]),
+            ]);
+            $this->assertPlanFails(
+                $foreignIdxOooSets,
+                $app,
+                new SchemaPolicy('neg-foreign-idx-ooo', $this->profile, $appADb, ['studio/0-indexer:tenant', 'studio/z-owner:tenant']),
+                ['studio/0-indexer:tenant', 'studio/z-owner:tenant'],
+                'foreign_index_target',
+            );
+
+            // 4c. T02v2-R1-02: Creating an index on an unknown table -> unknown_index_target!
+            $unknownIdxSets = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/only-indexer', 'tenant', SchemaScope::Tenant, $tmpDir.'/idxforeign', 1)]),
+            ]);
+            $this->assertPlanFails(
+                $unknownIdxSets,
+                $app,
+                new SchemaPolicy('neg-unknown-idx', $this->profile, $appADb, ['studio/only-indexer:tenant']),
+                ['studio/only-indexer:tenant'],
+                'unknown_index_target',
+            );
+
+            // 4d. T02v2-R1-02: Creating an index targeting foreign prefix via wrapTable -> foreign_prefix!
+            $foreignPrefixIdxSets = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/prefix-idx', 'tenant', SchemaScope::Tenant, $tmpDir.'/idxprefix', 1)]),
+            ]);
+            $this->assertPlanFails(
+                $foreignPrefixIdxSets,
+                $app,
+                new SchemaPolicy('neg-prefix-idx', $this->profile, $appADb, ['studio/prefix-idx:tenant'], ownerPrefixes: $this->ownerPrefixes()),
+                ['studio/prefix-idx:tenant'],
+                'foreign_prefix',
+            );
+
+            // Confirm PG 17 catalog and journal remain 100% unchanged after all negative table/index injections.
+            $afterIdxSnap = $compare->captureSnapshot('app_a');
+            self::assertSame($beforeIdxSnap->catalogDigest, $afterIdxSnap->catalogDigest);
+            self::assertSame($beforeIdxSnap->journal, $afterIdxSnap->journal);
         } finally {
-            foreach ([$tmpDir.'/dup', $tmpDir.'/samefile', $tmpDir.'/owner', $tmpDir.'/alterer'] as $d) {
+            foreach ([$tmpDir.'/dup', $tmpDir.'/samefile', $tmpDir.'/owner', $tmpDir.'/alterer', $tmpDir.'/idxdup', $tmpDir.'/idxforeign', $tmpDir.'/idxprefix'] as $d) {
                 foreach (glob($d.'/*') ?: [] as $f) {
                     unlink($f);
                 }

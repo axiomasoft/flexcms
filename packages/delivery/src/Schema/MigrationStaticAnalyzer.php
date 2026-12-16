@@ -24,6 +24,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
+     *     createdIndexes: list<array{name: string, table: string}>,
      *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
@@ -40,6 +41,7 @@ final class MigrationStaticAnalyzer
                 'createdTables' => [],
                 'alteredTables' => [],
                 'droppedTables' => [],
+                'createdIndexes' => [],
                 'unrecognizedEffects' => [],
                 'issues' => [['code' => 'unreadable_migration', 'message' => "Cannot read migration file {$path}."]],
             ];
@@ -57,6 +59,7 @@ final class MigrationStaticAnalyzer
      *     createdTables: list<string>,
      *     alteredTables: list<string>,
      *     droppedTables: list<string>,
+     *     createdIndexes: list<array{name: string, table: string}>,
      *     unrecognizedEffects: list<string>,
      *     issues: list<array{code: string, message: string, detail?: string}>,
      * }
@@ -79,6 +82,7 @@ final class MigrationStaticAnalyzer
         $createdTables = [];
         $alteredTables = [];
         $droppedTables = [];
+        $createdIndexes = [];
         $unrecognizedEffects = [];
         $issues = [];
 
@@ -132,6 +136,7 @@ final class MigrationStaticAnalyzer
                 createdTables: $createdTables,
                 alteredTables: $alteredTables,
                 droppedTables: $droppedTables,
+                createdIndexes: $createdIndexes,
                 unrecognizedEffects: $unrecognizedEffects,
                 issues: $issues,
             );
@@ -142,10 +147,11 @@ final class MigrationStaticAnalyzer
             'hasTablesFalse' => $hasTablesFalse,
             'extendsClass' => $extendsClass,
             'declaredConnection' => $declaredConnection,
-            // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table creation within one file (T02-R1-03).
+            // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table/index creation within one file (T02-R1-03 / T02v2-R1-02).
             'createdTables' => array_values($createdTables),
             'alteredTables' => array_values(array_unique($alteredTables)),
             'droppedTables' => array_values(array_unique($droppedTables)),
+            'createdIndexes' => array_values($createdIndexes),
             'unrecognizedEffects' => array_values(array_unique($unrecognizedEffects)),
             'issues' => $issues,
         ];
@@ -247,6 +253,7 @@ final class MigrationStaticAnalyzer
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
+     * @param  list<array{name: string, table: string}>  $createdIndexes
      * @param  list<string>  $unrecognizedEffects
      * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
@@ -258,6 +265,7 @@ final class MigrationStaticAnalyzer
         array &$createdTables,
         array &$alteredTables,
         array &$droppedTables,
+        array &$createdIndexes,
         array &$unrecognizedEffects,
         array &$issues,
     ): void {
@@ -328,6 +336,7 @@ final class MigrationStaticAnalyzer
                         createdTables: $createdTables,
                         alteredTables: $alteredTables,
                         droppedTables: $droppedTables,
+                        createdIndexes: $createdIndexes,
                         unrecognizedEffects: $unrecognizedEffects,
                         issues: $issues,
                     );
@@ -405,7 +414,7 @@ final class MigrationStaticAnalyzer
                 } elseif (($method === 'statement' || $method === 'unprepared') && $args !== []) {
                     $sql = $this->concatStringArg($args[0], $stringVars);
                     if ($sql !== null && trim(str_replace('__expr__', '', $sql)) !== '') {
-                        $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $issues);
+                        $this->analyzeSqlString($sql, $createdTables, $alteredTables, $droppedTables, $createdIndexes, $issues);
                         if (str_contains($sql, '__expr__') && ! $this->sqlTargetResolved($sql)) {
                             $unrecognizedEffects[] = 'dynamic_sql_statement';
                         }
@@ -516,6 +525,7 @@ final class MigrationStaticAnalyzer
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
      * @param  list<string>  $droppedTables
+     * @param  list<array{name: string, table: string}>  $createdIndexes
      * @param  list<array{code: string, message: string, detail?: string}>  $issues
      */
     private function analyzeSqlString(
@@ -523,6 +533,7 @@ final class MigrationStaticAnalyzer
         array &$createdTables,
         array &$alteredTables,
         array &$droppedTables,
+        array &$createdIndexes,
         array &$issues,
     ): void {
         $tokens = SqlTokenLexer::tokenize($sql);
@@ -552,7 +563,7 @@ final class MigrationStaticAnalyzer
                 ];
             }
 
-            // CREATE [UNIQUE] INDEX ... USING <method>
+            // CREATE [UNIQUE] INDEX [CONCURRENTLY] [IF NOT EXISTS] <index_name> ON [ONLY] [schema.]<table> [USING <method>] ...
             if ($first === 'CREATE' && in_array('INDEX', $words, true)) {
                 $usingPos = array_search('USING', $words, true);
                 if ($usingPos !== false && isset($stmt[$usingPos + 1])) {
@@ -563,6 +574,48 @@ final class MigrationStaticAnalyzer
                             'message' => "Unsupported PostgreSQL index access method 'USING {$method}'.",
                             'detail' => $method,
                         ];
+                    }
+                }
+
+                $indexPos = array_search('INDEX', $words, true);
+                if ($indexPos !== false) {
+                    $idx = $indexPos + 1;
+                    if (($words[$idx] ?? '') === 'CONCURRENTLY') {
+                        ++$idx;
+                    }
+                    if (($words[$idx] ?? '') === 'IF' && ($words[$idx + 1] ?? '') === 'NOT' && ($words[$idx + 2] ?? '') === 'EXISTS') {
+                        $idx += 3;
+                    }
+                    $indexName = null;
+                    if (isset($stmt[$idx]) && ($words[$idx] ?? '') !== 'ON') {
+                        $candidate = trim($stmt[$idx]['value'], '"');
+                        if ($candidate !== '' && ! str_contains($candidate, '__expr__')) {
+                            $indexName = $candidate;
+                        }
+                        ++$idx;
+                    }
+                    $onPos = null;
+                    for ($j = $idx, $sn = count($words); $j < $sn; ++$j) {
+                        if ($words[$j] === 'ON') {
+                            $onPos = $j;
+                            break;
+                        }
+                    }
+                    if ($onPos !== null) {
+                        $tblIdx = $onPos + 1;
+                        if (($words[$tblIdx] ?? '') === 'ONLY') {
+                            ++$tblIdx;
+                        }
+                        if (isset($stmt[$tblIdx + 2]) && $stmt[$tblIdx + 1]['value'] === '.') {
+                            $tblIdx += 2;
+                        }
+                        $tbl = isset($stmt[$tblIdx]) ? trim($stmt[$tblIdx]['value'], '"') : '';
+                        if ($indexName !== null && $tbl !== '' && ! str_contains($tbl, '__expr__')) {
+                            $createdIndexes[] = [
+                                'name' => $indexName,
+                                'table' => $tbl,
+                            ];
+                        }
                     }
                 }
             }
@@ -888,10 +941,27 @@ final class MigrationStaticAnalyzer
                 $parts[] = $this->unquotePhpString($tok->text);
             } elseif ($tok->text === '.') {
                 continue;
-            } elseif ($tok->id === T_VARIABLE && isset($stringVars[$tok->text])) {
+            } elseif ($tok->id === T_VARIABLE && isset($stringVars[$tok->text]) && (! isset($tokens[$i + 1]) || $tokens[$i + 1]->text === '.')) {
                 $parts[] = $stringVars[$tok->text];
             } else {
-                $parts[] = ' __expr__ ';
+                // Collect a concatenated expression (e.g. $this->db()->getQueryGrammar()->wrapTable('...')) up to the next top-level '.'
+                $expr = [];
+                $depth = 0;
+                for ($j = $i; $j < $n; ++$j) {
+                    $t = $tokens[$j];
+                    if ($t->text === '.' && $depth === 0) {
+                        break;
+                    }
+                    if ($t->text === '(' || $t->text === '[' || $t->text === '{') {
+                        ++$depth;
+                    } elseif ($t->text === ')' || $t->text === ']' || $t->text === '}') {
+                        $depth = max(0, $depth - 1);
+                    }
+                    $expr[] = $t;
+                    $i = $j;
+                }
+                $resolved = $this->resolveSimpleStringExpr($expr, $stringVars);
+                $parts[] = $resolved ?? ' __expr__ ';
             }
         }
 

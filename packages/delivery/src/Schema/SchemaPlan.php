@@ -30,6 +30,7 @@ final readonly class SchemaPlan
      *     sha256: string,
      *     tables: list<string>,
      *     alteredTables: list<string>,
+     *     indexes: list<array{name: string, table: string, owner: string}>,
      *     hasTablesFalse: bool,
      * }>  $migrations
      * @param  array<string, string>  $prefixOwners  prefix => owner package
@@ -37,6 +38,7 @@ final readonly class SchemaPlan
      * @param  list<array{migration: string, setId: string, code: string, message: string, detail?: string}>  $compatibilityIssues
      * @param  array<string, string>  $setDirectories  setId => resolved realpath directory
      * @param  array<string, SchemaCatalogSnapshot>  $intermediateCatalogs  sha256(json(appliedMigrationNames)) => expected snapshot
+     * @param  array<string, string>  $indexOwners  physical index name => setId
      */
     public function __construct(
         public string $releaseId,
@@ -57,6 +59,7 @@ final readonly class SchemaPlan
         public int $advisoryLockNamespace = 64021,
         public array $setDirectories = [],
         public array $intermediateCatalogs = [],
+        public array $indexOwners = [],
     ) {}
 
     /** @return list<string> */
@@ -90,6 +93,7 @@ final readonly class SchemaPlan
             'migrations' => $this->migrations,
             'prefixOwners' => $this->prefixOwners,
             'tableOwners' => $this->tableOwners,
+            'indexOwners' => $this->indexOwners,
             'compatibilityIssues' => $this->compatibilityIssues,
         ];
     }

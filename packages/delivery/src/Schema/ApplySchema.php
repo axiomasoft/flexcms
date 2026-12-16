@@ -481,6 +481,32 @@ final class ApplySchema
                             if ($this->hooks?->beforeCommit !== null) {
                                 ($this->hooks->beforeCommit)($db, $groupKey);
                             }
+
+                            // Pre-COMMIT catalog & journal verification inside the transaction (T02v2-R1-01):
+                            // compare uncommitted physical objects + journal against approved intermediate or final baseline.
+                            $preCommitDiff = $this->compare->handle($plan);
+                            $expectedPreCommitState = $groupIndex === count($plan->groups) - 1
+                                ? SchemaDiff::STATE_APPLIED_CLEAN
+                                : SchemaDiff::STATE_PARTIAL_PREFIX;
+                            $preCommitClean = $preCommitDiff->state === $expectedPreCommitState
+                                && $preCommitDiff->missing === []
+                                && $preCommitDiff->extra === []
+                                && $preCommitDiff->changed === []
+                                && $preCommitDiff->ownerMismatch === []
+                                && $preCommitDiff->journalUnknown === []
+                                && $preCommitDiff->journalDuplicates === []
+                                && ($expectedPreCommitState !== SchemaDiff::STATE_APPLIED_CLEAN || $preCommitDiff->matches);
+                            if (! $preCommitClean) {
+                                throw new SchemaDriftException(
+                                    $preCommitDiff->state,
+                                    "Pre-commit schema verification failed ({$preCommitDiff->state}) after group '{$groupKey}' on '{$plan->database}'.",
+                                    [
+                                        'group' => $groupKey,
+                                        'expectedState' => $expectedPreCommitState,
+                                        'diff' => $preCommitDiff->toArray(),
+                                    ],
+                                );
+                            }
                         } else {
                             // No pending migrations in this group: record session identity cleanly with 0 DDL.
                             $ddlPid = $beforeSession['pid'];
@@ -540,9 +566,18 @@ final class ApplySchema
                 $groupTraces[] = $trace;
             }
 
-            // Independent post-commit catalog & journal verification STILL under outer session advisory lock (T02-R1-05).
+            // Independent post-commit catalog & journal verification STILL under outer session advisory lock (T02-R1-05 / T02v2-R1-01):
+            // reads committed catalog and journal via a fresh cloned PostgreSQL connection (different backend PID).
             $this->assertLockSessionIntact($db, $plan, $lockKey, $lockOwnerPid, 'post_commit');
-            $postDiff = $this->compare->handle($plan);
+            $postDiff = $this->compare->handle($plan, useFreshConnection: true);
+            $postCommitPid = isset($postDiff->snapshot->session['pid']) ? (int) $postDiff->snapshot->session['pid'] : null;
+            if ($lockOwnerPid !== null && ($postCommitPid === null || $postCommitPid === $lockOwnerPid)) {
+                throw new SchemaSplitConnectionException(
+                    'post_commit_same_session',
+                    "Post-commit verification did not read from an independent PostgreSQL backend session (lock PID {$lockOwnerPid}, verify PID ".($postCommitPid ?? 'null').').',
+                    ['lockOwnerPid' => $lockOwnerPid, 'postCommitPid' => $postCommitPid],
+                );
+            }
             if (! $postDiff->matches) {
                 throw new SchemaDriftException(
                     $postDiff->state,

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema;
 
+use Closure;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\DatabaseManager;
+use InvalidArgumentException;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Enums\SchemaScope;
+use PDO;
 use stdClass;
 
 /**
@@ -29,9 +32,9 @@ final readonly class CompareSchema
      *
      * @throws SchemaSplitConnectionException
      */
-    public function assertTargetIdentity(SchemaPlan $plan): array
+    public function assertTargetIdentity(SchemaPlan $plan, ?string $connectionName = null): array
     {
-        $conn = $this->db->connection($plan->connection);
+        $conn = $this->db->connection($connectionName ?? $plan->connection);
         $row = $conn->selectOne(
             'SELECT current_database() AS db, current_schema() AS schema_name, current_user AS role_name, pg_backend_pid() AS pid',
             [],
@@ -66,117 +69,140 @@ final readonly class CompareSchema
         ];
     }
 
-    public function handle(SchemaPlan $plan): SchemaDiff
+    public function handle(SchemaPlan $plan, bool $useFreshConnection = false): SchemaDiff
     {
-        $this->assertTargetIdentity($plan);
+        $activeConnection = $plan->connection;
+        $clonedConnection = null;
 
-        $snapshot = $this->captureSnapshot($plan->connection, $plan->schemaName);
-        $plannedMigrations = $plan->migrationNames();
-        $applied = $snapshot->appliedMigrationNames();
+        if ($useFreshConnection) {
+            $sourceConfig = $this->resolveFreshConnectionConfig($plan->connection);
+            $cloneName = '__flexcms_verify_'.bin2hex(random_bytes(8));
+            $cloneConfig = $sourceConfig;
+            $cloneConfig['name'] = $cloneName;
+            $existingOptions = is_array($cloneConfig['options'] ?? null) ? $cloneConfig['options'] : [];
+            $existingOptions[PDO::ATTR_PERSISTENT] = false;
+            $cloneConfig['options'] = $existingOptions;
 
-        $plannedLookup = array_fill_keys($plannedMigrations, true);
-        $appliedLookup = array_fill_keys($applied, true);
-
-        $journalApplied = [];
-        $journalPending = [];
-        foreach ($plannedMigrations as $m) {
-            if (isset($appliedLookup[$m])) {
-                $journalApplied[] = $m;
-            } else {
-                $journalPending[] = $m;
-            }
+            $this->db->connectUsing($cloneName, $cloneConfig, true);
+            $activeConnection = $cloneName;
+            $clonedConnection = $cloneName;
         }
 
-        $journalUnknown = [];
-        foreach ($applied as $m) {
-            if (! isset($plannedLookup[$m])) {
-                $journalUnknown[] = $m;
-            }
-        }
+        try {
+            $this->assertTargetIdentity($plan, $activeConnection);
 
-        // Cross-check Packman SchemaMigrator::status() for each scope in the plan (read-only)
-        $scopes = array_values(array_unique(array_map(static fn (array $g): string => $g['scope'], $plan->groups)));
-        foreach ($scopes as $scopeValue) {
-            $scope = SchemaScope::from($scopeValue);
-            $connArg = $scope === SchemaScope::Dedicated ? null : $plan->connection;
-            foreach ($this->migrator->status($scope, $connArg) as $status) {
-                foreach ($status->unknown as $u) {
-                    if (! in_array($u, $journalUnknown, true)) {
-                        $journalUnknown[] = $u;
+            $snapshot = $this->captureSnapshot($activeConnection, $plan->schemaName, $plan->connection);
+            $plannedMigrations = $plan->migrationNames();
+            $applied = $snapshot->appliedMigrationNames();
+
+            $plannedLookup = array_fill_keys($plannedMigrations, true);
+            $appliedLookup = array_fill_keys($applied, true);
+
+            $journalApplied = [];
+            $journalPending = [];
+            foreach ($plannedMigrations as $m) {
+                if (isset($appliedLookup[$m])) {
+                    $journalApplied[] = $m;
+                } else {
+                    $journalPending[] = $m;
+                }
+            }
+
+            $journalUnknown = [];
+            foreach ($applied as $m) {
+                if (! isset($plannedLookup[$m])) {
+                    $journalUnknown[] = $m;
+                }
+            }
+
+            // Cross-check Packman SchemaMigrator::status() for each scope in the plan (read-only)
+            $scopes = array_values(array_unique(array_map(static fn (array $g): string => $g['scope'], $plan->groups)));
+            foreach ($scopes as $scopeValue) {
+                $scope = SchemaScope::from($scopeValue);
+                $connArg = $scope === SchemaScope::Dedicated ? null : $activeConnection;
+                foreach ($this->migrator->status($scope, $connArg) as $status) {
+                    foreach ($status->unknown as $u) {
+                        if (! in_array($u, $journalUnknown, true)) {
+                            $journalUnknown[] = $u;
+                        }
                     }
                 }
             }
-        }
-        sort($journalUnknown, SORT_STRING);
+            sort($journalUnknown, SORT_STRING);
 
-        $missing = [];
-        $extra = [];
-        $changed = [];
-        $ownerMismatch = [];
-        $expectedDigest = $plan->expectedCatalog?->catalogDigest;
+            $missing = [];
+            $extra = [];
+            $changed = [];
+            $ownerMismatch = [];
+            $expectedDigest = $plan->expectedCatalog?->catalogDigest;
 
-        // Check invalid/unready indexes regardless of journal state.
-        foreach ($snapshot->indexes as $table => $idxs) {
-            foreach ($idxs as $idxName => $meta) {
-                if (($meta['indisvalid'] ?? true) !== true || ($meta['indisready'] ?? true) !== true) {
-                    $changed[] = [
-                        'kind' => 'index_invalid',
-                        'table' => $table,
-                        'name' => $idxName,
-                        'setId' => $plan->tableOwners[$table] ?? null,
-                        'indisvalid' => $meta['indisvalid'] ?? false,
-                        'indisready' => $meta['indisready'] ?? false,
-                    ];
+            // Check invalid/unready indexes regardless of journal state.
+            foreach ($snapshot->indexes as $table => $idxs) {
+                foreach ($idxs as $idxName => $meta) {
+                    if (($meta['indisvalid'] ?? true) !== true || ($meta['indisready'] ?? true) !== true) {
+                        $changed[] = [
+                            'kind' => 'index_invalid',
+                            'table' => $table,
+                            'name' => $idxName,
+                            'setId' => $plan->tableOwners[$table] ?? null,
+                            'indisvalid' => $meta['indisvalid'] ?? false,
+                            'indisready' => $meta['indisready'] ?? false,
+                        ];
+                    }
                 }
             }
+
+            $state = $this->evaluateAndClassifyState(
+                snapshot: $snapshot,
+                plan: $plan,
+                plannedMigrations: $plannedMigrations,
+                journalApplied: $journalApplied,
+                journalPending: $journalPending,
+                journalUnknown: $journalUnknown,
+                missing: $missing,
+                extra: $extra,
+                changed: $changed,
+                ownerMismatch: $ownerMismatch,
+            );
+
+            $firstDifference = $this->pickFirstDifference($missing, $extra, $changed, $ownerMismatch);
+
+            // Never report matches=true when expectedDigest is null (T02-R1-01).
+            $matches = $state === SchemaDiff::STATE_APPLIED_CLEAN
+                && $expectedDigest !== null
+                && hash_equals($expectedDigest, $snapshot->catalogDigest)
+                && $missing === []
+                && $extra === []
+                && $changed === []
+                && $ownerMismatch === []
+                && $journalPending === []
+                && $journalUnknown === []
+                && $snapshot->journalDuplicates === [];
+
+            return new SchemaDiff(
+                matches: $matches,
+                state: $state,
+                connection: $plan->connection,
+                database: $snapshot->database,
+                schema: $snapshot->schema,
+                actualDigest: $snapshot->catalogDigest,
+                expectedDigest: $expectedDigest,
+                missing: $missing,
+                extra: $extra,
+                changed: $changed,
+                ownerMismatch: $ownerMismatch,
+                journalApplied: $journalApplied,
+                journalPending: $journalPending,
+                journalUnknown: $journalUnknown,
+                journalDuplicates: $snapshot->journalDuplicates,
+                firstDifference: $firstDifference,
+                snapshot: $snapshot,
+            );
+        } finally {
+            if ($clonedConnection !== null) {
+                $this->db->purge($clonedConnection);
+            }
         }
-
-        $state = $this->evaluateAndClassifyState(
-            snapshot: $snapshot,
-            plan: $plan,
-            plannedMigrations: $plannedMigrations,
-            journalApplied: $journalApplied,
-            journalPending: $journalPending,
-            journalUnknown: $journalUnknown,
-            missing: $missing,
-            extra: $extra,
-            changed: $changed,
-            ownerMismatch: $ownerMismatch,
-        );
-
-        $firstDifference = $this->pickFirstDifference($missing, $extra, $changed, $ownerMismatch);
-
-        // Never report matches=true when expectedDigest is null (T02-R1-01).
-        $matches = $state === SchemaDiff::STATE_APPLIED_CLEAN
-            && $expectedDigest !== null
-            && hash_equals($expectedDigest, $snapshot->catalogDigest)
-            && $missing === []
-            && $extra === []
-            && $changed === []
-            && $ownerMismatch === []
-            && $journalPending === []
-            && $journalUnknown === []
-            && $snapshot->journalDuplicates === [];
-
-        return new SchemaDiff(
-            matches: $matches,
-            state: $state,
-            connection: $plan->connection,
-            database: $snapshot->database,
-            schema: $snapshot->schema,
-            actualDigest: $snapshot->catalogDigest,
-            expectedDigest: $expectedDigest,
-            missing: $missing,
-            extra: $extra,
-            changed: $changed,
-            ownerMismatch: $ownerMismatch,
-            journalApplied: $journalApplied,
-            journalPending: $journalPending,
-            journalUnknown: $journalUnknown,
-            journalDuplicates: $snapshot->journalDuplicates,
-            firstDifference: $firstDifference,
-            snapshot: $snapshot,
-        );
     }
 
     /**
@@ -245,9 +271,39 @@ final readonly class CompareSchema
     }
 
     /**
+     * Resolves the current live connection config from DatabaseManager's own Application config
+     * (so post-boot config overrides on an existing connection alias are never stale), falling back
+     * to the connection's cached config array for dynamically registered connections.
+     *
+     * @return array<string, mixed>
+     */
+    private function resolveFreshConnectionConfig(string $connectionName): array
+    {
+        try {
+            $reader = Closure::bind(
+                static fn (DatabaseManager $manager, string $name): array => $manager->configuration($name),
+                null,
+                DatabaseManager::class,
+            );
+            if ($reader !== null) {
+                /** @var array<string, mixed> $cfg */
+                $cfg = $reader($this->db, $connectionName);
+
+                return $cfg;
+            }
+        } catch (InvalidArgumentException) {
+            // Fall through to connection's own config array for connectUsing()-only connections.
+        }
+
+        $fallback = $this->db->connection($connectionName)->getConfig();
+
+        return is_array($fallback) ? $fallback : [];
+    }
+
+    /**
      * Captures the full normalized PostgreSQL 17 catalog following plan/examples/migrations/10-catalog.sql.example.
      */
-    public function captureSnapshot(string $connection, string $schema = 'public'): SchemaCatalogSnapshot
+    public function captureSnapshot(string $connection, string $schema = 'public', ?string $reportedConnection = null): SchemaCatalogSnapshot
     {
         $db = $this->db->connection($connection);
 
@@ -461,7 +517,7 @@ final readonly class CompareSchema
         ];
 
         return new SchemaCatalogSnapshot(
-            connection: $connection,
+            connection: $reportedConnection ?? $connection,
             database: $session['database'],
             schema: $schema,
             session: $session,

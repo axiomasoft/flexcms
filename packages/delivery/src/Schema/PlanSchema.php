@@ -110,6 +110,7 @@ final readonly class PlanSchema
         $migrations = [];
         $seenMigrationNames = [];
         $tableOwners = [];
+        $indexOwners = [];
         $tableCreatedAtIndex = [];
         $setDirectories = [];
         $compatibilityIssues = [];
@@ -147,6 +148,7 @@ final readonly class PlanSchema
                         $prefixOwners,
                         $seenMigrationNames,
                         $tableOwners,
+                        $indexOwners,
                         $tableCreatedAtIndex,
                         $migrations,
                         $compatibilityIssues,
@@ -163,8 +165,8 @@ final readonly class PlanSchema
             ];
         }
 
-        // Pass 2 (order-independent ALTER ownership check across the complete CREATE owner map — T02-R1-03):
-        // First reject any cross-set foreign ALTER regardless of set planning order.
+        // Pass 2 (order-independent ALTER and INDEX ownership check across the complete CREATE owner map — T02-R1-03 / T02v2-R1-02):
+        // First reject any cross-set foreign ALTER or foreign-table INDEX regardless of set planning order.
         foreach ($migrations as $mig) {
             foreach ($mig['alteredTables'] as $table) {
                 if (isset($tableOwners[$table]) && $tableOwners[$table] !== $mig['setId']) {
@@ -172,6 +174,24 @@ final readonly class PlanSchema
                         'foreign_table_alter',
                         "Migration '{$mig['migration']}' in '{$mig['setId']}' alters table '{$table}' owned by '{$tableOwners[$table]}'.",
                         ['migration' => $mig['migration'], 'table' => $table, 'owner' => $tableOwners[$table], 'alteringSet' => $mig['setId']],
+                    );
+                }
+            }
+            foreach ($mig['indexes'] as $idxSpec) {
+                $idxName = $idxSpec['name'];
+                $table = $idxSpec['table'];
+                if (isset($tableOwners[$idxName])) {
+                    throw new SchemaPlanException(
+                        'duplicate_index',
+                        "Physical index '{$idxName}' in '{$mig['setId']}' collides with physical table owned by '{$tableOwners[$idxName]}'.",
+                        ['migration' => $mig['migration'], 'index' => $idxName, 'table' => $table, 'tableOwner' => $tableOwners[$idxName], 'setId' => $mig['setId']],
+                    );
+                }
+                if (isset($tableOwners[$table]) && $tableOwners[$table] !== $mig['setId']) {
+                    throw new SchemaPlanException(
+                        'foreign_index_target',
+                        "Migration '{$mig['migration']}' in '{$mig['setId']}' creates index '{$idxName}' on table '{$table}' owned by '{$tableOwners[$table]}'.",
+                        ['migration' => $mig['migration'], 'index' => $idxName, 'table' => $table, 'owner' => $tableOwners[$table], 'indexingSet' => $mig['setId']],
                     );
                 }
             }
@@ -212,6 +232,19 @@ final readonly class PlanSchema
                     );
                 }
             }
+            foreach ($migrations as $mig) {
+                foreach ($mig['indexes'] as $idxSpec) {
+                    $tbl = $idxSpec['table'];
+                    $idxName = $idxSpec['name'];
+                    if (! isset($this->policy->expectedCatalog->indexes[$tbl][$idxName])) {
+                        throw new SchemaPlanException(
+                            'incomplete_index_map',
+                            "Planned index '{$idxName}' on '{$tbl}' owned by '{$mig['setId']}' is missing from expectedCatalog.",
+                            ['index' => $idxName, 'table' => $tbl, 'setId' => $mig['setId'], 'migration' => $mig['migration']],
+                        );
+                    }
+                }
+            }
         }
 
         // Clean catalog-delta compatibility validation (previousCatalog -> expectedCatalog) for expansion phase.
@@ -234,7 +267,7 @@ final readonly class PlanSchema
             );
         }
 
-        // Pass 2b: reject any ALTER targeting an unknown table or a table created later in the same set (without previousCatalog).
+        // Pass 2b: reject any ALTER or INDEX targeting an unknown table or a table created later in the same set (without previousCatalog).
         foreach ($migrations as $migIdx => $mig) {
             foreach ($mig['alteredTables'] as $table) {
                 $existsInPrev = $this->policy->previousCatalog !== null
@@ -255,6 +288,27 @@ final readonly class PlanSchema
                     );
                 }
             }
+            foreach ($mig['indexes'] as $idxSpec) {
+                $idxName = $idxSpec['name'];
+                $table = $idxSpec['table'];
+                $existsInPrev = $this->policy->previousCatalog !== null
+                    && isset($this->policy->previousCatalog->relations[$table]);
+                if (! isset($tableOwners[$table])) {
+                    if (! $existsInPrev) {
+                        throw new SchemaPlanException(
+                            'unknown_index_target',
+                            "Migration '{$mig['migration']}' in '{$mig['setId']}' creates index '{$idxName}' on unknown table '{$table}'.",
+                            ['migration' => $mig['migration'], 'index' => $idxName, 'table' => $table, 'setId' => $mig['setId']],
+                        );
+                    }
+                } elseif (! $existsInPrev && ($tableCreatedAtIndex[$table] ?? PHP_INT_MAX) > $migIdx) {
+                    throw new SchemaPlanException(
+                        'unknown_index_target',
+                        "Migration '{$mig['migration']}' in '{$mig['setId']}' creates index '{$idxName}' on table '{$table}' before its creating migration.",
+                        ['migration' => $mig['migration'], 'index' => $idxName, 'table' => $table, 'setId' => $mig['setId']],
+                    );
+                }
+            }
         }
 
         $canonical = [
@@ -266,6 +320,7 @@ final readonly class PlanSchema
             'groups' => $groups,
             'migrations' => $migrations,
             'prefixOwners' => $prefixOwners,
+            'indexOwners' => $indexOwners,
         ];
         $planDigest = hash('sha256', json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
@@ -288,6 +343,7 @@ final readonly class PlanSchema
             advisoryLockNamespace: $this->policy->advisoryLockNamespace,
             setDirectories: $setDirectories,
             intermediateCatalogs: $this->policy->intermediateCatalogs,
+            indexOwners: $indexOwners,
         );
     }
 
@@ -530,6 +586,7 @@ final readonly class PlanSchema
      * @param  array<string, string>  $prefixOwners
      * @param  array<string, string>  $seenMigrationNames
      * @param  array<string, string>  $tableOwners
+     * @param  array<string, string>  $indexOwners
      * @param  array<string, int>  $tableCreatedAtIndex
      * @param  list<array<string, mixed>>  $migrations
      * @param  list<array{migration: string, setId: string, code: string, message: string, detail?: string}>  $compatibilityIssues
@@ -540,6 +597,7 @@ final readonly class PlanSchema
         array $prefixOwners,
         array &$seenMigrationNames,
         array &$tableOwners,
+        array &$indexOwners,
         array &$tableCreatedAtIndex,
         array &$migrations,
         array &$compatibilityIssues,
@@ -750,6 +808,58 @@ final readonly class PlanSchema
                 $physicalAltered[] = $table;
             }
 
+            // Resolve physical SQL index creations (T02v2-R1-02): validate identifier length, target table prefix, and collisions before DDL.
+            $rawIndexes = [];
+            $seenIndexPairs = [];
+            foreach ($analysis['createdIndexes'] as $idxEntry) {
+                $idxName = (string) $idxEntry['name'];
+                $tbl = $this->resolvePhysicalTableName((string) $idxEntry['table'], $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $rawIndexes[] = ['name' => $idxName, 'table' => $tbl];
+                $seenIndexPairs[$idxName."\0".$tbl] = true;
+            }
+            if ($manifestHashVerified && is_array($manifestEntry['indexes'] ?? null)) {
+                foreach ($manifestEntry['indexes'] as $manifestIdx) {
+                    if (
+                        is_array($manifestIdx)
+                        && is_string($manifestIdx['name'] ?? null)
+                        && is_string($manifestIdx['table'] ?? null)
+                    ) {
+                        $pairKey = $manifestIdx['name']."\0".$manifestIdx['table'];
+                        if (! isset($seenIndexPairs[$pairKey])) {
+                            $rawIndexes[] = ['name' => $manifestIdx['name'], 'table' => $manifestIdx['table']];
+                            $seenIndexPairs[$pairKey] = true;
+                        }
+                    }
+                }
+            }
+
+            $physicalIndexes = [];
+            foreach ($rawIndexes as $idxEntry) {
+                $idxName = $idxEntry['name'];
+                $tbl = $idxEntry['table'];
+                if (strlen($idxName) > ConstraintNames::MAX_IDENTIFIER) {
+                    throw new SchemaPlanException(
+                        'identifier_too_long',
+                        "Physical index '{$idxName}' in '{$name}' exceeds PostgreSQL 63-byte identifier limit.",
+                        ['index' => $idxName, 'table' => $tbl, 'length' => strlen($idxName)],
+                    );
+                }
+                $this->assertPhysicalTableAllowed($tbl, $set, $name, $prefixOwners);
+                if (isset($indexOwners[$idxName])) {
+                    throw new SchemaPlanException(
+                        'duplicate_index',
+                        "Physical index '{$idxName}' is created more than once (first by '{$indexOwners[$idxName]}', again by '{$set->id()}' in '{$name}').",
+                        ['index' => $idxName, 'table' => $tbl, 'first' => $indexOwners[$idxName], 'second' => $set->id(), 'migration' => $name],
+                    );
+                }
+                $indexOwners[$idxName] = $set->id();
+                $physicalIndexes[] = [
+                    'name' => $idxName,
+                    'table' => $tbl,
+                    'owner' => $set->package,
+                ];
+            }
+
             $migrations[] = [
                 'connection' => $connection,
                 'scope' => $set->scope->value,
@@ -763,6 +873,7 @@ final readonly class PlanSchema
                 'sha256' => $sha256,
                 'tables' => $physicalCreated,
                 'alteredTables' => $physicalAltered,
+                'indexes' => $physicalIndexes,
                 'hasTablesFalse' => $analysis['hasTablesFalse'],
             ];
         }
