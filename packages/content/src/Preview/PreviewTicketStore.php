@@ -7,22 +7,35 @@ namespace FlexCMS\Content\Preview;
 use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
- * In-memory / session-scoped server store for short-lived preview tickets and opaque marker maps.
- * Never persists secrets or marker maps to public logs or external files.
+ * Cache-backed server store for short-lived preview tickets and opaque marker maps.
+ * Persists across independent HTTP requests / Application instances via Laravel's cache store
+ * (defaulting to the shared 'file' cache store when default is 'database'/'array') and enforces
+ * atomic single-use redemption via cache locks / atomic add.
+ * Never writes secrets or marker maps to public logs or unguarded external files.
  */
 final class PreviewTicketStore
 {
-    /** @var array<string, array<string, mixed>> */
+    private const string KEY_PREFIX = 'flexcms:content:preview:';
+
+    /** @var array<string, array<string, mixed>> Fallback only when Laravel cache is not bound */
     private array $tickets = [];
 
     /** @var Closure(): DateTimeImmutable */
     private Closure $clock;
 
-    /** @param ?Closure(): DateTimeImmutable $clock */
-    public function __construct(?Closure $clock = null)
-    {
+    /**
+     * @param ?Closure(): DateTimeImmutable $clock
+     * @param ?CacheRepository $cache Optional explicit Laravel cache repository (defaults to shared cache store)
+     */
+    public function __construct(
+        ?Closure $clock = null,
+        private readonly ?CacheRepository $cache = null,
+        private readonly int $defaultTtlSeconds = 600,
+    ) {
         $this->clock = $clock ?? static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
 
@@ -38,31 +51,107 @@ final class PreviewTicketStore
     }
 
     /** @param array<string, mixed> $record */
-    public function put(string $token, array $record): void
+    public function put(string $token, array $record, ?int $ttlSeconds = null): void
     {
+        $ttl = max(1, $ttlSeconds ?? $this->defaultTtlSeconds);
+        $repo = $this->resolveCache();
+        if ($repo !== null) {
+            $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $ttl);
+            return;
+        }
         $this->tickets[$token] = $record;
     }
 
     /** @return ?array<string, mixed> */
     public function get(string $token): ?array
     {
+        $repo = $this->resolveCache();
+        if ($repo !== null) {
+            $val = $repo->get(self::KEY_PREFIX.'ticket:'.$token);
+            return is_array($val) ? $val : null;
+        }
         return $this->tickets[$token] ?? null;
+    }
+
+    /**
+     * Atomically marks a ticket as consumed for single-use HTML redemption.
+     * Returns true ONLY for the first consumer across concurrent requests / separate App instances.
+     */
+    public function consumeOnce(string $token): bool
+    {
+        $repo = $this->resolveCache();
+        if ($repo !== null) {
+            $store = $repo->getStore();
+            if ($store instanceof LockProvider) {
+                return (bool) $store->lock(self::KEY_PREFIX.'lock:'.$token, 5)->block(5, function () use ($token, $repo): bool {
+                    $record = $this->get($token);
+                    if ($record === null || ($record['consumed'] ?? false) === true) {
+                        return false;
+                    }
+                    $record['consumed'] = true;
+                    $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $this->defaultTtlSeconds);
+                    return true;
+                });
+            }
+
+            if (!$repo->add(self::KEY_PREFIX.'redeemed:'.$token, true, $this->defaultTtlSeconds)) {
+                return false;
+            }
+            $record = $this->get($token);
+            if ($record === null) {
+                return false;
+            }
+            $record['consumed'] = true;
+            $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $this->defaultTtlSeconds);
+            return true;
+        }
+
+        if (!isset($this->tickets[$token]) || ($this->tickets[$token]['consumed'] ?? false) === true) {
+            return false;
+        }
+        $this->tickets[$token]['consumed'] = true;
+        return true;
     }
 
     public function markConsumed(string $token): void
     {
-        if (isset($this->tickets[$token])) {
-            $this->tickets[$token]['consumed'] = true;
-        }
+        $this->consumeOnce($token);
     }
 
     public function revoke(string $token): void
     {
+        $repo = $this->resolveCache();
+        if ($repo !== null) {
+            $repo->forget(self::KEY_PREFIX.'ticket:'.$token);
+            $repo->forget(self::KEY_PREFIX.'redeemed:'.$token);
+            return;
+        }
         unset($this->tickets[$token]);
     }
 
     public function purgeAll(): void
     {
         $this->tickets = [];
+    }
+
+    private function resolveCache(): ?CacheRepository
+    {
+        if ($this->cache !== null) {
+            return $this->cache;
+        }
+        if (!function_exists('app') || !app()->bound('cache')) {
+            return null;
+        }
+
+        $configured = app()->bound('config') ? app('config')->get('content.preview_cache_store') : null;
+        if (is_string($configured) && $configured !== '') {
+            return app('cache')->store($configured);
+        }
+
+        $default = app()->bound('config') ? (string) app('config')->get('cache.default', 'file') : 'file';
+        // Avoid unmigrated database cache table or non-persistent array driver when persisting across requests.
+        $storeName = in_array($default, ['database', 'array', 'null', ''], true) ? 'file' : $default;
+
+        return app('cache')->store($storeName);
     }
 }

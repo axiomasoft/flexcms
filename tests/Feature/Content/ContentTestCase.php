@@ -109,6 +109,9 @@ abstract class ContentTestCase extends TestCase
             $app->register(ContentServiceProvider::class);
         });
         $app->make(Kernel::class)->bootstrap();
+        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+            $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+        }
 
         return $app;
     }
@@ -136,6 +139,7 @@ abstract class ContentTestCase extends TestCase
         $this->bootstrapCoreAndContentSchema();
         $this->provisionSitesAndRoles();
         $this->registry = $this->compileBlockRegistry('b1-studio-1', $this->workDir.'/release-b1-studio-1');
+        $this->app->instance(BlockRegistry::class, $this->registry);
     }
 
     protected function tearDown(): void

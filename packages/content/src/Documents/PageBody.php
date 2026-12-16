@@ -37,20 +37,14 @@ final readonly class PageBody
         if (!is_string($slug)) {
             throw new ContentException('invalid_slug', 422, 'Page slug must be a string.');
         }
-        $seo = $data['seo'] ?? [];
-        if (!is_array($seo)) {
-            throw new ContentException('invalid_seo', 422, 'Page seo must be an object.');
-        }
+        $seo = StrictJsonDecoder::normalizeMap($data['seo'] ?? [], 'invalid_seo', 'Page seo must be an object.');
         $allowedSeo = ['title', 'description', 'index'];
         foreach (array_keys($seo) as $k) {
             if (!in_array($k, $allowedSeo, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown seo field '{$k}'.");
             }
         }
-        $slotsData = $data['slots'] ?? null;
-        if (!is_array($slotsData)) {
-            throw new ContentException('invalid_slots', 422, 'Page slots must be an object.');
-        }
+        $slotsData = StrictJsonDecoder::normalizeMap($data['slots'] ?? null, 'invalid_slots', 'Page slots must be an object.');
         $slots = [];
         foreach ($slotsData as $slotName => $placementsData) {
             if (!is_string($slotName) || !is_array($placementsData)) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 
 /**
@@ -42,12 +43,28 @@ final readonly class DraftPatch
         }
     }
 
-    public function canonicalInputHash(): string
+    /**
+     * Always computes the canonical SHA-256 input hash on the server over the full normalized intent,
+     * including initialDocument when creating a draft. If an untrusted inputHash was supplied and
+     * does not match the server-computed hash, rejects with 409 idempotency_conflict.
+     */
+    public function canonicalInputHash(?DraftDocument $initialDocument = null): string
     {
-        if ($this->inputHash !== null) {
-            return $this->inputHash;
+        $computed = $this->computeServerInputHash($initialDocument);
+        if ($this->inputHash !== null && !hash_equals($computed, $this->inputHash)) {
+            throw new ContentException(
+                'idempotency_conflict',
+                409,
+                'Supplied inputHash does not match server-computed canonical input hash.',
+                [['field' => 'inputHash', 'code' => 'idempotency_conflict']],
+            );
         }
 
+        return $computed;
+    }
+
+    public function computeServerInputHash(?DraftDocument $initialDocument = null): string
+    {
         $payload = [
             'nodeId' => $this->nodeId,
             'locale' => $this->locale,
@@ -56,6 +73,16 @@ final readonly class DraftPatch
             'schemaRef' => $this->schemaRef,
             'operations' => $this->operations,
         ];
+        if ($initialDocument !== null) {
+            $payload['initialDocument'] = [
+                'kind' => $initialDocument->kind->value,
+                'nodeId' => $initialDocument->key->nodeId,
+                'locale' => $initialDocument->key->locale,
+                'version' => $initialDocument->version,
+                'baseRevision' => $initialDocument->baseRevision,
+                'canonicalHash' => $initialDocument->canonicalHash(),
+            ];
+        }
 
         return hash('sha256', json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }

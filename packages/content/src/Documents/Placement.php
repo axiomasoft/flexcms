@@ -100,17 +100,12 @@ final readonly class Placement
             throw new ContentException('invalid_preset', 422, 'Placement preset must be string or null.');
         }
 
-        $overrides = $data['overrides'] ?? [];
-        if (!is_array($overrides)) {
-            throw new ContentException('invalid_overrides', 422, 'Placement overrides must be an object map.');
-        }
+        $overrides = StrictJsonDecoder::normalizeMap($data['overrides'] ?? [], 'invalid_overrides', 'Placement overrides must be an object map.');
 
         $slots = [];
         if (array_key_exists('slots', $data) && $data['slots'] !== null) {
-            if (!is_array($data['slots'])) {
-                throw new ContentException('invalid_slots', 422, 'Placement slots must be an object map.');
-            }
-            foreach ($data['slots'] as $slotName => $placementsData) {
+            $rawSlots = StrictJsonDecoder::normalizeMap($data['slots'], 'invalid_slots', 'Placement slots must be an object map.');
+            foreach ($rawSlots as $slotName => $placementsData) {
                 if (!is_string($slotName) || !is_array($placementsData)) {
                     throw new ContentException('invalid_slots', 422, 'Invalid nested slot entry.');
                 }
@@ -118,9 +113,9 @@ final readonly class Placement
             }
         }
 
-        $origin = $data['origin'] ?? null;
-        if ($origin !== null && !is_array($origin)) {
-            throw new ContentException('invalid_origin', 422, 'Placement origin must be an object or null.');
+        $origin = null;
+        if (array_key_exists('origin', $data) && $data['origin'] !== null) {
+            $origin = StrictJsonDecoder::normalizeMap($data['origin'], 'invalid_origin', 'Placement origin must be an object or null.');
         }
 
         return new self(

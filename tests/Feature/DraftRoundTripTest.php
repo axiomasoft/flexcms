@@ -10,6 +10,7 @@ use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\DraftPatch;
@@ -786,5 +787,287 @@ final class DraftRoundTripTest extends ContentTestCase
         });
         self::assertSame($before, $this->dbSnapshot());
         $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-04: Recursive FormState round-trip (nested child edit), insert between A and B,
+     * copy at chosen position, and reorder [A, hidden-9, B] -> [B, hidden-9, A] keeping hidden position!
+     */
+    public function testR2RecursivePatchInsertPositionAndHiddenReorderPosition(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $extraSchemas = [
+            'core.group' => [
+                'key' => 'core.group',
+                'owner' => 'flexcms/content',
+                'schemaVersion' => 1,
+                'allowedSlots' => ['main'],
+                'childSlots' => ['items'],
+                'allowedVariants' => ['default'],
+                'fields' => ['heading' => ['type' => 'text', 'max' => 120, 'required' => true]],
+            ],
+            'core.card' => [
+                'key' => 'core.card',
+                'owner' => 'flexcms/content',
+                'schemaVersion' => 1,
+                'allowedSlots' => ['items'],
+                'allowedVariants' => ['default'],
+                'fields' => [
+                    'label' => ['type' => 'text', 'max' => 120, 'required' => true],
+                    'limit' => ['type' => 'integer', 'min' => 1, 'max' => 12, 'required' => false, 'default' => 2],
+                ],
+            ],
+        ];
+
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
+        $mapper = new PageDraftMapper($this->registry, extraBlockSchemas: $extraSchemas);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+
+        $initial = new DraftDocument(
+            format: 1,
+            schemaVersion: 1,
+            kind: NodeKind::Page,
+            key: new DocumentKey($this->siteA, 'delivery', 'ru'),
+            version: 0,
+            baseRevision: null,
+            body: new PageBody(null, 'delivery', [], [
+                'main' => new Slot('main', [
+                    new Placement('blk-a', 'core.text-media', 1, 'default', null, ['heading' => 'A', 'text' => 'TA']),
+                    new Placement('hidden-9', 'core.text-media', 1, 'default', null, ['heading' => 'Hidden', 'text' => 'TH']),
+                    new Placement('blk-b', 'core.text-media', 1, 'default', null, ['heading' => 'B', 'text' => 'TB']),
+                    new Placement('grp-1', 'core.group', 1, 'default', null, ['heading' => 'Group'], [
+                        'items' => new Slot('items', [
+                            new Placement('child-1', 'core.card', 1, 'default', null, ['label' => 'Old label']),
+                        ]),
+                    ]),
+                ]),
+            ]),
+        );
+
+        $this->asStaffA(function () use ($saver, $mapper, $rows, $initial): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-04-seed', []), initialDocument: $initial);
+
+            // 1. Recursive edit of grp-1 -> items -> child-1.label via toForm -> patch -> SaveDraft!
+            $d1 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertNotNull($d1);
+            $form1 = $mapper->toForm($this->siteA, $viewer, $d1, hiddenInstances: ['hidden-9']);
+            $slots1 = $form1->slots;
+            // Visible items are [blk-a, blk-b, grp-1]
+            self::assertSame(['blk-a', 'blk-b', 'grp-1'], array_column($slots1['main'], 'instance'));
+            $slots1['main'][2]['slots']['items'][0]['fields']['label']['value'] = 'Updated nested label';
+            $slots1['main'][2]['slots']['items'][0]['fields']['label']['mode'] = 'local';
+            $slots1['main'][2]['slots']['items'][0]['fields']['label']['dirty'] = true;
+
+            $patch1 = $mapper->patch($this->siteA, $viewer, $form1->withSlots($slots1), $d1, 'r1-04-nested');
+            $saver->handle($this->siteA, $viewer, $patch1);
+            $d2 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertSame('Updated nested label', $d2?->body->slots['main']->placements[3]->slots['items']->placements[0]->overrides['label']);
+
+            // 2. Reorder visible [blk-a, blk-b, grp-1] -> [blk-b, blk-a, grp-1]: hidden-9 MUST remain at index 1!
+            $form2 = $mapper->toForm($this->siteA, $viewer, $d2, hiddenInstances: ['hidden-9']);
+            $slots2 = $form2->slots;
+            [$a, $b, $g] = $slots2['main'];
+            $slots2['main'] = [$b, $a, $g];
+            $patch2 = $mapper->patch($this->siteA, $viewer, $form2->withSlots($slots2), $d2, 'r1-04-reorder');
+            $saver->handle($this->siteA, $viewer, $patch2);
+
+            $d3 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertSame(
+                ['blk-b', 'hidden-9', 'blk-a', 'grp-1'],
+                array_map(static fn (Placement $p): string => $p->instance, $d3?->body->slots['main']->placements ?? []),
+                'Hidden block hidden-9 MUST preserve its exact index (1) when visible neighbors reorder',
+            );
+
+            // 3. Insert new block BETWEEN blk-b and blk-a (keeping their relative order)!
+            $form3 = $mapper->toForm($this->siteA, $viewer, $d3, hiddenInstances: ['hidden-9']);
+            $slots3 = $form3->slots;
+            $newBlock = [
+                'action' => 'add',
+                'type' => 'core.text-media',
+                'variant' => 'default',
+                'fields' => [
+                    'heading' => ['mode' => 'local', 'value' => 'Middle', 'dirty' => true],
+                    'text' => ['mode' => 'local', 'value' => 'Between B and A', 'dirty' => true],
+                ],
+            ];
+            array_splice($slots3['main'], 1, 0, [$newBlock]);
+            $patch3 = $mapper->patch($this->siteA, $viewer, $form3->withSlots($slots3), $d3, 'r1-04-insert-middle');
+            $saver->handle($this->siteA, $viewer, $patch3);
+
+            $d4 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            $ids4 = array_map(static fn (Placement $p): string => $p->instance, $d4?->body->slots['main']->placements ?? []);
+            self::assertCount(5, $ids4);
+            self::assertSame('blk-b', $ids4[0]);
+            self::assertStringStartsWith('core-text-media-', $ids4[1], 'Inserted block MUST occupy position right after blk-b, NOT appended to tail');
+            self::assertSame('hidden-9', $ids4[2]);
+            self::assertSame('blk-a', $ids4[3]);
+            self::assertSame('grp-1', $ids4[4]);
+        });
+    }
+
+    /**
+     * T09-R1-05: front-7.limit=4 (local) + 2 (locked in code).
+     * Editing sibling intro-2.heading succeeds (200) and keeps hidden local 4 intact;
+     * attempting to change locked front-7.limit fails with 403 field_locked!
+     */
+    public function testR2LockedFieldAllowsSiblingEditAndPreservesHiddenLocalOverride(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $locked = ['front-7' => ['limit' => 2]];
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry);
+        $mapper = new PageDraftMapper($this->registry, lockedValuesByInstance: $locked);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+
+        $this->asStaffA(function () use ($saver, $mapper, $rows, $docR8, $locked): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-05-seed', []), initialDocument: $docR8, lockedValuesByInstance: $locked);
+            $d1 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertNotNull($d1);
+
+            $form = $mapper->toForm($this->siteA, $viewer, $d1, lockedOverride: $locked);
+            // Form shows effective locked value 2, dirty=false
+            self::assertSame(2, $form->slots['main'][1]['fields']['limit']['value']);
+            self::assertFalse($form->slots['main'][1]['fields']['limit']['dirty']);
+
+            // Edit ONLY sibling intro-2.heading -> MUST succeed and preserve hidden local limit=4!
+            $slots = $form->slots;
+            $slots['main'][0]['fields']['heading']['value'] = 'Новый заголовок при locked limit';
+            $slots['main'][0]['fields']['heading']['dirty'] = true;
+            $patch = $mapper->patch($this->siteA, $viewer, $form->withSlots($slots), $d1, 'r1-05-sibling', lockedOverride: $locked);
+            $r2 = $saver->handle($this->siteA, $viewer, $patch, lockedValuesByInstance: $locked);
+            self::assertSame(2, $r2->version);
+
+            $d2 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertSame('Новый заголовок при locked limit', $d2?->body->slots['main']->placements[0]->overrides['heading']);
+            self::assertSame(4, $d2?->body->slots['main']->placements[1]->overrides['limit'], 'Hidden local 4 MUST survive sibling edit');
+
+            // Removing lock makes local 4 effective again!
+            $resolver = new ResolveField();
+            $unlocked = $resolver->handle('limit', ['local' => $d2->body->slots['main']->placements[1]->overrides], static fn (mixed $v): bool => is_int($v));
+            self::assertSame(4, $unlocked['value']);
+            self::assertSame('local', $unlocked['source']);
+
+            // Attempting to actually modify locked front-7.limit -> 403 field_locked!
+            $form2 = $mapper->toForm($this->siteA, $viewer, $d2, lockedOverride: $locked);
+            $slotsBad = $form2->slots;
+            $slotsBad['main'][1]['fields']['limit']['value'] = 7;
+            $slotsBad['main'][1]['fields']['limit']['dirty'] = true;
+            try {
+                $mapper->patch($this->siteA, $viewer, $form2->withSlots($slotsBad), $d2, 'r1-05-locked-edit', lockedOverride: $locked);
+                self::fail('Expected 403 field_locked when editing locked front-7.limit');
+            } catch (ContentException $e) {
+                self::assertSame('field_locked', $e->errorCode);
+                self::assertSame(403, $e->httpStatus);
+            }
+        });
+    }
+
+    /**
+     * T09-R1-07 + T09-R1-08:
+     * - R1-07: detach with stale expectedSectionVersion=w1 after weekly->w2 returns 409 stale_section;
+     *   detach without version returns 422 missing_section_version; valid detach materializes values on server.
+     * - R1-08: shared section {limit: 6, badge: "x"} edited by old form knowing only limit=8 -> result {limit: 8, badge: "x"}.
+     */
+    public function testR2DetachServerVerificationAndSparseSectionUpdate(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $extraSchemas = [
+            'core.badge-section' => [
+                'key' => 'core.badge-section',
+                'owner' => 'flexcms/content',
+                'schemaVersion' => 1,
+                'allowedSlots' => ['main'],
+                'allowedVariants' => ['default'],
+                'fields' => [
+                    'badge' => ['type' => 'text', 'max' => 64, 'required' => false],
+                ],
+            ],
+        ];
+
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
+        $mapper = new PageDraftMapper($this->registry, extraBlockSchemas: $extraSchemas);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+
+        $docPromo = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
+        $sharedW1 = ['weekly' => ['revision' => 'w1', 'values' => ['limit' => 6]]];
+        $sharedW2 = ['weekly' => ['revision' => 'w2', 'values' => ['limit' => 8]]];
+
+        $this->asStaffA(function () use ($saver, $mapper, $rows, $docPromo, $sharedW1, $sharedW2): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+
+            // Seed promo (front-9 linked to weekly, no local limit)
+            $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 0, 'b1-studio-1', 'r1-07-seed', []), initialDocument: $docPromo, sharedSections: $sharedW1);
+            $beforeDetach = $this->dbSnapshot();
+
+            // 1. Detach without expectedSectionVersion -> 422 missing_section_version
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 1, 'b1-studio-1', 'r1-07-no-ver', [
+                    ['op' => 'detach', 'slot' => 'main', 'instance' => 'promo-2'],
+                ]), sharedSections: $sharedW2);
+                self::fail('Expected 422 missing_section_version');
+            } catch (ContentException $e) {
+                self::assertSame('missing_section_version', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+
+            // 2. Detach prepared at w1 when server section is now w2 -> 409 stale_section!
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 1, 'b1-studio-1', 'r1-07-stale', [
+                    ['op' => 'detach', 'slot' => 'main', 'instance' => 'promo-2', 'expectedSectionVersion' => 'w1'],
+                ]), sharedSections: $sharedW2);
+                self::fail('Expected 409 stale_section when weekly changed w1->w2');
+            } catch (ContentException $e) {
+                self::assertSame('stale_section', $e->errorCode);
+                self::assertSame(409, $e->httpStatus);
+            }
+            self::assertSame($beforeDetach, $this->dbSnapshot());
+
+            // 3. Valid detach at w2 (even with forged client materializedOverrides=1!) -> server materializes w2 value 8!
+            $r2 = $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 1, 'b1-studio-1', 'r1-07-ok', [
+                [
+                    'op' => 'detach',
+                    'slot' => 'main',
+                    'instance' => 'promo-2',
+                    'expectedSectionVersion' => 'w2',
+                    'materializedOverrides' => ['limit' => 1],
+                    'origin' => ['detachedFrom' => 'forged', 'sourceRevision' => 'w0'],
+                ],
+            ]), sharedSections: $sharedW2);
+            self::assertSame(2, $r2->version);
+            $d2 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'));
+            $detached = $d2?->body->slots['main']->placements[0];
+            self::assertNull($detached?->preset);
+            self::assertSame(8, $detached?->overrides['limit'], 'Server MUST materialize w2 limit=8, ignoring forged client overrides');
+            self::assertSame(['detachedFrom' => 'weekly', 'sourceRevision' => 'w2'], $detached?->origin);
+
+            // 4. T09-R1-08: Shared section {limit: 6, badge: "x"}, old form knows ONLY limit and updates limit=8 -> {limit: 8, badge: "x"}!
+            $docWeekly = new DraftDocument(
+                1,
+                1,
+                NodeKind::Section,
+                new DocumentKey($this->siteA, 'weekly', 'ru'),
+                0,
+                null,
+                new SectionBody(['limit' => 6, 'badge' => 'x']),
+            );
+            $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'r1-08-seed', []), initialDocument: $docWeekly);
+            $w1 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'weekly', 'ru'));
+            self::assertNotNull($w1);
+
+            $oldForm = $mapper->toForm($this->siteA, $viewer, $w1, visibleFieldsByBlock: ['section' => ['limit']]);
+            self::assertSame(['limit' => 6], $oldForm->sectionValues);
+            $editedForm = $oldForm->withSectionValues(['limit' => 8]);
+            $secPatch = $mapper->patch($this->siteA, $viewer, $editedForm, $w1, 'r1-08-sparse');
+            self::assertSame([['op' => 'set_section_field', 'fieldId' => 'limit', 'value' => 8]], $secPatch->operations);
+
+            $saver->handle($this->siteA, $viewer, $secPatch);
+            $w2 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'weekly', 'ru'));
+            self::assertSame(['badge' => 'x', 'limit' => 8], $w2?->body->values, 'Untouched section field badge MUST survive old form save');
+        });
     }
 }

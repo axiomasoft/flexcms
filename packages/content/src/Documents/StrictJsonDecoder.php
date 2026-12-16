@@ -48,7 +48,8 @@ final class StrictJsonDecoder
 
     /**
      * Decodes a JSON object root as an associative array after verifying zero duplicate keys
-     * and rejecting non-object roots.
+     * and rejecting non-object roots. Preserves empty JSON objects (`{}`) and numeric-keyed
+     * objects as stdClass so downstream list validators reject `{}` where `[]` is required!
      *
      * @return array<string, mixed>
      */
@@ -59,7 +60,25 @@ final class StrictJsonDecoder
             throw new ContentException('invalid_json', 422, 'Expected JSON object root.');
         }
 
-        return $this->stdClassToArray($parsed);
+        return $this->rootObjectToArray($parsed);
+    }
+
+    /**
+     * Normalizes an expected object-map container (such as seo, slots, overrides, values, origin)
+     * from either stdClass (e.g. `{}`) or associative PHP array, while rejecting non-empty lists.
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizeMap(mixed $value, string $errorCode, string $message): array
+    {
+        if ($value instanceof stdClass) {
+            return get_object_vars($value);
+        }
+        if (is_array($value) && ($value === [] || !array_is_list($value))) {
+            return $value;
+        }
+
+        throw new ContentException($errorCode, 422, $message);
     }
 
     private function parseValue(int $depth, bool $objectsAsStdClass): mixed
@@ -296,7 +315,7 @@ final class StrictJsonDecoder
     }
 
     /** @return array<string, mixed> */
-    private function stdClassToArray(stdClass $obj): array
+    private function rootObjectToArray(stdClass $obj): array
     {
         $out = [];
         foreach (get_object_vars($obj) as $k => $v) {
@@ -308,7 +327,21 @@ final class StrictJsonDecoder
     private function convertValue(mixed $value): mixed
     {
         if ($value instanceof stdClass) {
-            return $this->stdClassToArray($value);
+            $vars = get_object_vars($value);
+            // Preserve empty JSON objects `{}` and numeric-list-shaped objects as stdClass so
+            // `array_is_list()` / `FieldSchemaValidator::acceptsList()` rejects `{}` where `[]` is required!
+            if ($vars === [] || array_is_list($vars)) {
+                $copy = new stdClass();
+                foreach ($vars as $k => $v) {
+                    $copy->{$k} = $this->convertValue($v);
+                }
+                return $copy;
+            }
+            $out = [];
+            foreach ($vars as $k => $v) {
+                $out[$k] = $this->convertValue($v);
+            }
+            return $out;
         }
         if (is_array($value)) {
             return array_map(fn (mixed $item): mixed => $this->convertValue($item), $value);

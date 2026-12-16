@@ -102,7 +102,17 @@ final class PageDraftMapper
                 );
             }
         } elseif ($document->body instanceof SectionBody) {
-            $sectionValues = $document->body->values;
+            $visibleSectionFields = $visibleFieldsByBlock['section']
+                ?? ($visibleFieldsByBlock[$document->key->nodeId] ?? null);
+            if (is_array($visibleSectionFields)) {
+                foreach ($visibleSectionFields as $sf) {
+                    if (array_key_exists($sf, $document->body->values)) {
+                        $sectionValues[$sf] = $document->body->values[$sf];
+                    }
+                }
+            } else {
+                $sectionValues = $document->body->values;
+            }
         } elseif ($document->body instanceof MenuBody) {
             $menuItems = array_map(static fn (InternalLink $i): array => $i->toArray(), $document->body->items);
         }
@@ -156,280 +166,48 @@ final class PageDraftMapper
             $usedIds = array_fill_keys(array_keys($baseIndex), true);
             $hiddenSet = array_fill_keys($form->hiddenInstances, true);
 
-            foreach ($form->slots as $slotName => $formItems) {
-                $baseSlot = $base->body->slots[$slotName] ?? new Slot($slotName, []);
-                $baseVisibleOrder = [];
-                $baseSlotMap = [];
-                foreach ($baseSlot->placements as $p) {
-                    $baseSlotMap[$p->instance] = $p;
-                    if (!isset($hiddenSet[$p->instance])) {
-                        $baseVisibleOrder[] = $p->instance;
-                    }
-                }
-
-                $nextVisibleOrder = [];
-                $seenFormInstances = [];
-
-                foreach ($formItems as $item) {
-                    $action = (string) ($item['action'] ?? 'keep');
-                    $instance = (string) ($item['instance'] ?? '');
-
-                    if ($action === 'delete') {
-                        if ($instance === '' || !isset($baseSlotMap[$instance])) {
-                            throw new ContentException('unknown_instance', 422, "Cannot delete unknown placement '{$instance}'.");
-                        }
-                        if (isset($hiddenSet[$instance])) {
-                            throw new ContentException('forbidden', 403, "Cannot delete hidden placement '{$instance}'.");
-                        }
-                        $operations[] = [
-                            'op' => 'delete',
-                            'slot' => $slotName,
-                            'instance' => $instance,
-                            'expectedParent' => $slotName,
-                        ];
-                        continue;
-                    }
-
-                    if ($action === 'add') {
-                        $blockType = (string) ($item['type'] ?? '');
-                        $schema = $this->blockSchema($blockType);
-                        $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
-                        if (!in_array($slotName, $allowedSlots, true)) {
-                            throw new ContentException('forbidden_slot', 422, "Block '{$blockType}' is forbidden in slot '{$slotName}'.");
-                        }
-                        $newId = $this->allocateInstanceId($blockType, $usedIds);
-                        $overrides = $this->extractExplicitOverrides($item['fields'] ?? [], $schema, [], $newId, false);
-                        $variant = isset($item['variant']) && is_string($item['variant']) ? $item['variant'] : null;
-                        $preset = isset($item['preset']) && is_string($item['preset']) ? $item['preset'] : null;
-
-                        $operations[] = [
-                            'op' => 'add',
-                            'slot' => $slotName,
-                            'instance' => $newId,
-                            'type' => $blockType,
-                            'schemaVersion' => (int) ($schema['schemaVersion'] ?? 1),
-                            'variant' => $variant,
-                            'preset' => $preset,
-                            'overrides' => $overrides,
-                        ];
-                        $nextVisibleOrder[] = $newId;
-                        continue;
-                    }
-
-                    if ($action === 'copy') {
-                        $sourceId = (string) ($item['sourceInstance'] ?? $instance);
-                        if ($sourceId === '' || !isset($baseIndex[$sourceId])) {
-                            throw new ContentException('unknown_instance', 422, "Cannot copy unknown placement '{$sourceId}'.");
-                        }
-                        if (isset($hiddenSet[$sourceId])) {
-                            throw new ContentException('forbidden', 403, "Cannot copy hidden placement '{$sourceId}'.");
-                        }
-                        $sourcePlacement = $baseIndex[$sourceId]['placement'];
-                        $newId = $this->allocateInstanceId($sourcePlacement->type, $usedIds);
-                        $childMap = $this->allocateNestedCopyIds($sourcePlacement, $usedIds);
-
-                        $operations[] = [
-                            'op' => 'copy',
-                            'slot' => $slotName,
-                            'sourceInstance' => $sourceId,
-                            'newInstance' => $newId,
-                            'childInstanceMap' => $childMap,
-                        ];
-                        $nextVisibleOrder[] = $newId;
-                        continue;
-                    }
-
-                    if ($instance === '' || !isset($baseSlotMap[$instance])) {
-                        throw new ContentException('unknown_instance', 422, "Placement '{$instance}' does not exist in slot '{$slotName}'.");
-                    }
-                    if (isset($hiddenSet[$instance])) {
-                        throw new ContentException('forbidden', 403, "Hidden placement '{$instance}' cannot be modified by form.");
-                    }
-                    if (isset($seenFormInstances[$instance])) {
-                        throw new ContentException('duplicate_instance', 422, "Duplicate placement '{$instance}' in FormState.");
-                    }
-                    $seenFormInstances[$instance] = true;
-                    $nextVisibleOrder[] = $instance;
-
-                    $basePlacement = $baseSlotMap[$instance];
-                    $schema = $this->blockSchema($basePlacement->type);
-                    $lockedFields = $locked[$instance] ?? [];
-
-                    if ($action === 'detach') {
-                        if ($basePlacement->preset === null) {
-                            throw new ContentException('not_linked_section', 422, "Placement '{$instance}' is not linked to a shared section.");
-                        }
-                        $sectionData = $sections[$basePlacement->preset] ?? null;
-                        if (!is_array($sectionData)) {
-                            throw new ContentException('unknown_section', 422, "Shared section '{$basePlacement->preset}' not found.");
-                        }
-                        $expectedSectionVersion = $item['expectedSectionVersion'] ?? null;
-                        $actualSectionVersion = $sectionData['revision'] ?? ($sectionData['version'] ?? null);
-                        if ($expectedSectionVersion !== null && $actualSectionVersion !== null && $expectedSectionVersion !== $actualSectionVersion) {
-                            throw new ContentException('stale_section', 409, 'Shared section version changed before detach.');
-                        }
-                        $sectionValues = is_array($sectionData['values'] ?? null) ? $sectionData['values'] : $sectionData;
-                        $materialized = $basePlacement->overrides;
-                        $allowedFields = (array) ($schema['fields'] ?? []);
-                        foreach ($sectionValues as $fk => $fv) {
-                            if (array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)) {
-                                $materialized[$fk] = $fv;
-                            }
-                        }
-                        $operations[] = [
-                            'op' => 'detach',
-                            'slot' => $slotName,
-                            'instance' => $instance,
-                            'expectedSectionVersion' => $actualSectionVersion,
-                            'materializedOverrides' => $materialized,
-                            'origin' => [
-                                'detachedFrom' => $basePlacement->preset,
-                                'sourceRevision' => $actualSectionVersion,
-                            ],
-                        ];
-                        continue;
-                    }
-
-                    // Variant diff
-                    if (array_key_exists('variant', $item) && $item['variant'] !== $basePlacement->variant) {
-                        $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
-                        if ($item['variant'] !== null && !in_array($item['variant'], $allowedVariants, true)) {
-                            throw new ContentException(
-                                'unknown_variant',
-                                422,
-                                "Unknown variant '{$item['variant']}' for block '{$basePlacement->type}'.",
-                                [['field' => "{$instance}.variant", 'code' => 'unknown_variant']],
-                            );
-                        }
-                        $operations[] = [
-                            'op' => 'set_variant',
-                            'instance' => $instance,
-                            'variant' => $item['variant'],
-                        ];
-                    }
-
-                    // Field diffs (only inspect fields submitted by the form — untouched server fields survive!)
-                    $formFields = $item['fields'] ?? [];
-                    if (!is_array($formFields)) {
-                        throw new ContentException('invalid_fields', 422, "Invalid fields map for '{$instance}'.");
-                    }
-
-                    $allowedSchemaFields = (array) ($schema['fields'] ?? []);
-                    foreach ($formFields as $fieldId => $fieldEntry) {
-                        if (!is_string($fieldId) || !array_key_exists($fieldId, $allowedSchemaFields)) {
-                            throw new ContentException(
-                                'unknown_field',
-                                422,
-                                "Unknown field '{$fieldId}' on block '{$basePlacement->type}'.",
-                                [['field' => "{$instance}.{$fieldId}", 'code' => 'unknown_field']],
-                            );
-                        }
-
-                        if (!is_array($fieldEntry)) {
-                            throw new ContentException('invalid_field_entry', 422, "Field '{$fieldId}' entry must be an array.");
-                        }
-
-                        $mode = (string) ($fieldEntry['mode'] ?? 'inherit');
-                        $dirty = (bool) ($fieldEntry['dirty'] ?? false);
-                        $hasBaseLocal = array_key_exists($fieldId, $basePlacement->overrides);
-                        $baseLocalVal = $hasBaseLocal ? $basePlacement->overrides[$fieldId] : null;
-                        $isLocked = array_key_exists($fieldId, $lockedFields);
-
-                        if ($mode === 'reset') {
-                            if ($isLocked) {
-                                throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
-                            }
-                            if ($hasBaseLocal) {
-                                $operations[] = [
-                                    'op' => 'reset_field',
-                                    'instance' => $instance,
-                                    'fieldId' => $fieldId,
-                                ];
-                            }
-                            continue;
-                        }
-
-                        if ($mode === 'inherit') {
-                            // Never materialize an inherited value even if the old form echoed its displayed value!
-                            if ($dirty && $hasBaseLocal) {
-                                if ($isLocked) {
-                                    throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
-                                }
-                                $operations[] = [
-                                    'op' => 'reset_field',
-                                    'instance' => $instance,
-                                    'fieldId' => $fieldId,
-                                ];
-                            }
-                            continue;
-                        }
-
-                        if ($mode === 'explicit_null' || $mode === 'local') {
-                            $submittedVal = $mode === 'explicit_null' ? null : ($fieldEntry['value'] ?? null);
-                            $unchanged = $hasBaseLocal && $baseLocalVal === $submittedVal;
-
-                            // Old form guard: if the field was NOT locally overridden and the form did NOT explicitly mark it dirty,
-                            // do not materialize an echoed inherited value.
-                            if (!$hasBaseLocal && !$dirty) {
-                                continue;
-                            }
-                            if ($unchanged) {
-                                continue;
-                            }
-
-                            if ($isLocked) {
-                                throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
-                            }
-
-                            $fieldSpec = (array) $allowedSchemaFields[$fieldId];
-                            if (!FieldSchemaValidator::accepts($fieldSpec, $submittedVal)) {
-                                throw new ContentException(
-                                    'field_out_of_range',
-                                    422,
-                                    "field_out_of_range/local/{$fieldId}",
-                                    [['field' => "{$instance}.{$fieldId}", 'code' => 'field_out_of_range']],
-                                );
-                            }
-
-                            $operations[] = [
-                                'op' => 'set_field',
-                                'instance' => $instance,
-                                'fieldId' => $fieldId,
-                                'value' => $submittedVal,
-                            ];
-                            continue;
-                        }
-
-                        throw new ContentException('invalid_field_mode', 422, "Unsupported field mode '{$mode}'.");
-                    }
-                }
-
-                // Emit reorder ONLY if the order of surviving visible placements changed.
-                $survivingBaseOrder = array_values(array_filter(
-                    $baseVisibleOrder,
-                    static fn (string $id): bool => in_array($id, $nextVisibleOrder, true),
-                ));
-                $survivingNextOrder = array_values(array_filter(
-                    $nextVisibleOrder,
-                    static fn (string $id): bool => in_array($id, $survivingBaseOrder, true),
-                ));
-                if ($survivingBaseOrder !== $survivingNextOrder || $nextVisibleOrder !== $baseVisibleOrder) {
-                    // Only emit reorder when there's an actual ordering change (pure add/delete order is handled by add/delete).
-                    if ($survivingBaseOrder !== $survivingNextOrder) {
-                        $operations[] = [
-                            'op' => 'reorder',
-                            'slot' => $slotName,
-                            'order' => $nextVisibleOrder,
-                        ];
-                    }
-                }
-            }
+            $this->diffSlots(
+                formSlots: $form->slots,
+                baseSlots: $base->body->slots,
+                parentInstance: null,
+                allowedSlotNames: null,
+                baseIndex: $baseIndex,
+                usedIds: $usedIds,
+                hiddenSet: $hiddenSet,
+                sections: $sections,
+                locked: $locked,
+                operations: $operations,
+            );
         } elseif ($base->body instanceof SectionBody) {
-            if ($form->sectionValues !== $base->body->values) {
-                $operations[] = [
-                    'op' => 'set_section_values',
-                    'values' => $form->sectionValues,
-                ];
+            $allowedSectionFields = $this->collectAllowedSectionFields();
+            foreach ($form->sectionValues as $fieldId => $submitted) {
+                if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowedSectionFields))) {
+                    throw new ContentException(
+                        'unknown_field',
+                        422,
+                        "Unknown section field '{$fieldId}'.",
+                        [['field' => $fieldId, 'code' => 'unknown_field']],
+                    );
+                }
+                if (is_array($submitted) && ($submitted['mode'] ?? null) === 'reset') {
+                    if (array_key_exists($fieldId, $base->body->values)) {
+                        $operations[] = [
+                            'op' => 'unset_section_field',
+                            'fieldId' => $fieldId,
+                        ];
+                    }
+                    continue;
+                }
+                $val = (is_array($submitted) && array_key_exists('mode', $submitted) && array_key_exists('value', $submitted))
+                    ? $submitted['value']
+                    : $submitted;
+                if (!array_key_exists($fieldId, $base->body->values) || $base->body->values[$fieldId] !== $val) {
+                    $operations[] = [
+                        'op' => 'set_section_field',
+                        'fieldId' => $fieldId,
+                        'value' => $val,
+                    ];
+                }
             }
         } elseif ($base->body instanceof MenuBody) {
             $baseItems = array_map(static fn (InternalLink $i): array => $i->toArray(), $base->body->items);
@@ -456,21 +234,48 @@ final class PageDraftMapper
 
     /**
      * Applies a DraftPatch onto a server DraftDocument by placement ID, preserving untouched server-known fields.
+     * Validates every operation against block/section schemas BEFORE mutating, and materializes detach on the server.
      *
      * @param array<string, array<string, mixed>> $lockedValuesByInstance
+     * @param array<string, array<string, mixed>> $sharedSections
      */
     public function applyPatch(
         DraftDocument $base,
         DraftPatch $patch,
         array $lockedValuesByInstance = [],
+        array $sharedSections = [],
     ): DraftDocument {
         $locked = $lockedValuesByInstance !== [] ? $lockedValuesByInstance : $this->lockedValuesByInstance;
+        $sections = $sharedSections !== [] ? $sharedSections : $this->sharedSections;
 
         if ($base->body instanceof SectionBody) {
             $values = $base->body->values;
+            $allowedSectionFields = $this->collectAllowedSectionFields();
             foreach ($patch->operations as $op) {
-                if (($op['op'] ?? '') === 'set_section_values' && is_array($op['values'] ?? null)) {
-                    $values = $op['values'];
+                $opKind = (string) ($op['op'] ?? '');
+                if ($opKind === 'set_section_field') {
+                    $fieldId = $op['fieldId'] ?? null;
+                    if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowedSectionFields))) {
+                        throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
+                    }
+                    if (!array_key_exists('value', $op)) {
+                        throw new ContentException('invalid_operation', 422, 'set_section_field requires value.');
+                    }
+                    $values[$fieldId] = $op['value'];
+                } elseif ($opKind === 'unset_section_field') {
+                    $fieldId = $op['fieldId'] ?? null;
+                    if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowedSectionFields))) {
+                        throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
+                    }
+                    unset($values[$fieldId]);
+                } elseif ($opKind === 'set_section_values' && is_array($op['values'] ?? null)) {
+                    // Sparse merge (never blind-replace untouched server keys) + validate every submitted key!
+                    foreach ($op['values'] as $fieldId => $val) {
+                        if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowedSectionFields))) {
+                            throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
+                        }
+                        $values[$fieldId] = $val;
+                    }
                 } else {
                     throw new ContentException('invalid_operation', 422, 'Unsupported operation for section document.');
                 }
@@ -501,7 +306,7 @@ final class PageDraftMapper
             match ($kind) {
                 'add' => $slots = $this->applyAdd($slots, $op),
                 'copy' => $slots = $this->applyCopy($slots, $op),
-                'detach' => $slots = $this->applyDetach($slots, $op),
+                'detach' => $slots = $this->applyDetach($slots, $op, $sections),
                 'delete' => $slots = $this->applyDelete($slots, $op),
                 'set_variant' => $slots = $this->applySetVariant($slots, $op),
                 'set_field' => $slots = $this->applySetField($slots, $op, $locked),
@@ -512,6 +317,380 @@ final class PageDraftMapper
         }
 
         return $base->withBody($pageBody->withSlots($slots));
+    }
+
+    /**
+     * Recursively diffs FormState slots against server DraftDocument slots (top-level and nested child slots).
+     *
+     * @param array<string, list<array<string, mixed>>> $formSlots
+     * @param array<string, Slot> $baseSlots
+     * @param ?list<string> $allowedSlotNames
+     * @param array<string, array{slot: string, placement: Placement}> $baseIndex
+     * @param array<string, bool> $usedIds
+     * @param array<string, bool> $hiddenSet
+     * @param array<string, array<string, mixed>> $sections
+     * @param array<string, array<string, mixed>> $locked
+     * @param list<array<string, mixed>> $operations
+     */
+    private function diffSlots(
+        array $formSlots,
+        array $baseSlots,
+        ?string $parentInstance,
+        ?array $allowedSlotNames,
+        array $baseIndex,
+        array &$usedIds,
+        array $hiddenSet,
+        array $sections,
+        array $locked,
+        array &$operations,
+    ): void {
+        foreach ($formSlots as $slotName => $formItems) {
+            if ($allowedSlotNames !== null && !in_array($slotName, $allowedSlotNames, true)) {
+                throw new ContentException('forbidden_slot', 422, "Slot '{$slotName}' is not declared on parent placement.");
+            }
+            if (!is_array($formItems)) {
+                throw new ContentException('invalid_slots', 422, "Slot '{$slotName}' must be a list.");
+            }
+
+            $baseSlot = $baseSlots[$slotName] ?? new Slot($slotName, []);
+            $baseVisibleOrder = [];
+            $baseSlotMap = [];
+            foreach ($baseSlot->placements as $p) {
+                $baseSlotMap[$p->instance] = $p;
+                if (!isset($hiddenSet[$p->instance])) {
+                    $baseVisibleOrder[] = $p->instance;
+                }
+            }
+
+            $nextVisibleOrder = [];
+            $seenFormInstances = [];
+            $prevVisibleId = null;
+
+            foreach ($formItems as $item) {
+                $action = (string) ($item['action'] ?? 'keep');
+                $instance = (string) ($item['instance'] ?? '');
+
+                if ($action === 'delete') {
+                    if ($instance === '' || !isset($baseSlotMap[$instance])) {
+                        throw new ContentException('unknown_instance', 422, "Cannot delete unknown placement '{$instance}'.");
+                    }
+                    if (isset($hiddenSet[$instance])) {
+                        throw new ContentException('forbidden', 403, "Cannot delete hidden placement '{$instance}'.");
+                    }
+                    $op = [
+                        'op' => 'delete',
+                        'slot' => $slotName,
+                        'instance' => $instance,
+                        'expectedParent' => $parentInstance ?? $slotName,
+                    ];
+                    if ($parentInstance !== null) {
+                        $op['parentInstance'] = $parentInstance;
+                    }
+                    $operations[] = $op;
+                    continue;
+                }
+
+                if ($action === 'add') {
+                    $blockType = (string) ($item['type'] ?? '');
+                    $schema = $this->blockSchema($blockType);
+                    $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
+                    if (!in_array($slotName, $allowedSlots, true)) {
+                        throw new ContentException('forbidden_slot', 422, "Block '{$blockType}' is forbidden in slot '{$slotName}'.");
+                    }
+                    $newId = $this->allocateInstanceId($blockType, $usedIds);
+                    $overrides = $this->extractExplicitOverrides($item['fields'] ?? [], $schema, [], $newId, false);
+                    $variant = isset($item['variant']) && is_string($item['variant']) ? $item['variant'] : null;
+                    $preset = isset($item['preset']) && is_string($item['preset']) ? $item['preset'] : null;
+
+                    $op = [
+                        'op' => 'add',
+                        'slot' => $slotName,
+                        'instance' => $newId,
+                        'type' => $blockType,
+                        'schemaVersion' => (int) ($schema['schemaVersion'] ?? 1),
+                        'variant' => $variant,
+                        'preset' => $preset,
+                        'overrides' => $overrides,
+                        'afterInstance' => $prevVisibleId,
+                    ];
+                    if ($parentInstance !== null) {
+                        $op['parentInstance'] = $parentInstance;
+                    }
+                    $operations[] = $op;
+                    $nextVisibleOrder[] = $newId;
+                    $prevVisibleId = $newId;
+                    continue;
+                }
+
+                if ($action === 'copy') {
+                    $sourceId = (string) ($item['sourceInstance'] ?? $instance);
+                    if ($sourceId === '' || !isset($baseIndex[$sourceId])) {
+                        throw new ContentException('unknown_instance', 422, "Cannot copy unknown placement '{$sourceId}'.");
+                    }
+                    if (isset($hiddenSet[$sourceId])) {
+                        throw new ContentException('forbidden', 403, "Cannot copy hidden placement '{$sourceId}'.");
+                    }
+                    $sourcePlacement = $baseIndex[$sourceId]['placement'];
+                    $newId = $this->allocateInstanceId($sourcePlacement->type, $usedIds);
+                    $childMap = $this->allocateNestedCopyIds($sourcePlacement, $usedIds);
+
+                    $op = [
+                        'op' => 'copy',
+                        'slot' => $slotName,
+                        'sourceInstance' => $sourceId,
+                        'newInstance' => $newId,
+                        'childInstanceMap' => $childMap,
+                        'afterInstance' => $prevVisibleId,
+                    ];
+                    if ($parentInstance !== null) {
+                        $op['parentInstance'] = $parentInstance;
+                    }
+                    $operations[] = $op;
+                    $nextVisibleOrder[] = $newId;
+                    $prevVisibleId = $newId;
+                    continue;
+                }
+
+                if ($instance === '' || !isset($baseSlotMap[$instance])) {
+                    throw new ContentException('unknown_instance', 422, "Placement '{$instance}' does not exist in slot '{$slotName}'.");
+                }
+                if (isset($hiddenSet[$instance])) {
+                    throw new ContentException('forbidden', 403, "Hidden placement '{$instance}' cannot be modified by form.");
+                }
+                if (isset($seenFormInstances[$instance])) {
+                    throw new ContentException('duplicate_instance', 422, "Duplicate placement '{$instance}' in FormState.");
+                }
+                $seenFormInstances[$instance] = true;
+                $nextVisibleOrder[] = $instance;
+                $prevVisibleId = $instance;
+
+                $basePlacement = $baseSlotMap[$instance];
+                $schema = $this->blockSchema($basePlacement->type);
+                $lockedFields = $locked[$instance] ?? [];
+
+                if ($action === 'detach') {
+                    if ($basePlacement->preset === null) {
+                        throw new ContentException('not_linked_section', 422, "Placement '{$instance}' is not linked to a shared section.");
+                    }
+                    $expectedSectionVersion = $item['expectedSectionVersion'] ?? ($item['sectionVersion'] ?? null);
+                    if ($expectedSectionVersion === null || $expectedSectionVersion === '') {
+                        throw new ContentException(
+                            'missing_section_version',
+                            422,
+                            "expectedSectionVersion is required to detach placement '{$instance}'.",
+                            [['field' => "{$instance}.expectedSectionVersion", 'code' => 'missing_section_version']],
+                        );
+                    }
+                    $sectionData = $sections[$basePlacement->preset] ?? null;
+                    if (!is_array($sectionData)) {
+                        throw new ContentException('unknown_section', 422, "Shared section '{$basePlacement->preset}' not found.");
+                    }
+                    $actualSectionVersion = $sectionData['revision'] ?? ($sectionData['version'] ?? null);
+                    if ($actualSectionVersion === null || (string) $expectedSectionVersion !== (string) $actualSectionVersion) {
+                        throw new ContentException(
+                            'stale_section',
+                            409,
+                            'Shared section version changed before detach.',
+                            [['field' => "{$instance}.preset", 'code' => 'stale_section']],
+                        );
+                    }
+                    $op = [
+                        'op' => 'detach',
+                        'slot' => $slotName,
+                        'instance' => $instance,
+                        'expectedSectionVersion' => (string) $expectedSectionVersion,
+                    ];
+                    if ($parentInstance !== null) {
+                        $op['parentInstance'] = $parentInstance;
+                    }
+                    $operations[] = $op;
+                    continue;
+                }
+
+                // Variant diff
+                if (array_key_exists('variant', $item) && $item['variant'] !== $basePlacement->variant) {
+                    $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
+                    if ($item['variant'] !== null && !in_array($item['variant'], $allowedVariants, true)) {
+                        throw new ContentException(
+                            'unknown_variant',
+                            422,
+                            "Unknown variant '{$item['variant']}' for block '{$basePlacement->type}'.",
+                            [['field' => "{$instance}.variant", 'code' => 'unknown_variant']],
+                        );
+                    }
+                    $operations[] = [
+                        'op' => 'set_variant',
+                        'instance' => $instance,
+                        'variant' => $item['variant'],
+                    ];
+                }
+
+                // Field diffs (only inspect fields submitted by the form — untouched server fields survive!)
+                $formFields = $item['fields'] ?? [];
+                if (!is_array($formFields)) {
+                    throw new ContentException('invalid_fields', 422, "Invalid fields map for '{$instance}'.");
+                }
+
+                $allowedSchemaFields = (array) ($schema['fields'] ?? []);
+                foreach ($formFields as $fieldId => $fieldEntry) {
+                    if (!is_string($fieldId) || !array_key_exists($fieldId, $allowedSchemaFields)) {
+                        throw new ContentException(
+                            'unknown_field',
+                            422,
+                            "Unknown field '{$fieldId}' on block '{$basePlacement->type}'.",
+                            [['field' => "{$instance}.{$fieldId}", 'code' => 'unknown_field']],
+                        );
+                    }
+
+                    if (!is_array($fieldEntry)) {
+                        throw new ContentException('invalid_field_entry', 422, "Field '{$fieldId}' entry must be an array.");
+                    }
+
+                    $mode = (string) ($fieldEntry['mode'] ?? 'inherit');
+                    $dirty = (bool) ($fieldEntry['dirty'] ?? false);
+                    $hasBaseLocal = array_key_exists($fieldId, $basePlacement->overrides);
+                    $baseLocalVal = $hasBaseLocal ? $basePlacement->overrides[$fieldId] : null;
+                    $isLocked = array_key_exists($fieldId, $lockedFields);
+
+                    if ($mode === 'reset') {
+                        if ($isLocked) {
+                            throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
+                        }
+                        if ($hasBaseLocal) {
+                            $operations[] = [
+                                'op' => 'reset_field',
+                                'instance' => $instance,
+                                'fieldId' => $fieldId,
+                            ];
+                        }
+                        continue;
+                    }
+
+                    if ($mode === 'inherit') {
+                        if ($dirty && $hasBaseLocal) {
+                            if ($isLocked) {
+                                throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
+                            }
+                            $operations[] = [
+                                'op' => 'reset_field',
+                                'instance' => $instance,
+                                'fieldId' => $fieldId,
+                            ];
+                        }
+                        continue;
+                    }
+
+                    if ($mode === 'explicit_null' || $mode === 'local') {
+                        $submittedVal = $mode === 'explicit_null' ? null : ($fieldEntry['value'] ?? null);
+
+                        // Skip UNTOUCHED locked fields so editing a sibling field preserves hidden local overrides!
+                        if ($isLocked) {
+                            $echoedLockedOrBase = !$dirty
+                                && ($submittedVal === $lockedFields[$fieldId] || ($hasBaseLocal && $submittedVal === $baseLocalVal));
+                            if ($echoedLockedOrBase) {
+                                continue;
+                            }
+                            throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
+                        }
+
+                        $unchanged = $hasBaseLocal && $baseLocalVal === $submittedVal;
+
+                        if (!$hasBaseLocal && !$dirty) {
+                            continue;
+                        }
+                        if ($unchanged) {
+                            continue;
+                        }
+
+                        $fieldSpec = (array) $allowedSchemaFields[$fieldId];
+                        if (!FieldSchemaValidator::accepts($fieldSpec, $submittedVal)) {
+                            throw new ContentException(
+                                'field_out_of_range',
+                                422,
+                                "field_out_of_range/local/{$fieldId}",
+                                [['field' => "{$instance}.{$fieldId}", 'code' => 'field_out_of_range']],
+                            );
+                        }
+
+                        $operations[] = [
+                            'op' => 'set_field',
+                            'instance' => $instance,
+                            'fieldId' => $fieldId,
+                            'value' => $submittedVal,
+                        ];
+                        continue;
+                    }
+
+                    throw new ContentException('invalid_field_mode', 422, "Unsupported field mode '{$mode}'.");
+                }
+
+                // Recursively diff nested child slots!
+                $childFormSlots = $item['slots'] ?? [];
+                if (is_array($childFormSlots) && $childFormSlots !== []) {
+                    $childAllowed = (array) ($schema['childSlots'] ?? []);
+                    $this->diffSlots(
+                        formSlots: $childFormSlots,
+                        baseSlots: $basePlacement->slots,
+                        parentInstance: $instance,
+                        allowedSlotNames: $childAllowed,
+                        baseIndex: $baseIndex,
+                        usedIds: $usedIds,
+                        hiddenSet: $hiddenSet,
+                        sections: $sections,
+                        locked: $locked,
+                        operations: $operations,
+                    );
+                }
+            }
+
+            // Emit reorder if surviving visible order changed (pure add/copy positions are already handled via afterInstance).
+            $survivingBaseOrder = array_values(array_filter(
+                $baseVisibleOrder,
+                static fn (string $id): bool => in_array($id, $nextVisibleOrder, true),
+            ));
+            $survivingNextOrder = array_values(array_filter(
+                $nextVisibleOrder,
+                static fn (string $id): bool => in_array($id, $survivingBaseOrder, true),
+            ));
+            if ($survivingBaseOrder !== $survivingNextOrder) {
+                $op = [
+                    'op' => 'reorder',
+                    'slot' => $slotName,
+                    'order' => $nextVisibleOrder,
+                ];
+                if ($parentInstance !== null) {
+                    $op['parentInstance'] = $parentInstance;
+                }
+                $operations[] = $op;
+            }
+        }
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function collectAllowedSectionFields(): array
+    {
+        $fields = [];
+        $allSchemas = [];
+        foreach ($this->registry->blocks as $spec) {
+            $allSchemas[] = $spec->toEditorDescriptor();
+        }
+        foreach ($this->extraBlockSchemas as $schema) {
+            $allSchemas[] = $schema;
+        }
+        foreach ($allSchemas as $schema) {
+            foreach ((array) ($schema['fields'] ?? []) as $fieldId => $fieldSpec) {
+                if (!is_string($fieldId) || !is_array($fieldSpec)) {
+                    continue;
+                }
+                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && !in_array('shared', $fieldSpec['allowedLayers'], true)) {
+                    continue;
+                }
+                $fields[$fieldId][] = $fieldSpec;
+            }
+        }
+        return $fields;
     }
 
     /**
@@ -616,6 +795,12 @@ final class PageDraftMapper
                 );
             }
 
+            $sectionVersion = null;
+            if ($placement->preset !== null && isset($sections[$placement->preset])) {
+                $secMeta = $sections[$placement->preset];
+                $sectionVersion = $secMeta['revision'] ?? ($secMeta['version'] ?? null);
+            }
+
             $items[] = [
                 'action' => 'keep',
                 'instance' => $placement->instance,
@@ -623,6 +808,7 @@ final class PageDraftMapper
                 'schemaVersion' => $placement->schemaVersion,
                 'variant' => $placement->variant,
                 'preset' => $placement->preset,
+                'sectionVersion' => $sectionVersion,
                 'origin' => $placement->origin,
                 'fields' => $mappedFields,
                 'slots' => $nestedFormSlots,
@@ -745,19 +931,60 @@ final class PageDraftMapper
     private function applyAdd(array $slots, array $op): array
     {
         $slotName = (string) ($op['slot'] ?? 'main');
-        $slot = $slots[$slotName] ?? new Slot($slotName, []);
+        $parentInstance = isset($op['parentInstance']) && is_string($op['parentInstance']) ? $op['parentInstance'] : null;
+        $blockType = (string) ($op['type'] ?? '');
+        $schema = $this->blockSchema($blockType);
+        $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
+        if (!in_array($slotName, $allowedSlots, true)) {
+            throw new ContentException('forbidden_slot', 422, "Block '{$blockType}' is forbidden in slot '{$slotName}'.");
+        }
+        $overrides = is_array($op['overrides'] ?? null) ? $op['overrides'] : [];
+        $allowedFields = (array) ($schema['fields'] ?? []);
+        foreach ($overrides as $fk => $fv) {
+            if (!is_string($fk) || !array_key_exists($fk, $allowedFields)) {
+                throw new ContentException('unknown_field', 422, "Unknown field '{$fk}' on block '{$blockType}'.");
+            }
+            if (!FieldSchemaValidator::accepts((array) $allowedFields[$fk], $fv)) {
+                throw new ContentException('field_out_of_range', 422, "field_out_of_range/local/{$fk}");
+            }
+        }
+
         $placement = new Placement(
-            instance: (string) $op['instance'],
-            type: (string) $op['type'],
-            schemaVersion: (int) ($op['schemaVersion'] ?? 1),
+            instance: (string) ($op['instance'] ?? ''),
+            type: $blockType,
+            schemaVersion: (int) ($op['schemaVersion'] ?? ($schema['schemaVersion'] ?? 1)),
             variant: isset($op['variant']) && is_string($op['variant']) ? $op['variant'] : null,
             preset: isset($op['preset']) && is_string($op['preset']) ? $op['preset'] : null,
-            overrides: is_array($op['overrides'] ?? null) ? $op['overrides'] : [],
+            overrides: $overrides,
         );
-        $list = $slot->placements;
-        $list[] = $placement;
-        $slots[$slotName] = new Slot($slotName, $list);
-        return $slots;
+
+        $hasAfter = array_key_exists('afterInstance', $op);
+        $afterInstance = $hasAfter && is_string($op['afterInstance']) ? $op['afterInstance'] : null;
+
+        return $this->transformSlot($slots, $slotName, $parentInstance, static function (Slot $slot) use ($placement, $hasAfter, $afterInstance): Slot {
+            $list = $slot->placements;
+            if (!$hasAfter) {
+                $list[] = $placement;
+                return new Slot($slot->name, $list);
+            }
+            if ($afterInstance === null) {
+                array_unshift($list, $placement);
+                return new Slot($slot->name, $list);
+            }
+            $next = [];
+            $inserted = false;
+            foreach ($list as $existing) {
+                $next[] = $existing;
+                if ($existing->instance === $afterInstance) {
+                    $next[] = $placement;
+                    $inserted = true;
+                }
+            }
+            if (!$inserted) {
+                $next[] = $placement;
+            }
+            return new Slot($slot->name, $next);
+        });
     }
 
     /**
@@ -768,6 +995,7 @@ final class PageDraftMapper
     private function applyCopy(array $slots, array $op): array
     {
         $slotName = (string) ($op['slot'] ?? 'main');
+        $parentInstance = isset($op['parentInstance']) && is_string($op['parentInstance']) ? $op['parentInstance'] : null;
         $sourceId = (string) ($op['sourceInstance'] ?? '');
         $newId = (string) ($op['newInstance'] ?? '');
         /** @var array<string, string> $childMap */
@@ -778,23 +1006,44 @@ final class PageDraftMapper
             throw new ContentException('unknown_instance', 422, "Source placement '{$sourceId}' not found for copy.");
         }
         $source = $index[$sourceId]['placement'];
+        $schema = $this->blockSchema($source->type);
+        $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
+        if (!in_array($slotName, $allowedSlots, true)) {
+            throw new ContentException('forbidden_slot', 422, "Block '{$source->type}' is forbidden in slot '{$slotName}'.");
+        }
         $cloned = $this->clonePlacementWithIds($source, $newId, $childMap);
 
-        $slot = $slots[$slotName] ?? new Slot($slotName, []);
-        $list = [];
-        $inserted = false;
-        foreach ($slot->placements as $p) {
-            $list[] = $p;
-            if ($p->instance === $sourceId) {
-                $list[] = $cloned;
-                $inserted = true;
+        $hasAfter = array_key_exists('afterInstance', $op);
+        $afterInstance = $hasAfter && is_string($op['afterInstance']) ? $op['afterInstance'] : null;
+
+        return $this->transformSlot($slots, $slotName, $parentInstance, static function (Slot $slot) use ($cloned, $sourceId, $hasAfter, $afterInstance): Slot {
+            $list = [];
+            $inserted = false;
+            if ($hasAfter) {
+                if ($afterInstance === null) {
+                    return new Slot($slot->name, [$cloned, ...$slot->placements]);
+                }
+                foreach ($slot->placements as $p) {
+                    $list[] = $p;
+                    if ($p->instance === $afterInstance) {
+                        $list[] = $cloned;
+                        $inserted = true;
+                    }
+                }
+            } else {
+                foreach ($slot->placements as $p) {
+                    $list[] = $p;
+                    if ($p->instance === $sourceId) {
+                        $list[] = $cloned;
+                        $inserted = true;
+                    }
+                }
             }
-        }
-        if (!$inserted) {
-            $list[] = $cloned;
-        }
-        $slots[$slotName] = new Slot($slotName, $list);
-        return $slots;
+            if (!$inserted) {
+                $list[] = $cloned;
+            }
+            return new Slot($slot->name, $list);
+        });
     }
 
     /** @param array<string, string> $childMap */
@@ -824,26 +1073,69 @@ final class PageDraftMapper
     }
 
     /**
+     * Server-side verified detach: requires expectedSectionVersion, compares against current shared section
+     * version (409 stale_section on mismatch), and materializes allowed values ON THE SERVER.
+     *
      * @param array<string, Slot> $slots
      * @param array<string, mixed> $op
+     * @param array<string, array<string, mixed>> $sharedSections
      * @return array<string, Slot>
      */
-    private function applyDetach(array $slots, array $op): array
+    private function applyDetach(array $slots, array $op, array $sharedSections): array
     {
         $instance = (string) ($op['instance'] ?? '');
-        $materialized = is_array($op['materializedOverrides'] ?? null) ? $op['materializedOverrides'] : [];
-        $origin = is_array($op['origin'] ?? null) ? $op['origin'] : null;
+        $expectedVersion = $op['expectedSectionVersion'] ?? null;
+        if ($expectedVersion === null || $expectedVersion === '') {
+            throw new ContentException(
+                'missing_section_version',
+                422,
+                "expectedSectionVersion is required to detach placement '{$instance}'.",
+                [['field' => "{$instance}.expectedSectionVersion", 'code' => 'missing_section_version']],
+            );
+        }
 
-        return $this->mapPlacementById($slots, $instance, static fn (Placement $p): Placement => new Placement(
-            instance: $p->instance,
-            type: $p->type,
-            schemaVersion: $p->schemaVersion,
-            variant: $p->variant,
-            preset: null,
-            overrides: $materialized,
-            slots: $p->slots,
-            origin: $origin,
-        ));
+        return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($expectedVersion, $sharedSections): Placement {
+            if ($p->preset === null) {
+                throw new ContentException('not_linked_section', 422, "Placement '{$p->instance}' is not linked to a shared section.");
+            }
+            $sectionData = $sharedSections[$p->preset] ?? null;
+            if (!is_array($sectionData)) {
+                throw new ContentException('unknown_section', 422, "Shared section '{$p->preset}' not found.");
+            }
+            $actualVersion = $sectionData['revision'] ?? ($sectionData['version'] ?? null);
+            if ($actualVersion === null || (string) $expectedVersion !== (string) $actualVersion) {
+                throw new ContentException(
+                    'stale_section',
+                    409,
+                    'Shared section version changed before detach.',
+                    [['field' => "{$p->instance}.preset", 'code' => 'stale_section']],
+                );
+            }
+
+            $schema = $this->blockSchema($p->type);
+            $allowedFields = (array) ($schema['fields'] ?? []);
+            $sectionValues = is_array($sectionData['values'] ?? null) ? $sectionData['values'] : $sectionData;
+            $materialized = $p->overrides;
+            foreach ($sectionValues as $fk => $fv) {
+                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)) {
+                    $materialized[$fk] = $fv;
+                }
+            }
+
+            return new Placement(
+                instance: $p->instance,
+                type: $p->type,
+                schemaVersion: $p->schemaVersion,
+                variant: $p->variant,
+                preset: null,
+                overrides: $materialized,
+                slots: $p->slots,
+                origin: [
+                    'detachedFrom' => $p->preset,
+                    'sourceRevision' => $actualVersion,
+                ],
+            );
+        });
     }
 
     /**
@@ -854,24 +1146,24 @@ final class PageDraftMapper
     private function applyDelete(array $slots, array $op): array
     {
         $slotName = (string) ($op['slot'] ?? 'main');
+        $parentInstance = isset($op['parentInstance']) && is_string($op['parentInstance']) ? $op['parentInstance'] : null;
         $instance = (string) ($op['instance'] ?? '');
-        if (!isset($slots[$slotName])) {
-            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not found.");
-        }
-        $found = false;
-        $next = [];
-        foreach ($slots[$slotName]->placements as $p) {
-            if ($p->instance === $instance) {
-                $found = true;
-                continue;
+
+        return $this->transformSlot($slots, $slotName, $parentInstance, static function (Slot $slot) use ($instance): Slot {
+            $found = false;
+            $next = [];
+            foreach ($slot->placements as $p) {
+                if ($p->instance === $instance) {
+                    $found = true;
+                    continue;
+                }
+                $next[] = $p;
             }
-            $next[] = $p;
-        }
-        if (!$found) {
-            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found for delete.");
-        }
-        $slots[$slotName] = new Slot($slotName, $next);
-        return $slots;
+            if (!$found) {
+                throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found for delete.");
+            }
+            return new Slot($slot->name, $next);
+        }, requireExistingSlot: true);
     }
 
     /**
@@ -883,7 +1175,19 @@ final class PageDraftMapper
     {
         $instance = (string) ($op['instance'] ?? '');
         $variant = isset($op['variant']) && is_string($op['variant']) ? $op['variant'] : null;
-        return $this->mapPlacementById($slots, $instance, static fn (Placement $p): Placement => $p->withVariant($variant));
+        return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($variant): Placement {
+            $schema = $this->blockSchema($p->type);
+            $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
+            if ($variant !== null && !in_array($variant, $allowedVariants, true)) {
+                throw new ContentException(
+                    'unknown_variant',
+                    422,
+                    "Unknown variant '{$variant}' for block '{$p->type}'.",
+                    [['field' => "{$p->instance}.variant", 'code' => 'unknown_variant']],
+                );
+            }
+            return $p->withVariant($variant);
+        });
     }
 
     /**
@@ -896,13 +1200,34 @@ final class PageDraftMapper
     {
         $instance = (string) ($op['instance'] ?? '');
         $fieldId = (string) ($op['fieldId'] ?? '');
-        $value = $op['value'] ?? null;
+        if (!array_key_exists('value', $op)) {
+            throw new ContentException('invalid_operation', 422, 'set_field operation requires value.');
+        }
+        $value = $op['value'];
 
         if (isset($locked[$instance]) && array_key_exists($fieldId, $locked[$instance])) {
             throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
         }
 
-        return $this->mapPlacementById($slots, $instance, static function (Placement $p) use ($fieldId, $value): Placement {
+        return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($fieldId, $value): Placement {
+            $schema = $this->blockSchema($p->type);
+            $fields = (array) ($schema['fields'] ?? []);
+            if ($fieldId === '' || !array_key_exists($fieldId, $fields)) {
+                throw new ContentException(
+                    'unknown_field',
+                    422,
+                    "Unknown field '{$fieldId}' on block '{$p->type}'.",
+                    [['field' => "{$p->instance}.{$fieldId}", 'code' => 'unknown_field']],
+                );
+            }
+            if (!FieldSchemaValidator::accepts((array) $fields[$fieldId], $value)) {
+                throw new ContentException(
+                    'field_out_of_range',
+                    422,
+                    "field_out_of_range/local/{$fieldId}",
+                    [['field' => "{$p->instance}.{$fieldId}", 'code' => 'field_out_of_range']],
+                );
+            }
             $overrides = $p->overrides;
             $overrides[$fieldId] = $value;
             return $p->withOverrides($overrides);
@@ -924,7 +1249,17 @@ final class PageDraftMapper
             throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
         }
 
-        return $this->mapPlacementById($slots, $instance, static function (Placement $p) use ($fieldId): Placement {
+        return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($fieldId): Placement {
+            $schema = $this->blockSchema($p->type);
+            $fields = (array) ($schema['fields'] ?? []);
+            if ($fieldId === '' || !array_key_exists($fieldId, $fields)) {
+                throw new ContentException(
+                    'unknown_field',
+                    422,
+                    "Unknown field '{$fieldId}' on block '{$p->type}'.",
+                    [['field' => "{$p->instance}.{$fieldId}", 'code' => 'unknown_field']],
+                );
+            }
             $overrides = $p->overrides;
             unset($overrides[$fieldId]);
             return $p->withOverrides($overrides);
@@ -932,6 +1267,9 @@ final class PageDraftMapper
     }
 
     /**
+     * Reorders visible placements in-place across their original index positions, preserving every
+     * hidden/omitted placement at its exact original position in the slot!
+     *
      * @param array<string, Slot> $slots
      * @param array<string, mixed> $op
      * @return array<string, Slot>
@@ -939,35 +1277,75 @@ final class PageDraftMapper
     private function applyReorder(array $slots, array $op): array
     {
         $slotName = (string) ($op['slot'] ?? 'main');
+        $parentInstance = isset($op['parentInstance']) && is_string($op['parentInstance']) ? $op['parentInstance'] : null;
         $order = is_array($op['order'] ?? null) ? $op['order'] : [];
-        if (!isset($slots[$slotName])) {
-            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not found.");
-        }
-        $byId = [];
-        foreach ($slots[$slotName]->placements as $p) {
-            $byId[$p->instance] = $p;
+
+        return $this->transformSlot($slots, $slotName, $parentInstance, static function (Slot $slot) use ($order): Slot {
+            $byId = [];
+            foreach ($slot->placements as $p) {
+                $byId[$p->instance] = $p;
+            }
+
+            $placed = [];
+            $orderQueue = [];
+            foreach ($order as $id) {
+                if (!is_string($id) || !isset($byId[$id])) {
+                    throw new ContentException('unknown_instance', 422, "Cannot reorder unknown placement '{$id}'.");
+                }
+                if (isset($placed[$id])) {
+                    throw new ContentException('duplicate_instance', 422, "Duplicate placement '{$id}' in reorder.");
+                }
+                $placed[$id] = true;
+                $orderQueue[] = $byId[$id];
+            }
+
+            // Fill original visible positions in the new order while leaving hidden placements pinned in-place!
+            $qIdx = 0;
+            $reordered = [];
+            foreach ($slot->placements as $p) {
+                if (isset($placed[$p->instance])) {
+                    $reordered[] = $orderQueue[$qIdx++];
+                } else {
+                    $reordered[] = $p;
+                }
+            }
+
+            return new Slot($slot->name, $reordered);
+        }, requireExistingSlot: true);
+    }
+
+    /**
+     * Transforms a target slot either at page root ($parentInstance === null) or inside a nested placement.
+     *
+     * @param array<string, Slot> $slots
+     * @param callable(Slot): Slot $transform
+     * @return array<string, Slot>
+     */
+    private function transformSlot(
+        array $slots,
+        string $slotName,
+        ?string $parentInstance,
+        callable $transform,
+        bool $requireExistingSlot = false,
+    ): array {
+        if ($parentInstance === null) {
+            if ($requireExistingSlot && !isset($slots[$slotName])) {
+                throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not found.");
+            }
+            $slot = $slots[$slotName] ?? new Slot($slotName, []);
+            $slots[$slotName] = $transform($slot);
+            return $slots;
         }
 
-        $reordered = [];
-        $placed = [];
-        foreach ($order as $id) {
-            if (!is_string($id) || !isset($byId[$id])) {
-                throw new ContentException('unknown_instance', 422, "Cannot reorder unknown placement '{$id}'.");
+        return $this->mapPlacementById($slots, $parentInstance, static function (Placement $p) use ($slotName, $transform, $requireExistingSlot): Placement {
+            $childSlots = $p->slots;
+            if ($requireExistingSlot && !isset($childSlots[$slotName])) {
+                throw new ContentException('unknown_slot', 422, "Nested slot '{$slotName}' not found on '{$p->instance}'.");
             }
-            if (isset($placed[$id])) {
-                throw new ContentException('duplicate_instance', 422, "Duplicate placement '{$id}' in reorder.");
-            }
-            $reordered[] = $byId[$id];
-            $placed[$id] = true;
-        }
-        // Preserve any hidden placements untouched at the end.
-        foreach ($slots[$slotName]->placements as $p) {
-            if (!isset($placed[$p->instance])) {
-                $reordered[] = $p;
-            }
-        }
-        $slots[$slotName] = new Slot($slotName, $reordered);
-        return $slots;
+            $slot = $childSlots[$slotName] ?? new Slot($slotName, []);
+            $childSlots[$slotName] = $transform($slot);
+            return $p->withSlots($childSlots);
+        });
     }
 
     /**

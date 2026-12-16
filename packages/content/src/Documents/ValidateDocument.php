@@ -283,7 +283,8 @@ final class ValidateDocument
         $merged[$nodeId] = ['values' => $body->values];
         $this->assertNoSectionCycle($nodeId, $merged, [], []);
 
-        // Validate known shared section fields (e.g. limit 1..12, collection, etc.)
+        $allowedSectionFields = $this->collectAllowedSectionFields();
+
         foreach ($body->values as $fieldId => $value) {
             if (!is_string($fieldId) || $fieldId === '') {
                 throw new ContentException('unknown_field', 422, 'Section field name must be non-empty string.');
@@ -294,21 +295,62 @@ final class ValidateDocument
                 }
                 continue;
             }
-            if ($fieldId === 'limit') {
-                if (!FieldSchemaValidator::accepts(['type' => 'integer', 'min' => 1, 'max' => 12], $value)) {
-                    throw new ContentException(
-                        'field_out_of_range',
-                        422,
-                        'field_out_of_range/shared/limit',
-                        [['field' => 'limit', 'code' => 'field_out_of_range']],
-                    );
-                }
-                continue;
+            if (!array_key_exists($fieldId, $allowedSectionFields)) {
+                throw new ContentException(
+                    'unknown_field',
+                    422,
+                    "Unknown section field '{$fieldId}'.",
+                    [['field' => $fieldId, 'code' => 'unknown_field']],
+                );
             }
-            if (is_string($value) && FieldSchemaValidator::containsForbiddenCode($value)) {
-                throw new ContentException('forbidden_code', 422, "Forbidden code sequence in section field '{$fieldId}'.");
+            $specs = $allowedSectionFields[$fieldId];
+            $accepted = false;
+            foreach ($specs as $fieldSpec) {
+                if (FieldSchemaValidator::accepts($fieldSpec, $value)) {
+                    $accepted = true;
+                    break;
+                }
+            }
+            if (!$accepted) {
+                throw new ContentException(
+                    'field_out_of_range',
+                    422,
+                    "field_out_of_range/shared/{$fieldId}",
+                    [['field' => $fieldId, 'code' => 'field_out_of_range']],
+                );
             }
         }
+    }
+
+    /**
+     * Collects all field specifications from registered & extra block schemas that allow shared-section values.
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function collectAllowedSectionFields(): array
+    {
+        $fields = [];
+        $allSchemas = [];
+        foreach ($this->registry->blocks as $spec) {
+            $allSchemas[] = $spec->toEditorDescriptor();
+        }
+        foreach ($this->extraBlockSchemas as $schema) {
+            $allSchemas[] = $schema;
+        }
+
+        foreach ($allSchemas as $schema) {
+            foreach ((array) ($schema['fields'] ?? []) as $fieldId => $fieldSpec) {
+                if (!is_string($fieldId) || !is_array($fieldSpec)) {
+                    continue;
+                }
+                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && !in_array('shared', $fieldSpec['allowedLayers'], true)) {
+                    continue;
+                }
+                $fields[$fieldId][] = $fieldSpec;
+            }
+        }
+
+        return $fields;
     }
 
     private function validateMenuBody(MenuBody $body): void

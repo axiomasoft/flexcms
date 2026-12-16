@@ -16,10 +16,7 @@ final readonly class SectionBody
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $values = $data['values'] ?? null;
-        if (!is_array($values)) {
-            throw new ContentException('invalid_section_body', 422, 'Section document requires values object.');
-        }
+        $values = StrictJsonDecoder::normalizeMap($data['values'] ?? null, 'invalid_section_body', 'Section document requires values object.');
 
         return new self($values);
     }

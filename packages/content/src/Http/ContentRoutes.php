@@ -23,6 +23,7 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -55,6 +56,21 @@ final readonly class ContentRoutes
         $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId));
         $router->get('preview/{ticket}', fn (Request $request, string $ticket): Response => $this->renderPreviewEndpoint($request, $ticket));
         $router->post('admin/content/publish/{nodeId}', fn (Request $request, string $nodeId): Response => $this->publishGateEndpoint($request, $nodeId));
+        $router->get('admin/content/editor/{nodeId}', fn (Request $request, string $nodeId): Response => $this->editorPageEndpoint($request, $nodeId));
+    }
+
+    /**
+     * Registers Content HTTP & Livewire editor routes lazily from ContentServiceProvider::boot()
+     * so BlockRegistry and per-request services are resolved only when an endpoint is invoked.
+     */
+    public static function registerLazy(Router $router): void
+    {
+        $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->saveDraftEndpoint($request, $nodeId));
+        $router->post('admin/content/preview/select', static fn (Request $request): Response => app(self::class)->resolveSelectionEndpoint($request));
+        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId));
+        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket));
+        $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->publishGateEndpoint($request, $nodeId));
+        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId));
     }
 
     private function saveDraftEndpoint(Request $request, string $nodeId): Response
@@ -130,6 +146,13 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'preview.select', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
+            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
+            $ticketToken = is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '';
+            $origin = is_string($payload['origin'] ?? null) ? $payload['origin'] : null;
+
+            // Verify ticket validity (existence, site, session, principal, origin, expiry) BEFORE field validation!
+            $this->resolveSelection->assertTicketValid($scope, $viewer, $ticketToken, $sessionId, $origin);
+
             $allowed = ['ticket', 'marker', 'origin', 'itemKey'];
             foreach (array_keys($payload) as $k) {
                 if (!in_array($k, $allowed, true)) {
@@ -137,18 +160,43 @@ final readonly class ContentRoutes
                 }
             }
 
-            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
             $selection = new PreviewSelection(
-                ticketToken: is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '',
+                ticketToken: $ticketToken,
                 marker: is_string($payload['marker'] ?? null) ? $payload['marker'] : '',
                 sessionId: $sessionId,
-                origin: is_string($payload['origin'] ?? null) ? $payload['origin'] : null,
+                origin: $origin,
                 itemKey: is_string($payload['itemKey'] ?? null) ? $payload['itemKey'] : null,
             );
 
             $target = $this->resolveSelection->handle($scope, $viewer, $selection);
 
             return response()->json($target->toArray(), 200, IssuePreview::SECURITY_HEADERS);
+        });
+    }
+
+    private function editorPageEndpoint(Request $request, string $nodeId): Response
+    {
+        return $this->guarded($request, 'editor.open', 'preview', $nodeId, static function (SiteScope $scope) use ($request, $nodeId): Response {
+            $locale = is_string($request->query('locale')) && $request->query('locale') !== ''
+                ? (string) $request->query('locale')
+                : $scope->locale;
+            $theme = is_string($request->query('theme')) && $request->query('theme') !== ''
+                ? (string) $request->query('theme')
+                : 'agency';
+            $siteAlias = is_string($request->query('siteAlias')) && $request->query('siteAlias') !== ''
+                ? (string) $request->query('siteAlias')
+                : null;
+            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
+
+            $html = Livewire::mount('content.edit-page', [
+                'nodeId' => $nodeId,
+                'locale' => $locale,
+                'theme' => $theme,
+                'siteAlias' => $siteAlias,
+                'sessionId' => $sessionId,
+            ]);
+
+            return response($html, 200, IssuePreview::SECURITY_HEADERS + ['Content-Type' => 'text/html; charset=UTF-8']);
         });
     }
 

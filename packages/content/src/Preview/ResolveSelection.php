@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Preview;
 
+use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -70,7 +71,10 @@ final class ResolveSelection
             throw new ContentException('preview_stale', 409, 'Site scope changed since preview was issued.');
         }
 
-        if ($this->tickets->now() >= $record['expiresAt']) {
+        $expiresAt = $record['expiresAt'] instanceof DateTimeImmutable
+            ? $record['expiresAt']
+            : new DateTimeImmutable((string) $record['expiresAt']);
+        if ($this->tickets->now() >= $expiresAt) {
             throw new ContentException('preview_expired', 403, 'Preview ticket has expired.');
         }
 
@@ -134,5 +138,45 @@ final class ResolveSelection
             sourceLink: isset($entry['sourceLink']) && is_string($entry['sourceLink']) ? $entry['sourceLink'] : null,
             reason: null,
         );
+    }
+
+    /**
+     * Pre-validates ticket existence, site, session, principal, origin, expiry, and live draft version
+     * BEFORE HTTP payload field validation runs on selection endpoints.
+     */
+    public function assertTicketValid(
+        SiteScope $scope,
+        Viewer $viewer,
+        string $ticketToken,
+        string $sessionId,
+        ?string $origin = null,
+    ): void {
+        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview');
+        $record = $this->tickets->get($ticketToken);
+        if ($record === null) {
+            throw new ContentException('hidden', 404, 'Preview ticket not found.');
+        }
+        if ($record['installationId'] !== $scope->installationId || $record['siteId'] !== $scope->siteId) {
+            throw new ContentException('hidden', 404, 'Preview ticket belongs to another site.');
+        }
+        if (
+            $record['sessionId'] !== $sessionId
+            || $record['subjectId'] !== $principal->principalId()
+            || $record['subjectVersion'] !== $principal->version
+        ) {
+            throw new ContentException('forbidden', 403, 'Preview selection session or principal mismatch.');
+        }
+        if ($record['allowedOrigin'] !== null && $origin !== $record['allowedOrigin']) {
+            throw new ContentException('forbidden', 403, 'Preview postMessage origin mismatch.');
+        }
+        if ($record['siteVersion'] !== $scope->version || $record['restoreEpoch'] !== $scope->physical->restoreEpoch) {
+            throw new ContentException('preview_stale', 409, 'Site scope changed since preview was issued.');
+        }
+        $expiresAt = $record['expiresAt'] instanceof DateTimeImmutable
+            ? $record['expiresAt']
+            : new DateTimeImmutable((string) $record['expiresAt']);
+        if ($this->tickets->now() >= $expiresAt) {
+            throw new ContentException('preview_expired', 403, 'Preview ticket has expired.');
+        }
     }
 }

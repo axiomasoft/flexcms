@@ -16,6 +16,8 @@ use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\ReferenceEntry;
+use FlexCMS\Content\Documents\ReferenceSet;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
@@ -42,10 +44,12 @@ use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
 use FlexCMS\Render\Data\BlockPresentation;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\SiteContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Router;
@@ -53,9 +57,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\Compilers\BladeCompiler;
 use Illuminate\Filesystem\Filesystem;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use stdClass;
+use Studio\Pickup\Queries\RecordSnapshot;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once __DIR__.'/Content/ContentTestCase.php';
@@ -317,7 +323,9 @@ final class EditTargetTest extends ContentTestCase
                 allowedOrigin: 'https://a.test',
             );
             self::assertSame(['Cache-Control' => 'private, no-store', 'X-Robots-Tag' => 'noindex, nofollow'], $ticket1->headers);
-            self::assertStringContainsString('data-flex-preview-ref=', $ticket1->html);
+            self::assertStringContainsString('data-flex-ref=', $ticket1->html);
+            self::assertStringNotContainsString('data-flex-preview-ref=', $ticket1->html);
+            self::assertStringNotContainsString('data-flex-item-ref=', $ticket1->html);
             self::assertStringContainsString('data-flex-item-key="info1"', $ticket1->html);
             // Verify projects/s1 compact override was actually rendered (address before title)!
             self::assertMatchesRegularExpression('/<span>Тестовая площадь, 1<\/span>\s*<strong>Пункт на площади<\/strong>/', $ticket1->html);
@@ -349,37 +357,32 @@ final class EditTargetTest extends ContentTestCase
                 ], $this->registry),
                 RenderMode::Public,
             );
-            self::assertStringNotContainsString('data-flex-preview-ref', $pubRender->html);
+            self::assertStringNotContainsString('data-flex-ref', $pubRender->html);
             self::assertStringNotContainsString($ticket1->token, $pubRender->html);
 
-            // Single-use HTML preview redemption succeeds once and rejects second use (403 preview_ticket_used)!
+            // Single-use HTML preview redemption succeeds once and rejects second use (410 preview_ticket_used)!
             $redeemed = $issuer->redeemHtml($this->siteA, $viewer, $ticketAgency->token, 'sess-editor-1');
             self::assertSame(IssuePreview::SECURITY_HEADERS, $redeemed['headers']);
             try {
                 $issuer->redeemHtml($this->siteA, $viewer, $ticketAgency->token, 'sess-editor-1');
-                self::fail('Expected 403 preview_ticket_used on second HTML redemption');
+                self::fail('Expected 410 preview_ticket_used on second HTML redemption');
             } catch (ContentException $e) {
                 self::assertSame('preview_ticket_used', $e->errorCode);
-                self::assertSame(403, $e->httpStatus);
+                self::assertSame(410, $e->httpStatus);
             }
 
-            // Find the opaque marker for row.info1 in ticketAgency and resolve it via ResolveSelection!
-            $itemMarker = null;
-            foreach ($ticketAgency->opaqueMarkers as $tok) {
-                $t = $selector->handle($this->siteA, $viewer, new PreviewSelection($ticketAgency->token, $tok, 'sess-editor-1'));
-                if ($t->itemKey === 'info1') {
-                    $itemMarker = $tok;
-                    self::assertTrue($t->matched);
-                    self::assertSame('front-7', $t->instance);
-                    self::assertSame(['front-7'], $t->instanceChain);
-                    self::assertSame('limit', $t->fieldId);
-                    self::assertSame('studio.pickup-points', $t->definition);
-                    self::assertSame('studio.pickup-points', $t->sourceLink);
-                    self::assertTrue($t->editable);
-                    break;
-                }
-            }
-            self::assertNotNull($itemMarker, 'Opaque marker for row.info1 must resolve to front-7.limit');
+            // Extract data-flex-ref directly from rendered DOM <li data-flex-item-key="info1"> (NOT array scan)!
+            $itemMarker = $this->extractDomRefByItemKey($ticketAgency->html, 'info1');
+            self::assertNotNull($itemMarker, 'Rendered DOM row for info1 must expose data-flex-ref');
+            $t = $selector->handle($this->siteA, $viewer, new PreviewSelection($ticketAgency->token, $itemMarker, 'sess-editor-1', itemKey: 'info1'));
+            self::assertTrue($t->matched);
+            self::assertSame('front-7', $t->instance);
+            self::assertSame(['front-7'], $t->instanceChain);
+            self::assertSame('limit', $t->fieldId);
+            self::assertSame('info1', $t->itemKey);
+            self::assertSame('studio.pickup-points', $t->definition);
+            self::assertSame('studio.pickup-points', $t->sourceLink);
+            self::assertTrue($t->editable);
 
             // Reorder [front-7, intro-2] -> saves d3 preserving IDs!
             $r3 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 2, 'b1-studio-1', 'prev-reorder-3', [
@@ -440,18 +443,14 @@ final class EditTargetTest extends ContentTestCase
             self::assertSame('multiple-roots', $unmatched->reason);
             self::assertNull($unmatched->fieldId);
 
-            // Valid click on reordered d3 resolves to exact front-7 with itemKey=info1!
-            $foundReordered = false;
-            foreach ($ticket3->opaqueMarkers as $tok) {
-                $t = $selector->handle($this->siteA, $viewer, new PreviewSelection($ticket3->token, $tok, 'sess-editor-1', 'https://a.test'));
-                if ($t->itemKey === 'info1') {
-                    self::assertSame('front-7', $t->instance);
-                    self::assertSame(3, $t->draftVersion);
-                    $foundReordered = true;
-                    break;
-                }
-            }
-            self::assertTrue($foundReordered);
+            // Valid click on reordered d3 extracted from DOM resolves to exact front-7 with itemKey=info1!
+            $reorderedDomRef = $this->extractDomRefByItemKey($ticket3->html, 'info1');
+            self::assertNotNull($reorderedDomRef);
+            $tReordered = $selector->handle($this->siteA, $viewer, new PreviewSelection($ticket3->token, $reorderedDomRef, 'sess-editor-1', 'https://a.test', 'info1'));
+            self::assertSame('front-7', $tReordered->instance);
+            self::assertSame('limit', $tReordered->fieldId);
+            self::assertSame('info1', $tReordered->itemKey);
+            self::assertSame(3, $tReordered->draftVersion);
 
             // Advance clock past TTL -> 403 preview_expired!
             $now = $now->add(new DateInterval('PT120S'));
@@ -614,17 +613,17 @@ final class EditTargetTest extends ContentTestCase
             libxml_use_internal_errors($prevErr);
         }
         $xpath = new \DOMXPath($dom);
-        $refNodes = $xpath->query('//*[@data-flex-preview-ref]');
+        $refNodes = $xpath->query('//*[@data-flex-ref]');
         self::assertNotFalse($refNodes);
         self::assertGreaterThanOrEqual(1, $refNodes->length);
         $firstEl = $refNodes->item(0);
         self::assertInstanceOf(\DOMElement::class, $firstEl);
-        $firstMarker = $firstEl->getAttribute('data-flex-preview-ref');
+        $firstMarker = $firstEl->getAttribute('data-flex-ref');
         self::assertStringStartsWith('m_', $firstMarker);
 
-        // Second GET on same single-use preview ticket -> 403 preview_ticket_used!
+        // Second GET on same single-use preview ticket -> 410 preview_ticket_used!
         $resPrevReuse = $dispatch('GET', 'https://a.test/preview/'.$httpToken, '', ['X-Preview-Session' => 'http-sess-1']);
-        self::assertSame(403, $resPrevReuse->getStatusCode());
+        self::assertSame(410, $resPrevReuse->getStatusCode());
         self::assertSame('preview_ticket_used', json_decode((string) $resPrevReuse->getContent(), true, flags: JSON_THROW_ON_ERROR)['code']);
         self::assertSame(self::SITE_A, end($logged)['site']);
 
@@ -863,28 +862,40 @@ final class EditTargetTest extends ContentTestCase
         $this->asStaffA(function () use ($saver, $sealer, $rows, $mapper, $issuer, $selector, $docR8): void {
             $viewer = app(\FlexCMS\Sites\Viewer::class);
 
-            // 1. Discard unconfirmed draft: before (no draft) -> dirty (draft saved) -> discard -> after == before!
-            $beforeDiscard = $this->dbSnapshot();
-            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'b-draft-1', []), initialDocument: $docR8);
-            $dirtyState = $this->dbSnapshot();
-            self::assertNotSame($beforeDiscard, $dirtyState, 'Draft state MUST differ from before (anti self-confirming check)');
+            // 1. Soft-discard unconfirmed draft via SaveDraft::discardDraft with expectedVersion:
+            //    before (no active draft) -> dirty (d1 saved) -> discard (version=2 tombstone, readDraft===null) ->
+            //    recreate yields version=3 (> 2) so stale d1 can never apply!
+            $docKey = new DocumentKey($this->siteA, 'delivery', 'ru');
+            self::assertNull($rows->readDraft($this->siteA, $docKey));
+            $beforeRevHash = $this->dbSnapshot()['cms_revisions'];
+            $beforeRefHash = $this->dbSnapshot()['cms_references'];
 
-            self::assertTrue($rows->discardDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru')));
-            $afterDiscard = $this->dbSnapshot();
-            self::assertSame($beforeDiscard, $afterDiscard, 'Discarding unconfirmed draft must restore exact before state');
-            self::assertSame([], $this->readRowsInFreshConnection('cms_drafts', [
+            $rInit = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'b-draft-1', []), initialDocument: $docR8);
+            self::assertSame(1, $rInit->version);
+            self::assertNotNull($rows->readDraft($this->siteA, $docKey));
+
+            $tombstoneVersion = $saver->discardDraft($this->siteA, $viewer, $docKey, expectedVersion: 1, operationKey: 'b-discard-1');
+            self::assertSame(2, $tombstoneVersion);
+            self::assertNull($rows->readDraft($this->siteA, $docKey));
+            self::assertSame($beforeRevHash, $this->dbSnapshot()['cms_revisions']);
+            self::assertSame($beforeRefHash, $this->dbSnapshot()['cms_references']);
+            $freshTombstone = $this->readRowsInFreshConnection('cms_drafts', [
                 'installation_id' => $this->siteA->installationId,
                 'site_id' => $this->siteA->siteId,
                 'node_id' => 'delivery',
-            ]));
+            ]);
+            self::assertCount(1, $freshTombstone);
+            self::assertSame(2, (int) $freshTombstone[0]['version']);
+            self::assertTrue(json_decode((string) $freshTombstone[0]['document'], true, flags: JSON_THROW_ON_ERROR)['discarded'] ?? false);
 
-            // 2. Restore a new copy from previous revision: seal r1 (limit=4), reset & seal r2 (inherited), restore r3 from r1 (limit=4)!
-            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'b-rev-1', []), initialDocument: $docR8);
-            $rev1 = $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 1));
-            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'b-rev-2', [
+            // 2. Restore a new copy from previous revision: recreate (d3) & seal r1 (limit=4), reset & seal r2 (inherited), restore r3 from r1 (limit=4)!
+            $recreated = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'b-rev-1', []), initialDocument: $docR8);
+            self::assertSame(3, $recreated->version, 'Recreated draft after soft-discard MUST advance past tombstone version');
+            $rev1 = $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 3));
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 3, 'b1-studio-1', 'b-rev-2', [
                 ['op' => 'reset_field', 'instance' => 'front-7', 'fieldId' => 'limit'],
             ]));
-            $rev2 = $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 2));
+            $rev2 = $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 4));
             $rev3 = $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', restoreFromRevision: $rev1->revision));
 
             self::assertSame([1, 2, 3], [$rev1->revision, $rev2->revision, $rev3->revision]);
@@ -1158,5 +1169,608 @@ final class EditTargetTest extends ContentTestCase
         };
 
         return trim($render($tmp, $vars + ['__env' => app('view')]));
+    }
+
+    /**
+     * Extracts the `data-flex-ref` attribute directly from the rendered DOM `<li>` matching `data-flex-item-key`.
+     */
+    private function extractDomRefByItemKey(string $html, string $itemKey): ?string
+    {
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $prev = libxml_use_internal_errors(true);
+        try {
+            $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+        }
+        $xpath = new \DOMXPath($dom);
+        $nodes = $xpath->query(sprintf('//li[@data-flex-item-key="%s" and @data-flex-ref]', $itemKey));
+        if ($nodes === false || $nodes->length !== 1) {
+            return null;
+        }
+        $el = $nodes->item(0);
+
+        return $el instanceof \DOMElement ? $el->getAttribute('data-flex-ref') : null;
+    }
+
+    /**
+     * T09-R1-01 (critical): Stale discard d1 over d2 returns 409 and preserves d2;
+     * discarding d2 and recreating produces version > 2 so late d1 commands remain rejected (409).
+     */
+    public function testR2DiscardDraftOptimisticLockAndMonotonicGenerationOnPg17(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry);
+        $mapper = new PageDraftMapper($this->registry);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $key = new DocumentKey($this->siteA, 'delivery', 'ru');
+
+        $this->asStaffA(function () use ($saver, $rows, $docR8, $key): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+
+            // A opens/creates d1 (limit=4)
+            $r1 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-01-d1', []), initialDocument: $docR8);
+            self::assertSame(1, $r1->version);
+
+            // B saves d2 (limit=8)
+            $r2 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'r1-01-d2', [
+                ['op' => 'set_field', 'instance' => 'front-7', 'fieldId' => 'limit', 'value' => 8],
+            ]));
+            self::assertSame(2, $r2->version);
+
+            // A sends stale discardDraft(expectedVersion=1) over d2 -> 409 stale_draft, d2 intact!
+            $beforeStale = $this->dbSnapshot();
+            try {
+                $saver->discardDraft($this->siteA, $viewer, $key, expectedVersion: 1, operationKey: 'r1-01-stale-discard');
+                self::fail('Expected 409 stale_draft when discarding d1 over d2');
+            } catch (ContentException $e) {
+                self::assertSame('stale_draft', $e->errorCode);
+                self::assertSame(409, $e->httpStatus);
+            }
+            self::assertSame($beforeStale, $this->dbSnapshot());
+
+            // Verify d2 (limit=8) intact on fresh PG connection (distinct PID)
+            $freshD2 = $this->readRowsInFreshConnection('cms_drafts', [
+                'installation_id' => $this->siteA->installationId,
+                'site_id' => $this->siteA->siteId,
+                'node_id' => 'delivery',
+                'locale' => 'ru',
+            ]);
+            self::assertSame(2, (int) $freshD2[0]['version']);
+            self::assertSame(8, json_decode((string) $freshD2[0]['document'], true, flags: JSON_THROW_ON_ERROR)['slots']['main'][1]['overrides']['limit']);
+
+            // B discards d2 with matching expectedVersion=2 -> tombstone version=3, readDraft() === null
+            $tombstone = $saver->discardDraft($this->siteA, $viewer, $key, expectedVersion: 2, operationKey: 'r1-01-discard-d2');
+            self::assertSame(3, $tombstone);
+            self::assertNull($rows->readDraft($this->siteA, $key));
+
+            // Recreate draft with expectedVersion=0 -> version MUST be > 2 (specifically 4)!
+            $recreated = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-01-recreate', [
+                ['op' => 'set_field', 'instance' => 'front-7', 'fieldId' => 'limit', 'value' => 9],
+            ]), initialDocument: $docR8);
+            self::assertGreaterThan(2, $recreated->version);
+            self::assertSame(4, $recreated->version);
+
+            // Late command from old tab A targeting d1 (or d2) MUST be rejected with 409 stale_draft!
+            $beforeLate = $this->dbSnapshot();
+            foreach ([1, 2] as $staleVer) {
+                try {
+                    $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', $staleVer, 'b1-studio-1', "r1-01-late-{$staleVer}", [
+                        ['op' => 'set_field', 'instance' => 'front-7', 'fieldId' => 'limit', 'value' => 5],
+                    ]));
+                    self::fail("Expected 409 stale_draft for late d{$staleVer} after recreate");
+                } catch (ContentException $e) {
+                    self::assertSame('stale_draft', $e->errorCode);
+                    self::assertSame(409, $e->httpStatus);
+                }
+            }
+            self::assertSame($beforeLate, $this->dbSnapshot());
+        });
+
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-02 + T09-R1-03 + T09-R1-06:
+     * - R1-02: initialDocument DocumentKey / NodeKind / initial version mismatch -> 422, 0 inserts.
+     * - R1-03: same operationKey with delivery-r7 vs delivery-r8 (and spoofed inputHash) -> 409 idempotency_conflict.
+     * - R1-06: reset unknown field, foreign schemaRef, unknown section field -> 422; empty operations=[] on existing draft keeps version.
+     */
+    public function testR2InitialIdentityIdempotencyHashAndOperationValidation(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry);
+        $mapper = new PageDraftMapper($this->registry);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+
+        $docR7 = $this->loadFixtureDocument($this->siteA, 'delivery-r7.json', NodeKind::Page, draftVersion: 0);
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $docPromo = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
+        $docSection = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteA, 'delivery', 'ru'), 0, null, new SectionBody(['limit' => 6]));
+        $docBadVersion = $docR8->withBody($docR8->body, 5);
+
+        $this->asStaffA(function () use ($saver, $docR7, $docR8, $docPromo, $docSection, $docBadVersion): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+
+            // T09-R1-02: mismatched nodeId (promo/ru doc passed to delivery/ru command), wrong kind, non-zero initial version -> 422, 0 inserts!
+            $before02 = $this->dbSnapshot();
+            foreach ([
+                ['doc' => $docPromo, 'code' => 'document_key_mismatch'],
+                ['doc' => $docSection, 'code' => 'node_kind_mismatch'],
+                ['doc' => $docBadVersion, 'code' => 'invalid_initial_document_version'],
+            ] as $i => $case) {
+                try {
+                    $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', "r1-02-{$i}", []), initialDocument: $case['doc']);
+                    self::fail("Expected 422 {$case['code']}");
+                } catch (ContentException $e) {
+                    self::assertSame($case['code'], $e->errorCode);
+                    self::assertSame(422, $e->httpStatus);
+                }
+            }
+            self::assertSame($before02, $this->dbSnapshot());
+            self::assertSame([], $this->readRowsInFreshConnection('cms_drafts', ['site_id' => $this->siteA->siteId]));
+
+            // T09-R1-03: Initial save with delivery-r7 under opKey 'r1-03-k1'
+            $r7Receipt = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-03-k1', []), initialDocument: $docR7);
+            self::assertSame(1, $r7Receipt->version);
+            self::assertFalse($r7Receipt->replayed);
+
+            // Exact replay with delivery-r7 -> replayed=true, version=1
+            $r7Replay = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-03-k1', []), initialDocument: $docR7);
+            self::assertTrue($r7Replay->replayed);
+            self::assertSame(1, $r7Replay->version);
+
+            // Same opKey with delivery-r8 (different initialDocument!) -> 409 idempotency_conflict
+            $before03 = $this->dbSnapshot();
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-03-k1', []), initialDocument: $docR8);
+                self::fail('Expected 409 idempotency_conflict when initialDocument differs');
+            } catch (ContentException $e) {
+                self::assertSame('idempotency_conflict', $e->errorCode);
+                self::assertSame(409, $e->httpStatus);
+            }
+
+            // Same opKey with delivery-r8 AND spoofed inputHash copied from r7Receipt -> 409 idempotency_conflict!
+            try {
+                $saver->handle(
+                    $this->siteA,
+                    $viewer,
+                    new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-03-k1', [], inputHash: $r7Receipt->inputHash),
+                    initialDocument: $docR8,
+                );
+                self::fail('Expected 409 idempotency_conflict when client spoofs inputHash');
+            } catch (ContentException $e) {
+                self::assertSame('idempotency_conflict', $e->errorCode);
+                self::assertSame(409, $e->httpStatus);
+            }
+            self::assertSame($before03, $this->dbSnapshot());
+
+            // T09-R1-06:
+            // (a) reset unknown field front-7.unknown -> 422 unknown_field
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'r1-06-reset-unk', [
+                    ['op' => 'reset_field', 'instance' => 'front-7', 'fieldId' => 'unknown'],
+                ]));
+                self::fail('Expected 422 unknown_field for reset front-7.unknown');
+            } catch (ContentException $e) {
+                self::assertSame('unknown_field', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+
+            // (b) edit intro-2.heading (core.text-media) with foreign schemaRef pickup-points-v1 -> 422 schema_ref_mismatch
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'pickup-points-v1', 'r1-06-bad-schema', [
+                    ['op' => 'set_field', 'instance' => 'intro-2', 'fieldId' => 'heading', 'value' => 'Wrong schema'],
+                ]));
+                self::fail('Expected 422 schema_ref_mismatch for intro-2 with pickup-points-v1');
+            } catch (ContentException $e) {
+                self::assertSame('schema_ref_mismatch', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+
+            // (c) empty operations=[] on existing draft d1 MUST NOT increment version or write DB!
+            $noOp = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'r1-06-empty', []));
+            self::assertSame(1, $noOp->version);
+            self::assertSame($before03, $this->dbSnapshot());
+
+            // (d) set_section_values with unknown field on shared section weekly -> 422 unknown_field
+            $docWeekly = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteA, 'weekly', 'ru'), 0, null, new SectionBody(['limit' => 6]));
+            $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'r1-06-w-seed', []), initialDocument: $docWeekly);
+            $beforeSecNeg = $this->dbSnapshot();
+            try {
+                $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 1, 'b1-studio-1', 'r1-06-w-unk', [
+                    ['op' => 'set_section_values', 'values' => ['unknownSecret' => 'x']],
+                ]));
+                self::fail('Expected 422 unknown_field for unknown shared section field');
+            } catch (ContentException $e) {
+                self::assertSame('unknown_field', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+            self::assertSame($beforeSecNeg, $this->dbSnapshot());
+        });
+
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-09: Empty JSON object `{}` in list field `tags` via working `StrictJsonDecoder::decodeObject()`
+     * MUST be rejected with 422 (NOT converted to `[]`!), while `[]` succeeds.
+     */
+    public function testR2StrictJsonDecoderPreservesEmptyObjectVsListInWorkingPath(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $extraSchemas = [
+            'core.explicit-empty' => [
+                'key' => 'core.explicit-empty',
+                'owner' => 'flexcms/content',
+                'schemaVersion' => 1,
+                'allowedSlots' => ['main'],
+                'allowedVariants' => ['default'],
+                'fields' => [
+                    'tags' => ['type' => 'list', 'required' => false, 'default' => ['a']],
+                ],
+            ],
+        ];
+        $decoder = new StrictJsonDecoder();
+        $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
+
+        $jsonWithEmptyObject = json_encode([
+            'format' => 1,
+            'schemaVersion' => 1,
+            'siteId' => $this->siteA->siteId,
+            'nodeId' => 'delivery',
+            'locale' => 'ru',
+            'slug' => 'delivery',
+            'seo' => new stdClass(),
+            'slots' => [
+                'main' => [[
+                    'instance' => 'exp-1',
+                    'type' => 'core.explicit-empty',
+                    'schemaVersion' => 1,
+                    'variant' => 'default',
+                    'overrides' => ['tags' => new stdClass()],
+                ]],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('"tags":{}', $jsonWithEmptyObject);
+
+        $decodedBad = $decoder->decodeObject($jsonWithEmptyObject);
+        self::assertInstanceOf(stdClass::class, $decodedBad['slots']['main'][0]['overrides']['tags']);
+
+        $this->asStaffA(function () use ($validator, $decoder, $decodedBad, $jsonWithEmptyObject): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+
+            $docBad = DraftDocument::fromEnvelopeArray($this->siteA, NodeKind::Page, $decodedBad, 1);
+            try {
+                $validator->handle($this->siteA, $viewer, $docBad);
+                self::fail('Expected 422 field_out_of_range when tags is JSON object {}');
+            } catch (ContentException $e) {
+                self::assertSame('field_out_of_range', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+
+            // Contrast: [] in tags is valid and passes ValidateDocument!
+            $jsonWithEmptyList = str_replace('"tags":{}', '"tags":[]', $jsonWithEmptyObject);
+            $decodedGood = $decoder->decodeObject($jsonWithEmptyList);
+            self::assertSame([], $decodedGood['slots']['main'][0]['overrides']['tags']);
+            $docGood = DraftDocument::fromEnvelopeArray($this->siteA, NodeKind::Page, $decodedGood, 1);
+            $validated = $validator->handle($this->siteA, $viewer, $docGood);
+            self::assertSame([], $validated->document->body->slots['main']->placements[0]->overrides['tags']);
+        });
+    }
+
+    /**
+     * T09-R1-10 + T09-R1-11 + T09-R1-12:
+     * - R1-10: Real Livewire EditPage component + provider-registered HTTP routes (edit, variant, reorder, save, preview, focus restore).
+     * - R1-11: POST preview -> 1st GET preview/{ticket} (200) -> 2nd GET preview/{ticket} (410) across SEPARATE Application instances!
+     * - R1-12: IssuePreview via ContentRoutes & EditPage with automatic T07 RecordSnapshot and limit=1 on BOTH
+     *   themes/agency/default AND projects/s1/compact overrides: DOM data-flex-ref click -> front-7.limit + itemKey, hidden rows absent!
+     */
+    public function testR2LivewireEditPageSeparateAppPreviewTicketsAndDomOverridesWithLimit1(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $snapshot = $this->makePickupSnapshotFixture($this->siteA);
+        $this->app->instance(RecordSnapshot::class, $snapshot);
+
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $this->asStaffA(function () use ($docR8): void {
+            app(SaveDraft::class)->handle(
+                $this->siteA,
+                app(\FlexCMS\Sites\Viewer::class),
+                new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r2-lw-seed', []),
+                initialDocument: $docR8,
+            );
+        });
+
+        // 1. T09-R1-10: Real Livewire component test + provider-registered HTTP editor route (NO manual ContentRoutes->register!)
+        $reqEditor = Request::create('https://a.test/admin/content/editor/delivery?theme=agency&siteAlias=s1', 'GET');
+        $reqEditor->headers->set('X-Preview-Session', 'lw-sess-1');
+        auth()->guard()->setUser($this->editorA);
+        app()->instance('request', $reqEditor);
+        $editorHttpRes = app('router')->dispatch($reqEditor);
+        self::assertSame(200, $editorHttpRes->getStatusCode());
+        $editorHtml = (string) $editorHttpRes->getContent();
+        self::assertStringContainsString('wire:snapshot', $editorHtml);
+        self::assertStringContainsString('wire:submit.prevent="save"', $editorHtml);
+        self::assertStringContainsString('data-input="intro-2.heading"', $editorHtml);
+        self::assertStringContainsString('data-variant-select="front-7"', $editorHtml);
+        self::assertStringNotContainsString('<script', $editorHtml);
+
+        // Livewire::test(EditPage::class) exercises real Livewire dehydration/rehydration across actions!
+        $this->asStaffA(function (): void {
+            $component = Livewire::test(EditPage::class, [
+                'nodeId' => 'delivery',
+                'locale' => 'ru',
+                'theme' => 'agency',
+                'siteAlias' => 's1',
+                'sessionId' => 'lw-sess-1',
+            ]);
+            $component
+                ->assertSee('delivery · Черновик d1')
+                ->assertSeeHtml('data-input="intro-2.heading"')
+                ->call('setLocalField', 'intro-2', 'heading', 'Заголовок из Livewire', 'local')
+                ->call('setVariant', 'main', 'front-7', 'default')
+                ->call('moveBlock', 'main', 'intro-2', 1)
+                ->assertSet('focusInstance', 'intro-2')
+                ->assertSet('focusControl', 'block:intro-2')
+                ->call('save', 'lw-save-d2')
+                ->assertSet('status', 'accepted')
+                ->assertSet('focusInstance', 'intro-2')
+                ->call('preview')
+                ->assertSet('activePane', 'preview')
+                ->assertSeeHtml('data-preview-pane="true"');
+
+            $saved = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertNotNull($saved);
+            self::assertSame(2, $saved->version);
+            self::assertSame(['front-7', 'intro-2'], array_map(static fn (Placement $p): string => $p->instance, $saved->body->slots['main']->placements));
+            self::assertSame('default', $saved->body->slots['main']->placements[0]->variant);
+            self::assertSame('Заголовок из Livewire', $saved->body->slots['main']->placements[1]->overrides['heading']);
+        });
+
+        // 2. T09-R1-12: Set limit=1 and verify BOTH agency/default AND s1/compact through ContentRoutes with auto T07 snapshot!
+        $this->asStaffA(function (): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            // d3: limit=1, variant=default (themes/agency/blocks/studio.pickup-points/default.blade.php)
+            app(SaveDraft::class)->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 2, 'b1-studio-1', 'r2-limit1-agency', [
+                ['op' => 'set_field', 'instance' => 'front-7', 'fieldId' => 'limit', 'value' => 1],
+            ]));
+        });
+
+        // T09-R1-11 + R1-12 across SEPARATE Laravel Application instances (app1 POST -> app2 GET 200 -> app3 GET 410)!
+        $issueHttpOnFreshApp = function (int $draftVersion, string $sessionId): array {
+            $app = $this->createApplication();
+            $app->instance(BlockRegistry::class, $this->registry);
+            $app->instance(RecordSnapshot::class, $this->makePickupSnapshotFixture($this->siteA));
+            $app->make('auth')->guard()->setUser($this->editorA);
+            $req = Request::create(
+                'https://a.test/admin/content/preview/delivery',
+                'POST',
+                [],
+                [],
+                [],
+                ['CONTENT_TYPE' => 'application/json'],
+                json_encode(['version' => 'd'.$draftVersion, 'locale' => 'ru', 'theme' => 'agency', 'siteAlias' => 's1'], JSON_THROW_ON_ERROR),
+            );
+            $req->headers->set('X-Preview-Session', $sessionId);
+            $app->instance('request', $req);
+            $res = $app->make('router')->dispatch($req);
+            self::assertSame(200, $res->getStatusCode(), (string) $res->getContent());
+            return json_decode((string) $res->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        };
+
+        $redeemOnFreshApp = function (string $token, string $sessionId): \Symfony\Component\HttpFoundation\Response {
+            $app = $this->createApplication();
+            $app->instance(BlockRegistry::class, $this->registry);
+            $app->make('auth')->guard()->setUser($this->editorA);
+            $req = Request::create('https://a.test/preview/'.$token, 'GET');
+            $req->headers->set('X-Preview-Session', $sessionId);
+            $app->instance('request', $req);
+            return $app->make('router')->dispatch($req);
+        };
+
+        $selectOnFreshApp = function (string $token, string $marker, string $itemKey, string $sessionId): \Symfony\Component\HttpFoundation\Response {
+            $app = $this->createApplication();
+            $app->instance(BlockRegistry::class, $this->registry);
+            $app->make('auth')->guard()->setUser($this->editorA);
+            $req = Request::create(
+                'https://a.test/admin/content/preview/select',
+                'POST',
+                [],
+                [],
+                [],
+                ['CONTENT_TYPE' => 'application/json'],
+                json_encode(['ticket' => $token, 'marker' => $marker, 'itemKey' => $itemKey], JSON_THROW_ON_ERROR),
+            );
+            $req->headers->set('X-Preview-Session', $sessionId);
+            $app->instance('request', $req);
+            return $app->make('router')->dispatch($req);
+        };
+
+        // Check override 1: themes/agency/default with limit=1
+        $metaAgency = $issueHttpOnFreshApp(3, 'cross-app-sess-1');
+        $get1 = $redeemOnFreshApp((string) $metaAgency['token'], 'cross-app-sess-1');
+        self::assertSame(200, $get1->getStatusCode(), '1st GET on separate app MUST succeed (200)');
+        $htmlAgency = (string) $get1->getContent();
+        self::assertStringContainsString('pickup--agency', $htmlAgency);
+        $refInfo1Agency = $this->extractDomRefByItemKey($htmlAgency, 'info1');
+        self::assertNotNull($refInfo1Agency, 'info1 MUST be rendered with data-flex-ref in agency/default');
+        self::assertNull($this->extractDomRefByItemKey($htmlAgency, 'info2'), 'Hidden row info2 MUST NOT be rendered when limit=1');
+
+        // 2nd GET on ANOTHER separate app -> 410 preview_ticket_used!
+        $get2 = $redeemOnFreshApp((string) $metaAgency['token'], 'cross-app-sess-1');
+        self::assertSame(410, $get2->getStatusCode(), '2nd GET on separate app MUST fail (410 Gone)');
+        self::assertSame('preview_ticket_used', json_decode((string) $get2->getContent(), true, flags: JSON_THROW_ON_ERROR)['code']);
+
+        // Verify hidden row info2 is NOT in server marker map either!
+        $storedRecord = app(PreviewTicketStore::class)->get((string) $metaAgency['token']);
+        self::assertNotNull($storedRecord);
+        $mappedItemKeys = array_values(array_filter(array_column($storedRecord['markers'], 'itemKey')));
+        self::assertSame(['info1'], $mappedItemKeys, 'Server marker map MUST contain only rendered rows (info1), never hidden info2');
+
+        // Click DOM data-flex-ref on separate app -> resolves front-7.limit + itemKey=info1!
+        $selAgency = $selectOnFreshApp((string) $metaAgency['token'], $refInfo1Agency, 'info1', 'cross-app-sess-1');
+        self::assertSame(200, $selAgency->getStatusCode());
+        $selBody = json_decode((string) $selAgency->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($selBody['matched']);
+        self::assertSame('front-7', $selBody['instance']);
+        self::assertSame('limit', $selBody['fieldId']);
+        self::assertSame('info1', $selBody['itemKey']);
+
+        // Check override 2: projects/s1/compact with limit=1
+        $this->asStaffA(function (): void {
+            app(SaveDraft::class)->handle($this->siteA, app(\FlexCMS\Sites\Viewer::class), new DraftPatch('delivery', 'ru', 3, 'b1-studio-1', 'r2-limit1-compact', [
+                ['op' => 'set_variant', 'instance' => 'front-7', 'variant' => 'compact'],
+            ]));
+        });
+        $metaCompact = $issueHttpOnFreshApp(4, 'cross-app-sess-2');
+        $getCompact = $redeemOnFreshApp((string) $metaCompact['token'], 'cross-app-sess-2');
+        self::assertSame(200, $getCompact->getStatusCode());
+        $htmlCompact = (string) $getCompact->getContent();
+        self::assertStringContainsString('pickup--compact', $htmlCompact);
+        $refInfo1Compact = $this->extractDomRefByItemKey($htmlCompact, 'info1');
+        self::assertNotNull($refInfo1Compact, 'info1 MUST be rendered with data-flex-ref in s1/compact');
+        self::assertNull($this->extractDomRefByItemKey($htmlCompact, 'info2'), 'Hidden row info2 MUST NOT be rendered in s1/compact when limit=1');
+
+        $selCompact = $selectOnFreshApp((string) $metaCompact['token'], $refInfo1Compact, 'info1', 'cross-app-sess-2');
+        self::assertSame(200, $selCompact->getStatusCode());
+        $selCompactBody = json_decode((string) $selCompact->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('front-7', $selCompactBody['instance']);
+        self::assertSame('limit', $selCompactBody['fieldId']);
+        self::assertSame('info1', $selCompactBody['itemKey']);
+
+        // Restore main test app container instance cleanly
+        $this->app->make('auth')->guard()->setUser($this->editorA);
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-13: Recursive ImpactPreview finds nested weekly (`grp-1 -> items -> child-1`) AND two placements
+     * on the same page without overwriting; EditPage confirms scope across 4/6 -> 4/8 -> 8/8!
+     */
+    public function testR2RecursiveImpactPreviewAndEditPageScopeConfirmation(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $nestedPage = new DraftDocument(
+            format: 1,
+            schemaVersion: 1,
+            kind: NodeKind::Page,
+            key: new DocumentKey($this->siteA, 'delivery', 'ru'),
+            version: 1,
+            baseRevision: 8,
+            body: new PageBody(
+                parentId: null,
+                slug: 'delivery',
+                seo: [],
+                slots: [
+                    'main' => new Slot('main', [
+                        new Placement('front-7', 'studio.pickup-points', 1, 'compact', 'weekly', ['limit' => 4]),
+                        new Placement('front-8', 'studio.pickup-points', 1, 'compact', 'weekly', []),
+                        new Placement('grp-1', 'core.group', 1, 'default', null, [], [
+                            'items' => new Slot('items', [
+                                new Placement('child-1', 'studio.pickup-points', 1, 'default', 'weekly', []),
+                            ]),
+                        ]),
+                    ]),
+                ],
+            ),
+        );
+        $promoPage = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 1);
+
+        $impact = new ImpactPreview();
+        $acceptsLimit = static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12;
+        $res = $impact->compareSharedSection('weekly', 'limit', [$nestedPage, $promoPage], ['limit' => 6], ['limit' => 8], $acceptsLimit);
+
+        self::assertSame(['/delivery', '/promo'], $res['connectedPages']);
+        self::assertSame(['/delivery', '/promo'], $res['changedPages']);
+        self::assertCount(4, $res['affectedPlacements'], 'All 4 placements (front-7, front-8, child-1, promo.front-9) MUST be reported');
+        self::assertSame(4, $res['effectiveByPlacement']['delivery:front-7']);
+        self::assertSame(8, $res['effectiveByPlacement']['delivery:front-8']);
+        self::assertSame(8, $res['effectiveByPlacement']['delivery:child-1']);
+        self::assertSame(8, $res['effectiveByPlacement']['promo:promo-2']);
+        self::assertSame(['grp-1', 'child-1'], $res['affectedPlacements'][2]['instanceChain']);
+        self::assertCount(1, $res['exceptions']);
+        self::assertSame('front-7', $res['exceptions'][0]['instance']);
+
+        // EditPage panel computes & confirms scale across 4/6 -> 4/8 -> 8/8!
+        $deliveryR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 1);
+        $deliveryR9 = $this->loadFixtureDocument($this->siteA, 'delivery-r9.json', NodeKind::Page, draftVersion: 2);
+        $this->asStaffA(function () use ($deliveryR8, $deliveryR9, $promoPage): void {
+            $panel = new EditPage();
+
+            $s46 = $panel->computeSectionImpact('weekly', 'limit', ['limit' => 6], ['limit' => 6], [$deliveryR8, $promoPage]);
+            self::assertSame(['delivery' => 4, 'promo' => 6], $s46['effectiveByPage']);
+            self::assertFalse($panel->scopeConfirmed);
+
+            $s48 = $panel->computeSectionImpact('weekly', 'limit', ['limit' => 6], ['limit' => 8], [$deliveryR8, $promoPage]);
+            self::assertSame(['delivery' => 4, 'promo' => 8], $s48['effectiveByPage']);
+            $panel->confirmScope();
+            self::assertTrue($panel->scopeConfirmed);
+            self::assertSame(['delivery' => 4, 'promo' => 8], $panel->confirmedScopePayload['effectiveByPage']);
+            self::assertCount(1, $panel->confirmedScopePayload['exceptions']);
+
+            $s88 = $panel->computeSectionImpact('weekly', 'limit', ['limit' => 8], ['limit' => 8], [$deliveryR9, $promoPage]);
+            self::assertSame(['delivery' => 8, 'promo' => 8], $s88['effectiveByPage']);
+            $panel->confirmScope();
+            self::assertSame([], $panel->confirmedScopePayload['exceptions']);
+            self::assertSame(['delivery' => 8, 'promo' => 8], $panel->confirmedScopePayload['effectiveByPage']);
+        });
+    }
+
+    /**
+     * T09-R1-14: Fault injection on 2nd INSERT inside standalone DocumentRows::rebuildReferences() on PG17
+     * MUST roll back the DELETE + 1st INSERT atomically, leaving all 3 original references intact!
+     */
+    public function testR2StandaloneRebuildReferencesRollsBackAtomicallyOnSecondInsertFailure(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $rows = new DocumentRows();
+        $validator = new ValidateDocument($this->registry);
+        $mapper = new PageDraftMapper($this->registry);
+        $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
+        $sealer = new SealRevision($rows, $validator);
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+
+        $revKey = $this->asStaffA(function () use ($saver, $sealer, $docR8): RevisionKey {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-14-seed', []), initialDocument: $docR8);
+            return $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 1));
+        });
+
+        // Confirm 3 original references (file, section, collection) exist before standalone rebuild!
+        $beforeRefs = $rows->readReferences($this->siteA, $revKey)->toArray();
+        self::assertCount(3, $beforeRefs);
+        self::assertSame(['file', 'section', 'collection'], array_column($beforeRefs, 'kind'));
+
+        // Build a corrupted ReferenceSet whose 1st entry succeeds (ordinal=1) and 2nd entry duplicates ordinal=1
+        // -> triggers real PG PK unique violation (23505) on 2nd INSERT!
+        $sourceKey = $revKey->sourceKey(NodeKind::Page);
+        $failingSet = new ReferenceSet([
+            new ReferenceEntry($sourceKey, ['instance' => 'intro-2'], 'image', 'file', 'f7', 1),
+            new ReferenceEntry($sourceKey, ['instance' => 'front-7'], 'preset', 'section', 'weekly', 1),
+        ]);
+
+        try {
+            $rows->rebuildReferences($this->siteA, $revKey, $failingSet);
+            self::fail('Expected QueryException on duplicate ordinal in 2nd INSERT');
+        } catch (QueryException $e) {
+            self::assertSame('23505', (string) $e->getCode(), 'Expected PostgreSQL unique_violation 23505');
+        }
+
+        // Verify in a fresh PG connection (distinct PID) that ALL 3 original references survived intact!
+        $freshRefs = $this->readRowsInFreshConnection('cms_references', [
+            'installation_id' => $this->siteA->installationId,
+            'site_id' => $this->siteA->siteId,
+            'node_id' => 'delivery',
+            'locale' => 'ru',
+            'revision' => $revKey->revision,
+        ]);
+        self::assertCount(3, $freshRefs, 'Atomic rollback MUST preserve all 3 original references');
+        self::assertSame($beforeRefs, $rows->readReferences($this->siteA, $revKey)->toArray());
+        $this->assertCleanScopeTickets();
     }
 }

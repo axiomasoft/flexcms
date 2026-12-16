@@ -2,7 +2,7 @@
     <h2>{{ $view->label }}</h2>
     <ol class="pickup__list">
         @forelse ($view->items as $point)
-            <li class="pickup__row">
+            <li class="pickup__row"@if (isset($point->previewRef)) data-flex-ref="{{ $point->previewRef }}" data-flex-item-key="{{ $point->id }}"@endif>
                 <strong>{{ $point->title }}</strong>
                 <span>{{ $point->address }}</span>
                 @if (isset($point->district))

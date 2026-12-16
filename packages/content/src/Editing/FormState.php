@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Editing;
 
 use FlexCMS\Content\Documents\NodeKind;
+use Livewire\Wireable;
 
 /**
  * Immutable DTO exposed to Filament / Livewire panels.
  * Carries sparse field modes ('inherit'|'local'|'explicit_null'|'reset'), origin ladders,
  * and read-only snapshot summaries without leaking raw server models or hidden fields.
  */
-final readonly class FormState
+final readonly class FormState implements Wireable
 {
     /**
      * @param array<string, list<array<string, mixed>>> $slots
@@ -98,6 +99,48 @@ final readonly class FormState
             pickupSnapshots: $this->pickupSnapshots,
             slug: $this->slug,
             seo: $this->seo,
+        );
+    }
+
+    /** @return array<string, mixed> */
+    public function toLivewire(): array
+    {
+        return [
+            'nodeId' => $this->nodeId,
+            'locale' => $this->locale,
+            'kind' => $this->kind->value,
+            'expectedVersion' => $this->expectedVersion,
+            'baseRevision' => $this->baseRevision,
+            'schemaRef' => $this->schemaRef,
+            'slots' => $this->slots,
+            'sectionValues' => $this->sectionValues,
+            'menuItems' => $this->menuItems,
+            'visibleFieldsByBlock' => $this->visibleFieldsByBlock,
+            'hiddenInstances' => $this->hiddenInstances,
+            'pickupSnapshots' => $this->pickupSnapshots,
+            'slug' => $this->slug,
+            'seo' => $this->seo,
+        ];
+    }
+
+    /** @param array<string, mixed> $value */
+    public static function fromLivewire($value): self
+    {
+        return new self(
+            nodeId: (string) ($value['nodeId'] ?? ''),
+            locale: (string) ($value['locale'] ?? 'ru'),
+            kind: NodeKind::from((string) ($value['kind'] ?? 'page')),
+            expectedVersion: (int) ($value['expectedVersion'] ?? 0),
+            baseRevision: isset($value['baseRevision']) ? (int) $value['baseRevision'] : null,
+            schemaRef: (string) ($value['schemaRef'] ?? ''),
+            slots: is_array($value['slots'] ?? null) ? $value['slots'] : [],
+            sectionValues: is_array($value['sectionValues'] ?? null) ? $value['sectionValues'] : [],
+            menuItems: is_array($value['menuItems'] ?? null) ? $value['menuItems'] : [],
+            visibleFieldsByBlock: is_array($value['visibleFieldsByBlock'] ?? null) ? $value['visibleFieldsByBlock'] : [],
+            hiddenInstances: is_array($value['hiddenInstances'] ?? null) ? $value['hiddenInstances'] : [],
+            pickupSnapshots: is_array($value['pickupSnapshots'] ?? null) ? $value['pickupSnapshots'] : [],
+            slug: isset($value['slug']) && is_string($value['slug']) ? $value['slug'] : null,
+            seo: is_array($value['seo'] ?? null) ? $value['seo'] : [],
         );
     }
 }

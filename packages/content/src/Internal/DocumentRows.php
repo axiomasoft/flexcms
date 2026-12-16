@@ -99,10 +99,11 @@ final class DocumentRows
     }
 
     /**
-     * Locks and loads the current draft row for (S, node_id, locale).
+     * Locks and loads the raw draft row for (S, node_id, locale), including soft-discarded tombstones.
      *
      * @return ?array{
-     *     document: DraftDocument,
+     *     discarded: bool,
+     *     document: ?DraftDocument,
      *     version: int,
      *     base_revision: ?int,
      *     author_id: string,
@@ -110,7 +111,7 @@ final class DocumentRows
      *     input_hash: string
      * }
      */
-    public function lockDraft(SiteScope $scope, DocumentKey $key): ?array
+    public function lockDraftRow(SiteScope $scope, DocumentKey $key): ?array
     {
         $node = $this->findNode($scope, $key->nodeId);
         if ($node === null) {
@@ -132,6 +133,29 @@ final class DocumentRows
         return $this->hydrateDraftRow($scope, $node['kind'], $row);
     }
 
+    /**
+     * Locks and loads the current active (non-discarded) draft row for (S, node_id, locale).
+     *
+     * @return ?array{
+     *     discarded: bool,
+     *     document: DraftDocument,
+     *     version: int,
+     *     base_revision: ?int,
+     *     author_id: string,
+     *     operation_key: string,
+     *     input_hash: string
+     * }
+     */
+    public function lockDraft(SiteScope $scope, DocumentKey $key): ?array
+    {
+        $row = $this->lockDraftRow($scope, $key);
+        if ($row === null || $row['discarded'] || $row['document'] === null) {
+            return null;
+        }
+
+        return $row;
+    }
+
     public function readDraft(SiteScope $scope, DocumentKey $key): ?DraftDocument
     {
         $node = $this->findNode($scope, $key->nodeId);
@@ -150,11 +174,49 @@ final class DocumentRows
             return null;
         }
 
-        return $this->hydrateDraftRow($scope, $node['kind'], $row)['document'];
+        $hydrated = $this->hydrateDraftRow($scope, $node['kind'], $row);
+        if ($hydrated['discarded']) {
+            return null;
+        }
+
+        return $hydrated['document'];
     }
 
     /**
-     * Persists a validated DraftDocument using conditional CAS update (or initial insert when expectedVersion === 0).
+     * Reads all active (non-discarded) page drafts for a site/locale (used by ImpactPreview in EditPage).
+     *
+     * @return list<DraftDocument>
+     */
+    public function readActivePageDrafts(SiteScope $scope, string $locale = 'ru'): array
+    {
+        $rows = $this->db()->table('cms_drafts as d')
+            ->join('cms_nodes as n', static function ($join): void {
+                $join->on('n.installation_id', '=', 'd.installation_id')
+                    ->on('n.site_id', '=', 'd.site_id')
+                    ->on('n.node_id', '=', 'd.node_id');
+            })
+            ->where('d.installation_id', $scope->installationId)
+            ->where('d.site_id', $scope->siteId)
+            ->where('d.locale', $locale)
+            ->where('n.kind', NodeKind::Page->value)
+            ->orderBy('d.node_id')
+            ->get(['d.*']);
+
+        $docs = [];
+        foreach ($rows as $row) {
+            $hydrated = $this->hydrateDraftRow($scope, NodeKind::Page, $row);
+            if (!$hydrated['discarded'] && $hydrated['document'] !== null) {
+                $docs[] = $hydrated['document'];
+            }
+        }
+
+        return $docs;
+    }
+
+    /**
+     * Persists a validated DraftDocument using conditional CAS update (or initial insert when no row exists).
+     * When recreating a draft over a soft-discarded tombstone row, $existingRowVersion carries the tombstone's
+     * version so version continues monotonically (version + 1) and stale tabs from prior lifecycles cannot apply.
      */
     public function save(
         SiteScope $scope,
@@ -162,10 +224,15 @@ final class DocumentRows
         DraftReceipt $receipt,
         string $authorId,
         int $expectedVersion,
+        ?int $existingRowVersion = null,
     ): int {
+        if ($draft->key->scope != $scope) {
+            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
+        }
+
         $json = $draft->canonicalJson();
 
-        if ($expectedVersion === 0) {
+        if ($expectedVersion === 0 && $existingRowVersion === null) {
             $this->db()->statement(
                 'INSERT INTO cms_drafts
                     (installation_id, site_id, node_id, locale, base_revision, version, document, author_id, operation_key, input_hash, updated_at)
@@ -186,6 +253,8 @@ final class DocumentRows
 
             return $receipt->version;
         }
+
+        $casVersion = $existingRowVersion ?? $expectedVersion;
 
         $rows = $this->db()->select(
             'UPDATE cms_drafts
@@ -213,7 +282,7 @@ final class DocumentRows
                 $scope->siteId,
                 $draft->key->nodeId,
                 $draft->key->locale,
-                $expectedVersion,
+                $casVersion,
                 $receipt->operationKey,
             ],
         );
@@ -230,16 +299,68 @@ final class DocumentRows
         return (int) $rows[0]->version;
     }
 
-    public function discardDraft(SiteScope $scope, DocumentKey $key): bool
-    {
-        $deleted = $this->db()->table('cms_drafts')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->where('node_id', $key->nodeId)
-            ->where('locale', $key->locale)
-            ->delete();
+    /**
+     * Soft-discards an active draft row using optimistic concurrency (expectedVersion) so:
+     * 1. A stale discard from an old tab (e.g. d1 over d2) fails with 409 stale_draft without deleting d2.
+     * 2. Version advances monotonically (version + 1) with a discarded tombstone marker in JSONB,
+     *    so recreating a draft continues at version + 2 and stale tabs from prior lifecycles stay rejected.
+     */
+    public function discardDraft(
+        SiteScope $scope,
+        DocumentKey $key,
+        int $expectedVersion,
+        string $authorId,
+        string $operationKey,
+        string $inputHash,
+    ): int {
+        $tombstone = json_encode([
+            'discarded' => true,
+            'format' => 1,
+            'schemaVersion' => 1,
+            'siteId' => $scope->siteId,
+            'nodeId' => $key->nodeId,
+            'locale' => $key->locale,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
-        return $deleted > 0;
+        $rows = $this->db()->select(
+            'UPDATE cms_drafts
+                SET document = CAST(? AS jsonb),
+                    version = version + 1,
+                    base_revision = NULL,
+                    author_id = ?,
+                    operation_key = ?,
+                    input_hash = ?,
+                    updated_at = clock_timestamp()
+              WHERE installation_id = ?
+                AND site_id = ?
+                AND node_id = ?
+                AND locale = ?
+                AND version = ?
+                AND COALESCE((document->>\'discarded\')::boolean, false) = false
+              RETURNING version',
+            [
+                $tombstone,
+                $authorId,
+                $operationKey,
+                $inputHash,
+                $scope->installationId,
+                $scope->siteId,
+                $key->nodeId,
+                $key->locale,
+                $expectedVersion,
+            ],
+        );
+
+        if (count($rows) !== 1) {
+            throw new ContentException(
+                'stale_draft',
+                409,
+                'Страница изменена в другой вкладке. Сравните с последней версией.',
+                [['field' => $key->nodeId, 'code' => 'version_mismatch']],
+            );
+        }
+
+        return (int) $rows[0]->version;
     }
 
     public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int
@@ -362,19 +483,37 @@ final class DocumentRows
     }
 
     /**
-     * Rebuilds only derived cms_references rows for an existing immutable revision inside a transaction.
+     * Atomically rebuilds only derived cms_references rows for an existing immutable revision.
+     * Always executes inside a PostgreSQL transaction (or savepoint when nested) while holding
+     * FOR UPDATE lock on the target cms_revisions row so concurrent rebuilds serialize and any
+     * insert failure rolls back the DELETE cleanly without partial reference loss.
      */
     public function rebuildReferences(SiteScope $scope, RevisionKey $key, ReferenceSet $references): void
     {
-        $this->db()->table('cms_references')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->where('node_id', $key->document->nodeId)
-            ->where('locale', $key->document->locale)
-            ->where('revision', $key->revision)
-            ->delete();
+        $this->db()->transaction(function () use ($scope, $key, $references): void {
+            $rev = $this->db()->table('cms_revisions')
+                ->where('installation_id', $scope->installationId)
+                ->where('site_id', $scope->siteId)
+                ->where('node_id', $key->document->nodeId)
+                ->where('locale', $key->document->locale)
+                ->where('revision', $key->revision)
+                ->lockForUpdate()
+                ->first(['revision']);
 
-        $this->insertReferences($scope, $key, $references);
+            if ($rev === null) {
+                throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
+            }
+
+            $this->db()->table('cms_references')
+                ->where('installation_id', $scope->installationId)
+                ->where('site_id', $scope->siteId)
+                ->where('node_id', $key->document->nodeId)
+                ->where('locale', $key->document->locale)
+                ->where('revision', $key->revision)
+                ->delete();
+
+            $this->insertReferences($scope, $key, $references);
+        });
     }
 
     /**
@@ -444,7 +583,8 @@ final class DocumentRows
 
     /**
      * @return array{
-     *     document: DraftDocument,
+     *     discarded: bool,
+     *     document: ?DraftDocument,
      *     version: int,
      *     base_revision: ?int,
      *     author_id: string,
@@ -458,6 +598,18 @@ final class DocumentRows
         $baseRev = $row->base_revision !== null ? (int) $row->base_revision : null;
         $version = (int) $row->version;
 
+        if (($decoded['discarded'] ?? false) === true) {
+            return [
+                'discarded' => true,
+                'document' => null,
+                'version' => $version,
+                'base_revision' => $baseRev,
+                'author_id' => (string) $row->author_id,
+                'operation_key' => (string) $row->operation_key,
+                'input_hash' => (string) $row->input_hash,
+            ];
+        }
+
         $doc = DraftDocument::fromEnvelopeArray(
             scope: $scope,
             kind: $kind,
@@ -467,6 +619,7 @@ final class DocumentRows
         );
 
         return [
+            'discarded' => false,
             'document' => $doc,
             'version' => $version,
             'base_revision' => $baseRev,
