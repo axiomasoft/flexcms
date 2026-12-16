@@ -72,7 +72,11 @@ final class CompileProfile
         if ($profile === 'store') {
             $providers[] = 'App\\Bridge\\Boot\\StorefrontServiceProvider';
         }
-        return new ProfileBootPlan($profile, $providers, $modules, [], $writers, hash_file('sha256', "$root/composer.lock"));
+        $schemaMapPath = "$base/schema-map.json";
+        check(is_file($schemaMapPath), 'missing schema-map.json');
+        $schemaMapSha = hash_file('sha256', $schemaMapPath);
+        check(is_string($schemaMapSha), 'unreadable schema-map.json');
+        return new ProfileBootPlan($profile, $providers, $modules, [], $writers, hash_file('sha256', "$root/composer.lock"), $schemaMapSha);
     }
 
     private static function checkPackageDirectories(string $vendor, array $names): void

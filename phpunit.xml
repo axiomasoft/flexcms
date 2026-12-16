@@ -5,8 +5,14 @@
          failOnRisky="true"
          failOnWarning="true">
   <testsuites>
+    <testsuite name="T01">
+      <directory>tools/release/tests</directory>
+    </testsuite>
+    <testsuite name="T02">
+      <directory>tests/Feature/Schema</directory>
+    </testsuite>
     <testsuite name="T08">
-      <directory>tests/Feature</directory>
+      <file>tests/Feature/BlockResolutionTest.php</file>
     </testsuite>
   </testsuites>
 </phpunit>

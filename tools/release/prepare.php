@@ -22,4 +22,42 @@ foreach (['ProfileBootPlan','ProfileServiceProvider','CapturedApplication'] as $
 if ($plan->profile === 'store') {
     copy(__DIR__.'/../../app/Bridge/Boot/StorefrontServiceProvider.php', 'bootstrap/StorefrontServiceProvider.php');
 }
+$copyTree = static function (string $source, string $dest) use (&$copyTree): void {
+    if (!is_dir($dest)) {
+        mkdir($dest, 0755, true);
+    }
+    foreach (new \FilesystemIterator($source, \FilesystemIterator::SKIP_DOTS) as $item) {
+        $target = $dest.'/'.$item->getFilename();
+        if ($item->isDir()) {
+            $copyTree($item->getPathname(), $target);
+        } elseif ($item->isFile()) {
+            copy($item->getPathname(), $target);
+        }
+    }
+};
+foreach (['src', 'database'] as $sub) {
+    $copyTree(__DIR__."/../../packages/delivery/$sub", "packages/delivery/$sub");
+}
+if (!is_dir('profiles')) {
+    mkdir('profiles', 0755, true);
+}
+copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
+file_put_contents('artisan', <<<'PHP'
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use Illuminate\Contracts\Console\Kernel;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\ConsoleOutput;
+
+require __DIR__.'/vendor/autoload.php';
+$app = require __DIR__.'/bootstrap/app.php';
+$kernel = $app->make(Kernel::class);
+$status = $kernel->handle($input = new ArgvInput(), new ConsoleOutput());
+$kernel->terminate($input, $status);
+exit($status);
+
+PHP);
+chmod('artisan', 0755);
 echo hash_file('sha256', 'bootstrap/plan.json'), "\n";
