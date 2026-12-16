@@ -56,7 +56,7 @@ final readonly class ContentRoutes
         $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId));
         $router->get('preview/{ticket}', fn (Request $request, string $ticket): Response => $this->renderPreviewEndpoint($request, $ticket));
         $router->post('admin/content/publish/{nodeId}', fn (Request $request, string $nodeId): Response => $this->publishGateEndpoint($request, $nodeId));
-        $router->get('admin/content/editor/{nodeId}', fn (Request $request, string $nodeId): Response => $this->editorPageEndpoint($request, $nodeId));
+        $router->get('admin/content/editor/{nodeId}', fn (Request $request, string $nodeId): Response => $this->editorPageEndpoint($request, $nodeId))->middleware('web');
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class ContentRoutes
         $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId));
         $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket));
         $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->publishGateEndpoint($request, $nodeId));
-        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId));
+        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId))->middleware('web');
     }
 
     private function saveDraftEndpoint(Request $request, string $nodeId): Response
@@ -188,13 +188,19 @@ final readonly class ContentRoutes
                 : null;
             $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
 
-            $html = Livewire::mount('content.edit-page', [
+            $editor = Livewire::mount('content.edit-page', [
                 'nodeId' => $nodeId,
                 'locale' => $locale,
                 'theme' => $theme,
                 'siteAlias' => $siteAlias,
                 'sessionId' => $sessionId,
             ]);
+
+            $html = view('content::filament.editor-shell', [
+                'nodeId' => $nodeId,
+                'locale' => $locale,
+                'editor' => $editor,
+            ])->render();
 
             return response($html, 200, IssuePreview::SECURITY_HEADERS + ['Content-Type' => 'text/html; charset=UTF-8']);
         });

@@ -1494,11 +1494,16 @@ final class EditTargetTest extends ContentTestCase
         $editorHttpRes = app('router')->dispatch($reqEditor);
         self::assertSame(200, $editorHttpRes->getStatusCode());
         $editorHtml = (string) $editorHttpRes->getContent();
+        self::assertStringContainsString('</html>', $editorHtml);
         self::assertStringContainsString('wire:snapshot', $editorHtml);
         self::assertStringContainsString('wire:submit.prevent="save"', $editorHtml);
         self::assertStringContainsString('data-input="intro-2.heading"', $editorHtml);
         self::assertStringContainsString('data-variant-select="front-7"', $editorHtml);
-        self::assertStringNotContainsString('<script', $editorHtml);
+        $editorDom = \Dom\HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
+        self::assertGreaterThanOrEqual(1, $editorDom->getElementsByTagName('script')->length);
+        foreach ($editorDom->getElementsByTagName('script') as $scriptNode) {
+            self::assertStringContainsString('livewire', strtolower((string) $scriptNode->getAttribute('src')));
+        }
 
         // Livewire::test(EditPage::class) exercises real Livewire dehydration/rehydration across actions!
         $this->asStaffA(function (): void {
@@ -1771,6 +1776,434 @@ final class EditTargetTest extends ContentTestCase
         ]);
         self::assertCount(3, $freshRefs, 'Atomic rollback MUST preserve all 3 original references');
         self::assertSame($beforeRefs, $rows->readReferences($this->siteA, $revKey)->toArray());
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-10 (rev2):
+     * 1. GET /admin/content/editor/{nodeId} MUST return a complete administrative HTML shell
+     *    (`<!doctype html>`, `</html>`, CSRF meta, Livewire styles & script with `data-update-uri`, ZERO storefront JS).
+     * 2. Real HTTP Livewire update (`POST /livewire-{hash}/update` via EndpointResolver::updatePath()) MUST execute
+     *    EditPage actions (setLocalField + save) and commit d2 to PostgreSQL (verified in fresh PG connection/PID).
+     * 3. Preview/public HTML (`GET /preview/{ticket}`) MUST still contain ZERO `<script` tags.
+     * 4. Negative HTTP boundary probes on GET /admin/content/editor/{nodeId} (unknown host -> 404 site=null,
+     *    unauthenticated -> 401 site=siteA, cross-site editorB -> 403 site=siteA) and revoked role on Livewire update -> denied.
+     */
+    public function testRev2AdminHtmlShellLivewireAssetsAndHttpUpdate(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $snapshot = $this->makePickupSnapshotFixture($this->siteA);
+        $this->app->instance(RecordSnapshot::class, $snapshot);
+
+        $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $this->asStaffA(function () use ($docR8): void {
+            app(SaveDraft::class)->handle(
+                $this->siteA,
+                app(\FlexCMS\Sites\Viewer::class),
+                new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'rev2-r10-seed', []),
+                initialDocument: $docR8,
+            );
+        });
+
+        // Negative boundary checks BEFORE render on GET /admin/content/editor/delivery
+        $deniedLogs = [];
+        app('events')->listen(MessageLogged::class, static function (MessageLogged $event) use (&$deniedLogs): void {
+            if ($event->message === 'content.denied') {
+                $deniedLogs[] = $event->context;
+            }
+        });
+        $beforeDenied = $this->dbSnapshot();
+
+        // Unknown host -> 404 hidden, site: null, no HTML shell
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $resUnknownHost = $this->get('https://unknown.invalid/admin/content/editor/delivery');
+        self::assertSame(404, $resUnknownHost->getStatusCode());
+        self::assertSame('hidden', $resUnknownHost->json('code'));
+        self::assertStringNotContainsString('</html>', (string) $resUnknownHost->getContent());
+
+        // Unauthenticated on valid site -> 401 authentication_required, site: siteA
+        $this->flushSession();
+        $resUnauth = $this->get('https://a.test/admin/content/editor/delivery');
+        self::assertSame(401, $resUnauth->getStatusCode());
+        self::assertSame('authentication_required', $resUnauth->json('code'));
+        self::assertStringNotContainsString('</html>', (string) $resUnauth->getContent());
+
+        // Cross-site session cookie (editorB on siteA): SiteUserProvider refuses cross-site retrieval -> 401, site: siteA
+        $this->withSession([auth()->guard()->getName() => $this->editorB->getAuthIdentifier()]);
+        $resCrossSiteSession = $this->get('https://a.test/admin/content/editor/delivery');
+        self::assertSame(401, $resCrossSiteSession->getStatusCode());
+        self::assertSame('authentication_required', $resCrossSiteSession->json('code'));
+        self::assertStringNotContainsString('</html>', (string) $resCrossSiteSession->getContent());
+
+        // Cross-site SiteUser bound directly on siteA -> 403 forbidden, site: siteA
+        $reqCrossSite = Request::create('https://a.test/admin/content/editor/delivery', 'GET');
+        auth()->guard()->setUser($this->editorB);
+        app()->instance('request', $reqCrossSite);
+        $resCrossSiteDirect = app('router')->dispatch($reqCrossSite);
+        self::assertSame(403, $resCrossSiteDirect->getStatusCode());
+        self::assertSame('forbidden', json_decode((string) $resCrossSiteDirect->getContent(), true, flags: JSON_THROW_ON_ERROR)['code']);
+        self::assertStringNotContainsString('</html>', (string) $resCrossSiteDirect->getContent());
+
+        self::assertCount(4, $deniedLogs);
+        self::assertNull($deniedLogs[0]['site']);
+        self::assertSame($this->siteA->siteId, $deniedLogs[1]['site']);
+        self::assertSame($this->siteA->siteId, $deniedLogs[2]['site']);
+        self::assertSame($this->siteA->siteId, $deniedLogs[3]['site']);
+        self::assertSame($beforeDenied, $this->dbSnapshot());
+
+        // Authorized GET /admin/content/editor/delivery -> full admin HTML shell with Livewire assets
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $editorRes = $this->withHeaders(['X-Preview-Session' => 'rev2-http-sess'])
+            ->get('https://a.test/admin/content/editor/delivery?theme=agency&siteAlias=s1');
+        self::assertSame(200, $editorRes->getStatusCode());
+        self::assertStringContainsString('private', (string) $editorRes->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-store', (string) $editorRes->headers->get('Cache-Control'));
+        self::assertSame('noindex, nofollow', $editorRes->headers->get('X-Robots-Tag'));
+
+        $editorHtml = (string) $editorRes->getContent();
+        self::assertStringContainsString('<!doctype html>', strtolower($editorHtml));
+        self::assertStringContainsString('</html>', $editorHtml);
+        self::assertStringContainsString('wire:snapshot', $editorHtml);
+        self::assertStringContainsString('data-admin-shell="true"', $editorHtml);
+
+        // Parse DOM with HTMLDocument (no regex!) to verify Livewire script & zero storefront scripts
+        $dom = \Dom\HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
+        $scripts = $dom->getElementsByTagName('script');
+        self::assertGreaterThanOrEqual(1, $scripts->length, 'Admin editor HTML shell MUST include Livewire script asset');
+        $livewireUpdateUri = '';
+        foreach ($scripts as $script) {
+            $src = (string) $script->getAttribute('src');
+            $updateUri = (string) $script->getAttribute('data-update-uri');
+            self::assertNotSame('', $src, 'Only Livewire external asset script is allowed in admin shell');
+            self::assertStringContainsString('livewire', strtolower($src));
+            self::assertSame('a.test', parse_url($updateUri, PHP_URL_HOST));
+            $updatePath = (string) parse_url($updateUri, PHP_URL_PATH);
+            self::assertStringStartsWith('/livewire-', $updatePath);
+            self::assertStringEndsWith('/update', $updatePath);
+            $livewireUpdateUri = $updateUri;
+        }
+        self::assertNotSame('', $livewireUpdateUri);
+
+        // Extract wire:snapshot from mounted EditPage root <section> and execute REAL POST to Livewire update URI!
+        $lwSnapshot = null;
+        foreach ($dom->getElementsByTagName('section') as $section) {
+            if ($section->hasAttribute('wire:snapshot')) {
+                $lwSnapshot = $section->getAttribute('wire:snapshot');
+                break;
+            }
+        }
+        self::assertNotNull($lwSnapshot, 'Mounted EditPage wire:snapshot MUST be present in editor HTML shell');
+
+        $updateUrl = $livewireUpdateUri;
+        $updateRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $lwSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Заголовок через Livewire HTTP', 'local']],
+                    ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-d2']],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        self::assertSame(200, $updateRes->getStatusCode(), (string) $updateRes->getContent());
+
+        // Verify committed d2 in a fresh PG connection (distinct backend PID)
+        $freshRows = $this->readRowsInFreshConnection('cms_drafts', [
+            'installation_id' => $this->siteA->installationId,
+            'site_id' => $this->siteA->siteId,
+            'node_id' => 'delivery',
+            'locale' => 'ru',
+        ]);
+        self::assertCount(1, $freshRows);
+        self::assertSame(2, (int) $freshRows[0]['version']);
+        $savedBody = json_decode((string) $freshRows[0]['document'], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Заголовок через Livewire HTTP', $savedBody['slots']['main'][0]['overrides']['heading']);
+
+        // Verify preview HTML STILL has 0 <script> tags (storefront JS remains strictly forbidden!)
+        auth()->guard()->setUser($this->editorA);
+        $reqIssue = Request::create(
+            'https://a.test/admin/content/preview/delivery',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['version' => 'd2', 'locale' => 'ru', 'theme' => 'agency', 'siteAlias' => 's1'], JSON_THROW_ON_ERROR),
+        );
+        $reqIssue->headers->set('X-Preview-Session', 'rev2-http-sess');
+        app()->instance('request', $reqIssue);
+        $previewIssueRes = app('router')->dispatch($reqIssue);
+        self::assertSame(200, $previewIssueRes->getStatusCode(), (string) $previewIssueRes->getContent());
+        $previewToken = (string) json_decode((string) $previewIssueRes->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
+        $reqPreview = Request::create('https://a.test/preview/'.$previewToken, 'GET');
+        $reqPreview->headers->set('X-Preview-Session', 'rev2-http-sess');
+        app()->instance('request', $reqPreview);
+        $previewHtmlRes = app('router')->dispatch($reqPreview);
+        self::assertSame(200, $previewHtmlRes->getStatusCode());
+        $previewDom = \Dom\HTMLDocument::createFromString((string) $previewHtmlRes->getContent(), LIBXML_NOERROR);
+        self::assertSame(0, $previewDom->getElementsByTagName('script')->length, 'Preview HTML MUST contain 0 <script> tags');
+
+        // Negative injection: replaying stale d1 snapshot via POST /livewire-{hash}/update -> 409 stale_draft, DB unchanged
+        $beforeStale = $this->dbSnapshot();
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $staleUpdateRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $lwSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Устаревшая вкладка', 'local']],
+                    ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-stale']],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        self::assertInstanceOf(ContentException::class, $staleUpdateRes->exception);
+        self::assertSame('stale_draft', $staleUpdateRes->exception->errorCode);
+        self::assertSame(409, $staleUpdateRes->exception->httpStatus);
+        self::assertSame($beforeStale['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
+
+        // Negative injection: revoke editor role in a separate PG connection/PID -> Livewire HTTP save MUST fail (403 forbidden) and leave DB intact
+        $beforeRevoke = $this->dbSnapshot();
+        $mainPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        config(['database.connections.revoker' => config('database.connections.pgsql')]);
+        DB::setDefaultConnection('revoker');
+        try {
+            $revokerPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            self::assertNotSame($mainPid, $revokerPid);
+            app(RoleAdministration::class)->unassign($this->editorRoleId, $this->editorA);
+        } finally {
+            DB::setDefaultConnection('pgsql');
+            DB::purge('revoker');
+        }
+        $afterRevokeSnapshot = $this->dbSnapshot();
+        self::assertNotSame($beforeRevoke['aut_role_assignments'], $afterRevokeSnapshot['aut_role_assignments']);
+
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $revokedUpdateRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $lwSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Несанкционированная правка', 'local']],
+                    ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-revoked']],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        self::assertInstanceOf(ContentException::class, $revokedUpdateRes->exception);
+        self::assertSame('forbidden', $revokedUpdateRes->exception->errorCode);
+        self::assertSame(403, $revokedUpdateRes->exception->httpStatus);
+        self::assertSame($afterRevokeSnapshot['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-R1-13 (rev2):
+     * Full UI flow for shared section `weekly` via EditPage Livewire component (`Livewire::test(EditPage::class, ...)`):
+     * - Renders `sectionValues` inputs and `wire:click="computeSectionImpact"` button in `edit-page.blade.php`.
+     * - Exercises full 4/6 -> 4/8 -> 8/8 transition via UI component actions (`setSectionField`, `computeSectionImpact`,
+     *   `confirmScope`, `save`), displaying all affected placements and `/delivery` exception in rendered HTML.
+     * - Negative injections: `confirmScope` before `computeSectionImpact` (422), unknown section field (422),
+     *   non-section node calling `setSectionField` (422), and revoked role calling `confirmScope` (403) without DB drift.
+     */
+    public function testRev2SectionValuesUiComputeImpactAndConfirmScope464888(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $weeklyDoc = new DraftDocument(
+            format: 1,
+            schemaVersion: 1,
+            kind: NodeKind::Section,
+            key: new DocumentKey($this->siteA, 'weekly', 'ru'),
+            version: 0,
+            baseRevision: null,
+            body: new SectionBody(['limit' => 6]),
+        );
+        $deliveryR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $promoR2 = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
+
+        $this->asStaffA(function () use ($weeklyDoc, $deliveryR8, $promoR2): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $saver = app(SaveDraft::class);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'rev2-r13-seed-weekly', []), initialDocument: $weeklyDoc);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'rev2-r13-seed-delivery', []), initialDocument: $deliveryR8);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 0, 'b1-studio-1', 'rev2-r13-seed-promo', []), initialDocument: $promoR2);
+        });
+
+        // HTTP GET /admin/content/editor/weekly renders sectionValues & computeSectionImpact in admin HTML shell
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $sectionHttp = $this->get('https://a.test/admin/content/editor/weekly');
+        self::assertSame(200, $sectionHttp->getStatusCode());
+        $sectionHtml = (string) $sectionHttp->getContent();
+        self::assertStringContainsString('</html>', $sectionHtml);
+        self::assertStringContainsString('data-section-input="weekly.limit"', $sectionHtml);
+        self::assertStringContainsString('wire:click="computeSectionImpact"', $sectionHtml);
+        self::assertStringNotContainsString('wire:click="confirmScope"', $sectionHtml);
+
+        $this->asStaffA(function (): void {
+            // Livewire::test(EditPage::class) with loaded section `weekly` (limit=6)
+            $lw = Livewire::test(EditPage::class, [
+                'nodeId' => 'weekly',
+                'locale' => 'ru',
+            ]);
+            $lw->assertSee('weekly · Черновик d1')
+                ->assertSeeHtml('data-section-input="weekly.limit"')
+                ->assertSeeHtml('wire:click="computeSectionImpact"')
+                ->assertDontSeeHtml('wire:click="confirmScope"');
+
+            // Negative injection 1: confirmScope before computeSectionImpact -> 422 impact_preview_required, state unchanged
+            $snapBefore = $this->dbSnapshot();
+            try {
+                $lw->call('confirmScope');
+                self::fail('Expected ContentException impact_preview_required');
+            } catch (ContentException $e) {
+                self::assertSame('impact_preview_required', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+            $lw->assertSet('scopeConfirmed', false)
+                ->assertSet('confirmedScopePayload', null);
+            self::assertSame($snapBefore, $this->dbSnapshot());
+
+            // Negative injection 2: unknown section field -> 422 unknown_field, sectionValues unchanged
+            try {
+                $lw->call('setSectionField', 'nonexistent_field', 99);
+                self::fail('Expected ContentException unknown_field');
+            } catch (ContentException $e) {
+                self::assertSame('unknown_field', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+            self::assertSame(['limit' => 6], $lw->get('form')->sectionValues);
+            self::assertSame($snapBefore, $this->dbSnapshot());
+
+            // Step 1 (4/6): UI button computeSectionImpact (0 args) computes against real PG page drafts!
+            $lw->call('computeSectionImpact')
+                ->assertSet('scopeConfirmed', false)
+                ->assertSeeHtml('data-impact-placement="delivery:front-7"')
+                ->assertSeeHtml('data-impact-placement="promo:promo-2"')
+                ->assertSeeHtml('data-impact-exception="delivery:front-7"')
+                ->assertSeeHtml('wire:click="confirmScope"');
+            $impact46 = $lw->get('impactSummary');
+            self::assertSame(['delivery' => 4, 'promo' => 6], $impact46['effectiveByPage']);
+            self::assertCount(1, $impact46['exceptions']);
+            self::assertSame('/delivery', $impact46['exceptions'][0]['slug']);
+
+            // Step 2 (4/8): Edit limit from 6 -> '8' (HTML number input string), recompute impact, confirm scope, save!
+            $lw->call('setSectionField', 'limit', '8')
+                ->assertSet('status', 'changed')
+                ->assertSet('hasUnsavedChanges', true)
+                ->assertSet('impactSummary', null)
+                ->assertSet('scopeConfirmed', false);
+            self::assertSame(8, $lw->get('form')->sectionValues['limit']);
+
+            // Confirming scope right after edit before recalculating MUST be rejected (stale impact blocked)!
+            try {
+                $lw->call('confirmScope');
+                self::fail('Expected ContentException impact_preview_required after editing section value');
+            } catch (ContentException $e) {
+                self::assertSame('impact_preview_required', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+
+            $lw->call('computeSectionImpact')
+                ->assertSeeHtml('data-impact-placement="delivery:front-7"')
+                ->assertSeeHtml('data-impact-placement="promo:promo-2"')
+                ->assertSeeHtml('data-impact-exception="delivery:front-7"')
+                ->assertSeeHtml('wire:click="confirmScope"')
+                ->call('confirmScope')
+                ->assertSet('scopeConfirmed', true)
+                ->assertSeeHtml('data-scope-status="confirmed"');
+            $payload48 = $lw->get('confirmedScopePayload');
+            self::assertSame(['delivery' => 4, 'promo' => 8], $payload48['effectiveByPage']);
+            self::assertCount(1, $payload48['exceptions']);
+            self::assertSame('/delivery', $payload48['exceptions'][0]['slug']);
+            self::assertSame(4, $payload48['exceptions'][0]['effectiveValue']);
+            self::assertSame(8, $payload48['exceptions'][0]['valueAfterReset']);
+
+            $lw->call('save', 'rev2-r13-save-weekly-d2')
+                ->assertSet('status', 'accepted')
+                ->assertSet('hasUnsavedChanges', false);
+
+            $freshWeekly = $this->readRowsInFreshConnection('cms_drafts', [
+                'installation_id' => $this->siteA->installationId,
+                'site_id' => $this->siteA->siteId,
+                'node_id' => 'weekly',
+                'locale' => 'ru',
+            ]);
+            self::assertCount(1, $freshWeekly);
+            self::assertSame(2, (int) $freshWeekly[0]['version']);
+            self::assertSame(8, json_decode((string) $freshWeekly[0]['document'], true, flags: JSON_THROW_ON_ERROR)['values']['limit']);
+
+            // Step 3 (8/8): Reset delivery's local override (front-7.limit) -> recalculate & confirm scope via Livewire UI!
+            app(SaveDraft::class)->handle(
+                $this->siteA,
+                app(\FlexCMS\Sites\Viewer::class),
+                new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'rev2-r13-reset-delivery', [
+                    ['op' => 'reset_field', 'instance' => 'front-7', 'fieldId' => 'limit'],
+                ]),
+            );
+
+            $lw88 = Livewire::test(EditPage::class, [
+                'nodeId' => 'weekly',
+                'locale' => 'ru',
+            ]);
+            $lw88->call('computeSectionImpact')
+                ->assertSeeHtml('data-impact-placement="delivery:front-7"')
+                ->assertSeeHtml('data-impact-placement="promo:promo-2"')
+                ->assertDontSeeHtml('data-impact-exception=')
+                ->assertSeeHtml('wire:click="confirmScope"')
+                ->call('confirmScope')
+                ->assertSet('scopeConfirmed', true)
+                ->assertSeeHtml('data-scope-status="confirmed"');
+            $payload88 = $lw88->get('confirmedScopePayload');
+            self::assertSame(['delivery' => 8, 'promo' => 8], $payload88['effectiveByPage']);
+            self::assertSame([], $payload88['exceptions']);
+
+            // Negative injection 3: page node calling setSectionField / 0-arg computeSectionImpact -> 422 section_required
+            $lwPage = Livewire::test(EditPage::class, ['nodeId' => 'delivery', 'locale' => 'ru']);
+            try {
+                $lwPage->call('setSectionField', 'limit', 8);
+                self::fail('Expected ContentException section_required on page node');
+            } catch (ContentException $e) {
+                self::assertSame('section_required', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+            try {
+                $lwPage->call('computeSectionImpact');
+                self::fail('Expected ContentException section_required for 0-arg computeSectionImpact on page node');
+            } catch (ContentException $e) {
+                self::assertSame('section_required', $e->errorCode);
+                self::assertSame(422, $e->httpStatus);
+            }
+        });
+
+        // Negative injection 4: revoke editor role in fresh PG connection -> confirmScope denied (403)
+        $lwDeny = null;
+        $this->asStaffA(function () use (&$lwDeny): void {
+            $lwDeny = Livewire::test(EditPage::class, ['nodeId' => 'weekly', 'locale' => 'ru'])
+                ->call('computeSectionImpact');
+        });
+        $mainPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        config(['database.connections.revoker' => config('database.connections.pgsql')]);
+        DB::setDefaultConnection('revoker');
+        try {
+            $revokerPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            self::assertNotSame($mainPid, $revokerPid);
+            app(RoleAdministration::class)->unassign($this->editorRoleId, $this->editorA);
+        } finally {
+            DB::setDefaultConnection('pgsql');
+            DB::purge('revoker');
+        }
+
+        $snapAfterRevoke = $this->dbSnapshot();
+        $this->asStaffA(function () use ($lwDeny): void {
+            try {
+                $lwDeny->call('confirmScope');
+                self::fail('Expected ContentException forbidden after role revocation');
+            } catch (ContentException $e) {
+                self::assertSame('forbidden', $e->errorCode);
+                self::assertSame(403, $e->httpStatus);
+            }
+            $lwDeny->assertSet('scopeConfirmed', false)
+                ->assertSet('confirmedScopePayload', null);
+        });
+        self::assertSame($snapAfterRevoke['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
         $this->assertCleanScopeTickets();
     }
 }

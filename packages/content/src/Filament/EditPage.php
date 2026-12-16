@@ -6,6 +6,8 @@ namespace FlexCMS\Content\Filament;
 
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Editing\FormState;
@@ -63,6 +65,9 @@ final class EditPage extends Component
     public ?array $fieldErrors = null;
 
     // Shared-section scope confirmation state (T09-R1-13 -> T11 handoff)
+    /** @var array<string, mixed> */
+    public array $baselineSectionValues = [];
+    public ?string $activeSectionField = null;
     public ?array $impactSummary = null;
     public bool $scopeConfirmed = false;
     public ?array $confirmedScopePayload = null;
@@ -157,6 +162,17 @@ final class EditPage extends Component
             $this->hasUnsavedChanges = false;
             $this->conflictDetails = null;
             $this->fieldErrors = null;
+            $this->impactSummary = null;
+            $this->scopeConfirmed = false;
+            $this->confirmedScopePayload = null;
+            if ($this->form->kind === NodeKind::Section) {
+                $this->baselineSectionValues = $this->form->sectionValues;
+                $firstKey = array_key_first($this->form->sectionValues);
+                $this->activeSectionField = is_string($firstKey) ? $firstKey : null;
+            } else {
+                $this->baselineSectionValues = [];
+                $this->activeSectionField = null;
+            }
             $this->setInitialFocus();
         });
     }
@@ -226,6 +242,50 @@ final class EditPage extends Component
     public function resetField(string $instance, string $fieldId): void
     {
         $this->setLocalField($instance, $fieldId, null, 'reset');
+    }
+
+    /**
+     * Updates a field in a loaded shared section (`NodeKind::Section`) and invalidates any stale impact confirmation.
+     */
+    public function setSectionField(string $fieldId, mixed $value): void
+    {
+        if ($this->form === null) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
+        }
+        if ($this->form->kind !== NodeKind::Section) {
+            throw new ContentException('section_required', 422, 'Section field edits require a loaded section document.');
+        }
+        if (!array_key_exists($fieldId, $this->form->sectionValues)) {
+            throw new ContentException(
+                'unknown_field',
+                422,
+                "Unknown section field '{$fieldId}'.",
+                [['field' => $fieldId, 'code' => 'unknown_field']],
+            );
+        }
+
+        $existing = $this->form->sectionValues[$fieldId];
+        $normalized = $value;
+        if (is_string($value)) {
+            if (is_int($existing) && preg_match('/^-?[0-9]+$/', $value) === 1) {
+                $normalized = (int) $value;
+            } elseif (is_bool($existing) && ($value === 'true' || $value === 'false')) {
+                $normalized = $value === 'true';
+            }
+        }
+
+        $values = $this->form->sectionValues;
+        $values[$fieldId] = $normalized;
+        $this->form = $this->form->withSectionValues($values);
+        $this->activeSectionField = $fieldId;
+        $this->focusInstance = null;
+        $this->focusFieldId = $fieldId;
+        $this->focusControl = "section:{$this->nodeId}:{$fieldId}";
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+        $this->impactSummary = null;
+        $this->scopeConfirmed = false;
+        $this->confirmedScopePayload = null;
     }
 
     public function copyBlock(string $slotName, string $instance): void
@@ -372,36 +432,68 @@ final class EditPage extends Component
      * Computes recursive ImpactPreview for a shared-section edit and displays affected pages/placements/exceptions
      * for explicit editor scope confirmation prior to T11 handoff.
      *
-     * @param array<string, mixed> $beforeSectionValues
-     * @param array<string, mixed> $afterSectionValues
+     * @param ?array<string, mixed> $beforeSectionValues
+     * @param ?array<string, mixed> $afterSectionValues
      * @param ?list<DraftDocument> $pagesOverride
      * @return array<string, mixed>
      */
     public function computeSectionImpact(
-        string $sectionId,
-        string $field,
-        array $beforeSectionValues,
-        array $afterSectionValues,
+        ?string $sectionId = null,
+        ?string $field = null,
+        ?array $beforeSectionValues = null,
+        ?array $afterSectionValues = null,
         ?array $pagesOverride = null,
     ): array {
+        if ($sectionId === null && $this->form !== null && $this->form->kind !== NodeKind::Section) {
+            throw new ContentException('section_required', 422, 'Compute section impact requires a loaded section document.');
+        }
+
+        $targetSectionId = $sectionId ?? $this->nodeId;
+        if ($targetSectionId === '') {
+            throw new ContentException('section_required', 422, 'Section ID is required to compute impact.');
+        }
+
+        $firstSectionKey = $this->form !== null ? array_key_first($this->form->sectionValues) : null;
+        $targetField = $field ?? $this->activeSectionField ?? (is_string($firstSectionKey) ? $firstSectionKey : null);
+        if (!is_string($targetField) || $targetField === '') {
+            throw new ContentException('unknown_field', 422, 'Section field is required to compute impact.');
+        }
+
         $result = [];
-        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($sectionId, $field, $beforeSectionValues, $afterSectionValues, $pagesOverride, &$result): void {
-            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $sectionId);
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($targetSectionId, $targetField, $beforeSectionValues, $afterSectionValues, $pagesOverride, &$result): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $targetSectionId);
+
+            $resolvedBefore = $beforeSectionValues;
+            if ($resolvedBefore === null) {
+                if ($this->baselineSectionValues !== []) {
+                    $resolvedBefore = $this->baselineSectionValues;
+                } else {
+                    $serverSection = $this->rows()->readDraft($scope, new DocumentKey($scope, $targetSectionId, $this->locale));
+                    $resolvedBefore = ($serverSection !== null && $serverSection->body instanceof SectionBody)
+                        ? $serverSection->body->values
+                        : [];
+                }
+            }
+            $resolvedAfter = $afterSectionValues ?? ($this->form !== null && $this->form->kind === NodeKind::Section
+                ? $this->form->sectionValues
+                : $resolvedBefore);
+
             $pages = $pagesOverride ?? $this->rows()->readActivePageDrafts($scope, $this->locale);
-            $accepts = static fn (mixed $v): bool => $field === 'limit'
+            $accepts = static fn (mixed $v): bool => $targetField === 'limit'
                 ? (is_int($v) && $v >= 1 && $v <= 12)
                 : ($v !== null);
 
             $result = $this->impactPreview()->compareSharedSection(
-                sectionId: $sectionId,
-                field: $field,
+                sectionId: $targetSectionId,
+                field: $targetField,
                 pages: $pages,
-                beforeSectionValues: $beforeSectionValues,
-                afterSectionValues: $afterSectionValues,
+                beforeSectionValues: $resolvedBefore,
+                afterSectionValues: $resolvedAfter,
                 accepts: $accepts,
                 lockedValuesByInstance: $this->lockedValuesByInstance,
                 themeDefaults: $this->themeDefaultsByBlock['studio.pickup-points'] ?? [],
             );
+            $this->activeSectionField = $targetField;
             $this->impactSummary = $result;
             $this->scopeConfirmed = false;
             $this->confirmedScopePayload = null;
@@ -516,6 +608,13 @@ final class EditPage extends Component
                     lockedOverride: $this->lockedValuesByInstance,
                     pickupSnapshot: $this->resolveSnapshot($scope),
                 );
+                if ($this->form->kind === NodeKind::Section) {
+                    $this->baselineSectionValues = $this->form->sectionValues;
+                    if ($this->activeSectionField === null) {
+                        $firstKey = array_key_first($this->form->sectionValues);
+                        $this->activeSectionField = is_string($firstKey) ? $firstKey : null;
+                    }
+                }
 
                 // Re-apply any local edits made while the save was in-flight by placement ID!
                 if ($this->pendingLocalEdits !== []) {
@@ -790,6 +889,13 @@ final class EditPage extends Component
     private function setInitialFocus(): void
     {
         if ($this->form === null) {
+            return;
+        }
+        if ($this->form->kind === NodeKind::Section && $this->form->sectionValues !== []) {
+            $firstField = (string) array_key_first($this->form->sectionValues);
+            $this->focusInstance = null;
+            $this->focusFieldId = $firstField;
+            $this->focusControl = "section:{$this->nodeId}:{$firstField}";
             return;
         }
         foreach ($this->form->slots as $items) {
