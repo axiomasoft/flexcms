@@ -48,10 +48,11 @@ final class RunSiteWork
         try {
             return app(WorkAuthentication::class)->run($user, fn () =>
                 app(SiteExecution::class)->frame($site, Viewer::authenticated($site), fn () =>
-                    app(StoredWorkRunner::class)->runStored($data, $proof, function () use ($site, $job) {
-                        return app(NodeOperation::class)->edit($site, Viewer::authenticated($site),
-                            $job->node_id, $job->expected_version, ['title' => $job->title]);
-                    })
+                    // Include the runner's final physical verification in the same transaction.
+                    DB::transaction(fn () => app(StoredWorkRunner::class)->runStored($data, $proof, fn () =>
+                        app(NodeOperation::class)->edit($site, Viewer::authenticated($site),
+                            $job->node_id, $job->expected_version, ['title' => $job->title])
+                    ))
                 )
             );
         } finally {

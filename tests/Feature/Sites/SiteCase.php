@@ -6,7 +6,9 @@ namespace Tests\Feature\Sites;
 
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
+use CoreX\Context\Contracts\{PhysicalBindingVerifier, TenantContextResolver};
 use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
@@ -140,10 +142,61 @@ abstract class SiteCase extends TestCase
             $data[$table] = hash('sha256', implode("\n", $rows));
         }
         $data['topology'] = hash_file('sha256', $this->topology);
+        $pending = DB::connection('control')->table('corex_scope_tickets')
+            ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])->get(['kind', 'state'])->all();
+        self::assertSame([], $pending);
         $data['routes'] = DB::connection('control')->table('corex_scope_routes')->get()->toJson();
         $data['context'] = [app()->bound(SiteScope::class), app()->bound(Viewer::class), app()->bound('sites.data'), app()->bound(\FlexCMS\Sites\Queue\SiteJobPayload::class), app()->getLocale(),
             DB::getDefaultConnection(), DB::transactionLevel(), isset($this->role) ? app(\CoreX\Access\Matrix\Contracts\ScopeMapVersions::class)->current($this->role) : null];
         return $data;
+    }
+
+    protected function localWrites(): array
+    {
+        return DB::connection('control')->table('corex_scope_tickets')->where('kind', 'local-write')
+            ->orderBy('ticket_id')->pluck('state')->all();
+    }
+
+    protected function changeEpoch(): void
+    {
+        $control = app(DatabaseScopeControl::class);
+        $initial = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        $tickets = $this->localWrites();
+        DB::purge('control');
+        $writer = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        self::assertNotSame($initial, $writer);
+        $closing = $control->close(self::ACCOUNT, 1);
+        $revision = $control->drain(self::ACCOUNT, $closing);
+        self::assertSame([2, 3], [$closing, $revision]);
+        $this->rejected(fn () => $this->site('a'), 'closed');
+        $binding = new PhysicalBinding('t03', 'primary', 1, 'first', bin2hex(random_bytes(32)));
+        $appWriter = DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        self::assertSame(1, DB::table('dlv_installations')->where('restore_epoch', $this->a->physical->restoreEpoch)
+            ->update(['restore_epoch' => $binding->restoreEpoch]));
+        DB::purge('pgsql');
+        $appReader = DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        self::assertNotSame($appWriter, $appReader);
+        $verify = function (PhysicalBinding $next): bool {
+            app(PhysicalBindingVerifier::class)->verify($next, app(TenantContextResolver::class)->current(), DB::connection());
+            return true;
+        };
+        $before = $this->snapshot();
+        try {
+            $control->reopen(self::ACCOUNT, $revision, $this->a->physical, $verify);
+            self::fail('rollback');
+        } catch (ScopeContextMismatch $e) {
+            self::assertSame('A verified new binding fence is required.', $e->getMessage());
+        }
+        self::assertSame($before, $this->snapshot());
+        $opened = $control->reopen(self::ACCOUNT, $revision, $binding, $verify);
+        DB::purge('control');
+        $reader = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        self::assertNotSame($writer, $reader);
+        self::assertSame($tickets, $this->localWrites());
+        $current = $this->site('a')->physical;
+        self::assertSame([4, 'open', 4, $binding->restoreEpoch], [$opened, $current->mode, $current->controlRevision, $current->restoreEpoch]);
+        fwrite(STDOUT, " {$this->name()} control before=$initial writer=$writer reader=$reader close=$closing drain=$revision reopen=$opened e2"
+            ." app=$appWriter->$appReader local-write=".json_encode(array_count_values($tickets), JSON_THROW_ON_ERROR)."\n");
     }
 
     protected function rejected(\Closure $probe, string $reason, int $status = 403): void

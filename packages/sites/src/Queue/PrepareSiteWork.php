@@ -27,9 +27,12 @@ final class PrepareSiteWork
             'subject_id' => $data->principalId, 'subject_version' => $viewer->version, 'site_version' => $scope->version,
             'action' => 'pages.edit', 'node_id' => $node, 'expected_version' => $version, 'title' => $title,
         ];
-        $proof = app(StoredWorkIssuer::class)->issue($data, self::OWNER, self::digest($job));
-        DB::table('sit_work')->insert($job);
-        return new SiteJobPayload($scope->key(), $job['id'], app(DataScopeCodec::class)->encode($data), $proof->seal);
+        return DB::transaction(function () use ($data, $job, $scope) {
+            // The issuer asserts the scope and pins admission until the intent commits.
+            $proof = app(StoredWorkIssuer::class)->issue($data, self::OWNER, self::digest($job));
+            DB::table('sit_work')->insert($job);
+            return new SiteJobPayload($scope->key(), $job['id'], app(DataScopeCodec::class)->encode($data), $proof->seal);
+        });
     }
 
     public static function digest(array $job): string

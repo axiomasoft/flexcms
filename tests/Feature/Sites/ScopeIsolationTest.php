@@ -23,6 +23,17 @@ require_once __DIR__.'/SiteCase.php';
 
 final class ScopeIsolationTest extends SiteCase
 {
+    public function testForeignPreviewDoesNotBlockEpochChange(): void
+    {
+        $this->sessionAs($this->editor);
+        $before = $this->snapshot();
+        $tickets = $this->localWrites();
+        $this->get('https://a.test/api/preview/'.self::FOREIGN)->assertNotFound()->assertExactJson(['error' => 'hidden']);
+        self::assertSame($before, $this->snapshot());
+        self::assertSame($tickets, $this->localWrites());
+        $this->changeEpoch();
+    }
+
     public function testPhysicalVerifierAndControlMustAgreeBeforeAnyContent(): void
     {
         $current = app(TenantContextResolver::class)->current();
@@ -247,6 +258,7 @@ final class ScopeIsolationTest extends SiteCase
         };
         $read = fn () => app(PublicExecution::class)->run($this->a, $guest, PublicAction::Read,
             fn () => $snapshot($this->a, 'read_public', ['slug', 'title'], null));
+        $tickets = $this->localWrites();
         $initial = $this->snapshot();
         $before = $read();
         $dirty = $checker = $connection = null;
@@ -277,6 +289,8 @@ final class ScopeIsolationTest extends SiteCase
         $after = $read();
         self::assertSame($before, $after);
         self::assertSame($initial, $this->snapshot());
+        self::assertSame($tickets, $this->localWrites());
+        $this->changeEpoch();
         fwrite(STDOUT, json_encode([$before, $dirty, 'interrupt', $after], JSON_THROW_ON_ERROR)."\n");
     }
 }

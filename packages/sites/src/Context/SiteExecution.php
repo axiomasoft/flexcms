@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Sites\Context;
 
 use Closure;
-use CoreX\Context\Contracts\{DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkPrincipalAuthority};
 use FlexCMS\Sites\{Denied, ResolveSite, SiteScope, Viewer};
 use Illuminate\Database\DatabaseManager;
 
@@ -19,13 +19,15 @@ final class SiteExecution
         return $this->frame($scope, $viewer, function () use ($scope, $work) {
             $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
             $scope->physical->assertScope($data);
+            $context = app(CurrentWorkScope::class)->assert($data);
             if (app()->bound('sites.data')) {
                 if (app('sites.data') != $data) {
                     throw new Denied('nested');
                 }
                 return $work($data);
             }
-            return app(WorkScopeRunner::class)->run($data, function () use ($data, $work) {
+            // Authenticate the frame without admitting a write for a read or a panel guard.
+            return app(WorkPrincipalAuthority::class)->run($data, $context, false, function () use ($data, $work) {
                 app()->instance('sites.data', $data);
                 try {
                     return $work($data);

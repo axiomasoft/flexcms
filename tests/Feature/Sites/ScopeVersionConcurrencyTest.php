@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Sites;
 
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, TenantContextResolver};
-use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Exceptions\{ScopeContextMismatch, ScopeStale};
-use CoreX\Context\Laravel\DatabaseScopeControl;
 use CoreX\Data\Exceptions\InvalidScopePayload;
 use FlexCMS\Sites\{NodeOperation, Viewer};
 use FlexCMS\Sites\Queue\{PrepareSiteWork, RunSiteWork, SiteJobPayload};
@@ -52,25 +49,40 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         self::fail('Livewire snapshot missing');
     }
 
-    private function save(string $snapshot)
+    private function save(string $snapshot, string $title = 'applied')
     {
         return $this->postJson('https://a.test/'.ltrim(EndpointResolver::updatePath(), '/'), [
             'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => [
-                ['path' => '', 'method' => 'save', 'params' => ['applied']],
+                ['path' => '', 'method' => 'save', 'params' => [$title]],
             ]]],
         ], ['X-Livewire' => 'true']);
+    }
+
+    public function testInvalidLivewireTitleDoesNotBlockEpochChange(): void
+    {
+        $snapshot = $this->livewireSnapshot();
+        $before = $this->snapshot();
+        $tickets = $this->localWrites();
+        $this->save($snapshot, '<b>invalid</b>')->assertStatus(422)->assertExactJson(['error' => 'forbidden']);
+        self::assertSame($before, $this->snapshot());
+        self::assertSame($tickets, $this->localWrites());
+        $this->changeEpoch();
     }
 
     public function testLivewireCommitAndStaleVersion(): void
     {
         $snapshot = $this->livewireSnapshot();
         self::assertSame(['draft-a', 1, true], $this->record());
+        $tickets = $this->localWrites();
         $this->save($snapshot)->assertOk()->assertSee('applied')->assertDontSee('draft-b');
         self::assertSame(['applied', 2, true], $this->record());
         $before = $this->snapshot();
-        $this->save($snapshot)->assertStatus(409);
+        self::assertSame([...$tickets, 'committed'], $this->localWrites());
+        $this->save($snapshot)->assertStatus(409)->assertExactJson(['error' => 'forbidden']);
+        self::assertSame([...$tickets, 'committed', 'rolled-back'], $this->localWrites());
         self::assertSame($before, $this->snapshot());
         self::assertSame(['applied', 2, true], $this->record());
+        $this->changeEpoch();
     }
 
     public function testRevokeAfterPreviewDeniesLivewirePhpApiAndQueue(): void
@@ -95,20 +107,53 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         }
         self::assertSame(['draft-a', 1, false], $this->record());
         $before = $this->snapshot();
+        $tickets = $this->localWrites();
+        $this->get('https://a.test/admin')->assertForbidden()->assertExactJson(['error' => 'forbidden']);
+        self::assertSame($before, $this->snapshot());
         $this->save($snapshot)->assertForbidden()->assertExactJson(['error' => 'forbidden']);
         $this->getJson('https://a.test/api/preview/'.self::NODE)->assertForbidden()->assertExactJson(['error' => 'forbidden']);
         $this->get('https://a.test/admin/nodes/'.self::NODE)->assertForbidden()->assertExactJson(['error' => 'forbidden']);
         $this->rejected(fn () => $this->staff(fn () => app(NodeOperation::class)->preview($this->a, app(Viewer::class), self::NODE)), 'forbidden');
         $this->rejected(fn () => $this->job(), 'forbidden');
+        self::assertSame($tickets, $this->localWrites());
         $this->rejected(fn () => app('queue')->connection('sync')->push($job), 'forbidden');
         self::assertSame($before, $this->snapshot());
         self::assertSame(['draft-a', 1, false], $this->record());
-        self::assertSame([['sites.http.denied', []], ['sites.http.denied', []], ['sites.http.denied', []], ['sites.queue.denied', []]], $messages);
+        self::assertSame([...$tickets, 'rolled-back'], $this->localWrites());
+        $this->rejected(fn () => app(RunSiteWork::class)->handle($job), 'forbidden');
+        self::assertSame([...$tickets, 'rolled-back', 'rolled-back'], $this->localWrites());
+        $this->changeEpoch();
+        self::assertSame([...array_fill(0, 4, ['sites.http.denied', []]), ...array_fill(0, 2, ['sites.queue.denied', []])], $messages);
+    }
+
+    public function testInterruptedIntentInsertRollsBackWithItsTicket(): void
+    {
+        $before = $this->snapshot();
+        $tickets = $this->localWrites();
+        self::assertSame(0, DB::table('sit_work')->count());
+        DB::listen(function ($event) use ($tickets) {
+            if (str_starts_with($event->sql, 'insert into "sit_work"')) {
+                self::assertSame(1, $event->connection->table('sit_work')->count());
+                self::assertSame([...$tickets, 'outstanding'], $this->localWrites());
+                throw new \DomainException('interrupt intent');
+            }
+        });
+        try {
+            $this->job();
+            self::fail('Expected interrupt after insert');
+        } catch (\DomainException $e) {
+            self::assertSame('interrupt intent', $e->getMessage());
+        }
+        self::assertSame($before, $this->snapshot());
+        self::assertSame([...$tickets, 'rolled-back'], $this->localWrites());
+        $this->changeEpoch();
     }
 
     public function testStoredProofAndRegisteredQueue(): void
     {
+        $initial = $this->localWrites();
         $job = $this->job();
+        self::assertSame([...$initial, 'committed'], $this->localWrites());
         self::assertSame(['site', 'reference', 'scope', 'seal'], array_keys((array) $job));
         self::assertSame(['version', 'deployment_id', 'account_id', 'workspace_id', 'binding_id', 'binding_generation',
             'account_incarnation', 'restore_epoch', 'principal_kind', 'principal_id'], array_keys($job->scope));
@@ -141,45 +186,23 @@ final class ScopeVersionConcurrencyTest extends SiteCase
                 $writes[] = app(Viewer::class)->kind()->value;
             }
         });
+        $tickets = $this->localWrites();
         app('queue')->connection('sync')->push($job);
         self::assertSame(['job'], $writes);
         self::assertFalse(app()->bound(SiteJobPayload::class));
         self::assertSame(['saved', 2, true], $this->record());
+        self::assertSame([...$tickets, 'committed'], $this->localWrites());
         $this->rejected(fn () => $runner->handle($job), 'conflict', 409);
+        self::assertSame([...$tickets, 'committed', 'rolled-back'], $this->localWrites());
+        $this->changeEpoch();
         self::assertSame(['saved', 2, true], $this->record());
     }
 
     public function testEpochChangeStopsOldProofAndSession(): void
     {
         $job = $this->job();
-        $control = app(DatabaseScopeControl::class);
-        $initial = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
         self::assertSame(['draft-a', 1, true], $this->record());
-        DB::purge('control');
-        $writer = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
-        self::assertNotSame($initial, $writer);
-        $revision = $control->drain(self::ACCOUNT, $control->close(self::ACCOUNT, 1));
-        $this->rejected(fn () => $this->site('a'), 'closed');
-        $binding = new PhysicalBinding('t03', 'primary', 1, 'first', bin2hex(random_bytes(32)));
-        DB::connection('observer')->table('dlv_installations')->update(['restore_epoch' => $binding->restoreEpoch]);
-        $verify = function (PhysicalBinding $next): bool {
-            app(PhysicalBindingVerifier::class)->verify($next, app(TenantContextResolver::class)->current(), DB::connection());
-            return true;
-        };
-        $before = $this->snapshot();
-        try {
-            $control->reopen(self::ACCOUNT, $revision, $this->a->physical, $verify);
-            self::fail('rollback');
-        } catch (ScopeContextMismatch $e) {
-            self::assertSame('A verified new binding fence is required.', $e->getMessage());
-        }
-        self::assertSame($before, $this->snapshot());
-        $control->reopen(self::ACCOUNT, $revision, $binding, $verify);
-        DB::purge('control');
-        $reader = DB::connection('control')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
-        self::assertNotSame($writer, $reader);
-        fwrite(STDOUT, " epoch control before=$initial writer=$writer reader=$reader\n");
-        self::assertSame($binding->restoreEpoch, $this->site('a')->physical->restoreEpoch);
+        $this->changeEpoch();
         $this->rejected(fn () => $this->staff(fn () => self::fail('stale callback')), 'stale');
         self::assertNull(app(\FlexCMS\Sites\Auth\SiteUserProvider::class)->retrieveById($this->editor->getAuthIdentifier()));
         $before = $this->snapshot();

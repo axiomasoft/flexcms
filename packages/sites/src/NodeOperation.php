@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites;
 
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver};
+use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
 use Illuminate\Support\Facades\DB;
 
 final readonly class NodeOperation
@@ -43,10 +43,12 @@ final readonly class NodeOperation
     public function edit(SiteScope $scope, Viewer $viewer, string $id, int $version, array $input): int
     {
         $request = new ActionRequest('pages', 'edit', array_keys($input), $id);
-        $this->authorize->handle($scope, $viewer, $request)->enforce();
-        self::validateTitle($input['title']);
-        $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-        return DB::transaction(function () use ($scope, $viewer, $request, $data, $id, $version, $input) {
+        if ($request->fields === ['title']) {
+            self::validateTitle($input['title']);
+        }
+        $write = function () use ($scope, $viewer, $request, $id, $version, $input) {
+            $this->authorize->handle($scope, $viewer, $request)->enforce();
+            $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
             app(CurrentWorkScope::class)->assert($data, DB::connection());
             $key = $scope->key()->columns();
             DB::table('sit_sites')->where($key)->sharedLock()->first();
@@ -64,7 +66,11 @@ final readonly class NodeOperation
                 throw new Denied('conflict', 409);
             }
             return $version + 1;
-        });
+        };
+        // Stored work already owns its admission. Staff writes need one until commit or rollback.
+        return DB::transaction(fn () => app()->bound('sites.data')
+            ? app(WorkScopeRunner::class)->run(app('sites.data'), $write)
+            : $write());
     }
 
     public static function validateTitle(mixed $value): void

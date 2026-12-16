@@ -82,14 +82,19 @@ final class PermissionSurfaceTest extends SiteCase
             $roles = app(RoleAdministration::class);
             $before = $this->snapshot();
             $initial = $versions->current($this->role);
+            $tickets = $this->localWrites();
+            $readScope = fn () => DB::table('aut_role_matrix')->where('role_id', $this->role)->where('action', 'read')->value('scope');
+            self::assertSame('account', $readScope());
             DB::beginTransaction();
             try {
                 $roles->setScope($this->role, 'sit.node', 'read', Scope::None);
-                self::assertNotSame($before, $this->snapshot());
+                self::assertSame('none', $readScope());
+                self::assertSame([...$tickets, 'outstanding'], $this->localWrites());
                 self::assertSame($initial, $versions->current($this->role));
             } finally {
                 DB::rollBack();
             }
+            self::assertSame([...$tickets, 'rolled-back'], $this->localWrites());
             self::assertSame($before, $this->snapshot());
             $this->parity([self::NODE]);
             $writer = DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
