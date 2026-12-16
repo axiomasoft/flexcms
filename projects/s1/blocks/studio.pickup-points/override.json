@@ -1,0 +1,10 @@
+{
+  "block": "studio.pickup-points",
+  "variant": "compact",
+  "owner": "studio",
+  "baseRelease": "b1",
+  "basePath": "blocks/PickupPoints/views/compact.blade.php",
+  "baseHash": "c2b004a7a2911e127f7040244fc3bb132025709509760d36ce056d40c2eb8db9",
+  "viewContract": 1,
+  "assets": "inherit"
+}
