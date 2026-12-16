@@ -1,0 +1,357 @@
+{
+    "constraints": [
+        {
+            "expression": "id <> '' AND locale <> '' AND btrim(title) <> '' AND version > 0",
+            "kind": "check",
+            "name": "cst_cities_valid_ck",
+            "table": "cst_cities"
+        },
+        {
+            "expression": "id <> '' AND version > 0 AND btrim(title) <> '' AND (hours_text IS NULL OR btrim(hours_text) <> '')",
+            "kind": "check",
+            "name": "cst_pickup_points_valid_ck",
+            "table": "cst_pickup_points"
+        },
+        {
+            "expression": "(provider IS NULL AND point_code IS NULL AND address IS NOT NULL AND btrim(address) <> '') OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL AND provider COLLATE \"C\" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$' AND point_code COLLATE \"C\" ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$')",
+            "kind": "check",
+            "name": "cst_pickup_points_destination_ck",
+            "table": "cst_pickup_points"
+        },
+        {
+            "expression": "position > 0 AND ((decorative AND alt = '') OR (NOT decorative AND btrim(alt) <> ''))",
+            "kind": "check",
+            "name": "cst_pickup_photos_presentation_ck",
+            "table": "cst_pickup_photos"
+        },
+        {
+            "expression": "district IS NULL OR btrim(district) <> ''",
+            "kind": "check",
+            "name": "cst_pickup_points_district_ck",
+            "table": "cst_pickup_points"
+        }
+    ],
+    "digest": "dabc9ac92d7b4f595cd1a72f2115fd0bd8ed9e91930fef90efb96fceb458900b",
+    "exposedFields": [
+        "title",
+        "address",
+        "cityId",
+        "hoursText",
+        "pickupRef",
+        "photos",
+        "district"
+    ],
+    "fields": [
+        {
+            "checkExpression": "id <> '' AND version > 0 AND btrim(title) <> '' AND (hours_text IS NULL OR btrim(hours_text) <> '')",
+            "checkName": "valid",
+            "childTable": null,
+            "collation": null,
+            "column": "title",
+            "columns": [
+                "title"
+            ],
+            "exposeAs": "title",
+            "id": "pickup.title",
+            "kind": "text",
+            "label": "Название",
+            "localized": true,
+            "max": 120,
+            "meta": [],
+            "nullable": false,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": true,
+            "sinceVersion": 1,
+            "storageType": "varchar",
+            "targetTable": null,
+            "unit": null
+        },
+        {
+            "checkExpression": null,
+            "checkName": null,
+            "childTable": null,
+            "collation": null,
+            "column": "address",
+            "columns": [
+                "address"
+            ],
+            "exposeAs": "address",
+            "id": "pickup.address",
+            "kind": "text",
+            "label": "Редакционный адрес",
+            "localized": true,
+            "max": 512,
+            "meta": [],
+            "nullable": true,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": false,
+            "sinceVersion": 1,
+            "storageType": "varchar",
+            "targetTable": null,
+            "unit": null
+        },
+        {
+            "checkExpression": null,
+            "checkName": null,
+            "childTable": null,
+            "collation": "C",
+            "column": "city_id",
+            "columns": [
+                "city_id"
+            ],
+            "exposeAs": "cityId",
+            "id": "pickup.city",
+            "kind": "reference",
+            "label": "Город",
+            "localized": true,
+            "max": 96,
+            "meta": [],
+            "nullable": false,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": true,
+            "sinceVersion": 1,
+            "storageType": "varchar",
+            "targetTable": "cst_cities",
+            "unit": null
+        },
+        {
+            "checkExpression": null,
+            "checkName": null,
+            "childTable": null,
+            "collation": null,
+            "column": "hours_text",
+            "columns": [
+                "hours_text"
+            ],
+            "exposeAs": "hoursText",
+            "id": "pickup.hours_text",
+            "kind": "text",
+            "label": "Часы работы",
+            "localized": true,
+            "max": 512,
+            "meta": [],
+            "nullable": true,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": false,
+            "sinceVersion": 1,
+            "storageType": "varchar",
+            "targetTable": null,
+            "unit": null
+        },
+        {
+            "checkExpression": "(provider IS NULL AND point_code IS NULL AND address IS NOT NULL AND btrim(address) <> '') OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL AND provider COLLATE \"C\" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$' AND point_code COLLATE \"C\" ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$')",
+            "checkName": "destination",
+            "childTable": null,
+            "collation": null,
+            "column": null,
+            "columns": [
+                "provider",
+                "point_code"
+            ],
+            "exposeAs": "pickupRef",
+            "id": "pickup.external_ref",
+            "kind": "composite_ref",
+            "label": "Внешняя ссылка точки",
+            "localized": true,
+            "max": null,
+            "meta": {
+                "columnSpecs": {
+                    "point_code": {
+                        "max": 191,
+                        "nullable": true,
+                        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$",
+                        "type": "varchar"
+                    },
+                    "provider": {
+                        "max": 64,
+                        "nullable": true,
+                        "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$",
+                        "type": "varchar"
+                    }
+                },
+                "mutuallyExclusiveWith": [
+                    "pickup.address"
+                ],
+                "pairMode": "all_or_none"
+            },
+            "nullable": true,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": false,
+            "sinceVersion": 1,
+            "storageType": "composite_varchar",
+            "targetTable": null,
+            "unit": null
+        },
+        {
+            "checkExpression": "position > 0 AND ((decorative AND alt = '') OR (NOT decorative AND btrim(alt) <> ''))",
+            "checkName": "presentation",
+            "childTable": "cst_pickup_photos",
+            "collation": null,
+            "column": null,
+            "columns": [
+                "position",
+                "file_ref",
+                "alt",
+                "decorative"
+            ],
+            "exposeAs": "photos",
+            "id": "pickup.photos",
+            "kind": "ordered_list",
+            "label": "Фотографии",
+            "localized": true,
+            "max": null,
+            "meta": {
+                "decorativeRequiresEmptyAlt": true,
+                "foreignKey": [
+                    "installation_id",
+                    "site_id",
+                    "point_id",
+                    "locale"
+                ],
+                "orderColumn": "position",
+                "uniquePosition": true
+            },
+            "nullable": false,
+            "nullableDuringTransition": false,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": false,
+            "sinceVersion": 1,
+            "storageType": "child_table",
+            "targetTable": null,
+            "unit": null
+        },
+        {
+            "checkExpression": "district IS NULL OR btrim(district) <> ''",
+            "checkName": "district",
+            "childTable": null,
+            "collation": null,
+            "column": "district",
+            "columns": [
+                "district"
+            ],
+            "exposeAs": "district",
+            "id": "pickup.district",
+            "kind": "text",
+            "label": "Район",
+            "localized": true,
+            "max": 120,
+            "meta": [],
+            "nullable": true,
+            "nullableDuringTransition": true,
+            "rangeMax": null,
+            "rangeMin": null,
+            "requiredOnCreate": true,
+            "sinceVersion": 2,
+            "storageType": "varchar",
+            "targetTable": null,
+            "unit": null
+        }
+    ],
+    "generatorVersion": "1.0.0",
+    "indexes": [
+        {
+            "columns": [
+                "installation_id",
+                "site_id",
+                "locale",
+                "city_id",
+                "id"
+            ],
+            "name": "cst_pickup_points_installation_id_site_id_locale_city_id_id_ix",
+            "table": "cst_pickup_points"
+        },
+        {
+            "columns": [
+                "installation_id",
+                "site_id",
+                "file_ref"
+            ],
+            "name": "cst_pickup_photos_installation_id_site_id_file_ref_ix",
+            "table": "cst_pickup_photos"
+        }
+    ],
+    "package": "studio/pickup",
+    "primaryTable": "cst_pickup_points",
+    "schemaVersion": 2,
+    "tablePrefix": "cst",
+    "tables": [
+        "cst_cities",
+        "cst_pickup_points",
+        "cst_pickup_photos"
+    ],
+    "typeKey": "studio.pickup-point",
+    "views": [
+        {
+            "kind": "block",
+            "optionalFields": [
+                "district",
+                "hoursText",
+                "pickupRef",
+                "photos",
+                "cityId"
+            ],
+            "requiredFields": [
+                "id",
+                "title",
+                "address"
+            ],
+            "variants": [
+                "default",
+                "compact"
+            ],
+            "view": "studio.pickup-points"
+        },
+        {
+            "kind": "query",
+            "optionalFields": [
+                "address",
+                "pickupRef",
+                "hoursText",
+                "photos",
+                "district"
+            ],
+            "requiredFields": [
+                "id",
+                "title",
+                "cityId"
+            ],
+            "variants": [
+                "public",
+                "editorial"
+            ],
+            "view": "Studio\\Pickup\\Queries\\ListPickupPoints"
+        },
+        {
+            "kind": "snapshot",
+            "optionalFields": [
+                "address",
+                "hoursText",
+                "pickupRef",
+                "photos",
+                "district"
+            ],
+            "requiredFields": [
+                "id",
+                "version",
+                "title",
+                "cityId"
+            ],
+            "variants": [
+                "v1",
+                "v2"
+            ],
+            "view": "Studio\\Pickup\\Queries\\PreparePointSnapshot"
+        }
+    ]
+}
