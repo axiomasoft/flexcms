@@ -1,0 +1,591 @@
+{
+    "schemaMapVersion": "T09-cms-content-v1",
+    "package": "flexcms/content",
+    "provider": "FlexCMS\\Content\\ContentServiceProvider",
+    "module": "FlexCMS\\Content\\ContentModule",
+    "tablePrefix": "cms",
+    "tablePrefixes": [
+        "cms_"
+    ],
+    "setId": "flexcms/content:tenant",
+    "trustedRootRelative": "packages/content",
+    "releases": {
+        "v1": {
+            "version": 1,
+            "migrationsPathRelative": "packages/content/database/migrations/tenant",
+            "migrations": [
+                {
+                    "migration": "2026_12_16_000100_create_cms_content_tables",
+                    "sha256": "05e9421ad11fd4e9efcf7d5a8188ea1fd473e32f68cf37d7121ca2e3ebb10b60"
+                }
+            ],
+            "expectedCatalogDigests": {
+                "cms": "8ce7fef1f3d7cff3c84778d8238ba918ddb823c57690ad67b78b598b7f7885a5",
+                "store": "4992c5c4577c139e79f08f1646dd73290d17e8d6a79e872827f4a2be0c3d9e52"
+            },
+            "contentCatalogDelta": {
+                "relations": {
+                    "cms_drafts": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cms_nodes": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cms_references": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cms_revisions": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    }
+                },
+                "columns": {
+                    "cms_drafts": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "node_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "base_revision",
+                            "data_type": "bigint",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "document",
+                            "data_type": "jsonb",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "author_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "operation_key",
+                            "data_type": "character varying(128)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "input_hash",
+                            "data_type": "character varying(64)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "updated_at",
+                            "data_type": "timestamp(6) with time zone",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        }
+                    ],
+                    "cms_nodes": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "node_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "kind",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        }
+                    ],
+                    "cms_references": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "node_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "revision",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "ordinal",
+                            "data_type": "integer",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "kind",
+                            "data_type": "character varying(32)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "target",
+                            "data_type": "character varying(191)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "location",
+                            "data_type": "jsonb",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "field_id",
+                            "data_type": "character varying(128)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        }
+                    ],
+                    "cms_revisions": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "node_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "revision",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "format",
+                            "data_type": "smallint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "schema_version",
+                            "data_type": "integer",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "document",
+                            "data_type": "jsonb",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "author_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "source",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "document_hash",
+                            "data_type": "character varying(64)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "created_at",
+                            "data_type": "timestamp(6) with time zone",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        }
+                    ]
+                },
+                "constraints": {
+                    "cms_drafts": {
+                        "cms_drafts_base_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, node_id, locale, base_revision) REFERENCES cms_revisions(installation_id, site_id, node_id, locale, revision) ON DELETE RESTRICT"
+                        },
+                        "cms_drafts_content_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((version > 0) AND ((locale)::text <> ''::text) AND ((operation_key)::text <> ''::text) AND ((input_hash)::text ~ '^[0-9a-f]{64}$'::text) AND (jsonb_typeof(document) = 'object'::text) AND (document @> jsonb_build_object('nodeId', node_id, 'locale', locale))))"
+                        },
+                        "cms_drafts_node_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, node_id) REFERENCES cms_nodes(installation_id, site_id, node_id) ON DELETE RESTRICT"
+                        },
+                        "cms_drafts_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, node_id, locale)"
+                        }
+                    },
+                    "cms_nodes": {
+                        "cms_nodes_kind_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((node_id)::text <> ''::text) AND ((kind)::text = ANY ((ARRAY['page'::character varying, 'section'::character varying, 'menu'::character varying])::text[]))))"
+                        },
+                        "cms_nodes_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, node_id)"
+                        }
+                    },
+                    "cms_references": {
+                        "cms_references_location_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((ordinal > 0) AND ((kind)::text <> ''::text) AND ((target)::text <> ''::text) AND (jsonb_typeof(location) = 'object'::text) AND ((field_id)::text <> ''::text)))"
+                        },
+                        "cms_references_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, node_id, locale, revision, ordinal)"
+                        },
+                        "cms_references_revision_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, node_id, locale, revision) REFERENCES cms_revisions(installation_id, site_id, node_id, locale, revision) ON DELETE RESTRICT"
+                        }
+                    },
+                    "cms_revisions": {
+                        "cms_revisions_envelope_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((jsonb_typeof(document) = 'object'::text) AND (document @> jsonb_build_object('nodeId', node_id, 'locale', locale, 'format', format, 'schemaVersion', schema_version))))"
+                        },
+                        "cms_revisions_metadata_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((locale)::text <> ''::text) AND (revision > 0) AND (format > 0) AND (schema_version > 0) AND ((source)::text <> ''::text) AND ((document_hash)::text ~ '^[0-9a-f]{64}$'::text)))"
+                        },
+                        "cms_revisions_node_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, node_id) REFERENCES cms_nodes(installation_id, site_id, node_id) ON DELETE RESTRICT"
+                        },
+                        "cms_revisions_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, node_id, locale, revision)"
+                        }
+                    }
+                },
+                "indexes": {
+                    "cms_drafts": {
+                        "cms_drafts_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cms_drafts_pk ON public.cms_drafts USING btree (installation_id, site_id, node_id, locale)",
+                            "predicate": null
+                        }
+                    },
+                    "cms_nodes": {
+                        "cms_nodes_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cms_nodes_pk ON public.cms_nodes USING btree (installation_id, site_id, node_id)",
+                            "predicate": null
+                        }
+                    },
+                    "cms_references": {
+                        "cms_references_incoming_ix": {
+                            "indisprimary": false,
+                            "indisunique": false,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE INDEX cms_references_incoming_ix ON public.cms_references USING btree (installation_id, site_id, kind, target, locale, node_id, revision)",
+                            "predicate": null
+                        },
+                        "cms_references_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cms_references_pk ON public.cms_references USING btree (installation_id, site_id, node_id, locale, revision, ordinal)",
+                            "predicate": null
+                        }
+                    },
+                    "cms_revisions": {
+                        "cms_revisions_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cms_revisions_pk ON public.cms_revisions USING btree (installation_id, site_id, node_id, locale, revision)",
+                            "predicate": null
+                        }
+                    }
+                },
+                "triggers": [],
+                "functions": [],
+                "moduleRecords": [
+                    {
+                        "module_name": "flexcms/content",
+                        "record_type": "table",
+                        "reference": "cms_drafts"
+                    },
+                    {
+                        "module_name": "flexcms/content",
+                        "record_type": "table",
+                        "reference": "cms_nodes"
+                    },
+                    {
+                        "module_name": "flexcms/content",
+                        "record_type": "table",
+                        "reference": "cms_references"
+                    },
+                    {
+                        "module_name": "flexcms/content",
+                        "record_type": "table",
+                        "reference": "cms_revisions"
+                    }
+                ]
+            }
+        }
+    }
+}

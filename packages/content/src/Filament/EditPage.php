@@ -1,0 +1,807 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Content\Filament;
+
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Editing\DraftPatch;
+use FlexCMS\Content\Editing\DraftReceipt;
+use FlexCMS\Content\Editing\FormState;
+use FlexCMS\Content\Editing\ImpactPreview;
+use FlexCMS\Content\Editing\PageDraftMapper;
+use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\Preview\DraftVersion;
+use FlexCMS\Content\Preview\FieldTarget;
+use FlexCMS\Content\Preview\IssuePreview;
+use FlexCMS\Content\Preview\PreviewSelection;
+use FlexCMS\Content\Preview\PreviewTicket;
+use FlexCMS\Content\Preview\ResolveSelection;
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Studio\Pickup\Queries\RecordSnapshot;
+
+/**
+ * Thin Filament / Livewire editor panel adapter owned by CMS Content.
+ *
+ * Boundaries (S):
+ * - Extends Livewire\Component (like App\Bridge\Admin\EditNode) and re-resolves SiteScope + Viewer on EVERY action.
+ * - Holds only safe Wireable DTOs (FormState, DraftReceipt, PreviewTicket, FieldTarget), never Eloquent models.
+ * - Never instantiates Publication from its constructor.
+ * - Serializes saves with explicit state machine: loaded -> changed -> submitting -> accepted|unknown|stale|field_error|denied.
+ * - Tracks keyboard focus anchor (instance + fieldId / add-block) across reorder, delete, and narrow-screen preview toggles.
+ * - Connects ImpactPreview for explicit shared-section scope confirmation (4/6 -> 4/8 -> 8/8 handoff to T11).
+ */
+final class EditPage extends Component
+{
+    #[Locked]
+    public string $nodeId = '';
+
+    #[Locked]
+    public string $locale = 'ru';
+
+    public string $sessionId = 'panel-session';
+    public string $theme = 'agency';
+    public ?string $siteAlias = null;
+
+    public string $status = 'idle'; // idle|loaded|changed|submitting|accepted|unknown|stale|field_error|denied
+    public ?FormState $form = null;
+    public ?DraftReceipt $lastReceipt = null;
+    public ?PreviewTicket $activePreview = null;
+    public ?FieldTarget $selectedTarget = null;
+    public ?array $conflictDetails = null;
+    public ?array $fieldErrors = null;
+
+    // Shared-section scope confirmation state (T09-R1-13 -> T11 handoff)
+    public ?array $impactSummary = null;
+    public bool $scopeConfirmed = false;
+    public ?array $confirmedScopePayload = null;
+
+    // Keyboard & narrow-screen focus protocol
+    public ?string $focusInstance = null;
+    public ?string $focusFieldId = null;
+    public string $focusControl = 'add-block';
+    public string $activePane = 'form'; // form|preview
+    public bool $hasUnsavedChanges = false;
+    /** @var list<string> */
+    public array $announcements = [];
+
+    // Context overrides (safe scalar/array maps serialized across Livewire round-trips)
+    /** @var array<string, array<string, mixed>> */
+    public array $sharedSections = [];
+    /** @var array<string, array<string, mixed>> */
+    public array $lockedValuesByInstance = [];
+    /** @var array<string, array<string, mixed>> */
+    public array $themeDefaultsByBlock = [];
+
+    // Serialized in-flight save state
+    private ?DraftPatch $inFlightPatch = null;
+    /** @var list<array<string, mixed>> */
+    private array $pendingLocalEdits = [];
+    private ?RecordSnapshot $pickupSnapshot = null;
+
+    public function __construct(
+        private ?DocumentRows $rows = null,
+        private ?PageDraftMapper $mapper = null,
+        private ?SaveDraft $saveDraft = null,
+        private ?IssuePreview $issuePreview = null,
+        private ?ResolveSelection $resolveSelection = null,
+        private ?ContentAuthorizer $authorizer = null,
+        private ?ImpactPreview $impactPreview = null,
+    ) {}
+
+    /**
+     * @param array<string, array<string, mixed>> $sharedSections
+     * @param array<string, array<string, mixed>> $lockedValuesByInstance
+     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     */
+    public function configureContext(
+        string $sessionId,
+        string $theme = 'agency',
+        ?string $siteAlias = null,
+        array $sharedSections = [],
+        array $lockedValuesByInstance = [],
+        array $themeDefaultsByBlock = [],
+        ?RecordSnapshot $pickupSnapshot = null,
+    ): void {
+        $this->sessionId = $sessionId;
+        $this->theme = $theme;
+        $this->siteAlias = $siteAlias;
+        $this->sharedSections = $sharedSections;
+        $this->lockedValuesByInstance = $lockedValuesByInstance;
+        $this->themeDefaultsByBlock = $themeDefaultsByBlock;
+        $this->pickupSnapshot = $pickupSnapshot;
+    }
+
+    public function mount(
+        string $nodeId,
+        string $locale = 'ru',
+        string $theme = '',
+        ?string $siteAlias = null,
+        string $sessionId = '',
+    ): void {
+        $this->nodeId = $nodeId;
+        $this->locale = $locale;
+        if ($theme !== '') {
+            $this->theme = $theme;
+        }
+        if ($siteAlias !== null) {
+            $this->siteAlias = $siteAlias;
+        }
+        if ($sessionId !== '') {
+            $this->sessionId = $sessionId;
+        }
+
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            $draft = $this->loadServerDraft($scope);
+            $this->form = $this->mapper()->toForm(
+                scope: $scope,
+                viewer: $viewer,
+                document: $draft,
+                sharedSectionsOverride: $this->sharedSections,
+                lockedOverride: $this->lockedValuesByInstance,
+                pickupSnapshot: $this->resolveSnapshot($scope),
+            );
+            $this->status = 'loaded';
+            $this->hasUnsavedChanges = false;
+            $this->conflictDetails = null;
+            $this->fieldErrors = null;
+            $this->setInitialFocus();
+        });
+    }
+
+    /**
+     * Applies a local edit in the panel form (marks form changed; if a save is in-flight,
+     * queues the edit so a returning save response never wipes newer edits!).
+     */
+    public function setLocalField(string $instance, string $fieldId, mixed $value, string $mode = 'local'): void
+    {
+        if ($this->form === null) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
+        }
+
+        // Coerce integer strings coming from HTML <input type="number"> only when schema declares integer
+        $normalizedValue = $this->normalizeUiFieldValue($instance, $fieldId, $value, $mode);
+
+        if ($this->status === 'submitting' || $this->status === 'unknown') {
+            $this->pendingLocalEdits[] = [
+                'kind' => 'set_field',
+                'instance' => $instance,
+                'fieldId' => $fieldId,
+                'value' => $normalizedValue,
+                'mode' => $mode,
+            ];
+            $this->hasUnsavedChanges = true;
+            return;
+        }
+
+        $this->applyLocalFieldToForm($instance, $fieldId, $normalizedValue, $mode);
+        $this->focusInstance = $instance;
+        $this->focusFieldId = $fieldId;
+        $this->focusControl = "field:{$instance}:{$fieldId}";
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+    }
+
+    public function setVariant(string $slotName, string $instance, ?string $variant): void
+    {
+        if ($this->form === null || !isset($this->form->slots[$slotName])) {
+            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
+        }
+
+        $slots = $this->form->slots;
+        $found = false;
+        foreach ($slots[$slotName] as &$item) {
+            if (($item['instance'] ?? null) === $instance) {
+                $item['variant'] = $variant === '' ? null : $variant;
+                $found = true;
+                break;
+            }
+        }
+        unset($item);
+
+        if (!$found) {
+            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in '{$slotName}'.");
+        }
+
+        $this->form = $this->form->withSlots($slots);
+        $this->focusInstance = $instance;
+        $this->focusFieldId = 'variant';
+        $this->focusControl = "variant:{$instance}";
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+    }
+
+    public function resetField(string $instance, string $fieldId): void
+    {
+        $this->setLocalField($instance, $fieldId, null, 'reset');
+    }
+
+    public function copyBlock(string $slotName, string $instance): void
+    {
+        if ($this->form === null || !isset($this->form->slots[$slotName])) {
+            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
+        }
+
+        $items = $this->form->slots[$slotName];
+        $idx = null;
+        foreach ($items as $i => $item) {
+            if (($item['instance'] ?? null) === $instance) {
+                $idx = $i;
+                break;
+            }
+        }
+        if ($idx === null) {
+            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in '{$slotName}'.");
+        }
+
+        array_splice($items, $idx + 1, 0, [[
+            'action' => 'copy',
+            'sourceInstance' => $instance,
+            'instance' => $instance.'-pending-copy',
+            'type' => (string) ($items[$idx]['type'] ?? ''),
+            'fields' => [],
+            'slots' => [],
+        ]]);
+
+        $slots = $this->form->slots;
+        $slots[$slotName] = array_values($items);
+        $this->form = $this->form->withSlots($slots);
+        $this->focusInstance = $instance;
+        $this->focusFieldId = null;
+        $this->focusControl = "block:{$instance}";
+        $this->announcements[] = sprintf('Создана копия блока %s', $instance);
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+    }
+
+    /**
+     * Keyboard-accessible move up/down keeping focus on the moved block and announcing new position.
+     */
+    public function moveBlock(string $slotName, string $instance, int $delta): void
+    {
+        if ($this->form === null || !isset($this->form->slots[$slotName])) {
+            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
+        }
+
+        $items = $this->form->slots[$slotName];
+        $idx = null;
+        foreach ($items as $i => $item) {
+            if (($item['instance'] ?? null) === $instance) {
+                $idx = $i;
+                break;
+            }
+        }
+        if ($idx === null) {
+            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in '{$slotName}'.");
+        }
+
+        $targetIdx = $idx + $delta;
+        if ($targetIdx < 0 || $targetIdx >= count($items)) {
+            return;
+        }
+
+        $moved = $items[$idx];
+        array_splice($items, $idx, 1);
+        array_splice($items, $targetIdx, 0, [$moved]);
+
+        $slots = $this->form->slots;
+        $slots[$slotName] = array_values($items);
+        $this->form = $this->form->withSlots($slots);
+        $this->focusInstance = $instance;
+        $this->focusFieldId = null;
+        $this->focusControl = "block:{$instance}";
+        $this->announcements[] = sprintf('Блок %s перемещён на позицию %d из %d', $instance, $targetIdx + 1, count($items));
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+    }
+
+    /**
+     * Keyboard-accessible delete moving focus to the neighboring block or 'add-block' when list becomes empty.
+     */
+    public function removeBlock(string $slotName, string $instance): void
+    {
+        if ($this->form === null || !isset($this->form->slots[$slotName])) {
+            throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
+        }
+
+        $items = $this->form->slots[$slotName];
+        $idx = null;
+        foreach ($items as $i => $item) {
+            if (($item['instance'] ?? null) === $instance) {
+                $idx = $i;
+                break;
+            }
+        }
+        if ($idx === null) {
+            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found.");
+        }
+
+        $items[$idx]['action'] = 'delete';
+        $slots = $this->form->slots;
+        $slots[$slotName] = $items;
+        $this->form = $this->form->withSlots($slots);
+
+        $remaining = array_values(array_filter(
+            $items,
+            static fn (array $it): bool => ($it['action'] ?? 'keep') !== 'delete',
+        ));
+        if ($remaining === []) {
+            $this->focusInstance = null;
+            $this->focusFieldId = null;
+            $this->focusControl = 'add-block';
+        } else {
+            $neighbor = $remaining[min($idx, count($remaining) - 1)];
+            $this->focusInstance = (string) $neighbor['instance'];
+            $this->focusFieldId = null;
+            $this->focusControl = 'block:'.$this->focusInstance;
+        }
+
+        $this->status = 'changed';
+        $this->hasUnsavedChanges = true;
+    }
+
+    /**
+     * Narrow-screen toggle between form and preview while preserving focus anchor (instance + fieldId).
+     */
+    public function switchPane(string $pane): void
+    {
+        if (!in_array($pane, ['form', 'preview'], true)) {
+            throw new ContentException('invalid_pane', 422, "Unsupported pane '{$pane}'.");
+        }
+        $this->activePane = $pane;
+        if ($pane === 'form' && $this->focusInstance !== null) {
+            $this->focusControl = $this->focusFieldId !== null
+                ? "field:{$this->focusInstance}:{$this->focusFieldId}"
+                : "block:{$this->focusInstance}";
+        }
+    }
+
+    /**
+     * Computes recursive ImpactPreview for a shared-section edit and displays affected pages/placements/exceptions
+     * for explicit editor scope confirmation prior to T11 handoff.
+     *
+     * @param array<string, mixed> $beforeSectionValues
+     * @param array<string, mixed> $afterSectionValues
+     * @param ?list<DraftDocument> $pagesOverride
+     * @return array<string, mixed>
+     */
+    public function computeSectionImpact(
+        string $sectionId,
+        string $field,
+        array $beforeSectionValues,
+        array $afterSectionValues,
+        ?array $pagesOverride = null,
+    ): array {
+        $result = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($sectionId, $field, $beforeSectionValues, $afterSectionValues, $pagesOverride, &$result): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $sectionId);
+            $pages = $pagesOverride ?? $this->rows()->readActivePageDrafts($scope, $this->locale);
+            $accepts = static fn (mixed $v): bool => $field === 'limit'
+                ? (is_int($v) && $v >= 1 && $v <= 12)
+                : ($v !== null);
+
+            $result = $this->impactPreview()->compareSharedSection(
+                sectionId: $sectionId,
+                field: $field,
+                pages: $pages,
+                beforeSectionValues: $beforeSectionValues,
+                afterSectionValues: $afterSectionValues,
+                accepts: $accepts,
+                lockedValuesByInstance: $this->lockedValuesByInstance,
+                themeDefaults: $this->themeDefaultsByBlock['studio.pickup-points'] ?? [],
+            );
+            $this->impactSummary = $result;
+            $this->scopeConfirmed = false;
+            $this->confirmedScopePayload = null;
+        });
+
+        return $result;
+    }
+
+    /**
+     * Explicit editor confirmation of computed shared-section impact scope (passed forward to T11).
+     */
+    public function confirmScope(): void
+    {
+        if ($this->impactSummary === null) {
+            throw new ContentException('impact_preview_required', 422, 'Compute section impact before confirming scope.');
+        }
+
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $sectionId = (string) ($this->impactSummary['section'] ?? $this->nodeId);
+            $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $sectionId);
+            $this->scopeConfirmed = true;
+            $this->confirmedScopePayload = [
+                'siteId' => $scope->siteId,
+                'section' => $sectionId,
+                'field' => (string) ($this->impactSummary['field'] ?? ''),
+                'connectedPages' => $this->impactSummary['connectedPages'] ?? [],
+                'changedPages' => $this->impactSummary['changedPages'] ?? [],
+                'exceptions' => $this->impactSummary['exceptions'] ?? [],
+                'affectedPlacements' => $this->impactSummary['affectedPlacements'] ?? [],
+                'effectiveByPage' => $this->impactSummary['effectiveByPage'] ?? [],
+                'effectiveByPlacement' => $this->impactSummary['effectiveByPlacement'] ?? [],
+                'confirmedBy' => $principal->principalId(),
+                'summary' => (string) ($this->impactSummary['summary'] ?? ''),
+            ];
+            $this->announcements[] = 'Масштаб подтверждён: '.$this->confirmedScopePayload['summary'];
+        });
+    }
+
+    /**
+     * Discards unsaved local changes by reloading the server draft.
+     */
+    public function discardUnsaved(): void
+    {
+        $this->pendingLocalEdits = [];
+        $this->inFlightPatch = null;
+        $this->mount($this->nodeId, $this->locale);
+    }
+
+    /**
+     * Saves changes to the server through PageDraftMapper + SaveDraft.
+     * Supports simulated network timeout after write (unknown(k) -> retry with same operationKey).
+     */
+    public function save(?string $operationKey = null, bool $simulateNetworkDropAfterWrite = false): void
+    {
+        if ($this->form === null) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted before save.');
+        }
+
+        $prevFocusInstance = $this->focusInstance;
+        $prevFocusFieldId = $this->focusFieldId;
+        $prevFocusControl = $this->focusControl;
+
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($operationKey, $simulateNetworkDropAfterWrite, $prevFocusInstance, $prevFocusFieldId, $prevFocusControl): void {
+            try {
+                // If retrying an unknown(k) timeout, re-send the EXACT same in-flight patch & key!
+                if ($this->status === 'unknown' && $this->inFlightPatch !== null) {
+                    $patch = $this->inFlightPatch;
+                } else {
+                    $base = $this->loadServerDraft($scope);
+                    $patch = $this->mapper()->patch(
+                        scope: $scope,
+                        viewer: $viewer,
+                        form: $this->form,
+                        base: $base,
+                        operationKey: $operationKey ?? ('panel-'.bin2hex(random_bytes(8))),
+                        sharedSectionsOverride: $this->sharedSections,
+                        lockedOverride: $this->lockedValuesByInstance,
+                    );
+                    if ($patch->isEmpty()) {
+                        $this->status = 'loaded';
+                        $this->hasUnsavedChanges = false;
+                        return;
+                    }
+                    $this->inFlightPatch = $patch;
+                }
+
+                $this->status = 'submitting';
+                $receipt = $this->saveDraft()->handle(
+                    scope: $scope,
+                    viewer: $viewer,
+                    patch: $patch,
+                    lockedValuesByInstance: $this->lockedValuesByInstance,
+                    sharedSections: $this->sharedSections,
+                    themeDefaultsByBlock: $this->themeDefaultsByBlock,
+                );
+
+                if ($simulateNetworkDropAfterWrite) {
+                    // Server committed, response lost in transit -> state becomes unknown(k) without marking saved!
+                    $this->status = 'unknown';
+                    $this->hasUnsavedChanges = true;
+                    return;
+                }
+
+                $this->lastReceipt = $receipt;
+                $this->inFlightPatch = null;
+                $freshServerDraft = $this->loadServerDraft($scope);
+                $this->form = $this->mapper()->toForm(
+                    scope: $scope,
+                    viewer: $viewer,
+                    document: $freshServerDraft,
+                    sharedSectionsOverride: $this->sharedSections,
+                    lockedOverride: $this->lockedValuesByInstance,
+                    pickupSnapshot: $this->resolveSnapshot($scope),
+                );
+
+                // Re-apply any local edits made while the save was in-flight by placement ID!
+                if ($this->pendingLocalEdits !== []) {
+                    $queued = $this->pendingLocalEdits;
+                    $this->pendingLocalEdits = [];
+                    foreach ($queued as $edit) {
+                        $this->applyLocalFieldToForm(
+                            (string) $edit['instance'],
+                            (string) $edit['fieldId'],
+                            $edit['value'],
+                            (string) $edit['mode'],
+                        );
+                    }
+                    $this->status = 'changed';
+                    $this->hasUnsavedChanges = true;
+                } else {
+                    $this->status = 'accepted';
+                    $this->hasUnsavedChanges = false;
+                }
+
+                // Restore focus anchor by stable placement instance ID after save!
+                if ($prevFocusInstance !== null && $this->formContainsInstance($prevFocusInstance)) {
+                    $this->focusInstance = $prevFocusInstance;
+                    $this->focusFieldId = $prevFocusFieldId;
+                    $this->focusControl = $prevFocusControl;
+                }
+
+                $this->conflictDetails = null;
+                $this->fieldErrors = null;
+            } catch (ContentException $e) {
+                $this->inFlightPatch = null;
+                if ($e->httpStatus === 409) {
+                    $this->status = 'stale';
+                    $this->conflictDetails = [
+                        'code' => $e->errorCode,
+                        'message' => $e->getMessage(),
+                        'errors' => $e->errors,
+                    ];
+                } elseif ($e->httpStatus === 422) {
+                    $this->status = 'field_error';
+                    $this->fieldErrors = $e->errors;
+                    if (isset($e->errors[0]['field'])) {
+                        $parts = explode('.', (string) $e->errors[0]['field'], 2);
+                        $this->focusInstance = $parts[0] ?? $this->focusInstance;
+                        $this->focusFieldId = $parts[1] ?? $this->focusFieldId;
+                    }
+                } elseif ($e->httpStatus === 403 || $e->httpStatus === 401) {
+                    $this->status = 'denied';
+                    $this->form = null;
+                    $this->activePreview = null;
+                    $this->selectedTarget = null;
+                }
+                throw $e;
+            }
+        });
+    }
+
+    public function preview(): void
+    {
+        if ($this->form === null) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted before preview.');
+        }
+
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $draft = $this->loadServerDraft($scope);
+            $this->activePreview = $this->issuePreview()->handle(
+                scope: $scope,
+                viewer: $viewer,
+                draftVersion: new DraftVersion(
+                    nodeId: $this->nodeId,
+                    locale: $this->locale,
+                    version: $draft->version,
+                    theme: $this->theme,
+                    siteAlias: $this->siteAlias,
+                ),
+                sessionId: $this->sessionId,
+                sharedSections: $this->sharedSections,
+                lockedValuesByInstance: $this->lockedValuesByInstance,
+                themeDefaultsByBlock: $this->themeDefaultsByBlock,
+                pickupSnapshot: $this->resolveSnapshot($scope),
+            );
+            $this->activePane = 'preview';
+        });
+    }
+
+    public function selectField(string $ref, ?string $origin = null): void
+    {
+        if ($this->activePreview === null) {
+            throw new ContentException('preview_required', 409, 'Preview must be issued before selecting a field.');
+        }
+
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($ref, $origin): void {
+            $target = $this->resolveSelection()->handle(
+                scope: $scope,
+                viewer: $viewer,
+                selection: new PreviewSelection(
+                    ticketToken: $this->activePreview->token,
+                    marker: $ref,
+                    sessionId: $this->sessionId,
+                    origin: $origin,
+                ),
+            );
+            $this->selectedTarget = $target;
+            if ($target->matched) {
+                $this->focusInstance = $target->instance;
+                $this->focusFieldId = $target->fieldId;
+                $this->focusControl = "field:{$target->instance}:{$target->fieldId}";
+            } else {
+                $this->focusFieldId = null;
+                $this->focusControl = 'block-list';
+            }
+        });
+    }
+
+    public function render(): View
+    {
+        return view('content::filament.edit-page', [
+            'page' => $this,
+            'form' => $this->form,
+            'status' => $this->status,
+            'focusControl' => $this->focusControl,
+            'focusInstance' => $this->focusInstance,
+            'activePane' => $this->activePane,
+            'activePreview' => $this->activePreview,
+            'selectedTarget' => $this->selectedTarget,
+            'hasUnsavedChanges' => $this->hasUnsavedChanges,
+            'impactSummary' => $this->impactSummary,
+            'scopeConfirmed' => $this->scopeConfirmed,
+            'announcements' => $this->announcements,
+        ]);
+    }
+
+    public function renderView(): string
+    {
+        return $this->render()->render();
+    }
+
+    private function rows(): DocumentRows
+    {
+        return $this->rows ??= app(DocumentRows::class);
+    }
+
+    private function mapper(): PageDraftMapper
+    {
+        return $this->mapper ??= app(PageDraftMapper::class);
+    }
+
+    private function saveDraft(): SaveDraft
+    {
+        return $this->saveDraft ??= app(SaveDraft::class);
+    }
+
+    private function issuePreview(): IssuePreview
+    {
+        return $this->issuePreview ??= app(IssuePreview::class);
+    }
+
+    private function resolveSelection(): ResolveSelection
+    {
+        return $this->resolveSelection ??= app(ResolveSelection::class);
+    }
+
+    private function authorizer(): ContentAuthorizer
+    {
+        return $this->authorizer ??= app(ContentAuthorizer::class);
+    }
+
+    private function impactPreview(): ImpactPreview
+    {
+        return $this->impactPreview ??= app(ImpactPreview::class);
+    }
+
+    private function resolveSnapshot(SiteScope $scope): ?RecordSnapshot
+    {
+        if ($this->pickupSnapshot !== null) {
+            return $this->pickupSnapshot;
+        }
+        if (function_exists('app') && app()->bound(RecordSnapshot::class)) {
+            $bound = app(RecordSnapshot::class);
+            if ($bound instanceof RecordSnapshot && $bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
+                return $bound;
+            }
+        }
+        return null;
+    }
+
+    /** @param callable(SiteScope, Viewer): void $work */
+    private function withSite(callable $work): void
+    {
+        if (app()->bound(SiteScope::class) && app()->bound(Viewer::class)) {
+            $work(app(SiteScope::class), app(Viewer::class));
+            return;
+        }
+
+        $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
+        $viewer = Viewer::authenticated($scope);
+        app(SiteExecution::class)->run($scope, $viewer, static fn () => $work($scope, $viewer));
+    }
+
+    private function loadServerDraft(SiteScope $scope): DraftDocument
+    {
+        $draft = $this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale));
+        if ($draft === null) {
+            throw new ContentException('hidden', 404, "Draft '{$this->nodeId}' not found.");
+        }
+        return $draft;
+    }
+
+    private function applyLocalFieldToForm(string $instance, string $fieldId, mixed $value, string $mode): void
+    {
+        if ($this->form === null) {
+            return;
+        }
+        $slots = $this->form->slots;
+        $found = false;
+        foreach ($slots as $slotName => &$items) {
+            foreach ($items as &$item) {
+                if (($item['instance'] ?? null) === $instance) {
+                    $item['fields'][$fieldId] = [
+                        'mode' => $mode,
+                        'value' => $mode === 'explicit_null' || $mode === 'reset' ? null : $value,
+                        'dirty' => true,
+                        'origin' => $item['fields'][$fieldId]['origin'] ?? [],
+                    ];
+                    $found = true;
+                    break 2;
+                }
+            }
+        }
+        unset($items, $item);
+
+        if (!$found) {
+            throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in form.");
+        }
+        $this->form = $this->form->withSlots($slots);
+    }
+
+    private function normalizeUiFieldValue(string $instance, string $fieldId, mixed $value, string $mode): mixed
+    {
+        if ($mode !== 'local' || !is_string($value) || $this->form === null) {
+            return $value;
+        }
+        foreach ($this->form->slots as $items) {
+            foreach ($items as $item) {
+                if (($item['instance'] ?? null) === $instance) {
+                    $existing = $item['fields'][$fieldId]['value'] ?? null;
+                    if (is_int($existing) && preg_match('/^-?[0-9]+$/', $value) === 1) {
+                        return (int) $value;
+                    }
+                    break 2;
+                }
+            }
+        }
+        return $value;
+    }
+
+    private function formContainsInstance(string $instance): bool
+    {
+        if ($this->form === null) {
+            return false;
+        }
+        foreach ($this->form->slots as $items) {
+            foreach ($items as $item) {
+                if (($item['instance'] ?? null) === $instance) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function setInitialFocus(): void
+    {
+        if ($this->form === null) {
+            return;
+        }
+        foreach ($this->form->slots as $items) {
+            if ($items !== []) {
+                $this->focusInstance = (string) $items[0]['instance'];
+                $this->focusFieldId = null;
+                $this->focusControl = 'block:'.$this->focusInstance;
+                return;
+            }
+        }
+        $this->focusInstance = null;
+        $this->focusFieldId = null;
+        $this->focusControl = 'add-block';
+    }
+}

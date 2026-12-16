@@ -1,0 +1,130 @@
+<section class="cms-editor"
+         data-status="{{ $status }}"
+         data-active-pane="{{ $activePane }}"
+         data-focus="{{ $focusControl }}"
+         data-focus-instance="{{ $focusInstance ?? '' }}">
+@if ($form !== null)
+    <form class="cms-editor__form" wire:submit.prevent="save" data-editor-form="true">
+        <header class="cms-editor__bar">
+            <h1>{{ $form->nodeId }} · Черновик d{{ $form->expectedVersion }}</h1>
+            <div class="cms-editor__actions" role="toolbar" aria-label="Действия редактора">
+                <button type="submit" data-action="save" tabindex="0">Сохранить</button>
+                <button type="button" wire:click="preview" data-action="preview" tabindex="0">Предпросмотр</button>
+                <button type="button" wire:click="discardUnsaved" data-action="discard" tabindex="0">Отменить несохранённое</button>
+                <button type="button" wire:click="switchPane('form')" data-action="pane-form" tabindex="0">Форма</button>
+                <button type="button" wire:click="switchPane('preview')" data-action="pane-preview" tabindex="0">Режим превью</button>
+            </div>
+            @if ($hasUnsavedChanges)
+                <p role="status">Есть несохранённые изменения</p>
+            @endif
+            @if (!empty($announcements))
+                <div role="status" aria-live="polite" class="cms-editor__announcements">{{ end($announcements) }}</div>
+            @endif
+        </header>
+
+        <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
+            @foreach ($form->slots as $slotName => $items)
+                <ol class="cms-editor__list" data-slot="{{ $slotName }}">
+                    @foreach ($items as $idx => $item)
+                        @if (($item['action'] ?? 'keep') !== 'delete')
+                            @php
+                                $inst = (string) ($item['instance'] ?? '');
+                                $variantVal = (string) ($item['variant'] ?? 'default');
+                                $isFocused = $focusInstance === $inst;
+                            @endphp
+                            <li class="cms-editor__block"
+                                data-instance="{{ $inst }}"
+                                data-focused="{{ $isFocused ? 'true' : 'false' }}"
+                                tabindex="0">
+                                <span class="cms-editor__block-type">{{ $item['type'] }}</span>
+                                <label class="cms-editor__variant">
+                                    <span>Вариант</span>
+                                    <select name="variants[{{ $inst }}]"
+                                            data-variant-select="{{ $inst }}"
+                                            wire:change="setVariant('{{ $slotName }}', '{{ $inst }}', $event.target.value)"
+                                            tabindex="0">
+                                        <option value="default" @selected($variantVal === 'default')>default</option>
+                                        <option value="compact" @selected($variantVal === 'compact')>compact</option>
+                                    </select>
+                                </label>
+                                <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
+                                <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
+                                <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                <button type="button" wire:click="removeBlock('{{ $slotName }}', '{{ $inst }}')" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
+                                @foreach ($item['fields'] ?? [] as $fieldId => $field)
+                                    @php
+                                        $origin = $field['origin'] ?? [];
+                                        $source = $origin['source'] ?? 'schema';
+                                        $locked = (bool) ($origin['locked'] ?? false);
+                                        $afterReset = $origin['afterReset']['value'] ?? null;
+                                        $inputVal = is_scalar($field['value']) ? (string) $field['value'] : json_encode($field['value'], JSON_UNESCAPED_UNICODE);
+                                        $inputType = is_int($field['value']) ? 'number' : 'text';
+                                        $inputId = 'field-'.$inst.'-'.$fieldId;
+                                    @endphp
+                                    <div class="cms-editor__field" data-field="{{ $fieldId }}" data-mode="{{ $field['mode'] }}">
+                                        <label for="{{ $inputId }}">{{ $fieldId }}</label>
+                                        <input id="{{ $inputId }}"
+                                               type="{{ $inputType }}"
+                                               name="fields[{{ $inst }}][{{ $fieldId }}]"
+                                               value="{{ $inputVal }}"
+                                               data-input="{{ $inst }}.{{ $fieldId }}"
+                                               wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value, 'local')"
+                                               @disabled($locked)
+                                               tabindex="0">
+                                        @if ($locked)
+                                            <span class="cms-editor__badge">Задано в коде</span>
+                                        @elseif ($source === 'local')
+                                            <span class="cms-editor__badge">Только здесь</span>
+                                            @if ($afterReset !== null)
+                                                <button type="button" wire:click="resetField('{{ $inst }}', '{{ $fieldId }}')" data-reset="{{ $fieldId }}" tabindex="0">Сбросить до {{ $afterReset }}</button>
+                                            @endif
+                                        @else
+                                            <span class="cms-editor__badge">Из {{ $source }}</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </li>
+                        @endif
+                    @endforeach
+                </ol>
+            @endforeach
+            <button type="button" data-action="add-block" tabindex="0">+ Добавить блок</button>
+        </div>
+    </form>
+
+    @if ($impactSummary !== null)
+        <aside class="cms-editor__impact" data-scope-confirmed="{{ $scopeConfirmed ? '1' : '0' }}" aria-label="Подтверждение масштаба">
+            <h2>Масштаб изменения секции {{ $impactSummary['section'] }}</h2>
+            <p class="cms-editor__impact-summary">{{ $impactSummary['summary'] }}</p>
+            <ul class="cms-editor__impact-list">
+                @foreach ($impactSummary['affectedPlacements'] ?? [] as $ap)
+                    <li data-impact-placement="{{ $ap['nodeId'] }}:{{ $ap['instance'] }}">
+                        {{ $ap['slug'] }} · {{ implode(' → ', $ap['instanceChain']) }} ({{ $ap['before'] }} → {{ $ap['after'] }})
+                    </li>
+                @endforeach
+            </ul>
+            <button type="button" wire:click="confirmScope" data-action="confirm-scope" tabindex="0">Подтвердить масштаб</button>
+            @if ($scopeConfirmed)
+                <p role="status" data-scope-status="confirmed">Масштаб подтверждён</p>
+            @endif
+        </aside>
+    @endif
+
+    @if ($activePreview !== null)
+        <aside class="cms-editor__preview"
+               data-preview-pane="true"
+               data-preview-url="{{ $activePreview->previewUrl }}"
+               data-preview-version="d{{ $activePreview->draftVersion }}"
+               aria-label="Предпросмотр">
+            <iframe title="Предпросмотр {{ $form->nodeId }}" src="{{ $activePreview->previewUrl }}" sandbox="allow-same-origin"></iframe>
+            @if ($selectedTarget !== null && $selectedTarget->matched)
+                <p class="cms-editor__selected-target" data-selected-target="{{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}">
+                    Выбрано: {{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}
+                </p>
+            @endif
+        </aside>
+    @endif
+@else
+    <p role="alert">Доступ ограничен</p>
+@endif
+</section>

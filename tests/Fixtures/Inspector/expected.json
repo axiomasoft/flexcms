@@ -1,0 +1,124 @@
+[
+  {
+    "fixture": "static",
+    "template": "01-static.blade.php",
+    "click": "text.label",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "intro-2",
+      "fieldId": "heading",
+      "layer": "local",
+      "definition": "core.text-media"
+    }
+  },
+  {
+    "fixture": "include",
+    "template": "02-include.blade.php",
+    "click": "card.heading",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "slot",
+    "template": "03-slot.blade.php",
+    "click": "card.body",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "conditional-hidden",
+    "template": "04-conditional-hidden.blade.php",
+    "click": "missing",
+    "expected": null
+  },
+  {
+    "fixture": "loop-keyed",
+    "template": "05-loop-keyed.blade.php",
+    "click": "row.info1",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points",
+      "itemKey": "info1"
+    }
+  },
+  {
+    "fixture": "loop-reordered",
+    "template": "06-loop-reordered.blade.php",
+    "click": "row.info1",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-7",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points",
+      "itemKey": "info1"
+    }
+  },
+  {
+    "fixture": "clone",
+    "template": "07-clone.blade.php",
+    "click": "card.heading",
+    "expected": {
+      "siteId": "s1",
+      "nodeId": "delivery",
+      "revision": "r8",
+      "instance": "front-8",
+      "fieldId": "limit",
+      "layer": "local",
+      "definition": "studio.pickup-points"
+    }
+  },
+  {
+    "fixture": "dynamic-unknown",
+    "template": "08-dynamic-unknown.blade.php",
+    "click": "unknown",
+    "expected": null
+  },
+  {
+    "fixture": "multiple-roots",
+    "template": "09-multiple-roots.blade.php",
+    "click": "ambiguous",
+    "expected": null
+  },
+  {
+    "fixture": "unbound-markup",
+    "template": "10-unbound-markup.blade.php",
+    "click": "decoration",
+    "expected": null
+  },
+  {
+    "fixture": "livewire-unbound",
+    "template": "11-livewire-unbound.blade.php",
+    "click": "foreign-root",
+    "expected": null
+  },
+  {
+    "fixture": "public-cache",
+    "template": "12-public-cache.blade.php",
+    "click": "no-marker",
+    "expected": null
+  }
+]
