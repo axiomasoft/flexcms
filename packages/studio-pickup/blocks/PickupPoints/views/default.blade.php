@@ -7,6 +7,9 @@
                 @if (isset($point->district))
                     <p>{{ $point->district }}</p>
                 @endif
+                @if (isset($point->message))
+                    <p class="pickup__message">{{ $point->message }}</p>
+                @endif
             </li>
         @empty
             <li>{{ $view->emptyText }}</li>
