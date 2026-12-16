@@ -2,12 +2,18 @@
 declare(strict_types=1);
 namespace App\Bridge\Boot;
 
-require_once __DIR__.'/ProfileBootPlan.php';
-require_once __DIR__.'/CapturedApplication.php';
-require_once __DIR__.'/ProfileServiceProvider.php';
+if (!class_exists(ProfileBootPlan::class, false)) {
+    require_once __DIR__.'/ProfileBootPlan.php';
+}
+if (!class_exists(CapturedApplication::class, false)) {
+    require_once __DIR__.'/CapturedApplication.php';
+}
+if (!class_exists(ProfileServiceProvider::class, false)) {
+    require_once __DIR__.'/ProfileServiceProvider.php';
+}
 $plan = ProfileBootPlan::fromVerifiedFile(__DIR__.'/plan.json');
 $plan->assertProfile((string)getenv('PROFILE'));
-if ($plan->profile === 'store') {
+if ($plan->profile === 'store' && !class_exists(StorefrontServiceProvider::class, false)) {
     require_once __DIR__.'/StorefrontServiceProvider.php';
 }
 $app = CapturedApplication::configure(dirname(__DIR__))

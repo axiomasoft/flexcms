@@ -1,0 +1,10 @@
+<phpunit cacheResult="false" failOnEmptyTestSuite="true">
+  <testsuites>
+    <testsuite name="T01">
+      <directory>tools/release/tests</directory>
+    </testsuite>
+    <testsuite name="T02">
+      <directory>tests/Feature/Schema</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>

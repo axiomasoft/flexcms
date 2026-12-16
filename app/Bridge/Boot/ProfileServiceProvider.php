@@ -26,6 +26,9 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("missing config $key");
             }
         }
+        if (!$this->app['config']->has('packman.schema.auto_load_migrations')) {
+            $this->app['config']->set('packman.schema.auto_load_migrations', false);
+        }
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
             if ($this->app->resolved($contract)) {
                 throw new RuntimeException("early resolve $contract");
@@ -33,6 +36,11 @@ final class ProfileServiceProvider extends ServiceProvider
         }
         foreach ($plan->providers() as $class) {
             $this->app->register($class);
+        }
+        $deliveryAutoload = $this->app->basePath('packages/delivery/src/Schema/autoload.php');
+        if (is_file($deliveryAutoload)) {
+            require_once $deliveryAutoload;
+            $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
         }
         Filament::registerPanel(Panel::make()->id('admin')->path('admin')
             ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce()));
