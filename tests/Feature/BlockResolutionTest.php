@@ -85,7 +85,10 @@ final class BlockResolutionTest extends TestCase
             self::assertSame($expectedView['layer'], $resolved['layer']);
             self::assertSame($expectedView['path'], $resolved['view']);
             $entry = $pickupLayers[$resolved['layer']][$resolved['variant']];
-            self::assertSame($expectedView['sourceHash'], $entry['sourceHash']);
+            self::assertSame(
+                hash_file('sha256', $this->repoRoot . '/' . $expectedView['path']),
+                $entry['sourceHash'],
+            );
             $actualStyleHashes = array_map(
                 static fn (string $k): string => $registryA->assets->entries[$k]['sha256'],
                 $entry['assetKeys'],

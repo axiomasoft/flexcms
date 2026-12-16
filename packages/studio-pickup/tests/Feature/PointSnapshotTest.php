@@ -428,11 +428,22 @@ final class PointSnapshotTest extends PickupTestCase
         self::assertFalse($publicList->items[1]['canSelect']);
 
         // Store adapter disabled point renders 'Самовывоз временно недоступен' without button or stale address
-        $disabledAdapter = new class implements LinkedPointAdapter
+        $disabledCalls = [];
+        $disabledAdapter = new class($disabledCalls) implements LinkedPointAdapter
         {
+            /** @param list<array{0: string, 1: string}> $calls */
+            public function __construct(private array &$calls) {}
+
             public function check(SiteScope $scope, string $provider, string $code): LinkedPointAvailability
             {
-                return new LinkedPointAvailability(exists: true, available: false, operationalAddress: null, reason: 'disabled');
+                $this->calls[] = [$provider, $code];
+
+                return new LinkedPointAvailability(
+                    exists: true,
+                    available: false,
+                    operationalAddress: 'Устаревший адрес склада, 99',
+                    reason: 'disabled',
+                );
             }
         };
         $storeList = new ListPickupPoints($rows, $disabledAdapter);
@@ -441,6 +452,8 @@ final class PointSnapshotTest extends PickupTestCase
             Viewer::guest(),
             new PointSelection(cityId: 'c1', readerVersion: 2, snapshot: $r7),
         ));
+        self::assertSame([['local', 'p1']], $disabledCalls);
+        self::assertSame('info2', $storeRes->items[1]['id']);
         self::assertSame('temporarily_unavailable', $storeRes->items[1]['status']);
         self::assertSame(ListPickupPoints::UNAVAILABLE_MESSAGE, $storeRes->items[1]['message']);
         self::assertNull($storeRes->items[1]['address']);
@@ -520,6 +533,98 @@ final class PointSnapshotTest extends PickupTestCase
             self::assertStringContainsString('Тестовая площадь, 1', $rendered->html, "Variant {$variant} must render standalone address");
             self::assertStringContainsString('Вход со двора', $rendered->html, "Variant {$variant} must render linked point title");
             self::assertStringContainsString(ListPickupPoints::UNAVAILABLE_MESSAGE, $rendered->html, "Variant {$variant} must render unavailable message for disabled linked point");
+            self::assertStringNotContainsString('Устаревший адрес склада, 99', $rendered->html, "Variant {$variant} must not render stale operational address");
+            self::assertStringNotContainsString('<button', strtolower($rendered->html), "Variant {$variant} must not render selection button for disabled point");
+        }
+
+        // T07-V2-R1-01: Render disabled linked point (info2, local:p1, exists=true, available=false)
+        // through PointListViewAdapter on real agency + s1 override composition (default AND compact).
+        $agencyOut = $this->workDir.'/render-agency-s1';
+        mkdir($agencyOut.'/bootstrap/cache', 0755, true);
+        mkdir($agencyOut.'/storage/framework/views', 0755, true);
+        mkdir($agencyOut.'/public/assets', 0755, true);
+
+        $agencyRegistry = (new CompileBlocks())->handle(new ReleaseInputs(
+            releaseId: 't07-v2-r2-agency-s1',
+            baseRelease: 'b1',
+            profile: 'cms',
+            sources: [
+                new BlockPackageSource(
+                    $moduleManifest,
+                    $this->repoRoot.'/packages/studio-pickup',
+                    'Studio\\Pickup\\Blocks\\',
+                ),
+            ],
+            themes: [$this->repoRoot.'/themes/agency', $this->repoRoot.'/themes/showcase'],
+            projects: ['s1' => $this->repoRoot.'/projects/s1'],
+            allowedRoots: [
+                $this->repoRoot.'/packages/studio-pickup',
+                $this->repoRoot.'/themes',
+                $this->repoRoot.'/projects',
+            ],
+            cacheFile: $agencyOut.'/bootstrap/cache/flex-blocks.php',
+            bladeCacheDir: $agencyOut.'/storage/framework/views',
+            publicAssetsDir: $agencyOut.'/public/assets',
+            themeply: [
+                'commit' => $workspaceJson['themeon']['commit'],
+                'lock' => $themeJson['lock'],
+                'export' => './reset.css',
+                'sourceSha256' => $themeJson['sha256'],
+                'packageJsonPath' => $themeplyCssDir.'/package.json',
+                'distDir' => $themeplyCssDir.'/dist',
+                'variants' => $themeJson['variants'],
+            ],
+        ));
+
+        $expectedOverrides = [
+            'default' => ['layer' => 'theme', 'view' => 'themes/agency/blocks/studio.pickup-points/default.blade.php'],
+            'compact' => ['layer' => 'project', 'view' => 'projects/s1/blocks/studio.pickup-points/compact.blade.php'],
+        ];
+        foreach ($expectedOverrides as $variant => $expectedMeta) {
+            $presentation = new PagePresentation(
+                pageId: 'pickup-agency-s1-'.$variant,
+                theme: 'agency',
+                blocks: [new BlockPresentation('blk-1', 'studio.pickup-points', $variant, 'main', $blockView)],
+                registry: $agencyRegistry,
+            );
+            $preview = $renderer->handle(new SiteContext('s1'), $presentation, RenderMode::Preview);
+            self::assertSame($expectedMeta['layer'], $preview->trace[0]['layer']);
+            self::assertSame($expectedMeta['view'], $preview->trace[0]['view']);
+
+            $rendered = $renderer->handle(new SiteContext('s1'), $presentation, RenderMode::Public);
+            self::assertStringContainsString('Пункт на площади', $rendered->html, "Override {$variant} must render standalone title");
+            self::assertStringContainsString('Тестовая площадь, 1', $rendered->html, "Override {$variant} must render standalone address");
+            self::assertStringContainsString('Вход со двора', $rendered->html, "Override {$variant} must render disabled linked point title");
+            self::assertStringContainsString(
+                '<span class="pickup__message">'.ListPickupPoints::UNAVAILABLE_MESSAGE.'</span>',
+                $rendered->html,
+                "Override {$variant} must render unavailable message for disabled linked point",
+            );
+            self::assertStringNotContainsString('Устаревший адрес склада, 99', $rendered->html, "Override {$variant} must not leak stale operational address");
+            self::assertStringNotContainsString('<button', strtolower($rendered->html), "Override {$variant} must not render selection button");
+            self::assertStringNotContainsString('<script', strtolower($rendered->html), "Override {$variant} must not emit script tags");
+
+            // Negative escaping probe: HTML/script payload in $point->message must be Blade-escaped in both overrides.
+            $xssView = clone $blockView;
+            $xssItem = clone $blockView->items[1];
+            $xssItem->message = '<b>&"x"</b><script>alert(1)</script>';
+            $xssView->items = [$blockView->items[0], $xssItem];
+            $xssRendered = $renderer->handle(
+                new SiteContext('s1'),
+                new PagePresentation(
+                    pageId: 'pickup-agency-s1-xss-'.$variant,
+                    theme: 'agency',
+                    blocks: [new BlockPresentation('blk-xss', 'studio.pickup-points', $variant, 'main', $xssView)],
+                    registry: $agencyRegistry,
+                ),
+                RenderMode::Public,
+            );
+            self::assertStringNotContainsString('<script>alert(1)</script>', $xssRendered->html, "Override {$variant} must escape HTML in message");
+            self::assertStringContainsString(
+                '&lt;b&gt;&amp;&quot;x&quot;&lt;/b&gt;&lt;script&gt;alert(1)&lt;/script&gt;',
+                $xssRendered->html,
+                "Override {$variant} must output Blade-escaped message",
+            );
         }
 
         // Negative: guest without confirmed snapshot is rejected
