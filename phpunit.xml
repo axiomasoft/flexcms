@@ -30,6 +30,10 @@
     <testsuite name="T10">
       <file>tests/Feature/GrantedDerivativeTest.php</file>
     </testsuite>
+    <testsuite name="T11">
+      <file>tests/Feature/PublishGenerationTest.php</file>
+      <file>tests/Feature/PublicationRaceTest.php</file>
+    </testsuite>
     <testsuite name="T12">
       <file>tests/Feature/OperationParityTest.php</file>
     </testsuite>
