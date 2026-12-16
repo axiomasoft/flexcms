@@ -45,7 +45,7 @@ final readonly class BackfillDistrict
 
         // Validate and load existing cursor file if present and no explicit override given
         if ($batch->cursorFile !== null && is_file($batch->cursorFile)) {
-            $cursor = $this->readCursorFile($batch->cursorFile, $scope, $dirDigest);
+            $cursor = $this->readCursorFile($batch->cursorFile, $scope, $dirDigest, $batch->rulesVersion);
             if ($afterId === null && $afterLocale === null) {
                 $afterId = $cursor['lastId'];
                 $afterLocale = $cursor['lastLocale'];
@@ -143,12 +143,26 @@ final readonly class BackfillDistrict
                 if ($toWrite !== []) {
                     $txResult = $this->rows->runScopedWrite($scope, function (Connection $db) use ($scope, $toWrite): array {
                         $applied = $this->executeBulkCasUpdate($db, $scope, $toWrite);
+
+                        $stateRows = [];
                         $missed = [];
                         foreach ($toWrite as $item) {
                             $key = $item['id'].'|'.$item['locale'];
-                            if (! isset($applied[$key])) {
+                            if (isset($applied[$key])) {
+                                $stateRows[] = [
+                                    'id' => $item['id'],
+                                    'locale' => $item['locale'],
+                                    'origin' => 'backfill',
+                                    'source_digest' => $item['source_digest'],
+                                    'recorded_version' => $applied[$key]['version'],
+                                ];
+                            } else {
                                 $missed[] = $item;
                             }
+                        }
+
+                        if ($stateRows !== []) {
+                            $this->executeBulkUpsertDistrictState($db, $scope, $stateRows);
                         }
 
                         $resolvedConflicts = [];
@@ -166,40 +180,13 @@ final readonly class BackfillDistrict
                     $committedRows = $txResult['applied'];
                     $updated += count($committedRows);
 
-                    $ledgerBatch = [];
-                    foreach ($toWrite as $item) {
-                        $key = $item['id'].'|'.$item['locale'];
-                        if (isset($committedRows[$key])) {
-                            $ledgerBatch[] = [
-                                'k' => $key,
-                                'o' => 'backfill',
-                                'd' => $item['source_digest'],
-                                'v' => $committedRows[$key]['version'],
-                            ];
-                        }
-                    }
-
                     foreach ($txResult['conflicts'] as $conflict) {
                         ++$conflicts;
                         $conflictDetails[] = $conflict;
-                        if ($conflict['outcome'] === 'manual_correction_preserved' && $conflict['district'] !== null) {
-                            $key = $conflict['id'].'|'.$conflict['locale'];
-                            $ledgerBatch[] = [
-                                'k' => $key,
-                                'o' => 'manual',
-                                'd' => $conflict['sourceDigest'],
-                                'v' => (int) $conflict['currentVersion'],
-                            ];
-                        }
                     }
 
                     if ($batch->afterCommitBeforeCursorHook !== null) {
                         ($batch->afterCommitBeforeCursorHook)($passBatchNum, array_values($committedRows));
-                    }
-
-                    // Append batch provenance to NDJSON ledger strictly AFTER COMMIT (O(batchSize) memory!)
-                    if ($batch->ledgerFile !== null && $ledgerBatch !== []) {
-                        $this->appendLedgerBatch($batch->ledgerFile, $ledgerBatch);
                     }
                 }
 
@@ -250,42 +237,22 @@ final readonly class BackfillDistrict
     }
 
     /**
-     * Records an explicit manual correction into the provenance ledger so N06 reconciliation
-     * distinguishes manual confirmation from backfilled values.
-     */
-    public function recordManualProvenance(
-        SiteScope $scope,
-        string $ledgerFile,
-        string $pointId,
-        string $district,
-        int $version,
-        string $cityId,
-        ?string $address,
-        ?string $provider,
-        ?string $pointCode,
-    ): void {
-        $key = $pointId.'|'.$scope->locale;
-        $this->appendLedgerBatch($ledgerFile, [[
-            'k' => $key,
-            'o' => 'manual',
-            'd' => PointRows::sourceDigest($cityId, $address, $provider, $pointCode),
-            'v' => $version,
-        ]]);
-    }
-
-    /**
-     * N06 reconciliation pass: compares derived district values against normalized source digests
-     * without losing backfill progress on unchanged rows.
+     * N06 reconciliation pass: compares derived district values against atomic provenance
+     * in `cst_pickup_district_state` without losing backfill progress on unchanged rows.
+     *
+     * Fail-closed rule:
+     * - ONLY rows with atomic `origin = 'backfill'` are eligible for automatic remediation.
+     * - Rows with `origin = 'manual'` or missing/unknown provenance (`origin IS NULL`) or untracked
+     *   in-place district mutations are NEVER auto-overwritten; ambiguous cases route to `manualReviewRequired`.
      */
     public function reconcile(
         SiteScope $scope,
         Viewer $viewer,
-        string $ledgerFile,
+        ?string $ledgerFile = null,
         bool $remediateStale = false,
         int $batchSize = 5000,
     ): ReconcileResult {
         $this->assertAuthorized($scope, $viewer);
-        $ledger = $this->loadLedger($ledgerFile);
         $db = $this->db->connection($this->rows->connectionName());
 
         $totalScanned = 0;
@@ -300,10 +267,9 @@ final readonly class BackfillDistrict
 
         $cursorId = null;
         $cursorLocale = null;
-        $ledgerUpdates = [];
 
         while (true) {
-            $rows = $this->fetchAllBatch($db, $scope, $cursorId, $cursorLocale, $batchSize);
+            $rows = $this->fetchAllBatchWithState($db, $scope, $cursorId, $cursorLocale, $batchSize);
             if ($rows === []) {
                 break;
             }
@@ -315,14 +281,10 @@ final readonly class BackfillDistrict
                 ++$totalScanned;
                 $cursorId = $row['id'];
                 $cursorLocale = $row['locale'];
-                $key = $row['id'].'|'.$row['locale'];
                 $currentDigest = PointRows::sourceDigest($row['city_id'], $row['address'], $row['provider'], $row['point_code']);
-                $packed = $ledger[$key] ?? null;
-                $entryOrigin = null;
-                $entryDigest = null;
-                if ($packed !== null) {
-                    [$entryOrigin, $entryDigest] = explode('|', $packed, 2);
-                }
+                $entryOrigin = $row['state_origin'];
+                $entryDigest = $row['state_source_digest'];
+                $entryRecordedVersion = $row['state_recorded_version'];
 
                 if ($row['district'] === null) {
                     ++$nullRemaining;
@@ -346,16 +308,46 @@ final readonly class BackfillDistrict
                             'locale' => $row['locale'],
                             'version' => $row['version'],
                             'manualDistrict' => $row['district'],
-                            'oldSourceDigest' => (string) $entryDigest,
+                            'oldSourceDigest' => (string) ($entryDigest ?? ''),
                             'newSourceDigest' => $currentDigest,
+                            'reason' => 'manual_district_source_changed',
                         ];
                     }
                     continue;
                 }
 
+                // Fail-closed: any non-null district without verified `origin = 'backfill'` MUST NOT be auto-overwritten!
+                if ($entryOrigin !== 'backfill' || $entryDigest === null) {
+                    $manualReviewRequired[] = [
+                        'id' => $row['id'],
+                        'locale' => $row['locale'],
+                        'version' => $row['version'],
+                        'manualDistrict' => $row['district'],
+                        'oldSourceDigest' => (string) ($entryDigest ?? ''),
+                        'newSourceDigest' => $currentDigest,
+                        'reason' => 'unverified_district_origin',
+                    ];
+                    continue;
+                }
+
                 $expected = $this->directory->resolve($row['city_id'], $row['address'], $row['provider'], $row['point_code']);
-                $sourceChanged = $entryDigest !== null && ! hash_equals($entryDigest, $currentDigest);
+                $sourceChanged = ! hash_equals($entryDigest, $currentDigest);
                 $districtMismatch = $expected->isResolved() && $row['district'] !== $expected->district;
+
+                // Fail-closed: if source did NOT change, yet version diverged from recorded backfill version and district differs,
+                // an untracked external edit modified district directly -> require manual review rather than overwriting!
+                if (! $sourceChanged && $districtMismatch && $entryRecordedVersion !== null && $row['version'] !== $entryRecordedVersion) {
+                    $manualReviewRequired[] = [
+                        'id' => $row['id'],
+                        'locale' => $row['locale'],
+                        'version' => $row['version'],
+                        'manualDistrict' => $row['district'],
+                        'oldSourceDigest' => $entryDigest,
+                        'newSourceDigest' => $currentDigest,
+                        'reason' => 'untracked_district_modification',
+                    ];
+                    continue;
+                }
 
                 if (! $sourceChanged && ! $districtMismatch) {
                     ++$unchangedVerified;
@@ -368,7 +360,7 @@ final readonly class BackfillDistrict
                     'version' => $row['version'],
                     'oldDistrict' => $row['district'],
                     'expectedDistrict' => $expected->isResolved() ? $expected->district : null,
-                    'oldSourceDigest' => (string) ($entryDigest ?? ''),
+                    'oldSourceDigest' => $entryDigest,
                     'newSourceDigest' => $currentDigest,
                     'reason' => $expected->isResolved() ? 'stale_district_after_source_change' : ($expected->reason ?? 'stale_district_now_unresolved'),
                 ];
@@ -418,8 +410,17 @@ final readonly class BackfillDistrict
                             false,
                         );
                         if ($ret !== null) {
+                            $newVer = (int) $ret->version;
+                            $this->rows->upsertDistrictStateInTx(
+                                db: $txDb,
+                                scope: $scope,
+                                pointId: $upd['id'],
+                                origin: 'backfill',
+                                sourceDigest: $upd['source_digest'],
+                                recordedVersion: $newVer,
+                            );
                             $appliedUpdates[$upd['id'].'|'.$upd['locale']] = [
-                                'version' => (int) $ret->version,
+                                'version' => $newVer,
                                 'district' => $upd['new_district'],
                                 'sourceDigest' => $upd['source_digest'],
                                 'id' => $upd['id'],
@@ -447,6 +448,7 @@ final readonly class BackfillDistrict
                             false,
                         );
                         if ($ret !== null) {
+                            $this->rows->deleteDistrictStateInTx($txDb, $scope, $rst['id']);
                             $appliedNulls[] = [
                                 'id' => $rst['id'],
                                 'locale' => $rst['locale'],
@@ -459,34 +461,13 @@ final readonly class BackfillDistrict
                     return ['updates' => $appliedUpdates, 'nulls' => $appliedNulls];
                 });
 
-                foreach ($txRes['updates'] as $key => $info) {
-                    ++$remediated;
-                    $ledger[$key] = 'backfill|'.$info['sourceDigest'];
-                    $ledgerUpdates[] = [
-                        'k' => $key,
-                        'o' => 'backfill',
-                        'd' => $info['sourceDigest'],
-                        'v' => $info['version'],
-                    ];
-                }
+                $remediated += count($txRes['updates']);
                 foreach ($txRes['nulls'] as $info) {
                     ++$remediatedToNull;
                     ++$nullRemaining;
                     $disputed[] = $info;
-                    $k = $info['id'].'|'.$info['locale'];
-                    unset($ledger[$k]);
-                    $ledgerUpdates[] = [
-                        'k' => $k,
-                        'o' => 'reset',
-                        'd' => '',
-                        'v' => $info['version'],
-                    ];
                 }
             }
-        }
-
-        if ($ledgerUpdates !== []) {
-            $this->appendLedgerBatch($ledgerFile, $ledgerUpdates);
         }
 
         return new ReconcileResult(
@@ -693,24 +674,28 @@ final readonly class BackfillDistrict
     }
 
     /**
-     * @return list<array{id: string, locale: string, version: int, city_id: string, title: string, address: ?string, provider: ?string, point_code: ?string, district: ?string}>
+     * @return list<array{id: string, locale: string, version: int, city_id: string, title: string, address: ?string, provider: ?string, point_code: ?string, district: ?string, state_origin: ?string, state_source_digest: ?string, state_recorded_version: ?int}>
      */
-    private function fetchAllBatch(Connection $db, SiteScope $scope, ?string $afterId, ?string $afterLocale, int $limit): array
+    private function fetchAllBatchWithState(Connection $db, SiteScope $scope, ?string $afterId, ?string $afterLocale, int $limit): array
     {
         $params = [$scope->installationId, $scope->siteId, $scope->locale];
         $cursorSql = '';
         if ($afterId !== null && $afterLocale !== null) {
-            $cursorSql = ' AND (id, locale) > (?, ?)';
+            $cursorSql = ' AND (p.id, p.locale) > (?, ?)';
             $params[] = $afterId;
             $params[] = $afterLocale;
         }
         $params[] = $limit;
 
         $rows = $db->select(
-            "SELECT id, locale, version, city_id, title, address, provider, point_code, district
-               FROM cst_pickup_points
-              WHERE installation_id = ? AND site_id = ? AND locale = ?{$cursorSql}
-              ORDER BY id, locale
+            "SELECT p.id, p.locale, p.version, p.city_id, p.title, p.address, p.provider, p.point_code, p.district,
+                    s.origin AS state_origin, s.source_digest AS state_source_digest, s.recorded_version AS state_recorded_version
+               FROM cst_pickup_points p
+               LEFT JOIN cst_pickup_district_state s
+                 ON (s.installation_id, s.site_id, s.point_id, s.locale) =
+                    (p.installation_id, p.site_id, p.id, p.locale)
+              WHERE p.installation_id = ? AND p.site_id = ? AND p.locale = ?{$cursorSql}
+              ORDER BY p.id, p.locale
               LIMIT ?",
             $params,
             false,
@@ -726,7 +711,59 @@ final readonly class BackfillDistrict
             'provider' => $r->provider !== null ? (string) $r->provider : null,
             'point_code' => $r->point_code !== null ? (string) $r->point_code : null,
             'district' => $r->district !== null ? (string) $r->district : null,
+            'state_origin' => $r->state_origin !== null ? (string) $r->state_origin : null,
+            'state_source_digest' => $r->state_source_digest !== null ? (string) $r->state_source_digest : null,
+            'state_recorded_version' => $r->state_recorded_version !== null ? (int) $r->state_recorded_version : null,
         ], $rows);
+    }
+
+    /**
+     * Atomically upserts district provenance rows into `cst_pickup_district_state` inside the same transaction.
+     *
+     * @param  list<array{id: string, locale: string, origin: string, source_digest: string, recorded_version: int}>  $rows
+     */
+    private function executeBulkUpsertDistrictState(Connection $db, SiteScope $scope, array $rows): void
+    {
+        $ids = [];
+        $locales = [];
+        $origins = [];
+        $digests = [];
+        $versions = [];
+
+        foreach ($rows as $row) {
+            $ids[] = $row['id'];
+            $locales[] = $row['locale'];
+            $origins[] = $row['origin'];
+            $digests[] = $row['source_digest'];
+            $versions[] = (string) $row['recorded_version'];
+        }
+
+        $db->statement(
+            'INSERT INTO cst_pickup_district_state
+                (installation_id, site_id, point_id, locale, origin, source_digest, recorded_version)
+             SELECT ?, ?, v.point_id, v.locale, v.origin, v.source_digest, v.recorded_version
+               FROM (
+                   SELECT unnest(CAST(? AS varchar[])) AS point_id,
+                          unnest(CAST(? AS varchar[])) AS locale,
+                          unnest(CAST(? AS varchar[])) AS origin,
+                          unnest(CAST(? AS varchar[])) AS source_digest,
+                          unnest(CAST(? AS bigint[])) AS recorded_version
+               ) AS v
+             ON CONFLICT (installation_id, site_id, point_id, locale)
+             DO UPDATE SET
+                origin = EXCLUDED.origin,
+                source_digest = EXCLUDED.source_digest,
+                recorded_version = EXCLUDED.recorded_version',
+            [
+                $scope->installationId,
+                $scope->siteId,
+                self::pgTextArray($ids),
+                self::pgTextArray($locales),
+                self::pgTextArray($origins),
+                self::pgTextArray($digests),
+                '{'.implode(',', $versions).'}',
+            ],
+        );
     }
 
     /**
@@ -851,7 +888,7 @@ final readonly class BackfillDistrict
     /**
      * @return array{lastId: ?string, lastLocale: ?string}
      */
-    private function readCursorFile(string $path, SiteScope $scope, string $expectedDirDigest): array
+    private function readCursorFile(string $path, SiteScope $scope, string $expectedDirDigest, int $expectedRulesVersion): array
     {
         $raw = file_get_contents($path);
         if ($raw === false) {
@@ -871,11 +908,13 @@ final readonly class BackfillDistrict
             || ($data['installationId'] ?? null) !== $scope->installationId
             || ($data['siteId'] ?? null) !== $scope->siteId
             || ($data['locale'] ?? null) !== $scope->locale
+            || ! is_int($data['rulesVersion'] ?? null)
+            || $data['rulesVersion'] !== $expectedRulesVersion
             || ! is_string($data['directoryDigest'] ?? null)
             || ! hash_equals($expectedDirDigest, $data['directoryDigest'])) {
             throw new PickupDomainException(
                 'stale_cursor',
-                'Cursor file does not match active setId, SiteScope, locale, or directory digest.',
+                'Cursor file does not match active setId, SiteScope, locale, rulesVersion, or directory digest.',
                 409,
                 [
                     'expectedSetId' => PickupModule::SET_ID,
@@ -884,6 +923,8 @@ final readonly class BackfillDistrict
                     'actualSiteId' => $data['siteId'] ?? null,
                     'expectedLocale' => $scope->locale,
                     'actualLocale' => $data['locale'] ?? null,
+                    'expectedRulesVersion' => $expectedRulesVersion,
+                    'actualRulesVersion' => $data['rulesVersion'] ?? null,
                     'expectedDigest' => $expectedDirDigest,
                     'actualDigest' => $data['directoryDigest'] ?? null,
                 ],
@@ -916,62 +957,6 @@ final readonly class BackfillDistrict
             'lastLocale' => $lastLocale,
             'processed' => $processed,
         ]);
-    }
-
-    /**
-     * Streams append-only NDJSON provenance ledger into a compact map `key => "origin|sourceDigest"`.
-     *
-     * @return array<string, string>
-     */
-    private function loadLedger(string $path): array
-    {
-        if (! is_file($path)) {
-            return [];
-        }
-        $fp = fopen($path, 'rb');
-        if ($fp === false) {
-            return [];
-        }
-        $map = [];
-        try {
-            while (($line = fgets($fp)) !== false) {
-                $trimmed = trim($line);
-                if ($trimmed === '') {
-                    continue;
-                }
-                /** @var mixed $entry */
-                $entry = json_decode($trimmed, true, flags: JSON_THROW_ON_ERROR);
-                if (! is_array($entry) || ! isset($entry['k'], $entry['o'])) {
-                    continue;
-                }
-                $key = (string) $entry['k'];
-                if ($entry['o'] === 'reset') {
-                    unset($map[$key]);
-                } else {
-                    $map[$key] = ((string) $entry['o']).'|'.((string) ($entry['d'] ?? ''));
-                }
-            }
-        } finally {
-            fclose($fp);
-        }
-
-        return $map;
-    }
-
-    /**
-     * @param  list<array{k: string, o: string, d: string, v: int}>  $entries
-     */
-    private function appendLedgerBatch(string $path, array $entries): void
-    {
-        $dir = dirname($path);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        $lines = [];
-        foreach ($entries as $entry) {
-            $lines[] = json_encode($entry, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-        }
-        file_put_contents($path, implode("\n", $lines)."\n", FILE_APPEND | LOCK_EX);
     }
 
     /** @param array<string, mixed> $data */

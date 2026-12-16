@@ -13,11 +13,11 @@ use InvalidArgumentException;
 final class PickupPointFields
 {
     public const int LATEST_VERSION = 2;
-    public const string SCHEMA_DIGEST = 'dabc9ac92d7b4f595cd1a72f2115fd0bd8ed9e91930fef90efb96fceb458900b';
+    public const string SCHEMA_DIGEST = '105e32a9e884ea25e14c47a5d1a37f3feca1241bb09a8c5d9523225e3bc4b8c9';
 
     /** @var array<int, list<string>> */
     private const array COLUMNS = array (
-  1 => 
+  1 =>
   array (
     0 => 'installation_id',
     1 => 'site_id',
@@ -31,7 +31,7 @@ final class PickupPointFields
     9 => 'provider',
     10 => 'point_code',
   ),
-  2 => 
+  2 =>
   array (
     0 => 'installation_id',
     1 => 'site_id',
@@ -50,7 +50,7 @@ final class PickupPointFields
 
     /** @var array<int, list<string>> */
     private const array READABLE = array (
-  1 => 
+  1 =>
   array (
     0 => 'id',
     1 => 'cityTitle',
@@ -61,7 +61,7 @@ final class PickupPointFields
     6 => 'pickupRef',
     7 => 'photos',
   ),
-  2 => 
+  2 =>
   array (
     0 => 'id',
     1 => 'cityTitle',
@@ -77,80 +77,80 @@ final class PickupPointFields
 
     /** @var array<int, array<string, list<string>>> */
     private const array FORM_RULES = array (
-  1 => 
+  1 =>
   array (
-    'title' => 
+    'title' =>
     array (
       0 => 'required',
       1 => 'string',
       2 => 'max:120',
     ),
-    'address' => 
+    'address' =>
     array (
       0 => 'nullable',
       1 => 'string',
       2 => 'max:512',
     ),
-    'cityId' => 
+    'cityId' =>
     array (
       0 => 'required',
       1 => 'string',
       2 => 'max:96',
     ),
-    'hoursText' => 
+    'hoursText' =>
     array (
       0 => 'nullable',
       1 => 'string',
       2 => 'max:512',
     ),
-    'pickupRef' => 
+    'pickupRef' =>
     array (
       0 => 'nullable',
       1 => 'array:provider,code',
     ),
-    'photos' => 
+    'photos' =>
     array (
       0 => 'nullable',
       1 => 'list',
     ),
   ),
-  2 => 
+  2 =>
   array (
-    'title' => 
+    'title' =>
     array (
       0 => 'required',
       1 => 'string',
       2 => 'max:120',
     ),
-    'address' => 
+    'address' =>
     array (
       0 => 'nullable',
       1 => 'string',
       2 => 'max:512',
     ),
-    'cityId' => 
+    'cityId' =>
     array (
       0 => 'required',
       1 => 'string',
       2 => 'max:96',
     ),
-    'hoursText' => 
+    'hoursText' =>
     array (
       0 => 'nullable',
       1 => 'string',
       2 => 'max:512',
     ),
-    'pickupRef' => 
+    'pickupRef' =>
     array (
       0 => 'nullable',
       1 => 'array:provider,code',
     ),
-    'photos' => 
+    'photos' =>
     array (
       0 => 'nullable',
       1 => 'list',
     ),
-    'district' => 
+    'district' =>
     array (
       0 => 'required',
       1 => 'string',
@@ -161,22 +161,22 @@ final class PickupPointFields
 
     /** @var list<array<string, mixed>> */
     private const array AFFECTED_VIEWS = array (
-  0 => 
+  0 =>
   array (
     'view' => 'studio.pickup-points',
     'kind' => 'block',
-    'variants' => 
+    'variants' =>
     array (
       0 => 'default',
       1 => 'compact',
     ),
-    'requiredFields' => 
+    'requiredFields' =>
     array (
       0 => 'id',
       1 => 'title',
       2 => 'address',
     ),
-    'optionalFields' => 
+    'optionalFields' =>
     array (
       0 => 'district',
       1 => 'hoursText',
@@ -184,32 +184,35 @@ final class PickupPointFields
       3 => 'photos',
       4 => 'cityId',
     ),
-    'addedExposedFields' => 
+    'addedExposedFields' =>
     array (
       0 => 'district',
     ),
-    'labelChanges' => 
+    'hiddenExposedFields' =>
+    array (
+    ),
+    'labelChanges' =>
     array (
     ),
     'backwardCompatible' => true,
     'reviewRequired' => true,
   ),
-  1 => 
+  1 =>
   array (
     'view' => 'Studio\\Pickup\\Queries\\ListPickupPoints',
     'kind' => 'query',
-    'variants' => 
+    'variants' =>
     array (
       0 => 'public',
       1 => 'editorial',
     ),
-    'requiredFields' => 
+    'requiredFields' =>
     array (
       0 => 'id',
       1 => 'title',
       2 => 'cityId',
     ),
-    'optionalFields' => 
+    'optionalFields' =>
     array (
       0 => 'address',
       1 => 'pickupRef',
@@ -217,33 +220,36 @@ final class PickupPointFields
       3 => 'photos',
       4 => 'district',
     ),
-    'addedExposedFields' => 
+    'addedExposedFields' =>
     array (
       0 => 'district',
     ),
-    'labelChanges' => 
+    'hiddenExposedFields' =>
+    array (
+    ),
+    'labelChanges' =>
     array (
     ),
     'backwardCompatible' => true,
     'reviewRequired' => true,
   ),
-  2 => 
+  2 =>
   array (
     'view' => 'Studio\\Pickup\\Queries\\PreparePointSnapshot',
     'kind' => 'snapshot',
-    'variants' => 
+    'variants' =>
     array (
       0 => 'v1',
       1 => 'v2',
     ),
-    'requiredFields' => 
+    'requiredFields' =>
     array (
       0 => 'id',
       1 => 'version',
       2 => 'title',
       3 => 'cityId',
     ),
-    'optionalFields' => 
+    'optionalFields' =>
     array (
       0 => 'address',
       1 => 'hoursText',
@@ -251,11 +257,14 @@ final class PickupPointFields
       3 => 'photos',
       4 => 'district',
     ),
-    'addedExposedFields' => 
+    'addedExposedFields' =>
     array (
       0 => 'district',
     ),
-    'labelChanges' => 
+    'hiddenExposedFields' =>
+    array (
+    ),
+    'labelChanges' =>
     array (
     ),
     'backwardCompatible' => true,

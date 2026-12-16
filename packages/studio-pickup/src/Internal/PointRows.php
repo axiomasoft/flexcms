@@ -15,6 +15,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 use Studio\Pickup\Contracts\LinkedPointAdapter;
+use Studio\Pickup\Contracts\PhotoUsageVerifier;
 use Studio\Pickup\Exceptions\PickupDomainException;
 use Studio\Pickup\Generated\PickupPointFields;
 use Studio\Pickup\Models\PickupPointRow;
@@ -34,6 +35,7 @@ final readonly class PointRows
         private DatabaseManager $db,
         private ?LinkedPointAdapter $linkedAdapter = null,
         private string $connectionName = 'pgsql',
+        private ?PhotoUsageVerifier $photoVerifier = null,
     ) {}
 
     public function connectionName(): string
@@ -165,6 +167,15 @@ final readonly class PointRows
                 'district' => $change->district,
             ]);
 
+            $this->upsertDistrictStateInTx(
+                db: $db,
+                scope: $scope,
+                pointId: $change->id,
+                origin: 'manual',
+                sourceDigest: self::sourceDigest($change->cityId, $change->address, $change->provider, $change->pointCode),
+                recordedVersion: 1,
+            );
+
             if ($change->photos !== null) {
                 $this->replacePhotosInTx($db, $scope, $change->id, $change->photos);
             }
@@ -265,6 +276,21 @@ final readonly class PointRows
                     throw new PickupDomainException('stale_point', "CAS conflict on '{$change->id}'.", 409);
                 }
 
+                if ($change->hasDistrict) {
+                    if ($change->district !== null) {
+                        $this->upsertDistrictStateInTx(
+                            db: $db,
+                            scope: $scope,
+                            pointId: $change->id,
+                            origin: 'manual',
+                            sourceDigest: self::sourceDigest($change->cityId, $change->address, $change->provider, $change->pointCode),
+                            recordedVersion: $seen + 1,
+                        );
+                    } else {
+                        $this->deleteDistrictStateInTx($db, $scope, $change->id);
+                    }
+                }
+
                 if ($change->photos !== null) {
                     $this->replacePhotosInTx($db, $scope, $change->id, $change->photos);
                 }
@@ -290,7 +316,7 @@ final readonly class PointRows
             throw new PickupDomainException('invalid_district', 'District must be non-blank and <= 120 characters.', 422);
         }
 
-        return $this->runScopedWrite($scope, function () use ($scope, $pointId, $trimmed, $expectedVersion): int {
+        return $this->runScopedWrite($scope, function (Connection $db) use ($scope, $pointId, $trimmed, $expectedVersion): int {
             $query = PickupPointRow::on($this->connectionName)
                 ->where('installation_id', $scope->installationId)
                 ->where('site_id', $scope->siteId)
@@ -316,6 +342,20 @@ final readonly class PointRows
             if ($rows !== 1) {
                 throw new PickupDomainException('stale_point', "CAS conflict correcting district for '{$pointId}'.", 409);
             }
+
+            $this->upsertDistrictStateInTx(
+                db: $db,
+                scope: $scope,
+                pointId: $pointId,
+                origin: 'manual',
+                sourceDigest: self::sourceDigest(
+                    (string) $before->city_id,
+                    $before->address !== null ? (string) $before->address : null,
+                    $before->provider !== null ? (string) $before->provider : null,
+                    $before->point_code !== null ? (string) $before->point_code : null,
+                ),
+                recordedVersion: $expectedVersion + 1,
+            );
 
             return $expectedVersion + 1;
         });
@@ -525,6 +565,48 @@ final readonly class PointRows
         return '{'.implode(',', $escaped).'}';
     }
 
+    /**
+     * Atomically records district provenance inside the active scoped write transaction.
+     */
+    public function upsertDistrictStateInTx(
+        Connection $db,
+        SiteScope $scope,
+        string $pointId,
+        string $origin,
+        string $sourceDigest,
+        int $recordedVersion,
+    ): void {
+        $db->statement(
+            'INSERT INTO cst_pickup_district_state
+                (installation_id, site_id, point_id, locale, origin, source_digest, recorded_version)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT (installation_id, site_id, point_id, locale)
+             DO UPDATE SET
+                origin = EXCLUDED.origin,
+                source_digest = EXCLUDED.source_digest,
+                recorded_version = EXCLUDED.recorded_version',
+            [
+                $scope->installationId,
+                $scope->siteId,
+                $pointId,
+                $scope->locale,
+                $origin,
+                $sourceDigest,
+                $recordedVersion,
+            ],
+        );
+    }
+
+    public function deleteDistrictStateInTx(Connection $db, SiteScope $scope, string $pointId): void
+    {
+        $db->table('cst_pickup_district_state')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->siteId)
+            ->where('point_id', $pointId)
+            ->where('locale', $scope->locale)
+            ->delete();
+    }
+
     /** @param list<PointPhotoInput> $photos */
     private function replacePhotosInTx(Connection $db, SiteScope $scope, string $pointId, array $photos): void
     {
@@ -698,6 +780,30 @@ final readonly class PointRows
                 }
                 if (! $photo->decorative && (trim($photo->alt) === '' || mb_strlen($photo->alt) > 512)) {
                     throw new PickupDomainException('invalid_photo_alt', 'Non-decorative photo requires non-blank alt text <= 512 chars.', 422);
+                }
+                if ($this->photoVerifier === null) {
+                    throw new PickupDomainException(
+                        'photo_usage_verifier_unavailable',
+                        'Photo attachment requires a registered PhotoUsageVerifier to confirm approved usage in scope.',
+                        422,
+                        [
+                            'fileRef' => $photo->fileRef,
+                            'siteId' => $scope->siteId,
+                            'locale' => $scope->locale,
+                        ],
+                    );
+                }
+                if (! $this->photoVerifier->isApproved($scope, $photo->fileRef)) {
+                    throw new PickupDomainException(
+                        'unapproved_photo_usage',
+                        "Photo '{$photo->fileRef}' is not approved for use in site '{$scope->siteId}' and locale '{$scope->locale}'.",
+                        422,
+                        [
+                            'fileRef' => $photo->fileRef,
+                            'siteId' => $scope->siteId,
+                            'locale' => $scope->locale,
+                        ],
+                    );
                 }
             }
         }

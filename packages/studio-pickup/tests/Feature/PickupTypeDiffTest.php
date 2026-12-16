@@ -72,7 +72,18 @@ final class PickupTypeDiffTest extends TestCase
         self::assertSame($fromGit->readableFields, $fromForm->readableFields);
         self::assertSame($fromGit->affectedViews, $fromForm->affectedViews);
         self::assertNotNull($fromForm->phpPatch);
+        self::assertStringContainsString("--- a/packages/studio-pickup/src/Types/PickupPointType.php\n+++ b/packages/studio-pickup/src/Types/PickupPointType.php\n", $fromForm->phpPatch);
         self::assertStringContainsString("Field::text(id: 'pickup.district', column: 'district', max: 120)", $fromForm->phpPatch);
+
+        // T07-R1-03: verify generated unified diff applies cleanly with `git apply --check` + `git apply`,
+        // and recompiling the patched PHP copy yields the exact same planDigest.
+        $this->assertPatchAppliesAndRecompilesToSamePlan(
+            basePhpFile: $this->packageRoot.'/tests/Fixtures/v1-code/PickupPointType.php',
+            patch: $fromForm->phpPatch,
+            targetVersion: 2,
+            previousLock: $permutedLock,
+            expectedPlanDigest: $fromForm->planDigest,
+        );
 
         // Verify committed artifacts in packages/studio-pickup match compiler output byte-for-byte
         self::assertSame(
@@ -120,6 +131,85 @@ final class PickupTypeDiffTest extends TestCase
         self::assertCount(1, $plan->diff);
         self::assertSame('rename_label_only', $plan->diff[0]['op']);
         self::assertSame('pickup.title', $plan->diff[0]['fieldId']);
+        self::assertNotNull($plan->phpPatch);
+        $this->assertPatchAppliesAndRecompilesToSamePlan(
+            basePhpFile: $this->packageRoot.'/tests/Fixtures/v1-code/PickupPointType.php',
+            patch: $plan->phpPatch,
+            targetVersion: 1,
+            previousLock: $v1Lock,
+            expectedPlanDigest: $plan->planDigest,
+        );
+    }
+
+    public function testIntegerAddFieldPatchAppliesCleanlyAndRecompilesToIdenticalPlan(): void
+    {
+        $compiler = new CompileType();
+        $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
+
+        $proposal = new FormProposal(
+            baseDigest: $v1Lock->digest,
+            operation: 'add_field',
+            fieldId: 'pickup.locker_count',
+            payload: [
+                'column' => 'locker_count',
+                'kind' => 'integer',
+                'rangeMin' => 1,
+                'rangeMax' => 500,
+                'unit' => 'cells',
+                'label' => 'Количество ячеек',
+                'requiredOnCreate' => false,
+                'nullableDuringTransition' => true,
+                'exposeAs' => 'lockerCount',
+            ],
+        );
+
+        $plan = (new ProposalImporter($compiler))->handle($proposal, PickupPointType::describeV1(), $v1Lock);
+        self::assertNotNull($plan->phpPatch);
+        self::assertStringContainsString("Field::integer(id: 'pickup.locker_count', column: 'locker_count', min: 1, max: 500, unit: 'cells')", $plan->phpPatch);
+        self::assertStringNotContainsString("Field::text(id: 'pickup.locker_count'", $plan->phpPatch);
+        self::assertContains('lockerCount', $plan->readableFields[2]);
+        self::assertNotContains('lockerCount', $plan->readableFields[1]);
+
+        $this->assertPatchAppliesAndRecompilesToSamePlan(
+            basePhpFile: $this->packageRoot.'/tests/Fixtures/v1-code/PickupPointType.php',
+            patch: $plan->phpPatch,
+            targetVersion: 2,
+            previousLock: $v1Lock,
+            expectedPlanDigest: $plan->planDigest,
+        );
+    }
+
+    public function testHideFieldExcludesClosedFieldFromOldVersionReadablePolicy(): void
+    {
+        $compiler = new CompileType();
+        $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
+
+        $proposal = new FormProposal(
+            baseDigest: $v1Lock->digest,
+            operation: 'hide_field',
+            fieldId: 'pickup.hours_text',
+        );
+        $plan = (new ProposalImporter($compiler))->handle($proposal, PickupPointType::describeV1(), $v1Lock);
+
+        self::assertNotContains('hoursText', $plan->readableFields[1], 'hide_field must exclude closed field from readable[1]');
+        $genNs = 'Studio\\Pickup\\Generated\\HideHoursCheck_'.bin2hex(random_bytes(5));
+        $genFile = sys_get_temp_dir().'/t07-hide-check-'.bin2hex(random_bytes(5)).'.php';
+        file_put_contents($genFile, str_replace('namespace Studio\\Pickup\\Generated;', "namespace {$genNs};", $plan->generatedFieldsPhp));
+        try {
+            require_once $genFile;
+        } finally {
+            @unlink($genFile);
+        }
+        $genClass = $genNs.'\\PickupPointFields';
+        self::assertNotContains('hoursText', $genClass::readable(1), 'Generated PickupPointFields::readable(1) must not contain hidden hoursText');
+        self::assertNotNull($plan->phpPatch);
+        $this->assertPatchAppliesAndRecompilesToSamePlan(
+            basePhpFile: $this->packageRoot.'/tests/Fixtures/v1-code/PickupPointType.php',
+            patch: $plan->phpPatch,
+            targetVersion: 1,
+            previousLock: $v1Lock,
+            expectedPlanDigest: $plan->planDigest,
+        );
     }
 
     public function testAddingNonExposedColumnDoesNotLeakIntoPublicReadableFields(): void
@@ -281,6 +371,19 @@ final class PickupTypeDiffTest extends TestCase
                     previous: $v1Lock,
                 ),
             ],
+            'mismatched_base_type_v2_with_v1_lock_blocks_before_generation' => [
+                'expectedCode' => 'base_type_lock_mismatch',
+                'run' => static fn () => $importer->handle(
+                    proposal: new FormProposal(
+                        baseDigest: $v1Lock->digest,
+                        operation: 'rename_label',
+                        fieldId: 'pickup.title',
+                        payload: ['label' => 'Другое название'],
+                    ),
+                    baseType: PickupPointType::describeV2(),
+                    previousLock: $v1Lock,
+                ),
+            ],
             'tampered_schema_lock_digest' => [
                 'expectedCode' => 'schema_lock_digest_mismatch',
                 'run' => static function () use ($v1Lock): void {
@@ -302,5 +405,72 @@ final class PickupTypeDiffTest extends TestCase
 
         $afterHashes = array_map(static fn (string $f): string => (string) hash_file('sha256', $f), $committedFiles);
         self::assertSame($beforeHashes, $afterHashes, 'Rejected compile/proposal runs must not alter committed files');
+    }
+
+    private function assertPatchAppliesAndRecompilesToSamePlan(
+        string $basePhpFile,
+        string $patch,
+        int $targetVersion,
+        SchemaSnapshot $previousLock,
+        string $expectedPlanDigest,
+    ): void {
+        $tmpDir = sys_get_temp_dir().'/t07-patch-'.bin2hex(random_bytes(6));
+        $targetRel = ProposalImporter::DEFAULT_SOURCE_RELATIVE_PATH;
+        $targetFull = $tmpDir.'/'.$targetRel;
+        mkdir(dirname($targetFull), 0755, true);
+        copy($basePhpFile, $targetFull);
+        $patchFile = $tmpDir.'/proposal.patch';
+        file_put_contents($patchFile, $patch);
+
+        try {
+            $checkCmd = sprintf(
+                'git -C %s apply --check %s 2>&1',
+                escapeshellarg($tmpDir),
+                escapeshellarg($patchFile),
+            );
+            $checkOut = [];
+            $checkCode = 0;
+            exec($checkCmd, $checkOut, $checkCode);
+            self::assertSame(0, $checkCode, "git apply --check failed:\n".implode("\n", $checkOut)."\nPatch:\n{$patch}");
+
+            $applyCmd = sprintf(
+                'git -C %s apply %s 2>&1',
+                escapeshellarg($tmpDir),
+                escapeshellarg($patchFile),
+            );
+            $applyOut = [];
+            $applyCode = 0;
+            exec($applyCmd, $applyOut, $applyCode);
+            self::assertSame(0, $applyCode, "git apply failed:\n".implode("\n", $applyOut));
+
+            $patchedSource = (string) file_get_contents($targetFull);
+            $ns = 'Studio\\Pickup\\Types\\GitApplyVerify_'.bin2hex(random_bytes(5));
+            $isolated = str_replace(
+                'namespace Studio\\Pickup\\Types;',
+                "namespace {$ns};\n\nuse Studio\\Pickup\\Types\\Field;\nuse Studio\\Pickup\\Types\\TypeDefinition;",
+                $patchedSource,
+            );
+            $isolatedFile = $tmpDir.'/IsolatedType.php';
+            file_put_contents($isolatedFile, $isolated);
+            require_once $isolatedFile;
+
+            $fqcn = $ns.'\\PickupPointType';
+            $reloadedType = $fqcn::describe($targetVersion);
+            $recompiled = (new CompileType())->handle($reloadedType, $previousLock);
+            self::assertSame($expectedPlanDigest, $recompiled->planDigest, 'Recompiling git-applied PHP must reproduce exact planDigest');
+        } finally {
+            $it = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST,
+            );
+            foreach ($it as $entry) {
+                if ($entry->isDir()) {
+                    rmdir($entry->getPathname());
+                } else {
+                    unlink($entry->getPathname());
+                }
+            }
+            rmdir($tmpDir);
+        }
     }
 }

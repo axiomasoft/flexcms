@@ -10,6 +10,7 @@ if (! defined('STUDIO_PICKUP_AUTOLOADED')) {
         $repoRoot = dirname($packageRoot, 2);
 
         $prefixes = [
+            'Studio\\Pickup\\LegacyV1\\' => $packageRoot.'/tests/Fixtures/v1-code/',
             'Studio\\Pickup\\Blocks\\' => $packageRoot.'/blocks/',
             'Studio\\Pickup\\' => $packageRoot.'/src/',
             'FlexCMS\\SchemaTool\\' => $repoRoot.'/tools/schema/',

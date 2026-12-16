@@ -86,12 +86,19 @@ final readonly class CompileType
         }
 
         // Compute deterministic constraints including field-level check constraints
+        $tables = $type->tables;
         $constraints = $type->constraints;
         $seenConstraintNames = [];
         foreach ($constraints as $c) {
             $seenConstraintNames[$c['table'].'.'.$c['name']] = true;
         }
+        $needsDistrictStateTable = false;
         foreach ($type->fields as $field) {
+            if ($type->primaryTable === 'cst_pickup_points'
+                && $field->column === 'district'
+                && $field->nullableDuringTransition) {
+                $needsDistrictStateTable = true;
+            }
             if ($field->checkName !== null && $field->checkExpression !== null) {
                 $table = $field->childTable ?? $type->primaryTable;
                 $fullName = $table.'_'.$field->checkName.'_ck';
@@ -113,6 +120,21 @@ final readonly class CompileType
                 }
             }
         }
+        if ($needsDistrictStateTable) {
+            if (! in_array('cst_pickup_district_state', $tables, true)) {
+                $tables[] = 'cst_pickup_district_state';
+            }
+            $stateCkKey = 'cst_pickup_district_state.cst_pickup_district_state_valid_ck';
+            if (! isset($seenConstraintNames[$stateCkKey])) {
+                $constraints[] = [
+                    'table' => 'cst_pickup_district_state',
+                    'name' => 'cst_pickup_district_state_valid_ck',
+                    'kind' => 'check',
+                    'expression' => "origin IN ('backfill', 'manual') AND length(source_digest) = 64 AND recorded_version > 0",
+                ];
+                $seenConstraintNames[$stateCkKey] = true;
+            }
+        }
 
         $lock = SchemaSnapshot::fromArray([
             'generatorVersion' => $generatorVersion,
@@ -122,7 +144,7 @@ final readonly class CompileType
             'primaryTable' => $type->primaryTable,
             'schemaVersion' => $type->schemaVersion,
             'fields' => $normalizedFields,
-            'tables' => $type->tables,
+            'tables' => $tables,
             'indexes' => $type->indexes,
             'constraints' => $constraints,
             'exposedFields' => $exposedFields,
@@ -200,6 +222,23 @@ final readonly class CompileType
                             $field->checkName,
                             $field->checkExpression,
                         );
+                    }
+                    if ($type->primaryTable === 'cst_pickup_points'
+                        && $field->column === 'district'
+                        && $field->nullableDuringTransition) {
+                        $sqlStatements[] = 'CREATE TABLE cst_pickup_district_state ('
+                            .'installation_id uuid NOT NULL, '
+                            .'site_id uuid NOT NULL, '
+                            .'point_id varchar(96) COLLATE "C" NOT NULL, '
+                            .'locale varchar(16) NOT NULL, '
+                            .'origin varchar(16) NOT NULL, '
+                            .'source_digest varchar(64) NOT NULL, '
+                            .'recorded_version bigint NOT NULL, '
+                            .'CONSTRAINT cst_pickup_district_state_pk PRIMARY KEY (installation_id, site_id, point_id, locale), '
+                            .'CONSTRAINT cst_pickup_district_state_point_fk FOREIGN KEY (installation_id, site_id, point_id, locale) '
+                            .'REFERENCES cst_pickup_points (installation_id, site_id, id, locale) ON DELETE RESTRICT, '
+                            ."CONSTRAINT cst_pickup_district_state_valid_ck CHECK (origin IN ('backfill', 'manual') AND length(source_digest) = 64 AND recorded_version > 0)"
+                            .');';
                     }
                 }
             }
@@ -440,6 +479,7 @@ final readonly class CompileType
     {
         $blueprintLines = [];
         $checkLines = [];
+        $emitDistrictStateTable = false;
 
         foreach ($addedFields as $field) {
             $col = (string) $field->column;
@@ -455,10 +495,40 @@ final readonly class CompileType
                 $escapedExpr = str_replace('"', '\\"', $field->checkExpression);
                 $checkLines[] = "        \$this->check('{$primaryTable}', '{$field->checkName}', \"{$escapedExpr}\");";
             }
+
+            if ($primaryTable === 'cst_pickup_points' && $col === 'district' && $field->nullableDuringTransition) {
+                $emitDistrictStateTable = true;
+            }
         }
 
         $bpBody = implode("\n", $blueprintLines);
         $checksBody = $checkLines !== [] ? "\n".implode("\n", $checkLines) : '';
+        $stateTableBody = '';
+        if ($emitDistrictStateTable) {
+            $stateTableBody = <<<'PHP'
+
+
+        $this->create('cst_pickup_district_state', function (Blueprint $table): void {
+            $table->uuid('installation_id');
+            $table->uuid('site_id');
+            $table->string('point_id', 96)->collation('C');
+            $table->string('locale', 16);
+            $table->string('origin', 16);
+            $table->string('source_digest', 64);
+            $table->bigInteger('recorded_version');
+            $table->primary(['installation_id', 'site_id', 'point_id', 'locale'], 'cst_pickup_district_state_pk');
+            $table->foreign(['installation_id', 'site_id', 'point_id', 'locale'], 'cst_pickup_district_state_point_fk')
+                ->references(['installation_id', 'site_id', 'id', 'locale'])
+                ->on('cst_pickup_points')
+                ->restrictOnDelete();
+        });
+        $this->check(
+            'cst_pickup_district_state',
+            'valid',
+            "origin IN ('backfill', 'manual') AND length(source_digest) = 64 AND recorded_version > 0",
+        );
+PHP;
+        }
 
         return <<<PHP
 <?php
@@ -479,7 +549,7 @@ return new class extends PackmanMigration
     {
         \$this->schema()->table('{$primaryTable}', function (Blueprint \$table): void {
 {$bpBody}
-        });{$checksBody}
+        });{$checksBody}{$stateTableBody}
     }
 };
 
@@ -546,10 +616,22 @@ PHP;
             $readable[$v] = array_values(array_unique($list));
         }
 
-        // Ensure v1 never leaks fields introduced in v2 even if previous was passed
+        // Apply current exposure policy strictly: old schema versions keep only fields
+        // that existed in that version AND remain explicitly exposed (`exposeAs !== null`) today.
         if ($previous !== null && isset($readable[1]) && $previous->schemaVersion === 1) {
-            $v1Exposed = array_values(array_unique(['id', 'cityTitle', ...$previous->exposedFields]));
-            $readable[1] = $v1Exposed;
+            $currentlyExposed = array_fill_keys($readable[1], true);
+            $filtered = ['id', 'cityTitle'];
+            foreach ($previous->exposedFields as $prevField) {
+                if (isset($currentlyExposed[$prevField])) {
+                    $filtered[] = $prevField;
+                }
+            }
+            foreach ($readable[1] as $curField) {
+                if (! in_array($curField, $filtered, true)) {
+                    $filtered[] = $curField;
+                }
+            }
+            $readable[1] = array_values(array_unique($filtered));
         }
 
         return $readable;
@@ -562,10 +644,17 @@ PHP;
     private function buildAffectedViews(TypeDefinition $type, array $diff): array
     {
         $addedExposed = [];
+        $hiddenExposed = [];
         $changedLabels = [];
         foreach ($diff as $item) {
             if (($item['op'] ?? '') === 'add_field' && isset($item['exposeAs']) && is_string($item['exposeAs'])) {
                 $addedExposed[] = $item['exposeAs'];
+            } elseif (($item['op'] ?? '') === 'exposure_change') {
+                if (isset($item['from']) && is_string($item['from']) && ($item['to'] ?? null) === null) {
+                    $hiddenExposed[] = $item['from'];
+                } elseif (isset($item['to']) && is_string($item['to'])) {
+                    $addedExposed[] = $item['to'];
+                }
             } elseif (($item['op'] ?? '') === 'rename_label_only') {
                 $changedLabels[] = (string) $item['fieldId'];
             }
@@ -574,17 +663,21 @@ PHP;
         $report = [];
         foreach ($type->views as $view) {
             $optional = $view['optionalFields'] ?? [];
+            $required = $view['requiredFields'] ?? [];
+            $allViewFields = array_values(array_unique([...$required, ...$optional]));
             $matchedAdded = array_values(array_intersect($addedExposed, $optional));
+            $matchedHidden = array_values(array_intersect($hiddenExposed, $allViewFields));
             $report[] = [
                 'view' => $view['view'],
                 'kind' => $view['kind'],
                 'variants' => $view['variants'],
-                'requiredFields' => $view['requiredFields'],
+                'requiredFields' => $required,
                 'optionalFields' => $optional,
                 'addedExposedFields' => $matchedAdded,
+                'hiddenExposedFields' => $matchedHidden,
                 'labelChanges' => $changedLabels,
-                'backwardCompatible' => true,
-                'reviewRequired' => $matchedAdded !== [] || $changedLabels !== [],
+                'backwardCompatible' => array_intersect($hiddenExposed, $required) === [],
+                'reviewRequired' => $matchedAdded !== [] || $matchedHidden !== [] || $changedLabels !== [],
             ];
         }
 
@@ -617,10 +710,10 @@ PHP;
             $columnsByVersion[$v] = array_values(array_unique($cols));
         }
 
-        $colsExport = var_export($columnsByVersion, true);
-        $readableExport = var_export($readableFields, true);
-        $rulesExport = var_export($formRules, true);
-        $viewsExport = var_export($affectedViews, true);
+        $colsExport = self::cleanVarExport($columnsByVersion);
+        $readableExport = self::cleanVarExport($readableFields);
+        $rulesExport = self::cleanVarExport($formRules);
+        $viewsExport = self::cleanVarExport($affectedViews);
         $digest = $lock->digest;
         $version = $type->schemaVersion;
 
@@ -692,5 +785,13 @@ final class PickupPointFields
 }
 
 PHP;
+    }
+
+    private static function cleanVarExport(mixed $value): string
+    {
+        $exported = var_export($value, true);
+        $lines = explode("\n", $exported);
+
+        return implode("\n", array_map(static fn (string $line): string => rtrim($line, " \t"), $lines));
     }
 }

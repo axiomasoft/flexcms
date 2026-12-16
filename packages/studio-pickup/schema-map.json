@@ -1,0 +1,994 @@
+{
+    "schemaMapVersion": "T07-studio-pickup-v2",
+    "package": "studio/pickup",
+    "provider": "Studio\\Pickup\\PickupServiceProvider",
+    "module": "Studio\\Pickup\\PickupModule",
+    "tablePrefix": "cst",
+    "tablePrefixes": [
+        "cst_"
+    ],
+    "setId": "studio/pickup:tenant",
+    "trustedRootRelative": "packages/studio-pickup",
+    "releases": {
+        "v1": {
+            "version": 1,
+            "migrationsPathRelative": "packages/studio-pickup/tests/Fixtures/v1",
+            "migrations": [
+                {
+                    "migration": "2026_12_15_810010_create_cst_pickup_tables",
+                    "sha256": "93611ce6adf067114808745608925549a7a5a57ade7298f8858546cb76140cae"
+                }
+            ],
+            "expectedCatalogDigests": {
+                "cms": "e10aa20f396cdbec3b93e8068fbca0f7c5230ed7aa5386ca47c300fb14faaac1",
+                "store": "4022c2d83b171c8a23467fec04c293e997f72ab288ead9f45b66d3945d3df5bc"
+            },
+            "studioCatalogDelta": {
+                "relations": {
+                    "cst_cities": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cst_pickup_photos": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cst_pickup_points": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    }
+                },
+                "columns": {
+                    "cst_cities": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "title",
+                            "data_type": "character varying(120)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": "'1'::bigint"
+                        }
+                    ],
+                    "cst_pickup_photos": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "point_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "position",
+                            "data_type": "smallint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "file_ref",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "alt",
+                            "data_type": "character varying(512)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "decorative",
+                            "data_type": "boolean",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        }
+                    ],
+                    "cst_pickup_points": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": "'1'::bigint"
+                        },
+                        {
+                            "attname": "title",
+                            "data_type": "character varying(120)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "address",
+                            "data_type": "character varying(512)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "city_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "hours_text",
+                            "data_type": "character varying(512)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "provider",
+                            "data_type": "character varying(64)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "point_code",
+                            "data_type": "character varying(191)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        }
+                    ]
+                },
+                "constraints": {
+                    "cst_cities": {
+                        "cst_cities_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, id, locale)"
+                        },
+                        "cst_cities_valid_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((id)::text <> ''::text) AND ((locale)::text <> ''::text) AND (btrim((title)::text) <> ''::text) AND (version > 0)))"
+                        }
+                    },
+                    "cst_pickup_photos": {
+                        "cst_pickup_photos_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, point_id, locale, \"position\")"
+                        },
+                        "cst_pickup_photos_point_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, point_id, locale) REFERENCES cst_pickup_points(installation_id, site_id, id, locale) ON DELETE RESTRICT"
+                        },
+                        "cst_pickup_photos_presentation_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((\"position\" > 0) AND ((decorative AND ((alt)::text = ''::text)) OR ((NOT decorative) AND (btrim((alt)::text) <> ''::text)))))"
+                        }
+                    },
+                    "cst_pickup_points": {
+                        "cst_pickup_points_city_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, city_id, locale) REFERENCES cst_cities(installation_id, site_id, id, locale) ON DELETE RESTRICT"
+                        },
+                        "cst_pickup_points_destination_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((provider IS NULL) AND (point_code IS NULL) AND (address IS NOT NULL) AND (btrim((address)::text) <> ''::text)) OR ((provider IS NOT NULL) AND (point_code IS NOT NULL) AND (address IS NULL) AND (((provider)::text COLLATE \"C\") ~ '^[a-z0-9][a-z0-9_.-]{0,63}$'::text) AND (((point_code)::text COLLATE \"C\") ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$'::text))))"
+                        },
+                        "cst_pickup_points_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, id, locale)"
+                        },
+                        "cst_pickup_points_valid_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((id)::text <> ''::text) AND (version > 0) AND (btrim((title)::text) <> ''::text) AND ((hours_text IS NULL) OR (btrim((hours_text)::text) <> ''::text))))"
+                        }
+                    }
+                },
+                "indexes": {
+                    "cst_cities": {
+                        "cst_cities_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_cities_pk ON public.cst_cities USING btree (installation_id, site_id, id, locale)",
+                            "predicate": null
+                        }
+                    },
+                    "cst_pickup_photos": {
+                        "cst_pickup_photos_installation_id_site_id_file_ref_ix": {
+                            "indisprimary": false,
+                            "indisunique": false,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE INDEX cst_pickup_photos_installation_id_site_id_file_ref_ix ON public.cst_pickup_photos USING btree (installation_id, site_id, file_ref)",
+                            "predicate": null
+                        },
+                        "cst_pickup_photos_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_pickup_photos_pk ON public.cst_pickup_photos USING btree (installation_id, site_id, point_id, locale, \"position\")",
+                            "predicate": null
+                        }
+                    },
+                    "cst_pickup_points": {
+                        "cst_pickup_points_installation_id_site_id_locale_city_id_id_ix": {
+                            "indisprimary": false,
+                            "indisunique": false,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE INDEX cst_pickup_points_installation_id_site_id_locale_city_id_id_ix ON public.cst_pickup_points USING btree (installation_id, site_id, locale, city_id, id)",
+                            "predicate": null
+                        },
+                        "cst_pickup_points_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_pickup_points_pk ON public.cst_pickup_points USING btree (installation_id, site_id, id, locale)",
+                            "predicate": null
+                        }
+                    }
+                },
+                "triggers": [],
+                "functions": [],
+                "moduleRecords": [
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_cities"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_pickup_photos"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_pickup_points"
+                    }
+                ]
+            }
+        },
+        "v2": {
+            "version": 2,
+            "migrationsPathRelative": "packages/studio-pickup/database/migrations/tenant",
+            "migrations": [
+                {
+                    "migration": "2026_12_15_810010_create_cst_pickup_tables",
+                    "sha256": "93611ce6adf067114808745608925549a7a5a57ade7298f8858546cb76140cae"
+                },
+                {
+                    "migration": "2026_12_15_810020_add_cst_district",
+                    "sha256": "3e2aec39874e96418abc449138d2ba384d0f641a957038bb196d7463d05dad9c"
+                }
+            ],
+            "expectedCatalogDigests": {
+                "cms": "f058c2b33e19a079bb980adc5641fc930ffe2c8dd7ba75ca16c7a1f280adc81c",
+                "store": "3e1919c598076ccab304a831ade0708693b3f569d745850f107efb8246a8d3a3"
+            },
+            "studioCatalogDelta": {
+                "relations": {
+                    "cst_cities": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cst_pickup_district_state": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cst_pickup_photos": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    },
+                    "cst_pickup_points": {
+                        "nspname": "public",
+                        "relkind": "r",
+                        "role_name": "postgres",
+                        "relpersistence": "p",
+                        "relrowsecurity": false,
+                        "relforcerowsecurity": false,
+                        "relacl": "{}"
+                    }
+                },
+                "columns": {
+                    "cst_cities": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "title",
+                            "data_type": "character varying(120)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": "'1'::bigint"
+                        }
+                    ],
+                    "cst_pickup_district_state": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "point_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "origin",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "source_digest",
+                            "data_type": "character varying(64)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "recorded_version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        }
+                    ],
+                    "cst_pickup_photos": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "point_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "position",
+                            "data_type": "smallint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "file_ref",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "alt",
+                            "data_type": "character varying(512)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "decorative",
+                            "data_type": "boolean",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        }
+                    ],
+                    "cst_pickup_points": [
+                        {
+                            "attname": "installation_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "site_id",
+                            "data_type": "uuid",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "locale",
+                            "data_type": "character varying(16)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "version",
+                            "data_type": "bigint",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": null,
+                            "default_expression": "'1'::bigint"
+                        },
+                        {
+                            "attname": "title",
+                            "data_type": "character varying(120)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "address",
+                            "data_type": "character varying(512)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "city_id",
+                            "data_type": "character varying(96)",
+                            "attnotnull": true,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "C",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "hours_text",
+                            "data_type": "character varying(512)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "provider",
+                            "data_type": "character varying(64)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "point_code",
+                            "data_type": "character varying(191)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        },
+                        {
+                            "attname": "district",
+                            "data_type": "character varying(120)",
+                            "attnotnull": false,
+                            "attidentity": "",
+                            "attgenerated": "",
+                            "collname": "default",
+                            "default_expression": null
+                        }
+                    ]
+                },
+                "constraints": {
+                    "cst_cities": {
+                        "cst_cities_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, id, locale)"
+                        },
+                        "cst_cities_valid_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((id)::text <> ''::text) AND ((locale)::text <> ''::text) AND (btrim((title)::text) <> ''::text) AND (version > 0)))"
+                        }
+                    },
+                    "cst_pickup_district_state": {
+                        "cst_pickup_district_state_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, point_id, locale)"
+                        },
+                        "cst_pickup_district_state_point_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, point_id, locale) REFERENCES cst_pickup_points(installation_id, site_id, id, locale) ON DELETE RESTRICT"
+                        },
+                        "cst_pickup_district_state_valid_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((origin)::text = ANY ((ARRAY['backfill'::character varying, 'manual'::character varying])::text[])) AND (length((source_digest)::text) = 64) AND (recorded_version > 0)))"
+                        }
+                    },
+                    "cst_pickup_photos": {
+                        "cst_pickup_photos_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, point_id, locale, \"position\")"
+                        },
+                        "cst_pickup_photos_point_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, point_id, locale) REFERENCES cst_pickup_points(installation_id, site_id, id, locale) ON DELETE RESTRICT"
+                        },
+                        "cst_pickup_photos_presentation_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((\"position\" > 0) AND ((decorative AND ((alt)::text = ''::text)) OR ((NOT decorative) AND (btrim((alt)::text) <> ''::text)))))"
+                        }
+                    },
+                    "cst_pickup_points": {
+                        "cst_pickup_points_city_fk": {
+                            "contype": "f",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "FOREIGN KEY (installation_id, site_id, city_id, locale) REFERENCES cst_cities(installation_id, site_id, id, locale) ON DELETE RESTRICT"
+                        },
+                        "cst_pickup_points_destination_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((provider IS NULL) AND (point_code IS NULL) AND (address IS NOT NULL) AND (btrim((address)::text) <> ''::text)) OR ((provider IS NOT NULL) AND (point_code IS NOT NULL) AND (address IS NULL) AND (((provider)::text COLLATE \"C\") ~ '^[a-z0-9][a-z0-9_.-]{0,63}$'::text) AND (((point_code)::text COLLATE \"C\") ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$'::text))))"
+                        },
+                        "cst_pickup_points_district_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK (((district IS NULL) OR (btrim((district)::text) <> ''::text)))"
+                        },
+                        "cst_pickup_points_pk": {
+                            "contype": "p",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "PRIMARY KEY (installation_id, site_id, id, locale)"
+                        },
+                        "cst_pickup_points_valid_ck": {
+                            "contype": "c",
+                            "convalidated": true,
+                            "condeferrable": false,
+                            "condeferred": false,
+                            "definition": "CHECK ((((id)::text <> ''::text) AND (version > 0) AND (btrim((title)::text) <> ''::text) AND ((hours_text IS NULL) OR (btrim((hours_text)::text) <> ''::text))))"
+                        }
+                    }
+                },
+                "indexes": {
+                    "cst_cities": {
+                        "cst_cities_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_cities_pk ON public.cst_cities USING btree (installation_id, site_id, id, locale)",
+                            "predicate": null
+                        }
+                    },
+                    "cst_pickup_district_state": {
+                        "cst_pickup_district_state_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_pickup_district_state_pk ON public.cst_pickup_district_state USING btree (installation_id, site_id, point_id, locale)",
+                            "predicate": null
+                        }
+                    },
+                    "cst_pickup_photos": {
+                        "cst_pickup_photos_installation_id_site_id_file_ref_ix": {
+                            "indisprimary": false,
+                            "indisunique": false,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE INDEX cst_pickup_photos_installation_id_site_id_file_ref_ix ON public.cst_pickup_photos USING btree (installation_id, site_id, file_ref)",
+                            "predicate": null
+                        },
+                        "cst_pickup_photos_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_pickup_photos_pk ON public.cst_pickup_photos USING btree (installation_id, site_id, point_id, locale, \"position\")",
+                            "predicate": null
+                        }
+                    },
+                    "cst_pickup_points": {
+                        "cst_pickup_points_installation_id_site_id_locale_city_id_id_ix": {
+                            "indisprimary": false,
+                            "indisunique": false,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE INDEX cst_pickup_points_installation_id_site_id_locale_city_id_id_ix ON public.cst_pickup_points USING btree (installation_id, site_id, locale, city_id, id)",
+                            "predicate": null
+                        },
+                        "cst_pickup_points_pk": {
+                            "indisprimary": true,
+                            "indisunique": true,
+                            "indnullsnotdistinct": false,
+                            "indisready": true,
+                            "indisvalid": true,
+                            "definition": "CREATE UNIQUE INDEX cst_pickup_points_pk ON public.cst_pickup_points USING btree (installation_id, site_id, id, locale)",
+                            "predicate": null
+                        }
+                    }
+                },
+                "triggers": [],
+                "functions": [],
+                "moduleRecords": [
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "column",
+                        "reference": "cst_pickup_points.district"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_cities"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_pickup_district_state"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_pickup_photos"
+                    },
+                    {
+                        "module_name": "studio/pickup",
+                        "record_type": "table",
+                        "reference": "cst_pickup_points"
+                    }
+                ]
+            }
+        }
+    }
+}

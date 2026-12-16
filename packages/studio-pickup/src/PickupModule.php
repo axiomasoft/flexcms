@@ -8,6 +8,7 @@ use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
+use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
 use Studio\Pickup\Schema\PickupSchemaSets;
 
 final class PickupModule extends ModuleDefinition implements WithSchema
@@ -23,7 +24,8 @@ final class PickupModule extends ModuleDefinition implements WithSchema
         return ModuleManifest::make(self::PACKAGE)
             ->title('Пункты выдачи')
             ->description('Публичные сведения о пунктах, подготовленные редактором')
-            ->tablePrefix($this->tablePrefix());
+            ->tablePrefix($this->tablePrefix())
+            ->components([PickupDefinition::class]);
     }
 
     public function tablePrefix(): string

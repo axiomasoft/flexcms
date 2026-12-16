@@ -29,9 +29,15 @@
             "kind": "check",
             "name": "cst_pickup_points_district_ck",
             "table": "cst_pickup_points"
+        },
+        {
+            "expression": "origin IN ('backfill', 'manual') AND length(source_digest) = 64 AND recorded_version > 0",
+            "kind": "check",
+            "name": "cst_pickup_district_state_valid_ck",
+            "table": "cst_pickup_district_state"
         }
     ],
-    "digest": "dabc9ac92d7b4f595cd1a72f2115fd0bd8ed9e91930fef90efb96fceb458900b",
+    "digest": "105e32a9e884ea25e14c47a5d1a37f3feca1241bb09a8c5d9523225e3bc4b8c9",
     "exposedFields": [
         "title",
         "address",
@@ -288,7 +294,8 @@
     "tables": [
         "cst_cities",
         "cst_pickup_points",
-        "cst_pickup_photos"
+        "cst_pickup_photos",
+        "cst_pickup_district_state"
     ],
     "typeKey": "studio.pickup-point",
     "views": [

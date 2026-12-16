@@ -14,7 +14,7 @@ final readonly class PointSelection
         public int $limit = 12,
         public ?string $afterId = null,
         public int $readerVersion = 2,
-        public ?RecordSnapshot $snapshot = null,
+        public RecordSnapshot|ConfirmedSnapshot|null $snapshot = null,
         public array $closedFields = [],
     ) {}
 }

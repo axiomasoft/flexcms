@@ -33,6 +33,7 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
@@ -46,8 +47,8 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use RuntimeException;
 use Studio\Pickup\PickupModule;
-use Studio\Pickup\PickupServiceProvider;
 use Studio\Pickup\Schema\PickupSchemaSets;
+use Studio\Pickup\Schema\StudioSchemaManifest;
 
 require_once dirname(__DIR__, 3).'/packages/studio-pickup/src/autoload.php';
 if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
@@ -78,15 +79,23 @@ abstract class PickupTestCase extends TestCase
     protected DisposableDatabaseGuard $guard;
     /** @var array<string, mixed> */
     protected array $schemaMap = [];
-    protected int $extraBootedApps = 0;
+    protected StudioSchemaManifest $studioManifest;
+    /** @var list<Application> */
+    protected array $extraBootedAppInstances = [];
+    /** @var array<string, array<string, mixed>> */
+    private static array $schemaMapCache = [];
 
     public function createApplication(): Application
     {
+        $repoRoot = dirname(__DIR__, 3);
+        $manifest = StudioSchemaManifest::load($repoRoot);
+        $providerClass = $manifest->providerClass();
+
         /** @var Application $app */
         $app = require getcwd().'/bootstrap/app.php';
         $this->traitsUsedByTest = class_uses_recursive(static::class);
-        $app->booting(static function () use ($app): void {
-            $app->register(PickupServiceProvider::class);
+        $app->booting(static function () use ($app, $providerClass): void {
+            $app->register($providerClass);
         });
         $app->make(Kernel::class)->bootstrap();
 
@@ -96,22 +105,31 @@ abstract class PickupTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->extraBootedApps = 0;
+        $this->extraBootedAppInstances = [];
         $this->repoRoot = dirname(__DIR__, 3);
         $this->profile = (string) (getenv('PROFILE') ?: 'cms');
         $this->guard = DisposableDatabaseGuard::fromEnvironment();
+        $this->studioManifest = StudioSchemaManifest::load($this->repoRoot);
 
         $builtMap = getcwd().'/profiles/schema-map.json';
         $mapPath = is_file($builtMap) ? $builtMap : $this->repoRoot.'/profiles/schema-map.json';
-        $this->schemaMap = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
+        if (! isset(self::$schemaMapCache[$mapPath])) {
+            self::$schemaMapCache[$mapPath] = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
+        }
+        $this->schemaMap = self::$schemaMapCache[$mapPath];
 
         $this->workDir = sys_get_temp_dir().'/t07-work-'.bin2hex(random_bytes(6));
         mkdir($this->workDir, 0755, true);
         $this->workMarker = bin2hex(random_bytes(16));
         file_put_contents($this->workDir.'/.t07-disposable', $this->workMarker);
 
-        $this->bootstrapCoreAndStudioSchema(applyStudioV2: true);
+        $this->bootstrapCoreAndStudioSchema(studioVersion: $this->initialStudioVersion());
         $this->provisionSites();
+    }
+
+    protected function initialStudioVersion(): int
+    {
+        return 2;
     }
 
     protected function tearDown(): void
@@ -123,15 +141,21 @@ abstract class PickupTestCase extends TestCase
         if ($this->workDir !== '' && is_dir($this->workDir)) {
             $this->disposeWorkDir($this->workDir, $this->workMarker);
         }
-        while ($this->extraBootedApps > 0) {
+        foreach ($this->extraBootedAppInstances as $extraApp) {
+            if ($extraApp->bound('db')) {
+                $extraApp->make('db')->disconnect();
+            }
+            $extraApp->flush();
             restore_error_handler();
             restore_exception_handler();
-            --$this->extraBootedApps;
         }
+        $this->extraBootedAppInstances = [];
+        $this->schemaMap = [];
         if ($this->app !== null) {
             $this->activateApp($this->app);
         }
         parent::tearDown();
+        gc_collect_cycles();
     }
 
     protected function activateApp(Application $app): void
@@ -171,7 +195,10 @@ abstract class PickupTestCase extends TestCase
         rmdir($real);
     }
 
-    protected function bootstrapCoreAndStudioSchema(bool $applyStudioV2 = true): void
+    /**
+     * Resets control + app databases and applies core profile sets + pinned Studio Pickup v1 or v2.
+     */
+    protected function bootstrapCoreAndStudioSchema(int $studioVersion = 2): void
     {
         foreach (['control' => 'DB_CONTROL_DATABASE', 'pgsql' => 'DB_DATABASE'] as $conn => $env) {
             $dbName = (string) getenv($env);
@@ -187,12 +214,23 @@ abstract class PickupTestCase extends TestCase
             self::assertSame(0, $code, $kernel->output());
         }
 
-        if ($applyStudioV2) {
+        if ($studioVersion === 1) {
+            $v1App = $this->bootIsolatedSchemaApp([
+                new PickupSchemaSets($this->studioManifest->migrationsPath(1), 1),
+            ]);
+            $this->applyStudioSetOnConnection(
+                app: $v1App,
+                connection: 'pgsql',
+                database: (string) getenv('DB_DATABASE'),
+                studioVersion: 1,
+                includeCoreSets: false,
+            );
+            DB::purge('pgsql');
+        } elseif ($studioVersion === 2) {
             $this->applyStudioSetOnConnection(
                 app: $this->app,
                 connection: 'pgsql',
                 database: (string) getenv('DB_DATABASE'),
-                studioMigrationsPath: $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant',
                 studioVersion: 2,
                 includeCoreSets: false,
             );
@@ -201,6 +239,9 @@ abstract class PickupTestCase extends TestCase
 
     protected function provisionSites(): void
     {
+        if ($this->topology !== '' && is_file($this->topology)) {
+            @unlink($this->topology);
+        }
         $this->topology = (string) tempnam(sys_get_temp_dir(), 't07-sites-');
         putenv('SITES_TOPOLOGY='.$this->topology);
         $channels = [];
@@ -317,44 +358,52 @@ abstract class PickupTestCase extends TestCase
      */
     protected function bootIsolatedSchemaApp(array $extraProviders = []): Application
     {
-        /** @var Application $app */
-        $app = require getcwd().'/bootstrap/app.php';
-        $app->booting(static function () use ($app, $extraProviders): void {
-            foreach ($extraProviders as $idx => $provider) {
-                $key = 't07.extra_schema_provider.'.$idx;
-                $app->instance($key, $provider);
-                $app->tag([$key], SchemaSetProvider::class);
+        $prevContainer = Container::getInstance();
+        try {
+            /** @var Application $app */
+            $app = require getcwd().'/bootstrap/app.php';
+            $app->booting(static function () use ($app, $extraProviders): void {
+                foreach ($extraProviders as $idx => $provider) {
+                    $key = 't07.extra_schema_provider.'.$idx;
+                    $app->instance($key, $provider);
+                    $app->tag([$key], SchemaSetProvider::class);
+                }
+            });
+            $app->make(Kernel::class)->bootstrap();
+            $this->extraBootedAppInstances[] = $app;
+
+            $appHost = (string) (getenv('DB_HOST') ?: 't07r2-pg-app');
+            $pg = static fn (string $db): array => [
+                'driver' => 'pgsql',
+                'host' => $appHost,
+                'port' => '5432',
+                'database' => $db,
+                'username' => (string) (getenv('DB_USERNAME') ?: 'postgres'),
+                'password' => (string) (getenv('DB_PASSWORD') ?: 'postgres'),
+                'charset' => 'utf8',
+                'prefix' => '',
+                'prefix_indexes' => true,
+                'search_path' => 'public',
+                'sslmode' => 'prefer',
+            ];
+
+            $cfg = $app->make(ConfigRepository::class);
+            $v1v2Db = (string) (getenv('T07_DB_V1V2') ?: "t07_v1v2_{$this->profile}");
+            $v2CleanDb = (string) (getenv('T07_DB_V2CLEAN') ?: "t07_v2clean_{$this->profile}");
+            $cfg->set('database.connections.t07_v1v2', $pg($v1v2Db));
+            $cfg->set('database.connections.t07_v2clean', $pg($v2CleanDb));
+
+            return $app;
+        } finally {
+            if ($prevContainer instanceof Application) {
+                $this->activateApp($prevContainer);
             }
-        });
-        $app->make(Kernel::class)->bootstrap();
-        ++$this->extraBootedApps;
-
-        $appHost = (string) (getenv('DB_HOST') ?: 't07-pg-app');
-        $pg = static fn (string $db): array => [
-            'driver' => 'pgsql',
-            'host' => $appHost,
-            'port' => '5432',
-            'database' => $db,
-            'username' => (string) (getenv('DB_USERNAME') ?: 'postgres'),
-            'password' => (string) (getenv('DB_PASSWORD') ?: 'postgres'),
-            'charset' => 'utf8',
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => 'prefer',
-        ];
-
-        $cfg = $app->make(ConfigRepository::class);
-        $v1v2Db = (string) (getenv('T07_DB_V1V2') ?: "t07_v1v2_{$this->profile}");
-        $v2CleanDb = (string) (getenv('T07_DB_V2CLEAN') ?: "t07_v2clean_{$this->profile}");
-        $cfg->set('database.connections.t07_v1v2', $pg($v1v2Db));
-        $cfg->set('database.connections.t07_v2clean', $pg($v2CleanDb));
-
-        return $app;
+        }
     }
 
     /**
-     * Applies Studio Pickup (and optionally core profile sets) through the real T02 PlanSchema + ApplySchema pipeline.
+     * Applies Studio Pickup (and optionally core profile sets) through the real T02 PlanSchema + ApplySchema pipeline
+     * using ONLY the pinned `packages/studio-pickup/schema-map.json` manifest (ZERO runtime file hashing, ZERO scratch DB).
      *
      * @return array{plan: SchemaPlan, report: \FlexCMS\Delivery\Schema\SchemaReport, snapshot: SchemaCatalogSnapshot}
      */
@@ -362,7 +411,6 @@ abstract class PickupTestCase extends TestCase
         Application $app,
         string $connection,
         string $database,
-        string $studioMigrationsPath,
         int $studioVersion,
         bool $includeCoreSets = true,
         ?SchemaCatalogSnapshot $previousCatalog = null,
@@ -370,13 +418,19 @@ abstract class PickupTestCase extends TestCase
     ): array {
         $profileSpec = $this->schemaMap['profiles'][$this->profile];
         $coreAllowed = array_values($profileSpec['connections']['app']['allowedSetIds']);
-        $allowed = [...$coreAllowed, PickupModule::SET_ID];
-        $selectedSets = $includeCoreSets ? $allowed : [PickupModule::SET_ID];
+        $allowed = [...$coreAllowed, $this->studioManifest->setId()];
 
-        $trustedRoots = $this->buildTrustedRoots($app, $trustedStudioRoot ?? $this->repoRoot.'/packages/studio-pickup');
+        $trustedRoots = $this->buildTrustedRoots($app, $trustedStudioRoot ?? $this->studioManifest->trustedRoot());
         $ownerPrefixes = $profileSpec['ownerPrefixes'];
         $packagePrefixes = $profileSpec['packageTablePrefixes'];
-        $expectedSets = $this->buildExpectedSetsWithStudio($studioMigrationsPath, $studioVersion);
+        $expectedSets = $this->studioManifest->buildExpectedSets($this->schemaMap, $this->profile, $studioVersion);
+        $expectedCatalog = $this->studioManifest->buildExpectedCatalog(
+            $this->schemaMap,
+            $this->profile,
+            $studioVersion,
+            $connection,
+            $database,
+        );
 
         /** @var DatabaseManager $dbm */
         $dbm = $app->make(DatabaseManager::class);
@@ -386,8 +440,6 @@ abstract class PickupTestCase extends TestCase
         $sets = $app->make(SchemaSets::class);
         $compare = new CompareSchema($dbm, $migrator);
 
-        $expectedCatalog = $this->computeExpectedCatalogForStudio($connection, $database, $studioMigrationsPath, $studioVersion, $includeCoreSets);
-
         $intermediateCatalogs = [];
         foreach ($profileSpec['connections']['app']['intermediateCatalogs'] as $prefixKey => $digest) {
             $baseline = $this->schemaMap['catalogBaselines'][$digest] ?? null;
@@ -396,7 +448,6 @@ abstract class PickupTestCase extends TestCase
             }
         }
 
-        // If applying studio on top of already-applied core DB, include core baseline as previousCatalog if not provided
         $effectivePrevious = $previousCatalog;
         if (! $includeCoreSets && $effectivePrevious === null) {
             $effectivePrevious = $compare->captureSnapshot($connection, 'public');
@@ -428,7 +479,6 @@ abstract class PickupTestCase extends TestCase
         $prevContainer = Container::getInstance();
         $this->activateApp($app);
         try {
-            // Include all sets in final plan so tableOwners map covers every table in expectedCatalog
             $fullPlan = $finalPlanner->handle($allowed, $connection);
             $applier = new ApplySchema($dbm, $migrator, $compare);
             $report = $applier->handle($fullPlan);
@@ -443,147 +493,6 @@ abstract class PickupTestCase extends TestCase
             'report' => $report,
             'snapshot' => $report->diff->snapshot,
         ];
-    }
-
-    /** @return array<string, array<string, mixed>> */
-    protected function buildExpectedSetsWithStudio(string $studioMigrationsPath, int $studioVersion): array
-    {
-        $sets = $this->schemaMap['profiles'][$this->profile]['sets'];
-        $files = glob(rtrim($studioMigrationsPath, '/').'/*.php') ?: [];
-        sort($files, SORT_STRING);
-
-        $migrations = [];
-        foreach ($files as $file) {
-            $name = basename($file, '.php');
-            $migrations[] = [
-                'migration' => $name,
-                'sha256' => (string) hash_file('sha256', $file),
-            ];
-        }
-
-        $sets[PickupModule::SET_ID] = [
-            'id' => PickupModule::SET_ID,
-            'package' => PickupModule::PACKAGE,
-            'name' => 'tenant',
-            'version' => $studioVersion,
-            'scope' => 'tenant',
-            'lifecycle' => 'module',
-            'connection' => 'app',
-            'drivers' => ['pgsql'],
-            'requires' => [],
-            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant'],
-            'migrations' => $migrations,
-        ];
-
-        return $sets;
-    }
-
-    /**
-     * Captures the exact expected PG17 catalog by applying the target sets on a clean disposable database
-     * (t07_v2clean_{profile}) or computing via SchemaCatalogSnapshot, ensuring ApplySchema validates
-     * every column, constraint, index, and mod_records ownership claim against a verified baseline.
-     */
-    private function computeExpectedCatalogForStudio(
-        string $targetConnection,
-        string $targetDatabase,
-        string $studioMigrationsPath,
-        int $studioVersion,
-        bool $includeCoreSets,
-    ): SchemaCatalogSnapshot {
-        static $cache = [];
-        $cacheKey = $this->profile.'|'.$studioVersion.'|'.realpath($studioMigrationsPath);
-        if (isset($cache[$cacheKey])) {
-            /** @var SchemaCatalogSnapshot $cached */
-            $cached = $cache[$cacheKey];
-
-            return new SchemaCatalogSnapshot(
-                connection: $targetConnection,
-                database: $targetDatabase,
-                schema: $cached->schema,
-                session: $cached->session,
-                relations: $cached->relations,
-                columns: $cached->columns,
-                constraints: $cached->constraints,
-                indexes: $cached->indexes,
-                triggers: $cached->triggers,
-                functions: $cached->functions,
-                hasJournalTable: $cached->hasJournalTable,
-                journal: $cached->journal,
-                journalDuplicates: $cached->journalDuplicates,
-                hasModuleRecordsTable: $cached->hasModuleRecordsTable,
-                moduleRecords: $cached->moduleRecords,
-                catalogDigest: $cached->catalogDigest,
-            );
-        }
-
-        // Replay cleanly on disposable scratch database t07_other on t07-pg-other (never touches target DB!)
-        $prevContainer = Container::getInstance();
-        $scratchDb = 't07_other';
-        $otherHost = (string) (getenv('T07_PG_OTHER_HOST') ?: 't07-pg-other');
-        try {
-            $scratchApp = $this->bootIsolatedSchemaApp([
-                new PickupSchemaSets($studioMigrationsPath, $studioVersion),
-            ]);
-            $cfg = $scratchApp->make(ConfigRepository::class);
-            $cfg->set('database.connections.t07_scratch', [
-                'driver' => 'pgsql',
-                'host' => $otherHost,
-                'port' => '5432',
-                'database' => $scratchDb,
-                'username' => (string) (getenv('DB_USERNAME') ?: 'postgres'),
-                'password' => (string) (getenv('DB_PASSWORD') ?: 'postgres'),
-                'charset' => 'utf8',
-                'prefix' => '',
-                'prefix_indexes' => true,
-                'search_path' => 'public',
-                'sslmode' => 'prefer',
-            ]);
-
-            /** @var DatabaseManager $dbm */
-            $dbm = $scratchApp->make(DatabaseManager::class);
-            $this->guard->resetPublicSchema($dbm->connection('t07_scratch'), $scratchDb);
-            $dbm->purge('t07_scratch');
-
-            /** @var SchemaMigrator $migrator */
-            $migrator = $scratchApp->make(SchemaMigrator::class);
-            $profileSpec = $this->schemaMap['profiles'][$this->profile];
-            foreach ($profileSpec['executionOrder']['app'] as $group) {
-                $sets = array_values($group['sets']);
-                if ($group['scope'] === 'tenant' && $group['lifecycle'] === 'module') {
-                    $sets[] = PickupModule::SET_ID;
-                }
-                $migrator->migrateSets($sets, 't07_scratch');
-            }
-
-            $compare = new CompareSchema($dbm, $migrator);
-            $snapshot = $compare->captureSnapshot('t07_scratch', 'public');
-            $dbm->purge('t07_scratch');
-        } finally {
-            if ($prevContainer instanceof Application) {
-                $this->activateApp($prevContainer);
-            }
-        }
-
-        $cache[$cacheKey] = $snapshot;
-
-        return new SchemaCatalogSnapshot(
-            connection: $targetConnection,
-            database: $targetDatabase,
-            schema: $snapshot->schema,
-            session: $snapshot->session,
-            relations: $snapshot->relations,
-            columns: $snapshot->columns,
-            constraints: $snapshot->constraints,
-            indexes: $snapshot->indexes,
-            triggers: $snapshot->triggers,
-            functions: $snapshot->functions,
-            hasJournalTable: $snapshot->hasJournalTable,
-            journal: $snapshot->journal,
-            journalDuplicates: $snapshot->journalDuplicates,
-            hasModuleRecordsTable: $snapshot->hasModuleRecordsTable,
-            moduleRecords: $snapshot->moduleRecords,
-            catalogDigest: $snapshot->catalogDigest,
-        );
     }
 
     /** @return array<string, string> */
@@ -669,7 +578,6 @@ abstract class PickupTestCase extends TestCase
             return true;
         };
 
-        // Negative reopen with old binding must fail
         try {
             $control->reopen(self::ACCOUNT, $drained, $current, $verify);
             self::fail('Expected ScopeContextMismatch when reopening with stale binding fence');
@@ -721,10 +629,38 @@ abstract class PickupTestCase extends TestCase
     }
 
     /**
+     * Reads a provenance state row from `cst_pickup_district_state` on a fresh PG connection.
+     *
+     * @return ?array<string, mixed>
+     */
+    protected function readDistrictStateInFreshConnection(SiteScope $scope, string $pointId): ?array
+    {
+        $mainPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        DB::purge('t07_observer');
+        config(['database.connections.t07_observer' => config('database.connections.pgsql')]);
+        $obs = DB::connection('t07_observer');
+        try {
+            $obsPid = (int) $obs->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            self::assertNotSame($mainPid, $obsPid);
+
+            $row = $obs->table('cst_pickup_district_state')
+                ->where('installation_id', $scope->installationId)
+                ->where('site_id', $scope->siteId)
+                ->where('locale', $scope->locale)
+                ->where('point_id', $pointId)
+                ->first();
+
+            return $row !== null ? (array) $row : null;
+        } finally {
+            DB::purge('t07_observer');
+        }
+    }
+
+    /**
      * Executes a callback on an independent PG connection (different PID) to simulate an independent N-1 or N writer.
      *
      * @template T
-     * @param  \Closure(\Illuminate\Database\Connection, int): T  $fn
+     * @param  \Closure(Connection, int): T  $fn
      * @return T
      */
     protected function runOnIndependentConnection(\Closure $fn): mixed
@@ -744,22 +680,37 @@ abstract class PickupTestCase extends TestCase
     }
 
     /**
-     * Bulk-inserts $count rows (`p000001`..`p100000`) on PG17 using `generate_series` for fast, deterministic 100k testing.
-     * Rows 1..($count-2) have deterministic addresses resolving cleanly to districts;
-     * row ($count-1) = 99999 is ambiguous; row $count = 100000 is unresolved.
+     * Bulk-inserts $count v1 rows (`p000001`..`p100000`) on PG17 using ONLY v1 columns (NEVER referencing `district`).
+     * When $assertV1Schema is true, explicitly asserts `district` column does NOT yet exist in information_schema.
      */
-    protected function seedBulkPointsPg(SiteScope $scope, string $cityId, int $count = 100000): void
-    {
-        DB::statement(
+    protected function seedBulkPointsPg(
+        SiteScope $scope,
+        string $cityId,
+        int $count = 100000,
+        ?Connection $db = null,
+        bool $assertV1Schema = false,
+    ): void {
+        $conn = $db ?? DB::connection('pgsql');
+
+        if ($assertV1Schema) {
+            $hasDistrict = $conn->selectOne(
+                "SELECT 1 AS ok FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'cst_pickup_points' AND column_name = 'district'",
+                [],
+                false,
+            );
+            self::assertNull($hasDistrict, 'v1 schema must NOT have cst_pickup_points.district column before DDL upgrade');
+        }
+
+        $conn->statement(
             "INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
              VALUES (?, ?, ?, ?, ?, 1)
              ON CONFLICT DO NOTHING",
             [$scope->installationId, $scope->siteId, $cityId, $scope->locale, 'Новосибирск'],
         );
 
-        DB::statement(
+        $conn->statement(
             "INSERT INTO cst_pickup_points
-                (installation_id, site_id, id, locale, version, title, address, city_id, hours_text, provider, point_code, district)
+                (installation_id, site_id, id, locale, version, title, address, city_id, hours_text, provider, point_code)
              SELECT
                 ?::uuid,
                 ?::uuid,
@@ -776,7 +727,6 @@ abstract class PickupTestCase extends TestCase
                 ?,
                 CASE WHEN (g % 1000) = 0 THEN 'по договорённости' ELSE '09:00-21:00' END,
                 NULL,
-                NULL,
                 NULL
              FROM generate_series(1, ?) AS g",
             [
@@ -786,6 +736,69 @@ abstract class PickupTestCase extends TestCase
                 $count - 1,
                 $count,
                 $cityId,
+                $count,
+            ],
+        );
+    }
+
+    /**
+     * Populates a separate clean v2 database with the exact canonical final P4 dataset (100,001 rows)
+     * for cross-database digest and projection parity comparison against upgraded v1->v2.
+     */
+    protected function seedCleanV2FinalDatasetPg(Connection $conn, SiteScope $scope, string $cityId, int $count = 100000): void
+    {
+        $conn->statement(
+            "INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
+             VALUES (?, ?, ?, ?, ?, 1)
+             ON CONFLICT DO NOTHING",
+            [$scope->installationId, $scope->siteId, $cityId, $scope->locale, 'Новосибирск'],
+        );
+
+        // Behind-cursor row p000000 + bulk rows p000001..p100000 with final resolved/manual districts
+        $conn->statement(
+            "INSERT INTO cst_pickup_points
+                (installation_id, site_id, id, locale, version, title, address, city_id, hours_text, provider, point_code, district)
+             VALUES (?, ?, 'p000000', ?, 2, 'Вставка N-1 левее курсора', 'Северная ул., д. 0', ?, NULL, NULL, NULL, 'Северный')",
+            [$scope->installationId, $scope->siteId, $scope->locale, $cityId],
+        );
+
+        $conn->statement(
+            "INSERT INTO cst_pickup_points
+                (installation_id, site_id, id, locale, version, title, address, city_id, hours_text, provider, point_code, district)
+             SELECT
+                ?::uuid,
+                ?::uuid,
+                'p' || lpad(g::text, 6, '0'),
+                ?,
+                2,
+                'Пункт #' || g::text,
+                CASE
+                    WHEN g = ? THEN 'Спорный перекрёсток, 99999'
+                    WHEN g = ? THEN 'Неизвестный проезд, 100000'
+                    WHEN (g % 2) = 1 THEN 'Северная ул., д. ' || g::text
+                    ELSE 'Южная ул., д. ' || g::text
+                END,
+                ?,
+                CASE WHEN (g % 1000) = 0 THEN 'по договорённости' ELSE '09:00-21:00' END,
+                NULL,
+                NULL,
+                CASE
+                    WHEN g = 60005 THEN 'Восточный (ручной)'
+                    WHEN g = ? THEN 'Центральный'
+                    WHEN g = ? THEN 'Западный'
+                    WHEN (g % 2) = 1 THEN 'Северный'
+                    ELSE 'Южный'
+                END
+             FROM generate_series(1, ?) AS g",
+            [
+                $scope->installationId,
+                $scope->siteId,
+                $scope->locale,
+                $count - 1,
+                $count,
+                $cityId,
+                $count - 1,
+                $count,
                 $count,
             ],
         );

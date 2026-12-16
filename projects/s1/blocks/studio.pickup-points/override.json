@@ -4,7 +4,7 @@
   "owner": "studio",
   "baseRelease": "b1",
   "basePath": "blocks/PickupPoints/views/compact.blade.php",
-  "baseHash": "c2b004a7a2911e127f7040244fc3bb132025709509760d36ce056d40c2eb8db9",
+  "baseHash": "b275e316f5b615520720a39f3ca8a8679bf5080f90e47dc95fbd62cb0421fb57",
   "viewContract": 1,
   "assets": "inherit"
 }

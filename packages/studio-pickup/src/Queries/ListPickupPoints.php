@@ -15,8 +15,9 @@ use Studio\Pickup\Internal\PointRows;
 /**
  * Public and editorial list reader (`studio.pickup-points` block consumer and C6 reader).
  *
- * - Strictly separates editorial RecordSnapshot from public DTO PointList.
- * - Guest reads ONLY from an explicitly confirmed snapshot matching SiteScope (zero SQL on cst_*!).
+ * - Strictly separates editorial RecordSnapshot (draft) from ConfirmedSnapshot (published) and public DTO PointList.
+ * - Guest reads ONLY from an explicitly ConfirmedSnapshot matching SiteScope (zero SQL on cst_*!).
+ *   Any editorial draft RecordSnapshot passed by a guest is rejected with Denied('unconfirmed_snapshot', 403).
  * - Projects ONLY fields explicitly allowed by PickupPointFields::readable() minus closedFields.
  * - Old revision r7 (v1, without `district`) is readable by both v1 and v2 readers without requiring `district`.
  * - Distinguishes pure CMS (`adapter_unavailable`) from Store unavailable (`Самовывоз временно недоступен`).
@@ -25,9 +26,13 @@ final readonly class ListPickupPoints
 {
     public const string UNAVAILABLE_MESSAGE = 'Самовывоз временно недоступен';
 
+    /**
+     * @param  class-string  $fieldsClass  Generated fields projection class (defaults to PickupPointFields::class)
+     */
     public function __construct(
         private ?PointRows $rows = null,
         private ?LinkedPointAdapter $linkedAdapter = null,
+        private string $fieldsClass = PickupPointFields::class,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, PointSelection $selection): PointList
@@ -42,7 +47,13 @@ final readonly class ListPickupPoints
             if ($snapshot === null) {
                 throw new Denied('snapshot_required', 403);
             }
+            if (! $snapshot instanceof ConfirmedSnapshot) {
+                throw new Denied('unconfirmed_snapshot', 403);
+            }
             $this->assertSnapshotScope($scope, $snapshot);
+            if (! $snapshot->verifyDigest($scope)) {
+                throw new Denied('unconfirmed_snapshot', 403);
+            }
             $rawItems = $snapshot->items;
             $sourceVersion = $snapshot->schemaVersion;
             $revision = $snapshot->revision;
@@ -73,7 +84,8 @@ final readonly class ListPickupPoints
         }
 
         $effectiveVersion = min($selection->readerVersion, $sourceVersion);
-        $allowedFields = PickupPointFields::readable($effectiveVersion);
+        /** @var list<string> $allowedFields */
+        $allowedFields = ($this->fieldsClass)::readable($effectiveVersion);
         $closedLookup = array_fill_keys($selection->closedFields, true);
         $projectedFields = array_values(array_filter(
             $allowedFields,
@@ -139,7 +151,7 @@ final readonly class ListPickupPoints
         );
     }
 
-    private function assertSnapshotScope(SiteScope $scope, RecordSnapshot $snapshot): void
+    private function assertSnapshotScope(SiteScope $scope, RecordSnapshot|ConfirmedSnapshot $snapshot): void
     {
         if ($snapshot->installationId !== $scope->installationId
             || $snapshot->siteId !== $scope->siteId

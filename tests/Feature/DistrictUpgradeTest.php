@@ -26,10 +26,11 @@ use Studio\Pickup\Commands\MapDistrictDirectory;
 use Studio\Pickup\Exceptions\PickupDomainException;
 use Studio\Pickup\Internal\PointChange;
 use Studio\Pickup\Internal\PointRows;
+use Studio\Pickup\LegacyV1\LegacyPointV1Client;
 use Studio\Pickup\PickupModule;
+use Studio\Pickup\Queries\ConfirmedSnapshot;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PointSelection;
-use Studio\Pickup\Queries\RecordSnapshot;
 use Studio\Pickup\Schema\FormProposal;
 use Studio\Pickup\Schema\PickupSchemaSets;
 use Studio\Pickup\Schema\ProposalImporter;
@@ -78,12 +79,13 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertSame($gitPlan->readableFields, $formPlan->readableFields);
         self::assertSame($gitPlan->migrationPhp, $formPlan->migrationPhp);
 
-        // Apply v1 -> v2 on t07_v1v2 and clean v2 on t07_v2clean via real T02 ApplySchema + CompareSchema
+        // Apply pinned v1 on t07_v1v2 via StudioSchemaManifest, seed v1 rows BEFORE DDL v2,
+        // upgrade to pinned v2, backfill, and compare against separate clean v2 DB (t07_v2clean)!
         $v1v2Db = (string) (getenv('T07_DB_V1V2') ?: "t07_v1v2_{$this->profile}");
         $v2CleanDb = (string) (getenv('T07_DB_V2CLEAN') ?: "t07_v2clean_{$this->profile}");
 
         $v1App = $this->bootIsolatedSchemaApp([
-            new PickupSchemaSets($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1', 1),
+            new PickupSchemaSets($this->studioManifest->migrationsPath(1), 1),
         ]);
         $dbmV1 = $v1App->make(DatabaseManager::class);
         $this->guard->resetPublicSchema($dbmV1->connection('t07_v1v2'), $v1v2Db);
@@ -93,27 +95,28 @@ final class DistrictUpgradeTest extends PickupTestCase
             app: $v1App,
             connection: 't07_v1v2',
             database: $v1v2Db,
-            studioMigrationsPath: $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1',
             studioVersion: 1,
             includeCoreSets: true,
         );
 
-        // Upgrade same DB from v1 -> v2 with generated migration
+        // Seed v1 rows BEFORE upgrading to v2 (explicitly asserting no `district` column yet!)
+        $this->seedBulkPointsPg($this->siteA, 'c1', 200, db: $dbmV1->connection('t07_v1v2'), assertV1Schema: true);
+
+        // Upgrade filled v1 DB -> v2 using pinned StudioSchemaManifest v2
         $v2App = $this->bootIsolatedSchemaApp([
-            new PickupSchemaSets($this->repoRoot.'/packages/studio-pickup/database/migrations/tenant', 2),
+            new PickupSchemaSets($this->studioManifest->migrationsPath(2), 2),
         ]);
         $upgraded = $this->applyStudioSetOnConnection(
             app: $v2App,
             connection: 't07_v1v2',
             database: $v1v2Db,
-            studioMigrationsPath: $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant',
             studioVersion: 2,
             includeCoreSets: false,
             previousCatalog: $appliedV1['snapshot'],
         );
         self::assertSame(['2026_12_15_810020_add_cst_district'], $upgraded['report']->applied);
 
-        // Fresh clean v2 install on t07_v2clean
+        // Fresh clean v2 install on t07_v2clean using pinned StudioSchemaManifest v2
         $dbmV2 = $v2App->make(DatabaseManager::class);
         $this->guard->resetPublicSchema($dbmV2->connection('t07_v2clean'), $v2CleanDb);
         $dbmV2->purge('t07_v2clean');
@@ -122,7 +125,6 @@ final class DistrictUpgradeTest extends PickupTestCase
             app: $v2App,
             connection: 't07_v2clean',
             database: $v2CleanDb,
-            studioMigrationsPath: $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant',
             studioVersion: 2,
             includeCoreSets: true,
         );
@@ -132,39 +134,37 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertTrue($crossDiff->matches, 'Upgraded v1->v2 catalog must match clean v2 byte-for-byte');
         self::assertSame($cleanV2['snapshot']->catalogDigest, $upgraded['snapshot']->catalogDigest);
 
-        // Confirm separate column ownership claim in mod_records for cst_pickup_points.district
+        // Confirm separate column claim (`cst_pickup_points.district`) and state table claim (`cst_pickup_district_state`) in mod_records
         $districtClaims = array_values(array_filter(
             $upgraded['snapshot']->moduleRecords,
             static fn (array $r): bool => $r['module_name'] === PickupModule::PACKAGE
                 && $r['record_type'] === 'column'
                 && $r['reference'] === 'cst_pickup_points.district',
         ));
+        $stateTableClaims = array_values(array_filter(
+            $upgraded['snapshot']->moduleRecords,
+            static fn (array $r): bool => $r['module_name'] === PickupModule::PACKAGE
+                && $r['record_type'] === 'table'
+                && $r['reference'] === 'cst_pickup_district_state',
+        ));
         self::assertCount(1, $districtClaims);
+        self::assertCount(1, $stateTableClaims);
 
-        // Compare public projections (ListPickupPoints) between upgraded v1->v2 DB and clean v2 DB on identical data
-        foreach (['t07_v1v2', 't07_v2clean'] as $connName) {
-            $conn = $dbmV2->connection($connName);
-            $conn->table('cst_cities')->insert([
-                'installation_id' => $this->siteA->installationId,
-                'site_id' => $this->siteA->siteId,
-                'id' => 'c1',
-                'locale' => $this->siteA->locale,
-                'title' => 'Новосибирск',
-                'version' => 1,
-            ]);
-            $conn->table('cst_pickup_points')->insert([
-                'installation_id' => $this->siteA->installationId,
-                'site_id' => $this->siteA->siteId,
-                'id' => 'info1',
-                'locale' => $this->siteA->locale,
-                'version' => 1,
-                'title' => 'Пункт на площади',
-                'address' => 'Тестовая площадь, 1',
-                'city_id' => 'c1',
-                'hours_text' => '09:00-21:00',
-                'district' => 'Северный',
-            ]);
-        }
+        // Populate matching rows in clean v2 DB and compare ListPickupPoints projections
+        $connUp = $dbmV2->connection('t07_v1v2');
+        $connCl = $dbmV2->connection('t07_v2clean');
+        $connUp->statement(
+            "UPDATE cst_pickup_points SET district = CASE WHEN (substring(id from 2)::int % 2) = 1 THEN 'Северный' ELSE 'Южный' END
+             WHERE installation_id = ? AND site_id = ? AND locale = ?",
+            [$this->siteA->installationId, $this->siteA->siteId, $this->siteA->locale],
+        );
+        $this->seedBulkPointsPg($this->siteA, 'c1', 200, db: $connCl, assertV1Schema: false);
+        $connCl->statement(
+            "UPDATE cst_pickup_points SET district = CASE WHEN (substring(id from 2)::int % 2) = 1 THEN 'Северный' ELSE 'Южный' END
+             WHERE installation_id = ? AND site_id = ? AND locale = ?",
+            [$this->siteA->installationId, $this->siteA->siteId, $this->siteA->locale],
+        );
+
         $listUpgraded = $this->asStaffA(fn () => (new ListPickupPoints(new PointRows($dbmV2, null, 't07_v1v2')))
             ->handle($this->siteA, app(Viewer::class), new PointSelection(cityId: 'c1', readerVersion: 2)));
         $listClean = $this->asStaffA(fn () => (new ListPickupPoints(new PointRows($dbmV2, null, 't07_v2clean')))
@@ -184,9 +184,9 @@ final class DistrictUpgradeTest extends PickupTestCase
         );
 
         $rows = new PointRows(app(DatabaseManager::class));
+        $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
         $backfill = new BackfillDistrict(app(DatabaseManager::class), $rows, $directory);
         $cursorFile = $this->workDir.'/resume-cursor.json';
-        $ledgerFile = $this->workDir.'/resume-ledger.json';
 
         // Pause at 60% (6,000 of 10,000 here; full 100,000 / 60,000 scale runs in PickupBackfillTest!)
         $part1 = $this->asStaffA(fn () => $backfill->handle(
@@ -194,7 +194,6 @@ final class DistrictUpgradeTest extends PickupTestCase
             app(Viewer::class),
             new DistrictBatch(
                 cursorFile: $cursorFile,
-                ledgerFile: $ledgerFile,
                 batchSize: 2000,
                 stopAfterProcessed: 6000,
             ),
@@ -204,13 +203,8 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertSame(6000, $part1->updated);
         self::assertSame('p006000', $part1->lastId);
 
-        // Old N-1 writer inserts an earlier ID (`p000000`) BEHIND cursor while paused!
-        $this->asStaffA(fn () => $rows->createPointV1($this->siteA, new PointChange(
-            id: 'p000000',
-            cityId: 'c1',
-            title: 'Ранний пункт от N-1',
-            address: 'Северная ул., д. 0',
-        )));
+        // Isolated v1 client inserts an earlier ID (`p000000`) BEHIND cursor while paused!
+        $this->asStaffA(fn () => $legacyV1->createPoint($this->siteA, 'p000000', 'c1', 'Ранний пункт от N-1', 'Северная ул., д. 0'));
 
         // Resume + mandatory sweep from start
         $part2 = $this->asStaffA(fn () => $backfill->handle(
@@ -218,7 +212,6 @@ final class DistrictUpgradeTest extends PickupTestCase
             app(Viewer::class),
             new DistrictBatch(
                 cursorFile: $cursorFile,
-                ledgerFile: $ledgerFile,
                 batchSize: 2000,
                 sweepNullsFromStart: true,
             ),
@@ -229,13 +222,11 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertSame(2, $part2->remainingNullCount);
         self::assertSame(['p009999', 'p010000'], array_column($part2->disputed, 'id'));
 
-        // Verify behind-cursor row p000000 was backfilled in fresh PG connection
         $early = $this->readPointInFreshConnection($this->siteA, 'p000000');
         self::assertNotNull($early);
         self::assertSame('Северный', $early['district']);
         self::assertSame(2, (int) $early['version']);
 
-        // Disputed rows must remain NULL (never empty string)
         foreach (['p009999', 'p010000'] as $disputedId) {
             $row = $this->readPointInFreshConnection($this->siteA, $disputedId);
             self::assertNotNull($row);
@@ -248,20 +239,11 @@ final class DistrictUpgradeTest extends PickupTestCase
     public function testParallelCorrection(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
-        $this->asStaffA(function () use ($rows): void {
+        $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
+        $this->asStaffA(function () use ($rows, $legacyV1): void {
             $rows->saveCity($this->siteA, 'c1', 'Новосибирск');
-            $rows->createPointV1($this->siteA, new PointChange(
-                id: 'p001',
-                cityId: 'c1',
-                title: 'Пункт 1',
-                address: 'Северная ул., д. 1',
-            ));
-            $rows->createPointV1($this->siteA, new PointChange(
-                id: 'p002',
-                cityId: 'c1',
-                title: 'Пункт 2',
-                address: 'Южная ул., д. 2',
-            ));
+            $legacyV1->createPoint($this->siteA, 'p001', 'c1', 'Пункт 1', 'Северная ул., д. 1');
+            $legacyV1->createPoint($this->siteA, 'p002', 'c1', 'Пункт 2', 'Южная ул., д. 2');
         });
 
         $directory = new MapDistrictDirectory(prefixMap: [
@@ -269,16 +251,14 @@ final class DistrictUpgradeTest extends PickupTestCase
             'Южная ул.,' => 'Южный',
         ]);
         $backfill = new BackfillDistrict(app(DatabaseManager::class), $rows, $directory);
-        $ledgerFile = $this->workDir.'/parallel-ledger.json';
 
         $injected = false;
-        $result = $this->asStaffA(function () use ($backfill, $ledgerFile, &$injected) {
+        $result = $this->asStaffA(function () use ($backfill, &$injected) {
             return $backfill->handle(
                 $this->siteA,
                 app(Viewer::class),
                 new DistrictBatch(
                     cursorFile: $this->workDir.'/parallel-cursor.json',
-                    ledgerFile: $ledgerFile,
                     batchSize: 10,
                     sweepNullsFromStart: false,
                     beforeCasHook: function () use (&$injected): void {
@@ -286,7 +266,6 @@ final class DistrictUpgradeTest extends PickupTestCase
                             return;
                         }
                         $injected = true;
-                        // Independent PG session/PID performs a manual correction between SELECT and CAS UPDATE!
                         $this->runOnIndependentConnection(function (Connection $peer): void {
                             $updated = $peer->table('cst_pickup_points')
                                 ->where('installation_id', $this->siteA->installationId)
@@ -308,13 +287,17 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertSame('p001', $result->conflictDetails[0]['id']);
         self::assertSame('manual_correction_preserved', $result->conflictDetails[0]['outcome']);
 
-        // Confirm in a fresh PG connection that manual edit was NOT overwritten!
         $p1 = $this->readPointInFreshConnection($this->siteA, 'p001');
         $p2 = $this->readPointInFreshConnection($this->siteA, 'p002');
         self::assertSame('Восточный (ручной)', $p1['district']);
         self::assertSame(2, (int) $p1['version']);
         self::assertSame('Южный', $p2['district']);
         self::assertSame(2, (int) $p2['version']);
+
+        // Even after parallel raw manual edit without state row, reconcile(remediateStale: true) preserves p001 fail-closed!
+        $rec = $this->asStaffA(fn () => $backfill->reconcile($this->siteA, app(Viewer::class), remediateStale: true));
+        self::assertSame(0, $rec->remediated);
+        self::assertSame('Восточный (ручной)', $this->readPointInFreshConnection($this->siteA, 'p001')['district']);
 
         $this->assertEpochCloseDrainReopen();
     }
@@ -371,7 +354,11 @@ PHP);
         $trustedRoots = $this->buildTrustedRoots($badApp, $this->workDir);
 
         // Case 1: CONCURRENTLY inside module migration set -> rejected BEFORE DDL
-        $expectedSetsWithBad = $this->buildExpectedSetsWithStudio($badDir, 2);
+        $badExpectedSets = $this->studioManifest->buildExpectedSets($this->schemaMap, $this->profile, 2);
+        $badExpectedSets[PickupModule::SET_ID]['migrations'] = [
+            ['migration' => '2026_12_15_810010_create_cst_pickup_tables', 'sha256' => (string) hash_file('sha256', $badDir.'/2026_12_15_810010_create_cst_pickup_tables.php')],
+            ['migration' => '2026_12_15_810025_bad_concurrent_index', 'sha256' => (string) hash_file('sha256', $badDir.'/2026_12_15_810025_bad_concurrent_index.php')],
+        ];
         $policyConcurrently = new SchemaPolicy(
             releaseId: 't07-bad-concurrently',
             profile: $this->profile,
@@ -380,7 +367,7 @@ PHP);
             trustedRoots: $trustedRoots,
             ownerPrefixes: $profileSpec['ownerPrefixes'],
             packageTablePrefixes: $profileSpec['packageTablePrefixes'],
-            expectedSets: $expectedSetsWithBad,
+            expectedSets: $badExpectedSets,
         );
         $planner1 = new PlanSchema(
             sets: $badApp->make(SchemaSets::class),
@@ -405,7 +392,7 @@ PHP);
             trustedRoots: $trustedRoots,
             ownerPrefixes: $profileSpec['ownerPrefixes'] + ['studio/other-vendor' => 'cst'],
             packageTablePrefixes: $profileSpec['packageTablePrefixes'],
-            expectedSets: $expectedSetsWithBad,
+            expectedSets: $badExpectedSets,
         );
         $planner2 = new PlanSchema(
             sets: $badApp->make(SchemaSets::class),
@@ -421,6 +408,44 @@ PHP);
             self::assertSame('prefix_conflict', $e->errorCode);
         }
 
+        // Case 3 (T07-R1-08): Editing a committed migration file MUST be blocked by pinned StudioSchemaManifest hashes!
+        $tamperedDir = $this->workDir.'/tampered-v2';
+        mkdir($tamperedDir, 0755, true);
+        copy(
+            $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant/2026_12_15_810010_create_cst_pickup_tables.php',
+            $tamperedDir.'/2026_12_15_810010_create_cst_pickup_tables.php',
+        );
+        $v2Content = (string) file_get_contents($this->repoRoot.'/packages/studio-pickup/database/migrations/tenant/2026_12_15_810020_add_cst_district.php');
+        file_put_contents($tamperedDir.'/2026_12_15_810020_add_cst_district.php', $v2Content."\n// tampered migration file\n");
+
+        $tamperedApp = $this->bootIsolatedSchemaApp([
+            new PickupSchemaSets($tamperedDir, 2),
+        ]);
+        $pinnedExpectedSets = $this->studioManifest->buildExpectedSets($this->schemaMap, $this->profile, 2);
+        $policyPinned = new SchemaPolicy(
+            releaseId: 't07-tampered-v2',
+            profile: $this->profile,
+            expectedDatabase: $v1v2Db,
+            allowedSetIds: $allowed,
+            trustedRoots: $this->buildTrustedRoots($tamperedApp, $this->workDir),
+            ownerPrefixes: $profileSpec['ownerPrefixes'],
+            packageTablePrefixes: $profileSpec['packageTablePrefixes'],
+            expectedSets: $pinnedExpectedSets,
+        );
+        $planner3 = new PlanSchema(
+            sets: $tamperedApp->make(SchemaSets::class),
+            config: $tamperedApp->make(ConfigRepository::class),
+            migrator: $tamperedApp->make('migrator'),
+            policy: $policyPinned,
+            moduleBoundaryAvailable: $tamperedApp->bound(ModuleMigrationBoundary::class),
+        );
+        try {
+            $planner3->handle($allowed, 't07_v1v2');
+            self::fail('Expected SchemaPlanException on tampered migration file against pinned StudioSchemaManifest');
+        } catch (SchemaPlanException $e) {
+            self::assertSame('migration_hash_mismatch', $e->errorCode);
+        }
+
         // Verify in fresh PG connection that journal and catalog are 100% untouched (no history row, no tables)
         $dbm->purge('t07_v1v2');
         $afterSnap = $compare->captureSnapshot('t07_v1v2', 'public');
@@ -432,14 +457,15 @@ PHP);
     public function testReadOldSnapshot(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
+        $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
         $fixture = json_decode(
             (string) file_get_contents($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $r7 = RecordSnapshot::fromFixtureArray($this->siteA, $fixture);
+        $r7 = ConfirmedSnapshot::fromFixtureArray($this->siteA, $fixture);
 
-        // Old v1 reader reads r7 cleanly without requiring district
+        // Old v1 reader reads confirmed r7 cleanly without requiring district
         $reader = new ListPickupPoints($rows);
         $oldRead = $this->asGuestA(fn () => $reader->handle(
             $this->siteA,
@@ -451,15 +477,10 @@ PHP);
         self::assertSame('info1', $oldRead->items[0]['id']);
         self::assertArrayNotHasKey('district', $oldRead->items[0]);
 
-        // Old v1 writer still writes cards without district while v2 writer writes cards with district
-        $this->asStaffA(function () use ($rows): void {
+        // Isolated v1 writer still writes cards without district while v2 writer writes cards with district
+        $this->asStaffA(function () use ($rows, $legacyV1): void {
             $rows->saveCity($this->siteA, 'c1', 'Новосибирск');
-            $rows->createPointV1($this->siteA, new PointChange(
-                id: 'old-format-1',
-                cityId: 'c1',
-                title: 'Карточка v1',
-                address: 'Северная ул., д. 10',
-            ));
+            $legacyV1->createPoint($this->siteA, 'old-format-1', 'c1', 'Карточка v1', 'Северная ул., д. 10');
             $rows->createPointV2($this->siteA, new PointChange(
                 id: 'new-format-2',
                 cityId: 'c1',
