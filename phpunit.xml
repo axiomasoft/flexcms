@@ -18,5 +18,8 @@
     <testsuite name="T08">
       <file>tests/Feature/BlockResolutionTest.php</file>
     </testsuite>
+    <testsuite name="T12">
+      <file>tests/Feature/OperationParityTest.php</file>
+    </testsuite>
   </testsuites>
 </phpunit>

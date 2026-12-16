@@ -1,0 +1,6 @@
+{
+  "generation": "g41",
+  "input": {"ids": "info1"},
+  "s1": {"items": [{"id": "info1", "title": "Пункт на площади", "address": "Тестовая площадь, 1"}]},
+  "s2": {"items": [{"id": "info1", "title": "Pier & Park", "address": "8 River Road"}]}
+}

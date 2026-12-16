@@ -1,0 +1,12 @@
+{
+  "input": {"ids": "info1", "internal": true},
+  "code": "invalid_input",
+  "errors": {
+    "authentication_required": 401,
+    "forbidden": 403,
+    "hidden": 404,
+    "conflict": 409,
+    "invalid_input": 422,
+    "unavailable": 503
+  }
+}
