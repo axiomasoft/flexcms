@@ -16,16 +16,26 @@ final class CheckOverride
 {
     public function handle(OverrideDescriptor $override, ViewContract $contract): CompatibilityEntry
     {
-        $missingSlots = TemplateGuard::missingRequiredSlots($override->templateSource, $contract->requiredSlots);
+        $missingSlots = TemplateGuard::missingRequiredSlots(
+            $override->templateSource,
+            $contract->requiredSlots,
+            $contract->contractVariables,
+        );
         $declaredMissing = $override->declaredSlots !== []
             ? array_values(array_diff($contract->requiredSlots, $override->declaredSlots))
             : [];
 
-        $originAvailable = $contract->previousBaseHash !== null;
+        $originHashAvailable = $contract->previousBaseHash !== null;
+        $originSourceMatchesDigest = $originHashAvailable
+            && $contract->previousBaseSource !== null
+            && hash_equals((string) $contract->previousBaseHash, hash('sha256', $contract->previousBaseSource));
+        $originSnapshotDigestMismatch = $originHashAvailable
+            && $contract->previousBaseSource !== null
+            && !$originSourceMatchesDigest;
         $currentBaseAvailable = $contract->currentBaseHash !== null;
-        $baseAvailable = $originAvailable && $currentBaseAvailable;
+        $baseAvailable = $originSourceMatchesDigest && $currentBaseAvailable;
         $baseChanged = $baseAvailable && !hash_equals($override->baseHash, (string) $contract->currentBaseHash);
-        $originMismatch = $originAvailable
+        $originMismatch = $originHashAvailable
             && !hash_equals($override->baseHash, (string) $contract->previousBaseHash);
         $basePathMismatch = $contract->expectedBasePath !== null
             && $override->basePath !== $contract->expectedBasePath;
@@ -55,6 +65,10 @@ final class CheckOverride
             $compatible = false;
             $status = 'base_path_mismatch';
             $reason = "base_path_mismatch:expected={$contract->expectedBasePath},actual={$override->basePath}";
+        } elseif ($originSnapshotDigestMismatch) {
+            $compatible = false;
+            $status = 'base_hash_mismatch';
+            $reason = 'base_snapshot_digest_mismatch';
         } elseif ($originMismatch) {
             $compatible = false;
             $status = 'base_hash_mismatch';
@@ -69,8 +83,7 @@ final class CheckOverride
             $reason = 'base_source_changed';
         }
 
-        $originSource = $contract->previousBaseSource
-            ?? ($originAvailable ? $contract->currentBaseSource : null);
+        $originSource = $originSourceMatchesDigest ? $contract->previousBaseSource : null;
         $baseToNew = self::computeDiff(
             $originSource,
             $contract->currentBaseSource,

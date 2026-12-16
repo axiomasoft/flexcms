@@ -37,6 +37,7 @@ final class Definition
                 'compact' => ['view' => 'views/compact.blade.php', 'css' => ['assets/compact.css']],
             ],
             'baseCss' => ['assets/list.css'],
+            'requiredSlots' => ['title', 'address'],
             'publicData' => [
                 'reader' => ListPickupPoints::class,
                 'entityPrefix' => 'point',

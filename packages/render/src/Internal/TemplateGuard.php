@@ -104,18 +104,19 @@ final class TemplateGuard
     }
 
     /**
-     * Checks whether a template accesses all required slots in active (non-comment) Blade expressions.
+     * Checks whether a template accesses all required slots on the contract variables in active (non-comment) Blade expressions.
      *
      * @param list<string> $requiredSlots
+     * @param list<string> $contractVariables Variable names (without leading '$') owning the required slots
      * @return list<string> Missing slot names
      */
-    public static function missingRequiredSlots(string $source, array $requiredSlots): array
+    public static function missingRequiredSlots(string $source, array $requiredSlots, array $contractVariables = ['view']): array
     {
         if ($requiredSlots === []) {
             return [];
         }
 
-        $used = array_flip(self::extractAccessedProperties($source));
+        $used = array_flip(self::extractPropertiesForVariables($source, $contractVariables));
         $missing = [];
         foreach ($requiredSlots as $slot) {
             if (!isset($used[$slot])) {

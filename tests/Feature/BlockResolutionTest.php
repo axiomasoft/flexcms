@@ -294,6 +294,7 @@ final class BlockResolutionTest extends TestCase
             currentBaseSource: $b2CompatibleSource,
             previousBaseHash: $baseHash,
             previousBaseSource: $baseSource,
+            contractVariables: ['point'],
         ));
         self::assertTrue($entry->compatible);
         self::assertTrue($entry->baseChanged);
@@ -316,9 +317,37 @@ final class BlockResolutionTest extends TestCase
         $b2PkgCompact = $ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         $b2Updated = str_replace('$point->address', '$point->streetAddress', $baseSource);
         file_put_contents($b2PkgCompact, $b2Updated);
+        $defFile = $ws . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+        $b2DefClass = 'FlexCMS\\MissingSlotB2_' . bin2hex(random_bytes(3)) . '\\Blocks\\PickupPoints\\Definition';
+        $b2DefNs = substr($b2DefClass, 0, (int) strrpos($b2DefClass, '\\'));
+        $b2DefPhp = str_replace(
+            [
+                'namespace Studio\\Pickup\\Blocks\\PickupPoints;',
+                "'requiredSlots' => ['title', 'address'],",
+            ],
+            [
+                "namespace {$b2DefNs};",
+                "'requiredSlots' => ['title', 'streetAddress'],",
+            ],
+            (string) file_get_contents($defFile),
+        );
+        file_put_contents($defFile, $b2DefPhp);
+        require_once $defFile;
+        $b2Sources = [
+            new BlockPackageSource(
+                ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]),
+                $ws . '/packages/content',
+                'FlexCMS\\Content\\Blocks\\',
+            ),
+            new BlockPackageSource(
+                ModuleManifest::make('studio/pickup')->components([$b2DefClass]),
+                $ws . '/packages/studio-pickup',
+                substr($b2DefNs, 0, -strlen('PickupPoints')),
+            ),
+        ];
 
         try {
-            $this->compileFromRoot($ws, 'b2', 'b1', $this->tempDir . '/b2-blocked', baseSnapshots: [
+            $this->compileWithSources($ws, $b2Sources, 'b2', 'b1', $this->tempDir . '/b2-blocked', baseSnapshots: [
                 'b1' => [
                     'studio.pickup-points' => [
                         'compact' => ['baseHash' => $baseHash, 'source' => $baseSource],
@@ -699,11 +728,20 @@ final class BlockResolutionTest extends TestCase
                 return;
 
             case 'spoofed_base_hash':
+                $baseSrc = (string) file_get_contents($ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php');
+                $defaultSrc = (string) file_get_contents($ws . '/packages/studio-pickup/blocks/PickupPoints/views/default.blade.php');
                 $path = $ws . '/projects/s1/blocks/studio.pickup-points/override.json';
                 $json = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
                 $json['baseHash'] = str_repeat('a', 64);
                 file_put_contents($path, json_encode($json, JSON_THROW_ON_ERROR));
-                $this->compileFromRoot($ws, 'b1-neg', 'b1', $out);
+                $this->compileFromRoot($ws, 'b1-neg', 'b1', $out, baseSnapshots: [
+                    'b1' => [
+                        'studio.pickup-points' => [
+                            'default' => ['baseHash' => hash('sha256', $defaultSrc), 'source' => $defaultSrc],
+                            'compact' => ['baseHash' => hash('sha256', $baseSrc), 'source' => $baseSrc],
+                        ],
+                    ],
+                ]);
                 return;
 
             case 'spoofed_owner':
@@ -971,15 +1009,17 @@ final class BlockResolutionTest extends TestCase
         $baseline = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-03-base');
         self::assertSame(['title', 'address'], $baseline->compatibility[1]->expectedInputs['requiredSlots']);
 
-        // Blade comments must never satisfy requiredSlots.
-        self::assertSame(['address'], TemplateGuard::missingRequiredSlots('{{-- $point->address --}} {{ $point->title }}', ['title', 'address']));
+        // Blade comments and wrong entity variables ($view->address instead of $point->address) must never satisfy requiredSlots.
+        self::assertSame(['address'], TemplateGuard::missingRequiredSlots('{{-- $point->address --}} {{ $point->title }}', ['title', 'address'], ['point']));
+        self::assertSame(['address'], TemplateGuard::missingRequiredSlots('{{ $point->title }} {{ $view->address ?? "" }}', ['title', 'address'], ['point']));
 
         // Renaming $point->address in local compact without baseSnapshots must fail with override path.
         $ws = $this->copyWorkspaceToTemp();
         $localCompact = $ws . '/projects/s1/blocks/studio.pickup-points/compact.blade.php';
+        $originalLocalCompact = (string) file_get_contents($localCompact);
         file_put_contents(
             $localCompact,
-            str_replace('$point->address', '$point->renamedStreet', (string) file_get_contents($localCompact)),
+            str_replace('$point->address', '$point->renamedStreet', $originalLocalCompact),
         );
 
         try {
@@ -990,24 +1030,99 @@ final class BlockResolutionTest extends TestCase
             self::assertStringContainsString('blocks/studio.pickup-points/compact.blade.php', $e->getMessage());
         }
 
+        // Replacing $point->address with $view->address ?? '' (wrong entity object) must fail with view_contract_mismatch.
+        file_put_contents(
+            $localCompact,
+            str_replace('$point->address', '$view->address ?? ""', $originalLocalCompact),
+        );
+        try {
+            $this->compileFromRoot($ws, 'b1-wrong-entity-slot', 'b1', $this->tempDir . '/r1-03-wrong-entity');
+            self::fail('Expected view_contract_mismatch when $point->address is replaced by $view->address');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('view_contract_mismatch', $e->getMessage());
+            self::assertStringContainsString('missing_required_slot:address', $e->getMessage());
+        }
+
         // Keeping old slot only in a Blade comment must also fail.
         file_put_contents(
             $localCompact,
             "{{-- \$point->address --}}\n<strong>{{ \$point->title }}</strong>\n",
         );
+        try {
+            $this->compileFromRoot($ws, 'b1-comment-slot', 'b1', $this->tempDir . '/r1-03-comment');
+            self::fail('Expected view_contract_mismatch when slot is only in a Blade comment');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('view_contract_mismatch', $e->getMessage());
+        }
+
+        // Package base view itself missing a declared required slot must also fail compilation.
+        file_put_contents($localCompact, $originalLocalCompact);
+        $pkgCompact = $ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
+        file_put_contents(
+            $pkgCompact,
+            str_replace('$point->address', '$view->address ?? ""', (string) file_get_contents($pkgCompact)),
+        );
         $this->expectException(DomainException::class);
-        $this->expectExceptionMessage('view_contract_mismatch');
-        $this->compileFromRoot($ws, 'b1-comment-slot', 'b1', $this->tempDir . '/r1-03-comment');
+        $this->expectExceptionMessage('view_contract_mismatch:missing_required_slot:address');
+        $this->compileFromRoot($ws, 'b1-pkg-missing-slot', 'b1', $this->tempDir . '/r1-03-pkg');
     }
 
     public function testR1Defect04OrderedLineDiffAndUnverifiedBaseOrigin(): void
     {
-        $baseline = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-04-base');
+        $pkgDefaultSrc = (string) file_get_contents($this->repoRoot . '/packages/studio-pickup/blocks/PickupPoints/views/default.blade.php');
+        $pkgCompactSrc = (string) file_get_contents($this->repoRoot . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php');
+        $baseline = $this->compileFromRoot(
+            $this->repoRoot,
+            'b1-studio-1',
+            'b1',
+            $this->tempDir . '/r1-04-base',
+            baseSnapshots: [
+                'b1' => [
+                    'studio.pickup-points' => [
+                        'default' => ['baseHash' => hash('sha256', $pkgDefaultSrc), 'source' => $pkgDefaultSrc],
+                        'compact' => ['baseHash' => hash('sha256', $pkgCompactSrc), 'source' => $pkgCompactSrc],
+                    ],
+                ],
+            ],
+        );
         $compactCompat = $baseline->compatibility[1];
+        self::assertTrue($compactCompat->baseAvailable);
         self::assertNotEmpty($compactCompat->sourceDiff['removed']);
         self::assertNotEmpty($compactCompat->sourceDiff['added']);
         self::assertSame('local_vs_base', $compactCompat->comparisons['baseToLocal']['kind']);
         self::assertNotEmpty($compactCompat->comparisons['baseToLocal']['operations']);
+
+        // When baseRelease=b1 in both ReleaseInputs and override.json WITHOUT previousRegistry or baseSnapshots,
+        // current package must NEVER be substituted as historical origin.
+        $unverified = $this->compileDefaultRelease('b1-unverified', 'b1', $this->tempDir . '/r1-04-unverified');
+        $unverifiedEntry = $unverified->compatibility[1];
+        self::assertFalse($unverifiedEntry->baseAvailable);
+        self::assertTrue($unverifiedEntry->requiresReview);
+        self::assertSame('incomplete_base', $unverifiedEntry->status);
+        self::assertSame('missing_base_snapshot', $unverifiedEntry->reason);
+        self::assertFalse($unverifiedEntry->comparisons['baseToNew']['available']);
+        self::assertFalse($unverifiedEntry->comparisons['baseToLocal']['available']);
+
+        // Snapshot with ONLY baseHash (missing source text) must mark comparison unavailable and never substitute current source.
+        $hashOnly = $this->compileFromRoot(
+            $this->repoRoot,
+            'b1-hash-only',
+            'b1',
+            $this->tempDir . '/r1-04-hash-only',
+            baseSnapshots: [
+                'b1' => [
+                    'studio.pickup-points' => [
+                        'default' => ['baseHash' => hash('sha256', $pkgDefaultSrc)],
+                        'compact' => ['baseHash' => hash('sha256', $pkgCompactSrc)],
+                    ],
+                ],
+            ],
+        );
+        $hashOnlyEntry = $hashOnly->compatibility[1];
+        self::assertFalse($hashOnlyEntry->baseAvailable);
+        self::assertSame('incomplete_base', $hashOnlyEntry->status);
+        self::assertFalse($hashOnlyEntry->comparisons['baseToNew']['available']);
+        self::assertFalse($hashOnlyEntry->comparisons['baseToLocal']['available']);
 
         // Unavailable baseRelease ('b0') must report incomplete_base + baseAvailable=false even if baseHash matches current file.
         $ws = $this->copyWorkspaceToTemp();
@@ -1114,7 +1229,20 @@ final class BlockResolutionTest extends TestCase
             self::assertStringContainsString('unknown_replace_target', $e->getMessage());
         }
 
-        // 3. Non-CSS asset type for CSS target must be rejected.
+        // 3. Shared base asset target ('list') cannot be replaced from a compact variant override.
+        file_put_contents($overrideDir . '/local.css', ".pickup__list { color: #111; }\n");
+        $sharedReplace = $baseJson;
+        $sharedReplace['assets'] = ['replace' => ['list' => 'local.css']];
+        $sharedReplace['assetVersion'] = 1;
+        file_put_contents($overrideJsonPath, json_encode($sharedReplace, JSON_THROW_ON_ERROR));
+        try {
+            $this->compileFromRoot($ws, 'b1-shared-rep', 'b1', $this->tempDir . '/r1-06-shared');
+            self::fail('Expected unsupported_replace_target when replacing shared base asset list from compact');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('unsupported_replace_target:studio.pickup-points:list', $e->getMessage());
+        }
+
+        // 4. Non-CSS asset type for CSS target must be rejected.
         file_put_contents($overrideDir . '/not-css.js', "console.log(1);\n");
         $badType = $baseJson;
         $badType['assets'] = ['replace' => ['compact' => 'not-css.js']];
@@ -1137,6 +1265,25 @@ final class BlockResolutionTest extends TestCase
         );
         self::assertSame(['studio.pickup-points:list'], $manifest['assets'][3]['dependencies']);
         self::assertSame([], $manifest['javascript']);
+
+        // Missing dependency in CollectAssets must be rejected.
+        try {
+            (new CollectAssets())->handle(
+                $registry->assets,
+                new \FlexCMS\Render\Data\SelectedViews('s1', 'agency', [
+                    [
+                        'instanceId' => 'broken',
+                        'blockKey' => 'studio.pickup-points',
+                        'layer' => 'package',
+                        'variant' => 'compact',
+                        'assetKeys' => ['studio.pickup-points:compact@1'],
+                    ],
+                ]),
+            );
+            self::fail('Expected missing_asset_dependency when compact is collected without list');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('missing_asset_dependency:studio.pickup-points:compact:studio.pickup-points:list', $e->getMessage());
+        }
 
         // 2. Controlled JS widget asset builds into manifest['javascript'] and deduplicates via CollectAssets.
         $ws = $this->copyWorkspaceToTemp();
@@ -1234,26 +1381,30 @@ final class BlockResolutionTest extends TestCase
     public function testR1Defect10CatalogScansGenuinelyInstrumented(): void
     {
         $registry = $this->compileDefaultRelease('b1-studio-1', 'b1', $this->tempDir . '/r1-10');
+
+        // Verify PathGuard scan counter actually increments during directory scans (build-time).
+        $beforeScan = PathGuard::directoryScanCount();
+        PathGuard::resolveWithinRoot($this->repoRoot . '/packages/content', 'blocks/TextMedia/Definition.php', [$this->repoRoot . '/packages/content']);
+        self::assertGreaterThan($beforeScan, PathGuard::directoryScanCount());
+
+        // Verify full request path (fromCacheFile + RenderPage) executes ZERO scandir calls on both cold and repeat requests.
+        PathGuard::resetDirectoryScanCount();
+        $scansBeforeLoad = PathGuard::directoryScanCount();
         $reloaded = BlockRegistry::fromCacheFile(
             $this->tempDir . '/r1-10/bootstrap/cache/flex-blocks.php',
             $registry->rootMap,
             $registry->bladeCacheDir,
             $registry->assets->publicAssetsDir,
         );
-
-        // Verify PathGuard scan counter actually increments during directory scans.
-        $beforeScan = PathGuard::directoryScanCount();
-        PathGuard::resolveWithinRoot($this->repoRoot . '/packages/content', 'blocks/TextMedia/Definition.php', [$this->repoRoot . '/packages/content']);
-        self::assertGreaterThan($beforeScan, PathGuard::directoryScanCount());
-
-        // Verify RenderPage uses prevalidated paths and measures 0 scans on both first and repeat renders.
         $page = new PagePresentation('delivery', 'agency', [
             new BlockPresentation('intro-2', 'core.text-media', 'default', 'main', $this->textMediaView('H', 'T')),
             new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', $this->pickupView('P', [['title' => 'A', 'address' => 'B']])),
         ], $reloaded);
         $renderer = new RenderPage();
         $first = $renderer->handle(new SiteContext('s1'), $page, RenderMode::Public);
+        $totalScansColdIncludingLoad = PathGuard::directoryScanCount() - $scansBeforeLoad;
         $second = $renderer->handle(new SiteContext('s1'), $page, RenderMode::Public);
+        self::assertSame(0, $totalScansColdIncludingLoad);
         self::assertSame(0, $first->catalogScans);
         self::assertSame(0, $second->catalogScans);
     }
@@ -1305,6 +1456,53 @@ final class BlockResolutionTest extends TestCase
             self::assertSame([], glob($failOut . '/b1-fail/storage/framework/views/.staging-*') ?: []);
             self::assertSame([], glob($failOut . '/b1-fail/public/assets/.staging-*') ?: []);
         }
+
+        // Concurrent publication of two different releaseIds to the same --out cacheFile must detect conflict without overwrite.
+        $raceOut = $this->tempDir . '/r1-12-race';
+        $procA = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=cms',
+            '--release=race-a',
+            '--out=' . $raceOut,
+        ]);
+        $procB = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=cms',
+            '--release=race-b',
+            '--out=' . $raceOut,
+        ]);
+        $procA->start();
+        $procB->start();
+        $exitA = $procA->wait();
+        $exitB = $procB->wait();
+
+        self::assertTrue(
+            ($exitA === 0 && $exitB !== 0) || ($exitB === 0 && $exitA !== 0),
+            "Expected exactly one concurrent publisher to succeed (exitA={$exitA}, exitB={$exitB})",
+        );
+        $loserErr = $exitA !== 0 ? $procA->getErrorOutput() : $procB->getErrorOutput();
+        self::assertStringContainsString('release_already_exists', $loserErr);
+
+        $winnerOut = $exitA === 0 ? $procA->getOutput() : $procB->getOutput();
+        $winnerJson = json_decode($winnerOut, true, flags: JSON_THROW_ON_ERROR);
+        $winnerReg = BlockRegistry::fromCacheFile(
+            $raceOut . '/bootstrap/cache/flex-blocks.php',
+            [
+                'pkg:flexcms/content' => $this->repoRoot . '/packages/content',
+                'pkg:studio/pickup' => $this->repoRoot . '/packages/studio-pickup',
+                'theme:agency' => $this->repoRoot . '/themes/agency',
+                'theme:showcase' => $this->repoRoot . '/themes/showcase',
+                'project:s1' => $this->repoRoot . '/projects/s1',
+            ],
+            $raceOut . '/storage/framework/views',
+            $raceOut . '/public/assets',
+        );
+        self::assertSame($winnerJson['releaseId'], $winnerReg->releaseId);
+        self::assertSame($winnerJson['checksum'], $winnerReg->checksum);
     }
 
     public function testR1Defect13StudioProfileAndProductionCliIntegration(): void
@@ -1322,21 +1520,209 @@ final class BlockResolutionTest extends TestCase
         self::assertStringContainsString(':root{--accent:#195354}', $cmsThemeCss);
         self::assertStringContainsString(':root{--accent:#3642aa}', $studioThemeCss);
 
-        // Execute host CLI directly for studio profile.
+        // 1. Production CLI without --t01-root / --t01-assets (and without --fixtures) MUST fail.
+        $noT01Proc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-no-t01',
+            '--out=' . $this->tempDir . '/r1-13-no-t01',
+        ]);
+        $noT01Proc->run();
+        self::assertNotSame(0, $noT01Proc->getExitCode());
+        self::assertStringContainsString('--t01-root', $noT01Proc->getErrorOutput());
+
+        // 2. Production CLI with tampered T01 composer.lock MUST fail lock verification.
+        $t01Fake = $this->tempDir . '/t01-studio-fake';
+        mkdir($t01Fake . '/bootstrap', 0755, true);
+        mkdir($t01Fake . '/public', 0755, true);
+        copy($this->repoRoot . '/profiles/studio/composer.lock', $t01Fake . '/composer.lock');
+        $locks = json_decode((string) file_get_contents($this->repoRoot . '/profiles/locks.json'), true, flags: JSON_THROW_ON_ERROR);
+        $themeCfg = json_decode((string) file_get_contents($this->repoRoot . '/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+        $wsCfg = json_decode((string) file_get_contents($this->repoRoot . '/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+        file_put_contents($t01Fake . '/bootstrap/plan.json', json_encode([
+            'profile' => 'studio',
+            'modules' => ['axiomasoft/corex-media' => 'CoreX\\Media\\MediaModule'],
+            'writers' => ['media' => 'axiomasoft/corex-media', 'access' => 'axiomasoft/corex-access'],
+            'lock' => str_repeat('0', 64),
+        ], JSON_THROW_ON_ERROR));
+        $entryCss = ":root{--accent:{$themeCfg['variants']['studio']}}\n";
+        $entrySha = hash('sha256', $entryCss);
+        $entryName = "theme-{$entrySha}.css";
+        file_put_contents($t01Fake . '/public/' . $entryName, $entryCss);
+        file_put_contents($t01Fake . '/assets.json', json_encode([
+            'commit' => $wsCfg['themeon']['commit'],
+            'lock' => $themeCfg['lock'],
+            'sourceSha256' => $themeCfg['sha256'],
+            'variants' => $themeCfg['variants'],
+            'entry' => $entryName,
+            'sha256' => $entrySha,
+        ], JSON_THROW_ON_ERROR));
+
+        $badLockProc = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--profile=studio',
+            '--release=r2-cli-bad-lock',
+            '--t01-root=' . $t01Fake,
+            '--t01-assets=' . $t01Fake . '/assets.json',
+            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
+            '--out=' . $this->tempDir . '/r1-13-bad-lock',
+        ]);
+        $badLockProc->run();
+        self::assertNotSame(0, $badLockProc->getExitCode());
+        self::assertStringContainsString('lock verification failed', $badLockProc->getErrorOutput());
+
+        // 3. Production CLI with verified T01 plan + lock + writers + assets succeeds.
+        file_put_contents($t01Fake . '/bootstrap/plan.json', json_encode([
+            'profile' => 'studio',
+            'modules' => ['axiomasoft/corex-media' => 'CoreX\\Media\\MediaModule'],
+            'writers' => ['media' => 'axiomasoft/corex-media', 'access' => 'axiomasoft/corex-access'],
+            'lock' => $locks['studio'],
+        ], JSON_THROW_ON_ERROR));
         $cliOut = $this->tempDir . '/r1-13-cli';
         $proc = new \Symfony\Component\Process\Process([
             PHP_BINARY,
             $this->repoRoot . '/tools/release/compile-blocks.php',
             '--profile=studio',
             '--release=r2-cli-studio',
+            '--t01-root=' . $t01Fake,
+            '--t01-assets=' . $t01Fake . '/assets.json',
+            '--themeply-dir=' . $this->repoRoot . '/tests/Fixtures/themeply/packages/css',
             '--out=' . $cliOut,
         ]);
         $proc->mustRun();
         $cliJson = json_decode($proc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('studio', $cliJson['profile']);
+        self::assertSame('production', $cliJson['mode']);
         self::assertSame('#3642aa', $cliJson['accent']);
+        self::assertSame($locks['studio'], $cliJson['t01Verified']['planLock']);
         self::assertFileExists($cliJson['cacheFile']);
         self::assertFileExists($cliJson['manifestPath']);
+
+        // 4. R2-04: CLI --previous-cache with --previous-source-root verifies b1 against b1's own sources even when b2 changes compact.blade.php.
+        $b1Ws = $this->copyWorkspaceToTemp();
+        $b2Ws = $this->copyWorkspaceToTemp();
+        $pkgCompactB2 = $b2Ws . '/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
+        file_put_contents($pkgCompactB2, str_replace('pickup__row', 'pickup__row pickup__row--v2', (string) file_get_contents($pkgCompactB2)));
+
+        $b1Out = $this->tempDir . '/r2-04-b1';
+        $b2Out = $this->tempDir . '/r2-04-b2';
+        $b1Cli = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=studio',
+            '--release=b1',
+            '--source-root=' . $b1Ws,
+            '--out=' . $b1Out,
+        ]);
+        $b1Cli->mustRun();
+
+        // Without --previous-source-root, validating b1 against b2 source tree fails with registry_source_drift.
+        $driftCli = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=studio',
+            '--release=b2-drift',
+            '--source-root=' . $b2Ws,
+            '--previous-cache=' . $b1Out . '/bootstrap/cache/flex-blocks.php',
+            '--previous-blade-dir=' . $b1Out . '/storage/framework/views',
+            '--previous-assets-dir=' . $b1Out . '/public/assets',
+            '--old-assets-required',
+            '--out=' . $this->tempDir . '/r2-04-drift',
+        ]);
+        $driftCli->run();
+        self::assertNotSame(0, $driftCli->getExitCode());
+        self::assertStringContainsString('registry_source_drift', $driftCli->getErrorOutput());
+
+        // With --previous-source-root pointing to b1's verified tree, b2 succeeds and records base_source_changed.
+        $b2Cli = new \Symfony\Component\Process\Process([
+            PHP_BINARY,
+            $this->repoRoot . '/tools/release/compile-blocks.php',
+            '--fixtures',
+            '--profile=studio',
+            '--release=b2',
+            '--source-root=' . $b2Ws,
+            '--previous-cache=' . $b1Out . '/bootstrap/cache/flex-blocks.php',
+            '--previous-blade-dir=' . $b1Out . '/storage/framework/views',
+            '--previous-assets-dir=' . $b1Out . '/public/assets',
+            '--previous-source-root=' . $b1Ws,
+            '--old-assets-required',
+            '--out=' . $b2Out,
+        ]);
+        $b2Cli->mustRun();
+        $b2Reg = BlockRegistry::fromCacheFile(
+            $b2Out . '/bootstrap/cache/flex-blocks.php',
+            [
+                'pkg:flexcms/content' => $b2Ws . '/packages/content',
+                'pkg:studio/pickup' => $b2Ws . '/packages/studio-pickup',
+                'theme:agency' => $b2Ws . '/themes/agency',
+                'theme:showcase' => $b2Ws . '/themes/showcase',
+                'project:s1' => $b2Ws . '/projects/s1',
+            ],
+            $b2Out . '/storage/framework/views',
+            $b2Out . '/public/assets',
+        );
+        self::assertTrue($b2Reg->compatibility[1]->baseAvailable);
+        self::assertTrue($b2Reg->compatibility[1]->baseChanged);
+        self::assertSame('review_required', $b2Reg->compatibility[1]->status);
+    }
+
+    public function testP2ServerRender24CardsAndPureArticle(): void
+    {
+        $out = $this->tempDir . '/p2-server';
+        $registry = $this->compileDefaultRelease('b1-p2', 'b1', $out);
+        $renderer = new RenderPage();
+
+        // 1. PureArticle server render (cold load + warm repeat)
+        PathGuard::resetDirectoryScanCount();
+        $scansStart = PathGuard::directoryScanCount();
+        $loadedRegistry = BlockRegistry::fromCacheFile(
+            $out . '/bootstrap/cache/flex-blocks.php',
+            $registry->rootMap,
+            $registry->bladeCacheDir,
+            $registry->assets->publicAssetsDir,
+        );
+        $articlePage = new PagePresentation('article-1', 'agency', [
+            new BlockPresentation('art-1', 'core.text-media', 'default', 'main', $this->textMediaView('Статья', 'Чистый серверный HTML.')),
+        ], $loadedRegistry);
+        $articleCold = $renderer->handle(new SiteContext('s1'), $articlePage, RenderMode::Public);
+        $coldArticleScans = PathGuard::directoryScanCount() - $scansStart;
+        $articleWarm = $renderer->handle(new SiteContext('s1'), $articlePage, RenderMode::Public);
+
+        self::assertSame(0, $coldArticleScans);
+        self::assertSame(0, $articleWarm->catalogScans);
+        self::assertSame([], $articleCold->assets->scripts);
+        self::assertSame($articleCold->html, $articleWarm->html);
+        self::assertStringNotContainsString('<script', $articleCold->html);
+
+        // 2. 24-card PickupPoints server render (cold + warm repeat, 0 JS, 0 panel JS, 0 catalogScans)
+        $cards24 = [];
+        for ($i = 1; $i <= 24; ++$i) {
+            $cards24[] = [
+                'title' => "Пункт №{$i}",
+                'address' => "Улица Примера, дом {$i}",
+                'district' => 'Центральный',
+            ];
+        }
+        $cardsPage = new PagePresentation('pickup-24', 'agency', [
+            new BlockPresentation('pickup-24-1', 'studio.pickup-points', 'compact', 'main', $this->pickupView('24 пункта выдачи', $cards24)),
+        ], $loadedRegistry);
+
+        $scansCardsStart = PathGuard::directoryScanCount();
+        $cardsCold = $renderer->handle(new SiteContext('s1'), $cardsPage, RenderMode::Public);
+        $coldCardsScans = PathGuard::directoryScanCount() - $scansCardsStart;
+        $cardsWarm = $renderer->handle(new SiteContext('s1'), $cardsPage, RenderMode::Public);
+
+        self::assertSame(0, $coldCardsScans);
+        self::assertSame(0, $cardsWarm->catalogScans);
+        self::assertSame([], $cardsCold->assets->scripts);
+        self::assertSame($cardsCold->html, $cardsWarm->html);
+        self::assertSame(24, substr_count($cardsCold->html, 'class="pickup__row"'));
+        self::assertStringNotContainsString('<script', $cardsCold->html);
+        self::assertStringNotContainsString('wire:', $cardsCold->html);
     }
 
     /**

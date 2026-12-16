@@ -120,6 +120,7 @@ final class CompileBlocks
         $movedBlade = false;
         $movedAssets = false;
         $movedCache = false;
+        $lockHandle = null;
 
         try {
             $compiledViews = $this->warmBladeTemplates(
@@ -187,6 +188,10 @@ final class CompileBlocks
             );
             $stagedRegistry->verifyIntegrity();
 
+            // Serialize publication across concurrent builders targeting the same registry or release targets.
+            $lockHandle = $this->acquirePublishLock($inputs);
+            $this->assertReleaseNotExists($inputs);
+
             if (!@rename($bladeStaging, $bladeTarget)) {
                 throw new RuntimeException("release_write_failed:rename_blade:{$bladeTarget}");
             }
@@ -197,9 +202,7 @@ final class CompileBlocks
             }
             $movedAssets = true;
 
-            if (!@rename($cacheStaging, $inputs->cacheFile)) {
-                throw new RuntimeException("release_write_failed:rename_cache:{$inputs->cacheFile}");
-            }
+            $this->publishCacheFileNonOverwriting($cacheStaging, $inputs->cacheFile);
             $movedCache = true;
         } catch (Throwable $e) {
             if ($movedCache && is_file($inputs->cacheFile)) {
@@ -216,6 +219,11 @@ final class CompileBlocks
             $this->removeDirectory($bladeStaging);
 
             throw $e;
+        } finally {
+            if (is_resource($lockHandle)) {
+                @flock($lockHandle, LOCK_UN);
+                @fclose($lockHandle);
+            }
         }
 
         return new BlockRegistry(
@@ -551,10 +559,12 @@ final class CompileBlocks
                 array_column($baseCssEntries, 'key'),
                 array_column($variantCssEntries, 'key'),
             );
+            $this->assertAssetDependencyClosure($assetKeys, $assetEntries, $assetDependencies, $key);
             $jsKeys = array_merge(
                 array_column($baseJsEntries, 'key'),
                 array_column($variantJsEntries, 'key'),
             );
+            $this->assertAssetDependencyClosure($jsKeys, $jsEntries, $assetDependencies, $key);
 
             $requiredSlots = $this->resolveVariantRequiredSlots(
                 $raw,
@@ -563,6 +573,7 @@ final class CompileBlocks
                 $sourceCode,
                 $key,
                 $variantName,
+                $pkgRelView,
             );
             $requiredSlotsByVariant[$variantName] = $requiredSlots;
 
@@ -625,7 +636,7 @@ final class CompileBlocks
     }
 
     /**
-     * Derives versioned required slots from the provider Definition and base template contract.
+     * Derives versioned required slots from the provider Definition and verifies the package template satisfies them.
      *
      * @param array<string, mixed> $raw
      * @param array<string, mixed> $variantCfg
@@ -639,32 +650,25 @@ final class CompileBlocks
         string $templateSource,
         string $blockKey,
         string $variantName,
+        string $pkgRelView,
     ): array {
+        $entityVars = $this->contractVariablesFor($publicData);
         $explicit = $variantCfg['requiredSlots'] ?? $raw['requiredSlots'] ?? null;
         if (is_array($explicit)) {
             $slots = array_values(array_unique(array_filter(array_map('strval', $explicit), static fn (string $s): bool => $s !== '')));
             if ($slots === []) {
                 throw new DomainException("missing_view_contract:{$blockKey}:{$variantName}");
             }
+            $missingPkgSlots = TemplateGuard::missingRequiredSlots($templateSource, $slots, $entityVars);
+            if ($missingPkgSlots !== []) {
+                throw new DomainException('view_contract_mismatch:missing_required_slot:' . implode(',', $missingPkgSlots) . ':' . $pkgRelView);
+            }
 
             return $slots;
         }
 
-        $requiredData = array_values(array_map('strval', $publicData['required'] ?? []));
         $optionalData = array_flip(array_values(array_map('strval', $publicData['optional'] ?? [])));
-        $accessedAll = TemplateGuard::extractAccessedProperties($templateSource);
-
         $slots = [];
-        foreach ($requiredData as $field) {
-            if (in_array($field, $accessedAll, true)) {
-                $slots[] = $field;
-            }
-        }
-
-        $entityPrefix = isset($publicData['entityPrefix']) && is_string($publicData['entityPrefix'])
-            ? $publicData['entityPrefix']
-            : null;
-        $entityVars = $entityPrefix !== null ? [$entityPrefix] : ['view'];
         foreach (TemplateGuard::extractPropertiesForVariables($templateSource, $entityVars) as $prop) {
             if (!isset($optionalData[$prop])) {
                 $slots[] = $prop;
@@ -677,6 +681,19 @@ final class CompileBlocks
         }
 
         return $slots;
+    }
+
+    /**
+     * @param array<string, mixed> $publicData
+     * @return list<string>
+     */
+    private function contractVariablesFor(array $publicData): array
+    {
+        $entityPrefix = isset($publicData['entityPrefix']) && is_string($publicData['entityPrefix']) && $publicData['entityPrefix'] !== ''
+            ? $publicData['entityPrefix']
+            : null;
+
+        return $entityPrefix !== null ? [$entityPrefix] : ['view'];
     }
 
     /**
@@ -1225,7 +1242,8 @@ final class CompileBlocks
             throw new DomainException("asset_version_mismatch:{$blockKey}");
         }
 
-        // Map replaceable target names (e.g. "list", "compact") to their declared variant asset keys.
+        // Map replaceable variant-scoped target names (never shared base dependencies like "list").
+        $allVariantTargets = [];
         $targetToKey = [];
         foreach ($variantAssetKeys as $existingKey) {
             $entry = $assetEntries[$existingKey] ?? null;
@@ -1233,13 +1251,19 @@ final class CompileBlocks
                 continue;
             }
             $short = substr((string) $entry['id'], strlen($blockKey) + 1);
-            $targetToKey[$short] = $existingKey;
+            $allVariantTargets[$short] = $existingKey;
+            if (($entry['scope'] ?? null) === $variant) {
+                $targetToKey[$short] = $existingKey;
+            }
         }
 
         $resultingKeys = $variantAssetKeys;
         foreach ($policy['replace'] as $targetName => $cssFile) {
             $targetName = (string) $targetName;
             if (!isset($targetToKey[$targetName])) {
+                if (isset($allVariantTargets[$targetName])) {
+                    throw new DomainException("unsupported_replace_target:{$blockKey}:{$targetName}");
+                }
                 throw new DomainException("unknown_replace_target:{$blockKey}:{$targetName}");
             }
 
@@ -1290,7 +1314,38 @@ final class CompileBlocks
             }
         }
 
-        return array_values(array_unique($resultingKeys));
+        $finalKeys = array_values(array_unique($resultingKeys));
+        $this->assertAssetDependencyClosure($finalKeys, $assetEntries, $assetDependencies, $blockKey);
+
+        return $finalKeys;
+    }
+
+    /**
+     * Verifies that every asset's declared dependencies are satisfied earlier in the selected asset sequence.
+     *
+     * @param list<string> $selectedKeys
+     * @param array<string, array<string, mixed>> $entries
+     * @param array<string, list<string>> $dependencies
+     */
+    private function assertAssetDependencyClosure(
+        array $selectedKeys,
+        array $entries,
+        array $dependencies,
+        string $blockKey,
+    ): void {
+        $seenIds = [];
+        foreach ($selectedKeys as $key) {
+            $entry = $entries[$key] ?? null;
+            if (!is_array($entry)) {
+                throw new DomainException("assets_unavailable:{$key}");
+            }
+            foreach ($dependencies[$key] ?? [] as $depId) {
+                if (!isset($seenIds[$depId])) {
+                    throw new DomainException("missing_asset_dependency:{$blockKey}:{$entry['id']}:{$depId}");
+                }
+            }
+            $seenIds[(string) $entry['id']] = true;
+        }
     }
 
     /**
@@ -1319,6 +1374,13 @@ final class CompileBlocks
         if (is_array($prevSnapshot)) {
             $previousBaseHash = $prevSnapshot['baseHash'] ?? null;
             $previousBaseSource = $prevSnapshot['source'] ?? null;
+            if (
+                is_string($previousBaseHash)
+                && is_string($previousBaseSource)
+                && !hash_equals($previousBaseHash, hash('sha256', $previousBaseSource))
+            ) {
+                throw new DomainException("base_snapshot_digest_mismatch:{$spec->key}:{$variant}");
+            }
         } elseif ($inputs->previousRegistry !== null && $inputs->previousRegistry->releaseId === $baseRelease) {
             $prevBlock = $inputs->previousRegistry->blocks[$spec->key] ?? null;
             $prevVariant = $prevBlock?->variants[$variant] ?? null;
@@ -1327,12 +1389,13 @@ final class CompileBlocks
                 $prevRoot = $inputs->previousRegistry->rootMap[$prevVariant['rootAlias']] ?? null;
                 if (is_string($prevRoot) && is_dir($prevRoot)) {
                     $prevPath = PathGuard::resolveTrustedRelativeFile($prevRoot, $prevVariant['relativePath']);
-                    $previousBaseSource = (string) file_get_contents($prevPath);
+                    $candidateSource = (string) file_get_contents($prevPath);
+                    if (is_string($previousBaseHash) && !hash_equals($previousBaseHash, hash('sha256', $candidateSource))) {
+                        throw new DomainException("registry_source_drift:{$prevVariant['relativePath']}");
+                    }
+                    $previousBaseSource = $candidateSource;
                 }
             }
-        } elseif ($baseRelease === $inputs->baseRelease && $inputs->previousRegistry === null) {
-            $previousBaseHash = $packageVariant['sourceHash'];
-            $previousBaseSource = $currentBaseSource;
         }
 
         $contractSnapshot = $inputs->baseSnapshots[$inputs->releaseId][$spec->key][$variant] ?? [];
@@ -1374,6 +1437,7 @@ final class CompileBlocks
             assetVersion: $spec->assetVersion,
             expectedAssets: $packageVariant['assetKeys'],
             expectedBasePath: $packageVariant['relativePath'],
+            contractVariables: $this->contractVariablesFor($spec->publicData),
         );
 
         return $this->checkOverride->handle($descriptor, $contract);
@@ -1608,6 +1672,46 @@ final class CompileBlocks
         $this->ensureDirectory(dirname($cacheFile));
         $export = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
         $this->writeCheckedFile($cacheFile, $export);
+    }
+
+    /**
+     * Acquires an exclusive cross-process publish lock for the target registry file.
+     *
+     * @return resource
+     */
+    private function acquirePublishLock(ReleaseInputs $inputs)
+    {
+        $cacheDir = dirname($inputs->cacheFile);
+        $this->ensureDirectory($cacheDir);
+        $realCacheDir = realpath($cacheDir) ?: $cacheDir;
+        $lockKey = hash('sha256', $realCacheDir . '|' . basename($inputs->cacheFile));
+        $lockPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'flexcms-publish-' . $lockKey . '.lock';
+        $handle = @fopen($lockPath, 'c+');
+        if (!is_resource($handle)) {
+            throw new RuntimeException("release_write_failed:lock_open:{$lockPath}");
+        }
+        if (!@flock($handle, LOCK_EX)) {
+            @fclose($handle);
+            throw new RuntimeException("release_write_failed:lock_acquire:{$lockPath}");
+        }
+
+        return $handle;
+    }
+
+    private function publishCacheFileNonOverwriting(string $cacheStaging, string $cacheTarget): void
+    {
+        if (@link($cacheStaging, $cacheTarget)) {
+            @unlink($cacheStaging);
+            return;
+        }
+
+        if (file_exists($cacheTarget)) {
+            throw new DomainException("release_already_exists:{$cacheTarget}");
+        }
+
+        if (!@rename($cacheStaging, $cacheTarget)) {
+            throw new RuntimeException("release_write_failed:rename_cache:{$cacheTarget}");
+        }
     }
 
     private function ensureDirectory(string $dir): void

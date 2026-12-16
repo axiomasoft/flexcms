@@ -23,6 +23,7 @@ final class Definition
                 'default' => ['view' => 'views/default.blade.php', 'css' => []],
             ],
             'baseCss' => [],
+            'requiredSlots' => ['heading', 'text'],
             'publicData' => ['required' => ['heading', 'text'], 'optional' => ['image']],
         ];
     }

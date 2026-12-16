@@ -239,7 +239,8 @@ final readonly class BlockRegistry
             if (!is_string($rootAlias) || !isset($this->rootMap[$rootAlias])) {
                 throw new DomainException("unknown_root_alias:{$rootAlias}");
             }
-            $resolved = PathGuard::resolveWithinRoot($this->rootMap[$rootAlias], $variantData['relativePath'], $allowedRoots);
+            $trustedRoot = PathGuard::assertAllowedRoot($this->rootMap[$rootAlias], $allowedRoots);
+            $resolved = PathGuard::resolveTrustedRelativeFile($trustedRoot, $variantData['relativePath']);
             if (!hash_equals($variantData['sourceHash'], (string) hash_file('sha256', $resolved))) {
                 throw new DomainException("registry_source_drift:{$variantData['relativePath']}");
             }
