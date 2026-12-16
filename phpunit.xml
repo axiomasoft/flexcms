@@ -27,6 +27,9 @@
       <file>tests/Feature/EditTargetTest.php</file>
       <file>tests/Feature/DraftRoundTripTest.php</file>
     </testsuite>
+    <testsuite name="T10">
+      <file>tests/Feature/GrantedDerivativeTest.php</file>
+    </testsuite>
     <testsuite name="T12">
       <file>tests/Feature/OperationParityTest.php</file>
     </testsuite>

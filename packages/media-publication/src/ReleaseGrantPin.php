@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\MediaPublication;
+
+use FlexCMS\MediaPublication\Contracts\{ActiveGrantUses, Retention};
+use FlexCMS\MediaPublication\Internal\{Access, Grants};
+use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use Vaulter\Media\Contracts\Cas\BlobPins;
+
+final readonly class ReleaseGrantPin
+{
+    public function __construct(
+        private Grants $grants,
+        private ActiveGrantUses $manifest,
+        private Retention $retention,
+        private BlobPins $pins,
+    ) {}
+
+    public function handle(SiteScope $site, Viewer $viewer, GrantRef $ref): bool
+    {
+        return Access::write($site, $viewer, 'publish', function () use ($site, $ref) {
+            [$source, $grant] = $this->grants->pair($site, $ref, true);
+            if ($grant->released_at) {
+                return false;
+            }
+            if ((!$grant->revoked_at && !$source->revoked_at) || $this->manifest->contains($site, $ref)
+                || !$this->retention->canRelease($site, $ref)) {
+                throw new Denied('retained', 409);
+            }
+            $owner = $source->revoked_at ? $source : $grant;
+            $target = $source->revoked_at ? 'source:'.$source->file_ref : 'use:'.$grant->use_id;
+            if (!$this->grants->journal->confirmed($site, $owner->change_id, $target, $owner->journal_position)) {
+                throw new Denied('journal_pending', 409);
+            }
+            $this->pins->unpin($grant->blob_ref, Grants::OWNER, $grant->grant_id);
+            $this->grants->query($site, $ref)->update(['released_at' => now()]);
+            return true;
+        });
+    }
+}

@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\MediaPublication;
+
+use CoreX\Media\Contracts\MediaPolicy;
+use CoreX\Media\Files\Contracts\MediaLibrary;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Packman\Schema\Laravel\SchemaExtensions;
+
+final class MediaPublicationServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        if ($this->app->resolved(MediaLibrary::class)) {
+            throw new \LogicException('Media policy must precede MediaLibrary');
+        }
+        $this->app->extend(\CoreX\Context\Contracts\WorkPrincipalAuthority::class,
+            static fn ($sites) => new Internal\ConversionAuthority($sites));
+        SchemaExtensions::registerProviders($this->app, Internal\SchemaSets::class);
+        $this->app->scoped(Internal\UploadAttempt::class);
+        $this->app->scoped(MediaPolicy::class, SiteMediaPolicy::class);
+        $this->app['config']->set('corex-media.conversion.thumbnail', [
+            'max_width' => 960, 'max_height' => 960, 'max_pixels' => 8000000, 'max_output_bytes' => 2097152,
+        ]);
+    }
+
+    public function boot(): void
+    {
+        Route::middleware('web')->post('api/media/sources', [MediaRoutes::class, 'store']);
+        Route::get('media/{grant}/{version}', [MediaRoutes::class, 'read']);
+    }
+}
