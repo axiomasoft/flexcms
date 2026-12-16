@@ -124,11 +124,10 @@ final class MigrationStaticAnalyzer
             $declaredConnection = $this->blockReturnsString($methods['getConnection']['body']);
         }
         if (isset($methods['up'])) {
-            $visited = ['up' => true];
             $this->analyzeMethodBody(
                 body: $methods['up']['body'],
                 methods: $methods,
-                visited: $visited,
+                callStack: ['up' => true],
                 stringVars: [],
                 createdTables: $createdTables,
                 alteredTables: $alteredTables,
@@ -143,7 +142,8 @@ final class MigrationStaticAnalyzer
             'hasTablesFalse' => $hasTablesFalse,
             'extendsClass' => $extendsClass,
             'declaredConnection' => $declaredConnection,
-            'createdTables' => array_values(array_unique($createdTables)),
+            // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table creation within one file (T02-R1-03).
+            'createdTables' => array_values($createdTables),
             'alteredTables' => array_values(array_unique($alteredTables)),
             'droppedTables' => array_values(array_unique($droppedTables)),
             'unrecognizedEffects' => array_values(array_unique($unrecognizedEffects)),
@@ -242,7 +242,7 @@ final class MigrationStaticAnalyzer
     /**
      * @param  list<PhpToken>  $body
      * @param  array<string, array{params: list<string>, body: list<PhpToken>}>  $methods
-     * @param  array<string, true>  $visited
+     * @param  array<string, true>  $callStack  Active call stack for recursion detection (passed by value so repeated calls re-analyze with new args).
      * @param  array<string, string>  $stringVars
      * @param  list<string>  $createdTables
      * @param  list<string>  $alteredTables
@@ -253,7 +253,7 @@ final class MigrationStaticAnalyzer
     private function analyzeMethodBody(
         array $body,
         array $methods,
-        array &$visited,
+        array $callStack,
         array $stringVars,
         array &$createdTables,
         array &$alteredTables,
@@ -289,26 +289,41 @@ final class MigrationStaticAnalyzer
                 $prevContext = $this->precedingCallContext($body, $i);
 
                 // Follow local helper methods ($this->helper(...), self::helper(...), static::helper(...))
+                // Re-analyzes every invocation with its actual arguments using an active call stack (T02-R1-07).
                 if (
                     in_array($caller, ['$this', 'self', 'static'], true)
                     && isset($methods[$method])
-                    && ! isset($visited[$method])
                     && ! in_array($method, ['up', 'down', 'hasTables', 'getConnection'], true)
                 ) {
+                    if (isset($callStack[$method])) {
+                        $unrecognizedEffects[] = "recursive_helper:{$method}";
+                        continue;
+                    }
+                    if (count($callStack) >= 16) {
+                        $unrecognizedEffects[] = "helper_depth_exceeded:{$method}";
+                        continue;
+                    }
                     $helperVars = [];
                     foreach ($methods[$method]['params'] as $pIdx => $pName) {
                         if (isset($args[$pIdx])) {
                             $argVal = $this->resolveSimpleStringExpr($args[$pIdx], $stringVars);
+                            if ($argVal === null) {
+                                $concatVal = $this->concatStringArg($args[$pIdx], $stringVars);
+                                if ($concatVal !== null && ! str_contains($concatVal, '__expr__')) {
+                                    $argVal = $concatVal;
+                                }
+                            }
                             if ($argVal !== null) {
                                 $helperVars[$pName] = $argVal;
                             }
                         }
                     }
-                    $visited[$method] = true;
+                    $nextStack = $callStack;
+                    $nextStack[$method] = true;
                     $this->analyzeMethodBody(
                         body: $methods[$method]['body'],
                         methods: $methods,
-                        visited: $visited,
+                        callStack: $nextStack,
                         stringVars: $helperVars,
                         createdTables: $createdTables,
                         alteredTables: $alteredTables,

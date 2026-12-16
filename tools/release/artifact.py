@@ -26,6 +26,9 @@ profile = plan['profile']
 lock = root / 'composer.lock'
 if plan['lock'] != digest(lock.read_bytes()) or read(root / 'vendor/composer/installed.json')['dev']:
     raise ValueError('production lock required')
+schema_map = root / 'profiles/schema-map.json'
+if not plan.get('schemaMap') or not schema_map.is_file() or plan['schemaMap'] != digest(schema_map.read_bytes()):
+    raise ValueError('schema map provenance')
 assets = read('profiles/theme.json')
 css = (theme / assets['entry']).read_bytes()
 if digest(css) != assets['sha256'] or digest((theme / 'pnpm-lock.yaml').read_bytes()) != assets['lock']:

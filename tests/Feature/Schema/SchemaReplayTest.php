@@ -271,6 +271,34 @@ final class SchemaReplayTest extends TestCase
         );
     }
 
+    private function prefixKeyOf(SchemaCatalogSnapshot $snap): string
+    {
+        $names = $snap->appliedMigrationNames();
+        sort($names, SORT_STRING);
+
+        return hash('sha256', json_encode($names, JSON_THROW_ON_ERROR));
+    }
+
+    /** @param list<string> $extraTables */
+    private function cloneSnapshotWithExtraRelations(SchemaCatalogSnapshot $base, array $extraTables): SchemaCatalogSnapshot
+    {
+        $arr = $base->normalizedStructure();
+        foreach ($extraTables as $tbl) {
+            $arr['relations'][$tbl] = [
+                'nspname' => $base->schema,
+                'relkind' => 'r',
+                'role_name' => 'postgres',
+                'relpersistence' => 'p',
+                'relrowsecurity' => false,
+                'relforcerowsecurity' => false,
+                'relacl' => '{}',
+            ];
+        }
+        ksort($arr['relations'], SORT_STRING);
+
+        return SchemaCatalogSnapshot::fromNormalizedArray($arr, $base->connection, $base->database, $base->schema);
+    }
+
     /**
      * Captures a clean PG17 baseline snapshot for test-only fixture subsets (not present in production schema-map.json).
      *
@@ -1086,7 +1114,7 @@ final class SchemaReplayTest extends TestCase
         (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($prereqPlan);
 
         $modSets = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
-        $modPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-mod', $this->profile, $appADb, $modSets, expectedCatalog: $modBaseline)))
+        $modPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-mod', $this->profile, $appADb, $modSets, expectedCatalog: $modBaseline, intermediateCatalogs: [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline])))
             ->handle($modSets, 'app_a');
         try {
             (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare, $crashHooks))->handle($modPlan);
@@ -1203,7 +1231,8 @@ final class SchemaReplayTest extends TestCase
         // Case 1: app_b is NOT yet open (ConnectionEstablished blocks pre-SQL)
         $app->make('db')->purge('app_b');
         $splitSets1 = ['axiomasoft/packman-modules:tenant', 'test/split:tenant'];
-        $splitPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-1', $this->profile, $appADb, $splitSets1, previousCatalog: $beforeA)))
+        $splitExpected1 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak']);
+        $splitPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-1', $this->profile, $appADb, $splitSets1, expectedCatalog: $splitExpected1, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
             ->handle($splitSets1, 'app_a');
         try {
             (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($splitPlan);
@@ -1235,6 +1264,28 @@ return new class extends PackmanMigration {
     }
 };
 PHP);
+
+        // Case 3 (T02-R1-02 critical): app_b is NOT open; migration catches first split_connection exception AND retries DDL!
+        $tmpRetryDir = sys_get_temp_dir().'/t02-split-retry-'.bin2hex(random_bytes(4));
+        mkdir($tmpRetryDir, 0755, true);
+        file_put_contents($tmpRetryDir.'/2026_12_15_900052_split_retry_in_up.php', <<<'PHP'
+<?php
+declare(strict_types=1);
+use FlexCMS\Delivery\Schema\Exceptions\SchemaSplitConnectionException;
+use Illuminate\Database\DatabaseManager;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        try {
+            app(DatabaseManager::class)->connection('app_b')->selectOne('SELECT 1');
+        } catch (SchemaSplitConnectionException) {
+            // Retry accessing app_b with DDL after first failure inside the same up()!
+        }
+        app(DatabaseManager::class)->connection('app_b')->statement('CREATE TABLE cst_split_leak (id uuid PRIMARY KEY)');
+    }
+};
+PHP);
         try {
             $app2 = $this->bootFreshApp([
                 $this->providerOf([
@@ -1245,7 +1296,8 @@ PHP);
             $app2->make('db')->connection('app_b')->selectOne('SELECT 1');
             $compare2 = new CompareSchema($app2->make('db'), $app2->make(SchemaMigrator::class));
             $splitSets2 = ['axiomasoft/packman-modules:tenant', 'test/split-local:tenant'];
-            $splitPlan2 = (new PlanSchema($app2->make(SchemaSets::class), $app2['config'], $app2->make('migrator'), new SchemaPolicy('split-2', $this->profile, $appADb, $splitSets2, previousCatalog: $beforeA)))
+            $splitExpected2 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak', 'cst_local_after_split']);
+            $splitPlan2 = (new PlanSchema($app2->make(SchemaSets::class), $app2['config'], $app2->make('migrator'), new SchemaPolicy('split-2', $this->profile, $appADb, $splitSets2, expectedCatalog: $splitExpected2, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
                 ->handle($splitSets2, 'app_a');
             try {
                 (new ApplySchema($app2->make('db'), $app2->make(SchemaMigrator::class), $compare2))->handle($splitPlan2);
@@ -1260,12 +1312,87 @@ PHP);
             self::assertSame($beforeB->catalogDigest, $afterB2->catalogDigest);
             self::assertSame($beforeA->catalogDigest, $afterA2->catalogDigest);
             self::assertSame($beforeA->moduleRecords, $afterA2->moduleRecords);
-        } finally {
-            foreach (glob($tmpSplitDir.'/*') ?: [] as $f) {
-                unlink($f);
+
+            // Execute Case 3 on live PG 17: retry on previously unopened app_b inside same up() MUST block BEFORE SQL!
+            $app3 = $this->bootFreshApp([
+                $this->providerOf([
+                    new SchemaSet('test/split-retry', 'tenant', SchemaScope::Tenant, $tmpRetryDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                ]),
+            ]);
+            $app3->make('db')->purge('app_b');
+            $compare3 = new CompareSchema($app3->make('db'), $app3->make(SchemaMigrator::class));
+            $splitSets3 = ['axiomasoft/packman-modules:tenant', 'test/split-retry:tenant'];
+            $splitExpected3 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak']);
+            $splitPlan3 = (new PlanSchema($app3->make(SchemaSets::class), $app3['config'], $app3->make('migrator'), new SchemaPolicy('split-3', $this->profile, $appADb, $splitSets3, expectedCatalog: $splitExpected3, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
+                ->handle($splitSets3, 'app_a');
+            try {
+                (new ApplySchema($app3->make('db'), $app3->make(SchemaMigrator::class), $compare3))->handle($splitPlan3);
+                self::fail('Expected SchemaSplitConnectionException(split_connection) on retry inside same up().');
+            } catch (SchemaSplitConnectionException $e) {
+                self::assertSame('split_connection', $e->errorCode);
             }
-            rmdir($tmpSplitDir);
+            $afterA3 = $compare3->captureSnapshot('app_a');
+            $afterB3 = $compare3->captureSnapshot('app_b');
+            self::assertNotContains('cst_split_leak', $afterB3->schemaTables());
+            self::assertSame($beforeB->catalogDigest, $afterB3->catalogDigest);
+            self::assertSame($beforeA->catalogDigest, $afterA3->catalogDigest);
+            self::assertSame($beforeA->appliedMigrationNames(), $afterA3->appliedMigrationNames());
+            self::assertSame($beforeA->moduleRecords, $afterA3->moduleRecords);
+        } finally {
+            foreach ([$tmpSplitDir, $tmpRetryDir] as $d) {
+                foreach (glob($d.'/*') ?: [] as $f) {
+                    unlink($f);
+                }
+                rmdir($d);
+            }
         }
+    }
+
+    /**
+     * T02-R1-05: If the physical PostgreSQL backend session holding the outer advisory lock is lost/reconnected
+     * between migration groups, ApplySchema aborts with lock_session_lost BEFORE running the next group.
+     */
+    public function testR2LockSessionLossBetweenGroupsAbortsBeforeNextGroup(): void
+    {
+        $app = $this->bootFreshApp();
+        $this->resetDisposable($app, 'app_a');
+
+        $policy = $this->buildProfilePolicy($app, 't02-lock-loss', 'app', 'app_a');
+        $plan = (new PlanSchema(
+            $app->make(SchemaSets::class),
+            $app['config'],
+            $app->make('migrator'),
+            $policy,
+        ))->handle($this->appAllowedSets(), 'app_a');
+
+        $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+        $reconnected = false;
+        $hooks = new SchemaExecutionHooks(
+            afterCommitBeforeReturn: static function (string $groupKey) use ($app, &$reconnected): void {
+                if ($groupKey === 'central:platform') {
+                    // Close the session holding pg_advisory_lock and open a brand-new PG backend PID!
+                    $app->make('db')->connection('app_a')->reconnect();
+                    $reconnected = true;
+                }
+            },
+        );
+
+        try {
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare, $hooks))->handle($plan);
+            self::fail('Expected SchemaLockTimeoutException(lock_session_lost) when session reconnects between groups.');
+        } catch (SchemaLockTimeoutException $e) {
+            self::assertSame('lock_session_lost', $e->errorCode);
+            self::assertArrayHasKey('expectedPid', $e->context);
+            self::assertArrayHasKey('actualPid', $e->context);
+            self::assertNotSame($e->context['expectedPid'], $e->context['actualPid']);
+        }
+        self::assertTrue($reconnected);
+
+        // Tenant Platform & Tenant Module groups must NOT have executed after lock session loss!
+        $after = $compare->captureSnapshot('app_a');
+        self::assertNotContains('dlv_installations', $after->schemaTables());
+        self::assertNotContains('mod_records', $after->schemaTables());
+        self::assertNotContains('med_files', $after->schemaTables());
     }
 
     /**
@@ -1339,6 +1466,59 @@ PHP);
         self::assertNotSame(0, $reapplyCtrl->getExitCode(), 'CLI apply must block when control table is missing');
         $reapplyCtrlJson = json_decode($reapplyCtrl->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(SchemaDiff::STATE_JOURNAL_WITHOUT_SCHEMA, $reapplyCtrlJson['error']);
+
+        // 5. T02-R1-01 subset & pre-DDL baseline checks on clean app_a:
+        $this->resetDisposable($app, 'app_a');
+        $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
+
+        // 5a. Unapproved subset (no verified catalog baseline) MUST fail BEFORE any transaction/DDL (0 tables committed)!
+        $badSubPlan = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--sets=axiomasoft/vaulter-core:core', '--json']);
+        self::assertNotSame(0, $badSubPlan->getExitCode());
+        self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, json_decode($badSubPlan->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+
+        $badSubApply = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--sets=axiomasoft/vaulter-core:core', '--json']);
+        self::assertNotSame(0, $badSubApply->getExitCode());
+        self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, json_decode($badSubApply->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+        self::assertSame([], $compare->captureSnapshot('app_a')->schemaTables(), 'No DDL may commit when baseline is missing!');
+        self::assertSame([], $compare->captureSnapshot('app_a')->appliedMigrationNames());
+
+        // 5b. Multi-group ApplySchema without intermediateCatalogs MUST reject BEFORE Group 0 DDL!
+        $noInterPolicy = new SchemaPolicy(
+            releaseId: 'no-inter',
+            profile: $this->profile,
+            expectedDatabase: $appADb,
+            allowedSetIds: $this->appAllowedSets(),
+            trustedRoots: $this->trustedRootsForApp($app),
+            ownerPrefixes: $this->ownerPrefixes(),
+            frozenMigrationHashes: $this->appHashes(),
+            packageTablePrefixes: $this->packageTablePrefixes(),
+            expectedCatalog: $this->mapExpectedCatalog('app', 'app_a', $appADb),
+            expectedSets: $this->expectedSets(),
+            intermediateCatalogs: [],
+        );
+        $noInterPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), $noInterPolicy))
+            ->handle($this->appAllowedSets(), 'app_a');
+        try {
+            (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($noInterPlan);
+            self::fail('Expected SchemaDriftException(baseline_missing) when multi-group plan omits intermediateCatalogs.');
+        } catch (SchemaDriftException $e) {
+            self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, $e->errorCode);
+        }
+        self::assertSame([], $compare->captureSnapshot('app_a')->schemaTables());
+
+        // 5c. Approved group-prefix subset (Central Platform only) resolves its verified baseline and succeeds cleanly!
+        $centralSets = implode(',', $this->profileSpec()['executionOrder']['app'][0]['sets']);
+        $centralApply = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--sets='.$centralSets, '--json']);
+        self::assertSame(0, $centralApply->getExitCode(), $centralApply->getOutput().$centralApply->getErrorOutput());
+        $centralJson = json_decode($centralApply->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($centralJson['diff']['matches']);
+        self::assertSame(SchemaDiff::STATE_APPLIED_CLEAN, $centralJson['diff']['state']);
+        self::assertSame($this->profile === 'store' ? 61 : 10, count($centralJson['applied']));
+
+        // 5d. With Central Platform applied, CompareSchema without intermediateCatalogs MUST NOT return partial_prefix!
+        $unverifiedPrefixDiff = $compare->handle($noInterPlan);
+        self::assertNotSame(SchemaDiff::STATE_PARTIAL_PREFIX, $unverifiedPrefixDiff->state);
+        self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, $unverifiedPrefixDiff->state);
     }
 
     /**
@@ -1373,6 +1553,7 @@ PHP);
         // 2. Duplicate physical table creation WITHIN THE SAME SET -> duplicate_table before DDL!
         $tmpDir = sys_get_temp_dir().'/t02-intradup-'.bin2hex(random_bytes(4));
         mkdir($tmpDir.'/dup', 0755, true);
+        mkdir($tmpDir.'/samefile', 0755, true);
         mkdir($tmpDir.'/owner', 0755, true);
         mkdir($tmpDir.'/alterer', 0755, true);
         file_put_contents($tmpDir.'/dup/2026_12_15_910001_first.php', <<<'PHP'
@@ -1391,6 +1572,18 @@ use Packman\Schema\Laravel\PackmanMigration;
 return new class extends PackmanMigration {
     protected function hasTables(): bool { return false; }
     public function up(): void { $this->create('cst_same_tbl', fn (Blueprint $t) => $t->uuid('id')); }
+};
+PHP);
+        file_put_contents($tmpDir.'/samefile/2026_12_15_910003_same_file_dup.php', <<<'PHP'
+<?php
+use Illuminate\Database\Schema\Blueprint;
+use Packman\Schema\Laravel\PackmanMigration;
+return new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function up(): void {
+        $this->create('cst_same_file_tbl', fn (Blueprint $t) => $t->uuid('id'));
+        $this->create('cst_same_file_tbl', fn (Blueprint $t) => $t->uuid('id'));
+    }
 };
 PHP);
         file_put_contents($tmpDir.'/owner/2026_12_15_910010_create_owner.php', <<<'PHP'
@@ -1424,7 +1617,19 @@ PHP);
                 'duplicate_table',
             );
 
-            // 3. Altering a table owned by a DIFFERENT set -> foreign_table_alter before DDL!
+            // 2b. Duplicate physical table creation WITHIN ONE SINGLE FILE -> duplicate_table before DDL!
+            $sameFileSet = new TaggedSchemaSets([
+                $this->providerOf([new SchemaSet('studio/samefile', 'tenant', SchemaScope::Tenant, $tmpDir.'/samefile', 1)]),
+            ]);
+            $this->assertPlanFails(
+                $sameFileSet,
+                $app,
+                new SchemaPolicy('neg-samefile-dup', $this->profile, $appADb, ['studio/samefile:tenant']),
+                ['studio/samefile:tenant'],
+                'duplicate_table',
+            );
+
+            // 3. Altering a table owned by a DIFFERENT set (with dependency) -> foreign_table_alter before DDL!
             $alterSets = new TaggedSchemaSets([
                 $this->providerOf([
                     new SchemaSet('studio/owner-a', 'tenant', SchemaScope::Tenant, $tmpDir.'/owner', 1),
@@ -1438,8 +1643,37 @@ PHP);
                 ['studio/owner-a:tenant', 'studio/owner-b:tenant'],
                 'foreign_table_alter',
             );
+
+            // 3b. Altering a foreign table when the altering set is planned BEFORE the owner set WITHOUT prerequisite -> foreign_table_alter!
+            $outOfOrderSets = new TaggedSchemaSets([
+                $this->providerOf([
+                    new SchemaSet('studio/0-alterer', 'tenant', SchemaScope::Tenant, $tmpDir.'/alterer', 1),
+                    new SchemaSet('studio/z-owner', 'tenant', SchemaScope::Tenant, $tmpDir.'/owner', 1),
+                ]),
+            ]);
+            $this->assertPlanFails(
+                $outOfOrderSets,
+                $app,
+                new SchemaPolicy('neg-falter-ooo', $this->profile, $appADb, ['studio/0-alterer:tenant', 'studio/z-owner:tenant']),
+                ['studio/0-alterer:tenant', 'studio/z-owner:tenant'],
+                'foreign_table_alter',
+            );
+
+            // 3c. Altering an unknown table (no owner in plan and previousCatalog=null) -> unknown_alter_target!
+            $unknownAlterSets = new TaggedSchemaSets([
+                $this->providerOf([
+                    new SchemaSet('studio/only-alterer', 'tenant', SchemaScope::Tenant, $tmpDir.'/alterer', 1),
+                ]),
+            ]);
+            $this->assertPlanFails(
+                $unknownAlterSets,
+                $app,
+                new SchemaPolicy('neg-unknown-alter', $this->profile, $appADb, ['studio/only-alterer:tenant']),
+                ['studio/only-alterer:tenant'],
+                'unknown_alter_target',
+            );
         } finally {
-            foreach ([$tmpDir.'/dup', $tmpDir.'/owner', $tmpDir.'/alterer'] as $d) {
+            foreach ([$tmpDir.'/dup', $tmpDir.'/samefile', $tmpDir.'/owner', $tmpDir.'/alterer'] as $d) {
                 foreach (glob($d.'/*') ?: [] as $f) {
                     unlink($f);
                 }
@@ -1465,19 +1699,65 @@ PHP);
         $crossJson = json_decode($crossProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('profile_mismatch', $crossJson['error']);
 
-        // 2. Tampered lockSha256 in schema map -> CLI rejects with lock_mismatch
+        // 2. Tampered schema-map copy (keeping profile/lock/sets/expectedCatalog, stripping intermediateCatalogs) -> CLI rejects BEFORE planning with schema_map_mismatch!
         $tmpDir = sys_get_temp_dir().'/t02-r104-'.bin2hex(random_bytes(4));
         mkdir($tmpDir.'/set', 0755, true);
-        $badMap = $this->schemaMap;
-        $badMap['profiles'][$this->profile]['lockSha256'] = str_repeat('a', 64);
-        $badMapPath = $tmpDir.'/bad-map.json';
-        file_put_contents($badMapPath, json_encode($badMap, JSON_THROW_ON_ERROR));
+        $strippedMap = $this->schemaMap;
+        $strippedMap['profiles'][$this->profile]['connections']['app']['intermediateCatalogs'] = [];
+        $strippedMapPath = $tmpDir.'/stripped-map.json';
+        file_put_contents($strippedMapPath, json_encode($strippedMap, JSON_THROW_ON_ERROR));
+
+        // Prepare prior-release maps for CLI --previous-map + --previous-map-sha256 probes (T02-R1-04 & T02-R1-07):
+        $prevTamperedHashMap = $this->schemaMap;
+        $prevTamperedHashMap['profiles'][$this->profile]['connections']['app']['migrationHashes']['2026_12_15_000020_create_dlv_tables'] = str_repeat('b', 64);
+        $prevTamperedHashPath = $tmpDir.'/prev-hash-map.json';
+        file_put_contents($prevTamperedHashPath, json_encode($prevTamperedHashMap, JSON_THROW_ON_ERROR));
+        $prevTamperedHashSha = (string) hash_file('sha256', $prevTamperedHashPath);
+
+        $prevIncompatMap = $this->schemaMap;
+        $appExpKey = (string) $prevIncompatMap['profiles'][$this->profile]['connections']['app']['expectedCatalog'];
+        $prevCatalogCopy = $prevIncompatMap['catalogBaselines'][$appExpKey];
+        // Add a legacy column in prior release that is "dropped" in current release -> incompatible_schema_change via catalog-delta!
+        $prevCatalogCopy['columns']['dlv_installations'][] = [
+            'attname' => 'legacy_removed_col',
+            'data_type' => 'text',
+            'attnotnull' => false,
+            'default_expr' => null,
+        ];
+        unset($prevCatalogCopy['catalogDigest']);
+        $prevIncompatMap['profiles'][$this->profile]['connections']['app']['expectedCatalog'] = $prevCatalogCopy;
+        $prevIncompatPath = $tmpDir.'/prev-incompat-map.json';
+        file_put_contents($prevIncompatPath, json_encode($prevIncompatMap, JSON_THROW_ON_ERROR));
+        $prevIncompatSha = (string) hash_file('sha256', $prevIncompatPath);
+
+        $approvedMapPath = $app->basePath('profiles/schema-map.json');
+        $approvedMapSha = (string) hash_file('sha256', $approvedMapPath);
 
         try {
-            $lockProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--map='.$badMapPath, '--json']);
-            self::assertNotSame(0, $lockProc->getExitCode());
-            $lockJson = json_decode($lockProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-            self::assertSame('lock_mismatch', $lockJson['error']);
+            $strippedProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--map='.$strippedMapPath, '--json']);
+            self::assertNotSame(0, $strippedProc->getExitCode());
+            $strippedJson = json_decode($strippedProc->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('schema_map_mismatch', $strippedJson['error']);
+
+            // 2b. CLI --previous-map requires matching --previous-map-sha256 and enforces prior SHA immutability & catalog-delta!
+            $noDigestProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--previous-map='.$approvedMapPath, '--json']);
+            self::assertNotSame(0, $noDigestProc->getExitCode());
+            self::assertSame('missing_previous_map_digest', json_decode($noDigestProc->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+
+            $badDigestProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--previous-map='.$approvedMapPath, '--previous-map-sha256='.str_repeat('0', 64), '--json']);
+            self::assertNotSame(0, $badDigestProc->getExitCode());
+            self::assertSame('previous_schema_map_mismatch', json_decode($badDigestProc->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+
+            $prevHashProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--previous-map='.$prevTamperedHashPath, '--previous-map-sha256='.$prevTamperedHashSha, '--json']);
+            self::assertNotSame(0, $prevHashProc->getExitCode());
+            self::assertSame('migration_hash_mismatch', json_decode($prevHashProc->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+
+            $prevDeltaProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--previous-map='.$prevIncompatPath, '--previous-map-sha256='.$prevIncompatSha, '--json']);
+            self::assertNotSame(0, $prevDeltaProc->getExitCode());
+            self::assertSame('incompatible_schema_change', json_decode($prevDeltaProc->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
+
+            $prevCleanProc = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--previous-map='.$approvedMapPath, '--previous-map-sha256='.$approvedMapSha, '--json']);
+            self::assertSame(0, $prevCleanProc->getExitCode(), $prevCleanProc->getOutput().$prevCleanProc->getErrorOutput());
 
             // 3. Two-way file inventory in PlanSchema (extra file & missing file)
             $v1File = $this->fixturesDir.'/studio-pickup-v1/2026_12_15_810010_create_cst_pickup_tables.php';
@@ -1514,11 +1794,15 @@ PHP);
 
             // Under-lock two-way check in ApplySchema: plan succeeds cleanly, THEN an extra file is dropped before ApplySchema runs!
             $this->resetDisposable($app, 'app_a');
+            $toctouExpected = $this->cloneSnapshotWithExtraRelations(
+                (new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class)))->captureSnapshot('app_a'),
+                ['cst_cities', 'cst_pickup_points', 'cst_pickup_photos'],
+            );
             $cleanPlan = (new PlanSchema(
                 $customSets,
                 $app['config'],
                 $app->make('migrator'),
-                new SchemaPolicy('under-lock', $this->profile, $appADb, ['studio/pickup:tenant'], trustedRoots: ['studio/pickup' => $tmpDir], expectedSets: $expectedSetMeta),
+                new SchemaPolicy('under-lock', $this->profile, $appADb, ['studio/pickup:tenant'], trustedRoots: ['studio/pickup' => $tmpDir], expectedCatalog: $toctouExpected, expectedSets: $expectedSetMeta),
             ))->handle(['studio/pickup:tenant'], 'app_a');
             file_put_contents($tmpDir.'/set/2026_12_15_999998_toctou.php', '<?php return new class extends \Illuminate\Database\Migrations\Migration { public function up(): void {} };');
             try {
@@ -1557,8 +1841,10 @@ PHP);
             if (is_dir($tmpDir.'/set')) {
                 rmdir($tmpDir.'/set');
             }
-            if (is_file($badMapPath)) {
-                unlink($badMapPath);
+            foreach ([$strippedMapPath, $prevTamperedHashPath, $prevIncompatPath] as $f) {
+                if (is_file($f)) {
+                    unlink($f);
+                }
             }
             if (is_dir($tmpDir)) {
                 rmdir($tmpDir);
@@ -1584,6 +1870,7 @@ PHP);
                 prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
             ),
         ]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
         $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
 
         $app = $this->bootFreshApp([$studioV1Provider]);
@@ -1596,7 +1883,7 @@ PHP);
             $app->make(SchemaSets::class),
             $app['config'],
             $app->make('migrator'),
-            new SchemaPolicy('r107-v1', $this->profile, 't02_app_v1v2', $setsV1, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline),
+            new SchemaPolicy('r107-v1', $this->profile, 't02_app_v1v2', $setsV1, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline, intermediateCatalogs: [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline]),
         ))->handle($setsV1, 'app_v1v2');
         $reportV1 = (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($planV1);
         $v1Snap = $reportV1->diff->snapshot;
@@ -1610,17 +1897,36 @@ PHP);
 
         $tmpDir = sys_get_temp_dir().'/t02-r107-'.bin2hex(random_bytes(4));
         $cases = [
-            'drop_without_column' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points DROP hours_text'); } };\n",
-            'not_null_without_column' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
-            'helper_method_incompatible' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->tighten(); } private function tighten(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
+            'drop_without_column' => [
+                'expected' => 'incompatible_schema_change',
+                'php' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points DROP hours_text'); } };\n",
+            ],
+            'not_null_without_column' => [
+                'expected' => 'incompatible_schema_change',
+                'php' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
+            ],
+            'helper_method_incompatible' => [
+                'expected' => 'incompatible_schema_change',
+                'php' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->tighten(); } private function tighten(): void { \$this->db()->statement('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } };\n",
+            ],
+            // T02-R1-07: repeated call to parameterized helper (1st call safe expansion, 2nd call incompatible NOT NULL!)
+            'repeated_parameterized_helper' => [
+                'expected' => 'incompatible_schema_change',
+                'php' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->runSql('ALTER TABLE cst_pickup_points ADD COLUMN district text NULL'); \$this->runSql('ALTER TABLE cst_pickup_points ALTER hours_text SET NOT NULL'); } private function runSql(string \$sql): void { \$this->db()->statement(\$sql); } };\n",
+            ],
+            // T02-R1-07: recursive helper MUST NOT be silently ignored -> unconfirmed_ddl_effect!
+            'recursive_helper_rejected' => [
+                'expected' => 'unconfirmed_ddl_effect',
+                'php' => "<?php\nuse Packman\\Schema\\Laravel\\PackmanMigration;\nreturn new class extends PackmanMigration { protected function hasTables(): bool { return false; } public function up(): void { \$this->loop('ALTER TABLE cst_pickup_points ADD COLUMN district text NULL'); } private function loop(string \$sql): void { \$this->db()->statement(\$sql); \$this->loop(\$sql); } };\n",
+            ],
         ];
 
         try {
-            foreach ($cases as $name => $php) {
+            foreach ($cases as $name => $spec) {
                 $caseDir = $tmpDir.'/'.$name;
                 mkdir($caseDir, 0755, true);
                 copy($this->fixturesDir.'/studio-pickup-v1/2026_12_15_810010_create_cst_pickup_tables.php', $caseDir.'/2026_12_15_810010_create_cst_pickup_tables.php');
-                file_put_contents($caseDir.'/2026_12_15_810020_bad_v2.php', $php);
+                file_put_contents($caseDir.'/2026_12_15_810020_bad_v2.php', $spec['php']);
 
                 $badSets = new TaggedSchemaSets([
                     $this->providerOf([
@@ -1636,9 +1942,9 @@ PHP);
                 );
                 try {
                     $planner->handle($setsV1, 'app_v1v2');
-                    self::fail("Expected SchemaPlanException(incompatible_schema_change) for {$name}.");
+                    self::fail("Expected SchemaPlanException({$spec['expected']}) for {$name}.");
                 } catch (SchemaPlanException $e) {
-                    self::assertSame('incompatible_schema_change', $e->errorCode, "Wrong error code for {$name}: {$e->getMessage()}");
+                    self::assertSame($spec['expected'], $e->errorCode, "Wrong error code for {$name}: {$e->getMessage()}");
                 }
             }
 
@@ -1711,6 +2017,8 @@ PHP);
             ),
         ]);
 
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $prereqInter = [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline];
         $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
         $v2Baseline = $this->captureCleanFixtureBaseline([$studioV2Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
 
@@ -1725,7 +2033,7 @@ PHP);
             $appV1->make(SchemaSets::class),
             $appV1['config'],
             $appV1->make('migrator'),
-            new SchemaPolicy('pickup-v1', $this->profile, 't02_app_v1v2', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline),
+            new SchemaPolicy('pickup-v1', $this->profile, 't02_app_v1v2', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v1Baseline, intermediateCatalogs: $prereqInter),
         ))->handle($setsV1V2, 'app_v1v2');
         $reportV1 = (new ApplySchema($appV1->make('db'), $appV1->make(SchemaMigrator::class), $compareV1))->handle($planV1);
         self::assertTrue($reportV1->diff->matches);
@@ -1771,6 +2079,7 @@ PHP);
                 packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']],
                 expectedCatalog: $v2Baseline,
                 previousCatalog: $reportV1->diff->snapshot,
+                intermediateCatalogs: $prereqInter,
             ),
         ))->handle($setsV1V2, 'app_v1v2');
         $upgradeReport = (new ApplySchema($appV2->make('db'), $appV2->make(SchemaMigrator::class), $compareV2))->handle($planV2Upgrade);
@@ -1818,7 +2127,7 @@ PHP);
             $appClean->make(SchemaSets::class),
             $appClean['config'],
             $appClean->make('migrator'),
-            new SchemaPolicy('pickup-v2-clean', $this->profile, 't02_app_v2clean', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v2Baseline),
+            new SchemaPolicy('pickup-v2-clean', $this->profile, 't02_app_v2clean', $setsV1V2, ownerPrefixes: [self::STUDIO_PACKAGE => 'cst'], packageTablePrefixes: [self::STUDIO_PACKAGE => ['cst_']], expectedCatalog: $v2Baseline, intermediateCatalogs: $prereqInter),
         ))->handle($setsV1V2, 'app_v2clean');
         $cleanReport = (new ApplySchema($appClean->make('db'), $appClean->make(SchemaMigrator::class), $compareClean))->handle($planCleanV2);
         self::assertTrue($cleanReport->diff->matches);

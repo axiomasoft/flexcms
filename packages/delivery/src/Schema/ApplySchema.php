@@ -72,6 +72,9 @@ final class ApplySchema
             );
         }
 
+        // Require verified expectedCatalog and all inter-group intermediate baselines BEFORE acquiring lock or opening any transaction (T02-R1-01).
+        $this->assertBaselinesPresent($plan);
+
         $this->compare->assertTargetIdentity($plan);
         $db = $this->db->connection($plan->connection);
 
@@ -86,18 +89,20 @@ final class ApplySchema
 
         // Acquire outer session-level advisory lock spanning ALL groups and post-commit verification (T02-R1-05).
         $outerLockAcquired = false;
+        $lockOwnerPid = null;
         $outerLockWaitMs = 0.0;
         $outerLockAcquiredNs = 0;
 
         $db->statement("SET lock_timeout = '{$lockMs}ms'");
         $outerLockWaitStartNs = hrtime(true);
         try {
-            $db->selectOne(
-                'SELECT pg_advisory_lock(?, ?)',
+            $lockRow = $db->selectOne(
+                'SELECT pg_advisory_lock(?, ?), pg_backend_pid() AS pid',
                 [$plan->advisoryLockNamespace, $lockKey],
                 false,
             );
             $outerLockAcquired = true;
+            $lockOwnerPid = is_object($lockRow) && isset($lockRow->pid) ? (int) $lockRow->pid : null;
             $outerLockAcquiredNs = hrtime(true);
             $outerLockWaitMs = ($outerLockAcquiredNs - $outerLockWaitStartNs) / 1_000_000.0;
         } catch (QueryException $e) {
@@ -114,11 +119,14 @@ final class ApplySchema
             throw $e;
         }
 
+        $completedNormally = false;
         try {
+            $this->assertLockSessionIntact($db, $plan, $lockKey, $lockOwnerPid, 'post_acquire');
             $this->compare->assertTargetIdentity($plan);
 
             foreach ($plan->groups as $groupIndex => $group) {
                 $groupKey = $group['scope'].':'.$group['lifecycle'];
+                $this->assertLockSessionIntact($db, $plan, $lockKey, $lockOwnerPid, "before_group:{$groupKey}");
                 $groupSetLookup = array_fill_keys($group['setIds'], true);
                 $groupMigrations = array_values(array_filter(
                     $plan->migrations,
@@ -138,6 +146,8 @@ final class ApplySchema
                         $groupIndex,
                         $groupKey,
                         $groupMigrations,
+                        $lockKey,
+                        $lockOwnerPid,
                         $lockMs,
                         $stmtMs,
                         $outerLockWaitMs,
@@ -151,6 +161,14 @@ final class ApplySchema
                         $db->statement("SET LOCAL statement_timeout = '{$stmtMs}ms'");
 
                         $beforeSession = $this->readTransactionIdentity($db);
+                        if ($lockOwnerPid !== null && $beforeSession['pid'] !== $lockOwnerPid) {
+                            throw new SchemaLockTimeoutException(
+                                'lock_session_lost',
+                                "PostgreSQL backend session changed during transaction start on '{$plan->database}' (lock owner PID {$lockOwnerPid}, current PID {$beforeSession['pid']}).",
+                                ['expectedPid' => $lockOwnerPid, 'actualPid' => $beforeSession['pid'], 'group' => $groupKey],
+                            );
+                        }
+                        $this->assertLockSessionIntact($db, $plan, $lockKey, $lockOwnerPid, "in_tx:{$groupKey}");
                         if ($beforeSession['database'] !== $plan->database) {
                             throw new SchemaSplitConnectionException(
                                 'foreign_database',
@@ -235,9 +253,20 @@ final class ApplySchema
                             $guardState->expectedDatabase = $plan->database;
                             $guardState->expectedSchema = $plan->schemaName;
 
-                            // Pre-SQL split-connection guard: blocks newly established foreign connections BEFORE any SQL runs (T02-R1-02).
-                            $connectionListener = static function (ConnectionEstablished $event) use ($guardState, &$firstSplitMismatch): void {
+                            // Pre-SQL guard on every already-open connection via Connection::beforeExecuting() (runs BEFORE PDO execute!).
+                            $guardedConns = $this->armBeforeExecutingGuards($guardState, $firstSplitMismatch);
+
+                            // Pre-SQL split-connection guard: arms beforeExecuting on newly established foreign connections
+                            // and purges the cached handle BEFORE throwing, blocking retries inside the same migration (T02-R1-02).
+                            $connectionListener = function (ConnectionEstablished $event) use ($guardState, &$firstSplitMismatch, &$guardedConns): void {
                                 if ($guardState->active && $event->connection !== $guardState->allowedConnection) {
+                                    if ($event->connection instanceof Connection) {
+                                        $this->armSingleConnectionGuard($event->connection, $guardState, $firstSplitMismatch);
+                                        $guardedConns[] = $event->connection;
+                                    }
+                                    if (is_string($event->connectionName) && $event->connectionName !== '' && $event->connectionName !== $guardState->allowedConnection->getName()) {
+                                        $this->db->purge($event->connectionName);
+                                    }
                                     $firstSplitMismatch ??= [
                                         'stage' => 'connection_established',
                                         'connection' => $event->connectionName,
@@ -249,9 +278,6 @@ final class ApplySchema
                                     );
                                 }
                             };
-
-                            // Pre-SQL guard on every already-open connection via Connection::beforeExecuting() (runs BEFORE PDO execute!).
-                            $guardedConns = $this->armBeforeExecutingGuards($guardState, $firstSplitMismatch);
 
                             $queryListener = function (QueryExecuted $event) use (
                                 $db,
@@ -515,6 +541,7 @@ final class ApplySchema
             }
 
             // Independent post-commit catalog & journal verification STILL under outer session advisory lock (T02-R1-05).
+            $this->assertLockSessionIntact($db, $plan, $lockKey, $lockOwnerPid, 'post_commit');
             $postDiff = $this->compare->handle($plan);
             if (! $postDiff->matches) {
                 throw new SchemaDriftException(
@@ -530,6 +557,8 @@ final class ApplySchema
                 $groupTraces[0]['outerLockHoldMs'] = round($totalLockHoldMs, 3);
             }
 
+            $completedNormally = true;
+
             return new SchemaReport(
                 releaseId: $plan->releaseId,
                 profile: $plan->profile,
@@ -543,14 +572,129 @@ final class ApplySchema
                 diff: $postDiff,
             );
         } finally {
+            $unlockReturnedFalse = false;
             if ($outerLockAcquired) {
-                $db->selectOne(
-                    'SELECT pg_advisory_unlock(?, ?)',
-                    [$plan->advisoryLockNamespace, $lockKey],
-                    false,
-                );
+                try {
+                    $unlockRow = $db->selectOne(
+                        'SELECT pg_advisory_unlock(?, ?) AS unlocked',
+                        [$plan->advisoryLockNamespace, $lockKey],
+                        false,
+                    );
+                    $unlocked = is_object($unlockRow) && isset($unlockRow->unlocked) && (bool) $unlockRow->unlocked;
+                    if (! $unlocked) {
+                        $unlockReturnedFalse = true;
+                    }
+                } catch (QueryException) {
+                    $unlockReturnedFalse = true;
+                }
             }
             $this->resetSessionLockTimeout($db);
+            if ($unlockReturnedFalse && $completedNormally) {
+                throw new SchemaLockTimeoutException(
+                    'lock_session_lost',
+                    "Outer PostgreSQL advisory lock on '{$plan->database}' was no longer held at unlock time.",
+                    ['connection' => $plan->connection, 'database' => $plan->database, 'expectedPid' => $lockOwnerPid],
+                );
+            }
+        }
+    }
+
+    /**
+     * Verifies that the plan carries verified final and inter-group catalog baselines BEFORE any DDL runs (T02-R1-01).
+     *
+     * @throws SchemaDriftException
+     */
+    private function assertBaselinesPresent(SchemaPlan $plan): void
+    {
+        if ($plan->expectedCatalog === null) {
+            throw new SchemaDriftException(
+                SchemaDiff::STATE_BASELINE_MISSING,
+                "Cannot apply SchemaPlan on '{$plan->database}' without a verified expectedCatalog baseline.",
+                ['profile' => $plan->profile, 'connection' => $plan->connection, 'database' => $plan->database],
+            );
+        }
+
+        $groupCount = count($plan->groups);
+        if ($groupCount <= 1) {
+            return;
+        }
+
+        $prevNames = $plan->previousCatalog !== null ? $plan->previousCatalog->appliedMigrationNames() : null;
+        if ($prevNames !== null) {
+            sort($prevNames, SORT_STRING);
+        }
+
+        $accumulated = [];
+        for ($idx = 0; $idx < $groupCount - 1; ++$idx) {
+            $group = $plan->groups[$idx];
+            $groupKey = $group['scope'].':'.$group['lifecycle'];
+            $groupSetLookup = array_fill_keys($group['setIds'], true);
+            foreach ($plan->migrations as $m) {
+                if (isset($groupSetLookup[$m['setId']])) {
+                    $accumulated[] = (string) $m['migration'];
+                }
+            }
+            $sortedPrefix = array_values(array_unique($accumulated));
+            sort($sortedPrefix, SORT_STRING);
+            $prefixKey = hash('sha256', json_encode($sortedPrefix, JSON_THROW_ON_ERROR));
+
+            $hasIntermediate = isset($plan->intermediateCatalogs[$prefixKey]);
+            $matchesPrevious = $prevNames !== null && $prevNames === $sortedPrefix;
+
+            if (! $hasIntermediate && ! $matchesPrevious) {
+                throw new SchemaDriftException(
+                    SchemaDiff::STATE_BASELINE_MISSING,
+                    "Cannot apply multi-group SchemaPlan on '{$plan->database}' without verified intermediate baseline after group '{$groupKey}'.",
+                    ['group' => $groupKey, 'prefixKey' => $prefixKey, 'migrationCount' => count($sortedPrefix)],
+                );
+            }
+        }
+    }
+
+    /**
+     * Verifies the physical PostgreSQL backend session PID still matches the lock owner and still holds the advisory lock (T02-R1-05).
+     *
+     * @throws SchemaLockTimeoutException
+     */
+    private function assertLockSessionIntact(
+        Connection $db,
+        SchemaPlan $plan,
+        int $lockKey,
+        ?int $lockOwnerPid,
+        string $stage,
+    ): void {
+        if ($lockOwnerPid === null) {
+            return;
+        }
+
+        $row = $db->selectOne(
+            "SELECT pg_backend_pid() AS pid, EXISTS (
+                SELECT 1 FROM pg_locks
+                WHERE locktype = 'advisory'
+                  AND pid = pg_backend_pid()
+                  AND classid = ?
+                  AND objid = ?
+                  AND objsubid = 2
+                  AND granted = true
+            ) AS lock_held",
+            [$plan->advisoryLockNamespace, $lockKey],
+            false,
+        );
+        $actualPid = is_object($row) && isset($row->pid) ? (int) $row->pid : -1;
+        $lockHeld = is_object($row) && isset($row->lock_held) && (bool) $row->lock_held;
+
+        if ($actualPid !== $lockOwnerPid || ! $lockHeld) {
+            throw new SchemaLockTimeoutException(
+                'lock_session_lost',
+                "PostgreSQL advisory lock ownership lost at '{$stage}' on '{$plan->database}' (owner PID {$lockOwnerPid}, current PID {$actualPid}, held=".($lockHeld ? 'true' : 'false').').',
+                [
+                    'stage' => $stage,
+                    'database' => $plan->database,
+                    'expectedPid' => $lockOwnerPid,
+                    'actualPid' => $actualPid,
+                    'lockHeld' => $lockHeld,
+                ],
+            );
         }
     }
 
@@ -643,45 +787,54 @@ final class ApplySchema
             if (! $conn instanceof Connection) {
                 continue;
             }
-            if (! isset(self::$connectionGuards[$conn])) {
-                $slot = new stdClass();
-                $slot->state = null;
-                $slot->onMismatch = null;
-                self::$connectionGuards[$conn] = $slot;
-                $conn->beforeExecuting(static function (string $query, array $bindings, Connection $connection) use ($slot): void {
-                    $st = $slot->state;
-                    if ($st === null || ! $st->active) {
-                        return;
-                    }
-                    if ($connection !== $st->allowedConnection) {
-                        if (is_callable($slot->onMismatch)) {
-                            ($slot->onMismatch)([
-                                'stage' => 'before_executing_foreign',
-                                'connection' => $connection->getName(),
-                                'sql' => preg_replace('/\s+/', ' ', trim($query)) ?? trim($query),
-                            ]);
-                        }
-                        throw new SchemaSplitConnectionException(
-                            'split_connection',
-                            "Blocked SQL execution on foreign database connection '{$connection->getName()}' before reaching PostgreSQL.",
-                            [
-                                'foreignConnection' => $connection->getName(),
-                                'allowedConnection' => $st->allowedConnection->getName(),
-                            ],
-                        );
-                    }
-                });
-            }
-
-            $slot = self::$connectionGuards[$conn];
-            $slot->state = $guardState;
-            $slot->onMismatch = static function (array $mismatch) use (&$firstSplitMismatch): void {
-                $firstSplitMismatch ??= $mismatch;
-            };
+            $this->armSingleConnectionGuard($conn, $guardState, $firstSplitMismatch);
             $armed[] = $conn;
         }
 
         return $armed;
+    }
+
+    /** @param ?array<string, mixed> $firstSplitMismatch */
+    private function armSingleConnectionGuard(Connection $conn, stdClass $guardState, ?array &$firstSplitMismatch): void
+    {
+        if (self::$connectionGuards === null) {
+            self::$connectionGuards = new WeakMap();
+        }
+        if (! isset(self::$connectionGuards[$conn])) {
+            $slot = new stdClass();
+            $slot->state = null;
+            $slot->onMismatch = null;
+            self::$connectionGuards[$conn] = $slot;
+            $conn->beforeExecuting(static function (string $query, array $bindings, Connection $connection) use ($slot): void {
+                $st = $slot->state;
+                if ($st === null || ! $st->active) {
+                    return;
+                }
+                if ($connection !== $st->allowedConnection) {
+                    if (is_callable($slot->onMismatch)) {
+                        ($slot->onMismatch)([
+                            'stage' => 'before_executing_foreign',
+                            'connection' => $connection->getName(),
+                            'sql' => preg_replace('/\s+/', ' ', trim($query)) ?? trim($query),
+                        ]);
+                    }
+                    throw new SchemaSplitConnectionException(
+                        'split_connection',
+                        "Blocked SQL execution on foreign database connection '{$connection->getName()}' before reaching PostgreSQL.",
+                        [
+                            'foreignConnection' => $connection->getName(),
+                            'allowedConnection' => $st->allowedConnection->getName(),
+                        ],
+                    );
+                }
+            });
+        }
+
+        $slot = self::$connectionGuards[$conn];
+        $slot->state = $guardState;
+        $slot->onMismatch = static function (array $mismatch) use (&$firstSplitMismatch): void {
+            $firstSplitMismatch ??= $mismatch;
+        };
     }
 
     /** @param list<Connection> $connections */

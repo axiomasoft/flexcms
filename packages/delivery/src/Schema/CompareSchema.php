@@ -647,11 +647,8 @@ final readonly class CompareSchema
             return SchemaDiff::STATE_PARTIAL_PREFIX;
         }
 
-        // If the plan defines explicit intermediate group checkpoints, reject unverified mid-group partial states.
-        if ($plan->intermediateCatalogs !== []) {
-            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-        }
-
+        // Never accept an unverified partial prefix as continuable partial_prefix (T02-R1-01):
+        // check obvious missing/extra planned tables for clear diagnostics, then fail closed.
         $appliedSet = array_fill_keys($journalApplied, true);
         $expectedAppliedTables = [];
         foreach ($plan->migrations as $m) {
@@ -679,7 +676,11 @@ final readonly class CompareSchema
             }
         }
 
-        return SchemaDiff::STATE_PARTIAL_PREFIX;
+        if ($plan->intermediateCatalogs !== []) {
+            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
+        }
+
+        return SchemaDiff::STATE_BASELINE_MISSING;
     }
 
     /**

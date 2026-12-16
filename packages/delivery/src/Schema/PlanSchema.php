@@ -110,6 +110,7 @@ final readonly class PlanSchema
         $migrations = [];
         $seenMigrationNames = [];
         $tableOwners = [];
+        $tableCreatedAtIndex = [];
         $setDirectories = [];
         $compatibilityIssues = [];
 
@@ -146,6 +147,7 @@ final readonly class PlanSchema
                         $prefixOwners,
                         $seenMigrationNames,
                         $tableOwners,
+                        $tableCreatedAtIndex,
                         $migrations,
                         $compatibilityIssues,
                     );
@@ -159,6 +161,20 @@ final readonly class PlanSchema
                 'setIds' => $orderedSetIds,
                 'batches' => $batches,
             ];
+        }
+
+        // Pass 2 (order-independent ALTER ownership check across the complete CREATE owner map — T02-R1-03):
+        // First reject any cross-set foreign ALTER regardless of set planning order.
+        foreach ($migrations as $mig) {
+            foreach ($mig['alteredTables'] as $table) {
+                if (isset($tableOwners[$table]) && $tableOwners[$table] !== $mig['setId']) {
+                    throw new SchemaPlanException(
+                        'foreign_table_alter',
+                        "Migration '{$mig['migration']}' in '{$mig['setId']}' alters table '{$table}' owned by '{$tableOwners[$table]}'.",
+                        ['migration' => $mig['migration'], 'table' => $table, 'owner' => $tableOwners[$table], 'alteringSet' => $mig['setId']],
+                    );
+                }
+            }
         }
 
         // Verify previously applied migrations from previousCatalog still exist in the plan (two-way upgrade immutability).
@@ -216,6 +232,29 @@ final readonly class PlanSchema
                 "Incompatible schema change in '{$first['migration']}' ({$first['code']}): {$first['message']}",
                 ['issues' => $compatibilityIssues],
             );
+        }
+
+        // Pass 2b: reject any ALTER targeting an unknown table or a table created later in the same set (without previousCatalog).
+        foreach ($migrations as $migIdx => $mig) {
+            foreach ($mig['alteredTables'] as $table) {
+                $existsInPrev = $this->policy->previousCatalog !== null
+                    && isset($this->policy->previousCatalog->relations[$table]);
+                if (! isset($tableOwners[$table])) {
+                    if (! $existsInPrev) {
+                        throw new SchemaPlanException(
+                            'unknown_alter_target',
+                            "Migration '{$mig['migration']}' in '{$mig['setId']}' alters unknown table '{$table}'.",
+                            ['migration' => $mig['migration'], 'table' => $table, 'setId' => $mig['setId']],
+                        );
+                    }
+                } elseif (! $existsInPrev && ($tableCreatedAtIndex[$table] ?? PHP_INT_MAX) > $migIdx) {
+                    throw new SchemaPlanException(
+                        'unknown_alter_target',
+                        "Migration '{$mig['migration']}' in '{$mig['setId']}' alters table '{$table}' before its creating migration.",
+                        ['migration' => $mig['migration'], 'table' => $table, 'setId' => $mig['setId']],
+                    );
+                }
+            }
         }
 
         $canonical = [
@@ -491,6 +530,7 @@ final readonly class PlanSchema
      * @param  array<string, string>  $prefixOwners
      * @param  array<string, string>  $seenMigrationNames
      * @param  array<string, string>  $tableOwners
+     * @param  array<string, int>  $tableCreatedAtIndex
      * @param  list<array<string, mixed>>  $migrations
      * @param  list<array{migration: string, setId: string, code: string, message: string, detail?: string}>  $compatibilityIssues
      */
@@ -500,6 +540,7 @@ final readonly class PlanSchema
         array $prefixOwners,
         array &$seenMigrationNames,
         array &$tableOwners,
+        array &$tableCreatedAtIndex,
         array &$migrations,
         array &$compatibilityIssues,
     ): void {
@@ -671,9 +712,10 @@ final readonly class PlanSchema
             }
 
             $physicalCreated = [];
+            $nextMigrationIndex = count($migrations);
             foreach ($rawCreated as $table) {
                 $this->assertPhysicalTableAllowed($table, $set, $name, $prefixOwners);
-                // Reject duplicate physical table creation BOTH across sets AND within the same set!
+                // Reject duplicate physical table creation across sets, within a set, AND within a single file (T02-R1-03).
                 if (isset($tableOwners[$table])) {
                     throw new SchemaPlanException(
                         'duplicate_table',
@@ -682,6 +724,7 @@ final readonly class PlanSchema
                     );
                 }
                 $tableOwners[$table] = $set->id();
+                $tableCreatedAtIndex[$table] = $nextMigrationIndex;
                 $physicalCreated[] = $table;
             }
 
@@ -700,25 +743,10 @@ final readonly class PlanSchema
                 }
             }
 
+            // Prefix validation runs in Pass 1; cross-set and unknown ALTER ownership checks run in Pass 2 over the complete owner map.
             $physicalAltered = [];
             foreach ($rawAltered as $table) {
                 $this->assertPhysicalTableAllowed($table, $set, $name, $prefixOwners);
-                // Enforce ALTER target ownership: table must belong to this set (or exist in previousCatalog).
-                if (isset($tableOwners[$table])) {
-                    if ($tableOwners[$table] !== $set->id()) {
-                        throw new SchemaPlanException(
-                            'foreign_table_alter',
-                            "Migration '{$name}' in '{$set->id()}' alters table '{$table}' owned by '{$tableOwners[$table]}'.",
-                            ['migration' => $name, 'table' => $table, 'owner' => $tableOwners[$table], 'alteringSet' => $set->id()],
-                        );
-                    }
-                } elseif ($this->policy->previousCatalog !== null && ! isset($this->policy->previousCatalog->relations[$table])) {
-                    throw new SchemaPlanException(
-                        'unknown_alter_target',
-                        "Migration '{$name}' in '{$set->id()}' alters unknown table '{$table}'.",
-                        ['migration' => $name, 'table' => $table, 'setId' => $set->id()],
-                    );
-                }
                 $physicalAltered[] = $table;
             }
 

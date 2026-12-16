@@ -35,6 +35,8 @@ final class SchemaCommand extends Command
         {--database= : Expected PostgreSQL current_database() name}
         {--schema=public : Expected PostgreSQL current_schema() name}
         {--map= : Path to approved profiles/schema-map.json}
+        {--previous-map= : Path to verified prior-release schema-map.json for upgrade checks}
+        {--previous-map-sha256= : Expected SHA-256 digest of --previous-map}
         {--sets= : Comma-separated SchemaSet IDs (defaults to approved map for connection)}
         {--release=t02 : Release identifier}
         {--json : Emit machine-readable JSON}';
@@ -76,6 +78,23 @@ final class SchemaCommand extends Command
 
         if (! is_file($mapPath)) {
             return $this->emitError('missing_schema_map', "Schema map file not found: {$mapPath}", ['map' => $mapPath]);
+        }
+
+        // Verify schema-map.json SHA-256 against the cryptographically pinned ProfileBootPlan manifest BEFORE decoding (T02-R1-04).
+        if ($bootPlan->schemaMap === '') {
+            return $this->emitError(
+                'missing_schema_map_digest',
+                'Verified ProfileBootPlan does not pin a schemaMap SHA-256 digest.',
+                ['profile' => $profile],
+            );
+        }
+        $diskMapSha = hash_file('sha256', $mapPath);
+        if ($diskMapSha === false || ! hash_equals($bootPlan->schemaMap, $diskMapSha)) {
+            return $this->emitError(
+                'schema_map_mismatch',
+                "Schema map '{$mapPath}' SHA-256 does not match verified ProfileBootPlan schemaMap digest.",
+                ['map' => $mapPath, 'expected' => $bootPlan->schemaMap, 'actual' => $diskMapSha],
+            );
         }
 
         /** @var array<string, mixed> $map */
@@ -143,6 +162,82 @@ final class SchemaCommand extends Command
         }
 
         try {
+            // Optionally bind verified previous-release migration SHA-256 hashes & catalog baseline for upgrades (T02-R1-04 / T02-R1-07).
+            $previousCatalog = null;
+            $prevMapPath = trim((string) $this->option('previous-map'));
+            $prevMapExpectedSha = trim((string) $this->option('previous-map-sha256'));
+            if ($prevMapPath !== '' || $prevMapExpectedSha !== '') {
+                if ($prevMapPath === '' || $prevMapExpectedSha === '') {
+                    return $this->emitError(
+                        'missing_previous_map_digest',
+                        'Both --previous-map and --previous-map-sha256 must be provided together.',
+                        ['previousMap' => $prevMapPath],
+                    );
+                }
+                if (! is_file($prevMapPath)) {
+                    return $this->emitError(
+                        'missing_previous_schema_map',
+                        "Previous release schema map not found: {$prevMapPath}",
+                        ['previousMap' => $prevMapPath],
+                    );
+                }
+                $actualPrevSha = hash_file('sha256', $prevMapPath);
+                if ($actualPrevSha === false || ! hash_equals($prevMapExpectedSha, $actualPrevSha)) {
+                    return $this->emitError(
+                        'previous_schema_map_mismatch',
+                        "Previous release schema map '{$prevMapPath}' SHA-256 does not match --previous-map-sha256.",
+                        ['previousMap' => $prevMapPath, 'expected' => $prevMapExpectedSha, 'actual' => $actualPrevSha],
+                    );
+                }
+
+                /** @var array<string, mixed> $prevMap */
+                $prevMap = json_decode((string) file_get_contents($prevMapPath), true, flags: JSON_THROW_ON_ERROR);
+                $prevProfileSpec = $prevMap['profiles'][$profile] ?? null;
+                $prevConnSpec = is_array($prevProfileSpec) ? ($prevProfileSpec['connections'][$connKey] ?? null) : null;
+                if (! is_array($prevConnSpec)) {
+                    return $this->emitError(
+                        'unknown_previous_profile',
+                        "Previous schema map does not declare profile '{$profile}' connection '{$connKey}'.",
+                        ['profile' => $profile, 'connection' => $connKey],
+                    );
+                }
+
+                /** @var array<string, string> $prevHashes */
+                $prevHashes = is_array($prevConnSpec['migrationHashes'] ?? null) ? $prevConnSpec['migrationHashes'] : [];
+                foreach ($prevHashes as $prevMigName => $prevMigSha) {
+                    if (is_string($prevMigName) && is_string($prevMigSha)) {
+                        $frozenHashes[$prevMigName] = $prevMigSha;
+                    }
+                }
+
+                $prevBaselines = is_array($prevMap['catalogBaselines'] ?? null) ? $prevMap['catalogBaselines'] : [];
+                $prevExpectedRef = $prevConnSpec['expectedCatalog'] ?? null;
+                $rawPrev = is_array($prevExpectedRef)
+                    ? $prevExpectedRef
+                    : (is_string($prevExpectedRef) && is_array($prevBaselines[$prevExpectedRef] ?? null) ? $prevBaselines[$prevExpectedRef] : null);
+                if ($rawPrev === null) {
+                    return $this->emitError(
+                        'previous_baseline_missing',
+                        "Previous schema map does not contain a verified expectedCatalog for '{$profile}/{$connKey}'.",
+                        ['profile' => $profile, 'connection' => $connKey],
+                    );
+                }
+                if (! isset($rawPrev['journal']) && $prevHashes !== []) {
+                    $prevNames = array_keys($prevHashes);
+                    sort($prevNames, SORT_STRING);
+                    $rawPrev['journal'] = array_map(
+                        static fn (string $m): array => ['migration' => $m, 'batch' => 1],
+                        $prevNames,
+                    );
+                }
+                $previousCatalog = SchemaCatalogSnapshot::fromNormalizedArray(
+                    $rawPrev,
+                    $connection,
+                    $database,
+                    $schemaName,
+                );
+            }
+
             // Load verified expectedCatalog and intermediate group catalogs from schema-map.json (T02-R1-01).
             $expectedCatalog = null;
             $intermediateCatalogs = [];
@@ -159,23 +254,6 @@ final class SchemaCommand extends Command
                 return null;
             };
 
-            $sortedSelected = array_values(array_unique($selectedSetIds));
-            sort($sortedSelected, SORT_STRING);
-            $sortedAllowed = array_values(array_unique($allowedSetIds));
-            sort($sortedAllowed, SORT_STRING);
-
-            if ($sortedSelected === $sortedAllowed) {
-                $rawExpected = $resolveCatalog($connSpec['expectedCatalog'] ?? null);
-                if ($rawExpected !== null) {
-                    $expectedCatalog = SchemaCatalogSnapshot::fromNormalizedArray(
-                        $rawExpected,
-                        $connection,
-                        $database,
-                        $schemaName,
-                    );
-                }
-            }
-
             if (is_array($connSpec['intermediateCatalogs'] ?? null)) {
                 foreach ($connSpec['intermediateCatalogs'] as $prefixKey => $rawRef) {
                     $rawSnap = $resolveCatalog($rawRef);
@@ -190,6 +268,47 @@ final class SchemaCommand extends Command
                 }
             }
 
+            $expandedSelected = $this->expandSelectedSets($selectedSetIds, $expectedSets);
+            $sortedSelected = $expandedSelected;
+            sort($sortedSelected, SORT_STRING);
+            $sortedAllowed = array_values(array_unique($allowedSetIds));
+            sort($sortedAllowed, SORT_STRING);
+
+            if ($sortedSelected === $sortedAllowed) {
+                $rawExpected = $resolveCatalog($connSpec['expectedCatalog'] ?? null);
+                if ($rawExpected !== null) {
+                    $expectedCatalog = SchemaCatalogSnapshot::fromNormalizedArray(
+                        $rawExpected,
+                        $connection,
+                        $database,
+                        $schemaName,
+                    );
+                }
+            } else {
+                $subsetMigrations = [];
+                $allMapped = $expandedSelected !== [];
+                foreach ($expandedSelected as $sid) {
+                    $migs = $expectedSets[$sid]['migrations'] ?? null;
+                    if (! is_array($migs)) {
+                        $allMapped = false;
+                        break;
+                    }
+                    foreach ($migs as $m) {
+                        if (is_array($m) && isset($m['migration']) && is_string($m['migration'])) {
+                            $subsetMigrations[] = $m['migration'];
+                        }
+                    }
+                }
+                if ($allMapped && $subsetMigrations !== []) {
+                    $subsetMigrations = array_values(array_unique($subsetMigrations));
+                    sort($subsetMigrations, SORT_STRING);
+                    $subsetKey = hash('sha256', json_encode($subsetMigrations, JSON_THROW_ON_ERROR));
+                    if (isset($intermediateCatalogs[$subsetKey])) {
+                        $expectedCatalog = $intermediateCatalogs[$subsetKey];
+                    }
+                }
+            }
+
             $policy = new SchemaPolicy(
                 releaseId: (string) $this->option('release'),
                 profile: $profile,
@@ -200,6 +319,7 @@ final class SchemaCommand extends Command
                 frozenMigrationHashes: $frozenHashes,
                 packageTablePrefixes: $packageTablePrefixes,
                 expectedCatalog: $expectedCatalog,
+                previousCatalog: $previousCatalog,
                 schemaName: $schemaName,
                 expectedSets: $expectedSets,
                 intermediateCatalogs: $intermediateCatalogs,
@@ -215,6 +335,13 @@ final class SchemaCommand extends Command
             $comparer = new CompareSchema($db, $migrator);
 
             $plan = $planner->handle($selectedSetIds, $connection);
+            if ($mode === 'plan' && $plan->expectedCatalog === null) {
+                return $this->emitError(
+                    'baseline_missing',
+                    "Selected SchemaSet subset for '{$profile}/{$connKey}' has no verified catalog baseline in approved schema map.",
+                    ['profile' => $profile, 'connection' => $connection, 'selectedSets' => $selectedSetIds],
+                );
+            }
             if ($this->option('json')) {
                 $this->laravel->make('migrator')->setOutput(new NullOutput());
             }
@@ -244,6 +371,42 @@ final class SchemaCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Expands selected SchemaSet IDs with their declared prerequisites (and implicit module prerequisite)
+     * according to the verified schema map so subset baseline lookup matches PlanSchema expansion.
+     *
+     * @param  list<string>  $selectedSetIds
+     * @param  array<string, array<string, mixed>>  $expectedSets
+     * @return list<string>
+     */
+    private function expandSelectedSets(array $selectedSetIds, array $expectedSets): array
+    {
+        $seen = [];
+        $queue = array_values(array_unique($selectedSetIds));
+        while ($queue !== []) {
+            $id = array_shift($queue);
+            if (isset($seen[$id])) {
+                continue;
+            }
+            $seen[$id] = true;
+            $spec = $expectedSets[$id] ?? null;
+            if (! is_array($spec)) {
+                continue;
+            }
+            $deps = is_array($spec['prerequisiteSets'] ?? null) ? $spec['prerequisiteSets'] : [];
+            if (($spec['scope'] ?? null) === 'tenant' && ($spec['lifecycle'] ?? null) === 'module') {
+                $deps[] = 'axiomasoft/packman-modules:tenant';
+            }
+            foreach ($deps as $depId) {
+                if (is_string($depId) && ! isset($seen[$depId])) {
+                    $queue[] = $depId;
+                }
+            }
+        }
+
+        return array_keys($seen);
     }
 
     /** @param array<string, mixed> $context */
