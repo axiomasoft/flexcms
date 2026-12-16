@@ -23,7 +23,9 @@ use FlexCMS\Content\Preview\PreviewSelection;
 use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\SiteScope;
@@ -94,6 +96,12 @@ final class EditPage extends Component
     /** @var list<array<string, mixed>> */
     private array $pendingLocalEdits = [];
     private ?RecordSnapshot $pickupSnapshot = null;
+    /** @var ?array<string, mixed> */
+    private ?array $impactBeforeValues = null;
+    /** @var ?array<string, mixed> */
+    private ?array $impactAfterValues = null;
+    /** @var ?list<DraftDocument> */
+    private ?array $impactPagesOverride = null;
 
     public function __construct(
         private ?DocumentRows $rows = null,
@@ -163,6 +171,9 @@ final class EditPage extends Component
             $this->conflictDetails = null;
             $this->fieldErrors = null;
             $this->impactSummary = null;
+            $this->impactBeforeValues = null;
+            $this->impactAfterValues = null;
+            $this->impactPagesOverride = null;
             $this->scopeConfirmed = false;
             $this->confirmedScopePayload = null;
             if ($this->form->kind === NodeKind::Section) {
@@ -174,6 +185,13 @@ final class EditPage extends Component
                 $this->activeSectionField = null;
             }
             $this->setInitialFocus();
+        });
+    }
+
+    public function hydrate(): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
         });
     }
 
@@ -284,6 +302,9 @@ final class EditPage extends Component
         $this->status = 'changed';
         $this->hasUnsavedChanges = true;
         $this->impactSummary = null;
+        $this->impactBeforeValues = null;
+        $this->impactAfterValues = null;
+        $this->impactPagesOverride = null;
         $this->scopeConfirmed = false;
         $this->confirmedScopePayload = null;
     }
@@ -478,23 +499,19 @@ final class EditPage extends Component
                 ? $this->form->sectionValues
                 : $resolvedBefore);
 
-            $pages = $pagesOverride ?? $this->rows()->readActivePageDrafts($scope, $this->locale);
-            $accepts = static fn (mixed $v): bool => $targetField === 'limit'
-                ? (is_int($v) && $v >= 1 && $v <= 12)
-                : ($v !== null);
-
-            $result = $this->impactPreview()->compareSharedSection(
+            $result = $this->calculateSectionImpact(
+                scope: $scope,
                 sectionId: $targetSectionId,
                 field: $targetField,
-                pages: $pages,
-                beforeSectionValues: $resolvedBefore,
-                afterSectionValues: $resolvedAfter,
-                accepts: $accepts,
-                lockedValuesByInstance: $this->lockedValuesByInstance,
-                themeDefaults: $this->themeDefaultsByBlock['studio.pickup-points'] ?? [],
+                beforeValues: $resolvedBefore,
+                afterValues: $resolvedAfter,
+                pagesOverride: $pagesOverride,
             );
             $this->activeSectionField = $targetField;
             $this->impactSummary = $result;
+            $this->impactBeforeValues = $resolvedBefore;
+            $this->impactAfterValues = $resolvedAfter;
+            $this->impactPagesOverride = $pagesOverride;
             $this->scopeConfirmed = false;
             $this->confirmedScopePayload = null;
         });
@@ -504,29 +521,88 @@ final class EditPage extends Component
 
     /**
      * Explicit editor confirmation of computed shared-section impact scope (passed forward to T11).
+     * Re-checks `section_write` permission and re-reads current DB dependencies before confirming;
+     * rejects stale impact with 409 `impact_changed` and refreshes `$this->impactSummary`.
      */
     public function confirmScope(): void
     {
-        if ($this->impactSummary === null) {
-            throw new ContentException('impact_preview_required', 422, 'Compute section impact before confirming scope.');
-        }
-
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $sectionId = (string) ($this->impactSummary['section'] ?? $this->nodeId);
             $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $sectionId);
+
+            if ($this->impactSummary === null) {
+                throw new ContentException(
+                    'impact_preview_required',
+                    422,
+                    'Compute section impact before confirming scope.',
+                    meta: ['site' => $scope->siteId],
+                );
+            }
+
+            $field = (string) ($this->impactSummary['field'] ?? $this->activeSectionField ?? '');
+            if ($field === '') {
+                throw new ContentException(
+                    'unknown_field',
+                    422,
+                    'Section field is required to confirm scope.',
+                    meta: ['site' => $scope->siteId],
+                );
+            }
+
+            if ($this->impactPagesOverride === null) {
+                $serverSection = $this->rows()->readDraft($scope, new DocumentKey($scope, $sectionId, $this->locale));
+                $freshBefore = ($serverSection !== null && $serverSection->body instanceof SectionBody)
+                    ? $serverSection->body->values
+                    : ($this->impactBeforeValues ?? $this->baselineSectionValues);
+                $freshAfter = ($this->form !== null && $this->form->kind === NodeKind::Section)
+                    ? $this->form->sectionValues
+                    : ($this->impactAfterValues ?? $freshBefore);
+            } else {
+                $freshBefore = $this->impactBeforeValues ?? $this->baselineSectionValues;
+                $freshAfter = $this->impactAfterValues ?? $freshBefore;
+            }
+
+            $freshImpact = $this->calculateSectionImpact(
+                scope: $scope,
+                sectionId: $sectionId,
+                field: $field,
+                beforeValues: $freshBefore,
+                afterValues: $freshAfter,
+                pagesOverride: $this->impactPagesOverride,
+            );
+
+            if ($this->comparableImpact($this->impactSummary) !== $this->comparableImpact($freshImpact)) {
+                $this->scopeConfirmed = false;
+                $this->confirmedScopePayload = null;
+                $this->impactSummary = $freshImpact;
+                $this->impactBeforeValues = $freshBefore;
+                $this->impactAfterValues = $freshAfter;
+                if ($this->impactPagesOverride === null) {
+                    $this->baselineSectionValues = $freshBefore;
+                }
+
+                throw new ContentException(
+                    'impact_changed',
+                    409,
+                    'Масштаб изменения секции изменился. Проверьте обновлённый расчёт и подтвердите снова.',
+                    [['field' => $field, 'code' => 'impact_changed']],
+                    ['site' => $scope->siteId],
+                );
+            }
+
             $this->scopeConfirmed = true;
             $this->confirmedScopePayload = [
                 'siteId' => $scope->siteId,
                 'section' => $sectionId,
-                'field' => (string) ($this->impactSummary['field'] ?? ''),
-                'connectedPages' => $this->impactSummary['connectedPages'] ?? [],
-                'changedPages' => $this->impactSummary['changedPages'] ?? [],
-                'exceptions' => $this->impactSummary['exceptions'] ?? [],
-                'affectedPlacements' => $this->impactSummary['affectedPlacements'] ?? [],
-                'effectiveByPage' => $this->impactSummary['effectiveByPage'] ?? [],
-                'effectiveByPlacement' => $this->impactSummary['effectiveByPlacement'] ?? [],
+                'field' => $field,
+                'connectedPages' => $freshImpact['connectedPages'],
+                'changedPages' => $freshImpact['changedPages'],
+                'exceptions' => $freshImpact['exceptions'],
+                'affectedPlacements' => $freshImpact['affectedPlacements'],
+                'effectiveByPage' => $freshImpact['effectiveByPage'],
+                'effectiveByPlacement' => $freshImpact['effectiveByPlacement'],
                 'confirmedBy' => $principal->principalId(),
-                'summary' => (string) ($this->impactSummary['summary'] ?? ''),
+                'summary' => (string) $freshImpact['summary'],
             ];
             $this->announcements[] = 'Масштаб подтверждён: '.$this->confirmedScopePayload['summary'];
         });
@@ -801,17 +877,97 @@ final class EditPage extends Component
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $beforeValues
+     * @param array<string, mixed> $afterValues
+     * @param ?list<DraftDocument> $pagesOverride
+     * @return array<string, mixed>
+     */
+    private function calculateSectionImpact(
+        SiteScope $scope,
+        string $sectionId,
+        string $field,
+        array $beforeValues,
+        array $afterValues,
+        ?array $pagesOverride = null,
+    ): array {
+        $pages = $pagesOverride ?? $this->rows()->readActivePageDrafts($scope, $this->locale);
+        $accepts = static fn (mixed $v): bool => $field === 'limit'
+            ? (is_int($v) && $v >= 1 && $v <= 12)
+            : ($v !== null);
+
+        return $this->impactPreview()->compareSharedSection(
+            sectionId: $sectionId,
+            field: $field,
+            pages: $pages,
+            beforeSectionValues: $beforeValues,
+            afterSectionValues: $afterValues,
+            accepts: $accepts,
+            lockedValuesByInstance: $this->lockedValuesByInstance,
+            themeDefaults: $this->themeDefaultsByBlock['studio.pickup-points'] ?? [],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $summary
+     * @return array<string, mixed>
+     */
+    private function comparableImpact(array $summary): array
+    {
+        return [
+            'section' => (string) ($summary['section'] ?? ''),
+            'field' => (string) ($summary['field'] ?? ''),
+            'connectedPages' => array_values($summary['connectedPages'] ?? []),
+            'changedPages' => array_values($summary['changedPages'] ?? []),
+            'exceptions' => array_values($summary['exceptions'] ?? []),
+            'detachedCopies' => array_values($summary['detachedCopies'] ?? []),
+            'effectiveByPage' => $summary['effectiveByPage'] ?? [],
+            'effectiveByPlacement' => $summary['effectiveByPlacement'] ?? [],
+            'affectedPlacements' => array_values($summary['affectedPlacements'] ?? []),
+        ];
+    }
+
     /** @param callable(SiteScope, Viewer): void $work */
     private function withSite(callable $work): void
     {
         if (app()->bound(SiteScope::class) && app()->bound(Viewer::class)) {
-            $work(app(SiteScope::class), app(Viewer::class));
+            $scope = app(SiteScope::class);
+            request()->attributes->set('content.resolved_site', $scope->siteId);
+            $work($scope, app(Viewer::class));
             return;
         }
 
-        $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
-        $viewer = Viewer::authenticated($scope);
-        app(SiteExecution::class)->run($scope, $viewer, static fn () => $work($scope, $viewer));
+        $resolvedSiteId = null;
+        request()->attributes->set('content.resolved_site', null);
+        try {
+            $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
+            $resolvedSiteId = $scope->siteId;
+            request()->attributes->set('content.resolved_site', $resolvedSiteId);
+
+            $user = auth()->user();
+            if (!$user instanceof SiteUser) {
+                throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $resolvedSiteId]);
+            }
+
+            $viewer = Viewer::authenticated($scope);
+            app(SiteExecution::class)->run($scope, $viewer, static fn () => $work($scope, $viewer));
+        } catch (Denied $e) {
+            $status = $e->getCode() ?: 403;
+            $code = match ($status) {
+                401 => 'authentication_required',
+                404 => 'hidden',
+                409 => 'conflict',
+                422 => 'invalid_input',
+                default => 'forbidden',
+            };
+            throw new ContentException(
+                errorCode: $code,
+                httpStatus: $status,
+                message: $e->getMessage() ?: $code,
+                meta: ['site' => $resolvedSiteId],
+                previous: $e,
+            );
+        }
     }
 
     private function loadServerDraft(SiteScope $scope): DraftDocument

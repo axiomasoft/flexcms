@@ -1943,25 +1943,50 @@ final class EditTargetTest extends ContentTestCase
         $previewDom = \Dom\HTMLDocument::createFromString((string) $previewHtmlRes->getContent(), LIBXML_NOERROR);
         self::assertSame(0, $previewDom->getElementsByTagName('script')->length, 'Preview HTML MUST contain 0 <script> tags');
 
-        // Negative injection: replaying stale d1 snapshot via POST /livewire-{hash}/update -> 409 stale_draft, DB unchanged
+        // Negative injection: replaying stale d1 snapshot via POST /livewire-{hash}/update -> HTTP 409 stale_draft + problem JSON + content.denied, no testing.ERROR, DB unchanged
         $beforeStale = $this->dbSnapshot();
+        $lwDeniedLogs = [];
+        $lwErrorLogs = [];
+        app('events')->listen(MessageLogged::class, static function (MessageLogged $event) use (&$lwDeniedLogs, &$lwErrorLogs): void {
+            if ($event->message === 'content.denied') {
+                $lwDeniedLogs[] = $event->context;
+            }
+            if ($event->level === 'error' || $event->level === 'critical' || $event->level === 'emergency') {
+                $lwErrorLogs[] = ['level' => $event->level, 'message' => $event->message];
+            }
+        });
+
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
         $staleUpdateRes = $this->postJson($updateUrl, [
             'components' => [[
                 'snapshot' => $lwSnapshot,
                 'updates' => [],
                 'calls' => [
-                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Устаревшая вкладка', 'local']],
+                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Устаревшая вкладка '.self::CANARY, 'local']],
                     ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-stale']],
                 ],
             ]],
         ], ['X-Livewire' => 'true']);
-        self::assertInstanceOf(ContentException::class, $staleUpdateRes->exception);
-        self::assertSame('stale_draft', $staleUpdateRes->exception->errorCode);
-        self::assertSame(409, $staleUpdateRes->exception->httpStatus);
+        $staleUpdateRes->assertStatus(409);
+        self::assertSame('application/problem+json', $staleUpdateRes->headers->get('Content-Type'));
+        self::assertTrue($staleUpdateRes->headers->hasCacheControlDirective('private'));
+        self::assertTrue($staleUpdateRes->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('noindex, nofollow', $staleUpdateRes->headers->get('X-Robots-Tag'));
+        self::assertStringNotContainsString(self::CANARY, (string) $staleUpdateRes->getContent());
+        $staleBody = json_decode((string) $staleUpdateRes->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('urn:flex:problem:stale-draft', $staleBody['type']);
+        self::assertSame(409, $staleBody['status']);
+        self::assertSame('stale_draft', $staleBody['code']);
+        self::assertTrue(Str::isUuid((string) ($staleBody['requestId'] ?? '')));
+        self::assertNotEmpty($lwDeniedLogs);
+        $lastDenied = end($lwDeniedLogs);
+        self::assertSame($this->siteA->siteId, $lastDenied['site']);
+        self::assertSame(409, $lastDenied['status']);
+        self::assertSame('stale_draft', $lastDenied['code']);
+        self::assertSame([], $lwErrorLogs, 'Handled ContentException MUST NOT emit testing.ERROR');
         self::assertSame($beforeStale['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
 
-        // Negative injection: revoke editor role in a separate PG connection/PID -> Livewire HTTP save MUST fail (403 forbidden) and leave DB intact
+        // Negative injection: revoke editor role in a separate PG connection/PID -> Livewire HTTP save MUST return HTTP 403 forbidden + problem JSON + content.denied and leave DB intact
         $beforeRevoke = $this->dbSnapshot();
         $mainPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
         config(['database.connections.revoker' => config('database.connections.pgsql')]);
@@ -1977,20 +2002,56 @@ final class EditTargetTest extends ContentTestCase
         $afterRevokeSnapshot = $this->dbSnapshot();
         self::assertNotSame($beforeRevoke['aut_role_assignments'], $afterRevokeSnapshot['aut_role_assignments']);
 
+        $deniedCountBeforeRevokeCall = count($lwDeniedLogs);
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
         $revokedUpdateRes = $this->postJson($updateUrl, [
             'components' => [[
                 'snapshot' => $lwSnapshot,
                 'updates' => [],
                 'calls' => [
-                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Несанкционированная правка', 'local']],
+                    ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Несанкционированная правка '.self::CANARY, 'local']],
                     ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-revoked']],
                 ],
             ]],
         ], ['X-Livewire' => 'true']);
-        self::assertInstanceOf(ContentException::class, $revokedUpdateRes->exception);
-        self::assertSame('forbidden', $revokedUpdateRes->exception->errorCode);
-        self::assertSame(403, $revokedUpdateRes->exception->httpStatus);
+        $revokedUpdateRes->assertStatus(403);
+        self::assertSame('application/problem+json', $revokedUpdateRes->headers->get('Content-Type'));
+        self::assertTrue($revokedUpdateRes->headers->hasCacheControlDirective('private'));
+        self::assertTrue($revokedUpdateRes->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('noindex, nofollow', $revokedUpdateRes->headers->get('X-Robots-Tag'));
+        self::assertStringNotContainsString(self::CANARY, (string) $revokedUpdateRes->getContent());
+        $revokedBody = json_decode((string) $revokedUpdateRes->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('urn:flex:problem:forbidden', $revokedBody['type']);
+        self::assertSame(403, $revokedBody['status']);
+        self::assertSame('forbidden', $revokedBody['code']);
+        self::assertTrue(Str::isUuid((string) ($revokedBody['requestId'] ?? '')));
+        self::assertSame($deniedCountBeforeRevokeCall + 1, count($lwDeniedLogs));
+        $revokedDenied = end($lwDeniedLogs);
+        self::assertSame($this->siteA->siteId, $revokedDenied['site']);
+        self::assertSame(403, $revokedDenied['status']);
+        self::assertSame('forbidden', $revokedDenied['code']);
+        self::assertSame([], $lwErrorLogs, 'Revoked-role Livewire ContentException MUST NOT emit testing.ERROR');
+        self::assertSame($afterRevokeSnapshot['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
+
+        // Negative injection: unauthenticated Livewire HTTP POST on valid site -> HTTP 401 authentication_required with resolved site
+        $deniedCountBeforeUnauth = count($lwDeniedLogs);
+        $this->flushSession();
+        auth()->guard()->forgetUser();
+        $unauthUpdateRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $lwSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'save', 'params' => ['rev2-lw-http-unauth']],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        $unauthUpdateRes->assertStatus(401);
+        self::assertSame('application/problem+json', $unauthUpdateRes->headers->get('Content-Type'));
+        self::assertSame('authentication_required', $unauthUpdateRes->json('code'));
+        self::assertSame($deniedCountBeforeUnauth + 1, count($lwDeniedLogs));
+        self::assertSame($this->siteA->siteId, end($lwDeniedLogs)['site']);
+        self::assertSame([], $lwErrorLogs);
         self::assertSame($afterRevokeSnapshot['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
         $this->assertCleanScopeTickets();
     }
@@ -2203,6 +2264,206 @@ final class EditTargetTest extends ContentTestCase
             $lwDeny->assertSet('scopeConfirmed', false)
                 ->assertSet('confirmedScopePayload', null);
         });
+        self::assertSame($snapAfterRevoke['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
+        $this->assertCleanScopeTickets();
+    }
+
+    /**
+     * T09-V2-R1-02 (P, N, J3):
+     * Tab A computes shared-section impact for `weekly.limit 6 -> 8` (`/delivery`, `/promo`).
+     * Tab B discards the `promo` draft in PostgreSQL before Tab A confirms.
+     * Tab A calls `confirmScope()` -> MUST re-read live DB dependencies, refuse stale scope with
+     * 409 `impact_changed` (and HTTP 409 + problem JSON + `content.denied` over Livewire HTTP),
+     * leave `scopeConfirmed === false`, and refresh `impactSummary` without `/promo`.
+     */
+    public function testRev2ConfirmScopeDetectsDependencyDriftAndReturns409ImpactChanged(): void
+    {
+        $this->seedStandardNodes($this->siteA);
+        $weeklyDoc = new DraftDocument(
+            format: 1,
+            schemaVersion: 1,
+            kind: NodeKind::Section,
+            key: new DocumentKey($this->siteA, 'weekly', 'ru'),
+            version: 0,
+            baseRevision: null,
+            body: new SectionBody(['limit' => 6]),
+        );
+        $deliveryR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
+        $promoR2 = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
+
+        $this->asStaffA(function () use ($weeklyDoc, $deliveryR8, $promoR2): void {
+            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $saver = app(SaveDraft::class);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'r2-impact-seed-weekly', []), initialDocument: $weeklyDoc);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r2-impact-seed-delivery', []), initialDocument: $deliveryR8);
+            $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 0, 'b1-studio-1', 'r2-impact-seed-promo', []), initialDocument: $promoR2);
+        });
+
+        // 1. Open Tab A via HTTP admin shell and compute impact (weekly.limit 6 -> 8) via real Livewire HTTP update
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $editorRes = $this->get('https://a.test/admin/content/editor/weekly');
+        self::assertSame(200, $editorRes->getStatusCode());
+        $dom = \Dom\HTMLDocument::createFromString((string) $editorRes->getContent(), LIBXML_NOERROR);
+        $updateUrl = '';
+        foreach ($dom->getElementsByTagName('script') as $script) {
+            if ($script->hasAttribute('data-update-uri')) {
+                $updateUrl = (string) $script->getAttribute('data-update-uri');
+                break;
+            }
+        }
+        self::assertNotSame('', $updateUrl);
+        $initialSnapshot = null;
+        foreach ($dom->getElementsByTagName('section') as $section) {
+            if ($section->hasAttribute('wire:snapshot')) {
+                $initialSnapshot = $section->getAttribute('wire:snapshot');
+                break;
+            }
+        }
+        self::assertNotNull($initialSnapshot);
+
+        $computeRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $initialSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'setSectionField', 'params' => ['limit', '8']],
+                    ['path' => '', 'method' => 'computeSectionImpact', 'params' => []],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        self::assertSame(200, $computeRes->getStatusCode(), (string) $computeRes->getContent());
+        $computedSnapshot = (string) $computeRes->json('components.0.snapshot');
+        self::assertNotSame('', $computedSnapshot);
+        $computedData = json_decode($computedSnapshot, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['/delivery', '/promo'], $computedData['data']['impactSummary'][0]['connectedPages'][0]);
+
+        // Also prepare a direct Tab A EditPage instance that computed the same 6 -> 8 impact before Tab B acts
+        $tabA = new EditPage();
+        $this->asStaffA(function () use ($tabA): void {
+            $tabA->mount('weekly', 'ru');
+            $tabA->setSectionField('limit', 8);
+            $summaryBefore = $tabA->computeSectionImpact();
+            self::assertSame(['/delivery', '/promo'], $summaryBefore['connectedPages']);
+            self::assertSame(['/promo'], $summaryBefore['changedPages']);
+            self::assertSame(['delivery' => 4, 'promo' => 8], $summaryBefore['effectiveByPage']);
+            self::assertFalse($tabA->scopeConfirmed);
+        });
+
+        // 2. Tab B discards draft `promo` in PostgreSQL (verified in fresh PG connection/PID!)
+        $this->asStaffA(function (): void {
+            app(SaveDraft::class)->discardDraft(
+                $this->siteA,
+                app(\FlexCMS\Sites\Viewer::class),
+                new DocumentKey($this->siteA, 'promo', 'ru'),
+                expectedVersion: 1,
+                operationKey: 'r2-tab-b-discard-promo',
+            );
+        });
+        $freshPromo = $this->readRowsInFreshConnection('cms_drafts', [
+            'installation_id' => $this->siteA->installationId,
+            'site_id' => $this->siteA->siteId,
+            'node_id' => 'promo',
+            'locale' => 'ru',
+        ]);
+        self::assertCount(1, $freshPromo);
+        self::assertTrue(json_decode((string) $freshPromo[0]['document'], true, flags: JSON_THROW_ON_ERROR)['discarded'] ?? false);
+
+        // 3. Direct Tab A calls confirmScope() -> MUST fail with 409 impact_changed, scopeConfirmed === false, refreshed impactSummary without /promo!
+        $snapBeforeConfirm = $this->dbSnapshot();
+        $this->asStaffA(function () use ($tabA): void {
+            try {
+                $tabA->confirmScope();
+                self::fail('Expected ContentException 409 impact_changed after Tab B discarded promo');
+            } catch (ContentException $e) {
+                self::assertSame('impact_changed', $e->errorCode);
+                self::assertSame(409, $e->httpStatus);
+            }
+            self::assertFalse($tabA->scopeConfirmed);
+            self::assertNull($tabA->confirmedScopePayload);
+            self::assertNotNull($tabA->impactSummary);
+            self::assertSame(['/delivery'], $tabA->impactSummary['connectedPages']);
+            self::assertSame([], $tabA->impactSummary['changedPages']);
+            self::assertSame(['delivery' => 4], $tabA->impactSummary['effectiveByPage']);
+            self::assertSame(['delivery:front-7' => 4], $tabA->impactSummary['effectiveByPlacement']);
+            self::assertCount(1, $tabA->impactSummary['affectedPlacements']);
+            self::assertSame('delivery', $tabA->impactSummary['affectedPlacements'][0]['nodeId']);
+        });
+        self::assertSame($snapBeforeConfirm, $this->dbSnapshot());
+
+        // 4. Livewire HTTP Tab A calls confirmScope() with stale snapshot -> HTTP 409 + problem JSON + content.denied, zero testing.ERROR, DB unchanged!
+        $deniedLogs = [];
+        $errorLogs = [];
+        app('events')->listen(MessageLogged::class, static function (MessageLogged $event) use (&$deniedLogs, &$errorLogs): void {
+            if ($event->message === 'content.denied') {
+                $deniedLogs[] = $event->context;
+            }
+            if ($event->level === 'error' || $event->level === 'critical' || $event->level === 'emergency') {
+                $errorLogs[] = ['level' => $event->level, 'message' => $event->message];
+            }
+        });
+
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $httpConfirmRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $computedSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'confirmScope', 'params' => []],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        $httpConfirmRes->assertStatus(409);
+        self::assertSame('application/problem+json', $httpConfirmRes->headers->get('Content-Type'));
+        self::assertTrue($httpConfirmRes->headers->hasCacheControlDirective('private'));
+        self::assertTrue($httpConfirmRes->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('noindex, nofollow', $httpConfirmRes->headers->get('X-Robots-Tag'));
+        $problem = json_decode((string) $httpConfirmRes->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('urn:flex:problem:impact-changed', $problem['type']);
+        self::assertSame(409, $problem['status']);
+        self::assertSame('impact_changed', $problem['code']);
+        self::assertTrue(Str::isUuid((string) ($problem['requestId'] ?? '')));
+        self::assertCount(1, $deniedLogs);
+        self::assertSame($this->siteA->siteId, $deniedLogs[0]['site']);
+        self::assertSame(409, $deniedLogs[0]['status']);
+        self::assertSame('impact_changed', $deniedLogs[0]['code']);
+        self::assertSame([], $errorLogs);
+        self::assertSame($snapBeforeConfirm, $this->dbSnapshot());
+
+        // 5. After reviewing the refreshed impactSummary (without /promo), Tab A confirms scope cleanly!
+        $this->asStaffA(function () use ($tabA): void {
+            $tabA->confirmScope();
+            self::assertTrue($tabA->scopeConfirmed);
+            self::assertSame(['/delivery'], $tabA->confirmedScopePayload['connectedPages']);
+            self::assertSame(['delivery' => 4], $tabA->confirmedScopePayload['effectiveByPage']);
+        });
+
+        // 6. Negative probe: revoked role on stale impact snapshot MUST return 403 forbidden BEFORE recalculating impact!
+        $mainPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        config(['database.connections.revoker' => config('database.connections.pgsql')]);
+        DB::setDefaultConnection('revoker');
+        try {
+            $revokerPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            self::assertNotSame($mainPid, $revokerPid);
+            app(RoleAdministration::class)->unassign($this->editorRoleId, $this->editorA);
+        } finally {
+            DB::setDefaultConnection('pgsql');
+            DB::purge('revoker');
+        }
+        $snapAfterRevoke = $this->dbSnapshot();
+        $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+        $revokedConfirmRes = $this->postJson($updateUrl, [
+            'components' => [[
+                'snapshot' => $computedSnapshot,
+                'updates' => [],
+                'calls' => [
+                    ['path' => '', 'method' => 'confirmScope', 'params' => []],
+                ],
+            ]],
+        ], ['X-Livewire' => 'true']);
+        $revokedConfirmRes->assertStatus(403);
+        self::assertSame('forbidden', $revokedConfirmRes->json('code'));
+        self::assertSame($this->siteA->siteId, end($deniedLogs)['site']);
+        self::assertSame([], $errorLogs);
         self::assertSame($snapAfterRevoke['cms_drafts'], $this->dbSnapshot()['cms_drafts']);
         $this->assertCleanScopeTickets();
     }
