@@ -43,6 +43,8 @@ use FlexCMS\MediaPublication\PrepareGrant;
 use FlexCMS\MediaPublication\SourceRef;
 use FlexCMS\MediaPublication\SourceUpload;
 use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\Publication\Data\PublicationCandidate;
+use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\PublicationModule;
 use FlexCMS\Publication\PublicationServiceProvider;
@@ -68,10 +70,12 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
@@ -194,6 +198,17 @@ abstract class PublicationTestCase extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->app !== null) {
+            if ($this->app->bound(ReleaseStore::class)) {
+                $this->app->make(ReleaseStore::class)->clear();
+            }
+            foreach (['pgsql', 'control', 'reader_a', 't11_observer', 't11_race_obs'] as $connName) {
+                try {
+                    DB::purge($connName);
+                } catch (\Throwable) {
+                }
+            }
+        }
         if ($this->topology !== '' && is_file($this->topology)) {
             @unlink($this->topology);
             putenv('SITES_TOPOLOGY');
@@ -202,6 +217,26 @@ abstract class PublicationTestCase extends TestCase
             $this->disposeWorkDir($this->workDir, $this->workMarker);
         }
         parent::tearDown();
+
+        Model::clearBootedModels();
+        Facade::clearResolvedInstances();
+
+        // Release heavy per-test references so multi-profile (cms + store/Commerz) runs stay well under 128M memory_limit.
+        $this->schemaMap = [];
+        unset(
+            $this->registry,
+            $this->journal,
+            $this->siteA,
+            $this->siteB,
+            $this->editorA,
+            $this->publisherA,
+            $this->extAdminA,
+            $this->editorB,
+            $this->adminA,
+            $this->guard,
+        );
+        gc_collect_cycles();
+        gc_mem_caches();
     }
 
     protected function disposeWorkDir(string $dir, string $token): void
@@ -935,7 +970,7 @@ abstract class PublicationTestCase extends TestCase
             ? json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)
             : [
                 'task' => 'T11',
-                'round' => 'Exec R2',
+                'round' => (string) (getenv('T11_PROTOCOL_ROUND') ?: 'T11 rev2 Exec R1'),
                 'profile' => $this->profile,
                 'candidateSha' => (string) (getenv('CANDIDATE_SHA') ?: ''),
                 'phpVersion' => PHP_VERSION,
@@ -943,6 +978,56 @@ abstract class PublicationTestCase extends TestCase
             ];
         $data['sections'][$section] = $record;
         file_put_contents($file, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Persists a full HTML page snapshot to T11_PROTOCOL_DIR/snapshots/{profile}/{name}.html (T11-R1-16.3)
+     * and returns its relative path, byte length, and SHA-256 digest.
+     *
+     * @return array{file: string, bytes: int, sha256: string}
+     */
+    protected function saveProtocolSnapshot(string $name, string $html): array
+    {
+        $safe = preg_replace('/[^a-zA-Z0-9._-]+/', '-', $name) ?: 'snapshot';
+        $relative = 'snapshots/'.$this->profile.'/'.$safe.'.html';
+        $dir = (string) (getenv('T11_PROTOCOL_DIR') ?: '');
+        if ($dir !== '' && is_dir($dir)) {
+            $snapDir = rtrim($dir, '/').'/snapshots/'.$this->profile;
+            if (!is_dir($snapDir)) {
+                mkdir($snapDir, 0755, true);
+            }
+            file_put_contents($snapDir.'/'.$safe.'.html', $html);
+        }
+
+        return [
+            'file' => $relative,
+            'bytes' => strlen($html),
+            'sha256' => hash('sha256', $html),
+        ];
+    }
+
+    /**
+     * Extracts per-generation N09 index traversal audit metadata (graphPin/srcDigest/idxDigest/parity) (T11-R1-16.3).
+     *
+     * @return array<string, mixed>
+     */
+    protected function extractImpactAudit(PublicationCandidate $cand, ?PublicationReceipt $receipt = null): array
+    {
+        return [
+            'generation' => $receipt !== null ? $receipt->generation : $cand->manifest->generation,
+            'baseGeneration' => $cand->baseGeneration,
+            'operationKey' => $receipt?->operationKey,
+            'purpose' => $cand->changeSet->purpose,
+            'manifestHash' => $receipt !== null ? $receipt->manifestHash : $cand->manifest->manifestHash,
+            'impactHash' => $cand->impact->impactHash,
+            'graphPin' => $cand->impact->graphPin,
+            'srcDigest' => $cand->impact->srcDigest,
+            'idxDigest' => $cand->impact->idxDigest,
+            'srcEdgeCount' => $cand->impact->srcEdgeCount,
+            'idxEdgeCount' => $cand->impact->idxEdgeCount,
+            'coveredPairs' => $cand->impact->coveredPairs,
+            'parity' => $cand->impact->parity,
+        ];
     }
 
     /**

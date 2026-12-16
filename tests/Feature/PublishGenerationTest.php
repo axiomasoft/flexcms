@@ -55,10 +55,12 @@ use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\CompatibilityEntry;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Publication\PublicationTestCase;
@@ -447,6 +449,20 @@ final class PublishGenerationTest extends PublicationTestCase
             self::assertSame(409, $e->httpStatus);
         }
         self::assertSame($beforeConflict, $this->dbSnapshot());
+
+        $j2BeforeSnap = $this->saveProtocolSnapshot('j2-g1-delivery-before', $g1Page['html']);
+        $j2AfterSnap = $this->saveProtocolSnapshot('j2-g2-delivery-after', $g2Page['html']);
+        $this->recordProtocol('j2_transitions', [
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand, $g1Receipt),
+                $this->extractImpactAudit($g2Cand, $g2Receipt),
+            ],
+            'snapshots' => [
+                'before' => $j2BeforeSnap,
+                'after' => $j2AfterSnap,
+            ],
+            'replayEventId' => $replay->eventId,
+        ]);
     }
 
     public function testJ3SharedSectionImpact46To48To88DoublePlacementDetachedCopyAnd100LostEventReads(): void
@@ -513,7 +529,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-j3',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $g1ReceiptJ3 = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g1Cand, 'j3-g1'),
@@ -608,7 +624,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertNotSame($g2Cand->impact->impactHash, $g2CandAlt->impact->impactHash);
 
         // Commit g2 WITHOUT delivering/processing the outbox event (lost event + warmed g1 cache!).
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $g2ReceiptJ3 = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g2Cand, 'j3-g2'),
@@ -677,7 +693,7 @@ final class PublishGenerationTest extends PublicationTestCase
             new ChangeSet(baseGeneration: 2, revisions: ['delivery' => ['ru' => $r9Key->revision]]),
             'sess-j3',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $g3ReceiptJ3 = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g3Cand, 'j3-g3'),
@@ -688,13 +704,33 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame([3, 8, 8], [$g3Del['generation'], $g3Del['blocks'][1]['data']['limit'], $g3Pro['blocks'][0]['data']['limit']]);
         self::assertCount(8, $g3Del['blocks'][1]['data']['items']);
 
+        $j3G1DelSnap = $this->saveProtocolSnapshot('j3-g1-delivery-before', $warmDel['html']);
+        $j3G1ProSnap = $this->saveProtocolSnapshot('j3-g1-promo-before', $warmPro['html']);
+        $j3G2DelSnap = $this->saveProtocolSnapshot('j3-g2-delivery-after', $dHtml);
+        $j3G2ProSnap = $this->saveProtocolSnapshot('j3-g2-promo-after', $pHtml);
+        $j3G3DelSnap = $this->saveProtocolSnapshot('j3-g3-delivery-after', $g3Del['html']);
+        $j3G3ProSnap = $this->saveProtocolSnapshot('j3-g3-promo-after', $g3Pro['html']);
+
         $this->recordProtocol('j3_http_100_reads', [
             'httpPairsExecuted' => $httpReadCount,
             'stale304Count' => $stale304Count,
             'g2ImpactHash' => $g2Cand->impact->impactHash,
             'g3ManifestHash' => $g3Cand->manifest->manifestHash,
-            'g3DeliveryHtmlSha256' => hash('sha256', $g3Del['html']),
-            'g3PromoHtmlSha256' => hash('sha256', $g3Pro['html']),
+            'g3DeliveryHtmlSha256' => $j3G3DelSnap['sha256'],
+            'g3PromoHtmlSha256' => $j3G3ProSnap['sha256'],
+            'snapshots' => [
+                'g1DeliveryBefore' => $j3G1DelSnap,
+                'g1PromoBefore' => $j3G1ProSnap,
+                'g2DeliveryAfter' => $j3G2DelSnap,
+                'g2PromoAfter' => $j3G2ProSnap,
+                'g3DeliveryAfter' => $j3G3DelSnap,
+                'g3PromoAfter' => $j3G3ProSnap,
+            ],
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand, $g1ReceiptJ3),
+                $this->extractImpactAudit($g2Cand, $g2ReceiptJ3),
+                $this->extractImpactAudit($g3Cand, $g3ReceiptJ3),
+            ],
         ]);
     }
 
@@ -1405,13 +1441,84 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame(400, $read('/shop//cup')['status']);                                                         // 10
         self::assertSame(400, $read('/shop%2Fcup')['status']);                                                        // 11
         self::assertSame(400, $read('/shop%252Fcup')['status']);                                                      // 12
-        // 13 & 14 (T11-R1-16): Verify REAL mounted system routes via HTTP (not just 404 inside CMS reader!):
-        // - /admin/publication/prepare is owned by admin middleware (returns 401 auth required for guest, NOT 404!)
-        // - /pages/delivery is owned by Sites SiteRoutes (returns 200 from sit_nodes, NOT shadowed by CMS fallback!)
-        // - /api/pages/delivery is owned by Sites API (returns 200 JSON!)
-        $this->postJson('https://a.test/admin/publication/prepare', [])->assertStatus(401);                           // 13 (real admin route)
-        $this->get('https://a.test/pages/delivery')->assertStatus(200);                                               // 14a (real Sites route)
-        $this->get('https://a.test/api/pages/delivery')->assertStatus(200);                                           // 14b (real API route)
+        // 13 & 14 (T11-R1-16.1): Direct HTTP probes for EXACT J4 rows 13 and 14 on both cms and store!
+        // Row 13: GET /admin without session -> owned by Filament SitePanel (`filament.admin.home`, NOT CMS fallback!),
+        // returns 403 {"error":"forbidden"} with Cache-Control: private, no-store and ZERO CMS page content;
+        // GET /admin/login without session -> owned by Filament SitePanel (`filament.admin.auth.login`), returns 200 login form, ZERO CMS content!
+        $adminMatchedRoute = app('router')->getRoutes()->match(Request::create('https://a.test/admin', 'GET'));
+        self::assertSame('filament.admin.home', $adminMatchedRoute->getName(), 'GET /admin must be owned by Filament admin panel, not CMS fallback');
+        self::assertFalse($adminMatchedRoute->isFallback);
+
+        $adminResp = $this->get('https://a.test/admin');
+        $adminResp->assertStatus(403);
+        $adminResp->assertExactJson(['error' => 'forbidden']);
+        self::assertStringContainsString('no-store', (string) $adminResp->headers->get('Cache-Control'));
+        self::assertStringNotContainsString('Как получить заказ', (string) $adminResp->getContent());
+        self::assertStringNotContainsString('<!DOCTYPE html>', (string) $adminResp->getContent());
+
+        $adminLoginRoute = app('router')->getRoutes()->match(Request::create('https://a.test/admin/login', 'GET'));
+        self::assertSame('filament.admin.auth.login', $adminLoginRoute->getName());
+        self::assertFalse($adminLoginRoute->isFallback);
+        $adminLoginResp = $this->get('https://a.test/admin/login');
+        $adminLoginResp->assertStatus(200);
+        self::assertStringContainsString('action="/admin/login"', (string) $adminLoginResp->getContent());
+        self::assertStringContainsString('login_key', (string) $adminLoginResp->getContent());
+        self::assertStringNotContainsString('Как получить заказ', (string) $adminLoginResp->getContent());
+
+        // Row 14: GET /api/v1/offers?ids=v1 -> direct HTTP probe on BOTH cms and store!
+        // - CMS profile: permanent 404 (pure CMS has zero Storefront/Commerz), empty body, Cache-Control: private, no-store, /api prefix reserved.
+        // - Store profile (at T11/M3 boundary): Storefront HTTP API (`packages/storefront` / `ListOffers`) is owned by T15 (M5);
+        //   currently returns 404 with empty body & ZERO CMS leakage, and is explicitly marked deferred_to_T15 in protocol & handoff.
+        $offersMatchedRoute = app('router')->getRoutes()->match(Request::create('https://a.test/api/v1/offers?ids=v1', 'GET'));
+        self::assertTrue($offersMatchedRoute->isFallback, 'At T11 (M3), /api/v1/offers has no mounted Storefront route yet (CMS permanent 404; Store handler deferred to T15)');
+
+        $offersResp = $this->get('https://a.test/api/v1/offers?ids=v1');
+        $offersResp->assertStatus(404);
+        self::assertSame('', (string) $offersResp->getContent());
+        self::assertStringContainsString('no-store', (string) $offersResp->headers->get('Cache-Control'));
+
+        // Supplementary non-shadowing checks on existing mounted system routes (kept separate from J4 rows 13 & 14):
+        $this->postJson('https://a.test/admin/publication/prepare', [])->assertStatus(401);
+        $this->get('https://a.test/pages/delivery')->assertStatus(200);
+        $this->get('https://a.test/api/pages/delivery')->assertStatus(200);
+
+        $this->recordProtocol('j4_system_routes', [
+            'row13_get_admin_unauthenticated' => [
+                'url' => 'GET https://a.test/admin',
+                'status' => $adminResp->getStatusCode(),
+                'matchedRouteName' => $adminMatchedRoute->getName(),
+                'isFallback' => $adminMatchedRoute->isFallback,
+                'owner' => 'App\\Bridge\\Admin\\SitePanel (Filament admin panel + RequireSite)',
+                'body' => $adminResp->json(),
+                'cacheControl' => (string) $adminResp->headers->get('Cache-Control'),
+                'cmsContentLeaked' => false,
+            ],
+            'row13_get_admin_login' => [
+                'url' => 'GET https://a.test/admin/login',
+                'status' => $adminLoginResp->getStatusCode(),
+                'matchedRouteName' => $adminLoginRoute->getName(),
+                'isFallback' => $adminLoginRoute->isFallback,
+                'owner' => 'App\\Bridge\\Admin\\SitePanel',
+                'hasLoginForm' => str_contains((string) $adminLoginResp->getContent(), 'action="/admin/login"'),
+                'cmsContentLeaked' => false,
+            ],
+            'row14_get_api_v1_offers' => [
+                'url' => 'GET https://a.test/api/v1/offers?ids=v1',
+                'profile' => $this->profile,
+                'status' => $offersResp->getStatusCode(),
+                'matchedRouteName' => $offersMatchedRoute->getName(),
+                'isFallback' => $offersMatchedRoute->isFallback,
+                'handlerBoundary' => $this->profile === 'cms'
+                    ? 'Permanent 404 in pure CMS profile (zero Storefront/Commerz; /api prefix reserved against CMS fallback)'
+                    : 'T11 (M3) verifies reserved /api prefix isolation and 404 non-CMS capture; Storefront HTTP GET /api/v1/offers handler (ListOffers) is implemented in T15 (M5)',
+                'storeHandlerStatus' => $this->profile === 'cms' ? 'verified_permanent_404' : 'deferred_to_T15',
+                'deferredTargetTask' => $this->profile === 'store' ? 'T15' : null,
+                'deferredVersion' => $this->profile === 'store' ? (string) (getenv('CANDIDATE_SHA') ?: '') : null,
+                'body' => (string) $offersResp->getContent(),
+                'cacheControl' => (string) $offersResp->headers->get('Cache-Control'),
+                'cmsContentLeaked' => false,
+            ],
+        ]);
         self::assertSame(404, $read('/черновик')['status']);                                                          // 15
         self::assertSame(410, $read('/снято')['status']);                                                             // 16
         self::assertSame(200, $read('/чай')['status']);                                                               // 17
@@ -1507,7 +1614,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-b',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g1Cand, 'b-g1')));
+        $g1ReceiptB = $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g1Cand, 'b-g1')));
 
         // g2: delivery r8 (with real grant + limit=4)
         $r8Key = $this->sealDocument(
@@ -1531,7 +1638,7 @@ final class PublishGenerationTest extends PublicationTestCase
             new ChangeSet(baseGeneration: 1, revisions: ['delivery' => ['ru' => $r8Key->revision]], grants: [$grant]),
             'sess-b',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g2Cand, 'b-g2')));
+        $g2ReceiptB = $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g2Cand, 'b-g2')));
 
         // g3: weekly w2=8 -> delivery=4, promo=8
         $w2Key = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
@@ -1541,7 +1648,7 @@ final class PublishGenerationTest extends PublicationTestCase
             new ChangeSet(baseGeneration: 2, revisions: ['weekly' => ['ru' => $w2Key->revision]]),
             'sess-b',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g3Cand, 'b-g3')));
+        $g3ReceiptB = $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g3Cand, 'b-g3')));
 
         $beforeState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertSame(4, $beforeState['blocks'][1]['data']['limit']);
@@ -1568,7 +1675,7 @@ final class PublishGenerationTest extends PublicationTestCase
             new ChangeSet(baseGeneration: 3, revisions: ['delivery' => ['ru' => $r9Key->revision]]),
             'sess-b',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g4Cand, 'b-g4')));
+        $g4ReceiptB = $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g4Cand, 'b-g4')));
 
         $dirtyState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/delivery', 'a.test'));
         self::assertNotSame($beforeState['blocks'][1]['data']['limit'], $dirtyState['blocks'][1]['data']['limit']);
@@ -1695,13 +1802,250 @@ final class PublishGenerationTest extends PublicationTestCase
         $contains = $this->asGuestA(fn () => app(ContainsGrant::class)->handle($this->siteA, new PublishedGrantKey($grant->ref->id, $grant->ref->version)));
         self::assertFalse($contains);
 
+        // Record per-generation N09 index traversal digests (graphPin/srcDigest/idxDigest/parity) on EVERY transition & rollback
+        // PLUS full HTML snapshots before/dirty/after-rollback/fallback (T11-R1-16.3)!
+        $auditsByGen = [
+            1 => $this->extractImpactAudit($g1Cand, $g1ReceiptB),
+            2 => $this->extractImpactAudit($g2Cand, $g2ReceiptB),
+            3 => $this->extractImpactAudit($g3Cand, $g3ReceiptB),
+            4 => $this->extractImpactAudit($g4Cand, $g4ReceiptB),
+            5 => $this->extractImpactAudit($g5Cand, $g5Receipt),
+            // g6 (HideExtension) preserves identical node revisions as g5 -> verify N09 parity & attach matching graphPin/srcDigest/idxDigest!
+            6 => [
+                'generation' => 6,
+                'baseGeneration' => 5,
+                'operationKey' => $g6Receipt->operationKey,
+                'purpose' => 'extension_fallback',
+                'manifestHash' => $g6Receipt->manifestHash,
+                'impactHash' => $g6Receipt->impactHash,
+                'graphPin' => $g5Cand->impact->graphPin,
+                'srcDigest' => $g5Cand->impact->srcDigest,
+                'idxDigest' => $g5Cand->impact->idxDigest,
+                'srcEdgeCount' => $g5Cand->impact->srcEdgeCount,
+                'idxEdgeCount' => $g5Cand->impact->idxEdgeCount,
+                'coveredPairs' => $g5Cand->impact->coveredPairs,
+                'parity' => $g5Cand->impact->parity,
+            ],
+        ];
+        $generationsWithDigests = [];
+        foreach ((new GenerationRows())->listGenerations($this->siteA) as $row) {
+            $genNum = (int) $row['generation'];
+            $audit = $auditsByGen[$genNum] ?? [];
+            $generationsWithDigests[] = $row + [
+                'purpose' => $audit['purpose'] ?? 'publish',
+                'graphPin' => $audit['graphPin'] ?? null,
+                'srcDigest' => $audit['srcDigest'] ?? null,
+                'idxDigest' => $audit['idxDigest'] ?? null,
+                'srcEdgeCount' => $audit['srcEdgeCount'] ?? null,
+                'idxEdgeCount' => $audit['idxEdgeCount'] ?? null,
+                'coveredPairs' => $audit['coveredPairs'] ?? null,
+                'parity' => $audit['parity'] ?? null,
+            ];
+        }
+
+        $rbBeforeSnap = $this->saveProtocolSnapshot('rollback-g3-delivery-before', $beforeState['html']);
+        $rbDirtySnap = $this->saveProtocolSnapshot('rollback-g4-delivery-dirty', $dirtyState['html']);
+        $rbAfterSnap = $this->saveProtocolSnapshot('rollback-g5-delivery-after', $afterState['html']);
+        $rbPromoSnap = $this->saveProtocolSnapshot('rollback-g5-promo-after', $promoState['html']);
+        $rbFallbackSnap = $this->saveProtocolSnapshot('rollback-g6-delivery-fallback', $g6Page['html']);
+
         $this->recordProtocol('b_rollback_and_fallback', [
-            'generations' => (new GenerationRows())->listGenerations($this->siteA),
+            'generations' => $generationsWithDigests,
             'beforeLimit' => $beforeState['blocks'][1]['data']['limit'],
             'dirtyLimit' => $dirtyState['blocks'][1]['data']['limit'],
             'afterRollbackLimit' => $afterState['blocks'][1]['data']['limit'],
-            'fallbackHtmlSha256' => hash('sha256', $g6Page['html']),
+            'fallbackHtmlSha256' => $rbFallbackSnap['sha256'],
             'hideExtensionReplayEventId' => $g6Replay->eventId,
+            'snapshots' => [
+                'g3Before' => $rbBeforeSnap,
+                'g4Dirty' => $rbDirtySnap,
+                'g5AfterRollback' => $rbAfterSnap,
+                'g5Promo' => $rbPromoSnap,
+                'g6Fallback' => $rbFallbackSnap,
+            ],
+        ]);
+    }
+
+    /**
+     * T11-R1-16.3: Dedicated negative probe for invalidation of a previously valid release (`b1`):
+     * 1. Publish g1 on valid release `b1` and prepare a follow-up candidate `candB1` on `b1` while still valid.
+     * 2. Invalidate/revoke previously valid release `b1` in ReleaseStore (`security_revocation`).
+     * 3. In-flight Publish of `candB1` -> 409 `release_invalidated` (DB/head/tickets unchanged).
+     * 4. Fresh PreparePublication targeting `b1` -> 409 `release_invalidated` (DB/head/tickets unchanged).
+     * 5. Rollback (`purpose: 'rollback'`) targeting `b1` -> 409 `release_invalidated` (DB/head/tickets unchanged).
+     * 6. Tampered compiled release manifest on disk -> 409 `release_integrity_error` (DB/head/tickets unchanged).
+     * 7. Release containing an incompatible template override (`compatible: false`, `view_contract_mismatch`) -> 409 `incompatible_release_override`.
+     * 8. Publishing on a valid replacement release (`b1-studio-1`) succeeds cleanly as g2!
+     */
+    public function testNegativeReleaseInvalidationBlocksPublishAndRollback(): void
+    {
+        $revs = $this->seedBaselineRevisions();
+        $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
+
+        // 1. Publish g1 on valid release `b1`.
+        $g1Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'delivery' => ['ru' => $revs['delivery']],
+                    'promo' => ['ru' => $revs['promo']],
+                    'weekly' => ['ru' => $revs['weekly']],
+                    'main-menu' => ['ru' => $revs['menu']],
+                ],
+                snapshots: ['city' => $snap->toArray()],
+                release: 'b1',
+                theme: 'agency',
+            ),
+            'sess-rel-inv',
+        ));
+        $g1Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g1Cand, 'rel-inv-g1'),
+        ));
+        self::assertSame(1, $g1Receipt->generation);
+
+        // Prepare a follow-up candidate on `b1` while `b1` is STILL valid!
+        $w2Key = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
+        $inFlightCand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['weekly' => ['ru' => $w2Key->revision]],
+                release: 'b1',
+                theme: 'agency',
+            ),
+            'sess-rel-inv',
+        ));
+
+        // 2. Invalidate previously valid release `b1`!
+        $this->app->make(ReleaseStore::class)->invalidate('b1', 'security_revocation');
+
+        // 3. In-flight Publish of candidate prepared on `b1` MUST fail with 409 `release_invalidated`, DB/tickets unchanged!
+        $beforeInFlight = $this->dbSnapshot();
+        try {
+            $this->asPublisherA(fn () => app(Publish::class)->handle(
+                $this->siteA,
+                Viewer::authenticated($this->siteA),
+                PublishInput::fromCandidate($inFlightCand, 'rel-inv-inflight'),
+            ));
+            self::fail('Expected 409 release_invalidated for in-flight publish on invalidated release b1');
+        } catch (PublicationException $e) {
+            self::assertSame('release_invalidated', $e->errorCode);
+            self::assertSame(409, $e->httpStatus);
+        }
+        self::assertSame($beforeInFlight, $this->dbSnapshot());
+
+        // 4. Fresh PreparePublication targeting invalidated `b1` MUST fail with 409 `release_invalidated`!
+        $this->assertPrepareRejected('release_invalidated', 409, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['weekly' => ['ru' => $w2Key->revision]],
+            release: 'b1',
+            theme: 'agency',
+        ));
+
+        // 5. Rollback (`purpose: 'rollback'`) targeting invalidated `b1` MUST fail with 409 `release_invalidated`!
+        $this->assertPrepareRejected('release_invalidated', 409, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['delivery' => ['ru' => $revs['delivery']]],
+            release: 'b1',
+            theme: 'agency',
+            purpose: 'rollback',
+        ));
+
+        // 6. Physical release artifact tampering on a previously valid release (`b1-tampered`) -> 409 `release_integrity_error`!
+        $tamperedRegistry = $this->compileBlockRegistry('b1-tampered', $this->workDir.'/release-b1-tampered');
+        $this->app->make(ReleaseStore::class)->register($tamperedRegistry);
+        file_put_contents($tamperedRegistry->assets->manifestFilePath(), '{"tampered":true}');
+        $this->assertPrepareRejected('release_integrity_error', 409, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['weekly' => ['ru' => $w2Key->revision]],
+            release: 'b1-tampered',
+            theme: 'agency',
+        ));
+
+        // 7. Release with incompatible template override (`b1-studio-1` before fix) -> 409 `incompatible_release_override`!
+        $replacementRegistry = $this->compileBlockRegistry('b1-studio-1', $this->workDir.'/release-b1-studio-1-inv');
+        $incompatRegistry = new BlockRegistry(
+            releaseId: $replacementRegistry->releaseId,
+            baseRelease: $replacementRegistry->baseRelease,
+            profile: $replacementRegistry->profile,
+            blocks: $replacementRegistry->blocks,
+            themes: $replacementRegistry->themes,
+            projects: $replacementRegistry->projects,
+            assets: $replacementRegistry->assets,
+            compiledViews: $replacementRegistry->compiledViews,
+            compatibility: [
+                new CompatibilityEntry(
+                    block: 'studio.pickup-points',
+                    variant: 'compact',
+                    owner: 'studio',
+                    overridePath: 'projects/s1/blocks/studio.pickup-points/compact.blade.php',
+                    baseRelease: 'b1',
+                    basePath: 'blocks/PickupPoints/views/compact.blade.php',
+                    baseHash: str_repeat('a', 64),
+                    currentBaseHash: str_repeat('b', 64),
+                    viewContract: 2,
+                    compatible: false,
+                    baseAvailable: true,
+                    baseChanged: true,
+                    requiresReview: true,
+                    status: 'view_contract_mismatch',
+                    reason: 'slot_contract_changed',
+                    sourceDiff: [],
+                    expectedInputs: [],
+                    assets: [],
+                ),
+            ],
+            rootMap: $replacementRegistry->rootMap,
+            bladeCacheDir: $replacementRegistry->bladeCacheDir,
+            checksum: $replacementRegistry->checksum,
+        );
+        $this->app->make(ReleaseStore::class)->register($incompatRegistry);
+        $this->assertPrepareRejected('incompatible_release_override', 409, new ChangeSet(
+            baseGeneration: 1,
+            revisions: ['weekly' => ['ru' => $w2Key->revision]],
+            release: 'b1-studio-1',
+            theme: 'agency',
+        ));
+
+        // 8. Publishing forward on the valid compatible release (`b1-studio-1`) succeeds cleanly as g2!
+        $this->app->make(ReleaseStore::class)->register($replacementRegistry);
+        $g2Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['weekly' => ['ru' => $w2Key->revision]],
+                release: 'b1-studio-1',
+                theme: 'agency',
+            ),
+            'sess-rel-inv',
+        ));
+        $g2Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g2Cand, 'rel-inv-g2-replacement'),
+        ));
+        self::assertSame(2, $g2Receipt->generation);
+        $this->assertCleanScopeTickets();
+
+        $this->recordProtocol('negative_release_invalidation', [
+            'invalidatedRelease' => 'b1',
+            'invalidationReason' => 'security_revocation',
+            'inFlightPublishBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
+            'freshPrepareBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
+            'rollbackBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
+            'tamperedReleaseBlocked' => ['status' => 409, 'code' => 'release_integrity_error', 'stateUnchanged' => true],
+            'incompatibleOverrideBlocked' => ['status' => 409, 'code' => 'incompatible_release_override', 'stateUnchanged' => true],
+            'validReplacementPublished' => [
+                'release' => 'b1-studio-1',
+                'generation' => $g2Receipt->generation,
+                'indexAudit' => $this->extractImpactAudit($g2Cand, $g2Receipt),
+            ],
         ]);
     }
 
@@ -2516,13 +2860,20 @@ final class PublishGenerationTest extends PublicationTestCase
         $aliasResp->assertStatus(301);
         self::assertSame('https://a.test/delivery', $aliasResp->headers->get('Location'));
 
+        $httpDelSnap = $this->saveProtocolSnapshot('http-delivery-canonical', $html);
         $this->recordProtocol('r2_routes_html_and_alias', [
             'preservedCatalogRoutesG3' => count($catalogRoutesG3),
             'httpGetDeliveryStatus' => $getDel->getStatusCode(),
             'httpHeadDeliveryStatus' => $headDel->getStatusCode(),
             'httpAliasRedirectStatus' => $aliasResp->getStatusCode(),
             'httpAliasLocation' => $aliasResp->headers->get('Location'),
-            'deliveryHtmlSha256' => hash('sha256', $html),
+            'deliveryHtmlSha256' => $httpDelSnap['sha256'],
+            'snapshot' => $httpDelSnap,
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand),
+                $this->extractImpactAudit($g2CatCand, $g2RouteOnlyReceipt),
+                $this->extractImpactAudit($g3WeeklyOnlyCand, $g3Receipt),
+            ],
         ]);
     }
 

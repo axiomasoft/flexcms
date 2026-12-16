@@ -235,15 +235,25 @@ final class PublicationRaceTest extends PublicationTestCase
             self::assertSame('skipped_stale_generation', $wLate->status);
             self::assertCount(6, $timeline);
 
-            // Persist machine-verifiable timeline + snapshots into protocol (T11-R1-16).
+            // Persist machine-verifiable timeline + full HTML snapshots + N09 index audit digests into protocol (T11-R1-16.3).
+            $g1Snap = $this->saveProtocolSnapshot('crossing-g1-before', $readerAResult['html']);
+            $g2Snap = $this->saveProtocolSnapshot('crossing-g2-after', $readerCResult['html']);
             $this->recordProtocol('crossing_read_timeline', [
                 'writerPid' => $writerPid,
                 'readerPid' => $readerPid,
                 'g1ManifestHash' => $g1Receipt->manifestHash,
                 'g2ManifestHash' => $g2Receipt->manifestHash,
                 'timeline' => $timeline,
-                'g1SnapshotHtmlSha256' => hash('sha256', $readerAResult['html']),
-                'g2SnapshotHtmlSha256' => hash('sha256', $readerCResult['html']),
+                'g1SnapshotHtmlSha256' => $g1Snap['sha256'],
+                'g2SnapshotHtmlSha256' => $g2Snap['sha256'],
+                'snapshots' => [
+                    'before' => $g1Snap,
+                    'after' => $g2Snap,
+                ],
+                'transitions' => [
+                    $this->extractImpactAudit($g1Cand, $g1Receipt),
+                    $this->extractImpactAudit($g2Cand, $g2Receipt),
+                ],
             ]);
         } finally {
             DB::purge('reader_a');
@@ -251,12 +261,32 @@ final class PublicationRaceTest extends PublicationTestCase
     }
 
     /**
-     * T11-R1-16: Two writers prepare different commands against the same base generation g1
-     * and race to commit against PostgreSQL on distinct connections/PIDs.
-     * Exactly one succeeds (g2); the competing writer fails with 409 head_changed and leaves DB/tickets clean!
+     * T11-R1-16.2: Real overlapping 2-writer race in PostgreSQL across TWO independent OS processes & PG connections!
+     * - Writer 1 (parent process) holds its open PostgreSQL transaction inside $afterOutboxHook BEFORE COMMIT
+     *   (holding the FOR UPDATE lock on pub_heads and uncommitted g2).
+     * - While Writer 1 is paused before COMMIT, Writer 2 is spawned in an INDEPENDENT PHP child process with its own
+     *   Laravel boot and independent PostgreSQL backend PID (w2PgPid != w1PgPid) and invokes real Publish::handle().
+     * - A 3rd independent observer PG connection verifies directly in pg_stat_activity / pg_blocking_pids() that:
+     *   (a) pub_heads is STILL g1 (uncommitted), AND
+     *   (b) Writer 2's active transaction is genuinely blocked on PostgreSQL lock held by Writer 1 (w1PgPid in pg_blocking_pids(w2PgPid))!
+     * - Only AFTER live lock overlap is confirmed by PostgreSQL does Writer 1 release and COMMIT g2.
+     * - Writer 2 wakes up immediately after commit, reads g2 != base g1, fails with 409 head_changed, rolls back cleanly,
+     *   leaving 1 head switch (g2), 1 outbox event (two-writers-w1), 0 events for loser, and 0 unclosed corex_scope_tickets!
      */
     public function testTwoWritersCompetingOnSameBaseGeneration(): void
     {
+        // Configure a shared file-backed cache store so the independent child PHP process reads candWriter2 from CandidateStore.
+        $sharedCacheDir = $this->workDir.'/race-shared-cache';
+        mkdir($sharedCacheDir, 0777, true);
+        $this->app['config']->set('cache.stores.pub_race_file', [
+            'driver' => 'file',
+            'path' => $sharedCacheDir,
+        ]);
+        $this->app['config']->set('publication.candidate_cache_store', 'pub_race_file');
+        $this->app->forgetInstance('cache');
+        $this->app->forgetInstance('cache.store');
+        $this->app->forgetInstance(CandidateStore::class);
+
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
 
@@ -278,7 +308,7 @@ final class PublicationRaceTest extends PublicationTestCase
         $g1 = $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, Viewer::authenticated($this->siteA), PublishInput::fromCandidate($g1Cand, 'w-base-g1')));
         self::assertSame(1, $g1->generation);
 
-        // Prepare two DIFFERENT changes concurrently against the exact same baseGeneration = 1!
+        // Prepare two DIFFERENT candidates concurrently against the exact same baseGeneration = 1!
         $w2Key = $this->sealDocument('weekly', NodeKind::Section, new SectionBody(['limit' => 8]));
         $delAltKey = $this->sealDocument(
             'delivery',
@@ -305,47 +335,364 @@ final class PublicationRaceTest extends PublicationTestCase
             'sess-writer-2',
         ));
 
-        // Writer 1 commits first on primary PG connection.
-        $w1Pid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
-        $g2 = $this->asPublisherA(fn () => app(Publish::class)->handle(
-            $this->siteA,
-            Viewer::authenticated($this->siteA),
-            PublishInput::fromCandidate($candWriter1, 'two-writers-w1'),
-        ));
-        self::assertSame(2, $g2->generation);
+        // Serialize pinned BlockRegistry('b1') & write standalone child-process worker script inside disposable workDir.
+        $registrySerFile = $this->workDir.'/writer2-registry.ser';
+        file_put_contents($registrySerFile, serialize($this->registry));
 
-        // Writer 2 attempts commit on a fresh PostgreSQL connection (verified distinct PID!) -> 409 head_changed!
-        $beforeW2 = $this->dbSnapshot();
-        DB::purge('pgsql');
-        $w2Pid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
-        self::assertNotSame($w1Pid, $w2Pid, 'Writer 2 must use a distinct PostgreSQL backend PID');
+        $readyFile = $this->workDir.'/writer2-ready.json';
+        $resultFile = $this->workDir.'/writer2-result.json';
+        $configFile = $this->workDir.'/writer2-config.json';
+        $workerScript = $this->workDir.'/writer2-worker.php';
+
+        $w2Input = PublishInput::fromCandidate($candWriter2, 'two-writers-w2');
+        file_put_contents($configFile, json_encode([
+            'appBasePath' => getcwd(),
+            'repoRoot' => $this->repoRoot,
+            'sharedCacheDir' => $sharedCacheDir,
+            'registrySerFile' => $registrySerFile,
+            'topologyPath' => $this->topology,
+            'restoreEpoch' => $this->siteA->physical->restoreEpoch,
+            'publisherAuthId' => $this->publisherA->getAuthIdentifier(),
+            'readyFile' => $readyFile,
+            'resultFile' => $resultFile,
+            'input' => [
+                'operationKey' => $w2Input->operationKey,
+                'baseGeneration' => $w2Input->baseGeneration,
+                'revisions' => $w2Input->revisions,
+                'impactRef' => $w2Input->impactRef,
+                'manifestRef' => $w2Input->manifestRef,
+                'sessionId' => $w2Input->sessionId,
+                'purpose' => $w2Input->purpose,
+            ],
+        ], JSON_THROW_ON_ERROR));
+
+        file_put_contents($workerScript, <<<'PHP'
+<?php
+declare(strict_types=1);
+
+$cfg = json_decode((string) file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
+chdir($cfg['appBasePath']);
+putenv('SITES_TOPOLOGY='.$cfg['topologyPath']);
+
+require_once $cfg['appBasePath'].'/vendor/autoload.php';
+require_once $cfg['repoRoot'].'/packages/content/src/autoload.php';
+require_once $cfg['repoRoot'].'/packages/media-publication/src/autoload.php';
+require_once $cfg['repoRoot'].'/packages/studio-pickup/src/autoload.php';
+require_once $cfg['repoRoot'].'/packages/render/autoload.php';
+require_once $cfg['repoRoot'].'/packages/publication/src/autoload.php';
+require_once $cfg['repoRoot'].'/app/Publication/autoload.php';
+require_once $cfg['repoRoot'].'/tests/Feature/Publication/PublicationTestCase.php';
+
+$app = require $cfg['appBasePath'].'/bootstrap/app.php';
+$app->booting(static function () use ($app): void {
+    $app->register(\FlexCMS\MediaPublication\MediaPublicationServiceProvider::class);
+    $app->register(\FlexCMS\Content\ContentServiceProvider::class);
+    $app->register(\Studio\Pickup\PickupServiceProvider::class);
+    $app->register(\FlexCMS\Publication\PublicationServiceProvider::class);
+    $app->register(\App\Providers\PublicationBindings::class);
+});
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+$app['config']->set('cache.stores.pub_race_file', [
+    'driver' => 'file',
+    'path' => $cfg['sharedCacheDir'],
+]);
+$app['config']->set('publication.candidate_cache_store', 'pub_race_file');
+$app->forgetInstance('cache');
+$app->forgetInstance('cache.store');
+$app->forgetInstance(\FlexCMS\Publication\Internal\CandidateStore::class);
+
+$journal = new \Tests\Feature\Publication\PublicationTestJournal($cfg['restoreEpoch']);
+$app->instance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, $journal);
+
+$registry = unserialize((string) file_get_contents($cfg['registrySerFile']), ['allowed_classes' => true]);
+$app->instance(\FlexCMS\Render\Data\BlockRegistry::class, $registry);
+$app->make(\FlexCMS\Publication\Internal\ReleaseStore::class)->register($registry);
+
+$request = \Illuminate\Http\Request::create('https://a.test/');
+$app->instance('request', $request);
+$siteA = $app->make(\FlexCMS\Sites\ResolveSite::class)->handle(\FlexCMS\Sites\SiteInput::http($request));
+$provider = $app->make(\FlexCMS\Sites\Auth\SiteUserProvider::class);
+$publisher = $provider->retrieveById($cfg['publisherAuthId']);
+if (!$publisher instanceof \FlexCMS\Sites\Auth\SiteUser) {
+    throw new \RuntimeException('Failed to resolve publisher in Writer 2 child process');
+}
+auth()->guard()->setUser($publisher);
+
+$pgPid = (int) \Illuminate\Support\Facades\DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+$osPid = getmypid();
+$startedAt = microtime(true);
+
+file_put_contents($cfg['readyFile'].'.tmp', json_encode([
+    'osPid' => $osPid,
+    'pgPid' => $pgPid,
+    'startedAt' => $startedAt,
+], JSON_THROW_ON_ERROR));
+rename($cfg['readyFile'].'.tmp', $cfg['readyFile']);
+
+$in = $cfg['input'];
+$publishInput = new \FlexCMS\Publication\Data\PublishInput(
+    operationKey: (string) $in['operationKey'],
+    baseGeneration: $in['baseGeneration'] !== null ? (int) $in['baseGeneration'] : null,
+    revisions: $in['revisions'],
+    impactRef: (string) $in['impactRef'],
+    manifestRef: (string) $in['manifestRef'],
+    sessionId: (string) $in['sessionId'],
+    purpose: (string) $in['purpose'],
+);
+
+$result = [
+    'osPid' => $osPid,
+    'pgPid' => $pgPid,
+    'startedAt' => $startedAt,
+    'caught' => false,
+    'exceptionClass' => null,
+    'errorCode' => null,
+    'httpStatus' => null,
+    'message' => null,
+    'generation' => null,
+    'finishedAt' => null,
+];
+
+try {
+    $receipt = $app->make(\FlexCMS\Sites\Context\SiteExecution::class)->run(
+        $siteA,
+        \FlexCMS\Sites\Viewer::authenticated($siteA),
+        static fn () => $app->make(\FlexCMS\Publication\Publish::class)->handle(
+            $siteA,
+            \FlexCMS\Sites\Viewer::authenticated($siteA),
+            $publishInput,
+        ),
+    );
+    $result['generation'] = $receipt->generation;
+} catch (\FlexCMS\Publication\Exceptions\PublicationException $e) {
+    $result['caught'] = true;
+    $result['exceptionClass'] = $e::class;
+    $result['errorCode'] = $e->errorCode;
+    $result['httpStatus'] = $e->httpStatus;
+    $result['message'] = $e->getMessage();
+} catch (\Throwable $e) {
+    $result['caught'] = true;
+    $result['exceptionClass'] = $e::class;
+    $result['message'] = $e->getMessage();
+}
+$result['finishedAt'] = microtime(true);
+
+file_put_contents($cfg['resultFile'].'.tmp', json_encode($result, JSON_THROW_ON_ERROR));
+rename($cfg['resultFile'].'.tmp', $cfg['resultFile']);
+PHP);
+
+        $w1OsPid = getmypid();
+        $w1PgPid = 0;
+        $w1Xid = '';
+        $w2Proc = null;
+        $w2Pipes = [];
+        $overlap = [
+            'observed' => false,
+            'observerPid' => null,
+            'observerHeadBeforeCommit' => null,
+            'w2OsPid' => null,
+            'w2PgPid' => null,
+            'w2WaitEventType' => null,
+            'w2WaitEvent' => null,
+            'w2State' => null,
+            'w2BlockingPids' => [],
+            'w1EnteredHookAt' => null,
+            'overlapObservedAt' => null,
+            'w1ReleasedCommitAt' => null,
+        ];
 
         try {
-            $this->asPublisherA(fn () => app(Publish::class)->handle(
-                $this->siteA,
-                Viewer::authenticated($this->siteA),
-                PublishInput::fromCandidate($candWriter2, 'two-writers-w2'),
-            ));
-            self::fail('Expected 409 head_changed for competing writer');
-        } catch (PublicationException $e) {
-            self::assertSame('head_changed', $e->errorCode);
-            self::assertSame(409, $e->httpStatus);
+            // Writer 1 executes real Publish::handle() and pauses inside the PG transaction right before COMMIT!
+            $g2 = $this->asPublisherA(function () use (
+                $candWriter1,
+                &$w1PgPid,
+                &$w1Xid,
+                &$w2Proc,
+                &$w2Pipes,
+                &$overlap,
+                $workerScript,
+                $configFile,
+                $readyFile,
+            ) {
+                return app(Publish::class)->handle(
+                    $this->siteA,
+                    Viewer::authenticated($this->siteA),
+                    PublishInput::fromCandidate($candWriter1, 'two-writers-w1'),
+                    afterOutboxHook: function (int $nextGen) use (
+                        &$w1PgPid,
+                        &$w1Xid,
+                        &$w2Proc,
+                        &$w2Pipes,
+                        &$overlap,
+                        $workerScript,
+                        $configFile,
+                        $readyFile,
+                    ): void {
+                        self::assertSame(2, $nextGen);
+                        $overlap['w1EnteredHookAt'] = microtime(true);
+                        $w1PgPid = (int) DB::connection('pgsql')->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+                        $w1Xid = (string) DB::connection('pgsql')->selectOne('SELECT pg_current_xact_id()::text AS xid')->xid;
+
+                        // Spawn Writer 2 in a genuinely INDEPENDENT OS process & PostgreSQL connection while Writer 1 holds the PG lock!
+                        $spec = [
+                            0 => ['pipe', 'r'],
+                            1 => ['pipe', 'w'],
+                            2 => ['pipe', 'w'],
+                        ];
+                        $w2Proc = proc_open([PHP_BINARY, $workerScript, $configFile], $spec, $w2Pipes, getcwd());
+                        self::assertIsResource($w2Proc, 'Failed to launch independent Writer 2 child process');
+                        fclose($w2Pipes[0]);
+                        stream_set_blocking($w2Pipes[1], false);
+                        stream_set_blocking($w2Pipes[2], false);
+
+                        // 1. Wait for Writer 2 child process to boot and connect to PostgreSQL (write readyFile).
+                        $deadline = microtime(true) + 20.0;
+                        while (!is_file($readyFile) && microtime(true) < $deadline) {
+                            $st = proc_get_status($w2Proc);
+                            if (!$st['running']) {
+                                $stderr = stream_get_contents($w2Pipes[2]);
+                                $stdout = stream_get_contents($w2Pipes[1]);
+                                self::fail("Writer 2 exited before ready (exit={$st['exitcode']}): stderr={$stderr} stdout={$stdout}");
+                            }
+                            usleep(25_000);
+                        }
+                        self::assertFileExists($readyFile, 'Writer 2 did not signal readiness in time');
+                        $ready = json_decode((string) file_get_contents($readyFile), true, flags: JSON_THROW_ON_ERROR);
+                        $w2OsPid = (int) $ready['osPid'];
+                        $w2PgPid = (int) $ready['pgPid'];
+                        $overlap['w2OsPid'] = $w2OsPid;
+                        $overlap['w2PgPid'] = $w2PgPid;
+
+                        // 2. Open a 3rd independent observer PG connection and verify REAL lock overlap in PostgreSQL BEFORE COMMIT!
+                        DB::purge('t11_race_obs');
+                        config(['database.connections.t11_race_obs' => config('database.connections.pgsql')]);
+                        $obs = DB::connection('t11_race_obs');
+                        try {
+                            $obsPid = (int) $obs->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+                            $overlap['observerPid'] = $obsPid;
+                            $obsHead = (int) $obs->table('pub_heads')
+                                ->where('installation_id', self::INSTALL)
+                                ->where('site_id', self::SITE_A)
+                                ->value('generation');
+                            $overlap['observerHeadBeforeCommit'] = $obsHead;
+
+                            $lockDeadline = microtime(true) + 15.0;
+                            while (microtime(true) < $lockDeadline) {
+                                $act = $obs->selectOne(
+                                    'SELECT pid, state, wait_event_type, wait_event, pg_blocking_pids(pid) AS blocking_pids
+                                     FROM pg_stat_activity
+                                     WHERE pid = ?',
+                                    [$w2PgPid],
+                                );
+                                if ($act !== null) {
+                                    $rawBlocking = trim((string) ($act->blocking_pids ?? '{}'), '{}');
+                                    $blockingPids = $rawBlocking === ''
+                                        ? []
+                                        : array_map('intval', explode(',', $rawBlocking));
+                                    if (
+                                        (string) $act->state === 'active'
+                                        && (string) $act->wait_event_type === 'Lock'
+                                        && in_array($w1PgPid, $blockingPids, true)
+                                    ) {
+                                        $overlap['observed'] = true;
+                                        $overlap['w2State'] = (string) $act->state;
+                                        $overlap['w2WaitEventType'] = (string) $act->wait_event_type;
+                                        $overlap['w2WaitEvent'] = (string) $act->wait_event;
+                                        $overlap['w2BlockingPids'] = $blockingPids;
+                                        $overlap['overlapObservedAt'] = microtime(true);
+                                        break;
+                                    }
+                                }
+                                $st = proc_get_status($w2Proc);
+                                if (!$st['running']) {
+                                    break;
+                                }
+                                usleep(25_000);
+                            }
+                        } finally {
+                            DB::purge('t11_race_obs');
+                        }
+
+                        $overlap['w1ReleasedCommitAt'] = microtime(true);
+                        // Now return from hook -> Writer 1 COMMITS g2 and releases PG lock on pub_heads!
+                    },
+                );
+            });
+            $w1CommittedAt = microtime(true);
+
+            self::assertSame(2, $g2->generation);
+
+            // Wait for Writer 2 child process to finish after Writer 1 committed.
+            self::assertIsResource($w2Proc);
+            stream_set_blocking($w2Pipes[1], true);
+            stream_set_blocking($w2Pipes[2], true);
+            $w2Stdout = (string) stream_get_contents($w2Pipes[1]);
+            $w2Stderr = (string) stream_get_contents($w2Pipes[2]);
+            fclose($w2Pipes[1]);
+            fclose($w2Pipes[2]);
+            $w2Exit = proc_close($w2Proc);
+            $w2Proc = null;
+
+            self::assertSame(0, $w2Exit, "Writer 2 child process exited with {$w2Exit}: stderr={$w2Stderr} stdout={$w2Stdout}");
+            self::assertFileExists($resultFile, 'Writer 2 did not write result file');
+            $w2Result = json_decode((string) file_get_contents($resultFile), true, flags: JSON_THROW_ON_ERROR);
+
+            // Assert genuine multi-process, multi-PID, PostgreSQL-lock-verified transaction overlap!
+            self::assertNotSame($w1OsPid, (int) $overlap['w2OsPid'], 'Writer 1 and Writer 2 must run in distinct OS processes');
+            self::assertNotSame($w1PgPid, (int) $overlap['w2PgPid'], 'Writer 1 and Writer 2 must use distinct PostgreSQL backend PIDs');
+            self::assertNotSame($w1PgPid, (int) $overlap['observerPid']);
+            self::assertNotSame((int) $overlap['w2PgPid'], (int) $overlap['observerPid']);
+            self::assertTrue($overlap['observed'], 'PostgreSQL must observe Writer 2 actively blocked on Writer 1 lock before commit');
+            self::assertSame(1, $overlap['observerHeadBeforeCommit'], 'Uncommitted g2 must NOT be visible before Writer 1 commits');
+            self::assertSame('Lock', $overlap['w2WaitEventType']);
+            self::assertContains($w1PgPid, $overlap['w2BlockingPids']);
+            self::assertGreaterThanOrEqual((float) $overlap['w1ReleasedCommitAt'], (float) $w2Result['finishedAt'], 'Writer 2 must finish ONLY AFTER Writer 1 releases lock and commits');
+
+            // Assert Writer 2 lost cleanly with 409 head_changed!
+            self::assertTrue($w2Result['caught'], 'Writer 2 must fail with 409 head_changed');
+            self::assertSame('head_changed', $w2Result['errorCode'], (string) ($w2Result['message'] ?? ''));
+            self::assertSame(409, $w2Result['httpStatus']);
+
+            // Verify DB state in fresh observer connection: single head switch g2, 2 generations, 1 winner outbox event, 0 loser events, 0 unclosed corex_scope_tickets!
+            self::assertSame(2, (int) $this->readInFreshConnection('pub_heads', ['site_id' => self::SITE_A])['rows'][0]['generation']);
+            self::assertCount(2, $this->readInFreshConnection('pub_generations')['rows']);
+            self::assertCount(1, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'two-writers-w1'])['rows']);
+            self::assertCount(0, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'two-writers-w2'])['rows']);
+            $ticketStates = $this->assertCleanScopeTickets();
+
+            $this->recordProtocol('two_writers_race', [
+                'overlappingTransactionsVerified' => true,
+                'writer1OsPid' => $w1OsPid,
+                'writer2OsPid' => $overlap['w2OsPid'],
+                'writer1Pid' => $w1PgPid,
+                'writer2Pid' => $overlap['w2PgPid'],
+                'observerPid' => $overlap['observerPid'],
+                'writer1Xid' => $w1Xid,
+                'observerHeadBeforeCommit' => $overlap['observerHeadBeforeCommit'],
+                'writer2WaitEventType' => $overlap['w2WaitEventType'],
+                'writer2WaitEvent' => $overlap['w2WaitEvent'],
+                'writer2BlockedByPids' => $overlap['w2BlockingPids'],
+                'w1EnteredHookAt' => $overlap['w1EnteredHookAt'],
+                'overlapObservedAt' => $overlap['overlapObservedAt'],
+                'w1ReleasedCommitAt' => $overlap['w1ReleasedCommitAt'],
+                'w1CommittedAt' => $w1CommittedAt,
+                'w2FinishedAt' => $w2Result['finishedAt'],
+                'winnerGeneration' => $g2->generation,
+                'winnerOperationKey' => $g2->operationKey,
+                'loserError' => $w2Result['errorCode'],
+                'loserStatus' => $w2Result['httpStatus'],
+                'winnerOutboxEvents' => 1,
+                'loserOutboxEvents' => 0,
+                'pendingScopeTickets' => 0,
+                'localWriteTicketStates' => $ticketStates,
+            ]);
+        } finally {
+            if (is_resource($w2Proc)) {
+                proc_terminate($w2Proc);
+                proc_close($w2Proc);
+            }
         }
-
-        // Verify DB completely unchanged by losing writer, 2 generations total, 0 pending tickets!
-        self::assertSame($beforeW2, $this->dbSnapshot());
-        self::assertSame(2, (int) $this->readInFreshConnection('pub_heads', ['site_id' => self::SITE_A])['rows'][0]['generation']);
-        self::assertCount(2, $this->readInFreshConnection('pub_generations')['rows']);
-        self::assertCount(0, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'two-writers-w2'])['rows']);
-
-        $this->recordProtocol('two_writers_race', [
-            'writer1Pid' => $w1Pid,
-            'writer2Pid' => $w2Pid,
-            'winnerGeneration' => $g2->generation,
-            'winnerOperationKey' => $g2->operationKey,
-            'loserError' => 'head_changed',
-            'loserStatus' => 409,
-        ]);
     }
 
     public function testDetachedReferenceBetweenPrepareAndPublishAbortsBeforeHeadSwitch(): void

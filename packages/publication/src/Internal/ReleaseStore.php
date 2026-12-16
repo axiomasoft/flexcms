@@ -16,9 +16,27 @@ final class ReleaseStore
     /** @var array<string, BlockRegistry> */
     private array $retained = [];
 
+    /** @var array<string, string> */
+    private array $invalidated = [];
+
     public function register(BlockRegistry $registry): void
     {
         $this->retained[$registry->releaseId] = $registry;
+    }
+
+    public function invalidate(string $releaseId, string $reason = 'release_invalidated'): void
+    {
+        $this->invalidated[$releaseId] = $reason;
+    }
+
+    public function isInvalidated(string $releaseId): bool
+    {
+        return isset($this->invalidated[$releaseId]);
+    }
+
+    public function invalidationReason(string $releaseId): ?string
+    {
+        return $this->invalidated[$releaseId] ?? null;
     }
 
     public function find(string $releaseId, ?BlockRegistry $fallbackActive = null): ?BlockRegistry
@@ -49,5 +67,6 @@ final class ReleaseStore
     public function clear(): void
     {
         $this->retained = [];
+        $this->invalidated = [];
     }
 }

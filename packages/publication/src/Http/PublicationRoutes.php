@@ -189,6 +189,13 @@ final readonly class PublicationRoutes
             $rawUri = '/';
         }
 
+        // System-owned prefixes (admin, api, media, livewire, etc.) are NEVER served by CMS public fallback.
+        $pathPart = (string) (parse_url($rawUri, PHP_URL_PATH) ?: '/');
+        $firstSegment = strtolower(explode('/', ltrim($pathPart, '/'), 2)[0]);
+        if (in_array($firstSegment, ['admin', 'api', 'livewire', 'media', 'filament', 'storage', 'assets', '_debugbar', '_ignition'], true)) {
+            return response('', 404, ['Cache-Control' => 'private, no-store']);
+        }
+
         return $this->servePublicPath($request, $rawUri);
     }
 

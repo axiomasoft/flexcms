@@ -440,6 +440,16 @@ final class PreparePublication
      */
     public function verifyReleaseAndTheme(SiteScope $scope, string $release, string $theme): array
     {
+        $store = $this->releaseStore ?? (app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
+        if ($store !== null && $store->isInvalidated($release)) {
+            throw new PublicationException(
+                'release_invalidated',
+                409,
+                "Release '{$release}' has been invalidated and cannot be published or rolled back.",
+                ['release' => $release, 'reason' => $store->invalidationReason($release)],
+            );
+        }
+
         $registry = $this->resolveRelease($release);
         if ($registry === null) {
             throw new PublicationException(
