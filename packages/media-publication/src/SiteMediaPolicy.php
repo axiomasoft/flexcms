@@ -6,6 +6,7 @@ namespace FlexCMS\MediaPublication;
 
 use CoreX\Media\Contracts\MediaPolicy;
 use CoreX\Media\Data\{MediaAction, MediaContext, MediaSubject};
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\Internal\{Access, UploadAttempt};
 use FlexCMS\Sites\{ActionRequest, Authorize, Denied, SiteScope, SitesModule, Viewer};
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,9 @@ final readonly class SiteMediaPolicy implements MediaPolicy
         }
         if (!$source || $source->revoked_at || ($file && ($source->sha256 !== $file->sha256
             || $source->purpose !== $file->kind || $file->state !== 'ready'))) {
+            return false;
+        }
+        if (!app()->bound(RestrictionJournal::class) || !app(RestrictionJournal::class)->permits($site, $source->file_ref, null)) {
             return false;
         }
         if ($action === MediaAction::Read && !$link) {

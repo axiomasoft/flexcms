@@ -25,13 +25,15 @@ final readonly class ReleaseGrantPin
             if ($grant->released_at) {
                 return false;
             }
-            if ((!$grant->revoked_at && !$source->revoked_at) || $this->manifest->contains($site, $ref)
-                || !$this->retention->canRelease($site, $ref)) {
+            if ($this->manifest->contains($site, $ref) || !$this->retention->canRelease($site, $ref)) {
                 throw new Denied('retained', 409);
             }
             $owner = $source->revoked_at ? $source : $grant;
             $target = $source->revoked_at ? 'source:'.$source->file_ref : 'use:'.$grant->use_id;
-            if (!$this->grants->journal->confirmed($site, $owner->change_id, $target, $owner->journal_position)) {
+            $verified = $owner->revoked_at
+                ? $this->grants->journal->confirmed($site, $owner->change_id, $target, $owner->journal_position)
+                : $this->grants->journal->permits($site, $source->file_ref, $grant->use_id);
+            if (!$verified) {
                 throw new Denied('journal_pending', 409);
             }
             $this->pins->unpin($grant->blob_ref, Grants::OWNER, $grant->grant_id);

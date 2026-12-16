@@ -99,12 +99,12 @@ final readonly class PrepareGrant
             DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', [json_encode($key, JSON_THROW_ON_ERROR)]);
             $existing = DB::table('mga_grants')->where($key)->lockForUpdate()->first();
             if ($existing) {
-                $this->grants->allowed($site, $source, $existing);
                 foreach ($values as $field => $value) {
                     if ($existing->$field !== $value) {
                         throw new Denied('use_conflict', 409);
                     }
                 }
+                $this->grants->allowed($site, $source, $existing);
                 return PreparedGrant::fromRow($existing);
             }
             $values += ['grant_id' => (string) Str::uuid(), 'version' => 1, 'prepared_at' => now()];

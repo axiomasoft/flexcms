@@ -7,12 +7,17 @@ namespace FlexCMS\MediaPublication\Internal;
 /** Require one complete container. GD alone tolerates trailing data and truncated JPEGs. */
 final class ImageContainer
 {
+    // GD writes this fixed COM immediately after JFIF even for a newly created thumbnail.
+    private const GD_HEADER = "\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00\x60\x00\x60\x00\x00"
+        ."\xff\xfe\x00\x3bCREATOR: gd-jpeg v1.0 (using IJG JPEG v62), quality = 85\n";
+
     public static function jpeg(string $bytes, bool $output): bool
     {
         $length = strlen($bytes);
         $scan = false;
         $seen = false;
-        for ($i = 2; $i < $length;) {
+        $i = $output && str_starts_with($bytes, self::GD_HEADER) ? strlen(self::GD_HEADER) : 2;
+        while ($i < $length) {
             if ($scan) {
                 $i = strpos($bytes, "\xff", $i);
                 if ($i === false) {
@@ -34,7 +39,7 @@ final class ImageContainer
                 return $seen && $i === $length;
             }
             if ($marker === 0xd8 || $marker === 0 || $i + 2 > $length
-                || ($output && $marker >= 0xe1 && $marker <= 0xef)) {
+                || ($output && (($marker >= 0xe1 && $marker <= 0xef) || $marker === 0xfe))) {
                 return false;
             }
             $size = unpack('n', $bytes, $i)[1];

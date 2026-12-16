@@ -6,11 +6,11 @@ namespace Tests\Feature;
 
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Media\Data\{MediaAction, MediaContext, MediaFileRef, MediaSubject};
+use CoreX\Media\Data\{AttachmentInput, MediaAction, MediaContext, MediaFileRef, MediaSubject};
 use FlexCMS\Delivery\Schema\{DisposableDatabaseGuard, PlanSchema, SchemaPlan, SchemaPolicy};
 use FlexCMS\Delivery\Schema\Exceptions\{SchemaPlanException, UnsafeDatabaseResetException};
 use FlexCMS\MediaPublication\{AllowPublication, ConfirmGrantUses, GrantRef, ImageUse, MediaPublicationServiceProvider,
-    PreparedGrant, PrepareGrant, ReleaseGrantPin, RevokeGrant, SourceRef, SourceUpload, StoreSource};
+    PreparedGrant, PrepareGrant, ReleaseGrantPin, RevokeGrant, SourceRef, SourceUpload, StoreSource, VerifyDerivative};
 use FlexCMS\MediaPublication\Contracts\{ActiveGrantUses, RestrictionJournal, Retention};
 use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
 use FlexCMS\Sites\Auth\SiteUserProvider;
@@ -194,15 +194,15 @@ final class GrantedDerivativeTest extends SiteCase
         return app(SiteExecution::class)->run($site, Viewer::authenticated($site), fn () => $work(app(Viewer::class)));
     }
 
-    private function conversion(SiteScope $site): ImageUse
+    private function conversion(SiteScope $site, string $uploadId = 'op'): ImageUse
     {
-        return $this->asPublisher($site, function ($viewer) use ($site) {
+        return $this->asPublisher($site, function ($viewer) use ($site, $uploadId) {
             $roles = app(RoleAdministration::class);
             if ($site == $this->b) {
                 $roles->assign($this->role, auth()->user());
             }
             $roles->setScope($this->role, SitesModule::NODE, 'publish', Scope::Account);
-            $source = app(StoreSource::class)->handle($site, $viewer, new SourceUpload('op', 'attachment', 'photo.jpg', $this->jpeg()));
+            $source = app(StoreSource::class)->handle($site, $viewer, new SourceUpload($uploadId, 'attachment', 'photo.jpg', $this->jpeg()));
             $ref = app(AllowPublication::class)->handle($site, $viewer, $source);
             self::assertSame('ready', DB::table('med_operations')->where('operation_key', $ref->id)->sole()->state);
             return new ImageUse($source, $ref, $site == $this->a ? self::NODE : self::FOREIGN, 1, 'use-8', 'intro-2', 'image');
@@ -621,11 +621,20 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testMetadataAndDigestWithMatchingLength(): void
+    private function jpegSamples(): array
     {
         ob_start();
-        imagejpeg(imagecreatetruecolor(32, 24));
-        $bytes = ob_get_clean();
+        imagejpeg(imagecreatetruecolor(32, 24), quality: 85);
+        $encoded = ob_get_clean();
+        $offset = strpos($encoded, "\xff\xfe");
+        self::assertIsInt($offset);
+        $length = 2 + unpack('n', $encoded, $offset + 2)[1];
+        return [substr_replace($encoded, '', $offset, $length), $encoded, $offset, $length];
+    }
+
+    public function testMetadataAndDigestWithMatchingLength(): void
+    {
+        [$bytes] = $this->jpegSamples();
         $segment = "Exif\0\0II\x2a\0\x08\0\0\0\0\0\0\0\0\0";
         $withExif = substr($bytes, 0, 2)."\xff\xe1".pack('n', strlen($segment) + 2).$segment.substr($bytes, 2);
         foreach (['image_metadata' => $withExif, 'integrity' => $bytes, 'dimensions' => $bytes] as $error => $data) {
@@ -710,6 +719,146 @@ final class GrantedDerivativeTest extends SiteCase
                 new \CoreX\Media\Data\AttachmentInput($file->id, SitesModule::NODE, self::NODE, 'original'))));
         });
         self::assertSame($before, $this->state());
+        $this->audit();
+    }
+
+    public function testR1_01RestoredSourceStillRestricted(): void
+    {
+        $use = $this->conversion($this->a);
+        $grant = $this->prepare($this->a, $use);
+        $this->publish($this->a, $grant);
+        $source = $use->source;
+        $policy = fn () => $this->asPublisher($this->a, function ($viewer) use ($source) {
+            $context = \FlexCMS\MediaPublication\Internal\Access::staff($this->a, $viewer, 'write');
+            $policy = app(\CoreX\Media\Contracts\MediaPolicy::class);
+            $file = new MediaFileRef($source->fileId, 'attachment', 'image/jpeg', strlen($this->jpeg()), $source->sha256, 'ready');
+            $link = new AttachmentInput($file->id, SitesModule::NODE, self::NODE, 'image');
+            app()->instance(AttachmentInput::class, $link);
+            try {
+                return [
+                    $policy->allows($context, MediaAction::Read, new MediaSubject($file)),
+                    $policy->allows($context, MediaAction::Attach, new MediaSubject($file, $link)),
+                ];
+            } finally {
+                app()->forgetInstance(AttachmentInput::class);
+            }
+        });
+        self::assertSame([true, true], $policy());
+        app()->forgetInstance(RestrictionJournal::class);
+        try {
+            self::assertSame([false, false], $policy());
+        } finally {
+            app()->instance(RestrictionJournal::class, $this->journal);
+        }
+        $row = fn () => DB::connection('observer')->table('mga_sources');
+        $copy = (array) $row()->sole();
+        $position = $this->revoke($grant, all: true);
+        $this->state();
+        self::assertNotSame($copy, (array) $row()->sole());
+        self::assertSame($position, $row()->sole()->journal_position);
+        self::assertSame(1, $row()->update($copy));
+        $before = $this->state();
+        self::assertSame($copy, (array) $row()->sole());
+        $decisions = $policy();
+        fwrite(STDOUT, 'Restored Read/Attach='.json_encode($decisions)."\n");
+        self::assertSame($before, $this->state());
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
+            app(AllowPublication::class)->handle($this->a, $v, $source)), 'restricted', 410);
+        self::assertSame([false, false], $decisions);
+        $this->read($this->a, $grant, 503, 'RestoredSource');
+        $fresh = $this->asPublisher($this->a, fn ($v) => app(StoreSource::class)->handle($this->a, $v,
+            new SourceUpload('fresh', 'attachment', 'fresh.jpg', $this->jpeg())));
+        $this->journal->intent($this->a, 'before-conversion', 'source:'.$fresh->fileId);
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
+            app(AllowPublication::class)->handle($this->a, $v, $fresh)), 'restricted', 410);
+        self::assertNull($row()->where('file_ref', $fresh->fileId)->sole()->conversion_ref);
+        self::assertSame(0, DB::connection('observer')->table('med_conversions')->where('file_id', $fresh->fileId)->count());
+        $this->audit();
+    }
+
+    public function testR1_02RetiredGrantReleaseAndPendingIntent(): void
+    {
+        $use = $this->conversion($this->a);
+        $grant = $this->prepare($this->a, $use);
+        $this->publish($this->a, $grant);
+        $release = fn (PreparedGrant $item) => $this->asPublisher($this->a,
+            fn ($v) => app(ReleaseGrantPin::class)->handle($this->a, $v, $item->ref));
+        $this->manifest->retained = false;
+        $this->refusal(fn () => $release($grant), 'retained', 409);
+        unset($this->manifest->active[self::A]);
+        $this->manifest->retained = true;
+        $this->refusal(fn () => $release($grant), 'retained', 409);
+        $this->manifest->retained = false;
+        $pins = fn () => DB::connection('observer')->table('v_blob_references')->where('owner_type', 'cms.publication.image')->count();
+        self::assertSame(1, $pins());
+        self::assertTrue($release($grant));
+        $after = $this->state();
+        $row = DB::connection('observer')->table('mga_grants')->sole();
+        self::assertNotNull($row->released_at);
+        self::assertNull($row->revoked_at);
+        self::assertSame(0, $pins());
+        self::assertFalse($release($grant));
+        $this->read($this->a, $grant, 404, 'Retired');
+        self::assertSame($after, $this->state());
+        $this->refusal(fn () => $this->prepare($this->a, $use), 'released', 409);
+        $this->refusal(fn () => $this->publish($this->a, $grant), 'released', 409);
+
+        $next = $this->prepare($this->a, new ImageUse($use->source, $use->conversion, self::NODE, 1, 'use-9', 'intro-3', 'image'));
+        $this->journal->intent($this->a, 'pending', 'use:'.$next->useId);
+        $this->refusal(fn () => $release($next), 'journal_pending', 409);
+        self::assertSame(1, $pins());
+        $this->audit();
+    }
+
+    public function testR1_03JpegCommentInDerivative(): void
+    {
+        $verify = static function (string $data, string $mime) {
+            $stream = fopen('php://memory', 'w+b');
+            fwrite($stream, $data);
+            rewind($stream);
+            return VerifyDerivative::handle($stream, hash('sha256', $data), strlen($data), $mime, 32, 24);
+        };
+        ob_start();
+        imagepng(imagecreatetruecolor(32, 24));
+        $png = ob_get_clean();
+        self::assertSame($png, $verify($png, 'image/png'));
+        [$jpeg, $encoded, $offset, $length] = $this->jpegSamples();
+        self::assertSame($jpeg, $verify($jpeg, 'image/jpeg'));
+        self::assertSame($encoded, $verify($encoded, 'image/jpeg'));
+        $comment = 'private metadata';
+        $data = substr($jpeg, 0, 2)."\xff\xfe".pack('n', strlen($comment) + 2).$comment.substr($jpeg, 2);
+        $changed = substr_replace($encoded, 'X', $offset + 4, 1);
+        $duplicate = substr_replace($encoded, substr($encoded, $offset, $length), $offset, 0);
+        foreach ([$data, $changed, $duplicate] as $bytes) {
+            self::assertSame(['image/jpeg', 32, 24], VerifyDerivative::image($bytes, false));
+            $this->refusal(fn () => $verify($bytes, 'image/jpeg'), 'image_metadata', 503);
+        }
+        $this->audit();
+    }
+
+    public function testR1_04DifferentSourceForSameUse(): void
+    {
+        $first = $this->conversion($this->a);
+        $grant = $this->prepare($this->a, $first);
+        $this->publish($this->a, $grant);
+        $second = $this->conversion($this->a, 'op2');
+        self::assertNotSame($first->source->fileId, $second->source->fileId);
+        self::assertNotSame($first->conversion->id, $second->conversion->id);
+        self::assertSame($first->source->sha256, $second->source->sha256);
+        self::assertSame($first->useId, $second->useId);
+        $this->refusal(fn () => $this->prepare($this->a, $second), 'use_conflict', 409);
+        // CoreX refreshes both attachment timestamps on successful attach.
+        $replayState = function () {
+            $state = $this->state();
+            $relation = DB::connection('observer')->table('med_relations')->sole();
+            unset($relation->created_at, $relation->updated_at);
+            $state['med_relations'] = (array) $relation;
+            return $state;
+        };
+        $before = $replayState();
+        self::assertEquals($grant, $this->prepare($this->a, $first));
+        self::assertSame($before, $replayState());
+        $this->read($this->a, $grant, 200, 'OriginalUse');
         $this->audit();
     }
 

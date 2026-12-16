@@ -6,6 +6,7 @@ namespace FlexCMS\MediaPublication;
 
 use CoreX\Media\Data\{MediaContext, MediaConversionRef};
 use CoreX\Media\Files\Contracts\MediaLibrary;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\Internal\Access;
 use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 
 final readonly class AllowPublication
 {
-    public function __construct(private MediaLibrary $library) {}
+    public function __construct(private MediaLibrary $library, private RestrictionJournal $journal) {}
 
     public function handle(SiteScope $site, Viewer $viewer, SourceRef $source): MediaConversionRef
     {
@@ -26,6 +27,9 @@ final readonly class AllowPublication
                     ->whereNull('revoked_at')->where('source_version', $source->version)->where('sha256', $source->sha256);
                 if (!Str::isUuid($source->fileId) || !($row = (clone $query)->lockForUpdate()->first())) {
                     throw new Denied('source', 404);
+                }
+                if (!$this->journal->permits($site, $source->fileId, null)) {
+                    throw new Denied('restricted', 410);
                 }
                 self::checkProfile();
                 $ref = $this->library->requestConversion($context, $source->fileId, 'thumbnail');

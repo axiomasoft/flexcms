@@ -6,7 +6,7 @@ namespace FlexCMS\MediaPublication\Internal;
 
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\{Denied, SiteScope, Viewer, ViewerKind};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -43,8 +43,13 @@ final readonly class Grants
 
     public function allowed(SiteScope $site, object $source, object $grant): void
     {
-        if ($source->revoked_at || $grant->revoked_at || !$source->publish_allowed || $grant->released_at) {
+        if ($source->revoked_at || $grant->revoked_at || !$source->publish_allowed) {
             throw new Denied('revoked', 410);
+        }
+        if ($grant->released_at) {
+            throw app(Viewer::class)->kind() === ViewerKind::Guest
+                ? new Denied('hidden', 404)
+                : new Denied('released', 409);
         }
         if ($source->conversion_ref !== $grant->conversion_ref || $grant->profile !== self::PROFILE
             || !$this->journal->permits($site, $source->file_ref, $grant->use_id)) {
