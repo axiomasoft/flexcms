@@ -155,7 +155,9 @@ final class SchemaCommand extends Command
         foreach ($expectedSets as $setSpec) {
             if (is_array($setSpec) && isset($setSpec['package']) && is_string($setSpec['package'])) {
                 $pkg = $setSpec['package'];
-                if ($pkg !== 'flexcms/delivery') {
+                if ($pkg === 'flexcms/sites') {
+                    $trustedRoots[$pkg] = $basePath.'/packages/sites';
+                } elseif ($pkg !== 'flexcms/delivery') {
                     $trustedRoots[$pkg] = $basePath.'/vendor/'.$pkg;
                 }
             }

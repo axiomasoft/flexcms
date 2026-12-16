@@ -72,11 +72,18 @@ final class CompileProfile
         if ($profile === 'store') {
             $providers[] = 'App\\Bridge\\Boot\\StorefrontServiceProvider';
         }
+        if (!class_exists(\Composer\InstalledVersions::class)) {
+            require_once $root.'/vendor/autoload.php';
+        }
+        require_once __DIR__.'/../../packages/sites/src/SitesModule.php';
+        $owner = readJson("$root/composer.json")['name'];
+        $modules[$owner] = \FlexCMS\Sites\SitesModule::class;
+        self::claim($writers, 'sites', $owner);
         $schemaMapPath = "$base/schema-map.json";
         check(is_file($schemaMapPath), 'missing schema-map.json');
         $schemaMapSha = hash_file('sha256', $schemaMapPath);
         check(is_string($schemaMapSha), 'unreadable schema-map.json');
-        return new ProfileBootPlan($profile, $providers, $modules, [], $writers, hash_file('sha256', "$root/composer.lock"), $schemaMapSha);
+        return new ProfileBootPlan($profile, $providers, $modules, [\FlexCMS\Sites\SitesModule::NODE => \FlexCMS\Sites\SitesModule::RIGHTS], $writers, hash_file('sha256', "$root/composer.lock"), $schemaMapSha);
     }
 
     private static function checkPackageDirectories(string $vendor, array $names): void

@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use CoreX\Context\Contracts\TenantContextResolver;
 use Illuminate\Contracts\Console\Kernel;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
@@ -22,7 +21,10 @@ try {
         exit($code);
     }
     $gate = $app->make(ModuleActivationGate::class);
-    $scope = $app->make(TenantContextResolver::class)->current();
+    // Offline composition checks have no installed tenant. Never resolve a live site here.
+    $scope = new CoreX\Context\Data\TenantContext(
+        new CoreX\Context\Data\AccountRef('offline', 'offline', 'inactive', [], []), boxed: true
+    );
     $decision = $gate->check($scope, 'axiomasoft/corex-media', 'standard');
     $discovered = $app->make(ModuleDiscovery::class)->discover();
     $compiled = $app->make(ModuleRegistry::class)->all();
@@ -47,7 +49,7 @@ try {
         'lifecycle'=>$app->make(ModuleLifecycle::class)::class,
         'routes'=>array_map(fn($route)=>$route->uri(), $app['router']->getRoutes()->getRoutes()),
     ], JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR), "\n";
-} catch (Throwable $e) {
+} catch (RuntimeException $e) {
     fwrite(STDERR, "$e\n");
     exit(1);
 }

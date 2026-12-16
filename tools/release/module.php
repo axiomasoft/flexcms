@@ -17,7 +17,8 @@ if (!$app->environment('testing')) {
 $module = new PickupModule;
 $name = $module->manifest()->composerName;
 $compiled = $app->make(ModuleCompilation::class)->compile([$module->manifest()]);
-$scope = $app->make(CoreX\Context\Contracts\TenantContextResolver::class)->current();
+// T01 compiles before an installation marker exists.
+$scope = new CoreX\Context\Data\TenantContext(new CoreX\Context\Data\AccountRef('offline', 'offline', 'inactive', [], []), boxed: true);
 $gate = $app->make(ModuleActivationGate::class);
 $matrix = [$gate->check($scope, $name, 'standard')->allowed];
 foreach ([true, false] as $grant) {

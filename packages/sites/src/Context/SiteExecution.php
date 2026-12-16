@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Sites\Context;
+
+use Closure;
+use CoreX\Context\Contracts\{DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use FlexCMS\Sites\{Denied, ResolveSite, SiteScope, Viewer};
+use Illuminate\Database\DatabaseManager;
+
+final class SiteExecution
+{
+    public function run(SiteScope $scope, Viewer $viewer, Closure $work): mixed
+    {
+        if ($viewer != Viewer::authenticated($scope)) {
+            throw new Denied('principal');
+        }
+        return $this->frame($scope, $viewer, function () use ($scope, $work) {
+            $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
+            $scope->physical->assertScope($data);
+            if (app()->bound('sites.data')) {
+                if (app('sites.data') != $data) {
+                    throw new Denied('nested');
+                }
+                return $work($data);
+            }
+            return app(WorkScopeRunner::class)->run($data, function () use ($data, $work) {
+                app()->instance('sites.data', $data);
+                try {
+                    return $work($data);
+                } finally {
+                    app()->forgetInstance('sites.data');
+                }
+            });
+        });
+    }
+
+    /** The outer boundary owns cleanup. Durable work resets scoped instances inside CoreX. */
+    public function frame(SiteScope $scope, Viewer $viewer, Closure $work): mixed
+    {
+        app(ResolveSite::class)->assertCurrent($scope);
+        if (app()->bound(SiteScope::class)) {
+            if (app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
+                throw new Denied('nested');
+            }
+            return $work();
+        }
+        $locale = app()->getLocale();
+        $db = app(DatabaseManager::class);
+        $name = $db->getDefaultConnection();
+        app()->instance(SiteScope::class, $scope);
+        app()->instance(Viewer::class, $viewer);
+        try {
+            app()->setLocale($scope->locale);
+            return $work();
+        } finally {
+            app()->setLocale($locale);
+            app()->forgetInstance(SiteScope::class);
+            app()->forgetInstance(Viewer::class);
+            // Livewire and Filament own the HTTP scope until response dehydration.
+            if (!request()->attributes->get('sites.http')) {
+                app()->forgetScopedInstances();
+            }
+            $db->setDefaultConnection($name);
+            if ($db->connection()->transactionLevel() === 0) {
+                $db->purge($name);
+            }
+        }
+    }
+}

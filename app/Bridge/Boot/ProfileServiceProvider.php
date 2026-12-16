@@ -34,20 +34,25 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("early resolve $contract");
             }
         }
+        require_once $this->app->basePath('packages/sites/src/autoload.php');
+        $this->app->register(\FlexCMS\Sites\SitesServiceProvider::class);
         foreach ($plan->providers() as $class) {
             $this->app->register($class);
         }
+        $this->app->getProvider(\FlexCMS\Sites\SitesServiceProvider::class)->bindContext();
         $deliveryAutoload = $this->app->basePath('packages/delivery/src/Schema/autoload.php');
         if (is_file($deliveryAutoload)) {
             require_once $deliveryAutoload;
             $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
         }
-        Filament::registerPanel(Panel::make()->id('admin')->path('admin')
-            ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce()));
+        $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
+        Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->id('admin')->path('admin')
+            ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce())));
     }
 
     public function boot(): void
     {
+        \App\Bridge\Admin\SiteRoutes::register();
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
             if (!$this->app->bound($contract)) {
                 throw new RuntimeException("missing binding $contract");

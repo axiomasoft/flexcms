@@ -209,7 +209,9 @@ final class SchemaReplayTest extends TestCase
         $roots = ['flexcms/delivery' => $basePath.'/packages/delivery'];
         foreach ($this->expectedSets() as $setSpec) {
             $pkg = (string) $setSpec['package'];
-            if ($pkg !== 'flexcms/delivery') {
+            if ($pkg === 'flexcms/sites') {
+                $roots[$pkg] = $basePath.'/packages/sites';
+            } elseif ($pkg !== 'flexcms/delivery') {
                 $roots[$pkg] = $basePath.'/vendor/'.$pkg;
             }
         }
@@ -460,8 +462,8 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($plan1->planDigest, $plan2->planDigest);
         self::assertSame([], $plan1->compatibilityIssues);
 
-        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=39, Store=127)
-        $expectedTableCount = $this->profile === 'store' ? 127 : 39;
+        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=132)
+        $expectedTableCount = $this->profile === 'store' ? 132 : 44;
         self::assertCount($expectedTableCount, $plan1->tableOwners);
         self::assertArrayHasKey('sys_settings', $plan1->tableOwners);
         self::assertArrayHasKey('sys_audit_log', $plan1->tableOwners);

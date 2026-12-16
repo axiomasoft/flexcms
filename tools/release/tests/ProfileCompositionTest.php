@@ -32,7 +32,7 @@ final class ProfileCompositionTest extends TestCase
         $plan = (new CompileProfile)->handle($this->input);
         $actual = $this->probe();
         self::assertSame([], (new InspectBoot)->handle($plan, new BootCapture($actual))->errors);
-        self::assertSame(['axiomasoft/corex-media'], $actual['modules']);
+        self::assertSame(['axiomasoft/corex-media', 'flexcms/'.$this->input->profile], $actual['modules']);
         self::assertSame($this->input->profile === 'store', isset($plan->writers['price']));
         self::assertSame($this->input->profile === 'studio', class_exists(\Symfony\Component\Yaml\Yaml::class));
         self::assertSame($this->input->profile === 'store', interface_exists(\Commerz\Sales\Checkout\Contracts\Checkout::class));
@@ -52,7 +52,9 @@ final class ProfileCompositionTest extends TestCase
             $changed = $this->probe(['APP_PACKAGES_CACHE'=>$packages,'APP_SERVICES_CACHE'=>$services]);
             $diff = (new InspectBoot)->handle($plan, new BootCapture($changed));
             self::assertSame($plan->lock, hash_file('sha256','composer.lock'));
-            self::assertSame([$extra], array_values(array_diff($changed['loaded'], $normal['loaded'])));
+            $expected = [...$normal['loaded'], $extra];
+            sort($expected);
+            self::assertSame($expected, $changed['loaded']);
             self::assertStringContainsString("unexpected $extra", implode(' ', $diff->errors));
             file_put_contents('reports/discovery.json', json_encode([
                 'lock'=>$plan->lock,'normal'=>$normal['loaded'],'changed'=>$changed['loaded'],'diff'=>$diff->errors,
@@ -124,7 +126,25 @@ final class ProfileCompositionTest extends TestCase
     {
         $root = getcwd().'/.tree-'.bin2hex(random_bytes(6));
         mkdir($root);
+        $marker = bin2hex(random_bytes(16));
+        file_put_contents("$root/.disposable", $marker);
+        $dispose = static function (string $token) use ($root): void {
+            if (realpath($root) !== $root || !is_file("$root/.disposable")
+                || !hash_equals($token, file_get_contents("$root/.disposable"))) {
+                throw new RuntimeException('disposable tree required', 403);
+            }
+            (new Process(['rm', '-rf', '--', $root]))->mustRun();
+        };
         try {
+            $before = scandir($root);
+            try {
+                $dispose('wrong');
+                self::fail('unmarked cleanup');
+            } catch (RuntimeException $error) {
+                self::assertSame(403, $error->getCode());
+                self::assertSame($before, scandir($root));
+                self::assertSame($marker, file_get_contents("$root/.disposable"));
+            }
             // Link the immutable files into a disposable tree with separate directories.
             (new Process(['cp', '-al', 'composer.json', 'composer.lock', 'vendor', $root]))->mustRun();
             $input = new ProfileInput($this->input->profile, $root, $this->input->workspace);
@@ -141,7 +161,8 @@ final class ProfileCompositionTest extends TestCase
             $this->expectExceptionMessage($reason);
             $compiler->handle($input);
         } finally {
-            (new Process(['rm', '-rf', $root]))->mustRun();
+            $dispose($marker);
+            self::assertDirectoryDoesNotExist($root);
         }
     }
 

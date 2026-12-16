@@ -8,6 +8,7 @@
     "App\\Bridge\\Boot\\ProfileServiceProvider",
     "CoreX\\Access\\Access\\Internal\\MatrixPanel",
     "FlexCMS\\Delivery\\Schema\\DeliverySchemaServiceProvider",
+    "FlexCMS\\Sites\\SitesServiceProvider",
     "Illuminate\\Auth\\AuthServiceProvider",
     "Illuminate\\Auth\\Passwords\\PasswordResetServiceProvider",
     "Illuminate\\Broadcasting\\BroadcastServiceProvider",
@@ -53,7 +54,8 @@
     "axiomasoft/vaulter-core:core",
     "axiomasoft/vaulter-media:media",
     "flexcms/delivery:scope-control",
-    "flexcms/delivery:tenant"
+    "flexcms/delivery:tenant",
+    "flexcms/sites:tenant"
   ],
   "store": [
     "axiomasoft/azguard:azguard-storage",
@@ -71,9 +73,10 @@
     "axiomasoft/vaulter-core:core",
     "axiomasoft/vaulter-media:media",
     "flexcms/delivery:scope-control",
-    "flexcms/delivery:tenant"
+    "flexcms/delivery:tenant",
+    "flexcms/sites:tenant"
   ],
   "bootDeferred": "5fb252ffcff48fdebd4decd451b10a535d58d55fcb0fdc4c88ba6f258fc64936",
-  "cmsTrace": "1b90527e6adccf8e23017e2587b201147fc7cf3475bad2de3e60e3ba2273ae18",
-  "storeTrace": "ec5bc0a6bb00e006154fcf669d77dc81c562f2885f1a6fcad15e4e0d22bcb652"
+  "cmsTrace": "c790fe7859fc3e9bdbfad81b378d26e2b494a92c826835dc7717efb2f91d1b5f",
+  "storeTrace": "fbf02456dcb53b7dcd14831d8ea74c7451cbbc10b123cc1e15538518f19aab14"
 }

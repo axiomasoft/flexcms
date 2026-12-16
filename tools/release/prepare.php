@@ -38,6 +38,8 @@ $copyTree = static function (string $source, string $dest) use (&$copyTree): voi
 foreach (['src', 'database'] as $sub) {
     $copyTree(__DIR__."/../../packages/delivery/$sub", "packages/delivery/$sub");
 }
+$copyTree(__DIR__.'/../../packages/sites', 'packages/sites');
+$copyTree(__DIR__.'/../../app/Bridge/Admin', 'bootstrap/Admin');
 if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }

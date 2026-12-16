@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Sites;
+
+use CoreX\Access\Enums\Scope;
+use CoreX\Access\Roles\RoleAdministration;
+use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\Laravel\DatabaseScopeControl;
+use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\{ResolveSite, SiteInput, SiteScope, SitesModule, Viewer};
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
+
+abstract class SiteCase extends TestCase
+{
+    protected const string INSTALL = '00000000-0000-7000-8000-000000000001';
+    protected const string ACCOUNT = '00000000-0000-7000-8000-000000000002';
+    protected const string EDITOR = '00000000-0000-7000-8000-000000000003';
+    protected const string ADMIN = '00000000-0000-7000-8000-000000000004';
+    protected const string OTHER = '00000000-0000-7000-8000-000000000005';
+    protected const string A = '00000000-0000-7000-8000-000000000006';
+    protected const string B = '00000000-0000-7000-8000-000000000007';
+    protected const string NODE = '00000000-0000-7000-8000-000000000008';
+    protected const string FOREIGN = '00000000-0000-7000-8000-000000000009';
+
+    protected string $role;
+    protected string $topology;
+    protected SiteScope $a;
+    protected SiteScope $b;
+    protected SiteUser $editor;
+    protected SiteUser $admin;
+
+    public function createApplication()
+    {
+        $app = require getcwd().'/bootstrap/app.php';
+        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        $app->make(Kernel::class)->bootstrap();
+        return $app;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $guard = DisposableDatabaseGuard::fromEnvironment();
+        foreach (['control' => 'DB_CONTROL_DATABASE', 'pgsql' => 'DB_DATABASE'] as $name => $env) {
+            $db = getenv($env);
+            $guard->resetPublicSchema(DB::connection($name), $db);
+            DB::purge($name);
+            $kernel = app(Kernel::class);
+            $code = $kernel->call('flexcms:schema', ['--mode' => 'apply', '--connection' => $name, '--database' => $db, '--profile' => getenv('PROFILE')]);
+            self::assertSame(0, $code, $kernel->output());
+        }
+        $this->topology = tempnam(sys_get_temp_dir(), 'sites-');
+        putenv('SITES_TOPOLOGY='.$this->topology);
+        $channels = [];
+        if (getenv('PROFILE') === 'store') {
+            foreach ([self::A, self::B] as $site) {
+                $channels[$site] = ['storeId' => $site, 'sellerId' => self::ACCOUNT, 'channel' => 'web'];
+            }
+        }
+        file_put_contents($this->topology, json_encode([
+            'deployment' => 't03', 'installation' => self::INSTALL,
+            'appCluster' => getenv('T03_APP_CLUSTER'), 'controlCluster' => getenv('T03_CONTROL_CLUSTER'),
+            'appDatabase' => getenv('DB_DATABASE'), 'controlDatabase' => getenv('DB_CONTROL_DATABASE'),
+            'appRecovery' => 'app-volume', 'controlRecovery' => 'control-volume', 'channels' => $channels,
+        ], JSON_THROW_ON_ERROR));
+        $binding = new PhysicalBinding('t03', 'primary', 1, 'first', bin2hex(random_bytes(32)));
+        DB::table('dlv_installations')->insert([
+            'installation_id' => self::INSTALL, 'activation_id' => self::INSTALL, 'account_id' => self::ACCOUNT,
+            'profile' => getenv('PROFILE'), 'deployment_id' => 't03', 'binding_id' => 'primary',
+            'binding_generation' => 1, 'account_incarnation' => 'first', 'restore_epoch' => $binding->restoreEpoch,
+            'stage' => 'installing', 'desired_release' => 'b1', 'active_release' => 'b1',
+        ]);
+        app(DatabaseScopeControl::class)->register(self::ACCOUNT, $binding);
+        $this->provision();
+    }
+
+    protected function provision(): void
+    {
+        VerifiedInstall::run(function ($install) {
+            $seed = new SiteSeed(self::A, 'a.test');
+            $receipt = app(CreateFirstSite::class)->handle($install, $seed);
+            self::assertEquals($receipt, app(CreateFirstSite::class)->handle($install, $seed));
+            $admin = new FirstAdminInput($receipt->key, 'admin', 'admin-pass');
+            $subject = app(CreateFirstAdmin::class)->handle($install, $admin);
+            self::assertSame(self::ADMIN, $subject->id());
+            self::assertSame(1, DB::table('sit_sites')->count());
+            self::assertSame(1, DB::table('sit_users')->count());
+        });
+        DB::table('dlv_installations')->update(['stage' => 'ready']);
+        DB::purge('pgsql');
+        foreach (['a' => self::A, 'b' => self::B] as $host => $id) {
+            $key = ['installation_id' => self::INSTALL, 'site_id' => $id];
+            if ($host === 'b') {
+                DB::transaction(function () use ($key) {
+                    DB::table('sit_sites')->insert($key + ['account_id' => self::ACCOUNT, 'locale' => 'en',
+                        'canonical_domain' => 'b.test', 'active' => true]);
+                    DB::table('sit_domains')->insert($key + ['host' => 'b.test']);
+                });
+            }
+            DB::table('sit_nodes')->insert($key + ['id' => $host === 'a' ? self::NODE : self::FOREIGN, 'slug' => 'home',
+                'title' => 'draft-'.$host, 'published_title' => 'public-'.$host]);
+            DB::table('sit_users')->insert($key + ['subject_id' => $host === 'a' ? self::EDITOR : self::OTHER,
+                'login_key' => 'editor', 'password_hash' => bcrypt('credential-'.$host, ['rounds' => 4])]);
+        }
+        $this->b = $this->site('b');
+        $this->a = $this->site('a');
+        $this->editor = app(SiteUserProvider::class)->member($this->a, self::EDITOR, 1);
+        $this->admin = app(SiteUserProvider::class)->member($this->a, self::ADMIN, 1);
+        auth()->guard()->setUser($this->editor);
+        $this->staff(function () {
+            $roles = app(RoleAdministration::class);
+            $this->role = $roles->create('editor', 'Editor');
+            foreach (['panel', 'preview', 'read', 'field.title.read', 'write', 'field.title.write'] as $right) {
+                $roles->setScope($this->role, SitesModule::NODE, $right, Scope::Account);
+            }
+            $roles->assign($this->role, $this->editor);
+        });
+    }
+
+    protected function sessionAs(SiteUser $user): void
+    {
+        $this->withSession([auth()->guard()->getName() => $user->getAuthIdentifier()]);
+    }
+
+    protected function snapshot(): array
+    {
+        $data = [];
+        foreach (['dlv_installations', 'sit_sites', 'sit_domains', 'sit_users', 'sit_nodes', 'sit_work',
+            'aut_roles', 'aut_role_matrix', 'aut_role_assignments', 'aut_direct_grants', 'mod_modules'] as $table) {
+            $rows = DB::table($table)->get()->map(static fn ($row) => json_encode($row, JSON_THROW_ON_ERROR))->all();
+            sort($rows);
+            $data[$table] = hash('sha256', implode("\n", $rows));
+        }
+        $data['topology'] = hash_file('sha256', $this->topology);
+        $data['routes'] = DB::connection('control')->table('corex_scope_routes')->get()->toJson();
+        $data['context'] = [app()->bound(SiteScope::class), app()->bound(Viewer::class), app()->bound('sites.data'), app()->bound(\FlexCMS\Sites\Queue\SiteJobPayload::class), app()->getLocale(),
+            DB::getDefaultConnection(), DB::transactionLevel(), isset($this->role) ? app(\CoreX\Access\Matrix\Contracts\ScopeMapVersions::class)->current($this->role) : null];
+        return $data;
+    }
+
+    protected function rejected(\Closure $probe, string $reason, int $status = 403): void
+    {
+        $before = $this->snapshot();
+        try {
+            $probe();
+            self::fail('Expected '.$reason);
+        } catch (\FlexCMS\Sites\Denied $failure) {
+            self::assertSame([$reason, $status], [$failure->getMessage(), $failure->getCode()]);
+        }
+        self::assertSame($before, $this->snapshot());
+    }
+
+    protected function site(string $host): SiteScope
+    {
+        $request = Request::create('https://'.$host.'.test/');
+        app()->instance('request', $request);
+        return app(ResolveSite::class)->handle(SiteInput::http($request));
+    }
+
+    protected function staff(\Closure $work): mixed
+    {
+        return app(SiteExecution::class)->run($this->a, Viewer::authenticated($this->a), $work);
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->topology)) {
+            unlink($this->topology);
+            putenv('SITES_TOPOLOGY');
+        }
+        parent::tearDown();
+    }
+}

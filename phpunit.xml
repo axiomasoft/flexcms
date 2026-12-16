@@ -11,6 +11,10 @@
     <testsuite name="T02">
       <directory>tests/Feature/Schema</directory>
     </testsuite>
+    <testsuite name="T03">
+      <directory>tests/Feature/Sites</directory>
+      <directory>tests/Arch</directory>
+    </testsuite>
     <testsuite name="T08">
       <file>tests/Feature/BlockResolutionTest.php</file>
     </testsuite>

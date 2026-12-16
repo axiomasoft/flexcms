@@ -17,6 +17,7 @@ if ($plan->profile === 'store' && !class_exists(StorefrontServiceProvider::class
     require_once __DIR__.'/StorefrontServiceProvider.php';
 }
 $app = CapturedApplication::configure(dirname(__DIR__))
+    ->withMiddleware(static fn ($middleware) => $middleware->prepend(\App\Bridge\Admin\ResetAuthentication::class))
     ->withProviders([ProfileServiceProvider::class])
     ->withExceptions(static function () {})
     ->create();

@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Sites;
+
+use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Data\Enums\FieldUse;
+use FlexCMS\Sites\Fields\SiteFieldPolicy;
+use FlexCMS\Sites\Queries\VisibleRecords;
+use Illuminate\Support\Str;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use CoreX\Context\Contracts\TenantContextResolver;
+
+final class Authorize
+{
+    /** C2 intent catalogue. Only operations with a bound owner are executable here. */
+    public const array MATRIX = [
+        'visitor' => ['pages.read_public', 'media.read_granted', 'offers.list'],
+        'cart_owner' => ['checkout.confirm', 'receipt.read'],
+        'editor' => ['panel.enter', 'pages.preview', 'pages.edit'],
+        'publisher' => ['pages.publish'],
+        'administrator' => ['panel.enter', 'extensions.install', 'extensions.disable'],
+        'operator' => ['orders.read'],
+        'worker' => ['extensions.apply'],
+        'studio' => [],
+    ];
+
+    public function handle(SiteScope $scope, Viewer $viewer, ActionRequest $request): Decision
+    {
+        $deny = new Decision(false, 'forbidden', [], 'sites.v1');
+        $hidden = new Decision(false, 'hidden', [], 'sites.v1');
+        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
+            return $hidden;
+        }
+        app(ResolveSite::class)->assertCurrent($scope);
+        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
+            return $deny;
+        }
+        $allow = new Decision(true, 'allowed', $request->fields, 'sites.v1');
+        if ($viewer->kind() === ViewerKind::Guest) {
+            return $request->resource === 'pages' && $request->action === 'read_public'
+                && $request->fields === ['slug', 'title'] && $request->record === null && auth()->guest() ? $allow : $hidden;
+        }
+        if ($viewer->kind() === ViewerKind::Job && ($request->resource !== 'pages' || $request->action !== 'edit')) {
+            return $deny;
+        }
+        if ($viewer != Viewer::authenticated($scope)) {
+            return $deny;
+        }
+        $principal = auth()->user();
+        $checker = app(AccessChecker::class);
+        if ($request->resource === 'panel' && $request->action === 'enter' && $request->record === null && $request->fields === []) {
+            return $checker->allowed($principal, SitesModule::NODE, 'panel') ? $allow : $deny;
+        }
+        if ($request->resource !== 'pages' || $request->fields !== ['title'] || !Str::isUuid($request->record)) {
+            return $deny;
+        }
+        $action = match ($request->action) {
+            'preview' => 'preview',
+            'edit' => 'write',
+            default => null,
+        };
+        if (!$action || !$checker->allowed($principal, SitesModule::NODE, $action)) {
+            return $deny;
+        }
+        $node = app(VisibleRecords::class)->apply($scope, $principal, Node::query(), $action)
+            ->select(['id', 'installation_id', 'site_id'])->find($request->record);
+        if (!$node || !$checker->canOnRecord($principal, $action, $node)) {
+            return $hidden;
+        }
+        $use = $action === 'write' ? FieldUse::Write : FieldUse::Read;
+        return app(SiteFieldPolicy::class)->allow($scope, $viewer, $node, $use, $request->fields) ? $allow : $deny;
+    }
+}
