@@ -221,13 +221,26 @@ final class ObservedPlacement
     }
 
     /**
+     * @return array{provider: string, code: string, mode: string, address: array{country: string, city: ?string, lines: list<string>}}
+     */
+    public static function normalizePointDestination(PickupPointDestination $point): array
+    {
+        return [
+            'provider' => $point->provider,
+            'code' => $point->pointId,
+            'mode' => $point->mode->value,
+            'address' => self::describeAddress($point->address),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function describeOrder(OrderView $order): array
     {
         $orderVars = get_object_vars($order);
         $orderSnapshot = null;
-        foreach (['pickupPoint', 'pickup_point', 'deliveryDestination'] as $prop) {
+        foreach (['pickupPoint', 'pickup_point', 'deliveryDestination', 'pickupPointSnapshot'] as $prop) {
             if (array_key_exists($prop, $orderVars) && $orderVars[$prop] !== null) {
                 $orderSnapshot = self::normalizeSnapshotValue($orderVars[$prop]);
                 break;
@@ -235,7 +248,8 @@ final class ObservedPlacement
         }
 
         $delivery = self::describeDeliveryCharge($order->delivery);
-        $hasSnapshot = $orderSnapshot !== null || ($delivery['hasPickupPointSnapshot'] ?? false);
+        $normalizedSnapshot = self::extractNormalizedSnapshot($orderSnapshot ?? ($delivery['pickupPointSnapshot'] ?? null));
+        $hasSnapshot = self::isCompletePointSnapshot($normalizedSnapshot);
 
         return [
             'orderId' => $this->maskUuid('order', $order->id->value),
@@ -251,6 +265,7 @@ final class ObservedPlacement
             'shippingAddress' => self::describeAddress($order->shippingAddress),
             'delivery' => $delivery,
             'orderPickupPointSnapshot' => $orderSnapshot,
+            'normalizedPickupPointSnapshot' => $normalizedSnapshot,
             'hasPickupPointSnapshot' => $hasSnapshot,
         ];
     }
@@ -323,6 +338,80 @@ final class ObservedPlacement
         }
 
         return $field === 'pointCode' && (isset($snapshot['pointId']) || isset($snapshot['code']));
+    }
+
+    /**
+     * @return array{provider: ?string, code: ?string, mode: ?string, address: ?array{country: ?string, city: ?string, lines: list<string>}}|null
+     */
+    private static function extractNormalizedSnapshot(mixed $raw): ?array
+    {
+        if (! is_array($raw) || $raw === []) {
+            return null;
+        }
+
+        $candidate = $raw;
+        foreach (['pickupPoint', 'pickup_point'] as $nestedKey) {
+            if (isset($raw[$nestedKey]) && is_array($raw[$nestedKey])) {
+                $candidate = $raw[$nestedKey];
+                break;
+            }
+        }
+
+        $provider = is_string($candidate['provider'] ?? null) ? $candidate['provider'] : null;
+        $code = null;
+        foreach (['code', 'pointId', 'pointCode'] as $codeKey) {
+            if (is_string($candidate[$codeKey] ?? null)) {
+                $code = $candidate[$codeKey];
+                break;
+            }
+        }
+
+        $mode = null;
+        if (is_string($candidate['mode'] ?? null)) {
+            $mode = $candidate['mode'];
+        } elseif (($candidate['mode'] ?? null) instanceof \BackedEnum) {
+            $mode = (string) $candidate['mode']->value;
+        }
+
+        $rawAddress = $candidate['address'] ?? $candidate['pointAddress'] ?? null;
+        $address = null;
+        if (is_array($rawAddress)) {
+            $address = [
+                'country' => is_string($rawAddress['country'] ?? null) ? $rawAddress['country'] : null,
+                'city' => is_string($rawAddress['city'] ?? null) ? $rawAddress['city'] : null,
+                'lines' => array_values(array_filter(
+                    is_array($rawAddress['lines'] ?? null) ? $rawAddress['lines'] : [],
+                    'is_string',
+                )),
+            ];
+        }
+
+        if ($provider === null && $code === null && $mode === null && $address === null) {
+            return null;
+        }
+
+        return [
+            'provider' => $provider,
+            'code' => $code,
+            'mode' => $mode,
+            'address' => $address,
+        ];
+    }
+
+    /**
+     * @param  array{provider: ?string, code: ?string, mode: ?string, address: ?array{country: ?string, city: ?string, lines: list<string>}}|null  $snapshot
+     */
+    private static function isCompletePointSnapshot(?array $snapshot): bool
+    {
+        if ($snapshot === null) {
+            return false;
+        }
+
+        return is_string($snapshot['provider']) && $snapshot['provider'] !== ''
+            && is_string($snapshot['code']) && $snapshot['code'] !== ''
+            && is_string($snapshot['mode']) && $snapshot['mode'] !== ''
+            && is_array($snapshot['address'])
+            && $snapshot['address']['lines'] !== [];
     }
 
     /**

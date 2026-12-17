@@ -40,13 +40,15 @@ final class ParallelPlacementTest extends TestCase
     private const array LOCK_BOUNDARIES = [
         'prepare (read-only quote outside tx)',
         'tx begin (READ COMMITTED, lockTimeoutMs=3000)',
-        'receipt (cmz_operation_receipts)',
+        'receipt claim (cmz_operation_receipts INSERT ON CONFLICT DO NOTHING)',
         'cart lock (cmz_carts FOR UPDATE)',
+        'cart placement claim (cmz_cart_placements)',
         'order insert + number (cmz_orders)',
         'stock reserve (cmz_stock_levels FOR UPDATE)',
         'promotion usage consume',
-        'cart convert (cmz_carts)',
-        'outbox (cmz_outbox_messages)',
+        'announce / outbox (cmz_order_events, cmz_outbox_messages, CommittedEvents)',
+        'cart convert (cmz_carts, no version increment in legacy path)',
+        'receipt result store (cmz_operation_receipts UPDATE result)',
         'commit',
     ];
 
@@ -291,12 +293,16 @@ final class ParallelPlacementTest extends TestCase
         $barrierDir = sys_get_temp_dir() . '/p6-barrier-' . bin2hex(random_bytes(6));
         mkdir($barrierDir, 0775, true);
 
+        $p1 = null;
+        $p2 = null;
         try {
             $p1 = $this->startWorker('1', $barrierDir, $w1);
             $p2 = $this->startWorker('2', $barrierDir, $w2);
 
             $deadline = hrtime(true) + 15_000_000_000;
             while (! is_file($barrierDir . '/ready.1') || ! is_file($barrierDir . '/ready.2')) {
+                $p1->checkTimeout();
+                $p2->checkTimeout();
                 if (! $p1->isRunning() && ! is_file($barrierDir . '/ready.1')) {
                     throw new RuntimeException('Worker 1 exited before barrier: ' . $p1->getErrorOutput() . $p1->getOutput());
                 }
@@ -334,6 +340,11 @@ final class ParallelPlacementTest extends TestCase
                 $pgObs,
             ];
         } finally {
+            foreach ([$p1, $p2] as $proc) {
+                if ($proc instanceof Process && $proc->isRunning()) {
+                    $proc->stop(1);
+                }
+            }
             foreach (glob($barrierDir . '/*') ?: [] as $file) {
                 @unlink($file);
             }
@@ -355,6 +366,8 @@ final class ParallelPlacementTest extends TestCase
         $lockModes = [];
 
         while ($p1->isRunning() || $p2->isRunning()) {
+            $p1->checkTimeout();
+            $p2->checkTimeout();
             if ($pid1 > 0 && $pid2 > 0) {
                 try {
                     $activity = DB::select(

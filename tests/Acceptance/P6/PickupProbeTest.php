@@ -34,13 +34,13 @@ use Commerz\Shipping\Facades\Shipping;
 use Commerz\Shipping\Methods\Data\DisableMethod;
 use Commerz\Shipping\Options\Exceptions\DeliveryUnavailable;
 use Commerz\Shipping\PickupPoints\Data\UpsertPickupPoint;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Packman\Plugins\Contracts\Contributions\Contributions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
-use Throwable;
 
 require_once __DIR__ . '/ShopFixture.php';
 require_once __DIR__ . '/ObservedPlacement.php';
@@ -107,39 +107,73 @@ final class PickupProbeTest extends TestCase
 
         $unrelatedSurvived = false;
         $externalFkBlocked = false;
+        $preExistingCollisionPreserved = false;
 
-        DB::statement('CREATE TABLE IF NOT EXISTS cmz_unrelated_fixture (id integer PRIMARY KEY, label text NOT NULL)');
-        DB::statement('CREATE TABLE IF NOT EXISTS p6_unrelated_child (id integer PRIMARY KEY, fixture_id integer NOT NULL REFERENCES cmz_unrelated_fixture(id))');
+        $suffix = bin2hex(random_bytes(4));
+        $unrelatedParent = 'cmz_unrelated_fixture_' . $suffix;
+        $unrelatedChild = 'p6_unrelated_child_' . $suffix;
+        $externalFkTable = 'p6_external_fk_guard_' . $suffix;
+        $preExistingTable = 'cmz_preexisting_guard_' . $suffix;
 
+        /** @var list<string> $ownedTables */
+        $ownedTables = [];
+        $createOwnedTable = static function (string $table, string $ddl) use (&$ownedTables): void {
+            DB::statement($ddl);
+            $ownedTables[] = $table;
+        };
+
+        // Negative control: if a table with a colliding name already exists, creation without IF NOT EXISTS must fail
+        // and cleanup must only drop tables actually created by this probe.
+        DB::statement("CREATE TABLE \"{$preExistingTable}\" (id integer PRIMARY KEY, label text NOT NULL)");
         try {
-            DB::table('cmz_unrelated_fixture')->insert(['id' => 1, 'label' => 'keep-me']);
-            DB::table('p6_unrelated_child')->insert(['id' => 1, 'fixture_id' => 1]);
+            DB::table($preExistingTable)->insert(['id' => 1, 'label' => 'pre-existing']);
+            $collisionRejected = false;
+            try {
+                $createOwnedTable($preExistingTable, "CREATE TABLE \"{$preExistingTable}\" (id integer PRIMARY KEY, label text NOT NULL)");
+            } catch (QueryException) {
+                $collisionRejected = true;
+            }
+            self::assertTrue($collisionRejected, 'Probe must fail cleanly without IF NOT EXISTS when a colliding table already exists.');
+            self::assertNotContains($preExistingTable, $ownedTables);
+
+            $createOwnedTable($unrelatedParent, "CREATE TABLE \"{$unrelatedParent}\" (id integer PRIMARY KEY, label text NOT NULL)");
+            $createOwnedTable($unrelatedChild, "CREATE TABLE \"{$unrelatedChild}\" (id integer PRIMARY KEY, fixture_id integer NOT NULL REFERENCES \"{$unrelatedParent}\"(id))");
+
+            DB::table($unrelatedParent)->insert(['id' => 1, 'label' => 'keep-me']);
+            DB::table($unrelatedChild)->insert(['id' => 1, 'fixture_id' => 1]);
 
             ShopFixture::resetDatabase();
 
             self::assertSame(0, (int) DB::table('cmz_stores')->count(), 'Allowlisted Commerz tables must be truncated.');
-            self::assertSame(1, (int) DB::table('cmz_unrelated_fixture')->count(), 'Unrelated cmz_* table outside allowlist must remain untouched.');
-            self::assertSame(1, (int) DB::table('p6_unrelated_child')->count(), 'Dependent non-cmz table must remain untouched.');
+            self::assertSame(1, (int) DB::table($unrelatedParent)->count(), 'Unrelated cmz_* table outside allowlist must remain untouched.');
+            self::assertSame(1, (int) DB::table($unrelatedChild)->count(), 'Dependent non-cmz table must remain untouched.');
+            self::assertSame('pre-existing', DB::table($preExistingTable)->where('id', 1)->value('label'), 'Pre-existing colliding table row must remain untouched.');
             $unrelatedSurvived = true;
 
             $this->fixture = ShopFixture::build();
             self::assertSame(1, (int) DB::table('cmz_stores')->count());
 
-            DB::statement('CREATE TABLE IF NOT EXISTS p6_external_fk_guard (id integer PRIMARY KEY, store_id uuid NOT NULL REFERENCES cmz_stores(id))');
+            $createOwnedTable($externalFkTable, "CREATE TABLE \"{$externalFkTable}\" (id integer PRIMARY KEY, store_id uuid NOT NULL REFERENCES cmz_stores(id))");
             try {
                 ShopFixture::resetDatabase();
-            } catch (Throwable) {
-                $externalFkBlocked = true;
+            } catch (QueryException $e) {
+                $externalFkBlocked = str_contains(strtolower($e->getMessage()), 'foreign key')
+                    || str_contains((string) $e->getCode(), '0A000');
             }
             self::assertTrue($externalFkBlocked, 'TRUNCATE without CASCADE must refuse when an external table holds a FK to a Commerz table.');
             self::assertSame(1, (int) DB::table('cmz_stores')->count(), 'Failed reset must preserve existing Commerz rows.');
         } finally {
-            DB::statement('DROP TABLE IF EXISTS p6_external_fk_guard');
-            DB::statement('DROP TABLE IF EXISTS p6_unrelated_child');
-            DB::statement('DROP TABLE IF EXISTS cmz_unrelated_fixture');
+            foreach (array_reverse($ownedTables) as $ownedTable) {
+                DB::statement("DROP TABLE IF EXISTS \"{$ownedTable}\"");
+            }
+            // Verify the pre-existing table survived owned-table cleanup before removing our fixture table.
+            $preExistingRow = DB::table($preExistingTable)->where('id', 1)->first();
+            $preExistingCollisionPreserved = $preExistingRow !== null && ($preExistingRow->label ?? null) === 'pre-existing';
+            DB::statement("DROP TABLE IF EXISTS \"{$preExistingTable}\"");
             ShopFixture::resetDatabase();
             $this->fixture = ShopFixture::build();
         }
+        self::assertTrue($preExistingCollisionPreserved, 'Pre-existing colliding table must remain intact after probe cleanup.');
 
         ObservedPlacement::appendCase($this->app, [
             'caseId' => 'DisposableDbGuard',
@@ -148,6 +182,7 @@ final class PickupProbeTest extends TestCase
             'wrongDbRejected' => $wrongDbRejected,
             'missingMarkerRejected' => $missingMarkerRejected,
             'unrelatedTablesPreserved' => $unrelatedSurvived,
+            'preExistingCollisionPreserved' => $preExistingCollisionPreserved,
             'externalFkCascadeBlocked' => $externalFkBlocked,
         ]);
     }
@@ -257,12 +292,14 @@ final class PickupProbeTest extends TestCase
         $describedOrder = $this->observer->describeOrder($fetchedOrder);
         self::assertTrue(
             $describedOrder['hasPickupPointSnapshot'],
-            sprintf('[%s] Placed order must persist pickup point snapshot in Orders::find.', $caseId),
+            sprintf('[%s] Placed order must persist complete pickup point snapshot in Orders::find.', $caseId),
         );
-        $snapshotJson = json_encode($describedOrder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        self::assertIsString($snapshotJson);
-        self::assertStringContainsString($expectedCode, $snapshotJson);
-        self::assertStringContainsString($expectedStreet, $snapshotJson);
+        self::assertNotNull($chosen->pickupPoint);
+        self::assertSame(
+            ObservedPlacement::normalizePointDestination($chosen->pickupPoint),
+            $describedOrder['normalizedPickupPointSnapshot'],
+            sprintf('[%s] Placed order pickup point snapshot must match selected provider, code, mode, and address.', $caseId),
+        );
     }
 
     #[DataProvider('pickupModes')]
@@ -330,7 +367,7 @@ final class PickupProbeTest extends TestCase
                 IdempotencyKey::of('p6-closed-point-control-' . $mode->value),
             ));
             $ctrlFetchedOrder = Sales::orders()->find($ctrlOrder->id);
-        } catch (QuoteFailed|DeliveryUnavailable|ShippingAddressRequired $e) {
+        } catch (QuoteFailed|DeliveryUnavailable $e) {
             self::assertExpectedPointRejection($e);
             $ctrlException = $e;
         }
@@ -573,8 +610,12 @@ final class PickupProbeTest extends TestCase
 
         $key = IdempotencyKey::of('p6-shipping-baseline');
         $order = Sales::checkout()->place(new PlaceOrder($cart->id, $quote->total, $key));
-        $fetchedOrder = Sales::orders()->find($order->id);
+        self::assertSame(OrderState::Placed, $order->state);
+        self::assertSame(PaymentState::Unpaid, $order->paymentState);
+        self::assertSame(FulfillmentState::Unfulfilled, $order->fulfillmentState);
+        self::assertSame(ShopFixture::UNIT_PRICE_MINOR, $order->total->amountMinor);
 
+        $fetchedOrder = Sales::orders()->find($order->id);
         self::assertSame(OrderState::Placed, $fetchedOrder->state);
         self::assertSame(PaymentState::Unpaid, $fetchedOrder->paymentState);
         self::assertSame(FulfillmentState::Unfulfilled, $fetchedOrder->fulfillmentState);
@@ -651,7 +692,8 @@ final class PickupProbeTest extends TestCase
             'afterReplayAfterCancel' => $afterReplayAfterCancel,
             'cartAlreadyPlacedCode' => $alreadyPlacedCode,
             'idempotencyConflictCode' => $conflictCode,
-            'originalPlace' => $this->observer->describeOrder($fetchedOrder),
+            'originalPlace' => $this->observer->describeOrder($order),
+            'orderAfterPlace' => $this->observer->describeOrder($fetchedOrder),
             'replayBeforeCancel' => $this->observer->describeOrder($replayed),
             'afterCancelOrder' => $this->observer->describeOrder($cancelled),
             'replayAfterCancel' => $this->observer->describeOrder($replayedAfterCancel),
@@ -725,11 +767,11 @@ final class PickupProbeTest extends TestCase
     {
         if ($e instanceof QuoteFailed) {
             self::assertSame('quotes.failed', $e->code());
+            self::assertSame('delivery', $e->stage);
+            self::assertSame('method_unavailable', $e->reason);
             $prev = $e->getPrevious();
-            if ($prev !== null) {
-                self::assertInstanceOf(DeliveryUnavailable::class, $prev);
-                self::assertSame('shipping.delivery_unavailable', $prev->code());
-            }
+            self::assertInstanceOf(DeliveryUnavailable::class, $prev);
+            self::assertSame('shipping.delivery_unavailable', $prev->code());
 
             return;
         }
@@ -740,7 +782,10 @@ final class PickupProbeTest extends TestCase
             return;
         }
 
-        self::assertInstanceOf(ShippingAddressRequired::class, $e);
-        self::assertSame('sales.shipping_address_required', $e->code());
+        self::fail(sprintf(
+            'Unexpected point rejection exception %s [%s]: expected QuoteFailed(delivery/method_unavailable -> DeliveryUnavailable) or DeliveryUnavailable.',
+            $e::class,
+            $e->code(),
+        ));
     }
 }
