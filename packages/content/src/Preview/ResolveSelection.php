@@ -89,6 +89,15 @@ final class ResolveSelection
             throw new ContentException('preview_stale', 409, 'Schema or release changed; re-open preview.');
         }
 
+        if (isset($record['sectionVersions'])) {
+            $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))
+                ->all($scope, $viewer, (string) $record['locale']);
+            $versions = array_map(static fn (array $section): string => $section['version'], $sections);
+            if ($versions !== $record['sectionVersions']) {
+                throw new ContentException('preview_stale', 409, 'Shared section changed; re-open preview.');
+            }
+        }
+
         // 4. Explicit unbound / ambiguous DOM signals return an explicit unmatched target (open list, zero guess).
         if (str_starts_with($selection->marker, 'unbound:')) {
             return FieldTarget::unmatched(substr($selection->marker, strlen('unbound:')));

@@ -168,10 +168,37 @@
                data-preview-version="d{{ $activePreview->draftVersion }}"
                aria-label="Предпросмотр">
             <iframe title="Предпросмотр {{ $form->nodeId }}" src="{{ $activePreview->previewUrl }}" sandbox="allow-same-origin"></iframe>
+            <nav aria-label="Выбрать поле с клавиатуры">
+                @foreach ($page->selectionChoices as $marker => $label)
+                    <button type="button" wire:click="selectField('{{ $marker }}')" data-select-marker="{{ $marker }}"
+                            aria-pressed="{{ $page->selectedMarker === $marker ? 'true' : 'false' }}">{{ $label }}</button>
+                @endforeach
+            </nav>
             @if ($selectedTarget !== null && $selectedTarget->matched)
                 <p class="cms-editor__selected-target" data-selected-target="{{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}">
-                    Выбрано: {{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}
+                    Выбрано: {{ implode(' → ', $selectedTarget->instanceChain) }}.{{ $selectedTarget->fieldId }}
+                    · Слой: <mark>{{ $selectedTarget->layer }}</mark>
+                    @if ($selectedTarget->itemKey !== null) · Строка: {{ $selectedTarget->itemKey }} @endif
                 </p>
+                @if ($selectedTarget->editable)
+                    <label>Новое значение <input wire:model="selectionValue" aria-label="Новое значение выбранного поля"></label>
+                    <button type="button" wire:click="prepareSelectedEdit(false)">Только выбранный экземпляр</button>
+                    <button type="button" wire:click="prepareSelectedEdit(true)">Изменить общую секцию</button>
+                @endif
+            @endif
+            @if ($page->selectedEdit !== null)
+                <section role="region" aria-label="Подтвердить изменение выбранного поля">
+                    @if ($page->selectedEdit['section'] !== null)
+                        <p>{{ $page->selectedEdit['impact']['summary'] }}</p>
+                        @foreach ($page->selectedEdit['impact']['affectedPlacements'] as $affected)
+                            <p>{{ $affected['slug'] }} · {{ implode(' → ', $affected['instanceChain']) }}</p>
+                        @endforeach
+                    @else
+                        <p>Только выбранный экземпляр {{ $page->selectedEdit['instance'] }}.{{ $page->selectedEdit['field'] }}</p>
+                    @endif
+                    <button type="button" wire:click="confirmSelectedEdit">Подтвердить и сохранить</button>
+                    <button type="button" wire:click="cancelSelectedEdit">Отменить изменение</button>
+                </section>
             @endif
         </aside>
     @endif
