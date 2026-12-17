@@ -11,7 +11,6 @@ use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\StrictJsonDecoder;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -340,13 +339,10 @@ final class PageDraftMapper
                 throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
             }
         }
-        // Merge only submitted SEO keys; a sparse update retains untouched metadata.
-        $seo = StrictJsonDecoder::normalizeMap($op['seo'] ?? [], 'invalid_seo', 'SEO must be an object.');
-        $slug = array_key_exists('slug', $op) ? $op['slug'] : $body->slug;
-        if (!is_string($slug)) {
-            throw new ContentException('invalid_slug', 422, 'Page slug must be a string.');
-        }
-        return new PageBody($body->parentId, $slug, array_replace($body->seo, $seo), $body->slots);
+        // Validate only the supplied changes, preserving readable W1 metadata on sparse patches.
+        $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
+        return new PageBody($body->parentId, $changes['slug'] ?? $body->slug,
+            array_replace($body->seo, $changes['seo'] ?? []), $body->slots);
     }
 
     /**

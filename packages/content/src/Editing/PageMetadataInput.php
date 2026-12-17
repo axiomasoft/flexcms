@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Content\Editing;
+
+use Closure;
+use FlexCMS\Content\Documents\StrictJsonDecoder;
+use FlexCMS\Content\Exceptions\ContentException;
+
+/** Write boundary only: persisted W1 documents retain their original reading contract. */
+final readonly class PageMetadataInput
+{
+    /** @param Closure(string): string $normalizeCmsSegment Host adapter to the route owner. */
+    public function __construct(private Closure $normalizeCmsSegment) {}
+
+    /** @param array<string, mixed> $changes @return array<string, mixed> */
+    public function validate(array $changes): array
+    {
+        foreach (array_keys($changes) as $field) {
+            if (!in_array($field, ['slug', 'seo'], true)) {
+                throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
+            }
+        }
+        if (array_key_exists('slug', $changes)) {
+            if (!is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
+                throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.');
+            }
+            $changes['slug'] = ($this->normalizeCmsSegment)($changes['slug']);
+        }
+        if (array_key_exists('seo', $changes)) {
+            $changes['seo'] = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
+            foreach ($changes['seo'] as $field => $value) {
+                $valid = match ($field) {
+                    'title' => is_string($value) && mb_strlen($value) <= 255 && !str_contains($value, "\0"),
+                    'description' => is_string($value) && mb_strlen($value) <= 2000 && !str_contains($value, "\0"),
+                    'index' => is_bool($value),
+                    default => false,
+                };
+                if (!$valid) {
+                    throw new ContentException('invalid_seo', 422, 'Invalid page SEO field.', [['field' => 'seo.'.$field, 'code' => 'invalid_seo']]);
+                }
+            }
+        }
+
+        return $changes;
+    }
+}

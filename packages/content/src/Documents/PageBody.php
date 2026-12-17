@@ -18,19 +18,8 @@ final readonly class PageBody
         public array $seo,
         public array $slots,
     ) {
-        if (trim($slug) === '' || in_array($slug, ['.', '..'], true) || mb_strlen($slug) > 120 || preg_match('/[\s\x00-\x1f\x7f\/\\\\<>?#%]/u', $slug) !== 0) {
+        if ($slug === '' || mb_strlen($slug) > 120 || strpbrk($slug, "/\\\0<>") !== false) {
             throw new ContentException('invalid_slug', 422, "Invalid page slug '{$slug}'.");
-        }
-        foreach ($seo as $field => $value) {
-            $valid = match ($field) {
-                'title' => is_string($value) && mb_strlen($value) <= 255 && !str_contains($value, "\0"),
-                'description' => is_string($value) && mb_strlen($value) <= 2000 && !str_contains($value, "\0"),
-                'index' => is_bool($value),
-                default => false,
-            };
-            if (!$valid) {
-                throw new ContentException('invalid_seo', 422, 'Invalid page SEO field.', [['field' => 'seo.'.$field, 'code' => 'invalid_seo']]);
-            }
         }
         if ($parentId !== null && !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $parentId)) {
             throw new ContentException('invalid_parent_id', 422, "Invalid parentId '{$parentId}'.");

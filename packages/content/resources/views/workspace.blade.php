@@ -13,8 +13,9 @@
     @forelse ($pages as $page)
         <article data-page="{{ $page['nodeId'] }}">
             <h3>@if ($page['draftVersion'] !== null)<a href="{{ $page['editorUrl'] }}">{{ $page['title'] }}</a>@else{{ $page['title'] }}@endif</h3>
-            <p>{{ $page['locale'] }} · {{ $page['path'] }}</p>
+            <p>{{ $page['locale'] }} · {{ $page['path'] ?? 'Адрес недоступен' }}</p>
             <p>{{ $page['draftVersion'] === null ? 'Без черновика' : 'Черновик d'.$page['draftVersion'] }}</p>
+            @if ($page['activePath'] !== null)<p data-active-path>Опубликованный адрес: {{ $page['activePath'] }}</p>@endif
             <p>Действующая ревизия: {{ $page['activeRevision'] === null ? 'не опубликована' : 'r'.$page['activeRevision'] }}</p>
             @if ($page['revision'] !== null)<p>Сохранённая ревизия r{{ $page['revision'] }}</p>@endif
             @if ($page['draftVersion'] === null && $canCreatePage)

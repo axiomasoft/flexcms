@@ -48,9 +48,13 @@ final readonly class CreatePage
             // Scope and key determine the ID, never client-supplied nodeId or current payload.
             $nodeId = 'page-'.hash('sha256', $scope->installationId.'/'.$scope->siteId.'/'.$operationKey);
             $key = new DocumentKey($scope, $nodeId, $locale);
-            $body = PageBody::fromArray([
+            $metadata = app(Editing\PageMetadataInput::class)->validate([
                 'slug' => $payload['slug'] ?? null,
                 'seo' => ['title' => $payload['title'] ?? null, 'description' => $payload['description'] ?? '', 'index' => $payload['index'] ?? false],
+            ]);
+            $body = PageBody::fromArray([
+                'slug' => $metadata['slug'],
+                'seo' => $metadata['seo'],
                 'slots' => ['main' => []],
             ]);
             if (trim($body->seo['title']) === '') {

@@ -5,16 +5,26 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use App\Bridge\Admin\RequireSite;
+use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Content\{CreatePage, PageWorkspace, SaveDraft, SealRequest, SealRevision};
-use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, RevisionKey, Slot};
+use FlexCMS\Content\Editing\DraftPatch;
+use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
+use FlexCMS\Publication\Data\{ExpectedHead, Manifest, RouteContributions, RouteEntry, RouteMap};
+use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\PublicationServiceProvider;
+use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\{SitesModule, Viewer};
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Content\ContentTestCase;
 
@@ -162,7 +172,7 @@ final class PageWorkspaceTest extends ContentTestCase
     {
         $this->login();
         $before = $this->dbSnapshot();
-        foreach (['', ' ', 'bad/slug', 'bad\\slug', 'a?b', '%2e%2e', '..'] as $slug) {
+        foreach (['', ' ', 'bad_slug', 'bad/slug', 'bad\\slug', 'a?b', '%2e%2e', '..'] as $slug) {
             $this->postJson(self::PANEL.'/content/pages', array_replace($this->input(), ['slug' => $slug]))->assertStatus(422);
         }
         foreach ([['title' => []], ['index' => 'false'], ['description' => []], ['nodeId' => 'foreign'], ['siteId' => self::SITE_B], ['operationKey' => '']] as $invalid) {
@@ -176,6 +186,179 @@ final class PageWorkspaceTest extends ContentTestCase
         $this->flushSession();
         $this->postJson(self::PANEL.'/content/pages', ['slug' => []])->assertStatus(401);
         self::assertSame($before, $this->dbSnapshot());
+    }
+
+    public function testInvalidChangedSlugLeavesDatabaseUnchanged(): void
+    {
+        $this->login();
+        $nodeId = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201)->json('nodeId');
+        $before = $this->dbSnapshot();
+        $this->patchJson(self::PANEL.'/content/drafts/'.$nodeId, ['schemaRef' => 'b1-studio-1', 'expectedVersion' => 1,
+            'operationKey' => 'bad-segment', 'operations' => [['op' => 'set_page_metadata', 'slug' => 'bad_slug']]])
+            ->assertStatus(422)->assertJsonPath('code', 'invalid_slug');
+        $this->asStaffA(function (): void {
+            try {
+                app(CreatePage::class)->handle($this->siteA, app(Viewer::class),
+                    fn () => array_replace($this->input('direct-invalid'), ['slug' => 'bad_slug']));
+                self::fail('Direct creation must use the route owner validation too');
+            } catch (ContentException $error) {
+                self::assertSame(422, $error->httpStatus);
+                self::assertSame('invalid_slug', $error->errorCode);
+            }
+        });
+        self::assertSame($before, $this->dbSnapshot());
+    }
+
+    public function testEmptyTitleStillProvidesEditorLinkAfterNewLogin(): void
+    {
+        $this->login();
+        $nodeId = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201)->json('nodeId');
+        foreach (['', '   '] as $offset => $title) {
+            app(RequireSite::class)->run($this->siteA, function () use ($nodeId, $title, $offset): void {
+                Livewire::test(EditPage::class, ['nodeId' => $nodeId])->call('setPageMetadata', 'title', $title)
+                    ->call('save', 'empty-title-'.$offset)->assertStatus(200)->assertSet('status', 'accepted');
+            });
+            $this->flushSession();
+            $this->login();
+            $panel = $this->get(self::PANEL.'?title=new-page&status=draft')->assertStatus(200)
+                ->assertSee('Доступно страниц Content: 1');
+            $this->get('https://a.test'.$this->link($panel->getContent(), 'new-page'))->assertStatus(200);
+        }
+    }
+
+    public function testDraftAddressesUseHomeParentsAndSitePrimaryLocale(): void
+    {
+        $this->login();
+        $home = $this->postJson(self::PANEL.'/content/pages', array_replace($this->input('home'),
+            ['title' => 'Главная', 'slug' => 'home']))->assertStatus(201)->json('nodeId');
+        $delivery = $this->postJson(self::PANEL.'/content/pages', array_replace($this->input('delivery-en'),
+            ['title' => 'Delivery', 'slug' => 'delivery', 'locale' => 'en']))->assertStatus(201)->json('nodeId');
+        $this->asStaffA(function () use ($home, $delivery): void {
+            $normalized = app(CreatePage::class)->handle($this->siteA, app(Viewer::class),
+                fn () => array_replace($this->input('direct-nfc'), ['slug' => "Cafe\u{0301}"]));
+            self::assertSame('Café', app(DocumentRows::class)->readDraft($this->siteA,
+                new DocumentKey($this->siteA, $normalized, 'ru'))->body->slug);
+            // Existing W1 parent relationships are written only by Content's node/draft owners.
+            $this->saveLegacyPage('child', 'child', 'Дочерняя', $home);
+            $this->saveLegacyPage('grandchild', 'leaf', 'Лист', 'child');
+            $paths = array_column(app(PageWorkspace::class)->index($this->siteA, app(Viewer::class)), 'path', 'nodeId');
+            self::assertSame('/', $paths[$home]);
+            self::assertSame('/child/leaf', $paths['grandchild']);
+            $revisions = [];
+            foreach ([$home => 'ru', $delivery => 'en', 'child' => 'ru', 'grandchild' => 'ru'] as $nodeId => $locale) {
+                app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest($nodeId, $locale, expectedDraftVersion: 1));
+                $key = new DocumentKey($this->siteA, $nodeId, $locale);
+                $revisions[$nodeId][$locale] = app(DocumentRows::class)->read($this->siteA,
+                    new RevisionKey($key, 1));
+            }
+            $routes = app(CompileRoutes::class)->handle($this->siteA, $revisions,
+                new RouteContributions(1, 'a.test'));
+            foreach ($routes->entries as $route) {
+                if ($route->owner === 'cms.content' && $route->kind === 'canonical') {
+                    self::assertSame($route->normalizedPath, $paths[$route->target]);
+                }
+            }
+        });
+        $panel = $this->get(self::PANEL)->assertStatus(200);
+        $xpath = new \DOMXPath($this->parseHtml($panel->getContent()));
+        self::assertStringContainsString('ru · /', $xpath->query('//article[@data-page="'.$home.'"]/p')->item(0)->textContent);
+        self::assertSame('en · /en/delivery', trim($xpath->query('//article[@data-page="'.$delivery.'"]/p')->item(0)->textContent));
+        self::assertSame('ru · /child/leaf', trim($xpath->query('//article[@data-page="grandchild"]/p')->item(0)->textContent));
+    }
+
+    private function saveLegacyPage(string $nodeId, string $slug, string $title, ?string $parentId = null): void
+    {
+        DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
+            fn () => app(DocumentRows::class)->createNode($this->siteA, $nodeId, NodeKind::Page)));
+        $initial = new DraftDocument(1, 1, NodeKind::Page,
+            new DocumentKey($this->siteA, $nodeId, 'ru'), 0, null,
+            new PageBody($parentId, $slug, ['title' => $title], ['main' => new Slot('main', [])]));
+        app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+            new DraftPatch($nodeId, 'ru', 0, 'b1-studio-1', 'legacy-'.$nodeId, []), $initial);
+    }
+
+    public function testW1LongTitleCanBeReadAndRepairedWithoutChangingRevision(): void
+    {
+        $longTitle = str_repeat('Я', 256);
+        $this->asStaffA(function () use ($longTitle): void {
+            $this->saveLegacyPage('legacy', 'legacy', $longTitle);
+            app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest('legacy', 'ru', expectedDraftVersion: 1));
+        });
+        $revision = $this->readRowsInFreshConnection('cms_revisions', ['node_id' => 'legacy']);
+        $this->login();
+        $created = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201);
+        $panel = $this->get(self::PANEL)->assertStatus(200)->assertSee('Доступно страниц Content: 2')->assertSee($longTitle);
+        $this->get('https://a.test'.$this->link($panel->getContent(), $longTitle))->assertStatus(200);
+        $this->get('https://a.test'.$created->json('editorUrl'))->assertStatus(200);
+        // Only supplied metadata is validated: another field may be fixed before the old title.
+        $this->patchJson(self::PANEL.'/content/drafts/legacy', ['schemaRef' => 'b1-studio-1', 'expectedVersion' => 1,
+            'operationKey' => 'legacy-description', 'operations' => [['op' => 'set_page_metadata', 'seo' => ['description' => 'Исправление']]]])->assertStatus(200);
+        $before = $this->dbSnapshot();
+        $this->patchJson(self::PANEL.'/content/drafts/legacy', ['schemaRef' => 'b1-studio-1', 'expectedVersion' => 2,
+            'operationKey' => 'new-long-title', 'operations' => [['op' => 'set_page_metadata', 'seo' => ['title' => $longTitle]]]])->assertStatus(422);
+        self::assertSame($before, $this->dbSnapshot());
+        $this->patchJson(self::PANEL.'/content/drafts/legacy', ['schemaRef' => 'b1-studio-1', 'expectedVersion' => 2,
+            'operationKey' => 'legacy-repair', 'operations' => [['op' => 'set_page_metadata', 'seo' => ['title' => 'Исправлено']]]])->assertStatus(200);
+        $this->asStaffA(function () use ($longTitle): void {
+            $rows = app(DocumentRows::class);
+            $key = new DocumentKey($this->siteA, 'legacy', 'ru');
+            self::assertSame('Исправлено', $rows->readDraft($this->siteA, $key)->body->seo['title']);
+            self::assertSame($longTitle, $rows->read($this->siteA, new RevisionKey($key, 1))->body->seo['title']);
+        });
+        self::assertSame($revision, $this->readRowsInFreshConnection('cms_revisions', ['node_id' => 'legacy']));
+        $this->flushSession();
+        $this->login();
+        $panel = $this->get(self::PANEL)->assertStatus(200);
+        $this->get('https://a.test'.$this->link($panel->getContent(), 'Исправлено'))->assertStatus(200)->assertSee('Исправление');
+    }
+
+    public function testPublishedAddressComesFromCanonicalOfActiveGeneration(): void
+    {
+        require_once $this->repoRoot.'/packages/media-publication/src/autoload.php';
+        require_once $this->repoRoot.'/packages/publication/src/autoload.php';
+        app()->register(MediaPublicationServiceProvider::class);
+        app()->register(PublicationServiceProvider::class);
+        $applied = app(SchemaMigrator::class)->migrateSets(
+            ['flexcms/media-publication:tenant', 'flexcms/publication:tenant'], 'pgsql');
+        self::assertContains('2026_12_16_000300_create_pub_tables', $applied);
+        $plan = app(ProfileBootPlan::class);
+        app()->instance(ProfileBootPlan::class, new ProfileBootPlan(
+            $plan->profile, $plan->providers, $plan->modules, $plan->permissions, $plan->writers, $plan->lock,
+            $plan->schemaMap, $plan->schemaModules + ['flexcms/publication' => 1]));
+        $this->asStaffA(function (): void {
+            $this->saveLegacyPage('published', 'home', 'Опубликована');
+            app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest('published', 'ru', expectedDraftVersion: 1));
+            // Seed Publication through its owner, retaining an old generation and redirects.
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function (): void {
+                $owner = app(GenerationRows::class);
+                $owner->ensureHead($this->siteA);
+                foreach ([1 => '/stale', 2 => '/'] as $generation => $path) {
+                    $routes = [new RouteEntry(self::SITE_A, 'ru', $generation, $path, 'cms.content', 'published', 'canonical', true),
+                        new RouteEntry(self::SITE_A, 'ru', $generation, '/redirect-'.$generation, 'cms.content', 'published', 'redirect', false),
+                        new RouteEntry(self::SITE_A, 'en', $generation, '/en/different', 'cms.content', 'published', 'canonical', true),
+                        new RouteEntry(self::SITE_A, 'ru', $generation, '/catalog-other', 'store.catalog', 'published', 'canonical', true)];
+                    $manifest = Manifest::create(self::INSTALL, self::SITE_A, 'ru', $generation,
+                        $generation === 1 ? null : 1, 'b1-studio-1', 'agency', ['published' => ['ru' => 1]], $routes);
+                    $owner->insertGeneration($this->siteA, $manifest, 'workspace-pub-'.$generation,
+                        hash('sha256', 'input-'.$generation), self::EDITOR, hash('sha256', 'impact'),
+                        (string) \Illuminate\Support\Str::uuid(), new \DateTimeImmutable());
+                    $owner->insertRoutes($this->siteA, $generation, new RouteMap(
+                        $routes, [], 'a.test', [], [], [], hash('sha256', 'routes-'.$generation)));
+                    self::assertTrue($owner->advance($this->siteA, new ExpectedHead($generation === 1 ? null : 1), $manifest));
+                }
+            }));
+        });
+        $this->login();
+        $this->patchJson(self::PANEL.'/content/drafts/published', ['schemaRef' => 'b1-studio-1', 'expectedVersion' => 1,
+            'operationKey' => 'unpublished-address', 'operations' => [['op' => 'set_page_metadata', 'slug' => 'future']]])->assertStatus(200);
+        $panel = $this->get(self::PANEL)->assertStatus(200)->assertSee('Действующая ревизия: r1');
+        $xpath = new \DOMXPath($this->parseHtml($panel->getContent()));
+        self::assertSame('ru · /future', trim($xpath->query('//article[@data-page="published"]/p')->item(0)->textContent));
+        self::assertSame('Опубликованный адрес: /', trim($xpath->query('//article[@data-page="published"]/*[@data-active-path]')->item(0)->textContent));
+        $this->asStaffA(fn () => Livewire::test(EditPage::class, ['nodeId' => 'published'])->call('discardDraft')->assertStatus(200));
+        $panel = $this->get(self::PANEL)->assertStatus(200)->assertDontSee('/stale')->assertDontSee('/redirect-2')->assertDontSee('/catalog-other');
+        $xpath = new \DOMXPath($this->parseHtml($panel->getContent()));
+        self::assertSame('ru · /', trim($xpath->query('//article[@data-page="published"]/p')->item(0)->textContent));
     }
 
     public function testVerifiedCompositionRegistersWorkspaceWithoutTestProviderOverride(): void
