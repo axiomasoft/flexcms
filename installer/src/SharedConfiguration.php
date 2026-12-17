@@ -20,8 +20,11 @@ final readonly class SharedConfiguration
     {
         $appKeyPath = $location->appKeyPath();
         $configPath = $location->sharedConfigPath();
+        $dbSecretsPath = $location->dbCredentialsPath();
+        $adminBootstrapPath = $location->adminBootstrapPath();
 
         $createdNewKey = false;
+        $pendingRawKey = null;
 
         if ($state->appKeyFingerprint !== null) {
             // Key was already recorded as used: losing or mutating it MUST halt initialization!
@@ -56,15 +59,45 @@ final readonly class SharedConfiguration
             }
             $appKeyFingerprint = self::fingerprintKey($existingKey);
         } else {
-            // Fresh first-time key creation
-            $rawKey = 'base64:'.base64_encode(random_bytes(32));
-            $this->privateState->atomicWriteAndVerify($appKeyPath, $rawKey."\n", 0600);
-            $appKeyFingerprint = self::fingerprintKey($rawKey);
+            // Prepare new key in memory (written only after all drift checks pass)
+            $pendingRawKey = 'base64:'.base64_encode(random_bytes(32));
+            $appKeyFingerprint = self::fingerprintKey($pendingRawKey);
             $createdNewKey = true;
         }
 
-        // Write protected DB credentials file separately (0600) so config digest stays non-secret
-        $dbSecretsPath = $location->sharedDir.'/secrets/db-credentials.json';
+        // Build non-secret shared configuration pointer document IN MEMORY FIRST
+        // (NO passwords, NO raw app key; includes protected 0600 paths for T06)
+        $configDoc = [
+            'format' => 'installation-config.v1',
+            'installationId' => $state->installationId,
+            'activationId' => $state->activationId,
+            'operationId' => $state->operationId,
+            'profile' => $input->profile,
+            'product' => $input->product,
+            'domain' => $input->domain,
+            'appDb' => $input->appDb->nonSecretBinding(),
+            'controlDb' => $input->controlDb->nonSecretBinding(),
+            'appKeyPath' => $appKeyPath,
+            'appKeyFingerprint' => $appKeyFingerprint,
+            'dbCredentialsPath' => $dbSecretsPath,
+            'adminBootstrapPath' => $adminBootstrapPath,
+            'adminEmail' => $input->adminEmail,
+            'privateStatePath' => $location->statePath(),
+            'verifiedArtifactsDir' => $location->verifiedDir(),
+        ];
+
+        // STRICT ORDER (T05-R1-04): Check ALL immutable bindings & drift BEFORE writing ANY file!
+        $configDigest = CanonicalJson::digest($configDoc);
+        if ($state->configDigest !== null && ! hash_equals($state->configDigest, $configDigest)) {
+            throw new BootstrapException(
+                'configuration',
+                'configuration_drift_detected',
+                'Configuration bindings differ from previously persisted configuration digest; existing files left untouched.',
+                'verify_installation_bindings',
+            );
+        }
+
+        // Prepare protected 0600 secret payloads in memory
         $dbSecretsBytes = CanonicalJson::encode([
             'format' => 'db-credentials.v1',
             'app' => [
@@ -84,36 +117,21 @@ final readonly class SharedConfiguration
                 'sslMode' => $input->controlDb->sslMode,
             ],
         ])."\n";
-        $this->privateState->atomicWriteAndVerify($dbSecretsPath, $dbSecretsBytes, 0600);
 
-        // Non-secret shared configuration pointer document (NO passwords, NO raw app key)
-        $configDoc = [
-            'format' => 'installation-config.v1',
-            'installationId' => $state->installationId,
-            'activationId' => $state->activationId,
+        $adminBootstrapBytes = CanonicalJson::encode([
+            'format' => 'admin-bootstrap.v1',
             'operationId' => $state->operationId,
-            'profile' => $input->profile,
-            'product' => $input->product,
-            'domain' => $input->domain,
-            'appDb' => $input->appDb->nonSecretBinding(),
-            'controlDb' => $input->controlDb->nonSecretBinding(),
-            'appKeyPath' => $appKeyPath,
-            'appKeyFingerprint' => $appKeyFingerprint,
-            'dbCredentialsPath' => $dbSecretsPath,
-            'privateStatePath' => $location->statePath(),
-            'verifiedArtifactsDir' => $location->verifiedDir(),
-        ];
+            'installationId' => $state->installationId,
+            'adminEmail' => $input->adminEmail,
+            'adminPassword' => $input->adminPassword,
+        ])."\n";
 
-        $configDigest = CanonicalJson::digest($configDoc);
-        if ($state->configDigest !== null && ! hash_equals($state->configDigest, $configDigest)) {
-            throw new BootstrapException(
-                'configuration',
-                'configuration_drift_detected',
-                'Configuration bindings differ from previously persisted configuration digest.',
-                'verify_installation_bindings',
-            );
+        // Only AFTER all immutable binding checks succeed, atomically write key, credentials, admin bootstrap, and config!
+        if ($pendingRawKey !== null) {
+            $this->privateState->atomicWriteAndVerify($appKeyPath, $pendingRawKey."\n", 0600);
         }
-
+        $this->privateState->atomicWriteAndVerify($dbSecretsPath, $dbSecretsBytes, 0600);
+        $this->privateState->atomicWriteAndVerify($adminBootstrapPath, $adminBootstrapBytes, 0600);
         $this->privateState->atomicWriteAndVerify($configPath, CanonicalJson::encode($configDoc)."\n", 0600);
 
         return new ConfigurationRef(
@@ -122,6 +140,8 @@ final readonly class SharedConfiguration
             configDigest: $configDigest,
             appKeyFingerprint: $appKeyFingerprint,
             createdNewKey: $createdNewKey,
+            dbCredentialsPath: $dbSecretsPath,
+            adminBootstrapPath: $adminBootstrapPath,
         );
     }
 

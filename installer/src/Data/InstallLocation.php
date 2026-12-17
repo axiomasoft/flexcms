@@ -63,4 +63,19 @@ final readonly class InstallLocation
     {
         return $this->sharedDir.'/secrets/app.key';
     }
+
+    public function dbCredentialsPath(): string
+    {
+        return $this->sharedDir.'/secrets/db-credentials.json';
+    }
+
+    public function adminBootstrapPath(): string
+    {
+        return $this->sharedDir.'/secrets/admin-bootstrap.json';
+    }
+
+    public function trustRootsPath(): string
+    {
+        return $this->privateDir.'/trust-roots.json';
+    }
 }

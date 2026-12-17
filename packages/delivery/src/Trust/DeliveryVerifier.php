@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Trust;
 
+use DateTimeImmutable;
 use FlexCMS\Delivery\Trust\Data\DeliveryRequest;
 use FlexCMS\Delivery\Trust\Data\VerifiedDelivery;
 use FlexCMS\Delivery\Trust\Data\VerifiedPayload;
@@ -136,5 +137,21 @@ final readonly class DeliveryVerifier
             deliveryRef: $data['deliveryRef'],
             envelopeDigest: $payload->envelopeDigest,
         );
+    }
+
+    /**
+     * Re-checks delivery grant expiration at any boundary (e.g. immediately after download, before extraction).
+     */
+    public function assertNotExpired(VerifiedDelivery $delivery, DateTimeImmutable $now): void
+    {
+        if ($now >= $delivery->validUntil) {
+            throw new TrustException(
+                'renew_delivery',
+                'verify_delivery',
+                "Delivery grant '{$delivery->grantId}' expired at {$delivery->validUntil->format('Y-m-d\TH:i:s\Z')}.",
+                403,
+                ['grantId' => $delivery->grantId],
+            );
+        }
     }
 }

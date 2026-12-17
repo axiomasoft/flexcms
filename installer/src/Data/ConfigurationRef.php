@@ -12,5 +12,7 @@ final readonly class ConfigurationRef
         public string $configDigest,
         public string $appKeyFingerprint,
         public bool $createdNewKey,
+        public ?string $dbCredentialsPath = null,
+        public ?string $adminBootstrapPath = null,
     ) {}
 }

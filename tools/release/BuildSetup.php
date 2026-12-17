@@ -50,6 +50,7 @@ final readonly class SetupSources
             $root.'/packages/delivery/src/Trust/ReleaseVerifier.php',
             $root.'/packages/delivery/src/Trust/ReceiptVerifier.php',
             $root.'/packages/delivery/src/Trust/DeliveryVerifier.php',
+            $root.'/packages/delivery/src/Trust/BlockDataVerifier.php',
             $root.'/packages/delivery/src/Trust/RotateTrust.php',
             $root.'/packages/delivery/src/Trust/SequenceGuard.php',
             $root.'/packages/delivery/src/Trust/ApplyReceipt.php',
@@ -250,6 +251,7 @@ namespace {
     use FlexCMS\Delivery\Bootstrap\ReleaseLock;
     use FlexCMS\Delivery\Bootstrap\Setup;
     use FlexCMS\Delivery\Trust\CanonicalJson;
+    use FlexCMS\Delivery\Trust\Data\RootProposal;
     use FlexCMS\Delivery\Trust\Data\TrustRoots;
     use FlexCMS\Delivery\Trust\TrustException;
 
@@ -326,6 +328,33 @@ namespace {
             exit(\$result->ok ? 0 : 1);
         }
 
+        if (\$command === 'rotate-trust') {
+            \$raw = (string) stream_get_contents(STDIN);
+            \$data = CanonicalJson::decodeStrict(\$raw);
+            if (! is_array(\$data) || ! isset(\$data['targetDir'], \$data['payloadB64'], \$data['signatures'], \$data['trustSetRawBytes'])) {
+                throw new BootstrapException('rotate_trust', 'invalid_input', 'Rotation JSON object required on stdin.');
+            }
+            \$location = new InstallLocation((string) \$data['targetDir']);
+            \$proposal = new RootProposal(
+                payloadB64: (string) \$data['payloadB64'],
+                signatures: (array) \$data['signatures'],
+                trustSetRawBytes: (string) \$data['trustSetRawBytes'],
+            );
+            \$now = isset(\$data['now']) && is_string(\$data['now']) && \$data['now'] !== ''
+                ? CanonicalJson::parseRfc3339Utc(\$data['now'], 'now')
+                : null;
+            \$verified = (new Setup(trustRoots: \$trustRoots))->rotateTrust(\$location, \$proposal, \$now);
+            echo CanonicalJson::encode([
+                'ok' => true,
+                'stage' => 'rotate_trust',
+                'version' => \$verified->version,
+                'previous' => \$verified->previous,
+                'kid' => \$verified->kid,
+                'trustSetDigest' => \$verified->trustSetDigest,
+            ])."\\n";
+            exit(0);
+        }
+
         if (\$command === 'emergency-switch') {
             \$raw = (string) stream_get_contents(STDIN);
             \$data = CanonicalJson::decodeStrict(\$raw);
@@ -336,16 +365,16 @@ namespace {
             \$lockService = new ReleaseLock();
             \$lock = \$lockService->acquire(\$location, (string) (\$data['operationId'] ?? 'emergency-switch'));
             try {
-                \$fallback = new VerifiedFallback(
+                \$switcher = new EmergencySwitch(\$lockService, \$trustRoots);
+                \$fallback = \$switcher->prepareFallback(
                     currentLink: (string) (\$data['currentLink'] ?? \$location->currentLink),
                     previousReleaseDir: (string) (\$data['previousReleaseDir'] ?? ''),
-                    previousReleaseId: (string) (\$data['previousReleaseId'] ?? ''),
-                    previousManifestDigest: (string) (\$data['previousManifestDigest'] ?? ''),
+                    previousManifestPath: (string) (\$data['previousManifestPath'] ?? ''),
+                    compatibilityProofPath: (string) (\$data['compatibilityProofPath'] ?? ''),
                     expectedCurrentTarget: (string) (\$data['expectedCurrentTarget'] ?? ''),
-                    schemaCompatibilityDigest: (string) (\$data['schemaCompatibilityDigest'] ?? ''),
-                    writeBarrierVerified: (bool) (\$data['writeBarrierVerified'] ?? false),
+                    baseManifestPath: isset(\$data['baseManifestPath']) && is_string(\$data['baseManifestPath']) ? \$data['baseManifestPath'] : null,
                 );
-                \$ptr = (new EmergencySwitch(\$lockService))->restore(\$fallback, \$lock);
+                \$ptr = \$switcher->restore(\$fallback, \$lock);
                 echo CanonicalJson::encode([
                     'ok' => \$ptr->switched,
                     'stage' => 'emergency_switch',
@@ -363,7 +392,7 @@ namespace {
             'ok' => false,
             'stage' => 'cli',
             'errorCode' => 'unknown_command',
-            'message' => "Unknown command '{\$command}'. Expected: install, verify-env, emergency-switch, self-check.",
+            'message' => "Unknown command '{\$command}'. Expected: install, verify-env, rotate-trust, emergency-switch, self-check.",
         ])."\\n");
         exit(2);
     } catch (BootstrapException|TrustException \$e) {
@@ -380,4 +409,54 @@ namespace {
 }
 PHP;
     }
+}
+
+if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+    $repoRoot = dirname(__DIR__, 2);
+    require_once $repoRoot.'/packages/delivery/src/Trust/autoload.php';
+    require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
+
+    $outputPath = '';
+    $useFixtureTrust = false;
+    foreach (array_slice($_SERVER['argv'] ?? [], 1) as $arg) {
+        if (str_starts_with($arg, '--output=')) {
+            $outputPath = substr($arg, 9);
+        } elseif ($arg === '--fixture-trust') {
+            $useFixtureTrust = true;
+        }
+    }
+
+    if ($outputPath === '') {
+        fwrite(STDERR, "Usage: php tools/release/BuildSetup.php --output=<path/to/flex-setup.php> [--fixture-trust]\n");
+        exit(2);
+    }
+
+    if ($useFixtureTrust) {
+        $trustRoots = \Tests\Support\Publisher\PublisherKeyring::deterministicTestFixture(1)->trustRoots();
+    } else {
+        $rot = CanonicalJson::decodeStrict((string) file_get_contents($repoRoot.'/plan/examples/installer/rotation.json'));
+        $trustRaw = (string) file_get_contents($repoRoot.'/plan/examples/installer/trust-test.json');
+        $trustRoots = TrustRoots::fromTrustSetJson(
+            rawTrustSetJson: $trustRaw,
+            version: (int) $rot['initialTrust']['version'],
+            rootKid: (string) $rot['initialTrust']['kid'],
+            rootPublicKeyB64: (string) $rot['initialTrust']['publicKeyB64'],
+            allowedStudioIssuers: ['studio-test'],
+        );
+    }
+
+    $builder = new BuildSetup();
+    $sources = SetupSources::discover($repoRoot);
+    $artifact = $builder->build($sources, $trustRoots, $outputPath);
+
+    echo CanonicalJson::encode([
+        'ok' => true,
+        'path' => $artifact->path,
+        'sha256' => $artifact->sha256,
+        'bytes' => $artifact->bytes,
+        'trustVersion' => $artifact->trustVersion,
+        'trustSetDigest' => $artifact->trustSetDigest,
+        'sourceCount' => count($artifact->sourceDigests),
+    ])."\n";
+    exit(0);
 }

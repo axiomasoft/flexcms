@@ -99,10 +99,21 @@ final readonly class ReleaseVerifier
             throw new TrustException('invalid_expanded_size', 'verify_release', 'Release expandedSize must be a positive integer.', 400);
         }
 
-        $platform = $this->validatePlatform($data['platform'], $expectation->platform);
-        $readRange = $this->validateRange($data['readRange'], 'readRange');
-        $writeRange = $this->validateRange($data['writeRange'], 'writeRange');
+        $types = $payload->jsonTypes;
+        $platform = $this->validatePlatform($data['platform'], $expectation->platform, $types);
+        $readRange = $this->validateRange($data['readRange'], 'readRange', $types);
+        $writeRange = $this->validateRange($data['writeRange'], 'writeRange', $types);
         $expiresAt = CanonicalJson::parseRfc3339Utc($data['expiresAt'], 'expiresAt');
+
+        if ($expectation->desiredRelease !== null && $data['releaseId'] !== $expectation->desiredRelease) {
+            throw new TrustException(
+                'release_id_mismatch',
+                'verify_release',
+                "Release '{$data['releaseId']}' does not match desired release '{$expectation->desiredRelease}'.",
+                403,
+                ['expected' => $expectation->desiredRelease, 'actual' => $data['releaseId']],
+            );
+        }
 
         if ($data['product'] !== $expectation->product) {
             throw new TrustException(
@@ -216,6 +227,7 @@ final readonly class ReleaseVerifier
                 grantedReleases: $expectation->grantedReleases,
                 baseManifestEnvelopeBytes: null,
                 offlineLocalCopy: $expectation->offlineLocalCopy,
+                desiredRelease: $baseReleaseId,
             );
             $baseManifest = $this->verify($basePayload, $baseExpectation);
 
@@ -233,6 +245,25 @@ final readonly class ReleaseVerifier
                     'base_manifest_mismatch',
                     'verify_release',
                     'Studio baseManifestDigest does not match verified base publisher manifest envelope digest.',
+                    403,
+                    ['releaseId' => $data['releaseId'], 'baseReleaseId' => $baseReleaseId],
+                );
+            }
+            if (! hash_equals($baseManifest->schemaPlanDigest, $data['schemaPlanDigest'])) {
+                throw new TrustException(
+                    'studio_schema_plan_modified',
+                    'verify_release',
+                    'Studio release must not alter pinned publisher schemaPlanDigest.',
+                    403,
+                    ['releaseId' => $data['releaseId'], 'baseReleaseId' => $baseReleaseId],
+                );
+            }
+            if ($readRange[0] < $baseManifest->readRange[0] || $readRange[1] > $baseManifest->readRange[1]
+                || $writeRange[0] < $baseManifest->writeRange[0] || $writeRange[1] > $baseManifest->writeRange[1]) {
+                throw new TrustException(
+                    'studio_range_incompatible',
+                    'verify_release',
+                    'Studio release schema read/write range violates base publisher release compatibility bounds.',
                     403,
                     ['releaseId' => $data['releaseId'], 'baseReleaseId' => $baseReleaseId],
                 );
@@ -271,12 +302,13 @@ final readonly class ReleaseVerifier
 
     /**
      * @param  array{php: string, laravel: int, postgresql: int, os: string, architecture: string}  $expected
+     * @param  array<string, 'object'|'array'>  $types
      * @return array{php: string, laravel: int, postgresql: int, os: string, architecture: string}
      */
-    private function validatePlatform(mixed $raw, array $expected): array
+    private function validatePlatform(mixed $raw, array $expected, array $types): array
     {
-        if (! is_array($raw) || array_is_list($raw)) {
-            throw new TrustException('invalid_platform', 'verify_release', 'Manifest platform must be an object.', 400);
+        if (! CanonicalJson::isJsonObject($raw, $types, '/platform')) {
+            throw new TrustException('invalid_platform', 'verify_release', 'Manifest platform must be a JSON object.', 400);
         }
         $required = ['php', 'laravel', 'postgresql', 'os', 'architecture'];
         foreach (array_keys($raw) as $field) {
@@ -316,11 +348,12 @@ final readonly class ReleaseVerifier
     }
 
     /**
+     * @param  array<string, 'object'|'array'>  $types
      * @return array{0: int, 1: int}
      */
-    private function validateRange(mixed $raw, string $field): array
+    private function validateRange(mixed $raw, string $field, array $types): array
     {
-        if (! is_array($raw) || ! array_is_list($raw) || count($raw) !== 2
+        if (! CanonicalJson::isJsonList($raw, $types, '/'.$field) || count($raw) !== 2
             || ! is_int($raw[0]) || ! is_int($raw[1]) || $raw[0] < 1 || $raw[1] < $raw[0]) {
             throw new TrustException('invalid_range', 'verify_release', "Field {$field} must be a [min, max] positive integer pair.", 400, ['field' => $field]);
         }

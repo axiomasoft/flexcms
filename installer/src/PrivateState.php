@@ -7,6 +7,7 @@ namespace FlexCMS\Delivery\Bootstrap;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use FlexCMS\Delivery\Bootstrap\Data\LocalState;
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Delivery\Trust\TrustException;
 
 final readonly class PrivateState
@@ -27,16 +28,82 @@ final readonly class PrivateState
         }
 
         try {
-            $data = CanonicalJson::decodeStrict($raw);
+            $parsed = CanonicalJson::decodeStrictWithShape($raw);
         } catch (TrustException $e) {
             throw new BootstrapException('private_state', 'state_corrupt', 'Private state JSON is corrupt: '.$e->getMessage(), 'inspect_private_state', [], $e);
         }
 
-        if (! is_array($data) || array_is_list($data)) {
+        $data = $parsed['value'];
+        if (! CanonicalJson::isJsonObject($data, $parsed['types'], '')) {
             throw new BootstrapException('private_state', 'state_corrupt', 'Private state root must be a JSON object.', 'inspect_private_state');
         }
 
-        return LocalState::fromArray($data);
+        return LocalState::fromArray($data, $parsed['types']);
+    }
+
+    /**
+     * Detects leftover evidence of a previous activation/install attempt when state.json is missing.
+     */
+    public function hasEvidenceWithoutState(InstallLocation $location): bool
+    {
+        if (file_exists($location->statePath())) {
+            return false;
+        }
+        $evidencePaths = [
+            $location->keypairPath(),
+            $location->diagnosticLogPath(),
+            $location->verifiedDir().'/receipt.json',
+            $location->verifiedDir().'/manifest.json',
+            $location->sharedConfigPath(),
+            $location->appKeyPath(),
+            $location->dbCredentialsPath(),
+            $location->adminBootstrapPath(),
+        ];
+        foreach ($evidencePaths as $path) {
+            if (file_exists($path) || is_link($path)) {
+                return true;
+            }
+        }
+        if (is_dir($location->stagingDir)) {
+            $entries = array_diff(scandir($location->stagingDir) ?: [], ['.', '..']);
+            if ($entries !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function persistTrustRoots(InstallLocation $location, TrustRoots $roots): void
+    {
+        $this->ensurePrivateDir($location->privateDir);
+        $bytes = CanonicalJson::encode($roots->toArray())."\n";
+        $this->atomicWriteAndVerify($location->trustRootsPath(), $bytes, 0600);
+    }
+
+    public function loadTrustRoots(InstallLocation $location): ?TrustRoots
+    {
+        $path = $location->trustRootsPath();
+        if (! file_exists($path)) {
+            return null;
+        }
+        if (is_link($path) || ! is_file($path)) {
+            throw new BootstrapException('private_state', 'trust_roots_corrupt', 'Persisted trust-roots path must be a regular file.', 'inspect_private_state');
+        }
+        $raw = @file_get_contents($path);
+        if ($raw === false || trim($raw) === '') {
+            throw new BootstrapException('private_state', 'trust_roots_corrupt', 'Persisted trust-roots file is unreadable or empty.', 'inspect_private_state');
+        }
+        try {
+            $parsed = CanonicalJson::decodeStrictWithShape($raw);
+        } catch (TrustException $e) {
+            throw new BootstrapException('private_state', 'trust_roots_corrupt', 'Persisted trust-roots JSON is corrupt.', 'inspect_private_state', [], $e);
+        }
+        if (! CanonicalJson::isJsonObject($parsed['value'], $parsed['types'], '')) {
+            throw new BootstrapException('private_state', 'trust_roots_corrupt', 'Persisted trust-roots root must be an object.', 'inspect_private_state');
+        }
+
+        return TrustRoots::fromArray($parsed['value']);
     }
 
     public function persist(InstallLocation $location, LocalState $state): void

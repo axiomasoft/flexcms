@@ -23,5 +23,6 @@ final readonly class ReleaseExpectation
         public ?array $grantedReleases = null,
         public ?string $baseManifestEnvelopeBytes = null,
         public bool $offlineLocalCopy = false,
+        public ?string $desiredRelease = null,
     ) {}
 }

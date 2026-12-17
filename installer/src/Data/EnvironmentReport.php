@@ -29,5 +29,9 @@ final readonly class EnvironmentReport
         public array $includedFiles,
         public array $errors,
         public ?string $firstErrorCode = null,
+        public ?string $appDbIdentity = null,
+        public ?string $controlDbIdentity = null,
+        public ?string $appClusterId = null,
+        public ?string $controlClusterId = null,
     ) {}
 }

@@ -25,8 +25,9 @@ final readonly class EnvelopeVerifier
 
     public function verify(string $bytes, VerificationPurpose $purpose): VerifiedPayload
     {
-        $envelope = CanonicalJson::decodeStrict($bytes, $this->maxEnvelopeBytes, $this->maxDepth);
-        if (! is_array($envelope) || array_is_list($envelope)) {
+        $parsedEnvelope = CanonicalJson::decodeStrictWithShape($bytes, $this->maxEnvelopeBytes, $this->maxDepth);
+        $envelope = $parsedEnvelope['value'];
+        if (! CanonicalJson::isJsonObject($envelope, $parsedEnvelope['types'], '')) {
             throw new TrustException('invalid_envelope', 'verify_envelope', 'Signed envelope must be a JSON object.', 400);
         }
 
@@ -122,8 +123,9 @@ final readonly class EnvelopeVerifier
             );
         }
 
-        $payloadData = CanonicalJson::decodeStrict($rawPayload, $this->maxEnvelopeBytes, $this->maxDepth);
-        if (! is_array($payloadData) || array_is_list($payloadData)) {
+        $parsedPayload = CanonicalJson::decodeStrictWithShape($rawPayload, $this->maxEnvelopeBytes, $this->maxDepth);
+        $payloadData = $parsedPayload['value'];
+        if (! CanonicalJson::isJsonObject($payloadData, $parsedPayload['types'], '')) {
             throw new TrustException('invalid_payload', 'verify_envelope', 'Signed payload must be a JSON object.', 400);
         }
 
@@ -168,6 +170,7 @@ final readonly class EnvelopeVerifier
             envelopeDigest: CanonicalJson::sha256($bytes),
             rawPayloadBytes: $rawPayload,
             data: $payloadData,
+            jsonTypes: $parsedPayload['types'],
         );
     }
 }

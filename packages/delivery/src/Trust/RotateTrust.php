@@ -28,8 +28,9 @@ final readonly class RotateTrust
         DateTimeImmutable $now,
     ): VerifiedTrustRoots {
         $rawPayload = CanonicalJson::decodeBase64Strict($proposal->payloadB64, 'payloadB64');
-        $candidate = CanonicalJson::decodeStrict($rawPayload);
-        if (! is_array($candidate) || array_is_list($candidate)) {
+        $parsedCandidate = CanonicalJson::decodeStrictWithShape($rawPayload);
+        $candidate = $parsedCandidate['value'];
+        if (! CanonicalJson::isJsonObject($candidate, $parsedCandidate['types'], '')) {
             throw new TrustException('invalid_root_proposal', 'rotate_trust', 'Trust root candidate must be a JSON object.', 400);
         }
 

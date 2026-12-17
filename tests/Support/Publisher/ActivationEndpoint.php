@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\TrustException;
+use PDOException;
 use Throwable;
 
 final readonly class ActivationEndpoint
@@ -46,13 +47,10 @@ final readonly class ActivationEndpoint
             return $license['errorResponse'];
         }
 
-        // 2. STRICT SECOND CHECK: Header domain check BEFORE payload validation (if supplied)
-        if ($headerDomain !== '' && $headerDomain !== $license['allowed_domain']) {
-            $this->store->recordAuditEvent('activation.denied', 403, 'domain_not_allowed', null, null, $headerDomain, [
-                'allowedDomain' => $license['allowed_domain'],
-            ]);
-
-            return $this->error(403, 'domain_not_allowed', 'Requested domain is not bound to this license.');
+        // 2. STRICT SECOND CHECK: Mandatory X-Domain binding BEFORE payload validation
+        $domainError = $this->verifyRequiredDomain($headerDomain, $license, 'activation.post', null, null);
+        if ($domainError !== null) {
+            return $domainError;
         }
 
         // 3. Parse and validate JSON payload
@@ -132,10 +130,18 @@ final readonly class ActivationEndpoint
             return $this->error(403, 'invalid_proof_signature', 'Installation key proof-of-possession failed.');
         }
 
-        // 4. Atomic PostgreSQL transaction: bind installation & issue signed receipt together
+        // 4. Atomic PostgreSQL transaction: serialize by license row, enforce 1 active seat, bind & sign receipt
         $pdo = $this->store->pdo();
         $pdo->beginTransaction();
         try {
+            $lockedLicense = $this->store->lockLicense((string) $license['license_ref']);
+            if ($lockedLicense === null) {
+                $pdo->rollBack();
+
+                return $this->error(403, 'invalid_activation_key', 'License no longer exists.');
+            }
+            $license = $lockedLicense;
+
             $existing = $this->store->findActivationById($activationId, true);
             if ($existing !== null) {
                 $reconcile = $this->reconcileExisting(
@@ -158,6 +164,7 @@ final readonly class ActivationEndpoint
             $byInst = $this->store->findActivationByInstallationId($installationId, true);
             if ($byInst !== null) {
                 $this->store->recordAuditEvent('activation.denied', 409, 'installation_already_bound', $activationId, $installationId, $license['allowed_domain'], [
+                    'allowedDomain' => $license['allowed_domain'],
                     'existingActivationId' => $byInst['activation_id'],
                 ]);
                 $pdo->commit();
@@ -165,7 +172,19 @@ final readonly class ActivationEndpoint
                 return $this->error(409, 'installation_already_bound', 'Installation is already bound to a different activationId; authorized recovery required.');
             }
 
-            $sequence = 1;
+            // C8 single-seat enforcement: at most ONE active binding per license!
+            $activeForLicense = $this->store->findActiveActivationByLicense((string) $license['license_ref'], true);
+            if ($activeForLicense !== null) {
+                $this->store->recordAuditEvent('activation.denied', 409, 'license_seat_occupied', $activationId, $installationId, $license['allowed_domain'], [
+                    'allowedDomain' => $license['allowed_domain'],
+                    'existingInstallationId' => $activeForLicense['installation_id'],
+                ]);
+                $pdo->commit();
+
+                return $this->error(409, 'license_seat_occupied', 'License already has an active installation binding; authorized C8 transfer is required.');
+            }
+
+            $sequence = $this->store->maxSequenceForLicense((string) $license['license_ref']) + 1;
             $receiptId = "r-{$installationId}-{$sequence}";
             $now = $this->fixedNow ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
             $entKey = $this->keyring->keyForRole('entitlement');
@@ -195,6 +214,7 @@ final readonly class ActivationEndpoint
                 ':activation_id' => $activationId,
                 ':installation_id' => $installationId,
                 ':license_ref' => (string) $license['license_ref'],
+                ':status' => 'active',
                 ':product' => $product,
                 ':profile' => $profile,
                 ':domain' => $domain,
@@ -227,6 +247,116 @@ final readonly class ActivationEndpoint
                 ],
                 'dropAfterCommit' => $drop,
             ];
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ((string) $e->getCode() === '23505') {
+                // Concurrent unique violation race: reconcile stored committed result cleanly
+                return $this->reconcileAfterUniqueConflict(
+                    license: $license,
+                    activationId: $activationId,
+                    installationId: $installationId,
+                    product: $product,
+                    profile: $profile,
+                    domain: $domain,
+                    intentHash: $intentHash,
+                    installPubKey: $installPubKey,
+                    stage1Token: $stage1Token,
+                );
+            }
+            throw $e;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Authorizes a C8 transfer: atomically freezes the existing active binding and issues a
+     * signed replacement binding with strictly higher sequence.
+     *
+     * @return array{frozenActivationId: string, newActivationId: string, newInstallationId: string, sequence: int, receiptEnvelope: string}
+     */
+    public function authorizeTransfer(
+        string $licenseRef,
+        string $newActivationId,
+        string $newInstallationId,
+        string $newDomain,
+        string $newIntentHash,
+        string $newInstallPubKey,
+    ): array {
+        $pdo = $this->store->pdo();
+        $pdo->beginTransaction();
+        try {
+            $license = $this->store->lockLicense($licenseRef);
+            if ($license === null) {
+                throw new \RuntimeException("License '{$licenseRef}' not found for transfer.");
+            }
+            $current = $this->store->findActiveActivationByLicense($licenseRef, true);
+            if ($current === null) {
+                throw new \RuntimeException("License '{$licenseRef}' has no active activation to transfer.");
+            }
+
+            $this->store->freezeActivation((string) $current['activation_id']);
+            $nextSeq = $this->store->maxSequenceForLicense($licenseRef) + 1;
+            $receiptId = "r-{$newInstallationId}-{$nextSeq}";
+            $now = $this->fixedNow ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            $entKey = $this->keyring->keyForRole('entitlement');
+            $domain = strtolower($newDomain);
+
+            $receiptPayload = [
+                'format' => 'entitlement.v1',
+                'issuer' => $entKey['issuer'],
+                'kid' => $entKey['kid'],
+                'sequence' => $nextSeq,
+                'receiptId' => $receiptId,
+                'installationId' => $newInstallationId,
+                'licenseRef' => $licenseRef,
+                'product' => (string) $license['product'],
+                'profile' => (string) $license['profile'],
+                'domain' => $domain,
+                'issuedAt' => $now->format('Y-m-d\TH:i:s\Z'),
+                'runGrant' => (string) $license['run_grant'],
+                'updatesUntil' => (string) $license['updates_until'],
+                'grantedReleases' => CanonicalJson::decodeStrict((string) $license['granted_releases_json']),
+                'addons' => CanonicalJson::decodeStrict((string) $license['addons_json']),
+                'mode' => (string) $license['mode'],
+            ];
+            $receiptEnvelope = $this->keyring->signEnvelope('entitlement', $receiptPayload);
+
+            $this->store->insertActivation([
+                ':activation_id' => $newActivationId,
+                ':installation_id' => $newInstallationId,
+                ':license_ref' => $licenseRef,
+                ':status' => 'active',
+                ':product' => (string) $license['product'],
+                ':profile' => (string) $license['profile'],
+                ':domain' => $domain,
+                ':intent_hash' => $newIntentHash,
+                ':install_pub_key' => $newInstallPubKey,
+                ':stage1_commit_token' => null,
+                ':sequence' => $nextSeq,
+                ':receipt_id' => $receiptId,
+                ':receipt_envelope_json' => $receiptEnvelope,
+            ]);
+
+            $this->store->recordAuditEvent('activation.transferred', 200, null, $newActivationId, $newInstallationId, $domain, [
+                'frozenActivationId' => (string) $current['activation_id'],
+                'sequence' => $nextSeq,
+            ]);
+
+            $pdo->commit();
+
+            return [
+                'frozenActivationId' => (string) $current['activation_id'],
+                'newActivationId' => $newActivationId,
+                'newInstallationId' => $newInstallationId,
+                'sequence' => $nextSeq,
+                'receiptEnvelope' => $receiptEnvelope,
+            ];
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -252,12 +382,9 @@ final readonly class ActivationEndpoint
             return $license['errorResponse'];
         }
 
-        if ($headerDomain !== '' && $headerDomain !== $license['allowed_domain']) {
-            $this->store->recordAuditEvent('activation.denied', 403, 'domain_not_allowed', $activationId, null, $license['allowed_domain'], [
-                'attemptedDomain' => $headerDomain,
-            ]);
-
-            return $this->error(403, 'domain_not_allowed', 'Requested domain is not bound to this license.');
+        $domainError = $this->verifyRequiredDomain($headerDomain, $license, 'activation.get', $activationId, null);
+        if ($domainError !== null) {
+            return $domainError;
         }
 
         $installationId = trim($headers['x-installation-id'] ?? '');
@@ -332,6 +459,15 @@ final readonly class ActivationEndpoint
         $activationId = (string) $existing['activation_id'];
         $allowedDomain = (string) $existing['domain'];
 
+        if (($existing['status'] ?? 'active') !== 'active') {
+            $this->store->recordAuditEvent('activation.denied', 409, 'activation_frozen', $activationId, $installationId, $allowedDomain, [
+                'allowedDomain' => $allowedDomain,
+                'status' => (string) $existing['status'],
+            ]);
+
+            return $this->error(409, 'activation_frozen', 'Activation has been frozen or superseded by an authorized transfer.');
+        }
+
         if ($existing['license_ref'] !== $licenseRef) {
             $this->store->recordAuditEvent('activation.denied', 403, 'foreign_license_key', $activationId, $installationId, $allowedDomain, []);
 
@@ -396,6 +532,89 @@ final readonly class ActivationEndpoint
                 'receiptEnvelope' => (string) $existing['receipt_envelope_json'],
             ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $license
+     * @return array{status: int, body: array<string, mixed>}|null
+     */
+    private function verifyRequiredDomain(
+        string $headerDomain,
+        array $license,
+        string $operation,
+        ?string $activationId,
+        ?string $installationId,
+    ): ?array {
+        $allowedDomain = (string) $license['allowed_domain'];
+        if ($headerDomain === '') {
+            $this->store->recordAuditEvent('activation.denied', 403, 'missing_domain', $activationId, $installationId, $allowedDomain, [
+                'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
+            ]);
+
+            return $this->error(403, 'missing_domain', 'X-Domain header is required before payload processing.');
+        }
+        if ($headerDomain !== $allowedDomain) {
+            $this->store->recordAuditEvent('activation.denied', 403, 'domain_not_allowed', $activationId, $installationId, $allowedDomain, [
+                'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
+                'attemptedDomain' => $headerDomain,
+            ]);
+
+            return $this->error(403, 'domain_not_allowed', 'Requested domain is not bound to this license.');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $license
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function reconcileAfterUniqueConflict(
+        array $license,
+        string $activationId,
+        string $installationId,
+        string $product,
+        string $profile,
+        string $domain,
+        string $intentHash,
+        string $installPubKey,
+        ?string $stage1Token,
+    ): array {
+        $pdo = $this->store->pdo();
+        $pdo->beginTransaction();
+        try {
+            $existing = $this->store->findActivationById($activationId, true);
+            if ($existing !== null) {
+                $res = $this->reconcileExisting(
+                    existing: $existing,
+                    licenseRef: (string) $license['license_ref'],
+                    installationId: $installationId,
+                    product: $product,
+                    profile: $profile,
+                    domain: $domain,
+                    intentHash: $intentHash,
+                    installPubKey: $installPubKey,
+                    stage1Token: $stage1Token,
+                );
+                $pdo->commit();
+
+                return $res;
+            }
+            $this->store->recordAuditEvent('activation.denied', 409, 'license_seat_occupied', $activationId, $installationId, (string) $license['allowed_domain'], [
+                'allowedDomain' => (string) $license['allowed_domain'],
+                'raceResolved' => true,
+            ]);
+            $pdo->commit();
+
+            return $this->error(409, 'license_seat_occupied', 'Concurrent activation conflict: license seat is already occupied.');
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**

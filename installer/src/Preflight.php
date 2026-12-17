@@ -7,11 +7,23 @@ namespace FlexCMS\Delivery\Bootstrap;
 use FlexCMS\Delivery\Bootstrap\Data\DatabaseConnectionSpec;
 use FlexCMS\Delivery\Bootstrap\Data\EnvironmentReport;
 use FlexCMS\Delivery\Bootstrap\Data\SetupInput;
+use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
 use PDO;
 use PDOException;
 
 final class Preflight
 {
+    public const int DISK_RESERVE_BYTES = 33_554_432; // 32 MiB reserve
+
+    /**
+     * Verified baseline T01 release sizes per profile (archive + unpacked tree).
+     *
+     * @var array<string, array{archive: int, expanded: int}>
+     */
+    public const array PROFILE_DISK_ESTIMATES = [
+        'cms' => ['archive' => 21_555_734, 'expanded' => 69_143_154],
+        'store' => ['archive' => 22_989_237, 'expanded' => 75_907_586],
+    ];
     public const array BASE_EXTENSIONS = [
         'json',
         'hash',
@@ -67,6 +79,29 @@ final class Preflight
         $this->extensionLoadedProvider = $extensionLoadedProvider ?? static fn (string $ext): bool => extension_loaded($ext);
         $this->includedFilesProvider = $includedFilesProvider ?? static fn (): array => get_included_files();
         $this->databaseProbe = $databaseProbe ?? $this->defaultDatabaseProbe(...);
+    }
+
+    public static function requiredBytesForProfile(string $profile): int
+    {
+        $est = self::PROFILE_DISK_ESTIMATES[$profile] ?? self::PROFILE_DISK_ESTIMATES['store'];
+
+        return $est['archive'] + (2 * $est['expanded']) + self::DISK_RESERVE_BYTES;
+    }
+
+    public static function requiredBytesForManifest(VerifiedManifest $manifest): int
+    {
+        return $manifest->size + (2 * $manifest->expandedSize) + self::DISK_RESERVE_BYTES;
+    }
+
+    public function availableDiskBytes(string $path): int
+    {
+        $probeDir = $this->findExistingAncestor($path);
+        if ($probeDir === null) {
+            return 0;
+        }
+        $raw = ($this->diskFreeSpaceProvider)($probeDir);
+
+        return $raw === false ? 0 : (int) $raw;
     }
 
     public function inspect(SetupInput $input): EnvironmentReport
@@ -151,6 +186,19 @@ final class Preflight
             }
         }
 
+        // Check staging directory readiness BEFORE any network / delivery grant (UID-independent mode check)
+        if (file_exists($loc->stagingDir) || is_link($loc->stagingDir)) {
+            if (is_link($loc->stagingDir) || ! is_dir($loc->stagingDir)) {
+                $addError('staging_not_writable', 'Staging path exists but is not a regular directory.');
+            } else {
+                $stPerms = @fileperms($loc->stagingDir);
+                $ownerWritable = $stPerms !== false && (($stPerms & 0200) !== 0);
+                if (! $ownerWritable || ! is_writable($loc->stagingDir)) {
+                    $addError('staging_not_writable', 'Staging directory is not writable.');
+                }
+            }
+        }
+
         // Check same filesystem across root, releases, staging, shared (for atomic rename)
         $sameFilesystem = true;
         $devs = [];
@@ -168,23 +216,34 @@ final class Preflight
             $addError('cross_filesystem_paths', 'Installation root, releases, staging, and shared paths must reside on the same filesystem.');
         }
 
-        // 5. Free disk space check (archive + two unpacked trees + staging reserve)
+        // 5. Free disk space check (archive + two unpacked trees + staging reserve based on T01 profile budget)
         $freeDiskRaw = $probeDir !== null ? ($this->diskFreeSpaceProvider)($probeDir) : false;
         $freeDiskBytes = $freeDiskRaw === false ? 0 : (int) $freeDiskRaw;
-        $requiredDiskBytes = max(1, $input->minFreeBytes);
+        $profileBudget = self::requiredBytesForProfile($input->profile);
+        $requiredDiskBytes = $input->minFreeBytes !== null
+            ? max($profileBudget, $input->minFreeBytes)
+            : $profileBudget;
         if ($freeDiskBytes < $requiredDiskBytes) {
             $addError(
                 'insufficient_disk_space',
-                "Insufficient free disk space: {$freeDiskBytes} bytes available, {$requiredDiskBytes} bytes required.",
+                "Insufficient free disk space: {$freeDiskBytes} bytes available, {$requiredDiskBytes} bytes required for profile '{$input->profile}'.",
             );
         }
 
-        // 6. Two independent PostgreSQL 17+ connections (app & control)
+        // 6. Two independent PostgreSQL 17+ connections (app & control) with separate restore history
         $appProbe = ($this->databaseProbe)($input->appDb);
         $controlProbe = ($this->databaseProbe)($input->controlDb);
         $appConnected = (bool) ($appProbe['connected'] ?? false);
         $controlConnected = (bool) ($controlProbe['connected'] ?? false);
         $databasesSeparate = false;
+        $appDbIdentity = $appConnected ? (string) ($appProbe['identity'] ?? '') : null;
+        $controlDbIdentity = $controlConnected ? (string) ($controlProbe['identity'] ?? '') : null;
+        $appClusterId = $appConnected && isset($appProbe['clusterId']) && is_string($appProbe['clusterId']) && $appProbe['clusterId'] !== ''
+            ? $appProbe['clusterId']
+            : null;
+        $controlClusterId = $controlConnected && isset($controlProbe['clusterId']) && is_string($controlProbe['clusterId']) && $controlProbe['clusterId'] !== ''
+            ? $controlProbe['clusterId']
+            : null;
 
         if (! $appConnected) {
             $addError('app_db_connection_failed', (string) ($appProbe['error'] ?? 'Unable to connect to app PostgreSQL database.'));
@@ -199,17 +258,34 @@ final class Preflight
         }
 
         if ($appConnected && $controlConnected) {
-            $sameIdentity = ($appProbe['identity'] ?? '') === ($controlProbe['identity'] ?? '');
+            $sameIdentity = $appDbIdentity === $controlDbIdentity;
             $sameMarker = $input->appDb->marker === $input->controlDb->marker;
+            $sameCluster = $appClusterId !== null && $controlClusterId !== null && $appClusterId === $controlClusterId;
+
             if ($sameIdentity || $sameMarker) {
                 $addError('db_not_separate', 'App and control databases must be distinct PostgreSQL databases with distinct markers.');
+            } elseif ($sameCluster) {
+                $addError('db_same_cluster', 'App and control databases share the same PostgreSQL cluster; independent PITR restore history is required.');
             } else {
                 $databasesSeparate = true;
             }
 
-            // On fresh install (no private state yet), app DB must be empty
+            // On fresh install (no private state yet), app DB must be empty.
+            // On resume (state.json exists), verify real DB identities match persisted state before allowing non-empty DB!
             $existingTables = (array) ($appProbe['userTables'] ?? []);
-            if ($existingTables !== [] && ! is_file($loc->statePath())) {
+            if (is_file($loc->statePath())) {
+                try {
+                    $existingState = (new PrivateState())->load($loc);
+                    if ($existingState !== null) {
+                        if (($existingState->appDbIdentity !== null && $existingState->appDbIdentity !== $appDbIdentity)
+                            || ($existingState->controlDbIdentity !== null && $existingState->controlDbIdentity !== $controlDbIdentity)) {
+                            $addError('environment_db_mismatch', 'Connected app or control database does not match persisted installation state.');
+                        }
+                    }
+                } catch (\Throwable) {
+                    // Corrupt state will be reported deterministically under lock
+                }
+            } elseif ($existingTables !== []) {
                 $addError('app_db_not_empty', 'App database already contains tables without a resumable local state.');
             }
         }
@@ -231,6 +307,10 @@ final class Preflight
             includedFiles: $includedFiles,
             errors: $errors,
             firstErrorCode: $firstErrorCode,
+            appDbIdentity: $appDbIdentity,
+            controlDbIdentity: $controlDbIdentity,
+            appClusterId: $appClusterId,
+            controlClusterId: $controlClusterId,
         );
     }
 
@@ -252,13 +332,23 @@ final class Preflight
             $oid = (string) $pdo->query('SELECT oid FROM pg_database WHERE datname = current_database()')->fetchColumn();
             $addr = (string) ($pdo->query("SELECT COALESCE(inet_server_addr()::text, 'local')")->fetchColumn() ?: 'local');
             $port = (string) ($pdo->query('SELECT COALESCE(inet_server_port()::text, \'5432\')')->fetchColumn() ?: '5432');
+            $clusterId = "{$addr}:{$port}";
+            try {
+                $sysId = $pdo->query('SELECT system_identifier::text FROM pg_control_system()')->fetchColumn();
+                if (is_string($sysId) && $sysId !== '') {
+                    $clusterId = $sysId;
+                }
+            } catch (PDOException) {
+                // Fallback to server addr:port if pg_control_system() is restricted
+            }
             $tablesStmt = $pdo->query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
             $tables = $tablesStmt !== false ? array_values(array_map('strval', $tablesStmt->fetchAll(PDO::FETCH_COLUMN))) : [];
 
             return [
                 'connected' => true,
                 'serverVersionNum' => $verNum,
-                'identity' => "{$addr}:{$port}/{$dbName}#{$oid}",
+                'clusterId' => $clusterId,
+                'identity' => "{$clusterId}/{$dbName}#{$oid}",
                 'userTables' => $tables,
             ];
         } catch (PDOException) {

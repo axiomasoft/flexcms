@@ -59,20 +59,22 @@ final readonly class TrustRoots
         ?string $validUntil = null,
         array $allowedStudioIssuers = [],
     ): self {
-        $parsed = CanonicalJson::decodeStrict($rawTrustSetJson);
-        if (! is_array($parsed)) {
+        $decoded = CanonicalJson::decodeStrictWithShape($rawTrustSetJson);
+        $parsed = $decoded['value'];
+        $types = $decoded['types'];
+        if (! CanonicalJson::isJsonObject($parsed, $types, '')) {
             throw new TrustException('invalid_trust_set', 'trust_roots', 'Trust set must be a JSON object.', 400);
         }
         if (($parsed['algorithm'] ?? null) !== 'Ed25519') {
             throw new TrustException('unsupported_algorithm', 'trust_roots', 'Only Ed25519 algorithm is supported.', 400);
         }
-        if (! isset($parsed['keys']) || ! is_array($parsed['keys']) || ! array_is_list($parsed['keys'])) {
-            throw new TrustException('invalid_trust_set', 'trust_roots', 'Trust set keys must be a list.', 400);
+        if (! isset($parsed['keys']) || ! CanonicalJson::isJsonList($parsed['keys'], $types, '/keys')) {
+            throw new TrustException('invalid_trust_set', 'trust_roots', 'Trust set keys must be a JSON array.', 400);
         }
         $keys = [];
-        foreach ($parsed['keys'] as $entry) {
-            if (! is_array($entry)) {
-                throw new TrustException('invalid_trust_key', 'trust_roots', 'Each trust key must be an object.', 400);
+        foreach ($parsed['keys'] as $idx => $entry) {
+            if (! CanonicalJson::isJsonObject($entry, $types, '/keys/'.$idx)) {
+                throw new TrustException('invalid_trust_key', 'trust_roots', 'Each trust key must be a JSON object.', 400);
             }
             $keys[] = TrustKey::fromArray($entry);
         }

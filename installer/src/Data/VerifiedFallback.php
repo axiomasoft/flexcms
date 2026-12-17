@@ -14,5 +14,8 @@ final readonly class VerifiedFallback
         public string $expectedCurrentTarget,
         public string $schemaCompatibilityDigest,
         public bool $writeBarrierVerified,
+        public ?string $previousManifestPath = null,
+        public ?string $compatibilityProofPath = null,
+        public ?string $previousTreeDigest = null,
     ) {}
 }

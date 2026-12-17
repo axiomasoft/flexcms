@@ -24,6 +24,59 @@ final readonly class StagingTree
         '.git/config',
     ];
 
+    private const array REQUIRED_PRODUCT_FILES = [
+        'vendor/autoload.php',
+        'artisan',
+        'composer.lock',
+        'pnpm-lock.yaml',
+        'bootstrap/plan.json',
+        'bootstrap/registry.json',
+        'bootstrap/schema-plan.json',
+        'public/build/manifest.json',
+    ];
+
+    /**
+     * Validates staging directory readiness (UID-independent mode + writability check)
+     * and creates a fresh private attempt directory BEFORE requesting a delivery grant.
+     */
+    public function prepareAttemptDir(InstallLocation $location, string $attemptId): string
+    {
+        if (preg_match('/^[a-zA-Z0-9._-]+$/', $attemptId) !== 1 || str_contains($attemptId, '..')) {
+            throw new BootstrapException('staging', 'invalid_attempt_id', 'Invalid staging attempt identifier.', 'retry_install');
+        }
+
+        if (file_exists($location->stagingDir) || is_link($location->stagingDir)) {
+            if (is_link($location->stagingDir) || ! is_dir($location->stagingDir)) {
+                throw new BootstrapException('staging', 'staging_not_writable', 'Staging path exists but is not a regular directory.', 'check_permissions');
+            }
+            $perms = @fileperms($location->stagingDir);
+            if ($perms === false || (($perms & 0200) === 0) || ! is_writable($location->stagingDir)) {
+                throw new BootstrapException('staging', 'staging_not_writable', 'Staging directory is not writable.', 'check_permissions');
+            }
+        } else {
+            if (! @mkdir($location->stagingDir, 0700, true) && ! is_dir($location->stagingDir)) {
+                throw new BootstrapException('staging', 'staging_dir_create_failed', 'Unable to create staging root.', 'check_permissions');
+            }
+            @chmod($location->stagingDir, 0700);
+        }
+
+        $attemptDir = $location->stagingDir.'/'.$attemptId;
+        if (file_exists($attemptDir) || is_link($attemptDir)) {
+            throw new BootstrapException(
+                'staging',
+                'staging_attempt_reuse_forbidden',
+                "Staging directory for attempt '{$attemptId}' already exists and cannot be reused.",
+                'start_fresh_attempt',
+            );
+        }
+        if (! @mkdir($attemptDir, 0700, false)) {
+            throw new BootstrapException('staging', 'staging_dir_create_failed', 'Unable to create private attempt directory.', 'check_permissions');
+        }
+        @chmod($attemptDir, 0700);
+
+        return $attemptDir;
+    }
+
     /**
      * Extracts and verifies a release archive inside a fresh private staging directory.
      * On any verification failure, removes ONLY the incomplete attempt directory.
@@ -46,8 +99,13 @@ final readonly class StagingTree
             if (! @mkdir($location->stagingDir, 0700, true) && ! is_dir($location->stagingDir)) {
                 throw new BootstrapException('staging', 'staging_dir_create_failed', 'Unable to create staging root.', 'check_permissions');
             }
+            @chmod($location->stagingDir, 0700);
+        } else {
+            $stPerms = @fileperms($location->stagingDir);
+            if ($stPerms === false || (($stPerms & 0200) === 0) || ! is_writable($location->stagingDir)) {
+                throw new BootstrapException('staging', 'staging_not_writable', 'Staging directory is not writable.', 'check_permissions');
+            }
         }
-        @chmod($location->stagingDir, 0700);
 
         $attemptDir = $location->stagingDir.'/'.$attemptId;
         $treeDir = $attemptDir.'/tree';
@@ -155,6 +213,7 @@ final readonly class StagingTree
         VerifiedManifest $manifest,
         ?array $expectedInventory = null,
         bool $requireRunnableProduct = true,
+        ?string $expectedTreeDigest = null,
     ): VerifiedTree {
         $realTreeRoot = realpath($treeDir);
         if ($realTreeRoot === false || ! is_dir($realTreeRoot)) {
@@ -241,6 +300,81 @@ final readonly class StagingTree
                     'use_complete_signed_product_release',
                 );
             }
+
+            foreach (self::REQUIRED_PRODUCT_FILES as $reqFile) {
+                if (! array_key_exists($reqFile, $fileDigests)) {
+                    throw new BootstrapException(
+                        'verify_tree',
+                        'incomplete_release_tree',
+                        "Release tree lacks required C1/P5 composition file: '{$reqFile}'.",
+                        'use_complete_signed_product_release',
+                        ['missingFile' => $reqFile],
+                    );
+                }
+            }
+
+            $hasMigration = false;
+            foreach (array_keys($fileDigests) as $relPath) {
+                if (str_starts_with($relPath, 'database/migrations/') && str_ends_with($relPath, '.php')) {
+                    $hasMigration = true;
+                    break;
+                }
+            }
+            if (! $hasMigration) {
+                throw new BootstrapException(
+                    'verify_tree',
+                    'incomplete_release_tree',
+                    'Release tree lacks required P5 database migration file under database/migrations/.',
+                    'use_complete_signed_product_release',
+                );
+            }
+
+            // Verify all 6 signed manifest composition digests match actual extracted files
+            $digestBinding = [
+                'packageSetDigest' => ['file' => 'bootstrap/plan.json', 'expected' => $manifest->packageSetDigest],
+                'composerLockDigest' => ['file' => 'composer.lock', 'expected' => $manifest->composerLockDigest],
+                'pnpmLockDigest' => ['file' => 'pnpm-lock.yaml', 'expected' => $manifest->pnpmLockDigest],
+                'assetsDigest' => ['file' => 'public/build/manifest.json', 'expected' => $manifest->assetsDigest],
+                'registryDigest' => ['file' => 'bootstrap/registry.json', 'expected' => $manifest->registryDigest],
+                'schemaPlanDigest' => ['file' => 'bootstrap/schema-plan.json', 'expected' => $manifest->schemaPlanDigest],
+            ];
+            foreach ($digestBinding as $field => $spec) {
+                $actual = $fileDigests[$spec['file']] ?? '';
+                if (! hash_equals($spec['expected'], $actual)) {
+                    throw new BootstrapException(
+                        'verify_tree',
+                        'release_composition_mismatch',
+                        "Signed manifest {$field} does not match extracted file '{$spec['file']}'.",
+                        'reject_untrusted_archive',
+                        ['field' => $field, 'file' => $spec['file']],
+                    );
+                }
+            }
+
+            // Verify migrations referenced by bootstrap/schema-plan.json match actual extracted migration files
+            $schemaPlanRaw = (string) file_get_contents($realTreeRoot.'/bootstrap/schema-plan.json');
+            $schemaPlan = CanonicalJson::decodeStrict($schemaPlanRaw);
+            if (! is_array($schemaPlan) || ! isset($schemaPlan['migrations']) || ! is_array($schemaPlan['migrations']) || $schemaPlan['migrations'] === []) {
+                throw new BootstrapException('verify_tree', 'incomplete_release_tree', 'Invalid or empty migrations list in bootstrap/schema-plan.json.', 'reject_untrusted_archive');
+            }
+            foreach ($schemaPlan['migrations'] as $migPath => $migSha) {
+                if (! is_string($migPath) || ! is_string($migSha)
+                    || ! array_key_exists($migPath, $fileDigests)
+                    || ! hash_equals($migSha, $fileDigests[$migPath])) {
+                    throw new BootstrapException(
+                        'verify_tree',
+                        'release_composition_mismatch',
+                        "Declared migration '{$migPath}' is missing or modified in release tree.",
+                        'reject_untrusted_archive',
+                        ['migration' => (string) $migPath],
+                    );
+                }
+            }
+
+            // Studio build boundary check: verify immutable pinned publisher base files & packages!
+            if ($manifest->isStudio && $manifest->baseManifest !== null) {
+                $this->verifyStudioBaseImmutability($realTreeRoot, $manifest, $fileDigests);
+            }
         }
 
         if ($expectedInventory !== null) {
@@ -280,6 +414,14 @@ final readonly class StagingTree
         }
 
         $treeDigest = CanonicalJson::digest($fileDigests);
+        if ($expectedTreeDigest !== null && ! hash_equals($expectedTreeDigest, $treeDigest)) {
+            throw new BootstrapException(
+                'verify_tree',
+                'verified_tree_digest_mismatch',
+                'Recomputed staging tree digest does not match previously verified tree digest.',
+                'cleanup_staging_and_retry',
+            );
+        }
 
         return new VerifiedTree(
             attemptDir: $attemptDir,
@@ -292,6 +434,70 @@ final readonly class StagingTree
             totalBytes: $totalBytes,
             fileDigests: $fileDigests,
         );
+    }
+
+    /**
+     * Verifies that a studio release preserves all pinned publisher base files and base packages
+     * declared by the verified base publisher manifest.
+     *
+     * @param  array<string, string>  $fileDigests
+     */
+    private function verifyStudioBaseImmutability(string $realTreeRoot, VerifiedManifest $manifest, array $fileDigests): void
+    {
+        $baseManifest = $manifest->baseManifest;
+        if ($baseManifest === null) {
+            return;
+        }
+        if (! array_key_exists('bootstrap/base-plan.json', $fileDigests)
+            || ! hash_equals($baseManifest->packageSetDigest, $fileDigests['bootstrap/base-plan.json'])) {
+            throw new BootstrapException(
+                'verify_tree',
+                'studio_base_immutability_violated',
+                'Studio release lacks unmodified bootstrap/base-plan.json matching verified base publisher packageSetDigest.',
+                'reject_untrusted_archive',
+            );
+        }
+
+        $basePlan = CanonicalJson::decodeStrict((string) file_get_contents($realTreeRoot.'/bootstrap/base-plan.json'));
+        if (! is_array($basePlan)) {
+            throw new BootstrapException('verify_tree', 'studio_base_immutability_violated', 'Invalid bootstrap/base-plan.json.', 'reject_untrusted_archive');
+        }
+
+        // Verify pinned publisher files remain byte-for-byte identical
+        foreach ((array) ($basePlan['pinnedFiles'] ?? []) as $pinnedPath => $pinnedSha) {
+            if (! is_string($pinnedPath) || ! is_string($pinnedSha)
+                || ! array_key_exists($pinnedPath, $fileDigests)
+                || ! hash_equals($pinnedSha, $fileDigests[$pinnedPath])) {
+                throw new BootstrapException(
+                    'verify_tree',
+                    'studio_base_immutability_violated',
+                    "Studio build modified or removed pinned publisher file '{$pinnedPath}'.",
+                    'reject_untrusted_archive',
+                    ['path' => (string) $pinnedPath],
+                );
+            }
+        }
+
+        // Verify pinned publisher packages in composer.lock remain identical
+        $composerLock = CanonicalJson::decodeStrict((string) file_get_contents($realTreeRoot.'/composer.lock'));
+        $lockPackages = is_array($composerLock) && is_array($composerLock['packages'] ?? null) ? $composerLock['packages'] : [];
+        foreach ((array) ($basePlan['pinnedPackages'] ?? []) as $pkgName => $pkgSpec) {
+            if (! is_string($pkgName) || ! is_array($pkgSpec)) {
+                continue;
+            }
+            $actualPkg = $lockPackages[$pkgName] ?? null;
+            if (! is_array($actualPkg)
+                || ($actualPkg['version'] ?? null) !== ($pkgSpec['version'] ?? null)
+                || ($actualPkg['sha256'] ?? null) !== ($pkgSpec['sha256'] ?? null)) {
+                throw new BootstrapException(
+                    'verify_tree',
+                    'studio_base_immutability_violated',
+                    "Studio build modified or removed pinned publisher package '{$pkgName}' in composer.lock.",
+                    'reject_untrusted_archive',
+                    ['package' => $pkgName],
+                );
+            }
+        }
     }
 
     /**

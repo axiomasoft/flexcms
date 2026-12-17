@@ -24,6 +24,7 @@ use FlexCMS\Delivery\Bootstrap\Setup;
 use FlexCMS\Delivery\Bootstrap\SharedConfiguration;
 use FlexCMS\Delivery\Bootstrap\StagingTree;
 use FlexCMS\Delivery\Trust\ApplyReceipt;
+use FlexCMS\Delivery\Trust\BlockDataVerifier;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\DeliveryRequest;
 use FlexCMS\Delivery\Trust\Data\ExternalCheckpoint;
@@ -334,6 +335,18 @@ final class BootstrapTrustTest extends TestCase
         self::assertFalse($decNewSale->allowed);
         self::assertSame('store_restricted', $decNewSale->code);
 
+        // Case 8 (T05-R1-16): forbidden-data (pickup-invalid-field has forbidden "script" field -> unknown_field; valid pickup-terms accepted)
+        $blockVerifier = new BlockDataVerifier();
+        $pickupValidRaw = (string) file_get_contents($this->examplesDir.'/signed/pickup-terms.json');
+        $pickupValidData = $blockVerifier->verify($envVerifier->verify($pickupValidRaw, VerificationPurpose::BlockData));
+        self::assertSame('pickup.terms', $pickupValidData['packageId']);
+
+        $pickupForbiddenRaw = (string) file_get_contents($this->examplesDir.'/signed/pickup-invalid-field.json');
+        $this->assertTrustExceptionCode(
+            'unknown_field',
+            static fn () => $blockVerifier->verify($envVerifier->verify($pickupForbiddenRaw, VerificationPurpose::BlockData)),
+        );
+
         // Case 9: studio-base-not-granted (b4 -> no_grant)
         $decB4 = $policy->decide($identity, $ent7, new RequestedAction(RequestedAction::ACTION_INSTALL_RELEASE, 'b4'), $tFirst);
         self::assertFalse($decB4->allowed);
@@ -642,7 +655,8 @@ PHP;
     public function testStandaloneFlexSetupInEmptyDirDroppedResponseSingleActivationAndZeroAutoload(): void
     {
         $store = $this->freshIssuerStore();
-        $keyring = PublisherKeyring::generate(1, 'e2e');
+        // T05-R1-16 (option 1): Unified reproducible fixture keyring matching BuildSetup --fixture-trust!
+        $keyring = PublisherKeyring::deterministicTestFixture(1);
         $canaryKey = 'CANARY-KEY-ACT-884422';
         $canaryDbPass = $this->pgAppPass;
         $canaryAdminPass = 'CANARY-ADMIN-PASS-773311!';
@@ -681,13 +695,23 @@ PHP;
         $serverUrl = $this->startIssuerServer($keyring);
 
         // Build standalone flex-setup.php deterministically into a COMPLETELY EMPTY directory
+        // If T05_DELIVERED_FLEX_SETUP is provided, run e2e on its EXACT bytes and assert SHA-256 identity!
         $emptyDir = $this->tempRoot.'/empty-host';
         mkdir($emptyDir, 0700, true);
         $builder = new BuildSetup();
         $sources = SetupSources::discover($this->repoRoot);
-        $art1 = $builder->build($sources, $keyring->trustRoots(), $emptyDir.'/flex-setup.php');
-        $art2 = $builder->build($sources, $keyring->trustRoots(), $this->tempRoot.'/flex-setup-check.php');
-        self::assertSame($art1->sha256, $art2->sha256, 'BuildSetup output must be bit-for-bit deterministic.');
+        $artCheck = $builder->build($sources, $keyring->trustRoots(), $this->tempRoot.'/flex-setup-check.php');
+        $deliveredPath = (string) (getenv('T05_DELIVERED_FLEX_SETUP') ?: '');
+        if ($deliveredPath !== '' && is_file($deliveredPath)) {
+            $deliveredSha = (string) hash_file('sha256', $deliveredPath);
+            self::assertSame($artCheck->sha256, $deliveredSha, 'Delivered flex-setup.php SHA-256 must exactly match deterministic BuildSetup output.');
+            copy($deliveredPath, $emptyDir.'/flex-setup.php');
+            chmod($emptyDir.'/flex-setup.php', 0755);
+            self::assertSame($deliveredSha, (string) hash_file('sha256', $emptyDir.'/flex-setup.php'));
+        } else {
+            $art1 = $builder->build($sources, $keyring->trustRoots(), $emptyDir.'/flex-setup.php');
+            self::assertSame($artCheck->sha256, $art1->sha256, 'BuildSetup output must be bit-for-bit deterministic.');
+        }
         @unlink($this->tempRoot.'/flex-setup-check.php');
 
         // 1. Self-check in completely empty directory: ZERO vendor/autoload.php!
@@ -858,6 +882,7 @@ PHP;
             isStudio: true,
             baseReleaseId: 'b1',
             baseManifestDigest: $b1Digest,
+            baseRelease: $relB1,
         );
         $relBadBase = TestReleasePackager::buildSignedRelease(
             keyring: $keyring,
@@ -869,6 +894,7 @@ PHP;
             isStudio: true,
             baseReleaseId: 'b1',
             baseManifestDigest: str_repeat('a', 64),
+            baseRelease: $relB1,
         );
 
         $store->seedRelease('b1', $this->product, $this->profile, null, $relB1['artifactDigest'], $relB1['archivePath'], $relB1['manifestEnvelope'], null, $relB1['fileInventory']);
@@ -917,15 +943,38 @@ PHP;
         $keyring = PublisherKeyring::generate(1, 'stage');
         $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
         $relVerifier = new ReleaseVerifier($envVerifier);
+        $recVerifier = new ReceiptVerifier();
         $artVerifier = new ArtifactVerifier();
         $staging = new StagingTree();
         $privateState = new PrivateState();
 
         $loc = new InstallLocation($this->tempRoot.'/stage-neg');
         mkdir($loc->rootDir, 0700, true);
-        $savedReceipt = '{"format":"entitlement.v1","marker":"preserved"}';
+
+        // T05-R1-16: Real cryptographically signed entitlement.v1 receipt verified before & after every negative staging probe!
+        $entKey = $keyring->keyForRole('entitlement');
+        $savedReceipt = $keyring->signEnvelope('entitlement', [
+            'format' => 'entitlement.v1',
+            'issuer' => $entKey['issuer'],
+            'kid' => $entKey['kid'],
+            'sequence' => 1,
+            'receiptId' => 'r-i-st-1',
+            'installationId' => 'i-st',
+            'licenseRef' => 'lic-stage-neg',
+            'product' => $this->product,
+            'profile' => $this->profile,
+            'domain' => 'site.example.test',
+            'issuedAt' => '2026-12-17T00:00:00Z',
+            'runGrant' => 'perpetual',
+            'updatesUntil' => '2027-12-31T23:59:59Z',
+            'grantedReleases' => ['b1'],
+            'addons' => [],
+            'mode' => 'active',
+        ]);
+        $stageIdentity = new InstallationIdentity('i-st', $this->product, $this->profile, 'site.example.test', $entKey['issuer']);
+        $verifiedSavedReceipt = $recVerifier->verify($envVerifier->verify($savedReceipt, VerificationPurpose::Entitlement), $stageIdentity);
         $privateState->persistVerifiedArtifact($loc, 'receipt.json', $savedReceipt);
-        $baseState = new LocalState('i-st', 'a-st', 'op-st', 'b1', null, hash('sha256', 'intent'), hash('sha256', $savedReceipt), [], null, 'activated', 1, null, null, true);
+        $baseState = new LocalState('i-st', 'a-st', 'op-st', 'b1', null, hash('sha256', 'intent'), $verifiedSavedReceipt->envelopeDigest, [], null, 'activated', 1, null, null, true);
         $privateState->persist($loc, $baseState);
 
         $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => 'x86_64'];
@@ -954,34 +1003,38 @@ PHP;
             static fn () => $artVerifier->verify($manifest, new DownloadResult($flippedPath, strlen($flippedBytes), hash('sha256', $flippedBytes), 'ref')),
         );
 
-        // Helper to run negative zip through StagingTree and assert incomplete attempt dir removed while receipt/state preserved!
-        $assertStagingRejects = function (string $attemptId, string $zipPath, int $expandedSize, string $expectedCode, ?array $inventory = null) use ($keyring, $envVerifier, $relVerifier, $artVerifier, $staging, $loc, $platform, $now, $privateState, $savedReceipt): void {
+        // Helper to run negative zip through StagingTree and assert incomplete attempt dir removed while verified receipt/state preserved!
+        $assertStagingRejects = function (string $attemptId, string $zipPath, int $expandedSize, string $expectedCode, ?array $inventory = null, ?string $manifestOverride = null) use ($keyring, $envVerifier, $relVerifier, $recVerifier, $stageIdentity, $artVerifier, $staging, $loc, $platform, $now, $privateState, $savedReceipt): void {
             $zipDigest = (string) hash_file('sha256', $zipPath);
             $zipSize = (int) filesize($zipPath);
-            $key = $keyring->keyForRole('release');
-            $manEnv = $keyring->signEnvelope('release', [
-                'format' => 'release.v1',
-                'issuer' => $key['issuer'],
-                'kid' => $key['kid'],
-                'product' => $this->product,
-                'profile' => $this->profile,
-                'releaseId' => 'b-neg-'.$attemptId,
-                'sequence' => 1,
-                'sourceCommit' => sha1('neg'),
-                'packageSetDigest' => hash('sha256', 'p'),
-                'composerLockDigest' => hash('sha256', 'c'),
-                'pnpmLockDigest' => hash('sha256', 'n'),
-                'assetsDigest' => hash('sha256', 'a'),
-                'registryDigest' => hash('sha256', 'r'),
-                'schemaPlanDigest' => hash('sha256', 's'),
-                'platform' => $platform,
-                'readRange' => [1, 2],
-                'writeRange' => [1, 2],
-                'artifactDigest' => $zipDigest,
-                'size' => $zipSize,
-                'expandedSize' => $expandedSize,
-                'expiresAt' => '2027-12-31T23:59:59Z',
-            ]);
+            if ($manifestOverride !== null) {
+                $manEnv = $manifestOverride;
+            } else {
+                $key = $keyring->keyForRole('release');
+                $manEnv = $keyring->signEnvelope('release', [
+                    'format' => 'release.v1',
+                    'issuer' => $key['issuer'],
+                    'kid' => $key['kid'],
+                    'product' => $this->product,
+                    'profile' => $this->profile,
+                    'releaseId' => 'b-neg-'.$attemptId,
+                    'sequence' => 1,
+                    'sourceCommit' => sha1('neg'),
+                    'packageSetDigest' => hash('sha256', 'p'),
+                    'composerLockDigest' => hash('sha256', 'c'),
+                    'pnpmLockDigest' => hash('sha256', 'n'),
+                    'assetsDigest' => hash('sha256', 'a'),
+                    'registryDigest' => hash('sha256', 'r'),
+                    'schemaPlanDigest' => hash('sha256', 's'),
+                    'platform' => $platform,
+                    'readRange' => [1, 2],
+                    'writeRange' => [1, 2],
+                    'artifactDigest' => $zipDigest,
+                    'size' => $zipSize,
+                    'expandedSize' => $expandedSize,
+                    'expiresAt' => '2027-12-31T23:59:59Z',
+                ]);
+            }
             $man = $relVerifier->verify(
                 $envVerifier->verify($manEnv, VerificationPurpose::Release),
                 new ReleaseExpectation($this->product, $this->profile, $platform, $now),
@@ -993,9 +1046,12 @@ PHP;
                 static fn () => $staging->prepare($verArch, $man, $loc, $attemptId, $inventory, true),
             );
 
-            // B · Возврат: incomplete staging attempt removed, receipt & private state preserved!
+            // B · Возврат: incomplete staging attempt removed, signed receipt & private state preserved and still verifiable!
             self::assertDirectoryDoesNotExist($loc->stagingDir.'/'.$attemptId);
-            self::assertSame($savedReceipt, $privateState->loadVerifiedArtifact($loc, 'receipt.json'));
+            $persistedReceipt = $privateState->loadVerifiedArtifact($loc, 'receipt.json');
+            self::assertSame($savedReceipt, $persistedReceipt);
+            $reverified = $recVerifier->verify($envVerifier->verify((string) $persistedReceipt, VerificationPurpose::Entitlement), $stageIdentity);
+            self::assertSame('r-i-st-1', $reverified->receiptId);
             self::assertNotNull($privateState->load($loc));
         };
 
@@ -1036,11 +1092,11 @@ PHP;
 
         // 8. Extra unexpected PHP file & modified file hash checked separately
         $relExtra = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/extra-rel', 'b1-extra', $this->product, $this->profile, 1, false, null, null, ['app/Backdoor.php' => '<?php // extra']);
-        $assertStagingRejects('extra-php', $relExtra['archivePath'], $relExtra['expandedSize'], 'extra_php_file', $rel['fileInventory']);
+        $assertStagingRejects('extra-php', $relExtra['archivePath'], $relExtra['expandedSize'], 'extra_php_file', $rel['fileInventory'], $relExtra['manifestEnvelope']);
 
         $tamperedInventory = $rel['fileInventory'];
         $tamperedInventory['artisan'] = str_repeat('0', 64);
-        $assertStagingRejects('bad-hash', $rel['archivePath'], $rel['expandedSize'], 'tree_file_digest_mismatch', $tamperedInventory);
+        $assertStagingRejects('bad-hash', $rel['archivePath'], $rel['expandedSize'], 'tree_file_digest_mismatch', $tamperedInventory, $rel['manifestEnvelope']);
 
         // 9. Valid staging succeeds, and attempting to REUSE the same attemptId fails with staging_attempt_reuse_forbidden
         $verGood = $artVerifier->verify($manifest, new DownloadResult($rel['archivePath'], $rel['size'], $rel['artifactDigest'], 'ref'));
@@ -1051,7 +1107,7 @@ PHP;
             static fn () => $staging->prepare($verGood, $manifest, $loc, 'good-1', $rel['fileInventory'], true),
         );
 
-        // 10. SharedConfiguration crash recovery (reuse existing app.key) & halt on lost used app.key
+        // 10. SharedConfiguration crash recovery, T05-R1-04 drift immutability & halt on lost used app.key
         $shared = new SharedConfiguration($privateState);
         $input = $this->makeSetupInput($loc->rootDir, 'http://127.0.0.1:1', 'KEY-CFG', 'i-st', 'a-st');
         $cfg1 = $shared->ensure($input, $baseState, $loc);
@@ -1064,8 +1120,39 @@ PHP;
         self::assertSame($cfg1->appKeyFingerprint, $cfgCrashResume->appKeyFingerprint);
         self::assertSame($rawKey1, trim((string) file_get_contents($cfg1->appKeyPath)));
 
-        // Once fingerprint IS recorded in state, losing app.key MUST HALT (never silently rotate!)
+        // T05-R1-04: Configuration drift refusal MUST leave BOTH installation.json AND db-credentials.json untouched!
         $stateWithKey = $baseState->with(appKeyFingerprint: $cfg1->appKeyFingerprint, configDigest: $cfg1->configDigest);
+        $configHashBefore = (string) hash_file('sha256', $loc->sharedConfigPath());
+        $dbCredsHashBefore = (string) hash_file('sha256', $loc->dbCredentialsPath());
+        $adminHashBefore = (string) hash_file('sha256', $loc->adminBootstrapPath());
+
+        $driftedInput = new SetupInput(
+            installationId: $input->installationId,
+            activationId: $input->activationId,
+            operationId: $input->operationId,
+            profile: $input->profile,
+            product: $input->product,
+            domain: $input->domain,
+            desiredRelease: $input->desiredRelease,
+            testMode: $input->testMode,
+            location: $input->location,
+            appDb: new DatabaseConnectionSpec('drifted-host.invalid', 5439, 'drifted_db', 'drifted_user', 'DRIFTED-PASS', 'app-m1'),
+            controlDb: $input->controlDb,
+            activationKey: $input->activationKey,
+            adminEmail: $input->adminEmail,
+            adminPassword: $input->adminPassword,
+            issuerBaseUrl: $input->issuerBaseUrl,
+            catalogBaseUrl: $input->catalogBaseUrl,
+        );
+        $this->assertBootstrapExceptionCode(
+            'configuration_drift_detected',
+            static fn () => $shared->ensure($driftedInput, $stateWithKey, $loc),
+        );
+        self::assertSame($configHashBefore, (string) hash_file('sha256', $loc->sharedConfigPath()), 'installation.json must remain unchanged on drift refusal.');
+        self::assertSame($dbCredsHashBefore, (string) hash_file('sha256', $loc->dbCredentialsPath()), 'db-credentials.json must remain unchanged on drift refusal.');
+        self::assertSame($adminHashBefore, (string) hash_file('sha256', $loc->adminBootstrapPath()), 'admin-bootstrap.json must remain unchanged on drift refusal.');
+
+        // Once fingerprint IS recorded in state, losing app.key MUST HALT (never silently rotate!)
         unlink($cfg1->appKeyPath);
         $this->assertBootstrapExceptionCode(
             'app_key_lost_or_changed',
@@ -1099,29 +1186,33 @@ PHP;
         self::assertSame(1, $store->countDeliveries());
         self::assertFileExists($targetDir.'/private/verified/receipt.json');
 
-        // Also test temporary directory unavailability after activation: fixing permissions does NOT re-consume key!
+        // T05-R1-05: Unwritable staging (0500) MUST fail BEFORE requesting a new delivery grant (UID-independent!)
         $freshServerUrl = $this->startIssuerServer($keyring, 600);
         $stagingDir = $targetDir.'/private/staging';
-        mkdir($stagingDir, 0500, true);
-        $inBlocked = $this->makeSetupInput($targetDir, $freshServerUrl, $key, 'i-exp-1', 'a-exp-1', $domain, 'b1', false, $opId);
-        $resBlocked = $setup->run($inBlocked, null, false);
-        // Note: if running as root inside Docker, chmod 0500 is still writable; handle both root and non-root deterministically
-        chmod($stagingDir, 0700);
-        if (! $resBlocked->ok) {
-            self::assertSame(1, $store->countActivations(), 'Directory unavailability must NOT re-consume activation key.');
-            $in2 = $this->makeSetupInput($targetDir, $freshServerUrl, $key, 'i-exp-1', 'a-exp-1', $domain, 'b1', false, $opId);
-            $res2 = $setup->run($in2, null, true);
-            self::assertTrue($res2->ok, $res2->message);
-            self::assertSame(0, $res2->diagnostics['activationCalls']);
-            self::assertSame(0, $res2->diagnostics['lookupCalls']);
-            self::assertSame(1, $store->countActivations(), 'Renewing expired delivery must NOT consume a second activation.');
-            self::assertSame(2, $store->countDeliveries());
-        } else {
-            self::assertSame(0, $resBlocked->diagnostics['activationCalls']);
-            self::assertSame(0, $resBlocked->diagnostics['lookupCalls']);
-            self::assertSame(1, $store->countActivations(), 'Renewing expired delivery must NOT consume a second activation.');
-            self::assertSame(2, $store->countDeliveries());
+        if (! is_dir($stagingDir)) {
+            mkdir($stagingDir, 0700, true);
         }
+        chmod($stagingDir, 0500);
+        try {
+            $inBlocked = $this->makeSetupInput($targetDir, $freshServerUrl, $key, 'i-exp-1', 'a-exp-1', $domain, 'b1', false, $opId);
+            $resBlocked = $setup->run($inBlocked, null, false);
+            self::assertFalse($resBlocked->ok, 'Read-only 0500 staging directory must unconditionally fail regardless of UID.');
+            self::assertSame('staging_not_writable', $resBlocked->errorCode);
+            self::assertSame(0, $resBlocked->diagnostics['deliveryGrants'], 'No delivery grant may be requested while staging is unwritable.');
+            self::assertSame(1, $store->countActivations(), 'Directory unavailability must NOT re-consume activation key.');
+            self::assertSame(1, $store->countDeliveries(), 'Unwritable staging must NOT consume an extra delivery grant.');
+        } finally {
+            chmod($stagingDir, 0700);
+        }
+
+        // Restore permissions and retry: completes cleanly with exactly 1 activation & 2 deliveries total!
+        $in2 = $this->makeSetupInput($targetDir, $freshServerUrl, $key, 'i-exp-1', 'a-exp-1', $domain, 'b1', false, $opId);
+        $res2 = $setup->run($in2, null, true);
+        self::assertTrue($res2->ok, $res2->message);
+        self::assertSame(0, $res2->diagnostics['activationCalls']);
+        self::assertSame(0, $res2->diagnostics['lookupCalls']);
+        self::assertSame(1, $store->countActivations(), 'Renewing expired delivery must NOT consume a second activation.');
+        self::assertSame(2, $store->countDeliveries(), 'Exactly 2 deliveries total (1 expired + 1 renewed after staging restored).');
     }
 
     public function testInvalidActivationKeyOnStandaloneCliLeavesSiteClosedAndZeroSecretsLeaked(): void
@@ -1303,13 +1394,50 @@ PHP;
         self::assertSame(1, $store->countActivations());
     }
 
+    /**
+     * T05-R1-13: EmergencySwitch derives VerifiedFallback strictly from real verified release tree,
+     * real signed manifest, and real compatibility proof; refuses missing/tampered/incompatible evidence
+     * while preserving current symlink unchanged.
+     */
     public function testEmergencySwitchAtomicRollbackAndIncompleteProofRefusal(): void
     {
+        $keyring = PublisherKeyring::generate(1, 'emg');
+        $roots = $keyring->trustRoots();
+        $envVerifier = new EnvelopeVerifier($roots);
+        $relVerifier = new ReleaseVerifier($envVerifier);
+        $artVerifier = new ArtifactVerifier();
+        $staging = new StagingTree();
+        $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => 'x86_64'];
+        $now = new DateTimeImmutable('2026-12-17T00:00:00Z');
+
         $root = $this->tempRoot.'/emg';
-        $b1 = $root.'/releases/b1';
-        $b2 = $root.'/releases/b2';
-        mkdir($b1, 0700, true);
+        $loc = new InstallLocation($root);
+        mkdir($loc->releasesDir, 0700, true);
+        mkdir($loc->verifiedDir(), 0700, true);
+
+        // Build & stage REAL verified release b1 and release b2
+        $relB1 = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/emg-src', 'b1', $this->product, $this->profile, 1);
+        $manB1 = $relVerifier->verify($envVerifier->verify($relB1['manifestEnvelope'], VerificationPurpose::Release), new ReleaseExpectation($this->product, $this->profile, $platform, $now, false, [], null, null, false, 'b1'));
+        $archB1 = $artVerifier->verify($manB1, new DownloadResult($relB1['archivePath'], $relB1['size'], $relB1['artifactDigest'], 'ref-b1'));
+        $treeB1 = $staging->prepare($archB1, $manB1, $loc, 'emg-b1', $relB1['fileInventory'], true);
+        $b1 = $loc->releasesDir.'/b1';
+        rename($treeB1->treeDir, $b1);
+
+        $b2 = $loc->releasesDir.'/b2';
         mkdir($b2, 0700, true);
+
+        $b1ManifestPath = $loc->verifiedDir().'/b1-manifest.json';
+        file_put_contents($b1ManifestPath, $relB1['manifestEnvelope']);
+
+        $compatProofPath = $loc->verifiedDir().'/b1-compat.json';
+        file_put_contents($compatProofPath, CanonicalJson::encode([
+            'targetRelease' => 'b1',
+            'manifestDigest' => $manB1->envelopeDigest,
+            'treeDigest' => $treeB1->treeDigest,
+            'compatibleSchemaVersion' => 2,
+            'writeBarrierVerified' => true,
+        ]));
+
         $current = $root.'/current';
         symlink($b1, $current);
         $beforeTarget = readlink($current);
@@ -1319,58 +1447,951 @@ PHP;
         symlink($b2, $current);
         self::assertNotSame($beforeTarget, readlink($current));
 
-        $loc = new InstallLocation($root);
         $lockService = new ReleaseLock();
         $lock = $lockService->acquire($loc, 'op-emg');
-        $switcher = new EmergencySwitch($lockService);
+        $switcher = new EmergencySwitch($lockService, $roots);
 
         try {
-            // Negative 1: incomplete fallback proof (writeBarrierVerified = false) -> pointer unchanged
+            // Negative 1: missing manifest evidence -> pointer unchanged
+            $this->assertBootstrapExceptionCode(
+                'fallback_manifest_missing',
+                static fn () => $switcher->prepareFallback($current, $b1, $loc->verifiedDir().'/missing.json', $compatProofPath, $b2, null, $now),
+            );
+            self::assertSame($b2, readlink($current));
+
+            // Negative 2: incomplete proof (writeBarrierVerified = false) -> pointer unchanged
+            $badBarrierPath = $loc->verifiedDir().'/b1-compat-false.json';
+            file_put_contents($badBarrierPath, CanonicalJson::encode([
+                'targetRelease' => 'b1',
+                'manifestDigest' => $manB1->envelopeDigest,
+                'treeDigest' => $treeB1->treeDigest,
+                'compatibleSchemaVersion' => 2,
+                'writeBarrierVerified' => false,
+            ]));
             $this->assertBootstrapExceptionCode(
                 'incomplete_fallback_proof',
-                static fn () => $switcher->restore(new VerifiedFallback(
-                    currentLink: $current,
-                    previousReleaseDir: $b1,
-                    previousReleaseId: 'b1',
-                    previousManifestDigest: hash('sha256', 'b1'),
-                    expectedCurrentTarget: $b2,
-                    schemaCompatibilityDigest: hash('sha256', 'compat'),
-                    writeBarrierVerified: false,
-                ), $lock),
+                static fn () => $switcher->prepareFallback($current, $b1, $b1ManifestPath, $badBarrierPath, $b2, null, $now),
             );
             self::assertSame($b2, readlink($current));
 
-            // Negative 2: unexpected current pointer -> pointer unchanged
+            // Negative 3: incompatible schema version outside manifest read/write range [1,2] -> pointer unchanged
+            $badSchemaPath = $loc->verifiedDir().'/b1-compat-schema.json';
+            file_put_contents($badSchemaPath, CanonicalJson::encode([
+                'targetRelease' => 'b1',
+                'manifestDigest' => $manB1->envelopeDigest,
+                'treeDigest' => $treeB1->treeDigest,
+                'compatibleSchemaVersion' => 99,
+                'writeBarrierVerified' => true,
+            ]));
+            $this->assertBootstrapExceptionCode(
+                'incompatible_fallback_schema',
+                static fn () => $switcher->prepareFallback($current, $b1, $b1ManifestPath, $badSchemaPath, $b2, null, $now),
+            );
+            self::assertSame($b2, readlink($current));
+
+            // Negative 4: tampered file inside b1 release tree -> rejected, pointer unchanged
+            $origArtisan = (string) file_get_contents($b1.'/artisan');
+            file_put_contents($b1.'/artisan', $origArtisan.' ');
+            try {
+                $this->assertBootstrapExceptionCode(
+                    'tree_expanded_size_mismatch',
+                    static fn () => $switcher->prepareFallback($current, $b1, $b1ManifestPath, $compatProofPath, $b2, null, $now),
+                );
+                self::assertSame($b2, readlink($current));
+            } finally {
+                file_put_contents($b1.'/artisan', $origArtisan);
+            }
+
+            // Negative 5: unexpected current pointer -> pointer unchanged
+            $fallbackWrongTarget = $switcher->prepareFallback($current, $b1, $b1ManifestPath, $compatProofPath, $b1, null, $now);
             $this->assertBootstrapExceptionCode(
                 'unexpected_current_target',
-                static fn () => $switcher->restore(new VerifiedFallback(
-                    currentLink: $current,
-                    previousReleaseDir: $b1,
-                    previousReleaseId: 'b1',
-                    previousManifestDigest: hash('sha256', 'b1'),
-                    expectedCurrentTarget: $b1,
-                    schemaCompatibilityDigest: hash('sha256', 'compat'),
-                    writeBarrierVerified: true,
-                ), $lock),
+                static fn () => $switcher->restore($fallbackWrongTarget, $lock, null, $now),
             );
             self::assertSame($b2, readlink($current));
 
-            // Positive: valid complete fallback proof -> atomically switches back to b1 (after == before)
-            $res = $switcher->restore(new VerifiedFallback(
-                currentLink: $current,
-                previousReleaseDir: $b1,
-                previousReleaseId: 'b1',
-                previousManifestDigest: hash('sha256', 'b1'),
-                expectedCurrentTarget: $b2,
-                schemaCompatibilityDigest: hash('sha256', 'compat'),
-                writeBarrierVerified: true,
-            ), $lock);
+            // Positive: real verified b1 tree + signed manifest + compatibility proof -> atomically switches back to b1 (after == before)
+            $verifiedFallback = $switcher->prepareFallback($current, $b1, $b1ManifestPath, $compatProofPath, $b2, null, $now);
+            $res = $switcher->restore($verifiedFallback, $lock, null, $now);
             self::assertTrue($res->switched);
             self::assertSame('b1', $res->releaseId);
             self::assertSame(realpath($beforeTarget), realpath((string) readlink($current)));
         } finally {
             $lockService->release($lock);
         }
+    }
+
+    /**
+     * T05-R1-02: Blank/omitted IDs (dialogue & stdin) generate IDs once under lock,
+     * recover saved IDs + GET lookup after dropped POST, and halt if state.json disappears
+     * while previous operation evidence exists.
+     */
+    public function testOmittedIdsResumeAfterDroppedPostAndMissingStateWithEvidenceHalts(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 'auto-id');
+        $key = 'KEY-AUTO-ID-5511';
+        $domain = 'autoid.example.test';
+        $store->seedLicense('lic-autoid', $key, $this->product, $this->profile, $domain, ['b1']);
+        $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/autoid-rel', 'b1', $this->product, $this->profile, 1);
+        $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+        $serverUrl = $this->startIssuerServer($keyring, 600);
+
+        $targetDir = $this->tempRoot.'/autoid-target';
+        mkdir($targetDir, 0700, true);
+        $reader = new Input();
+        $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
+
+        // 1. First run via stdin WITHOUT installationId/activationId/operationId + dropped response after PG commit
+        $payloadNoIds = [
+            'profile' => $this->profile,
+            'product' => $this->product,
+            'domain' => $domain,
+            'targetDir' => $targetDir,
+            'desiredRelease' => 'b1',
+            'issuerBaseUrl' => $serverUrl,
+            'catalogBaseUrl' => $serverUrl,
+            'testMode' => true,
+            'activationKey' => $key,
+            'appDb' => [
+                'host' => $this->pgAppHost,
+                'port' => $this->pgAppPort,
+                'database' => $this->pgAppDb,
+                'username' => $this->pgAppUser,
+                'password' => $this->pgAppPass,
+                'marker' => 'app-auto-01',
+            ],
+            'controlDb' => [
+                'host' => $this->pgCtrlHost,
+                'port' => $this->pgCtrlPort,
+                'database' => $this->pgCtrlDb,
+                'username' => $this->pgCtrlUser,
+                'password' => $this->pgCtrlPass,
+                'marker' => 'ctrl-auto-01',
+            ],
+            'adminEmail' => 'admin@'.$domain,
+            'adminPassword' => 'Admin-AutoId-1234!',
+            'dropAfterCommit' => true,
+        ];
+
+        $in1 = $reader->read([], InputStream::fromJsonStdin(CanonicalJson::encode($payloadNoIds)));
+        self::assertNull($in1->installationId);
+        self::assertNull($in1->activationId);
+        self::assertNull($in1->operationId);
+
+        $r1 = $setup->run($in1, null, false);
+        self::assertFalse($r1->ok);
+        self::assertSame('network_response_lost', $r1->errorCode);
+        self::assertSame(1, $store->countActivations());
+        $savedId = $r1->installationId;
+        $savedActId = $r1->activationId;
+        $savedOpId = $r1->operationId;
+        self::assertNotSame('', $savedId);
+        self::assertNotSame('', $savedActId);
+
+        // 2. Repeat via interactive dialogue with BLANK optional IDs -> restores exact IDs, reconciles via GET (0 POST!)
+        $in2 = $reader->read([], InputStream::fromInteractiveLines([
+            $this->profile,
+            $domain,
+            $targetDir,
+            'b1',
+            $serverUrl,
+            $serverUrl,
+            'yes',
+            $key,
+            $this->pgAppHost,
+            (string) $this->pgAppPort,
+            $this->pgAppDb,
+            $this->pgAppUser,
+            $this->pgAppPass,
+            'app-auto-01',
+            $this->pgCtrlHost,
+            (string) $this->pgCtrlPort,
+            $this->pgCtrlDb,
+            $this->pgCtrlUser,
+            $this->pgCtrlPass,
+            'ctrl-auto-01',
+            'admin@'.$domain,
+            'Admin-AutoId-1234!',
+            '',
+            '',
+            '',
+        ]));
+        self::assertNull($in2->installationId);
+        self::assertNull($in2->activationId);
+        self::assertNull($in2->operationId);
+
+        $r2 = $setup->run($in2, null, true);
+        self::assertTrue($r2->ok, $r2->message);
+        self::assertSame($savedId, $r2->installationId);
+        self::assertSame($savedActId, $r2->activationId);
+        self::assertSame($savedOpId, $r2->operationId);
+        self::assertSame(0, $r2->diagnostics['activationCalls']);
+        self::assertSame(1, $r2->diagnostics['lookupCalls']);
+        self::assertSame(1, $store->countActivations());
+
+        // 3. Negative: delete state.json while install.key/receipt/setup.log remain -> MUST HALT without POST!
+        unlink($targetDir.'/private/state.json');
+        $payloadNoDrop = $payloadNoIds;
+        $payloadNoDrop['dropAfterCommit'] = false;
+        $inLost = $reader->read([], InputStream::fromJsonStdin(CanonicalJson::encode($payloadNoDrop)));
+        $rLost = $setup->run($inLost, null, false);
+        self::assertFalse($rLost->ok);
+        self::assertSame('state_missing_with_existing_evidence', $rLost->errorCode);
+        self::assertSame(0, $rLost->diagnostics['activationCalls']);
+        self::assertSame(1, $store->countActivations());
+    }
+
+    /**
+     * T05-R1-03: Real PG environment verification (2 DBs on same cluster rejected,
+     * physically copied activated tree pointed at swapped DB rejected with environment_db_mismatch
+     * and 409 clone_db_mismatch at publisher, and C8 authorized transfer freezes old binding and
+     * issues signed replacement at higher sequence while keeping 1 active binding).
+     */
+    public function testRealDbEnvironmentMismatchSameClusterAndC8AuthorizedTransfer(): void
+    {
+        // 1. Two databases on the SAME PostgreSQL cluster -> db_same_cluster
+        $adminPdo = new PDO(
+            sprintf('pgsql:host=%s;port=%d;dbname=postgres', $this->pgAppHost, $this->pgAppPort),
+            $this->pgAppUser,
+            $this->pgAppPass,
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $secondDb = 't05_samecluster_'.bin2hex(random_bytes(3));
+        $cloneDb = 't05_clonedb_'.bin2hex(random_bytes(3));
+        $adminPdo->exec("CREATE DATABASE \"{$secondDb}\"");
+        $adminPdo->exec("CREATE DATABASE \"{$cloneDb}\"");
+
+        try {
+            $sameClusterInput = new SetupInput(
+                installationId: 'i-sc',
+                activationId: 'a-sc',
+                operationId: '019bf6ad-1656-7a8a-838b-5caf55918901',
+                profile: $this->profile,
+                product: $this->product,
+                domain: 'sc.example.test',
+                desiredRelease: 'b1',
+                testMode: true,
+                location: new InstallLocation($this->tempRoot.'/sc-dir'),
+                appDb: new DatabaseConnectionSpec($this->pgAppHost, $this->pgAppPort, $this->pgAppDb, $this->pgAppUser, $this->pgAppPass, 'app-sc-1'),
+                controlDb: new DatabaseConnectionSpec($this->pgAppHost, $this->pgAppPort, $secondDb, $this->pgAppUser, $this->pgAppPass, 'ctrl-sc-2'),
+                activationKey: 'KEY-SC',
+                adminEmail: 'admin@sc.example.test',
+                adminPassword: 'Admin-Password-1234!',
+                issuerBaseUrl: 'http://127.0.0.1:1',
+                catalogBaseUrl: 'http://127.0.0.1:1',
+            );
+            $scReport = (new Preflight(enforceNoAutoload: false))->inspect($sameClusterInput);
+            self::assertFalse($scReport->passed);
+            self::assertSame('db_same_cluster', $scReport->firstErrorCode);
+
+            // 2. Real e2e copy of activated tree to a swapped app DB (same marker string!)
+            $store = $this->freshIssuerStore();
+            $keyring = PublisherKeyring::generate(1, 'envcopy');
+            $key = 'KEY-ENVCOPY-7711';
+            $domain = 'envcopy.example.test';
+            $store->seedLicense('lic-envcopy', $key, $this->product, $this->profile, $domain, ['b1']);
+            $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/envcopy-rel', 'b1', $this->product, $this->profile, 1);
+            $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+            $serverUrl = $this->startIssuerServer($keyring, 600);
+
+            $origDir = $this->tempRoot.'/envcopy-orig';
+            mkdir($origDir, 0700, true);
+            $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
+            $opId = '019bf6ad-1656-7a8a-838b-5caf55918902';
+            $inOrig = $this->makeSetupInput($origDir, $serverUrl, $key, 'i-copy-1', 'a-copy-1', $domain, 'b1', false, $opId);
+            $resOrig = $setup->run($inOrig, null, true);
+            self::assertTrue($resOrig->ok, $resOrig->message);
+            self::assertSame(1, $store->countActiveActivations('lic-envcopy'));
+
+            // Physically copy the entire activated directory to a new target and point at $cloneDb with IDENTICAL marker!
+            $copyDir = $this->tempRoot.'/envcopy-clone';
+            $this->copyDir($origDir, $copyDir);
+            $inClone = new SetupInput(
+                installationId: 'i-copy-1',
+                activationId: 'a-copy-1',
+                operationId: $opId,
+                profile: $this->profile,
+                product: $this->product,
+                domain: $domain,
+                desiredRelease: 'b1',
+                testMode: true,
+                location: new InstallLocation($copyDir),
+                appDb: new DatabaseConnectionSpec($this->pgAppHost, $this->pgAppPort, $cloneDb, $this->pgAppUser, $this->pgAppPass, 'app-m1'),
+                controlDb: new DatabaseConnectionSpec($this->pgCtrlHost, $this->pgCtrlPort, $this->pgCtrlDb, $this->pgCtrlUser, $this->pgCtrlPass, 'ctrl-m1'),
+                activationKey: $key,
+                adminEmail: 'admin@'.$domain,
+                adminPassword: 'Admin-Password-1234!',
+                issuerBaseUrl: $serverUrl,
+                catalogBaseUrl: $serverUrl,
+            );
+            $resClone = $setup->run($inClone, null, true);
+            self::assertFalse($resClone->ok);
+            self::assertSame('environment_db_mismatch', $resClone->errorCode);
+            self::assertFalse(file_exists($copyDir.'/current'));
+            self::assertSame(1, $store->countActiveActivations('lic-envcopy'));
+
+            // Also verify publisher rejects lookup with cloned DB fingerprint -> 409 clone_db_mismatch
+            $kpData = CanonicalJson::decodeStrict((string) file_get_contents($copyDir.'/private/install.key'));
+            $cloneEnvReport = (new Preflight(enforceNoAutoload: false))->inspect($inClone);
+            $clonePubHash = Setup::computePublisherIntentHash($inClone->intentHash(), $cloneEnvReport->appDbIdentity, $cloneEnvReport->controlDbIdentity);
+            $client = new \FlexCMS\Delivery\Bootstrap\ActivationClient($serverUrl, new \FlexCMS\Delivery\Bootstrap\HttpTransport());
+            $this->assertBootstrapExceptionCode(
+                'clone_db_mismatch',
+                static fn () => $client->lookup('a-copy-1', new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $clonePubHash, null), $domain),
+                409,
+            );
+
+            // 3. C8 authorized transfer: freeze i-copy-1 (seq 1) and issue signed replacement for i-transfer-2 (seq 2)
+            $actEndpoint = new \Tests\Support\Publisher\ActivationEndpoint($store, $keyring);
+            $newKp = sodium_crypto_sign_keypair();
+            $transfer = $actEndpoint->authorizeTransfer(
+                licenseRef: 'lic-envcopy',
+                newActivationId: 'a-transfer-2',
+                newInstallationId: 'i-transfer-2',
+                newDomain: $domain,
+                newIntentHash: $clonePubHash,
+                newInstallPubKey: base64_encode(sodium_crypto_sign_publickey($newKp)),
+            );
+            self::assertSame(2, $transfer['sequence']);
+            self::assertSame(1, $store->countActiveActivations('lic-envcopy'), 'Only ONE active binding after C8 transfer.');
+
+            // Old frozen activation cannot resume or request delivery anymore (409 activation_frozen)
+            $origState = (new PrivateState())->load(new InstallLocation($origDir));
+            self::assertNotNull($origState);
+            $origPubHash = Setup::computePublisherIntentHash($origState->intentHash, $origState->appDbIdentity, $origState->controlDbIdentity);
+            $this->assertBootstrapExceptionCode(
+                'activation_frozen',
+                static fn () => $client->lookup('a-copy-1', new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $origPubHash, null), $domain),
+                409,
+            );
+
+            // New replacement receipt verifies cleanly at sequence 2 for i-transfer-2!
+            $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
+            $recVerifier = new ReceiptVerifier();
+            $newReceipt = $recVerifier->verify(
+                $envVerifier->verify($transfer['receiptEnvelope'], VerificationPurpose::Entitlement),
+                new InstallationIdentity('i-transfer-2', $this->product, $this->profile, $domain, 'issuer-test'),
+            );
+            self::assertSame(2, $newReceipt->sequence);
+            self::assertSame('i-transfer-2', $newReceipt->installationId);
+        } finally {
+            $adminPdo->exec("DROP DATABASE IF EXISTS \"{$secondDb}\" WITH (FORCE)");
+            $adminPdo->exec("DROP DATABASE IF EXISTS \"{$cloneDb}\" WITH (FORCE)");
+        }
+    }
+
+    /**
+     * T05-R1-06: Disk budget tied to T01 profile sizes BEFORE activation (>10 MiB but < profile budget fails)
+     * and recalculated against verified manifest size + 2*expandedSize + reserve BEFORE delivery grant/download.
+     */
+    public function testDiskBudgetEnforcedBeforeActivationAndRecalculatedAfterManifest(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 'disk');
+        $key = 'KEY-DISK-BUDGET-1122';
+        $domain = 'disk.example.test';
+        $store->seedLicense('lic-disk', $key, $this->product, $this->profile, $domain, ['b1', 'b2-big']);
+
+        // 1. Free disk = 50 MiB (> old 10 MiB threshold, < T01 CMS/Store profile budget ~185-199 MiB) -> rejected BEFORE activation!
+        $fiftyMiB = 52_428_800;
+        $preflight50 = new Preflight(
+            enforceNoAutoload: false,
+            diskFreeSpaceProvider: static fn (): float => (float) $fiftyMiB,
+        );
+        $dirSmall = $this->tempRoot.'/disk-small';
+        mkdir($dirSmall, 0700, true);
+        $inSmall = $this->makeSetupInput($dirSmall, 'http://127.0.0.1:1', $key, 'i-disk-1', 'a-disk-1', $domain, 'b1');
+        $setupSmall = new Setup($keyring->trustRoots(), $preflight50);
+        $resSmall = $setupSmall->run($inSmall, null, false);
+        self::assertFalse($resSmall->ok);
+        self::assertSame('preflight', $resSmall->stage);
+        self::assertSame('insufficient_disk_space', $resSmall->errorCode);
+        self::assertSame(0, $store->countActivations());
+
+        // 2. Free disk = 250 MiB (> profile baseline), but signed manifest declares expandedSize = 150 MiB (needs > 332 MiB) -> rejected AFTER manifest, BEFORE delivery/download!
+        $relBig = TestReleasePackager::buildSignedRelease(
+            keyring: $keyring,
+            workDir: $this->tempRoot.'/disk-rel',
+            releaseId: 'b2-big',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 2,
+            expandedSizeOverride: 150_000_000,
+        );
+        $store->seedRelease('b2-big', $this->product, $this->profile, null, $relBig['artifactDigest'], $relBig['archivePath'], $relBig['manifestEnvelope'], null, $relBig['fileInventory']);
+        $serverUrl = $this->startIssuerServer($keyring, 600);
+
+        $twoFiftyMiB = 262_144_000;
+        $preflight250 = new Preflight(
+            enforceNoAutoload: false,
+            diskFreeSpaceProvider: static fn (): float => (float) $twoFiftyMiB,
+        );
+        $dirBig = $this->tempRoot.'/disk-big';
+        mkdir($dirBig, 0700, true);
+        $inBig = $this->makeSetupInput($dirBig, $serverUrl, $key, 'i-disk-2', 'a-disk-2', $domain, 'b2-big');
+        $setupBig = new Setup($keyring->trustRoots(), $preflight250);
+        $resBig = $setupBig->run($inBig, null, false);
+        self::assertFalse($resBig->ok);
+        self::assertSame('verify_release', $resBig->stage);
+        self::assertSame('insufficient_disk_space', $resBig->errorCode);
+        self::assertSame(1, $store->countActivations());
+        self::assertSame(0, $store->countDeliveries(), 'Manifest disk budget check must block BEFORE requesting delivery grant.');
+    }
+
+    /**
+     * T05-R1-07: Injectable clock advances past delivery validUntil DURING download ->
+     * fails immediately after download with renew_delivery, no extraction, no Stage 1, receipt preserved.
+     */
+    public function testDeliveryGrantExpiringDuringDownloadRejectsBeforeExtraction(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 'clock');
+        $key = 'KEY-CLOCK-EXP-3344';
+        $domain = 'clock.example.test';
+        $store->seedLicense('lic-clock', $key, $this->product, $this->profile, $domain, ['b1']);
+        $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/clock-rel', 'b1', $this->product, $this->profile, 1);
+        $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+        $serverUrl = $this->startIssuerServer($keyring, 60); // 60s TTL from real clock
+
+        $currentTime = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $clock = static function () use (&$currentTime): DateTimeImmutable {
+            return $currentTime;
+        };
+
+        $targetDir = $this->tempRoot.'/clock-target';
+        mkdir($targetDir, 0700, true);
+        $setup = new Setup(
+            trustRoots: $keyring->trustRoots(),
+            preflight: new Preflight(enforceNoAutoload: false),
+            clock: $clock,
+        );
+        $in = $this->makeSetupInput($targetDir, $serverUrl, $key, 'i-clk-1', 'a-clk-1', $domain, 'b1', false, '019bf6ad-1656-7a8a-838b-5caf55918707');
+
+        // Advance injectable clock by +120 seconds right when download finishes (crossing validUntil!)
+        $res = $setup->run($in, static function (string $point) use (&$currentTime): void {
+            if ($point === 'after_download') {
+                $currentTime = $currentTime->modify('+120 seconds');
+            }
+        }, true);
+
+        self::assertFalse($res->ok);
+        self::assertSame('renew_delivery', $res->errorCode);
+        self::assertNull($res->verifiedTreePath, 'Archive must NOT be extracted when delivery expires during download.');
+        self::assertNull($res->stageResult, 'Stage 1 must NOT be invoked.');
+        self::assertFalse(file_exists($targetDir.'/current'));
+        self::assertFileExists($targetDir.'/private/verified/receipt.json');
+        self::assertSame(1, $store->countActivations());
+        self::assertSame(1, $store->countDeliveries());
+
+        // Reset clock back to valid window and resume -> renews delivery with 0 new activations!
+        $currentTime = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $resRetry = $setup->run($in, null, true);
+        self::assertTrue($resRetry->ok, $resRetry->message);
+        self::assertSame(0, $resRetry->diagnostics['activationCalls']);
+        self::assertSame(1, $store->countActivations());
+        self::assertSame(2, $store->countDeliveries());
+    }
+
+    /**
+     * T05-R1-08: Exact desiredRelease binding, real P5 migration & composition digests,
+     * rejection of validly signed incomplete archive, and studio base immutability enforcement.
+     */
+    public function testReleaseCompositionDesiredReleaseMigrationAndStudioBaseImmutability(): void
+    {
+        $keyring = PublisherKeyring::generate(1, 'comp');
+        $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
+        $relVerifier = new ReleaseVerifier($envVerifier);
+        $artVerifier = new ArtifactVerifier();
+        $staging = new StagingTree();
+        $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => 'x86_64'];
+        $now = new DateTimeImmutable('2026-12-17T00:00:00Z');
+        $loc = new InstallLocation($this->tempRoot.'/comp-loc');
+        mkdir($loc->rootDir, 0700, true);
+
+        // 1. Validly signed release b1 presented when desiredRelease='b2' -> release_id_mismatch
+        $relB1 = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/comp-rel', 'b1', $this->product, $this->profile, 1);
+        self::assertArrayHasKey('database/migrations/2026_12_15_000001_create_dlv_install_marker_table.php', $relB1['fileInventory']);
+        $this->assertTrustExceptionCode(
+            'release_id_mismatch',
+            fn () => $relVerifier->verify(
+                $envVerifier->verify($relB1['manifestEnvelope'], VerificationPurpose::Release),
+                new ReleaseExpectation($this->product, $this->profile, $platform, $now, false, [], ['b1', 'b2'], null, false, 'b2'),
+            ),
+        );
+
+        // 2. Validly signed archive missing P5 migration -> incomplete_release_tree
+        $relNoMig = TestReleasePackager::buildSignedRelease(
+            keyring: $keyring,
+            workDir: $this->tempRoot.'/comp-rel',
+            releaseId: 'b1-nomig',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 1,
+            extraFiles: ['database/migrations/2026_12_15_000001_create_dlv_install_marker_table.php' => ''],
+        );
+        $manNoMig = $relVerifier->verify($envVerifier->verify($relNoMig['manifestEnvelope'], VerificationPurpose::Release), new ReleaseExpectation($this->product, $this->profile, $platform, $now));
+        $archNoMig = $artVerifier->verify($manNoMig, new DownloadResult($relNoMig['archivePath'], $relNoMig['size'], $relNoMig['artifactDigest'], 'ref'));
+        $this->assertBootstrapExceptionCode(
+            'incomplete_release_tree',
+            static fn () => $staging->prepare($archNoMig, $manNoMig, $loc, 'nomig', $relNoMig['fileInventory'], true),
+        );
+
+        // 3. Validly signed archive with mismatched schemaPlanDigest -> release_composition_mismatch
+        $relBadDigest = TestReleasePackager::buildSignedRelease(
+            keyring: $keyring,
+            workDir: $this->tempRoot.'/comp-rel',
+            releaseId: 'b1-baddig',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 1,
+            manifestSchemaPlanDigestOverride: str_repeat('b', 64),
+        );
+        $manBadDigest = $relVerifier->verify($envVerifier->verify($relBadDigest['manifestEnvelope'], VerificationPurpose::Release), new ReleaseExpectation($this->product, $this->profile, $platform, $now));
+        $archBadDigest = $artVerifier->verify($manBadDigest, new DownloadResult($relBadDigest['archivePath'], $relBadDigest['size'], $relBadDigest['artifactDigest'], 'ref'));
+        $this->assertBootstrapExceptionCode(
+            'release_composition_mismatch',
+            static fn () => $staging->prepare($archBadDigest, $manBadDigest, $loc, 'baddig', $relBadDigest['fileInventory'], true),
+        );
+
+        // 4. Studio build altering schemaPlanDigest -> studio_schema_plan_modified
+        $b1Digest = hash('sha256', $relB1['manifestEnvelope']);
+        $studioBadSchema = TestReleasePackager::buildSignedRelease(
+            keyring: $keyring,
+            workDir: $this->tempRoot.'/comp-rel',
+            releaseId: 'b1-studio-badschema',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 101,
+            isStudio: true,
+            baseReleaseId: 'b1',
+            baseManifestDigest: $b1Digest,
+            baseRelease: $relB1,
+            manifestSchemaPlanDigestOverride: str_repeat('c', 64),
+        );
+        $this->assertTrustExceptionCode(
+            'studio_schema_plan_modified',
+            fn () => $relVerifier->verify(
+                $envVerifier->verify($studioBadSchema['manifestEnvelope'], VerificationPurpose::StudioRelease),
+                new ReleaseExpectation($this->product, $this->profile, $platform, $now, true, ['studio-test'], ['b1'], $relB1['manifestEnvelope'], false, 'b1-studio-badschema'),
+            ),
+        );
+
+        // 5. Studio build tampering with pinned publisher file (artisan) -> studio_base_immutability_violated
+        $studioTamperBase = TestReleasePackager::buildSignedRelease(
+            keyring: $keyring,
+            workDir: $this->tempRoot.'/comp-rel',
+            releaseId: 'b1-studio-tamper',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 102,
+            isStudio: true,
+            baseReleaseId: 'b1',
+            baseManifestDigest: $b1Digest,
+            extraFiles: ['artisan' => "<?php echo 'tampered';\n"],
+            baseRelease: $relB1,
+        );
+        $manStudioTamper = $relVerifier->verify(
+            $envVerifier->verify($studioTamperBase['manifestEnvelope'], VerificationPurpose::StudioRelease),
+            new ReleaseExpectation($this->product, $this->profile, $platform, $now, true, ['studio-test'], ['b1'], $relB1['manifestEnvelope'], false, 'b1-studio-tamper'),
+        );
+        $archStudioTamper = $artVerifier->verify($manStudioTamper, new DownloadResult($studioTamperBase['archivePath'], $studioTamperBase['size'], $studioTamperBase['artifactDigest'], 'ref'));
+        $this->assertBootstrapExceptionCode(
+            'studio_base_immutability_violated',
+            static fn () => $staging->prepare($archStudioTamper, $manStudioTamper, $loc, 'st-tamper', $studioTamperBase['fileInventory'], true),
+        );
+    }
+
+    /**
+     * T05-R1-09: Tampering or deleting a file in a confirmed staging tree fails verification on resume,
+     * isolates ONLY the broken attempt directory while preserving receipt & state, and allows clean re-download
+     * with 0 new activations.
+     */
+    public function testTamperedOrDeletedVerifiedTreeInvalidatesAttemptAndAllowsRedownload(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 'tree');
+        $key = 'KEY-TREE-TAMPER-2233';
+        $domain = 'tree.example.test';
+        $store->seedLicense('lic-tree', $key, $this->product, $this->profile, $domain, ['b1']);
+        $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/tree-rel', 'b1', $this->product, $this->profile, 1);
+        $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+        $serverUrl = $this->startIssuerServer($keyring, 600);
+
+        $targetDir = $this->tempRoot.'/tree-target';
+        mkdir($targetDir, 0700, true);
+        $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
+        $in = $this->makeSetupInput($targetDir, $serverUrl, $key, 'i-tree-1', 'a-tree-1', $domain, 'b1', false, '019bf6ad-1656-7a8a-838b-5caf55918909');
+
+        // 1. Complete Stage 0 (stop before Stage 1)
+        $r1 = $setup->run($in, null, false);
+        self::assertTrue($r1->ok, $r1->message);
+        $treePath1 = (string) $r1->verifiedTreePath;
+        $attemptDir1 = dirname($treePath1);
+        self::assertDirectoryExists($treePath1);
+        self::assertSame(1, $store->countActivations());
+
+        // 2. Same-length 1-byte tamper of a verified file -> fails verification, isolates attemptDir1, preserves receipt & state!
+        $planPath = $treePath1.'/bootstrap/registry.json';
+        $origPlan = (string) file_get_contents($planPath);
+        $tampered = $origPlan;
+        $tampered[0] = $origPlan[0] === '{' ? ' ' : '{';
+        file_put_contents($planPath, $tampered);
+
+        $rTamper = $setup->run($in, null, true);
+        self::assertFalse($rTamper->ok);
+        self::assertContains($rTamper->errorCode, ['tree_file_digest_mismatch', 'release_composition_mismatch', 'verified_tree_digest_mismatch']);
+        self::assertDirectoryDoesNotExist($attemptDir1, 'Broken staging attempt directory must be isolated/removed.');
+        self::assertFileExists($targetDir.'/private/verified/receipt.json');
+        self::assertFileExists($targetDir.'/private/state.json');
+
+        // 3. Next retry re-downloads cleanly into a NEW attempt directory with ZERO new activations!
+        $rRecover1 = $setup->run($in, null, false);
+        self::assertTrue($rRecover1->ok, $rRecover1->message);
+        self::assertSame(0, $rRecover1->diagnostics['activationCalls']);
+        self::assertSame(1, $store->countActivations());
+        $treePath2 = (string) $rRecover1->verifiedTreePath;
+        self::assertNotSame($treePath1, $treePath2);
+
+        // 4. Delete a file from confirmed tree -> rejected, broken attempt isolated, next retry completes Stage 1!
+        unlink($treePath2.'/pnpm-lock.yaml');
+        $rDeleted = $setup->run($in, null, true);
+        self::assertFalse($rDeleted->ok);
+        self::assertContains($rDeleted->errorCode, ['tree_expanded_size_mismatch', 'incomplete_release_tree', 'missing_tree_file']);
+        self::assertDirectoryDoesNotExist(dirname($treePath2));
+        self::assertFileExists($targetDir.'/private/verified/receipt.json');
+
+        $rRecover2 = $setup->run($in, null, true);
+        self::assertTrue($rRecover2->ok, $rRecover2->message);
+        self::assertSame('handed_off', $rRecover2->stage);
+        self::assertSame(0, $rRecover2->diagnostics['activationCalls']);
+        self::assertSame(1, $store->countActivations());
+    }
+
+    /**
+     * T05-R1-10: Real Setup offline behavior: fails before first activation when network unreachable;
+     * continues offline with ZERO catalog/publisher calls once receipt + manifest + verified tree are saved!
+     */
+    public function testOfflineContinuationAfterVerifiedTreeAndOfflineFailureBeforeActivation(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 'offline');
+        $key = 'KEY-OFFLINE-4466';
+        $domain = 'offline.example.test';
+        $store->seedLicense('lic-offline', $key, $this->product, $this->profile, $domain, ['b1']);
+        $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/offline-rel', 'b1', $this->product, $this->profile, 1);
+        $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+
+        $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
+
+        // 1. Offline BEFORE first binding -> fails cleanly at activation, current closed
+        $dirFail = $this->tempRoot.'/offline-before';
+        mkdir($dirFail, 0700, true);
+        $inFail = $this->makeSetupInput($dirFail, 'http://127.0.0.1:1', $key, 'i-off-0', 'a-off-0', $domain, 'b1');
+        $resFail = $setup->run($inFail, null, true);
+        self::assertFalse($resFail->ok);
+        self::assertSame('network', $resFail->stage);
+        self::assertSame('network_response_lost', $resFail->errorCode);
+        self::assertFalse(file_exists($dirFail.'/current'));
+
+        // 2. Online Stage 0 up to verified tree (before Stage 1 Artisan), then sever catalog & issuer!
+        $serverUrl = $this->startIssuerServer($keyring, 600);
+        $dirOk = $this->tempRoot.'/offline-after';
+        mkdir($dirOk, 0700, true);
+        $opId = '019bf6ad-1656-7a8a-838b-5caf55918010';
+        $inOnline = $this->makeSetupInput($dirOk, $serverUrl, $key, 'i-off-1', 'a-off-1', $domain, 'b1', false, $opId);
+        $resOnline = $setup->run($inOnline, null, false);
+        self::assertTrue($resOnline->ok, $resOnline->message);
+        self::assertSame('configured', $resOnline->stage);
+
+        // Point both issuerBaseUrl and catalogBaseUrl to unreachable dead port -> MUST complete Stage 1 offline!
+        $inOffline = $this->makeSetupInput($dirOk, 'http://127.0.0.1:1', $key, 'i-off-1', 'a-off-1', $domain, 'b1', false, $opId);
+        $resOffline = $setup->run($inOffline, null, true);
+        self::assertTrue($resOffline->ok, 'Offline continuation with saved receipt+manifest+tree must succeed: '.$resOffline->message);
+        self::assertSame('handed_off', $resOffline->stage);
+        self::assertSame(0, $resOffline->diagnostics['activationCalls']);
+        self::assertSame(0, $resOffline->diagnostics['lookupCalls']);
+        self::assertSame(0, $resOffline->diagnostics['manifestFetches']);
+        self::assertSame(0, $resOffline->diagnostics['deliveryGrants']);
+    }
+
+    /**
+     * T05-R1-11: Persistent TrustRoots rotation across restarts, atomic manifest sequence floor before
+     * download (rejecting older sequence after crash), studio base floor updates, ApplyReceipt on cached
+     * receipt, and sequence_history_gap halt on incomplete history.
+     */
+    public function testPersistentTrustRotationSequenceFloorsStudioBaseFloorAndHistoryGapHalt(): void
+    {
+        $store = $this->freshIssuerStore();
+        $kr1 = PublisherKeyring::generate(1, 'r1');
+        $kr2 = PublisherKeyring::generate(2, 'r2');
+        $key = 'KEY-TRUST-FLOOR-8899';
+        $domain = 'floor.example.test';
+        $store->seedLicense('lic-floor', $key, $this->product, $this->profile, $domain, ['b1', 'b2']);
+
+        $dir = $this->tempRoot.'/floor-dir';
+        mkdir($dir, 0700, true);
+        $loc = new InstallLocation($dir);
+
+        // 1. Apply and persist TrustRoots rotation v1 -> v2 via Setup::rotateTrust(), then verify restart uses v2!
+        $rotSigned = $kr1->signRootRotation($kr2, '2026-12-01T00:00:00Z', '2027-12-31T23:59:59Z');
+        $setupV1 = new Setup($kr1->trustRoots(['studio-test']), new Preflight(enforceNoAutoload: false));
+        $rotated = $setupV1->rotateTrust(
+            $loc,
+            new RootProposal($rotSigned['payloadB64'], $rotSigned['signatures'], $rotSigned['trustSetRawBytes']),
+            new DateTimeImmutable('2026-12-17T00:00:00Z'),
+        );
+        self::assertSame(2, $rotated->version);
+        self::assertFileExists($loc->trustRootsPath());
+
+        // Start publisher signing with kr2 (v2) and seed b2 (seq=2) + studio b2-studio-1 (seq=102, base=b2 seq=2)
+        $relB2 = TestReleasePackager::buildSignedRelease($kr2, $this->tempRoot.'/floor-rel', 'b2', $this->product, $this->profile, 2);
+        $relB1Old = TestReleasePackager::buildSignedRelease($kr2, $this->tempRoot.'/floor-rel', 'b1', $this->product, $this->profile, 1);
+        $relB2Studio = TestReleasePackager::buildSignedRelease(
+            keyring: $kr2,
+            workDir: $this->tempRoot.'/floor-rel',
+            releaseId: 'b2-studio-1',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 102,
+            isStudio: true,
+            baseReleaseId: 'b2',
+            baseManifestDigest: hash('sha256', $relB2['manifestEnvelope']),
+            baseRelease: $relB2,
+        );
+        $store->seedRelease('b2', $this->product, $this->profile, null, $relB2['artifactDigest'], $relB2['archivePath'], $relB2['manifestEnvelope'], null, $relB2['fileInventory']);
+        $store->seedRelease('b2-studio-1', $this->product, $this->profile, 'b2', $relB2Studio['artifactDigest'], $relB2Studio['archivePath'], $relB2Studio['manifestEnvelope'], $relB2['manifestEnvelope'], $relB2Studio['fileInventory']);
+        $serverUrl = $this->startIssuerServer($kr2, 600);
+
+        // Fresh Setup instance initialized with v1 embedded roots MUST automatically load persisted v2 roots!
+        $setupRestart = new Setup($kr1->trustRoots(['studio-test']), new Preflight(enforceNoAutoload: false));
+        $opId = '019bf6ad-1656-7a8a-838b-5caf55918011';
+        $inStudio = $this->makeSetupInput($dir, $serverUrl, $key, 'i-fl-1', 'a-fl-1', $domain, 'b2-studio-1', true, $opId);
+
+        // Crash right AFTER manifest verification BEFORE download -> BOTH studio (102) and base (2) floors MUST already be persisted!
+        $resCrash = $setupRestart->run($inStudio, static function (string $point): void {
+            if ($point === 'after_manifest_verified') {
+                throw new BootstrapException('download', 'simulated_crash_after_manifest', 'Crash right after manifest acceptance.', 'retry');
+            }
+        }, false);
+        self::assertFalse($resCrash->ok);
+        self::assertSame('simulated_crash_after_manifest', $resCrash->errorCode);
+
+        $persistedState = (new PrivateState())->load($loc);
+        self::assertNotNull($persistedState);
+        self::assertSame(2, $persistedState->trustVersion);
+        self::assertSame(2, $persistedState->maxSequence['release:issuer-test:'.$this->profile] ?? null, 'Studio branch must persist base publisher floor too.');
+        self::assertSame(102, $persistedState->maxSequence['studio:studio-test:'.$this->profile] ?? null);
+
+        // 2. Replace catalog entry for 'b2-studio-1' with an OLDER sequence (seq=101 < 102) -> MUST reject with sequence_regression!
+        $relB2StudioOld = TestReleasePackager::buildSignedRelease(
+            keyring: $kr2,
+            workDir: $this->tempRoot.'/floor-rel-old',
+            releaseId: 'b2-studio-1',
+            product: $this->product,
+            profile: $this->profile,
+            sequence: 101,
+            isStudio: true,
+            baseReleaseId: 'b2',
+            baseManifestDigest: hash('sha256', $relB2['manifestEnvelope']),
+            baseRelease: $relB2,
+        );
+        $store->seedRelease('b2-studio-1', $this->product, $this->profile, 'b2', $relB2StudioOld['artifactDigest'], $relB2StudioOld['archivePath'], $relB2StudioOld['manifestEnvelope'], $relB2['manifestEnvelope'], $relB2StudioOld['fileInventory']);
+
+        $resRegr = $setupRestart->run($inStudio, null, false);
+        self::assertFalse($resRegr->ok);
+        self::assertSame('sequence_regression', $resRegr->errorCode);
+
+        // 3. Cached receipt branch MUST call ApplyReceipt: tampering floor to sequence 5 on state while cached receipt has sequence 1 -> sequence_regression!
+        $privateState = new PrivateState();
+        $entStream = 'entitlement:issuer-test:i-fl-1';
+        $tamperedMax = $persistedState->maxSequence;
+        $tamperedDig = $persistedState->sequenceDigests;
+        $tamperedMax[$entStream] = 5;
+        $tamperedDig[$entStream] = str_repeat('e', 64);
+        $privateState->persist($loc, $persistedState->with(maxSequence: $tamperedMax, sequenceDigests: $tamperedDig));
+
+        $resCachedRegr = $setupRestart->run($inStudio, null, false);
+        self::assertFalse($resCachedRegr->ok);
+        self::assertSame('sequence_regression', $resCachedRegr->errorCode);
+
+        // 4. History gap: maxSequence present WITHOUT matching sequenceDigests -> MUST halt with sequence_history_gap!
+        $privateState->persist($loc, $persistedState->with(sequenceDigests: []));
+        $resGap = $setupRestart->run($inStudio, null, false);
+        self::assertFalse($resGap->ok);
+        self::assertSame('sequence_history_gap', $resGap->errorCode);
+
+        // 5. Trust history gap: removing trust-roots.json when state expects trustVersion=2 -> trust_history_gap!
+        $privateState->persist($loc, $persistedState);
+        unlink($loc->trustRootsPath());
+        $resTrustGap = $setupRestart->run($inStudio, null, false);
+        self::assertFalse($resTrustGap->ok);
+        self::assertSame('trust_history_gap', $resTrustGap->errorCode);
+
+        // 6. Trust version rollback: replacing trust-roots.json with v1 while state expects v2 -> trust_version_rollback!
+        $privateState->persistTrustRoots($loc, $kr1->trustRoots(['studio-test']));
+        $resTrustRollback = $setupRestart->run($inStudio, null, false);
+        self::assertFalse($resTrustRollback->ok);
+        self::assertSame('trust_version_rollback', $resTrustRollback->errorCode);
+    }
+
+    /**
+     * T05-R1-12: Protected 0600 admin-bootstrap.json handoff in T06 config contract (no password in
+     * installation.json or logs), plus strict StageOne structured result, operationId, postconditionDigest,
+     * and commit token negative probes.
+     */
+    public function testStageOneStructuredResultAdminBootstrapHandoffAndNegativeProbes(): void
+    {
+        $store = $this->freshIssuerStore();
+        $keyring = PublisherKeyring::generate(1, 's1');
+        $key = 'KEY-STAGE1-CONTRACT-6611';
+        $domain = 'stage1.example.test';
+        $store->seedLicense('lic-s1', $key, $this->product, $this->profile, $domain, ['b1']);
+        $rel = TestReleasePackager::buildSignedRelease($keyring, $this->tempRoot.'/s1-rel', 'b1', $this->product, $this->profile, 1);
+        $store->seedRelease('b1', $this->product, $this->profile, null, $rel['artifactDigest'], $rel['archivePath'], $rel['manifestEnvelope'], null, $rel['fileInventory']);
+        $serverUrl = $this->startIssuerServer($keyring, 600);
+
+        $dir = $this->tempRoot.'/s1-dir';
+        mkdir($dir, 0700, true);
+        $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
+        $opId = '019bf6ad-1656-7a8a-838b-5caf55918012';
+        $adminPass = 'Stage1-Admin-Canary-9988!';
+
+        $makeWithCmd = fn (?array $cmd): SetupInput => new SetupInput(
+            installationId: 'i-s1-1',
+            activationId: 'a-s1-1',
+            operationId: $opId,
+            profile: $this->profile,
+            product: $this->product,
+            domain: $domain,
+            desiredRelease: 'b1',
+            testMode: true,
+            location: new InstallLocation($dir),
+            appDb: new DatabaseConnectionSpec($this->pgAppHost, $this->pgAppPort, $this->pgAppDb, $this->pgAppUser, $this->pgAppPass, 'app-s1'),
+            controlDb: new DatabaseConnectionSpec($this->pgCtrlHost, $this->pgCtrlPort, $this->pgCtrlDb, $this->pgCtrlUser, $this->pgCtrlPass, 'ctrl-s1'),
+            activationKey: $key,
+            adminEmail: 'admin@'.$domain,
+            adminPassword: $adminPass,
+            issuerBaseUrl: $serverUrl,
+            catalogBaseUrl: $serverUrl,
+            stage1Command: $cmd,
+        );
+
+        // Negative 1: Stage 1 exits 0 with empty stdout -> stage1_invalid_result
+        $rEmpty = $setup->run($makeWithCmd([PHP_BINARY, '-r', 'exit(0);']), null, true);
+        self::assertFalse($rEmpty->ok);
+        self::assertSame('stage1_invalid_result', $rEmpty->errorCode);
+
+        // Negative 2: Stage 1 returns wrong operationId -> stage1_operation_mismatch
+        $rWrongOp = $setup->run($makeWithCmd([PHP_BINARY, '-r', 'echo json_encode(["ok"=>true,"operationId"=>"wrong-op","stage1CommitToken"=>"tok-12345678"]);']), null, true);
+        self::assertFalse($rWrongOp->ok);
+        self::assertSame('stage1_operation_mismatch', $rWrongOp->errorCode);
+
+        // Negative 3: Stage 1 omits stage1CommitToken -> stage1_missing_commit_token
+        $rNoTok = $setup->run($makeWithCmd([PHP_BINARY, '-r', 'echo json_encode(["ok"=>true,"operationId"=>"'.$opId.'"]);']), null, true);
+        self::assertFalse($rNoTok->ok);
+        self::assertSame('stage1_missing_commit_token', $rNoTok->errorCode);
+
+        // Negative 4: Stage 1 returns mismatched postconditionDigest -> stage1_postcondition_mismatch
+        $rBadPost = $setup->run($makeWithCmd([PHP_BINARY, '-r', 'echo json_encode(["ok"=>true,"operationId"=>"'.$opId.'","stage1CommitToken"=>"tok-12345678","postconditionDigest"=>"'.str_repeat('0', 64).'"]);']), null, true);
+        self::assertFalse($rBadPost->ok);
+        self::assertSame('stage1_postcondition_mismatch', $rBadPost->errorCode);
+
+        // Positive: Real minimal artisan reads adminBootstrapPath (0600), checks postconditionDigest, returns valid commit token!
+        $rOk = $setup->run($makeWithCmd(null), null, true);
+        self::assertTrue($rOk->ok, $rOk->message);
+        self::assertSame('handed_off', $rOk->stage);
+        self::assertNotNull($rOk->stageResult?->stage1CommitToken);
+
+        $configRaw = (string) file_get_contents($dir.'/shared/config/installation.json');
+        self::assertStringNotContainsString($adminPass, $configRaw, 'Admin password must never appear in installation.json.');
+        $configData = CanonicalJson::decodeStrict($configRaw);
+        $adminFile = (string) ($configData['adminBootstrapPath'] ?? '');
+        self::assertFileExists($adminFile);
+        self::assertSame(0600, fileperms($adminFile) & 0777);
+        $adminJson = CanonicalJson::decodeStrict((string) file_get_contents($adminFile));
+        self::assertSame('admin-bootstrap.v1', $adminJson['format']);
+        self::assertSame('admin@'.$domain, $adminJson['adminEmail']);
+        self::assertSame($adminPass, $adminJson['adminPassword']);
+
+        // Post-Stage-1 normal repeat reconciles stage1CommitToken with publisher via GET lookup (retry_confirmed)
+        $rRepeat = $setup->run($makeWithCmd(null), null, false);
+        self::assertTrue($rRepeat->ok, $rRepeat->message);
+        self::assertSame(1, $rRepeat->diagnostics['lookupCalls'], 'Post-Stage-1 repeat must reconcile commit token with publisher.');
+        self::assertSame(0, $rRepeat->diagnostics['activationCalls']);
+
+        // Competing split-brain commit token on publisher detected -> 409 clone_split_brain
+        $locS1 = new InstallLocation($dir);
+        $ps = new PrivateState();
+        $st = $ps->load($locS1);
+        self::assertNotNull($st);
+        $ps->persist($locS1, $st->with(stage1CommitToken: 'tok-splitbrain-9999'));
+        $rSplit = $setup->run($makeWithCmd(null), null, false);
+        self::assertFalse($rSplit->ok);
+        self::assertSame('clone_split_brain', $rSplit->errorCode);
+    }
+
+    /**
+     * T05-R1-15: Strict JSON `{}` vs `[]` distinction on validly signed documents AND strict
+     * schema/stage/consistency validation in LocalState::fromArray() before resume.
+     */
+    public function testStrictJsonObjectVsArrayDistinctionAndLocalStateValidation(): void
+    {
+        $keyring = PublisherKeyring::generate(1, 'strict');
+        $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
+        $recVerifier = new ReceiptVerifier();
+        $entKey = $keyring->keyForRole('entitlement');
+        $identity = new InstallationIdentity('i-strict', $this->product, $this->profile, 'strict.example.test', $entKey['issuer']);
+
+        // 1. Validly signed entitlement.v1 with `"grantedReleases":{}` (JSON object instead of array!) -> invalid_granted_releases
+        $rawObjForList = '{"addons":[],"domain":"strict.example.test","format":"entitlement.v1","grantedReleases":{},"installationId":"i-strict","issuedAt":"2026-12-17T00:00:00Z","issuer":"'.$entKey['issuer'].'","kid":"'.$entKey['kid'].'","licenseRef":"lic-s","mode":"active","product":"'.$this->product.'","profile":"'.$this->profile.'","receiptId":"r-1","runGrant":"perpetual","sequence":1,"updatesUntil":"2027-12-31T23:59:59Z"}';
+        $signedObjForList = $keyring->signEnvelope('entitlement', [], $rawObjForList);
+        $this->assertTrustExceptionCode(
+            'invalid_granted_releases',
+            static fn () => $recVerifier->verify($envVerifier->verify($signedObjForList, VerificationPurpose::Entitlement), $identity),
+        );
+
+        // 2. Validly signed entitlement.v1 with `"addons":{}` -> invalid_addons
+        $rawAddonsObj = '{"addons":{},"domain":"strict.example.test","format":"entitlement.v1","grantedReleases":["b1"],"installationId":"i-strict","issuedAt":"2026-12-17T00:00:00Z","issuer":"'.$entKey['issuer'].'","kid":"'.$entKey['kid'].'","licenseRef":"lic-s","mode":"active","product":"'.$this->product.'","profile":"'.$this->profile.'","receiptId":"r-1","runGrant":"perpetual","sequence":1,"updatesUntil":"2027-12-31T23:59:59Z"}';
+        $signedAddonsObj = $keyring->signEnvelope('entitlement', [], $rawAddonsObj);
+        $this->assertTrustExceptionCode(
+            'invalid_addons',
+            static fn () => $recVerifier->verify($envVerifier->verify($signedAddonsObj, VerificationPurpose::Entitlement), $identity),
+        );
+
+        // 3. Trust set JSON with `"keys":{}` -> invalid_trust_set
+        $badTrustSet = '{"algorithm":"Ed25519","keys":{},"testOnly":true}';
+        $this->assertTrustExceptionCode(
+            'invalid_trust_set',
+            static fn () => TrustRoots::fromTrustSetJson($badTrustSet, 1, $keyring->rootKey()['kid'], $keyring->rootKey()['publicKeyB64']),
+        );
+
+        // 4. LocalState with missing required field -> invalid_local_state
+        $this->assertTrustExceptionCode(
+            'invalid_local_state',
+            static fn () => LocalState::fromArray(['format' => LocalState::FORMAT, 'installationId' => 'i1']),
+        );
+
+        // 5. LocalState with unknown arbitrary stage -> invalid_local_state
+        $validStateArr = (new LocalState('i1', 'a1', 'op1', 'b1', null, hash('sha256', 'i'), null, [], null, 'intent_saved', 1, null, null))->toArray();
+        $badStage = $validStateArr;
+        $badStage['stage'] = 'arbitrary_unknown_stage';
+        $badStage['maxSequence'] = [];
+        $this->assertTrustExceptionCode(
+            'invalid_local_state',
+            static fn () => LocalState::fromArray($badStage),
+        );
+
+        // 6. PrivateState::load() rejects JSON where `"maxSequence":[]` (array instead of object) before resume!
+        $loc = new InstallLocation($this->tempRoot.'/strict-state');
+        mkdir($loc->privateDir, 0700, true);
+        $badStateJson = str_replace('"maxSequence":{}', '"maxSequence":[]', CanonicalJson::encode($validStateArr));
+        self::assertStringContainsString('"maxSequence":[]', $badStateJson);
+        file_put_contents($loc->statePath(), $badStateJson);
+        $this->assertTrustExceptionCode(
+            'invalid_local_state',
+            static fn () => (new PrivateState())->load($loc),
+        );
     }
 
     private function loadExampleTrustRoots(): TrustRoots
@@ -1570,5 +2591,28 @@ PHP;
             }
         }
         @rmdir($dir);
+    }
+
+    private function copyDir(string $src, string $dst): void
+    {
+        if (! is_dir($dst)) {
+            mkdir($dst, 0700, true);
+        }
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($src, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST,
+        );
+        foreach ($it as $item) {
+            $rel = substr($item->getPathname(), strlen($src) + 1);
+            $target = $dst.'/'.$rel;
+            if ($item->isDir()) {
+                if (! is_dir($target)) {
+                    mkdir($target, 0700, true);
+                }
+            } else {
+                copy($item->getPathname(), $target);
+                @chmod($target, fileperms($item->getPathname()) & 0777);
+            }
+        }
     }
 }

@@ -27,6 +27,45 @@ final class PublisherKeyring
         $this->rootKey = $rootKey;
     }
 
+    /**
+     * Reproducible deterministic test keyring shared between BuildSetup --fixture-trust
+     * and BootstrapTrustTest e2e runs so delivered flex-setup.php bytes & SHA-256 match 1:1.
+     */
+    public static function deterministicTestFixture(int $version = 1, string $suffix = 'fixture'): self
+    {
+        $make = static function (string $slot, string $kid, string $issuer, string $format, string $role) use ($version, $suffix): array {
+            $seed = hash('sha256', "flexcms-t05-fixture\0v{$version}\0{$suffix}\0{$slot}", true);
+            $kp = sodium_crypto_sign_seed_keypair($seed);
+
+            return [
+                'kid' => $kid,
+                'issuer' => $issuer,
+                'format' => $format,
+                'role' => $role,
+                'publicKeyB64' => base64_encode(sodium_crypto_sign_publickey($kp)),
+                'secretKeyB64' => base64_encode(sodium_crypto_sign_secretkey($kp)),
+            ];
+        };
+
+        $rootSeed = hash('sha256', "flexcms-t05-fixture\0v{$version}\0{$suffix}\0root", true);
+        $rootKp = sodium_crypto_sign_seed_keypair($rootSeed);
+        $rootKey = [
+            'kid' => "fixture-test-root-{$version}",
+            'publicKeyB64' => base64_encode(sodium_crypto_sign_publickey($rootKp)),
+            'secretKeyB64' => base64_encode(sodium_crypto_sign_secretkey($rootKp)),
+        ];
+
+        $keys = [
+            'entitlement' => $make('entitlement', "fixture-ent-{$suffix}", 'issuer-test', 'entitlement.v1', 'entitlement'),
+            'release' => $make('release', "fixture-rel-{$suffix}", 'issuer-test', 'release.v1', 'release'),
+            'studio_release' => $make('studio_release', "fixture-studio-{$suffix}", 'studio-test', 'release.v1', 'studio_release'),
+            'delivery' => $make('delivery', "fixture-dlv-{$suffix}", 'catalog-test', 'delivery.v1', 'delivery'),
+            'block_data' => $make('block_data', "fixture-blk-{$suffix}", 'issuer-test', 'block-data.v1', 'block_data'),
+        ];
+
+        return new self($keys, $rootKey, $version);
+    }
+
     public static function generate(int $version = 1, string $suffix = 'a'): self
     {
         $make = static function (string $kid, string $issuer, string $format, string $role): array {

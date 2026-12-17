@@ -330,18 +330,12 @@ final readonly class Input
             throw new BootstrapException('input', 'weak_admin_password', 'adminPassword must be at least 8 characters.', 'provide_strong_admin_password');
         }
 
-        $installationId = trim((string) ($data['installationId'] ?? ''));
-        if ($installationId === '') {
-            $installationId = 'inst-'.bin2hex(random_bytes(8));
-        }
-        $activationId = trim((string) ($data['activationId'] ?? ''));
-        if ($activationId === '') {
-            $activationId = 'act-'.bin2hex(random_bytes(8));
-        }
-        $operationId = trim((string) ($data['operationId'] ?? ''));
-        if ($operationId === '') {
-            $operationId = self::generateUuidV4();
-        }
+        $rawInstallationId = trim((string) ($data['installationId'] ?? ''));
+        $installationId = $rawInstallationId !== '' ? $rawInstallationId : null;
+        $rawActivationId = trim((string) ($data['activationId'] ?? ''));
+        $activationId = $rawActivationId !== '' ? $rawActivationId : null;
+        $rawOperationId = trim((string) ($data['operationId'] ?? ''));
+        $operationId = $rawOperationId !== '' ? $rawOperationId : null;
 
         $location = new InstallLocation(
             rootDir: $targetDir,
@@ -381,7 +375,7 @@ final readonly class Input
             catalogBaseUrl: $catalogBaseUrl,
             allowStudio: (bool) ($data['allowStudio'] ?? false),
             allowedStudioIssuers: array_values(array_map('strval', (array) ($data['allowedStudioIssuers'] ?? []))),
-            minFreeBytes: isset($data['minFreeBytes']) ? (int) $data['minFreeBytes'] : 10_485_760,
+            minFreeBytes: isset($data['minFreeBytes']) ? (int) $data['minFreeBytes'] : null,
             now: $now,
             stage1Command: $stage1Command,
             dropAfterCommit: (bool) ($data['dropAfterCommit'] ?? false),

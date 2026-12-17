@@ -8,6 +8,7 @@ final readonly class VerifiedPayload
 {
     /**
      * @param  array<string, mixed>  $data
+     * @param  array<string, 'object'|'array'>  $jsonTypes
      */
     public function __construct(
         public string $format,
@@ -18,5 +19,6 @@ final readonly class VerifiedPayload
         public string $envelopeDigest,
         public string $rawPayloadBytes,
         public array $data,
+        public array $jsonTypes = [],
     ) {}
 }

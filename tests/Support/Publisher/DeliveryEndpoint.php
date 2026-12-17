@@ -78,23 +78,42 @@ final readonly class DeliveryEndpoint
         }
 
         if (! is_array($data) || array_is_list($data)) {
+            $this->store->recordAuditEvent('catalog.denied', 422, 'invalid_payload', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.issue_delivery',
+                'allowedDomain' => $auth['domain'],
+            ]);
+
             return $this->error(422, 'invalid_payload', 'Delivery request must be a JSON object.');
         }
 
         $reqInstallationId = trim((string) ($data['installationId'] ?? ''));
         if ($reqInstallationId !== $auth['installationId']) {
-            $this->store->recordAuditEvent('catalog.denied', 403, 'installation_mismatch', null, $auth['installationId'], $auth['domain'], []);
+            $this->store->recordAuditEvent('catalog.denied', 403, 'installation_mismatch', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.issue_delivery',
+                'allowedDomain' => $auth['domain'],
+            ]);
 
             return $this->error(403, 'installation_mismatch', 'Delivery installationId does not match authenticated installation.');
         }
 
         $releaseId = isset($data['releaseId']) && is_string($data['releaseId']) && $data['releaseId'] !== '' ? $data['releaseId'] : null;
         if ($releaseId === null) {
+            $this->store->recordAuditEvent('catalog.denied', 422, 'missing_release_id', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.issue_delivery',
+                'allowedDomain' => $auth['domain'],
+            ]);
+
             return $this->error(422, 'missing_release_id', 'releaseId is required.');
         }
 
         $release = $this->store->findRelease($releaseId);
         if ($release === null) {
+            $this->store->recordAuditEvent('catalog.denied', 404, 'release_not_found', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.issue_delivery',
+                'allowedDomain' => $auth['domain'],
+                'releaseId' => $releaseId,
+            ]);
+
             return $this->error(404, 'release_not_found', "Release '{$releaseId}' not found.");
         }
 
@@ -185,10 +204,19 @@ final readonly class DeliveryEndpoint
         $grantId = trim($headers['x-delivery-grant-id'] ?? '');
         $delivery = $this->store->findDeliveryByRef($deliveryRef);
         if ($delivery === null) {
+            $this->store->recordAuditEvent('catalog.denied', 404, 'delivery_not_found', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.download',
+                'allowedDomain' => $auth['domain'],
+                'deliveryRef' => $deliveryRef,
+            ]);
+
             return $this->error(404, 'delivery_not_found', 'Delivery reference not found.');
         }
         if ($delivery['installation_id'] !== $auth['installationId'] || $delivery['grant_id'] !== $grantId) {
-            $this->store->recordAuditEvent('catalog.denied', 403, 'delivery_grant_mismatch', null, $auth['installationId'], $auth['domain'], []);
+            $this->store->recordAuditEvent('catalog.denied', 403, 'delivery_grant_mismatch', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.download',
+                'allowedDomain' => $auth['domain'],
+            ]);
 
             return $this->error(403, 'delivery_grant_mismatch', 'Delivery grant does not match installation.');
         }
@@ -197,6 +225,8 @@ final readonly class DeliveryEndpoint
         $validUntil = CanonicalJson::parseRfc3339Utc((string) $delivery['valid_until'], 'validUntil');
         if ($now >= $validUntil) {
             $this->store->recordAuditEvent('catalog.denied', 410, 'renew_delivery', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.download',
+                'allowedDomain' => $auth['domain'],
                 'grantId' => $grantId,
             ]);
 
@@ -205,6 +235,12 @@ final readonly class DeliveryEndpoint
 
         $release = $this->store->findRelease((string) $delivery['release_id']);
         if ($release === null || ! is_file((string) $release['artifact_path'])) {
+            $this->store->recordAuditEvent('catalog.denied', 404, 'artifact_missing', null, $auth['installationId'], $auth['domain'], [
+                'operation' => 'catalog.download',
+                'allowedDomain' => $auth['domain'],
+                'releaseId' => (string) $delivery['release_id'],
+            ]);
+
             return $this->error(404, 'artifact_missing', 'Artifact binary file not available.');
         }
 
@@ -244,9 +280,19 @@ final readonly class DeliveryEndpoint
             return ['errorResponse' => $this->error(403, 'invalid_activation_key', 'Invalid activation key.')];
         }
 
-        if ($domain !== '' && $domain !== $license['allowed_domain']) {
-            $this->store->recordAuditEvent('catalog.denied', 403, 'domain_not_allowed', null, $installationId ?: null, $license['allowed_domain'], [
+        $allowedDomain = (string) $license['allowed_domain'];
+        if ($domain === '') {
+            $this->store->recordAuditEvent('catalog.denied', 403, 'missing_domain', null, $installationId ?: null, $allowedDomain, [
                 'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
+            ]);
+
+            return ['errorResponse' => $this->error(403, 'missing_domain', 'X-Domain header is required.')];
+        }
+        if ($domain !== $allowedDomain) {
+            $this->store->recordAuditEvent('catalog.denied', 403, 'domain_not_allowed', null, $installationId ?: null, $allowedDomain, [
+                'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
                 'attemptedDomain' => $domain,
             ]);
 
@@ -254,8 +300,9 @@ final readonly class DeliveryEndpoint
         }
 
         if ($installationId === '') {
-            $this->store->recordAuditEvent('catalog.denied', 403, 'missing_installation_id', null, null, $license['allowed_domain'], [
+            $this->store->recordAuditEvent('catalog.denied', 403, 'missing_installation_id', null, null, $allowedDomain, [
                 'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
             ]);
 
             return ['errorResponse' => $this->error(403, 'missing_installation_id', 'X-Installation-Id header is required.')];
@@ -263,11 +310,20 @@ final readonly class DeliveryEndpoint
 
         $activation = $this->store->findActivationByInstallationId($installationId);
         if ($activation === null || $activation['license_ref'] !== $license['license_ref']) {
-            $this->store->recordAuditEvent('catalog.denied', 403, 'installation_not_activated', null, $installationId, $license['allowed_domain'], [
+            $this->store->recordAuditEvent('catalog.denied', 403, 'installation_not_activated', null, $installationId, $allowedDomain, [
                 'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
             ]);
 
             return ['errorResponse' => $this->error(403, 'installation_not_activated', 'Installation is not activated for this license.')];
+        }
+        if (($activation['status'] ?? 'active') !== 'active') {
+            $this->store->recordAuditEvent('catalog.denied', 403, 'installation_frozen', (string) $activation['activation_id'], $installationId, $allowedDomain, [
+                'operation' => $operation,
+                'allowedDomain' => $allowedDomain,
+            ]);
+
+            return ['errorResponse' => $this->error(403, 'installation_frozen', 'Installation binding is frozen; transfer replacement required.')];
         }
 
         return [

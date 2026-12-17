@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Bootstrap;
 
+use DateTimeImmutable;
 use FlexCMS\Delivery\Bootstrap\Data\DownloadResult;
 use FlexCMS\Delivery\Bootstrap\Data\VerifiedArchive;
 use FlexCMS\Delivery\Trust\Data\VerifiedDelivery;
 use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
+use FlexCMS\Delivery\Trust\DeliveryVerifier;
 use ZipArchive;
 
 final readonly class ArtifactVerifier
@@ -16,7 +18,11 @@ final readonly class ArtifactVerifier
         VerifiedManifest $manifest,
         DownloadResult $download,
         ?VerifiedDelivery $delivery = null,
+        ?DateTimeImmutable $now = null,
     ): VerifiedArchive {
+        if ($delivery !== null && $now !== null) {
+            (new DeliveryVerifier())->assertNotExpired($delivery, $now);
+        }
         $path = $download->archivePath;
         if (! is_file($path) || is_link($path)) {
             throw new BootstrapException(

@@ -6,6 +6,7 @@ namespace FlexCMS\Delivery\Trust;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use stdClass;
 
 final class CanonicalJson
 {
@@ -55,6 +56,21 @@ final class CanonicalJson
         int $maxBytes = self::DEFAULT_MAX_BYTES,
         int $maxDepth = self::DEFAULT_MAX_DEPTH,
     ): mixed {
+        return self::decodeStrictWithShape($bytes, $maxBytes, $maxDepth)['value'];
+    }
+
+    /**
+     * Strict RFC 8259 parser that additionally preserves exact JSON container types
+     * ('object' vs 'array') keyed by JSON Pointer path, preventing PHP's empty-array
+     * ambiguity between `{}` and `[]`.
+     *
+     * @return array{value: mixed, types: array<string, 'object'|'array'>}
+     */
+    public static function decodeStrictWithShape(
+        string $bytes,
+        int $maxBytes = self::DEFAULT_MAX_BYTES,
+        int $maxDepth = self::DEFAULT_MAX_DEPTH,
+    ): array {
         $len = strlen($bytes);
         if ($len === 0) {
             throw new TrustException('invalid_json', 'parse', 'JSON payload is empty.', 400);
@@ -76,14 +92,50 @@ final class CanonicalJson
         }
 
         $pos = 0;
+        $types = [];
         self::skipWhitespace($bytes, $pos, $len);
-        $value = self::parseValue($bytes, $pos, $len, 0, $maxDepth);
+        $value = self::parseValue($bytes, $pos, $len, 0, $maxDepth, '', $types);
         self::skipWhitespace($bytes, $pos, $len);
         if ($pos !== $len) {
             throw new TrustException('trailing_json_bytes', 'parse', 'Unexpected trailing bytes after JSON value.', 400);
         }
 
-        return $value;
+        return ['value' => $value, 'types' => $types];
+    }
+
+    /**
+     * @param  array<string, 'object'|'array'>  $types
+     */
+    public static function isJsonObject(mixed $value, array $types, string $path): bool
+    {
+        if (! is_array($value)) {
+            return false;
+        }
+        if (isset($types[$path])) {
+            return $types[$path] === 'object';
+        }
+
+        return $value === [] ? false : ! array_is_list($value);
+    }
+
+    /**
+     * @param  array<string, 'object'|'array'>  $types
+     */
+    public static function isJsonList(mixed $value, array $types, string $path): bool
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return false;
+        }
+        if (isset($types[$path])) {
+            return $types[$path] === 'array';
+        }
+
+        return true;
+    }
+
+    public static function pointerSegment(string|int $segment): string
+    {
+        return str_replace(['~', '/'], ['~0', '~1'], (string) $segment);
     }
 
     /**
@@ -151,6 +203,20 @@ final class CanonicalJson
                 400,
             );
         }
+        if ($value instanceof stdClass) {
+            $props = get_object_vars($value);
+            if ($props === []) {
+                return new stdClass();
+            }
+            $keys = array_keys($props);
+            usort($keys, static fn (int|string $a, int|string $b): int => strcmp((string) $a, (string) $b));
+            $sorted = new stdClass();
+            foreach ($keys as $key) {
+                $sorted->{(string) $key} = self::sortRecursive($props[$key]);
+            }
+
+            return $sorted;
+        }
         if (! is_array($value)) {
             return $value;
         }
@@ -185,8 +251,18 @@ final class CanonicalJson
         }
     }
 
-    private static function parseValue(string $bytes, int &$pos, int $len, int $depth, int $maxDepth): mixed
-    {
+    /**
+     * @param  array<string, 'object'|'array'>  $types
+     */
+    private static function parseValue(
+        string $bytes,
+        int &$pos,
+        int $len,
+        int $depth,
+        int $maxDepth,
+        string $path,
+        array &$types,
+    ): mixed {
         if ($pos >= $len) {
             throw new TrustException('invalid_json', 'parse', 'Unexpected end of JSON input.', 400);
         }
@@ -194,8 +270,8 @@ final class CanonicalJson
         $ch = $bytes[$pos];
 
         return match ($ch) {
-            '{' => self::parseObject($bytes, $pos, $len, $depth + 1, $maxDepth),
-            '[' => self::parseArray($bytes, $pos, $len, $depth + 1, $maxDepth),
+            '{' => self::parseObject($bytes, $pos, $len, $depth + 1, $maxDepth, $path, $types),
+            '[' => self::parseArray($bytes, $pos, $len, $depth + 1, $maxDepth, $path, $types),
             '"' => self::parseString($bytes, $pos, $len),
             't' => self::parseLiteral($bytes, $pos, $len, 'true', true),
             'f' => self::parseLiteral($bytes, $pos, $len, 'false', false),
@@ -207,14 +283,23 @@ final class CanonicalJson
     }
 
     /**
+     * @param  array<string, 'object'|'array'>  $types
      * @return array<string, mixed>
      */
-    private static function parseObject(string $bytes, int &$pos, int $len, int $depth, int $maxDepth): array
-    {
+    private static function parseObject(
+        string $bytes,
+        int &$pos,
+        int $len,
+        int $depth,
+        int $maxDepth,
+        string $path,
+        array &$types,
+    ): array {
         if ($depth > $maxDepth) {
             throw new TrustException('json_depth_exceeded', 'parse', 'JSON nesting depth exceeded.', 400, ['maxDepth' => $maxDepth]);
         }
 
+        $types[$path] = 'object';
         $pos++; // consume '{'
         self::skipWhitespace($bytes, $pos, $len);
 
@@ -251,7 +336,8 @@ final class CanonicalJson
             $pos++; // consume ':'
 
             self::skipWhitespace($bytes, $pos, $len);
-            $object[$key] = self::parseValue($bytes, $pos, $len, $depth, $maxDepth);
+            $childPath = $path.'/'.self::pointerSegment($key);
+            $object[$key] = self::parseValue($bytes, $pos, $len, $depth, $maxDepth, $childPath, $types);
 
             self::skipWhitespace($bytes, $pos, $len);
             if ($pos >= $len) {
@@ -271,14 +357,23 @@ final class CanonicalJson
     }
 
     /**
+     * @param  array<string, 'object'|'array'>  $types
      * @return list<mixed>
      */
-    private static function parseArray(string $bytes, int &$pos, int $len, int $depth, int $maxDepth): array
-    {
+    private static function parseArray(
+        string $bytes,
+        int &$pos,
+        int $len,
+        int $depth,
+        int $maxDepth,
+        string $path,
+        array &$types,
+    ): array {
         if ($depth > $maxDepth) {
             throw new TrustException('json_depth_exceeded', 'parse', 'JSON nesting depth exceeded.', 400, ['maxDepth' => $maxDepth]);
         }
 
+        $types[$path] = 'array';
         $pos++; // consume '['
         self::skipWhitespace($bytes, $pos, $len);
 
@@ -289,9 +384,12 @@ final class CanonicalJson
             return $list;
         }
 
+        $index = 0;
         while (true) {
             self::skipWhitespace($bytes, $pos, $len);
-            $list[] = self::parseValue($bytes, $pos, $len, $depth, $maxDepth);
+            $childPath = $path.'/'.$index;
+            $list[] = self::parseValue($bytes, $pos, $len, $depth, $maxDepth, $childPath, $types);
+            $index++;
             self::skipWhitespace($bytes, $pos, $len);
             if ($pos >= $len) {
                 throw new TrustException('invalid_json', 'parse', 'Unterminated JSON array.', 400);

@@ -14,9 +14,9 @@ final readonly class SetupInput
      * @param  list<string>|null  $stage1Command
      */
     public function __construct(
-        public string $installationId,
-        public string $activationId,
-        public string $operationId,
+        public ?string $installationId,
+        public ?string $activationId,
+        public ?string $operationId,
         public string $profile,
         public string $product,
         public string $domain,
@@ -32,12 +32,41 @@ final readonly class SetupInput
         public string $catalogBaseUrl,
         public bool $allowStudio = false,
         public array $allowedStudioIssuers = [],
-        public int $minFreeBytes = 10_485_760,
+        public ?int $minFreeBytes = null,
         public ?DateTimeImmutable $now = null,
         public ?array $stage1Command = null,
         public bool $dropAfterCommit = false,
         public ?string $stage1CommitToken = null,
     ) {}
+
+    public function withResolvedIds(string $installationId, string $activationId, string $operationId): self
+    {
+        return new self(
+            installationId: $installationId,
+            activationId: $activationId,
+            operationId: $operationId,
+            profile: $this->profile,
+            product: $this->product,
+            domain: $this->domain,
+            desiredRelease: $this->desiredRelease,
+            testMode: $this->testMode,
+            location: $this->location,
+            appDb: $this->appDb,
+            controlDb: $this->controlDb,
+            activationKey: $this->activationKey,
+            adminEmail: $this->adminEmail,
+            adminPassword: $this->adminPassword,
+            issuerBaseUrl: $this->issuerBaseUrl,
+            catalogBaseUrl: $this->catalogBaseUrl,
+            allowStudio: $this->allowStudio,
+            allowedStudioIssuers: $this->allowedStudioIssuers,
+            minFreeBytes: $this->minFreeBytes,
+            now: $this->now,
+            stage1Command: $this->stage1Command,
+            dropAfterCommit: $this->dropAfterCommit,
+            stage1CommitToken: $this->stage1CommitToken,
+        );
+    }
 
     /**
      * Canonical non-secret intent object matching plan/examples/installer/install/intent.json.

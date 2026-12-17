@@ -84,6 +84,7 @@ final class PublisherStore
                 activation_id VARCHAR(128) PRIMARY KEY,
                 installation_id VARCHAR(128) NOT NULL UNIQUE,
                 license_ref VARCHAR(128) NOT NULL REFERENCES pub_licenses(license_ref),
+                status VARCHAR(16) NOT NULL DEFAULT 'active',
                 product VARCHAR(64) NOT NULL,
                 profile VARCHAR(16) NOT NULL,
                 domain VARCHAR(255) NOT NULL,
@@ -95,6 +96,12 @@ final class PublisherStore
                 receipt_envelope_json TEXT NOT NULL,
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
+            SQL);
+
+        $this->pdo->exec(<<<'SQL'
+            CREATE UNIQUE INDEX IF NOT EXISTS pub_activations_one_active_per_license
+                ON pub_activations (license_ref)
+                WHERE status = 'active'
             SQL);
 
         $this->pdo->exec(<<<'SQL'
@@ -243,6 +250,56 @@ final class PublisherStore
     /**
      * @return array<string, mixed>|null
      */
+    public function lockLicense(string $licenseRef): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM pub_licenses WHERE license_ref = :ref FOR UPDATE');
+        $stmt->execute([':ref' => $licenseRef]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findActiveActivationByLicense(string $licenseRef, bool $forUpdate = false): ?array
+    {
+        $sql = "SELECT * FROM pub_activations WHERE license_ref = :ref AND status = 'active'".($forUpdate ? ' FOR UPDATE' : '');
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':ref' => $licenseRef]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) ? $row : null;
+    }
+
+    public function maxSequenceForLicense(string $licenseRef): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COALESCE(MAX(sequence), 0) FROM pub_activations WHERE license_ref = :ref');
+        $stmt->execute([':ref' => $licenseRef]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function freezeActivation(string $activationId): void
+    {
+        $stmt = $this->pdo->prepare("UPDATE pub_activations SET status = 'frozen' WHERE activation_id = :id AND status = 'active'");
+        $stmt->execute([':id' => $activationId]);
+    }
+
+    public function countActiveActivations(?string $licenseRef = null): int
+    {
+        if ($licenseRef === null) {
+            return (int) $this->pdo->query("SELECT COUNT(*) FROM pub_activations WHERE status = 'active'")->fetchColumn();
+        }
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM pub_activations WHERE license_ref = :ref AND status = 'active'");
+        $stmt->execute([':ref' => $licenseRef]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
     public function findActivationById(string $activationId, bool $forUpdate = false): ?array
     {
         $sql = 'SELECT * FROM pub_activations WHERE activation_id = :id'.($forUpdate ? ' FOR UPDATE' : '');
@@ -268,12 +325,13 @@ final class PublisherStore
 
     public function insertActivation(array $row): void
     {
+        $row[':status'] = $row[':status'] ?? 'active';
         $stmt = $this->pdo->prepare(<<<'SQL'
             INSERT INTO pub_activations (
-                activation_id, installation_id, license_ref, product, profile, domain,
+                activation_id, installation_id, license_ref, status, product, profile, domain,
                 intent_hash, install_pub_key, stage1_commit_token, sequence, receipt_id, receipt_envelope_json
             ) VALUES (
-                :activation_id, :installation_id, :license_ref, :product, :profile, :domain,
+                :activation_id, :installation_id, :license_ref, :status, :product, :profile, :domain,
                 :intent_hash, :install_pub_key, :stage1_commit_token, :sequence, :receipt_id, :receipt_envelope_json
             )
             SQL);

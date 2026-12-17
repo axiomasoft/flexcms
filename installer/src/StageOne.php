@@ -32,6 +32,7 @@ final readonly class StageOne
         LockHandle $lock,
         SecretScrubber $scrubber,
         ?array $overrideCommand = null,
+        ?string $expectedPostconditionDigest = null,
     ): StageResult {
         $this->releaseLock->verify($lock);
 
@@ -89,18 +90,6 @@ final readonly class StageOne
         $exitCode = proc_close($proc);
 
         $sanitized = $scrubber->scrub(trim($stdout.($stderr !== '' ? "\n".$stderr : '')));
-        $commitToken = null;
-        $trimmedOut = trim($stdout);
-        if ($trimmedOut !== '') {
-            try {
-                $parsed = CanonicalJson::decodeStrict($trimmedOut);
-                if (is_array($parsed) && isset($parsed['stage1CommitToken']) && is_string($parsed['stage1CommitToken'])) {
-                    $commitToken = $parsed['stage1CommitToken'];
-                }
-            } catch (TrustException) {
-                // Non-JSON output is still allowed if exit code is 0
-            }
-        }
 
         if ($exitCode !== 0) {
             throw new BootstrapException(
@@ -110,6 +99,80 @@ final readonly class StageOne
                 'inspect_stage1_diagnostics_and_resume',
                 ['exitCode' => $exitCode],
             );
+        }
+
+        // STRICT structured Stage 1 handoff result validation (T05-R1-12)
+        $trimmedOut = trim($stdout);
+        if ($trimmedOut === '') {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_invalid_result',
+                'Stage 1 CLI exited 0 without returning a structured JSON handoff result.',
+                'inspect_stage1_diagnostics_and_resume',
+            );
+        }
+
+        try {
+            $parsedShape = CanonicalJson::decodeStrictWithShape($trimmedOut);
+        } catch (TrustException $e) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_invalid_result',
+                'Stage 1 CLI output is not valid strict JSON.',
+                'inspect_stage1_diagnostics_and_resume',
+                [],
+                $e,
+            );
+        }
+
+        $parsed = $parsedShape['value'];
+        if (! CanonicalJson::isJsonObject($parsed, $parsedShape['types'], '')) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_invalid_result',
+                'Stage 1 CLI result must be a JSON object.',
+                'inspect_stage1_diagnostics_and_resume',
+            );
+        }
+
+        if (($parsed['ok'] ?? null) !== true) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_result_not_ok',
+                'Stage 1 CLI structured result did not confirm ok=true.',
+                'inspect_stage1_diagnostics_and_resume',
+            );
+        }
+
+        if (($parsed['operationId'] ?? null) !== $operationId) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_operation_mismatch',
+                'Stage 1 CLI result operationId does not match active Stage 0 operationId.',
+                'inspect_stage1_diagnostics_and_resume',
+            );
+        }
+
+        $commitToken = $parsed['stage1CommitToken'] ?? null;
+        if (! is_string($commitToken) || preg_match('/^[a-zA-Z0-9._-]{8,128}$/', $commitToken) !== 1) {
+            throw new BootstrapException(
+                'stage1_handoff',
+                'stage1_missing_commit_token',
+                'Stage 1 CLI result missing valid stage1CommitToken.',
+                'inspect_stage1_diagnostics_and_resume',
+            );
+        }
+
+        if ($expectedPostconditionDigest !== null) {
+            $reportedPost = $parsed['postconditionDigest'] ?? null;
+            if (! is_string($reportedPost) || ! hash_equals($expectedPostconditionDigest, $reportedPost)) {
+                throw new BootstrapException(
+                    'stage1_handoff',
+                    'stage1_postcondition_mismatch',
+                    'Stage 1 CLI result postconditionDigest does not match verified Stage 0 postcondition.',
+                    'inspect_stage1_diagnostics_and_resume',
+                );
+            }
         }
 
         return new StageResult(

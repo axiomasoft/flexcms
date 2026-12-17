@@ -72,8 +72,9 @@ final readonly class ReceiptVerifier
         $issuedAt = CanonicalJson::parseRfc3339Utc($data['issuedAt'], 'issuedAt');
         $updatesUntil = CanonicalJson::parseRfc3339Utc($data['updatesUntil'], 'updatesUntil');
 
-        if (! is_array($data['grantedReleases']) || ! array_is_list($data['grantedReleases'])) {
-            throw new TrustException('invalid_granted_releases', 'verify_receipt', 'grantedReleases must be a list of strings.', 400);
+        $types = $payload->jsonTypes;
+        if (! CanonicalJson::isJsonList($data['grantedReleases'], $types, '/grantedReleases')) {
+            throw new TrustException('invalid_granted_releases', 'verify_receipt', 'grantedReleases must be a JSON array of strings.', 400);
         }
         $grantedReleases = [];
         foreach ($data['grantedReleases'] as $release) {
@@ -83,12 +84,12 @@ final readonly class ReceiptVerifier
             $grantedReleases[] = $release;
         }
 
-        if (! is_array($data['addons']) || ! array_is_list($data['addons'])) {
-            throw new TrustException('invalid_addons', 'verify_receipt', 'addons must be a list.', 400);
+        if (! CanonicalJson::isJsonList($data['addons'], $types, '/addons')) {
+            throw new TrustException('invalid_addons', 'verify_receipt', 'addons must be a JSON array.', 400);
         }
         $addons = [];
-        foreach ($data['addons'] as $addon) {
-            $addons[] = $this->validateAddon($addon);
+        foreach ($data['addons'] as $idx => $addon) {
+            $addons[] = $this->validateAddon($addon, $types, '/addons/'.$idx);
         }
 
         // Bindings against target installation identity
@@ -155,12 +156,13 @@ final readonly class ReceiptVerifier
     }
 
     /**
+     * @param  array<string, 'object'|'array'>  $types
      * @return array{grantId: string, packageId: string, versions: list<string>, site: string, reenable: bool}
      */
-    private function validateAddon(mixed $addon): array
+    private function validateAddon(mixed $addon, array $types, string $path): array
     {
-        if (! is_array($addon) || array_is_list($addon)) {
-            throw new TrustException('invalid_addons', 'verify_receipt', 'Each addon grant must be an object.', 400);
+        if (! CanonicalJson::isJsonObject($addon, $types, $path)) {
+            throw new TrustException('invalid_addons', 'verify_receipt', 'Each addon grant must be a JSON object.', 400);
         }
         $allowed = ['grantId', 'packageId', 'versions', 'site', 'reenable'];
         foreach (array_keys($addon) as $field) {
@@ -177,7 +179,7 @@ final readonly class ReceiptVerifier
             || ! is_string($addon['packageId']) || $addon['packageId'] === ''
             || ! is_string($addon['site']) || $addon['site'] === ''
             || ! is_bool($addon['reenable'])
-            || ! is_array($addon['versions']) || ! array_is_list($addon['versions'])) {
+            || ! CanonicalJson::isJsonList($addon['versions'], $types, $path.'/versions')) {
             throw new TrustException('invalid_addons', 'verify_receipt', 'Invalid addon grant field types.', 400);
         }
         $versions = [];
