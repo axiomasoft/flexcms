@@ -36,10 +36,17 @@ final class PageWorkspaceTest extends ContentTestCase
             ->assertStatus(302)->assertRedirect('/admin');
     }
 
-    private function link(string $html, string $text): string
+    private function parseHtml(string $html): \DOMDocument
     {
         $dom = new \DOMDocument();
-        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return $dom;
+    }
+
+    private function link(string $html, string $text): string
+    {
+        $dom = $this->parseHtml($html);
         foreach ($dom->getElementsByTagName('a') as $anchor) {
             if ($anchor->textContent === $text) {
                 return html_entity_decode($anchor->getAttribute('href'), ENT_QUOTES, 'UTF-8');
@@ -53,8 +60,7 @@ final class PageWorkspaceTest extends ContentTestCase
         $this->login();
         $panel = $this->get(self::PANEL)->assertStatus(200)->assertSee('Доступно страниц Content: 0')
             ->assertSee('Страниц пока нет')->assertSee('Создать страницу');
-        $dom = new \DOMDocument();
-        @$dom->loadHTML($panel->getContent());
+        $dom = $this->parseHtml($panel->getContent());
         $xpath = new \DOMXPath($dom);
         $form = $xpath->query('//form[@aria-label="Создать страницу"]')->item(0);
         self::assertNotNull($form);
@@ -132,8 +138,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame(1, DB::table('cms_drafts')->count());
         // Resuming a revision is an explicit panel command, never a fallback on editor GET.
         $this->get('https://a.test'.$created->json('editorUrl'))->assertStatus(404);
-        $dom = new \DOMDocument();
-        @$dom->loadHTML($panel->getContent());
+        $dom = $this->parseHtml($panel->getContent());
         $xpath = new \DOMXPath($dom);
         $resume = $xpath->query('//form[@aria-label="Продолжить от ревизии"]')->item(0);
         self::assertNotNull($resume);
@@ -293,7 +298,12 @@ $nodeId = app(\FlexCMS\Sites\Context\SiteExecution::class)->run($scope, \FlexCMS
     fn () => app(\FlexCMS\Content\CreatePage::class)->handle($scope, app(\FlexCMS\Sites\Viewer::class), fn () => $cfg['payload']));
 echo json_encode(['nodeId' => $nodeId, 'pid' => $pid], JSON_THROW_ON_ERROR), "\n";
 PHP);
-        $process = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr', $worker, $config], getcwd());
+        // Symfony filters putenv-only values against $_SERVER; topology is created in setUp().
+        $env = ['SITES_TOPOLOGY' => $this->topology,
+            'SITES_DEPLOYMENT' => getenv('SITES_DEPLOYMENT'),
+            'T09_APP_CLUSTER' => getenv('T09_APP_CLUSTER'),
+            'T09_CONTROL_CLUSTER' => getenv('T09_CONTROL_CLUSTER')];
+        $process = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr', $worker, $config], getcwd(), $env);
         $process->setTimeout(40);
         $observed = false;
         $started = false;
