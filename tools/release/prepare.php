@@ -54,6 +54,15 @@ if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
+if ($plan->profile === 'store') {
+    require_once 'packages/delivery/src/Schema/autoload.php';
+    require_once 'packages/storefront/src/autoload.php';
+    $map = \FlexStore\Storefront\SchemaSets::extend(readJson('profiles/schema-map.json'),
+        readJson(__DIR__.'/../../packages/storefront/schema-delta.json'));
+    $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
+    $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes)]);
+}
 $current = ($argv[2] ?? null) === '--current';
 if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');

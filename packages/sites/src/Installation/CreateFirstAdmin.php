@@ -82,7 +82,8 @@ final class CreateFirstAdmin
     public static function editorialRights(): array
     {
         $rights = self::rights();
-        return [...$rights, ...array_diff(self::EDITOR, $rights), 'publish'];
+        $rights = [...$rights, ...array_diff(self::EDITOR, $rights), 'publish'];
+        return ResolveSite::isStore() ? [...$rights, 'catalog'] : $rights;
     }
 
     public static function matchesRights(string $role, array $rights): bool

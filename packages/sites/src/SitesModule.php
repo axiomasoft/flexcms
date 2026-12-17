@@ -20,7 +20,7 @@ final class SitesModule extends ModuleDefinition implements WithSchema, SchemaSe
 
     public const string NAME = 'flexcms/sites';
     public const string NODE = 'sit.node';
-    public const array RIGHTS = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders'];
+    public const array RIGHTS = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders', 'catalog'];
 
     public static function owner(): string
     {

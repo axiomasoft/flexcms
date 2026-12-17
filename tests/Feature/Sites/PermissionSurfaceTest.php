@@ -22,7 +22,7 @@ final class PermissionSurfaceTest extends SiteCase
 {
     public function testFullCatalogueAndClosedOwnerOperations(): void
     {
-        $rights = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders'];
+        $rights = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders', 'catalog'];
         self::assertSame(['sit.node' => $rights], app(ProfileBootPlan::class)->permissions());
         $surface = app(PermissionSurface::class)->forActiveModules();
         self::assertSame(array_map(fn ($action) => ['entity_key' => 'sit.node', 'action' => $action,
@@ -32,16 +32,26 @@ final class PermissionSurfaceTest extends SiteCase
             'cart_owner' => ['checkout.confirm', 'receipt.read'],
             'editor' => ['panel.enter', 'pages.preview', 'pages.edit'],
             'publisher' => ['pages.publish'],
-            'administrator' => ['panel.enter', 'extensions.install', 'extensions.disable'],
+            'administrator' => ['panel.enter', 'extensions.install', 'extensions.disable', 'catalog.manage'],
             'operator' => ['orders.read'],
             'worker' => ['extensions.apply'],
             'studio' => [],
         ], Authorize::MATRIX);
-        foreach ([[$this->editor, array_slice($rights, 0, 6)], [$this->admin, ['panel', 'install', 'disable']]] as [$user, $expected]) {
+        $routes = collect(app('router')->getRoutes())->map(fn ($route) => $route->uri());
+        foreach (['admin/catalog', 'admin/orders', 'shop', 'api/v1/offers', 'api/v1/carts', 'api/v1/orders'] as $uri) {
+            self::assertSame(getenv('PROFILE') === 'store', $routes->contains($uri), $uri);
+        }
+        $adminRights = ['panel', 'install', 'disable'];
+        if (getenv('PROFILE') === 'store') {
+            $adminRights[] = 'orders';
+        }
+        foreach ([[$this->editor, array_slice($rights, 0, 6)], [$this->admin, $adminRights]] as [$user, $expected]) {
             auth()->guard()->setUser($user);
             $this->staff(function () use ($rights, $expected) {
                 $allowed = array_filter($rights, fn ($action) => app(AccessChecker::class)->allowed(auth()->user(), 'sit.node', $action));
                 self::assertSame($expected, array_values($allowed));
+                self::assertFalse(app(Authorize::class)->handle($this->a, app(Viewer::class),
+                    new ActionRequest('catalog', 'manage', []))->allowed);
                 foreach ([['orders', 'read'], ['pages', 'publish'], ['extensions', 'install'], ['extensions', 'disable'],
                     ['extensions', 'apply'], ['unknown', 'read'], ['pages', 'unknown']] as [$resource, $action]) {
                     $before = $this->snapshot();
