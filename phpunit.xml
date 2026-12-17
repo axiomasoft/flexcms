@@ -20,7 +20,10 @@
       <directory>tests/Issuer</directory>
     </testsuite>
     <testsuite name="T06">
-      <directory>tests/Feature/Delivery</directory>
+      <file>tests/Feature/Delivery/InstallResumeTest.php</file>
+    </testsuite>
+    <testsuite name="T18">
+      <file>tests/Feature/Delivery/ReleaseRecoveryTest.php</file>
     </testsuite>
     <testsuite name="T07">
       <file>tests/Feature/PickupBackfillTest.php</file>
