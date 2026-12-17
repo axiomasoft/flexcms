@@ -65,8 +65,11 @@ final class WholeJourneyTest extends TestCase
             'testJ2PublishDelivery', 'testNegativeHttpSecurityOrder', 'testBRollbackWithCurrentPermissions',
             'testUploadAdmissionBeforePayload', 'testSharedBytesAndRevokeOne',
             'testRevokeAfterPreviewDeniesLivewirePhpApiAndQueue',
-            ...($this->profile === 'cms' ? ['testRev2AdminHtmlShell', 'testRollbackDiscardDraftRestoreRevision'] : []),
         ]);
+        if ($this->profile === 'cms') {
+            $this->probes('J2-editor', ['testRev2AdminHtmlShell', 'testRollbackDiscardDraftRestoreRevision'],
+                ['SITES_DEPLOYMENT' => 't09']);
+        }
     }
 
     public function testJ3LocalAndSharedEdits(): void
@@ -74,8 +77,11 @@ final class WholeJourneyTest extends TestCase
         $this->probes('J3-v1', ['PublishedPageJourneyTest'], file: __DIR__.'/PublishedPageJourneyTest.php');
         $this->probes('J3', [
             'testJ3SharedSectionImpact', 'testTwoWritersCompeting', 'testBrokenOutboxRollsBackHeadSwitch',
-            ...($this->profile === 'cms' ? ['testRev2SectionValuesUi', 'testRev2ConfirmScopeDetects'] : []),
         ]);
+        if ($this->profile === 'cms') {
+            $this->probes('J3-editor', ['testRev2SectionValuesUi', 'testRev2ConfirmScopeDetects'],
+                ['SITES_DEPLOYMENT' => 't09']);
+        }
     }
 
     public function testJ4StudioUpgrade(): void
@@ -85,7 +91,7 @@ final class WholeJourneyTest extends TestCase
             ...($this->profile === 'cms'
                 ? ['testEquivalentPlan', 'testFullScale100kBackfill', 'testRollbackWindowOldCode']
                 : ['testStudioPickupV1ToV2CompatibleUpgrade', 'testGitAndFilamentProposal']),
-        ]);
+        ], ['SITES_DEPLOYMENT' => 't07']);
     }
 
     public function testJ5ChannelsAndJ6StorePickup(): void
@@ -98,7 +104,7 @@ final class WholeJourneyTest extends TestCase
             }
             $this->probes('J6-P6', ['CheckoutBoundaryTest' => 6], ['DB_DATABASE' => getenv('P6_DISPOSABLE_DB')]);
             $this->probes('J6', ['DemoSeedTest::testApi', 'DemoSeedTest::testBrowser',
-                'DemoSeedTest::testSplitConnection', 'CheckoutRetryTest' => 6]);
+                'DemoSeedTest::testSplitConnection', 'CheckoutRetryTest' => 6], ['T16_EVIDENCE_DIR' => $this->dir]);
         }
     }
 
@@ -119,6 +125,10 @@ final class WholeJourneyTest extends TestCase
         }
         self::assertSame(getenv('CANDIDATE_SHA'), $lease['candidate']);
         self::assertSame(hash_file('sha256', 'composer.lock'), $lease['before']['lock']);
+        $archive = glob("/t03/artifacts/$profile/*/application.zip");
+        self::assertCount(1, $archive);
+        self::assertSame($this->json('/t03/handoff.json')['profiles'][$profile]['releaseArtifacts']['checksums']['application.zip'],
+            $lease['before']['archive']);
         self::assertSame($lease['binding']['digest'], $pages['packageDigest']);
         foreach ([44, 45, 46] as $generation) {
             self::assertSame($lease['htmlSha256'][$generation], $pages["g$generation"]['htmlSha256']);
@@ -208,6 +218,9 @@ final class WholeJourneyTest extends TestCase
             if (($copy['studio'] ?? null) !== ['v8.2.1', 'ad81ba6d15aedad6defa8e99f4649076ce37efebc9b74f913b59dc684c48b96a']) {
                 return 'C1/J4/J8 studio';
             }
+            if (($copy['profile'] ?? null) !== $profile || ($copy['candidate'] ?? null) !== getenv('CANDIDATE_SHA')) {
+                return 'C1/J1 identity';
+            }
             if (($copy['projection']['apiGeneration'] ?? null) !== 'g46'
                 || ($copy['projection']['nMinusOneRequired'] ?? null) !== $pages['g44']['nMinusOneRequired']) {
                 return 'C6/J7 N-1';
@@ -224,6 +237,9 @@ final class WholeJourneyTest extends TestCase
             return null;
         };
         self::assertNull($gap($proof));
+        $copy = $proof;
+        $copy['profile'] = $profile === 'cms' ? 'store' : 'cms';
+        self::assertSame('C1/J1 identity', $gap($copy));
         $copy = $proof;
         $copy['studio'][1] = $fingerprint($files, true);
         self::assertSame('C1/J4/J8 studio', $gap($copy));
