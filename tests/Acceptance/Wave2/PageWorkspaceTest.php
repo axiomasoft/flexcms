@@ -10,6 +10,7 @@ use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Content\{CreatePage, PageWorkspace, SaveDraft, SealRequest, SealRevision};
+use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, RevisionKey, Slot};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
@@ -21,7 +22,9 @@ use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\{SitesModule, Viewer};
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
@@ -29,10 +32,31 @@ use Symfony\Component\Process\Process;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
+require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
+require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
 
 final class PageWorkspaceTest extends ContentTestCase
 {
     private const string PANEL = 'https://a.test/admin';
+
+    public function createApplication(): Application
+    {
+        /** @var Application $app */
+        $app = require getcwd().'/bootstrap/app.php';
+        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        // SchemaSets is resolved during schema setup: register the real providers before bootstrap.
+        $app->booting(static function () use ($app): void {
+            $app->register(MediaPublicationServiceProvider::class);
+            $app->register(ContentServiceProvider::class);
+            $app->register(PublicationServiceProvider::class);
+        });
+        $app->make(Kernel::class)->bootstrap();
+        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+            $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+        }
+
+        return $app;
+    }
 
     private function input(string $key = 'create-one'): array
     {
@@ -314,10 +338,6 @@ final class PageWorkspaceTest extends ContentTestCase
 
     public function testPublishedAddressComesFromCanonicalOfActiveGeneration(): void
     {
-        require_once $this->repoRoot.'/packages/media-publication/src/autoload.php';
-        require_once $this->repoRoot.'/packages/publication/src/autoload.php';
-        app()->register(MediaPublicationServiceProvider::class);
-        app()->register(PublicationServiceProvider::class);
         $applied = app(SchemaMigrator::class)->migrateSets(
             ['flexcms/media-publication:tenant', 'flexcms/publication:tenant'], 'pgsql');
         self::assertContains('2026_12_16_000300_create_pub_tables', $applied);
