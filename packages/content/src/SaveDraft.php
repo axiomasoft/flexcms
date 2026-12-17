@@ -18,6 +18,8 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
+use FlexCMS\Content\Documents\ValidatedDocument;
+use FlexCMS\Content\Editing\BlockPalette;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Editing\PageDraftMapper;
@@ -100,6 +102,13 @@ final class SaveDraft
             // 3. Re-verify authorization under locks (blocks concurrent role revocation before commit).
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
 
+            // Section graph writers lock the site's section nodes in PK order, so
+            // concurrent reciprocal links cannot both validate against the old graph.
+            if (($this->rows->findNode($scope, $patch->nodeId)['kind'] ?? null) === NodeKind::Section) {
+                foreach ($this->rows->sectionIds($scope) as $sectionId) {
+                    $this->rows->lockNode($scope, $sectionId);
+                }
+            }
             // 4. Lock cms_nodes then cms_drafts in canonical PK order.
             $node = $this->rows->lockNode($scope, $patch->nodeId);
             if ($node === null) {
@@ -130,13 +139,10 @@ final class SaveDraft
             // 5. Exact replay check BEFORE version comparison!
             if ($lockedRow !== null && $lockedRow['operation_key'] === $patch->operationKey) {
                 if (!$lockedRow['discarded'] && $lockedRow['document'] !== null && $lockedRow['author_id'] === $authorId && hash_equals($lockedRow['input_hash'], $inputHash)) {
-                    $validatedExisting = $this->validateDocument->handle(
-                        $scope,
-                        $viewer,
-                        $lockedRow['document'],
-                        $sharedSections,
-                        $lockedValuesByInstance,
-                        $themeDefaultsByBlock,
+                    // The receipt describes the accepted stored document. Revalidating
+                    // against mutable section values would change or reject an exact replay.
+                    $validatedExisting = new ValidatedDocument(
+                        $lockedRow['document'], $lockedRow['document']->canonicalHash(),
                     );
                     $refs = $this->collectReferences->handle($scope, $validatedExisting);
 
@@ -229,7 +235,10 @@ final class SaveDraft
             }
 
             // 9. Apply operations onto server's locked document by ID (never blind replace) and validate.
-            $patched = $this->mapper->applyPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections);
+            $patched = $patch->externalInput
+                ? $this->mapper->applyExternalPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections)
+                : $this->mapper->applyPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections);
+            $this->assertNewSectionBindingsCompatible($baseDoc, $patched, $resolvedSharedSections);
             $nextDoc = $patched->withBody($patched->body, $nextVersion);
 
             $validated = $this->validateDocument->handle(
@@ -536,10 +545,31 @@ final class SaveDraft
                     continue;
                 }
             }
-            $resolved = array_replace($resolved, $reader->require($scope, $viewer, $baseDoc->key->locale, $id, forWrite: true));
+            $resolved = array_replace($resolved, $reader->require($scope, $viewer, $baseDoc->key->locale, $id, forWrite: true, activeDrafts: $baseDoc->body instanceof SectionBody));
         }
 
         return $resolved;
+    }
+
+    /** @param array<string, array<string, mixed>> $sections */
+    private function assertNewSectionBindingsCompatible(DraftDocument $base, DraftDocument $next, array $sections): void
+    {
+        if (!$next->body instanceof PageBody) { return; }
+        $existing = $base->body instanceof PageBody ? $this->indexPlacements($base->body->slots) : [];
+        $palette = new BlockPalette($this->registry);
+        foreach ($this->indexPlacements($next->body->slots) as $id => $placement) {
+            if ($placement->preset === null || (isset($existing[$id]) && $existing[$id]->preset === $placement->preset)) { continue; }
+            // A copy retains its source's existing binding; it is not a new selection.
+            $sourceId = $placement->origin['copiedFrom'] ?? null;
+            if (is_string($sourceId) && isset($existing[$sourceId])
+                && $existing[$sourceId]->type === $placement->type
+                && $existing[$sourceId]->preset === $placement->preset) { continue; }
+            $schema = $this->validateDocument->blockSchema($placement->type);
+            $values = $sections[$placement->preset]['values'] ?? [];
+            if (!$palette->compatible($schema, $values)) {
+                throw new ContentException('incompatible_section', 422, 'Section is incompatible with this block.');
+            }
+        }
     }
 
     /**

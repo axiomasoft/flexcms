@@ -408,9 +408,8 @@ final class EditPage extends Component
             $slots = $this->form->slots;
             foreach ($slots[$slotName] ?? [] as $index => $item) {
                 if ($item['instance'] === $instance && $item['preset'] !== null) {
-                    $sections = app(SharedSections::class)->require($scope, $viewer, $this->locale, $item['preset']);
                     $slots[$slotName][$index]['action'] = 'detach';
-                    $slots[$slotName][$index]['expectedSectionVersion'] = $sections[$item['preset']]['version'];
+                    $slots[$slotName][$index]['expectedSectionVersion'] = $item['sectionVersion'] ?? null;
                     $this->form = $this->form->withSlots($slots);
                     $this->status = 'changed';
                     $this->hasUnsavedChanges = true;
@@ -488,6 +487,24 @@ final class EditPage extends Component
         if ($idx === null) {
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in '{$slotName}'.");
         }
+
+        if (in_array($items[$idx]['action'] ?? 'keep', ['add', 'copy'], true)) {
+            throw new ContentException('unsaved_source', 422, 'Сохраните блок перед копированием.');
+        }
+        $this->withSite(function (SiteScope $scope) use ($instance): void {
+            $draft = $this->loadServerDraft($scope);
+            $find = function (array $slots) use (&$find, $instance): bool {
+                foreach ($slots as $slot) {
+                    foreach ($slot->placements as $placement) {
+                        if ($placement->instance === $instance || $find($placement->slots)) { return true; }
+                    }
+                }
+                return false;
+            };
+            if (!$draft->body instanceof PageBody || !$find($draft->body->slots)) {
+                throw new ContentException('unsaved_source', 422, 'Сохраните блок перед копированием.');
+            }
+        });
 
         array_splice($items, $idx + 1, 0, [[
             'action' => 'copy',

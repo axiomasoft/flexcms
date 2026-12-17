@@ -30,16 +30,16 @@ final readonly class SharedSections
     }
 
     /** @return array<string, array<string, mixed>> */
-    public function require(SiteScope $scope, Viewer $viewer, string $locale, string $id, bool $forWrite = false): array
+    public function require(SiteScope $scope, Viewer $viewer, string $locale, string $id, bool $forWrite = false, bool $activeDrafts = false): array
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         $sections = [];
-        $this->load($scope, $viewer, $locale, $id, $sections, [], $forWrite);
+        $this->load($scope, $viewer, $locale, $id, $sections, [], $forWrite, $activeDrafts);
         return $sections;
     }
 
     /** @param array<string, array<string, mixed>> $sections @param list<string> $stack */
-    private function load(SiteScope $scope, Viewer $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false): void
+    private function load(SiteScope $scope, Viewer $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false, bool $activeDrafts = false): void
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         if (in_array($id, $stack, true)) {
@@ -54,9 +54,12 @@ final readonly class SharedSections
         }
         $key = new DocumentKey($scope, $id, $locale);
         $revision = $this->rows->latestRevisionNumber($scope, $key);
-        $document = $revision > 0
-            ? $this->rows->read($scope, new RevisionKey($key, $revision))
+        // Write-graph checks follow active drafts. Display/detach retain revision semantics.
+        $draft = $forWrite
+            ? ($this->rows->lockDraft($scope, $key)['document'] ?? null)
             : $this->rows->readDraft($scope, $key);
+        $usesDraft = $draft !== null && ($activeDrafts || $revision === 0);
+        $document = $usesDraft ? $draft : ($revision > 0 ? $this->rows->read($scope, new RevisionKey($key, $revision)) : null);
         if (!$document?->body instanceof SectionBody) {
             throw new ContentException('unknown_section', 422, 'Section has no document in this language.');
         }
@@ -66,9 +69,9 @@ final readonly class SharedSections
             if (!is_string($parent)) {
                 throw new ContentException('invalid_preset', 422, 'Invalid section reference.');
             }
-            $this->load($scope, $viewer, $locale, $parent, $sections, [...$stack, $id], $forWrite);
+            $this->load($scope, $viewer, $locale, $parent, $sections, [...$stack, $id], $forWrite, $activeDrafts);
             $values = array_replace($sections[$parent]['values'], $values);
         }
-        $sections[$id] = ['version' => $revision > 0 ? 'w'.$revision : 'd'.$document->version, 'values' => $values];
+        $sections[$id] = ['version' => $usesDraft ? 'd'.$document->version : 'w'.$revision, 'values' => $values];
     }
 }

@@ -140,6 +140,237 @@ final class BlockPaletteTest extends PublicationTestCase
         }
     }
 
+    private function section(string $id, array $values = ['heading' => 'Original']): string
+    {
+        DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($id, $values): void {
+            app(DocumentRows::class)->createNode($this->siteA, $id, NodeKind::Section);
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($id, 'ru', 0, 'b1', 'seed-'.$id, []),
+                new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteA, $id, 'ru'), 0, null, new SectionBody($values)));
+        }));
+        return $id;
+    }
+
+    // T33-R1-01: detach and explicit field/variant edits must survive one write.
+    public function testR2DetachAndEditUseOneSave(): void
+    {
+        $this->asEditorA(function (): void {
+            $section = $this->section('detach-section');
+            $one = $this->page('detach-one');
+            $two = $this->page('detach-two');
+            foreach ([$one, $two] as $id) {
+                $panel = $this->panel($id);
+                $this->add($panel, 'core.heading', section: $section);
+                $panel->save('link-'.$id);
+            }
+            $panel = $this->panel($one);
+            $instance = $panel->form->slots['main'][0]['instance'];
+            $version = $this->draft($one)->version;
+            $panel->detachBlock('main', $instance);
+            $panel->setLocalField($instance, 'heading', 'Local in one save');
+            $panel->setVariant('main', $instance, 'default');
+            $panel->save('detach-and-edit');
+            self::assertSame('accepted', $panel->status);
+            self::assertFalse($panel->hasUnsavedChanges);
+            $saved = $this->draft($one);
+            self::assertSame($version + 1, $saved->version);
+            self::assertNull($saved->body->slots['main']->placements[0]->preset);
+            self::assertSame('default', $saved->body->slots['main']->placements[0]->variant);
+            self::assertSame('Local in one save', $this->panel($one)->form->slots['main'][0]['fields']['heading']['value']);
+            self::assertSame('Original', $this->panel($two)->form->slots['main'][0]['fields']['heading']['value']);
+            self::assertSame(['heading' => 'Original'], $this->draft($section)->body->values);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-02: clicking detach cannot refresh the version the user saw.
+    public function testR2DetachKeepsOpenedSectionVersion(): void
+    {
+        $this->asEditorA(function (): void {
+            $section = $this->section('stale-section');
+            $id = $this->page('stale-detach');
+            $panel = $this->panel($id);
+            $this->add($panel, 'core.heading', section: $section);
+            $panel->save('link-stale');
+            $panel = $this->panel($id);
+            self::assertSame('d1', $panel->form->slots['main'][0]['sectionVersion']);
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($section, 'ru', 1, 'b1', 'section-d2', [
+                ['op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Unseen d2'],
+            ]));
+            $before = $this->draft($id)->canonicalJson();
+            $instance = $panel->form->slots['main'][0]['instance'];
+            $panel->detachBlock('main', $instance);
+            self::assertSame('d1', $panel->form->slots['main'][0]['expectedSectionVersion']);
+            try { $panel->save('stale-detach'); self::fail('Must reject unseen section'); }
+            catch (ContentException $error) {
+                self::assertSame(409, $error->httpStatus);
+                self::assertSame('stale_section', $error->errorCode);
+            }
+            self::assertSame('stale', $panel->status);
+            self::assertTrue($panel->hasUnsavedChanges);
+            self::assertSame($before, $this->draft($id)->canonicalJson());
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-03: HTTP IDs are request aliases, including references in later operations.
+    public function testR2HttpAllocatesIdsAndPreservesOperationReferences(): void
+    {
+        $this->asEditorA(function (): void {
+            $id = $this->page('http-ids');
+            $body = json_encode(['schemaRef' => $this->registry->releaseId, 'expectedVersion' => 1, 'operationKey' => 'http-allocate',
+                'operations' => [
+                    ['op' => 'add', 'slot' => 'main', 'instance' => 'client-add', 'type' => 'core.text', 'overrides' => ['text' => 'Original']],
+                    ['op' => 'copy', 'slot' => 'main', 'sourceInstance' => 'client-add', 'newInstance' => 'client-copy'],
+                    ['op' => 'set_field', 'instance' => 'client-copy', 'fieldId' => 'text', 'value' => 'Copy'],
+                    ['op' => 'reorder', 'slot' => 'main', 'order' => ['client-copy', 'client-add']],
+                ]], JSON_THROW_ON_ERROR);
+            $receipt = $this->patchHttp($id, [], body: $body)->assertStatus(200)->json();
+            $saved = $this->draft($id);
+            $items = $saved->body->slots['main']->placements;
+            self::assertSame(['Copy', 'Original'], array_map(fn (Placement $p) => $p->overrides['text'], $items));
+            self::assertNotSame($items[0]->instance, $items[1]->instance);
+            foreach ($items as $item) { self::assertStringStartsWith('core-text-', $item->instance); }
+            $this->patchHttp($id, [], body: $body)->assertStatus(200)->assertJson(array_replace($receipt, ['replayed' => true]));
+            self::assertSame($saved->canonicalJson(), $this->draft($id)->canonicalJson());
+
+            $extra = ['core.group' => ['key' => 'core.group', 'schemaVersion' => 1, 'allowedSlots' => ['main'],
+                'childSlots' => ['main'], 'allowedVariants' => ['default'], 'fields' => []]];
+            $rows = app(DocumentRows::class);
+            $saver = new SaveDraft($rows, new ValidateDocument($this->registry, extraBlockSchemas: $extra),
+                new PageDraftMapper($this->registry, extraBlockSchemas: $extra), $this->registry);
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($rows, $saver): void {
+                $rows->createNode($this->siteA, 'http-nested', NodeKind::Page);
+                $saver->handle($this->siteA, app(Viewer::class), new DraftPatch('http-nested', 'ru', 0, 'b1', 'http-nested-seed', []),
+                    new DraftDocument(1, 1, NodeKind::Page, new DocumentKey($this->siteA, 'http-nested', 'ru'), 0, null,
+                        new PageBody(null, 'http-nested', [], ['main' => new Slot('main', [
+                            new Placement('http-parent', 'core.group', 1, null, null, [], [
+                                'main' => new Slot('main', [new Placement('http-child', 'core.text', 1, null, null, ['text' => 'Child original'])]),
+                            ]),
+                        ])])));
+            }));
+            $ordinarySaver = app(SaveDraft::class);
+            app()->instance(SaveDraft::class, $saver);
+            try {
+                $this->patchHttp('http-nested', [
+                    ['op' => 'copy', 'slot' => 'main', 'sourceInstance' => 'http-parent', 'newInstance' => 'client-parent',
+                        'childInstanceMap' => ['http-child' => 'client-child']],
+                    ['op' => 'set_field', 'instance' => 'client-child', 'fieldId' => 'text', 'value' => 'Child copy'],
+                ])->assertStatus(200);
+            } finally { app()->instance(SaveDraft::class, $ordinarySaver); }
+            $items = $this->draft('http-nested')->body->slots['main']->placements;
+            self::assertSame('Child original', $items[0]->slots['main']->placements[0]->overrides['text']);
+            self::assertSame('Child copy', $items[1]->slots['main']->placements[0]->overrides['text']);
+            self::assertNotSame('client-parent', $items[1]->instance);
+            self::assertNotSame('client-child', $items[1]->slots['main']->placements[0]->instance);
+            self::assertNotSame($items[0]->instance, $items[1]->instance);
+            self::assertNotSame($items[0]->slots['main']->placements[0]->instance, $items[1]->slots['main']->placements[0]->instance);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-04: a sealed revision must not hide the current draft's graph edge.
+    public function testR2SealedSectionDraftCycleIsRejected(): void
+    {
+        $this->asEditorA(function (): void {
+            $this->section('sealed-a');
+            $this->section('sealed-b');
+            app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest('sealed-a', 'ru', expectedDraftVersion: 1));
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('sealed-a', 'ru', 1, 'b1', 'sealed-a-to-b', [
+                ['op' => 'set_section_values', 'values' => ['preset' => 'sealed-b']],
+            ]));
+            $reader = app(SharedSections::class);
+            self::assertSame('w1', $reader->require($this->siteA, app(Viewer::class), 'ru', 'sealed-a')['sealed-a']['version']);
+            $before = $this->draft('sealed-b')->canonicalJson();
+            $operations = [['op' => 'set_section_values', 'values' => ['preset' => 'sealed-a']]];
+            $this->patchHttp('sealed-b', $operations)->assertStatus(422)->assertJsonPath('code', 'section_cycle');
+            try {
+                app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('sealed-b', 'ru', 1, 'b1', 'sealed-b-to-a', $operations));
+                self::fail('Sealed revision must not conceal a draft cycle');
+            } catch (ContentException $error) { self::assertSame('section_cycle', $error->errorCode); }
+            self::assertSame($before, $this->draft('sealed-b')->canonicalJson());
+            // With no active A draft, the graph legitimately falls back to sealed w1.
+            app(SaveDraft::class)->discardDraft($this->siteA, app(Viewer::class), new DocumentKey($this->siteA, 'sealed-a', 'ru'), 2);
+            $this->patchHttp('sealed-b', $operations)->assertStatus(200);
+            self::assertSame('sealed-a', $this->draft('sealed-b')->body->values['preset']);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-05: the same descriptor compatibility rule applies to all three entry points.
+    public function testR2IncompatibleSectionRejectedByPanelHttpAndCommand(): void
+    {
+        $this->asEditorA(function (): void {
+            $section = $this->section('heading-only');
+            $id = $this->page('incompatible');
+            $before = $this->draft($id)->canonicalJson();
+            try { $this->add($this->panel($id), 'core.text', ['text' => 'Local'], $section); self::fail('Panel must reject'); }
+            catch (ContentException $error) { self::assertSame('incompatible_section', $error->errorCode); }
+            $operations = [['op' => 'add', 'slot' => 'main', 'instance' => 'incompatible-id', 'type' => 'core.text',
+                'preset' => $section, 'overrides' => ['text' => 'Local']]];
+            $this->patchHttp($id, $operations)->assertStatus(422)->assertJsonPath('code', 'incompatible_section');
+            try {
+                app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($id, 'ru', 1, 'b1', 'direct-incompatible', $operations));
+                self::fail('Command must reject');
+            } catch (ContentException $error) { self::assertSame('incompatible_section', $error->errorCode); }
+            self::assertSame($before, $this->draft($id)->canonicalJson());
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-06: reconstruct an exact receipt from the stored document, independent of mutable sections.
+    public function testR2HttpReplayOfInheritedRequiredFieldIsStable(): void
+    {
+        $this->asEditorA(function (): void {
+            $section = $this->section('replay-section');
+            $id = $this->page('replay-inherited');
+            $body = json_encode(['schemaRef' => $this->registry->releaseId, 'expectedVersion' => 1, 'operationKey' => 'inherit-replay',
+                'operations' => [['op' => 'add', 'slot' => 'main', 'instance' => 'inherited-alias', 'type' => 'core.heading', 'preset' => $section]]], JSON_THROW_ON_ERROR);
+            $receipt = $this->patchHttp($id, [], body: $body)->assertStatus(200)->json();
+            $before = $this->draft($id)->canonicalJson();
+            self::assertSame([], $this->draft($id)->body->slots['main']->placements[0]->overrides);
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($section, 'ru', 1, 'b1', 'replay-section-d2', [
+                ['op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Changed after receipt'],
+            ]));
+            $replay = $this->patchHttp($id, [], body: $body)->assertStatus(200)->json();
+            self::assertSame(array_replace($receipt, ['replayed' => true]), $replay);
+            self::assertSame($before, $this->draft($id)->canonicalJson());
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    // T33-R1-07: disable copying pending sources and reject a forged panel action before saving.
+    public function testR2PanelRejectsCopyOfUnsavedSource(): void
+    {
+        $this->asEditorA(function (): void {
+            $id = $this->page('pending-copy');
+            $panel = $this->panel($id);
+            $pending = $this->add($panel, 'core.text', ['text' => 'Unsaved']);
+            $before = $this->draft($id)->canonicalJson();
+            self::assertStringContainsString('Сохраните блок перед копированием', $panel->renderView());
+            try { $panel->copyBlock('main', $pending); self::fail('Pending source must be rejected'); }
+            catch (ContentException $error) {
+                self::assertSame(422, $error->httpStatus);
+                self::assertSame('unsaved_source', $error->errorCode);
+            }
+            self::assertCount(1, $panel->form->slots['main']);
+            self::assertSame($before, $this->draft($id)->canonicalJson());
+            $slots = $panel->form->slots;
+            $slots['main'][0]['action'] = 'keep';
+            $panel->form = $panel->form->withSlots($slots);
+            try { $panel->copyBlock('main', $pending); self::fail('Forged action must not make a pending source saved'); }
+            catch (ContentException $error) { self::assertSame('unsaved_source', $error->errorCode); }
+            $slots['main'][0]['action'] = 'add';
+            $panel->form = $panel->form->withSlots($slots);
+            $panel->save('pending-save');
+            self::assertSame('accepted', $panel->status);
+            $savedId = $panel->form->slots['main'][0]['instance'];
+            $panel->copyBlock('main', $savedId);
+            $panel->save('saved-copy');
+            self::assertCount(2, $this->draft($id)->body->slots['main']->placements);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
     public function testEmptySlotUsesRegisteredPalette(): void
     {
         $this->asEditorA(function (): void {

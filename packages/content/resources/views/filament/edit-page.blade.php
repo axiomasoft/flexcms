@@ -104,7 +104,11 @@
                                     </label>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
-                                    <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @if (!in_array($item['action'] ?? 'keep', ['add', 'copy'], true))
+                                        <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @else
+                                        <button type="button" data-action="copy" disabled aria-disabled="true">Сохраните блок перед копированием</button>
+                                    @endif
                                     <button type="button" wire:click="removeBlock('{{ $slotName }}', '{{ $inst }}')" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
                                     @if (($item['action'] ?? 'keep') === 'keep')
                                         <button type="button" wire:click="createSharedSection('{{ $slotName }}', '{{ $inst }}')" data-action="create-section">Сохранить как общую секцию</button>
