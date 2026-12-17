@@ -14,4 +14,18 @@ return [
     'pickup' => ['provider' => 'local', 'code' => 'p1'],
     'sku' => 'MUG-01',
     'slug' => 'shop/cup',
+    'receiver' => [
+        'enabled' => false,
+        'paused' => false,
+        'testMode' => true,
+        'receiverId' => 'test-receiver-1',
+        'source' => 'i1/s1/retail',
+        'scopeRef' => 's1',
+        'baseUrl' => '',
+        'keyId' => 'test-store-s1-v1',
+        'sendSecret' => '',
+        'replySecret' => '',
+        'timeoutSeconds' => 5,
+        'clockSkewSeconds' => 300,
+    ],
 ];

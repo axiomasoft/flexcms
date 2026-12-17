@@ -96,7 +96,11 @@ final class Shop extends \Illuminate\Routing\Controller
         if ($action === 'orders') {
             $receipt = app(PlaceOrder::class)->handle($site, $viewer, PlaceOrderInput::fromArray($body, $key));
             if (!$receipt->isPlaced()) {
-                return response()->json(['error' => $receipt->rejectionCode], 409);
+                $rejected = response()->json(['error' => $receipt->rejectionCode], 409);
+                if ($receipt->replayed) {
+                    $rejected->headers->set('Idempotent-Replayed', 'true');
+                }
+                return $rejected;
             }
             $response = $api ? response()->json([
                 'orderId' => $receipt->orderId->value, 'offerId' => $receipt->offerId,

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace FlexStore\Storefront\Commands;
 
 use Commerz\Sales\Carts\Data\CartId;
-use Commerz\Sales\Carts\Enums\CartState;
 use Commerz\Sales\Checkout\Data\PlacementReceipt;
-use Commerz\Sales\Facades\Sales;
 use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Commerz\{CheckoutAdapter, StoreBinding};
@@ -24,10 +22,8 @@ final readonly class PlaceOrder
             $cart = new CartId($input->cartId);
             $this->access->assertOwned($site, $viewer, $cart);
             $closed = config('storefront.salesOpen') !== true;
-            if ($closed && Sales::carts()->find($cart)->state !== CartState::Converted) {
-                throw new Denied('store_restricted');
-            }
             $result = $this->checkout->confirm($site, $viewer, $refs, $input);
+            // Saved replays (placed or rejected) bypass new-sale restriction; any new key rolls back with 403.
             if ($closed && !$result->replayed) {
                 throw new Denied('store_restricted');
             }

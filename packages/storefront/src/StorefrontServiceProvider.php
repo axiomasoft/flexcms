@@ -6,8 +6,11 @@ namespace FlexStore\Storefront;
 
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexStore\Storefront\Contracts\OfferSource;
+use FlexStore\Storefront\Events\{CurlExchangeTransport, DeliveryContext, ExchangeTransport, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
+use FlexStore\Storefront\Plugins\StorefrontPlugin;
 use FlexStore\Storefront\Queries\ConfiguredOffers;
 use Illuminate\Support\ServiceProvider;
+use Packman\Plugins\Laravel\ExtensionRegistrar;
 use Packman\Schema\Laravel\SchemaExtensions;
 
 class StorefrontServiceProvider extends ServiceProvider
@@ -26,6 +29,12 @@ class StorefrontServiceProvider extends ServiceProvider
         ]);
         $this->app->bind(OfferSource::class, ConfiguredOffers::class);
         $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
+        $this->app->singleton(DeliveryContext::class);
+        $this->app->bind(ExchangeTransport::class, CurlExchangeTransport::class);
+        $this->app->singleton(SignedExchange::class);
+        $this->app->singleton(OrderPlacedConsumer::class);
+        $this->app->singleton(OutboxDispatcher::class);
+        ExtensionRegistrar::builtInFor($this->app, StorefrontPlugin::class);
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
     }
 
