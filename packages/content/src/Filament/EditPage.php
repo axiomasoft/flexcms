@@ -8,6 +8,12 @@ use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\SectionBody;
+use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Content\Editing\BlockPalette;
+use FlexCMS\Content\Editing\SharedSections;
+use FlexCMS\Content\Editing\FieldSchemaValidator;
+use FlexCMS\Content\Documents\PageBody;
+use Illuminate\Support\Facades\DB;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Editing\FormState;
@@ -85,10 +91,13 @@ final class EditPage extends Component
 
     // Context overrides (safe scalar/array maps serialized across Livewire round-trips)
     /** @var array<string, array<string, mixed>> */
+    #[Locked]
     public array $sharedSections = [];
     /** @var array<string, array<string, mixed>> */
+    #[Locked]
     public array $lockedValuesByInstance = [];
     /** @var array<string, array<string, mixed>> */
+    #[Locked]
     public array $themeDefaultsByBlock = [];
 
     // Serialized in-flight save state
@@ -158,6 +167,7 @@ final class EditPage extends Component
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
             $draft = $this->loadServerDraft($scope);
+            $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
             $this->form = $this->mapper()->toForm(
                 scope: $scope,
                 viewer: $viewer,
@@ -201,6 +211,7 @@ final class EditPage extends Component
      */
     public function setLocalField(string $instance, string $fieldId, mixed $value, string $mode = 'local'): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId));
         if ($this->form === null) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
         }
@@ -230,6 +241,7 @@ final class EditPage extends Component
 
     public function setVariant(string $slotName, string $instance, ?string $variant): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId));
         if ($this->form === null || !isset($this->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
@@ -309,8 +321,158 @@ final class EditPage extends Component
         $this->confirmedScopePayload = null;
     }
 
+    /** @return array<string, array<string, mixed>> */
+    public function blockPalette(string $slotName): array
+    {
+        $palette = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($slotName, &$palette): void {
+            if (!$this->authorizer()->can($scope, $viewer, 'write', $this->nodeId)) { return; }
+            if ($this->form?->kind === NodeKind::Page && isset($this->form->slots[$slotName])) {
+                $palette = app(BlockPalette::class)->forSlot($slotName);
+            }
+        });
+        return $palette;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function availableSections(): array
+    {
+        $sections = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$sections): void {
+            if (!$this->authorizer()->can($scope, $viewer, 'write', $this->nodeId)) { return; }
+            $sections = app(SharedSections::class)->all($scope, $viewer, $this->locale);
+        });
+        return $sections;
+    }
+
+    public function addBlock(string $slotName, string $type, ?string $sectionId = null): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($slotName, $type, $sectionId): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $this->assertStructuralEdit();
+            $base = $this->loadServerDraft($scope);
+            if (!$base->body instanceof PageBody || !isset($base->body->slots[$slotName])) {
+                throw new ContentException('unknown_slot', 422, 'Slot is not declared on this page.');
+            }
+            $palette = app(BlockPalette::class);
+            $schema = $palette->schema($type, $slotName);
+            $shared = [];
+            if ($sectionId !== null) {
+                $sections = app(SharedSections::class)->require($scope, $viewer, $this->locale, $sectionId);
+                $shared = $sections[$sectionId]['values'];
+                if (!$palette->compatible($schema, $shared)) {
+                    throw new ContentException('incompatible_section', 422, 'Section is incompatible with this block.');
+                }
+            }
+            $slots = $this->form->slots;
+            $instance = 'pending-'.bin2hex(random_bytes(8));
+            $slots[$slotName][] = ['action' => 'add', 'instance' => $instance, 'type' => $type,
+                'variant' => null, 'preset' => $sectionId, 'fields' => $palette->fields($schema, $shared), 'slots' => []];
+            $this->form = $this->form->withSlots($slots);
+            $this->focusInstance = $instance;
+            $this->focusControl = 'block:'.$instance;
+            $this->status = 'changed';
+            $this->hasUnsavedChanges = true;
+        });
+    }
+
+    public function setLinkField(string $instance, string $fieldId, string $part, string $value): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($instance, $fieldId, $part, $value): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            foreach ($this->form?->slots ?? [] as $items) {
+                foreach ($items as $item) {
+                    if ($item['instance'] === $instance) {
+                        $schema = app(\FlexCMS\Render\Data\BlockRegistry::class)->require($item['type']);
+                        if (($schema->fields[$fieldId]['type'] ?? '') !== 'link' || !in_array($part, ['label', 'href', 'nodeId'], true)) {
+                            throw new ContentException('unknown_field', 422, 'Unknown link field.');
+                        }
+                        $link = is_array($item['fields'][$fieldId]['value']) ? $item['fields'][$fieldId]['value'] : [];
+                        if ($part === 'href') { unset($link['nodeId'], $link['targetNodeId']); }
+                        if ($part === 'nodeId') { unset($link['href'], $link['targetNodeId']); }
+                        $link[$part] = $value;
+                        $this->setLocalField($instance, $fieldId, $link);
+                        return;
+                    }
+                }
+            }
+            throw new ContentException('unknown_instance', 422, 'Placement not found.');
+        });
+    }
+
+    public function detachBlock(string $slotName, string $instance): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($slotName, $instance): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $this->assertStructuralEdit();
+            $slots = $this->form->slots;
+            foreach ($slots[$slotName] ?? [] as $index => $item) {
+                if ($item['instance'] === $instance && $item['preset'] !== null) {
+                    $sections = app(SharedSections::class)->require($scope, $viewer, $this->locale, $item['preset']);
+                    $slots[$slotName][$index]['action'] = 'detach';
+                    $slots[$slotName][$index]['expectedSectionVersion'] = $sections[$item['preset']]['version'];
+                    $this->form = $this->form->withSlots($slots);
+                    $this->status = 'changed';
+                    $this->hasUnsavedChanges = true;
+                    return;
+                }
+            }
+            throw new ContentException('not_linked_section', 422, 'Select a saved shared placement.');
+        });
+    }
+
+    /** Saves a separate section document from a saved block; SaveDraft remains the document writer. */
+    public function createSharedSection(string $slotName, string $instance): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($slotName, $instance): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $this->nodeId);
+            $this->assertStructuralEdit();
+            if ($this->hasUnsavedChanges) {
+                throw new ContentException('unsaved_changes', 422, 'Save the page before creating a section.');
+            }
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $slotName, $instance): void {
+                $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $this->nodeId);
+                $draft = $this->loadServerDraft($scope);
+                $sections = app(SharedSections::class)->all($scope, $viewer, $this->locale);
+                $serverForm = $this->mapper()->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections);
+                foreach ($serverForm->slots[$slotName] ?? [] as $item) {
+                    if ($item['instance'] !== $instance) {
+                        continue;
+                    }
+                    $values = [];
+                    $schema = app(BlockPalette::class)->schema($item['type'], $slotName);
+                    foreach ($item['fields'] as $field => $data) {
+                        $spec = $schema['fields'][$field];
+                        if (in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) && FieldSchemaValidator::accepts($spec, $data['value'])) {
+                            $values[$field] = $data['value'];
+                        }
+                    }
+                    if ($values === []) {
+                        throw new ContentException('incompatible_section', 422, 'Block has no shareable fields.');
+                    }
+                    $id = 'section-'.bin2hex(random_bytes(16));
+                    $this->rows()->createNode($scope, $id, NodeKind::Section);
+                    $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $id, $this->locale), 0, null, new SectionBody($values));
+                    $this->saveDraft()->handle($scope, $viewer,
+                        new DraftPatch($id, $this->locale, 0, $serverForm->schemaRef, 'create-'.$id, []), $initial);
+                    $this->announcements[] = 'Создана общая секция '.$id;
+                    return;
+                }
+                throw new ContentException('unknown_instance', 422, 'Saved placement not found.');
+            }));
+        });
+    }
+
+    private function assertStructuralEdit(): void
+    {
+        if ($this->form === null || in_array($this->status, ['submitting', 'unknown'], true)) {
+            throw new ContentException('save_in_progress', 409, 'Wait for the current save.');
+        }
+    }
+
     public function copyBlock(string $slotName, string $instance): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId));
         if ($this->form === null || !isset($this->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
@@ -330,7 +492,7 @@ final class EditPage extends Component
         array_splice($items, $idx + 1, 0, [[
             'action' => 'copy',
             'sourceInstance' => $instance,
-            'instance' => $instance.'-pending-copy',
+            'instance' => 'pending-copy-'.bin2hex(random_bytes(8)),
             'type' => (string) ($items[$idx]['type'] ?? ''),
             'fields' => [],
             'slots' => [],
@@ -352,6 +514,7 @@ final class EditPage extends Component
      */
     public function moveBlock(string $slotName, string $instance, int $delta): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId));
         if ($this->form === null || !isset($this->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
@@ -393,6 +556,7 @@ final class EditPage extends Component
      */
     public function removeBlock(string $slotName, string $instance): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId));
         if ($this->form === null || !isset($this->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
@@ -409,7 +573,11 @@ final class EditPage extends Component
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found.");
         }
 
-        $items[$idx]['action'] = 'delete';
+        if (in_array($items[$idx]['action'] ?? 'keep', ['add', 'copy'], true)) {
+            array_splice($items, $idx, 1);
+        } else {
+            $items[$idx]['action'] = 'delete';
+        }
         $slots = $this->form->slots;
         $slots[$slotName] = $items;
         $this->form = $this->form->withSlots($slots);
@@ -679,6 +847,8 @@ final class EditPage extends Component
         $prevFocusControl = $this->focusControl;
 
         $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($operationKey, $simulateNetworkDropAfterWrite, $prevFocusInstance, $prevFocusFieldId, $prevFocusControl): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
             try {
                 // If retrying an unknown(k) timeout, re-send the EXACT same in-flight patch & key!
                 if ($this->status === 'unknown' && $this->inFlightPatch !== null) {
@@ -1036,21 +1206,25 @@ final class EditPage extends Component
         }
         $slots = $this->form->slots;
         $found = false;
-        foreach ($slots as $slotName => &$items) {
-            foreach ($items as &$item) {
-                if (($item['instance'] ?? null) === $instance) {
-                    $item['fields'][$fieldId] = [
-                        'mode' => $mode,
-                        'value' => $mode === 'explicit_null' || $mode === 'reset' ? null : $value,
-                        'dirty' => true,
-                        'origin' => $item['fields'][$fieldId]['origin'] ?? [],
-                    ];
-                    $found = true;
-                    break 2;
+        $edit = function (array &$current) use (&$edit, &$found, $instance, $fieldId, $value, $mode): void {
+            foreach ($current as &$items) {
+                foreach ($items as &$item) {
+                    if (($item['instance'] ?? null) === $instance) {
+                        $item['fields'][$fieldId] = array_replace($item['fields'][$fieldId] ?? [], [
+                            'mode' => $mode, 'value' => in_array($mode, ['explicit_null', 'reset'], true) ? null : $value,
+                            'dirty' => true, 'origin' => $item['fields'][$fieldId]['origin'] ?? [],
+                        ]);
+                        $found = true;
+                        return;
+                    }
+                    if (isset($item['slots'])) {
+                        $edit($item['slots']);
+                        if ($found) { return; }
+                    }
                 }
             }
-        }
-        unset($items, $item);
+        };
+        $edit($slots);
 
         if (!$found) {
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in form.");
@@ -1063,17 +1237,30 @@ final class EditPage extends Component
         if ($mode !== 'local' || !is_string($value) || $this->form === null) {
             return $value;
         }
-        foreach ($this->form->slots as $items) {
-            foreach ($items as $item) {
-                if (($item['instance'] ?? null) === $instance) {
-                    $existing = $item['fields'][$fieldId]['value'] ?? null;
-                    if (is_int($existing) && preg_match('/^-?[0-9]+$/', $value) === 1) {
-                        return (int) $value;
+        $find = function (array $slots) use (&$find, $instance, $fieldId): ?array {
+            foreach ($slots as $items) {
+                foreach ($items as $item) {
+                    if (($item['instance'] ?? null) === $instance) {
+                        return $item['fields'][$fieldId]['spec'] ?? null;
                     }
-                    break 2;
+                    $spec = $find($item['slots'] ?? []);
+                    if ($spec !== null) { return $spec; }
                 }
             }
+            return null;
+        };
+        $spec = $find($this->form->slots);
+        if (($spec['type'] ?? '') === 'integer' && preg_match('/^-?[0-9]+$/', $value) === 1) {
+            return (int) $value;
         }
+        if (in_array($spec['type'] ?? '', ['link', 'image-use', 'list'], true)) {
+            try {
+                return json_decode($value, true, 32, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                throw new ContentException('invalid_field', 422, 'Invalid structured field.');
+            }
+        }
+
         return $value;
     }
 

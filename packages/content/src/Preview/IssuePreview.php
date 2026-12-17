@@ -88,6 +88,9 @@ final class IssuePreview
             );
         }
 
+        $sharedSections = array_replace($sharedSections,
+            (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale));
+
         $hiddenSet = array_fill_keys($hiddenInstances, true);
         $markers = [];
         $opaqueTokens = [];
@@ -353,14 +356,25 @@ final class IssuePreview
             $shared = is_array($sec['values'] ?? null) ? $sec['values'] : $sec;
         }
 
+        $effective = [];
+        foreach ($spec->fields as $field => $fieldSpec) {
+            $layers = ['locked' => $lockedValues, 'local' => $placement->overrides,
+                'shared' => $shared, 'call' => [], 'theme' => $themeDefaults,
+                'schema' => array_key_exists('default', $fieldSpec) ? [$field => $fieldSpec['default']] : []];
+            $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+            $resolved = $this->resolveField->handle($field, $layers,
+                static fn (mixed $value): bool => FieldSchemaValidator::accepts($fieldSpec, $value));
+            $effective[$field] = $resolved['present'] ? $resolved['value'] : null;
+        }
+
         if ($placement->type === 'core.text-media') {
-            $view->heading = (string) ($placement->overrides['heading'] ?? '');
-            $view->text = (string) ($placement->overrides['text'] ?? '');
+            $view->heading = (string) ($effective['heading'] ?? '');
+            $view->text = (string) ($effective['text'] ?? '');
             $view->image = null;
-            if (is_array($placement->overrides['image'] ?? null)) {
+            if (is_array($effective['image'] ?? null)) {
                 $img = new stdClass();
-                $img->src = '/preview/media/'.rawurlencode((string) $placement->overrides['image']['fileRef']);
-                $img->alt = (string) ($placement->overrides['image']['alt'] ?? '');
+                $img->src = '/preview/media/'.rawurlencode((string) $effective['image']['fileRef']);
+                $img->alt = (string) ($effective['image']['alt'] ?? '');
                 $img->width = 960;
                 $img->height = 640;
                 $view->image = $img;
@@ -427,7 +441,7 @@ final class IssuePreview
             return $view;
         }
 
-        foreach ($placement->overrides as $k => $v) {
+        foreach ($effective as $k => $v) {
             $view->{$k} = $v;
         }
 

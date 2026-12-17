@@ -227,6 +227,7 @@ final class ValidateDocument
                         'theme' => $themeDefaults,
                         'schema' => $schemaDefault,
                     ];
+                    $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
                     $resolved = $this->resolveField->handle(
                         $fieldId,
                         $layers,

@@ -182,7 +182,7 @@ final class PageDraftMapper
                 formSlots: $form->slots,
                 baseSlots: $base->body->slots,
                 parentInstance: null,
-                allowedSlotNames: null,
+                allowedSlotNames: array_keys($base->body->slots),
                 baseIndex: $baseIndex,
                 usedIds: $usedIds,
                 hiddenSet: $hiddenSet,
@@ -777,6 +777,7 @@ final class PageDraftMapper
                     'theme' => $themeDefaults,
                     'schema' => $schemaDefault,
                 ];
+                $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
                 $origin = $this->resolveField->explain(
                     $fieldId,
                     $layers,
@@ -795,6 +796,7 @@ final class PageDraftMapper
                     'value' => $origin->value,
                     'dirty' => false,
                     'origin' => $origin->toArray(),
+                    'spec' => $fieldSpec,
                 ];
             }
 
@@ -1143,7 +1145,8 @@ final class PageDraftMapper
             $sectionValues = is_array($sectionData['values'] ?? null) ? $sectionData['values'] : $sectionData;
             $materialized = $p->overrides;
             foreach ($sectionValues as $fk => $fv) {
-                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)) {
+                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)
+                    && in_array('shared', $allowedFields[$fk]['allowedLayers'] ?? ['shared'], true)) {
                     $materialized[$fk] = $fv;
                 }
             }
