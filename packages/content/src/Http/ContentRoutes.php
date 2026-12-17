@@ -166,6 +166,7 @@ final readonly class ContentRoutes
                     schemaRef: is_string($payload['schemaRef'] ?? null) ? $payload['schemaRef'] : '',
                     operationKey: $opKey,
                     operations: $payload['operations'],
+                    externalInput: true,
                 )
                 : DraftPatch::fromCommand($payload, $opKey, $scope->locale);
 

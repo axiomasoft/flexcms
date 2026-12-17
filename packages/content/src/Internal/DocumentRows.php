@@ -406,6 +406,13 @@ final class DocumentRows
         return (int) $rows[0]->version;
     }
 
+    /** @return list<string> */
+    public function sectionIds(SiteScope $scope): array
+    {
+        return $this->db()->table('cms_nodes')->where($scope->key()->columns())
+            ->where('kind', NodeKind::Section->value)->orderBy('node_id')->pluck('node_id')->all();
+    }
+
     public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int
     {
         $row = $this->db()->selectOne(

@@ -288,13 +288,14 @@ if (!is_file($textMediaDefFile) || !is_file($pickupDefFile)) {
     fwrite(STDERR, "Missing host block definitions under source root {$sourceRoot}\n");
     exit(2);
 }
+require_once $sourceRoot.'/packages/content/src/autoload.php';
 require_once $textMediaDefFile;
 require_once $pickupDefFile;
 
 $renderModule = (new RenderModule())->manifest();
 $sources = [
     new BlockPackageSource(
-        ModuleManifest::make('flexcms/content')->title('CMS Content')->components([TextMediaDefinition::class]),
+        (new \FlexCMS\Content\ContentModule())->manifest(),
         $sourceRoot . '/packages/content',
         'FlexCMS\\Content\\Blocks\\',
     ),
