@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use FlexCMS\Delivery\Recovery\Data\{ClosedRoute, EpochReservation};
 use FlexCMS\Delivery\Recovery\{ReadInstallationMarker, RotateRestoreEpoch};
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\Denied;
 use FlexStore\Storefront\Events\{DeliveryException, OutboxDispatcher};
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,38 @@ final class OutboxEpochFenceTest extends RetryTestCase
         self::assertSame([0, 0, 0, 0], array_values($this->receiverInbox->counts()));
         self::assertNull($this->row()->delivered_at);
         $this->assertCleanScopeTickets();
+    }
+
+    public function testGuestBCannotClaimSiteAEvent(): void
+    {
+        $before = $this->row();
+        self::assertSame(0, (int) $before->attempts);
+        self::assertLessThanOrEqual($this->start, new DateTimeImmutable($before->available_at));
+        $this->asGuestB(fn () => $this->assertRelayDenied());
+        self::assertEquals($before, $this->row());
+        self::assertSame([0, 0, 0, 0], array_values($this->receiverInbox->counts()));
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testEditorBCannotReapExpiredSiteALease(): void
+    {
+        DB::table('cmz_outbox_messages')->where('event_id', $this->event)
+            ->update(['attempts' => OutboxDispatcher::MAX_ATTEMPTS]);
+        $before = $this->row();
+        $this->asEditorB(fn () => $this->assertRelayDenied());
+        self::assertEquals($before, $this->row());
+        self::assertSame([0, 0, 0, 0], array_values($this->receiverInbox->counts()));
+        $this->assertCleanScopeTickets();
+    }
+
+    private function assertRelayDenied(): void
+    {
+        try {
+            $result = $this->dispatcher->relay(1, $this->start);
+            self::fail("Site relay allowed: claimed={$result['claimed']}, reaped=".count($result['reaped']));
+        } catch (Denied $error) {
+            self::assertSame(403, $error->getCode());
+        }
     }
 
     public function testAnotherSiteCannotLookUpTheReceipt(): void

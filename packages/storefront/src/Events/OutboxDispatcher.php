@@ -10,7 +10,7 @@ use Commerz\Schema\TableNames;
 use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\{Denied, SiteScope};
 use FlexStore\Storefront\Data\DeliveryAttempt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -73,6 +73,10 @@ final readonly class OutboxDispatcher
         ?callable $simulateCrashAfterClaim = null,
         ?callable $beforeWriteBack = null,
     ): array {
+        // Reaping and claiming span the entire installation, including sites outside the caller's scope.
+        if (app()->bound(SiteScope::class) || app()->bound('sites.data')) {
+            throw new Denied('store_restricted');
+        }
         if ($batch < 1 || $batch > 1000) {
             throw new InvalidArgumentException('Batch must be between 1 and 1000.');
         }
