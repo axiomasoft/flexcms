@@ -18,25 +18,26 @@ final readonly class StorefrontStep
 {
     public function __construct(private SeedDemo $seed, private StoreBinding $binding) {}
 
-    public function handle(SiteScope $site, VerifiedInstall $install, string $operation, string $digest): DemoRefs
+    public function handle(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): DemoRefs
     {
-        InstallFailure::check($install->account() === $site->accountId && $install->installationId === $site->installationId
+        InstallFailure::check($plan->installation === $site->installationId && $plan->intent->receipt->profile === 'store'
+            && $install->account() === $site->accountId && $install->installationId === $site->installationId
             && app(SiteScope::class) == $site && app(Viewer::class) == Viewer::authenticated($site)
             && auth()->user()->principalId() === $install->subjectId && DB::transactionLevel() === 0, 'installer');
         $scope = app('sites.data');
-        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $operation, $digest, $scope) {
+        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $plan, $scope) {
             app(CurrentWorkScope::class)->assert($scope, $db);
             $this->binding->assertSite($site);
             $this->binding->assertTransaction();
             $db->table('dlv_installations')->where('installation_id', $site->installationId)->lockForUpdate()->sole();
-            $key = $site->key()->columns() + ['operation_id' => $operation, 'step' => 'storefront.v1',
-                'attempt' => 1, 'input_hash' => hash('sha256', $digest.'/storefront.v1')];
+            $key = $site->key()->columns() + ['operation_id' => $plan->operation, 'step' => 'storefront.v1',
+                'attempt' => 1, 'input_hash' => hash('sha256', $plan->digest.'/storefront.v1')];
             if ($db->table('dlv_steps')->where('step', 'storefront.v1')->exists()) {
                 InstallFailure::check($db->table('dlv_steps')->where($key)->count() === 1, 'stale_step');
                 $refs = $this->binding->resolve($site);
             } else {
                 $refs = $this->seed->run($site, $install);
-                event('installation.boundary', ['effect.storefront']);
+                $plan->boundary('effect.storefront');
                 $this->binding->assertTransaction();
                 $data = get_object_vars($refs);
                 $db->table('dlv_steps')->insert($key + ['stage' => 'done', 'result_refs' => CanonicalJson::encode($data),

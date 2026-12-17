@@ -14,41 +14,26 @@ use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\PriceListId;
 use Commerz\Pricing\Prices\Data\SetPrice;
 use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
-use FlexCMS\Delivery\Installation\StorefrontStep;
 use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
 use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\{Denied, SiteScope};
 use FlexStore\Storefront\Contracts\OfferSource;
 use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
 use FlexStore\Storefront\Queries\ListOffers;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\PreviousClient\Clients\NMinusOne;
 
+require_once dirname(__DIR__).'/SeedsStorefront.php';
 require_once dirname(__DIR__, 4).'/tests/Feature/Publication/PublicationTestCase.php';
 
 require_once dirname(__DIR__, 4).'/tests/PreviousClient/Clients/NMinusOne.php';
 
 final class DemoSeedTest extends PublicationTestCase
 {
-    private function install(): DemoRefs
-    {
-        require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () =>
-                app(StorefrontStep::class)->handle($this->siteA, $install, self::INSTALL, hash('sha256', 'b1'))));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
-    }
+    use SeedsStorefront;
 
     private function available(DemoRefs $refs): int
     {
@@ -111,7 +96,7 @@ final class DemoSeedTest extends PublicationTestCase
             }
         });
         try {
-            $this->install();
+            $this->installDemo();
             self::fail('Fault did not interrupt the step');
         } catch (\RuntimeException $e) {
             self::assertSame('fault_after_receipt', $e->getMessage());
@@ -120,8 +105,8 @@ final class DemoSeedTest extends PublicationTestCase
             self::assertSame(0, $observer->table($table)->count());
         }
         $fail = false;
-        $this->install(); // Lost response after commit.
-        $refs = $this->install();
+        $this->installDemo(); // Lost response after commit.
+        $refs = $this->installDemo();
         self::assertCount(2, $trace);
         self::assertEquals($writes['cmz_stock_movements'], $writes['dlv_steps']);
         self::assertSame(1, $this->available($refs));
@@ -137,7 +122,7 @@ final class DemoSeedTest extends PublicationTestCase
         $options = app(CommerzOptions::class);
         $this->app->instance(CommerzOptions::class, new CommerzOptions(connection: 'split'));
         try {
-            $this->install();
+            $this->installDemo();
             self::fail('Split connection must fail before receipt');
         } catch (\LogicException $e) {
             self::assertSame('split_connection', $e->getMessage());
@@ -149,7 +134,7 @@ final class DemoSeedTest extends PublicationTestCase
             'id' => Str::uuid(), 'slug' => 'shop/cup', 'title' => 'CMS', 'published_title' => 'CMS',
         ]);
         try {
-            $this->install();
+            $this->installDemo();
             self::fail('Published path was overwritten');
         } catch (Denied $e) {
             self::assertSame('slug_conflict', $e->getMessage());
@@ -167,7 +152,7 @@ final class DemoSeedTest extends PublicationTestCase
 
     public function testApi(): void
     {
-        $refs = $this->install();
+        $refs = $this->installDemo();
         $offers = $this->get('https://a.test/api/v1/offers?ids=v1')->assertStatus(200);
         $token = $offers->headers->get('X-CSRF-Token');
         $post = function ($path, $body, $key = null) use ($token) {
@@ -209,7 +194,7 @@ final class DemoSeedTest extends PublicationTestCase
         $placed = $post('orders', $body, $key)->assertStatus(201)->json();
         self::assertSame(0, $this->available($refs));
         self::assertTrue($placed['testMode']);
-        self::assertEquals($refs, $this->install());
+        self::assertEquals($refs, $this->installDemo());
         self::assertSame(0, $this->available($refs));
         self::assertSame(1, DB::table('cmz_stock_movements')->where('delta', 1)->count());
         $this->getJson('https://a.test/api/v1/offers')->assertStatus(200)->assertJsonPath('items.0.available', false);
@@ -229,7 +214,7 @@ final class DemoSeedTest extends PublicationTestCase
 
     public function testBrowser(): void
     {
-        $refs = $this->install();
+        $refs = $this->installDemo();
         $page = $this->get('https://a.test/shop')->assertStatus(200);
         foreach (['carts', 'quantity', 'pickup', 'quotes', 'orders'] as $action) {
             $form = \Dom\HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->querySelector('form');
@@ -259,7 +244,7 @@ final class DemoSeedTest extends PublicationTestCase
 
     public function testCurrentOffer(): void
     {
-        $refs = $this->install();
+        $refs = $this->installDemo();
         $this->app->instance(OfferSource::class, new class implements OfferSource {
             public function select(SiteScope $scope, Viewer $viewer, OfferSelection $selection): array
             {

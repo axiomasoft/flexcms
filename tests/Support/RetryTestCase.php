@@ -7,22 +7,23 @@ namespace Tests\Support;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Items\Data\StockItemId;
 use Commerz\Inventory\Locations\Data\LocationId;
-use FlexCMS\Delivery\Installation\StorefrontStep;
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexStore\Storefront\Data\DemoRefs;
-use Illuminate\Http\Request;
+use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\ReceiptReceiver\Inbox;
 
+require_once dirname(__DIR__, 2).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Feature/Publication/PublicationTestCase.php';
 require_once __DIR__.'/ReceiptReceiver/autoload.php';
 require_once __DIR__.'/RetryTimeline.php';
 
 abstract class RetryTestCase extends PublicationTestCase
 {
+    use SeedsStorefront;
+
     protected const string KEY_ID = 'test-store-s1-v1';
     protected const string SOURCE = 'i1/s1/retail';
     protected const string SCOPE_REF = 's1';
@@ -141,25 +142,6 @@ abstract class RetryTestCase extends PublicationTestCase
             'storefront.receiver.timeoutSeconds' => 5,
             'storefront.receiver.clockSkewSeconds' => 300,
         ]);
-    }
-
-    protected function installDemo(): DemoRefs
-    {
-        require_once $this->repoRoot.'/packages/delivery/src/Installation/load.php';
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontStep::class)->handle(
-                $this->siteA,
-                $install,
-                self::INSTALL,
-                hash('sha256', 'b1'),
-            )));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
     }
 
     /**
