@@ -97,6 +97,7 @@ final class RestrictionJournal
             }
 
             $records = $this->loadAllRecords($intent->installationId);
+            $cp = $this->reconcileUncheckpointedTail($cp, $records);
             foreach ($records as $existing) {
                 if ($existing->changeId === $intent->changeId && $existing->stage === 'intent') {
                     if ($existing->siteId !== $intent->siteId
@@ -147,6 +148,7 @@ final class RestrictionJournal
             }
 
             $records = $this->loadAllRecords($receipt->installationId);
+            $cp = $this->reconcileUncheckpointedTail($cp, $records);
             $intentRec = null;
             foreach ($records as $existing) {
                 if ($existing->changeId === $receipt->changeId && $existing->stage === 'intent') {
@@ -404,6 +406,93 @@ final class RestrictionJournal
         }
     }
 
+    /**
+     * Reconciles any continuous, authentic on-disk records ahead of the persisted checkpoint
+     * (e.g. after a crash between writing `pos-*.json` and updating `checkpoint.json`).
+     * Throws on any gap, duplicate, tampered MAC/digest, or broken hash chain.
+     *
+     * @param  list<RecordedRestriction>  $records
+     */
+    private function reconcileUncheckpointedTail(AuthenticatedCheckpoint $cp, array $records): AuthenticatedCheckpoint
+    {
+        /** @var array<int, RecordedRestriction> $tailByPos */
+        $tailByPos = [];
+        foreach ($records as $rec) {
+            if ($rec->position <= $cp->position) {
+                continue;
+            }
+            if ($rec->installationId !== $cp->installationId) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_tampered',
+                    'Uncheckpointed restriction journal entry installationId does not match.',
+                    ['position' => $rec->position],
+                );
+            }
+            if (isset($tailByPos[$rec->position])) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_duplicate_position',
+                    "Duplicate uncheckpointed restriction journal entry at position {$rec->position}.",
+                    ['position' => $rec->position],
+                );
+            }
+            $tailByPos[$rec->position] = $rec;
+        }
+
+        if ($tailByPos === []) {
+            return $cp;
+        }
+
+        $maxPos = max(array_keys($tailByPos));
+        $prevPos = $cp->position;
+        $prevDigest = $cp->digest;
+
+        for ($pos = $cp->position + 1; $pos <= $maxPos; ++$pos) {
+            if (! isset($tailByPos[$pos])) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_gap',
+                    "Missing uncheckpointed restriction journal entry at position {$pos}.",
+                    ['missingPosition' => $pos],
+                );
+            }
+            $rec = $tailByPos[$pos];
+            $expectedRecordMac = $this->computeRecordMac($rec->rawBytes, $rec->digest);
+            if (! hash_equals($expectedRecordMac, $rec->mac) || ! hash_equals(hash('sha256', $rec->rawBytes), $rec->digest)) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_tampered',
+                    "Uncheckpointed restriction journal entry at position {$pos} failed authenticity check.",
+                    ['position' => $pos],
+                );
+            }
+            if (! hash_equals($cp->restoreEpoch, $rec->restoreEpoch)) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_tampered',
+                    "Uncheckpointed restriction journal entry at position {$pos} restoreEpoch does not match checkpoint.",
+                    ['position' => $pos],
+                );
+            }
+            if ($rec->previous !== $prevPos || ! hash_equals($prevDigest, $rec->previousDigest)) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_digest_mismatch',
+                    "Uncheckpointed hash chain broken at restriction position {$pos}.",
+                    ['position' => $pos],
+                );
+            }
+            $prevPos = $rec->position;
+            $prevDigest = $rec->digest;
+        }
+
+        $synced = $this->makeCheckpoint($cp->installationId, $cp->restoreEpoch, $prevPos, $prevDigest);
+        $this->writeCheckpoint($synced);
+
+        return $synced;
+    }
+
     private function appendRecord(
         AuthenticatedCheckpoint $cp,
         string $stage,
@@ -416,6 +505,16 @@ final class RestrictionJournal
         string $recordedAt,
     ): RecordedRestriction {
         $nextPos = $cp->position + 1;
+        $recordPath = $this->recordPath($cp->installationId, $nextPos);
+        if (is_file($recordPath) || is_link($recordPath)) {
+            throw new RecoveryException(
+                'restriction_journal',
+                'restriction_position_exists',
+                "Restriction journal record already exists at position {$nextPos}.",
+                ['position' => $nextPos],
+            );
+        }
+
         $payload = [
             'format' => 'restriction.v1',
             'installationId' => $cp->installationId,
@@ -436,7 +535,7 @@ final class RestrictionJournal
         $digest = hash('sha256', $rawBytes);
         $mac = $this->computeRecordMac($rawBytes, $digest);
 
-        $this->atomicWriteJson($this->recordPath($cp->installationId, $nextPos), [
+        $this->atomicWriteJson($recordPath, [
             'rawBytes' => $rawBytes,
             'digest' => $digest,
             'mac' => $mac,

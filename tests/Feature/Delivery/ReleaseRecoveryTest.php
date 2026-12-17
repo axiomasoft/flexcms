@@ -1381,7 +1381,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $uncheckpointedJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
         $cp56Path = $uncheckpointedDir.'/'.self::INSTALL.'/checkpoint.json';
         $cp56Raw = (string) file_get_contents($cp56Path);
-        $uncheckpointedJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        $orig57 = $uncheckpointedJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
         file_put_contents($cp56Path, $cp56Raw);
         $staleCp56 = $uncheckpointedJournal->checkpoint(self::INSTALL);
         self::assertSame(56, $staleCp56->position);
@@ -1393,6 +1393,94 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         } catch (RecoveryException $e) {
             self::assertSame('restriction_uncheckpointed_entry', $e->reasonCode);
         }
+
+        // 5) T18-V2-R1-01 Scenario A (same changeId): resume begin() + confirm() after 57/56 preserves pos 57 intent, writes pos 58 confirm, advances checkpoint to 58, and ReplayRestrictions passes!
+        $resumedIntent57 = $uncheckpointedJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        self::assertSame(57, $resumedIntent57->position);
+        self::assertSame('intent', $resumedIntent57->stage);
+        self::assertSame($orig57->digest, $resumedIntent57->digest);
+        self::assertSame(57, $uncheckpointedJournal->checkpoint(self::INSTALL)->position);
+
+        $confirmed58 = $uncheckpointedJournal->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+            self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
+        ));
+        self::assertSame(58, $confirmed58->position);
+        self::assertSame('confirmed', $confirmed58->stage);
+        self::assertSame(57, $confirmed58->previous);
+        self::assertSame($orig57->digest, $confirmed58->previousDigest);
+        $resumedCp58 = $uncheckpointedJournal->checkpoint(self::INSTALL);
+        self::assertSame(58, $resumedCp58->position);
+
+        $resumedChain = $uncheckpointedJournal->verifyChain(self::INSTALL, 56, $baseDigest, $resumedCp58);
+        self::assertCount(2, $resumedChain);
+        self::assertSame(57, $resumedChain[0]->position);
+        self::assertSame('intent', $resumedChain[0]->stage);
+        self::assertSame(58, $resumedChain[1]->position);
+        self::assertSame('confirmed', $resumedChain[1]->stage);
+
+        DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
+            'restriction_position' => 56,
+            'restriction_digest' => $baseDigest,
+        ]);
+        $resumedReplay = (new ReplayRestrictions())->through(
+            DB::connection('pgsql'),
+            $fakeRestored,
+            $resumedCp58,
+            $uncheckpointedJournal,
+            ['media-publication' => static fn (): int => 1],
+            'op-resume-57-56',
+        );
+        self::assertTrue($resumedReplay->complete, 'ReplayRestrictions must complete without missing_intent_phase after 57/56 resume');
+        self::assertSame('replayed', $resumedReplay->reasonCode);
+        self::assertSame(58, $resumedReplay->toPosition);
+        self::assertFalse($uncheckpointedJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Revoked use-8 must remain denied after 57/56 resume');
+
+        // 6) T18-V2-R1-01 Scenario B (independent changeId): begin() with a new changeId after 57/56 MUST NOT overwrite pos 57, writes pos 58, and keeps pos 57 denial intact!
+        $uncheckpointedIndepDir = $this->workDir.'/neg-journal-uncheckpointed-57-indep';
+        $indepJournal = new RestrictionJournal($uncheckpointedIndepDir, self::JOURNAL_SECRET);
+        $indepJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
+        $indepCp56Path = $uncheckpointedIndepDir.'/'.self::INSTALL.'/checkpoint.json';
+        $indepCp56Raw = (string) file_get_contents($indepCp56Path);
+        $indepOrig57 = $indepJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        file_put_contents($indepCp56Path, $indepCp56Raw);
+        self::assertSame(56, $indepJournal->checkpoint(self::INSTALL)->position);
+        self::assertFalse($indepJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'));
+
+        $indepNew58 = $indepJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-58', self::SITE_A, 'media-publication', 'use:use-9', 'revoke', '2026-12-16T10:09:05Z'));
+        self::assertSame(58, $indepNew58->position, 'New independent changeId must be appended at pos 58 without overwriting pos 57');
+        self::assertSame(57, $indepNew58->previous);
+        self::assertSame($indepOrig57->digest, $indepNew58->previousDigest);
+        $indepCp58 = $indepJournal->checkpoint(self::INSTALL);
+        self::assertSame(58, $indepCp58->position);
+        $indepChain = $indepJournal->verifyChain(self::INSTALL, 56, $baseDigest, $indepCp58);
+        self::assertCount(2, $indepChain);
+        self::assertSame('change-57', $indepChain[0]->changeId);
+        self::assertSame('use:use-8', $indepChain[0]->objectRef);
+        self::assertSame('change-58', $indepChain[1]->changeId);
+        self::assertSame('use:use-9', $indepChain[1]->objectRef);
+        self::assertFalse($indepJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Original pos 57 restriction must remain denied after independent begin()');
+        self::assertFalse($indepJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'New pos 58 restriction must also be denied');
+
+        // 7) T18-V2-R1-01 Corrupt uncheckpointed tail: tampered pos 57 with checkpoint 56 MUST refuse writes and stay fail-closed!
+        $corruptTailDir = $this->workDir.'/neg-journal-uncheckpointed-corrupt-57';
+        $corruptTailJournal = new RestrictionJournal($corruptTailDir, self::JOURNAL_SECRET);
+        $corruptTailJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
+        $corruptCp56Path = $corruptTailDir.'/'.self::INSTALL.'/checkpoint.json';
+        $corruptCp56Raw = (string) file_get_contents($corruptCp56Path);
+        $corruptTailJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        file_put_contents($corruptCp56Path, $corruptCp56Raw);
+        $corruptPos57Path = $corruptTailDir.'/'.self::INSTALL.'/pos-00000057.json';
+        $corruptPos57Data = json_decode((string) file_get_contents($corruptPos57Path), true, flags: JSON_THROW_ON_ERROR);
+        $corruptPos57Data['mac'] = str_repeat('f', 64);
+        file_put_contents($corruptPos57Path, json_encode($corruptPos57Data, JSON_THROW_ON_ERROR));
+        try {
+            $corruptTailJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-58', self::SITE_A, 'media-publication', 'use:use-9', 'revoke', '2026-12-16T10:09:05Z'));
+            self::fail('begin() must refuse to advance or overwrite a tampered uncheckpointed tail');
+        } catch (RecoveryException $e) {
+            self::assertSame('restriction_tampered', $e->reasonCode);
+        }
+        self::assertSame(56, $corruptTailJournal->checkpoint(self::INSTALL)->position);
+        self::assertFalse($corruptTailJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'));
 
         // N6 (Store): VerifyOutcomes blocks on receipt_mismatch (signed 404 / tampered hash) and blocked_missing_order (WAL gap)!
         // Run before closing the CoreX route so installDemo runs on an open route.
