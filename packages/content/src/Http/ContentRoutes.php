@@ -258,14 +258,12 @@ final readonly class ContentRoutes
             $siteAlias = is_string($request->query('siteAlias')) && $request->query('siteAlias') !== ''
                 ? (string) $request->query('siteAlias')
                 : null;
-            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
 
             $editor = Livewire::mount('content.edit-page', [
                 'nodeId' => $nodeId,
                 'locale' => $locale,
                 'theme' => $theme,
                 'siteAlias' => $siteAlias,
-                'sessionId' => $sessionId,
             ]);
 
             $html = view('content::filament.editor-shell', [

@@ -1524,7 +1524,6 @@ final class EditTargetTest extends ContentTestCase
                 'locale' => 'ru',
                 'theme' => 'agency',
                 'siteAlias' => 's1',
-                'sessionId' => 'lw-sess-1',
             ]);
             $component
                 ->assertSee('delivery · Черновик d1')

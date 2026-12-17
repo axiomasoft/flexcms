@@ -143,7 +143,7 @@ final class InspectorTargetTest extends PublicationTestCase
         $this->asEditorA(function (): void {
             $this->seedFixture();
             $before = $this->dbSnapshot();
-            $component = Livewire::test(EditPage::class, ['nodeId' => 'target', 'sessionId' => 'keyboard-t34']);
+            $component = Livewire::test(EditPage::class, ['nodeId' => 'target']);
             $component->call('preview')->assertSee('Выбрать поле с клавиатуры');
             $ref = $this->marker($component->instance());
             $component->call('selectField', $ref)->assertSet('focusInstance', 'two')
@@ -200,7 +200,7 @@ final class InspectorTargetTest extends PublicationTestCase
                         new SectionBody(['preset' => 'shared'])));
             }));
             $this->seedFixture('downstream', 'inherited');
-            $component = Livewire::test(EditPage::class, ['nodeId' => 'target', 'sessionId' => 'shared-keyboard']);
+            $component = Livewire::test(EditPage::class, ['nodeId' => 'target']);
             $component->call('preview')->call('selectField', $this->marker($component->instance()))
                 ->set('selectionValue', 'Inherited change')->call('prepareSelectedEdit', true);
             self::assertSame(['downstream', 'target'], $component->instance()->selectedEdit['impact']['changedPages']);
@@ -378,6 +378,22 @@ final class InspectorTargetTest extends PublicationTestCase
             try { return \Illuminate\Testing\TestResponse::fromBaseResponse((clone app('router'))->dispatch($request)); }
             finally { app()->instance('request', $previous); }
         };
+        $editor = $http('GET', '/admin/content/editor/target', [], $owner)->assertStatus(200);
+        $html = $editor->getContent();
+        self::assertStringNotContainsString($owner, $html);
+        $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $snapshots = [];
+        foreach ($dom->getElementsByTagName('*') as $element) {
+            if (!$element->hasAttribute('wire:snapshot')) {
+                continue;
+            }
+            $snapshot = json_decode($element->getAttribute('wire:snapshot'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($snapshot['data']);
+            self::assertArrayNotHasKey('sessionId', $snapshot['data']);
+            self::assertStringNotContainsString($owner, json_encode($snapshot, JSON_THROW_ON_ERROR));
+            $snapshots[] = $snapshot;
+        }
+        self::assertNotEmpty($snapshots, 'The real editor must dehydrate a Livewire snapshot');
         $ticket = $http('POST', '/admin/content/preview/target', ['version' => 1, 'theme' => 'agency'], $owner)->assertStatus(200)->json('token');
         $http('POST', '/admin/content/preview/select', ['ticket' => $ticket, 'marker' => 'unbound:test'], $foreign)->assertStatus(403);
         $http('GET', '/preview/'.$ticket, [], $foreign)->assertStatus(403);

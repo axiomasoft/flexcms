@@ -60,8 +60,6 @@ final class EditPage extends Component
     #[Locked]
     public string $locale = 'ru';
 
-    #[Locked]
-    public string $sessionId = 'panel-session';
     public string $theme = 'agency';
     public ?string $siteAlias = null;
 
@@ -148,7 +146,6 @@ final class EditPage extends Component
         array $themeDefaultsByBlock = [],
         ?RecordSnapshot $pickupSnapshot = null,
     ): void {
-        $this->sessionId = $sessionId;
         $this->theme = $theme;
         $this->siteAlias = $siteAlias;
         $this->sharedSections = $sharedSections;
@@ -162,7 +159,6 @@ final class EditPage extends Component
         string $locale = 'ru',
         string $theme = '',
         ?string $siteAlias = null,
-        string $sessionId = '',
     ): void {
         $this->nodeId = $nodeId;
         $this->locale = $locale;
@@ -171,9 +167,6 @@ final class EditPage extends Component
         }
         if ($siteAlias !== null) {
             $this->siteAlias = $siteAlias;
-        }
-        if ($sessionId !== '') {
-            $this->sessionId = $sessionId;
         }
 
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
