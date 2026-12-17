@@ -47,5 +47,8 @@
     <testsuite name="T13">
       <directory>tests/PreviousClient</directory>
     </testsuite>
+    <testsuite name="T17">
+      <directory>tests/Feature/Extensions</directory>
+    </testsuite>
   </testsuites>
 </phpunit>

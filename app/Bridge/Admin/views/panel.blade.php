@@ -4,6 +4,7 @@
 <body>
 <main>
     <h1>Sites</h1>
+    @if (app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class))<a href="/admin/extensions">Дополнения</a>@endif
     @isset($nodes)
         <p>Доступно страниц: {{ count($nodes) }}</p>
         @foreach ($nodes as $node)

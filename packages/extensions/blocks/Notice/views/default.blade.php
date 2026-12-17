@@ -1,0 +1,1 @@
+<aside>{{ $view->text }}</aside>
