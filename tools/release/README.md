@@ -38,3 +38,38 @@ php /repo/tools/release/pg.php
 Проба ограничена журналом Packman Modules и миграциями установленных пакетов Commerz. Проверка полного плана DDL относится к отдельному исполнителю. Для CMS запустить `php /repo/tools/release/denied.php`. Проверяется привязка учётной записи в отдельном кластере и отсутствие записи при двух вызовах enable без удостоверения физического владельца. Три решения самого gate проверяются в module.php.
 
 Для Store выполнить `php /repo/tools/release/p6.php` на пустой схеме после миграций. Ожидаемый диагностический код 6 означает два воспроизведённых отказа ShippingAddressRequired после котировки физического товара. Данные откатываются транзакцией. Отдельный контроль full не входит в профиль. Приёмка J6, конкуренция и повтор заказа остаются у T04. Версионный вход T02 и T05 — plan.json и два lock, T04 — минимальный Store и проба P6, T08 — assets.json и архив. Реальные прогоны этих потребителей отложены.
+# Local theme tokens (T30)
+
+`themes/agency/tokens.json` and `themes/showcase/tokens.json` are portable local
+palettes. Child values override the single parent's values. The generated
+`theme.json` keeps the existing compiler contract; `CompileBlocks` remains the
+only publisher of immutable CSS and release manifests. The supplier pin in
+`profiles/theme.json` is unchanged.
+
+From the selected profile's `/app`, with vendor mounted read only:
+
+```sh
+php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/build-theme-tokens.php --source-root=/repo --write
+php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/build-theme-tokens.php --source-root=/repo
+```
+
+Run build commands under the W2 shared `stand.lock`. Authoring with `--write`
+requires a writable theme source checkout; verification and release compilation
+use read only sources. `compile-blocks.php` rejects stale generated palettes
+before publishing. The token command validates all inputs before writing; it
+does not publish a release. Theme inputs accept opaque six digit RGB colours,
+reject symlinks and preserve the existing one parent depth restriction.
+
+Theme IDs for T38: `agency`, `showcase` (parent `agency`). Pickup variants:
+`default`, `compact`; exact supplier `compact` precedes any `default` fallback.
+The public document owns the common CSS scope on `<body data-site>`, including
+exact supplier variants. Agency's default override, inherited by showcase,
+supplies a native sequential focus target. It uses Themeply's pinned
+`:focus-visible` rule with the local focus token. Locales belong to presentation
+data; theme selection and CSS do not depend on locale or JavaScript.
+
+Keep previous release caches, compiled views, source templates and asset
+directories together. Roll back by loading the previous verified registry;
+never regenerate old CSS from a changed palette. Public paths contain both
+release ID and CSS digest. No schema, pricing, publication authority, C3
+`deltaDigest`, ports or dependencies change.

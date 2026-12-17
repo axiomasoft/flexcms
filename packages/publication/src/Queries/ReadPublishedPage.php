@@ -216,7 +216,7 @@ final class ReadPublishedPage
         return "<!DOCTYPE html>\n"
             .'<html lang="'.$e($locale)."\">\n"
             ."<head>\n    ".implode("\n    ", $headLines)."\n</head>\n"
-            ."<body>\n"
+            ."<body data-site>\n"
             .($navHtml !== '' ? $navHtml."\n" : '')
             ."<main>\n".$mainFragmentsHtml."\n</main>\n"
             ."</body>\n"
