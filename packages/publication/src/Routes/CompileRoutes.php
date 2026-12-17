@@ -919,8 +919,13 @@ final class CompileRoutes
     private function computePagePath(string $defaultLocale, string $locale, string $nodeId, array $pages): string
     {
         $segments = [];
+        $visited = [];
         $cursor = $nodeId;
         while ($cursor !== null) {
+            if (isset($visited[$cursor])) {
+                throw new PublicationException('page_cycle', 422, "Cycle detected in page parent chain at '{$cursor}'.");
+            }
+            $visited[$cursor] = true;
             $rev = $pages[$cursor] ?? null;
             if ($rev === null || !$rev->body instanceof PageBody) {
                 throw new PublicationException('dangling_parent', 422, "Missing page '{$cursor}' while building path.");

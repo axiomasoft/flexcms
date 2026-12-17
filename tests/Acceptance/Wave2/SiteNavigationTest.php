@@ -1,0 +1,343 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Acceptance\Wave2;
+
+use CoreX\Access\Enums\Scope;
+use CoreX\Access\Roles\RoleAdministration;
+use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
+use FlexCMS\Sites\{ResolveSite, SiteInput, SitesModule};
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\Events\QueryExecuted;
+use Packman\Schema\Contracts\Migration\SchemaMigrator;
+use FlexCMS\Content\{CreateMenu, CreatePage, SaveDraft, SealRequest, SealRevision};
+use FlexCMS\Content\Documents\{DocumentKey, InternalLink, MenuBody, NodeKind, PageBody, Slot};
+use FlexCMS\Content\Editing\DraftPatch;
+use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Content\Filament\EditPage;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Publication\{PreparePublication, Publish};
+use FlexCMS\Publication\Data\{ChangeSet, PublicationCandidate, PublishInput, RouteContributions};
+use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Sites\Viewer;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\Feature\Publication\PublicationTestCase;
+
+require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
+
+final class SiteNavigationTest extends PublicationTestCase
+{
+    private function createPage(string $key, string $slug): string
+    {
+        return $this->asPublisherA(fn () => app(CreatePage::class)->handle($this->siteA, app(Viewer::class),
+            fn () => ['operationKey' => $key, 'title' => $key, 'slug' => $slug, 'index' => true]));
+    }
+
+    private function seal(string $id): int
+    {
+        return $this->asPublisherA(function () use ($id): int {
+            $draft = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, $id, 'ru'));
+            return app(SealRevision::class)->handle($this->siteA, app(Viewer::class),
+                new SealRequest($id, 'ru', $draft->version))->revision;
+        });
+    }
+
+    private function prepare(array $revisions, ?int $base = null, string $purpose = 'publish'): PublicationCandidate
+    {
+        return $this->asPublisherA(fn () => app(PreparePublication::class)->handle($this->siteA, app(Viewer::class),
+            new ChangeSet($base, $revisions, purpose: $purpose, reservedSubtrees: ['/shop']), 't36-session'));
+    }
+
+    private function publish(PublicationCandidate $candidate): int
+    {
+        return $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, app(Viewer::class),
+            PublishInput::fromCandidate($candidate, 't36-g'.$candidate->nextGeneration)))->generation;
+    }
+
+    private function edit(string $id, callable $work): void
+    {
+        $this->asPublisherA(fn () => $work(Livewire::test(EditPage::class, ['nodeId' => $id])));
+    }
+
+    public function testParentChoiceSurvivesFormRoundTripAndDirectPatch(): void
+    {
+        $parent = $this->createPage('Parent', 'parent');
+        $child = $this->createPage('Child', 'child');
+        $this->edit($child, fn ($ui) => $ui->call('setPageMetadata', 'parentId', $parent)
+            ->call('save', 'parent-ui')->assertStatus(200)->assertSet('status', 'accepted'));
+        $this->asPublisherA(function () use ($parent, $child): void {
+            $rows = app(DocumentRows::class);
+            self::assertSame($parent, $rows->readDraft($this->siteA, new DocumentKey($this->siteA, $child, 'ru'))->body->parentId);
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                new DraftPatch($child, 'ru', 2, $this->registry->releaseId, 'direct-parent', [['op' => 'set_page_metadata', 'parentId' => null]]));
+            self::assertNull($rows->readDraft($this->siteA, new DocumentKey($this->siteA, $child, 'ru'))->body->parentId);
+        });
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testHomeNestedMenuRenameSingleHopAndRollbackGeneration(): void
+    {
+        $home = $this->createPage('Home', 'landing');
+        $parent = $this->createPage('Company', 'company');
+        $child = $this->createPage('Contact', 'contact');
+        $this->edit($home, fn ($ui) => $ui->call('chooseHome')->call('save', 'home-ui')->assertStatus(200));
+        $this->edit($parent, fn ($ui) => $ui->call('setPageMetadata', 'parentId', $home)->call('save', 'parent-home')->assertStatus(200));
+        $this->edit($child, fn ($ui) => $ui->call('setPageMetadata', 'parentId', $parent)->call('setPageMetadata', 'index', false)
+            ->call('save', 'child-parent')->assertStatus(200));
+        $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertStatus(200)->assertRedirect('/admin/content/editor/main-menu?locale=ru'));
+        $this->asPublisherA(fn () => self::assertSame('main-menu', app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru')));
+        $this->edit('main-menu', fn ($ui) => $ui->assertSee('Меню сайта')->call('addMenuItem')
+            ->call('setMenuItem', 0, 'label', 'Главная')->call('setMenuItem', 0, 'nodeId', $home)
+            ->call('addMenuItem')->call('setMenuItem', 1, 'label', 'Контакты')->call('setMenuItem', 1, 'nodeId', $child)
+            ->call('moveMenuItem', 1, -1)->call('addMenuItem')->call('setMenuItem', 2, 'label', 'Справка')
+            ->call('setMenuItem', 2, 'href', 'https://docs.example.test/help')->call('save', 'menu-ui')->assertStatus(200)->assertSet('status', 'accepted'));
+        $revs = [];
+        foreach ([$home, $parent, $child, 'main-menu'] as $id) {
+            $revs[$id]['ru'] = $this->seal($id);
+        }
+        $g1 = $this->prepare($revs);
+        self::assertNotContains('/company/contact', array_column($g1->routeMap->sitemap, 'path'));
+        self::assertContains('/', array_column($g1->routeMap->sitemap, 'path'));
+        self::assertSame(1, $this->publish($g1));
+        $this->flushSession();
+        $root = $this->get('https://a.test/')->assertStatus(200)->assertSee('href="/company/contact"', false)
+            ->assertSee('href="https://docs.example.test/help"', false);
+        self::assertLessThan(strpos($root->getContent(), '>Главная</a>'), strpos($root->getContent(), '>Контакты</a>'));
+        $this->get('https://a.test/company/contact')->assertStatus(200)->assertSee('href="https://a.test/company/contact"', false);
+
+        $this->edit($child, fn ($ui) => $ui->call('setPageMetadata', 'slug', 'reach')->call('save', 'rename-one')->assertStatus(200));
+        $g2 = $this->prepare([$child => ['ru' => $this->seal($child)]], 1);
+        self::assertSame(2, $this->publish($g2));
+        $this->edit($child, fn ($ui) => $ui->call('setPageMetadata', 'slug', 'visit')->call('save', 'rename-two')->assertStatus(200));
+        $g3 = $this->prepare([$child => ['ru' => $this->seal($child)]], 2);
+        self::assertSame(3, $this->publish($g3));
+        foreach (['/company/contact', '/company/reach'] as $old) {
+            $this->get('https://a.test'.$old)->assertStatus(301)->assertRedirect('https://a.test/company/visit');
+        }
+        $this->get('https://a.test/company/visit')->assertStatus(200)->assertSee('href="https://a.test/company/visit"', false);
+        $this->get('https://a.test/')->assertStatus(200)->assertSee('href="/company/visit"', false)->assertDontSee('href="/company/contact"', false);
+        $this->getJson('https://a.test/api/v1/page?path=/company/visit')->assertStatus(200)->assertJsonPath('pageId', $child)
+            ->assertJsonPath('canonical', 'https://a.test/company/visit');
+        self::assertNotContains('/company/visit', array_column($g3->routeMap->sitemap, 'path'));
+
+        // Change home and menu in the same generation; restore the prior sealed set as a new generation.
+        $this->edit($home, fn ($ui) => $ui->call('setPageMetadata', 'slug', 'welcome')->call('save', 'retire-home')->assertStatus(200));
+        $this->edit($parent, fn ($ui) => $ui->call('chooseHome')->call('save', 'new-home')->assertStatus(200));
+        $this->edit('main-menu', fn ($ui) => $ui->call('moveMenuItem', 0, 1)->call('save', 'menu-reorder')->assertStatus(200));
+        $g4 = $this->prepare([$home => ['ru' => $this->seal($home)], $parent => ['ru' => $this->seal($parent)],
+            'main-menu' => ['ru' => $this->seal('main-menu')]], 3);
+        self::assertSame(4, $this->publish($g4));
+        $this->get('https://a.test/')->assertStatus(200)->assertSee('<title>Company</title>', false);
+        $rollback = $this->prepare($g1->manifest->nodes, 4, 'rollback');
+        self::assertSame(5, $this->publish($rollback));
+        $this->get('https://a.test/')->assertStatus(200)->assertSee('<title>Home</title>', false)->assertSee('href="/company/contact"', false);
+        $this->get('https://a.test/company/contact')->assertStatus(200);
+        $this->get('https://a.test/company/visit')->assertStatus(301)->assertRedirect('https://a.test/company/contact');
+        self::assertSame($g1->manifest->nodes, $rollback->manifest->nodes);
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testInvalidTargetsDangerousLinksAndAuthorizationBeforePayload(): void
+    {
+        $id = $this->createPage('Home', 'home');
+        $this->asPublisherA(fn () => app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
+        foreach (['javascript:alert(1)', '//evil.test/', 'https://', 'https://user:password@evil.test/', "https://evil.test/\n"] as $href) {
+            $before = $this->dbSnapshot();
+            try {
+                $this->asPublisherA(fn () => app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                    new DraftPatch('main-menu', 'ru', 1, $this->registry->releaseId, 'bad-link',
+                        [['op' => 'set_menu_items', 'items' => [['label' => 'Bad', 'href' => $href]]]])));
+                self::fail('Unsafe link must be rejected');
+            } catch (ContentException $e) {
+                self::assertSame('invalid_link_href', $e->errorCode);
+            }
+            self::assertSame($before, $this->dbSnapshot());
+        }
+        $this->asAdminA(fn () => app(RoleAdministration::class)->assign($this->publisherRoleId, $this->editorB));
+        $foreign = $this->asEditorB(fn () => app(CreatePage::class)->handle($this->siteB, app(Viewer::class),
+            fn () => ['operationKey' => 'foreign-page', 'title' => 'Foreign', 'slug' => 'foreign']));
+        foreach ([['op' => 'set_page_metadata', 'parentId' => $foreign],
+            ['op' => 'set_menu_items', 'items' => [['label' => 'Foreign', 'nodeId' => $foreign]]]] as $op) {
+            $target = $op['op'] === 'set_menu_items' ? 'main-menu' : $id;
+            $before = $this->dbSnapshot();
+            try {
+                $this->asPublisherA(fn () => app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                    new DraftPatch($target, 'ru', 1, $this->registry->releaseId, 'foreign', [$op])));
+                self::fail('Unavailable target must be rejected');
+            } catch (ContentException $e) {
+                self::assertSame(404, $e->httpStatus);
+            }
+            self::assertSame($before, $this->dbSnapshot());
+        }
+        $this->flushSession();
+        $this->patchJson('https://a.test/admin/content/drafts/'.$id, ['operations' => 'invalid'])->assertStatus(401);
+        $this->patchJson('https://foreign.test/admin/content/drafts/'.$id, ['operations' => 'invalid'])->assertStatus(404);
+        $this->post('https://a.test/admin/login', ['login_key' => 'publisher', 'password' => 'cred-p'])->assertStatus(302);
+        $this->patchJson('https://b.test/admin/content/drafts/'.$id, ['operations' => 'invalid'])->assertStatus(401);
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testPreparationRejectsCyclesDanglingMenusAndAllReservedOwners(): void
+    {
+        $a = $this->sealDocument('a', NodeKind::Page, new PageBody('b', 'a', [], ['main' => new Slot('main', [])]));
+        $b = $this->sealDocument('b', NodeKind::Page, new PageBody('a', 'b', [], ['main' => new Slot('main', [])]));
+        $badMenu = $this->sealDocument('bad-menu', NodeKind::Menu, new MenuBody([new InternalLink('Missing', 'foreign')]));
+        $this->rejectPrepare('page_cycle', ['a' => ['ru' => $a->revision], 'b' => ['ru' => $b->revision]]);
+        $this->rejectPrepare('dangling_menu_target', ['bad-menu' => ['ru' => $badMenu->revision]]);
+        foreach (['admin', 'api', 'shop'] as $slug) {
+            $page = $this->sealDocument('reserved-'.$slug, NodeKind::Page, new PageBody(null, $slug, [], ['main' => new Slot('main', [])]));
+            $this->rejectPrepare($slug === 'shop' ? 'reserved_subtree_conflict' : 'reserved_prefix_conflict',
+                ['reserved-'.$slug => ['ru' => $page->revision]]);
+        }
+        // CompileRoutes is a public port too: a direct cyclic input must terminate with a reason.
+        $this->asPublisherA(function () use ($a, $b): void {
+            $rows = app(DocumentRows::class);
+            try {
+                app(CompileRoutes::class)->handle($this->siteA,
+                    ['a' => ['ru' => $rows->read($this->siteA, $a)], 'b' => ['ru' => $rows->read($this->siteA, $b)]],
+                    new RouteContributions(1, 'a.test'));
+                self::fail('Direct route compilation must reject the cycle');
+            } catch (PublicationException $e) {
+                self::assertSame('page_cycle', $e->errorCode);
+            }
+        });
+        $this->assertCleanScopeTickets();
+    }
+
+    private function rejectPrepare(string $code, array $revisions): void
+    {
+        $before = $this->dbSnapshot();
+        try {
+            $this->prepare($revisions);
+            self::fail('Preparation must reject '.$code);
+        } catch (PublicationException $e) {
+            self::assertSame($code, $e->errorCode);
+        }
+        self::assertSame($before, $this->dbSnapshot());
+    }
+
+    public function testTwoInstallationsWithSameIdsAndPathsStayIsolatedInOneProcess(): void
+    {
+        $originalDb = config('database.connections.pgsql.database');
+        $otherDb = (string) getenv('T36_OTHER_DATABASE');
+        self::assertNotSame('', $otherDb, 'Runner must supply a second disposable installation database');
+        self::assertNotSame($originalDb, $otherDb);
+        $originalTopology = file_get_contents($this->topology);
+        $originalScope = $this->siteA;
+        $originalPublisher = $this->publisherA;
+        $binding = $originalScope->physical;
+        // Both installations deliberately use identical Content IDs and routes.
+        $first = $this->sealDocument('shared-home', NodeKind::Page,
+            new PageBody(null, 'home', ['title' => 'Installation A'], ['main' => new Slot('main', [])]));
+        $menu = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new InternalLink('Menu A', 'shared-home')]));
+        $this->publish($this->prepare(['shared-home' => ['ru' => $first->revision], 'main-menu' => ['ru' => $menu->revision]]));
+        $this->get('https://a.test/')->assertStatus(200)->assertSee('Menu A'); // Warm cache before switching.
+        try {
+            $this->flushSession();
+            auth()->guard()->forgetUser();
+            config(['database.connections.pgsql.database' => $otherDb]);
+            DB::purge('pgsql');
+            $this->guard->resetPublicSchema(DB::connection('pgsql'), $otherDb);
+            DB::purge('pgsql');
+            $kernel = app(Kernel::class);
+            self::assertSame(0, $kernel->call('flexcms:schema', ['--mode' => 'apply', '--connection' => 'pgsql',
+                '--database' => $otherDb, '--profile' => $this->profile]), $kernel->output());
+            app(SchemaMigrator::class)->migrateSets(['flexcms/content:tenant', 'flexcms/media-publication:tenant',
+                'studio/pickup:tenant', 'flexcms/publication:tenant'], 'pgsql');
+            $otherInstall = '00000000-0000-7000-8000-000000000099';
+            $otherAccount = '00000000-0000-7000-8000-000000000098';
+            app(\CoreX\Context\Laravel\DatabaseScopeControl::class)->register($otherAccount, $binding);
+            $topology = json_decode($originalTopology, true, flags: JSON_THROW_ON_ERROR);
+            $topology['installation'] = $otherInstall;
+            $topology['appDatabase'] = $otherDb;
+            $topology['channels'] = $this->profile === 'store'
+                ? [self::SITE_A => ['storeId' => self::SITE_A, 'sellerId' => $otherAccount, 'channel' => 'retail']] : [];
+            file_put_contents($this->topology, json_encode($topology, JSON_THROW_ON_ERROR));
+            DB::table('dlv_installations')->insert(['installation_id' => $otherInstall, 'activation_id' => $otherInstall,
+                'account_id' => $otherAccount, 'profile' => $this->profile, 'deployment_id' => $binding->deploymentId,
+                'binding_id' => $binding->bindingId, 'binding_generation' => $binding->bindingGeneration,
+                'account_incarnation' => $binding->accountIncarnation, 'restore_epoch' => $binding->restoreEpoch,
+                'stage' => 'installing', 'desired_release' => 'b1', 'active_release' => 'b1']);
+            // Use the real install port and real role administration, retaining physical verification.
+            app()->instance('request', \Illuminate\Http\Request::create('https://c.test/'));
+            VerifiedInstall::run(function ($install): void {
+                $receipt = app(CreateFirstSite::class)->handle($install, new SiteSeed(self::SITE_A, 'c.test'));
+                app(CreateFirstAdmin::class)->handle($install, new FirstAdminInput($receipt->key, 'admin-c', 'synthetic-c'));
+            });
+            DB::table('dlv_installations')->update(['stage' => 'ready']);
+            $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
+            $admin = app(SiteUserProvider::class)->member($scope, self::ADMIN, 1);
+            auth()->guard()->setUser($admin);
+            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function () use ($admin): void {
+                $roles = app(RoleAdministration::class);
+                $role = $roles->create('publisher-c', 'Publisher C');
+                foreach (['panel', 'preview', 'read', 'write', 'publish', 'field.title.read', 'field.title.write'] as $action) {
+                    $roles->setScope($role, SitesModule::NODE, $action, Scope::Account);
+                }
+                $roles->assign($role, $admin);
+            });
+            $this->siteA = $scope;
+            $this->publisherA = $admin;
+            $second = $this->sealDocument('shared-home', NodeKind::Page,
+                new PageBody(null, 'home', ['title' => 'Installation C'], ['main' => new Slot('main', [])]));
+            $otherMenu = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new InternalLink('Menu C', 'shared-home')]));
+            $this->publish($this->prepare(['shared-home' => ['ru' => $second->revision], 'main-menu' => ['ru' => $otherMenu->revision]]));
+            $otherTopology = file_get_contents($this->topology);
+            foreach ([false, true, false, true] as $other) {
+                $this->flushSession();
+                auth()->guard()->forgetUser();
+                config(['database.connections.pgsql.database' => $other ? $otherDb : $originalDb]);
+                DB::purge('pgsql');
+                file_put_contents($this->topology, $other ? $otherTopology : $originalTopology);
+                $host = $other ? 'c.test' : 'a.test';
+                $label = $other ? 'C' : 'A';
+                $wrong = $other ? 'A' : 'C';
+                $this->get('https://'.$host.'/')->assertStatus(200)->assertSee('<title>Installation '.$label.'</title>', false)
+                    ->assertSee('Menu '.$label)->assertDontSee('Menu '.$wrong)
+                    ->assertSee('href="https://'.$host.'/"', false)->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+                $this->getJson('https://'.$host.'/api/v1/page?path=/')->assertStatus(200)
+                    ->assertJsonPath('canonical', 'https://'.$host.'/')->assertJsonPath('pageId', 'shared-home');
+                $this->get('https://'.($other ? 'a.test' : 'c.test').'/')->assertStatus(404);
+                $this->assertCleanScopeTickets();
+            }
+        } finally {
+            auth()->guard()->forgetUser();
+            config(['database.connections.pgsql.database' => $originalDb]);
+            DB::purge('pgsql');
+            file_put_contents($this->topology, $originalTopology);
+            $this->siteA = $originalScope;
+            $this->publisherA = $originalPublisher;
+        }
+    }
+
+    public function testMenuCreationRollbackUsesRealPostgresAndLeavesNoTickets(): void
+    {
+        $armed = true;
+        DB::listen(static function (QueryExecuted $event) use (&$armed): void {
+            if ($armed && str_contains($event->sql, 'insert into "cms_drafts"')) {
+                $armed = false;
+                self::assertTrue($event->connection->getPdo()->inTransaction());
+                throw new \RuntimeException('t36-rollback');
+            }
+        });
+        try {
+            $this->asPublisherA(fn () => app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
+            self::fail('Expected rollback');
+        } catch (\RuntimeException $e) {
+            self::assertSame('t36-rollback', $e->getMessage());
+        }
+        foreach (['cms_nodes', 'cms_drafts'] as $table) {
+            $read = $this->readInFreshConnection($table, ['node_id' => 'main-menu']);
+            self::assertNotSame($read['mainPid'], $read['pid']);
+            self::assertSame([], $read['rows']);
+        }
+        $this->asPublisherA(fn () => app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
+        self::assertSame(1, DB::table('cms_nodes')->where('node_id', 'main-menu')->count());
+        self::assertContains('rolled-back', $this->assertCleanScopeTickets());
+    }
+}

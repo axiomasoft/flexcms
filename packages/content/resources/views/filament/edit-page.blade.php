@@ -28,9 +28,41 @@
         @if ($form->kind->value === 'page')
             <fieldset aria-label="Адрес и SEO">
                 <label>Название <input name="page-title" value="{{ $form->seo['title'] ?? '' }}" wire:change="setPageMetadata('title', $event.target.value)"></label>
+                <label>Родитель <select name="page-parent" wire:change="setPageMetadata('parentId', $event.target.value)">
+                    <option value="">Без родителя</option>
+                    @foreach ($navigationTargets as $target)
+                        @if ($target['nodeId'] !== $form->nodeId)
+                            <option value="{{ $target['nodeId'] }}" @selected($form->parentId === $target['nodeId'])>{{ $target['title'] }}</option>
+                        @endif
+                    @endforeach
+                </select></label>
+                <button type="button" wire:click="chooseHome">Сделать главной (адрес /)</button>
+                <button type="button" wire:click="openMenu">Открыть меню</button>
                 <label>Slug <input name="page-slug" value="{{ $form->slug }}" wire:change="setPageMetadata('slug', $event.target.value)"></label>
                 <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
                 <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
+            </fieldset>
+        @endif
+        @if ($form->kind->value === 'menu')
+            <fieldset aria-label="Меню сайта">
+                <ol>
+                    @foreach ($form->menuItems as $index => $item)
+                        <li>
+                            <label>Название <input value="{{ $item['label'] ?? '' }}" wire:change="setMenuItem({{ $index }}, 'label', $event.target.value)"></label>
+                            <label>Страница <select wire:change="setMenuItem({{ $index }}, 'nodeId', $event.target.value)">
+                                <option value="">Выберите страницу</option>
+                                @foreach ($navigationTargets as $target)
+                                    <option value="{{ $target['nodeId'] }}" @selected(($item['nodeId'] ?? null) === $target['nodeId'])>{{ $target['title'] }}</option>
+                                @endforeach
+                            </select></label>
+                            <label>HTTPS ссылка <input value="{{ $item['href'] ?? '' }}" wire:change="setMenuItem({{ $index }}, 'href', $event.target.value)"></label>
+                            <button type="button" wire:click="moveMenuItem({{ $index }}, -1)">Выше</button>
+                            <button type="button" wire:click="moveMenuItem({{ $index }}, 1)">Ниже</button>
+                            <button type="button" wire:click="removeMenuItem({{ $index }})">Удалить</button>
+                        </li>
+                    @endforeach
+                </ol>
+                <button type="button" wire:click="addMenuItem">Добавить ссылку</button>
             </fieldset>
         @endif
         @if ($form->kind->value === 'section' || !empty($form->sectionValues))

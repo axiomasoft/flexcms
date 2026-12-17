@@ -835,7 +835,7 @@ final class ResolvePage
             foreach ($rev->body->items as $item) {
                 $href = $item->targetNodeId !== null
                     ? ($canonicalPathByNode[$item->targetNodeId] ?? null)
-                    : $item->externalUrl;
+                    : $item->href;
                 if ($href === null || $href === '') {
                     continue;
                 }

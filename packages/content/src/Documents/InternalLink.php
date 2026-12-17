@@ -25,7 +25,12 @@ final readonly class InternalLink
         if ($targetNodeId !== null && !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $targetNodeId)) {
             throw new ContentException('invalid_link_target', 422, "Invalid targetNodeId '{$targetNodeId}'.");
         }
-        if ($href !== null && (!str_starts_with($href, 'https://') || strlen($href) > 512 || strpbrk($href, "<>\"\0\r\n") !== false)) {
+        if ($href !== null && (
+            !str_starts_with($href, 'https://') || strlen($href) > 512
+            || preg_match('/[\\x00-\\x20\\x7f<>"\\\\]/', $href) === 1
+            || filter_var($href, FILTER_VALIDATE_URL) === false
+            || parse_url($href, PHP_URL_USER) !== null || parse_url($href, PHP_URL_PASS) !== null
+        )) {
             throw new ContentException('invalid_link_href', 422, 'External link must use an allowed https:// URL.');
         }
     }
