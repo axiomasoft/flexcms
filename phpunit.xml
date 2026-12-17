@@ -44,5 +44,8 @@
     <testsuite name="T12">
       <file>tests/Feature/OperationParityTest.php</file>
     </testsuite>
+    <testsuite name="T13">
+      <directory>tests/PreviousClient</directory>
+    </testsuite>
   </testsuites>
 </phpunit>

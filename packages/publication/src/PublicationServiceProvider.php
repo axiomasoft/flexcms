@@ -14,19 +14,23 @@ use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\MediaPublication\ConfirmGrantUses;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\Publication\Contracts\ExtensionGate;
+use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationChanged;
 use FlexCMS\Publication\Events\WarmPublishedPage;
 use FlexCMS\Publication\Http\PublicationRoutes;
+use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\SchemaSets;
+use FlexCMS\Publication\Queries\CollectPageReferences;
 use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
+use FlexCMS\Publication\Queries\ResolvePage;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
@@ -118,6 +122,26 @@ final class PublicationServiceProvider extends ServiceProvider
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
+        $this->app->bind(CollectPageReferences::class, static fn ($app): CollectPageReferences => new CollectPageReferences(
+            listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
+        ));
+
+        $this->app->bind(ResolvePage::class, static fn ($app): ResolvePage => new ResolvePage(
+            generations: $app->make(GenerationRows::class),
+            documentRows: $app->make(DocumentRows::class),
+            registry: $app->make(BlockRegistry::class),
+            cache: $app->make(PageCache::class),
+            resolveField: $app->make(ResolveField::class),
+            listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
+            extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
+            authorizer: $app->make(PublicationAuthorizer::class),
+            releaseStore: $app->make(ReleaseStore::class),
+            collectReferences: $app->make(CollectPageReferences::class),
+            fieldPolicy: $app->bound(FieldPolicy::class) ? $app->make(FieldPolicy::class) : null,
+        ));
+
+        $this->app->singleton(PageMapper::class);
+
         $this->app->bind(ReadPublishedPage::class, static fn ($app): ReadPublishedPage => new ReadPublishedPage(
             generations: $app->make(GenerationRows::class),
             documentRows: $app->make(DocumentRows::class),
@@ -136,6 +160,8 @@ final class PublicationServiceProvider extends ServiceProvider
             publish: $app->make(Publish::class),
             reader: $app->make(ReadPublishedPage::class),
             authorizer: $app->make(PublicationAuthorizer::class),
+            resolvePage: $app->make(ResolvePage::class),
+            pageMapper: $app->make(PageMapper::class),
         ));
     }
 

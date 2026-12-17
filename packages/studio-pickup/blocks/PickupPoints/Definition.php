@@ -31,6 +31,13 @@ final class Definition
                     'allowedLayers' => ['schema','theme','call','shared','local','locked'],
                     'default' => 2,
                 ],
+                'afterId' => [
+                    'type' => 'text',
+                    'max' => 96,
+                    'required' => false,
+                    'nullable' => true,
+                    'allowedLayers' => ['schema', 'local'],
+                ],
             ],
             'variants' => [
                 'default' => ['view' => 'views/default.blade.php', 'css' => []],

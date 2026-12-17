@@ -7,12 +7,15 @@ namespace FlexCMS\Publication\Http;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
+use FlexCMS\Publication\Queries\ResolvePage;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\PublicAction;
@@ -57,6 +60,8 @@ final readonly class PublicationRoutes
         private ReadPublishedPage $reader,
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private ?ResolvePage $resolvePage = null,
+        private ?PageMapper $pageMapper = null,
     ) {}
 
     public static function registerLazy(Router $router): void
@@ -64,6 +69,7 @@ final readonly class PublicationRoutes
         $router->post('admin/publication/prepare', static fn (Request $request): Response => app(self::class)->prepareEndpoint($request))->middleware('web');
         $router->post('admin/publication/publish', static fn (Request $request): Response => app(self::class)->publishEndpoint($request))->middleware('web');
         $router->match(['GET', 'HEAD'], 'public-page', static fn (Request $request): Response => app(self::class)->publicPageEndpoint($request));
+        $router->get('api/v1/page', static fn (Request $request): Response => app(self::class)->apiV1PageEndpoint($request));
 
         // T11-R1-13: Real public GET/HEAD route registered as lowest-priority fallback AFTER all system routes!
         $router->fallback(static fn (Request $request): Response => app(self::class)->publicPathEndpoint($request));
@@ -177,6 +183,179 @@ final readonly class PublicationRoutes
         $rawPath = (string) ($request->query('path') ?? '/');
 
         return $this->servePublicPath($request, $rawPath);
+    }
+
+    public function apiV1PageEndpoint(Request $request): Response
+    {
+        $requestId = (string) Str::uuid();
+        $resolvedSite = null;
+
+        try {
+            $resolvedSite = $this->resolvePublicSite($request);
+            $viewer = Viewer::guest();
+
+            return app(PublicExecution::class)->run($resolvedSite, $viewer, PublicAction::Read, function () use ($request, $resolvedSite, $viewer, $requestId): Response {
+                $rawPath = $this->extractStrictApiPagePath($request);
+
+                $resolver = $this->resolvePage ?? app(ResolvePage::class);
+                $mapper = $this->pageMapper ?? app(PageMapper::class);
+                $view = $resolver->handle(
+                    $resolvedSite,
+                    $viewer,
+                    new PageRequest($rawPath, (string) $request->getHost(), 'page_v1'),
+                );
+
+                if ($view->status === 200) {
+                    if ($view->owner !== null && $view->owner !== 'cms.content') {
+                        return $this->apiProblem('api.v1.page', $resolvedSite->siteId, 404, 'not_found', 'Not Found', [], $requestId);
+                    }
+                    if ($view->nodeId === null) {
+                        return $this->apiProblem('api.v1.page', $resolvedSite->siteId, 404, 'not_found', 'Not Found', [], $requestId);
+                    }
+                    $payload = $mapper->map($view);
+                    if ($request->isMethod('HEAD')) {
+                        return response('', 200, self::SECURITY_HEADERS + ['Content-Type' => 'application/json']);
+                    }
+
+                    return response()->json($payload, 200, self::SECURITY_HEADERS);
+                }
+
+                if ($view->status === 301) {
+                    return response('', 301, ($view->headers) + self::SECURITY_HEADERS);
+                }
+
+                if ($view->status === 410) {
+                    return response('', 410, self::SECURITY_HEADERS);
+                }
+
+                return match ($view->status) {
+                    400, 422 => $this->apiProblem(
+                        'api.v1.page',
+                        $resolvedSite->siteId,
+                        422,
+                        'invalid_input',
+                        'Unprocessable Content',
+                        [['field' => 'path', 'code' => 'invalid_input']],
+                        $requestId,
+                    ),
+                    403 => $this->apiProblem('api.v1.page', $resolvedSite->siteId, 403, 'forbidden', 'Forbidden', [], $requestId),
+                    503 => $this->apiProblem(
+                        'api.v1.page',
+                        $resolvedSite->siteId,
+                        503,
+                        'retry_later',
+                        'Service Unavailable',
+                        [],
+                        $requestId,
+                        ['Retry-After' => '5'],
+                    ),
+                    default => $this->apiProblem('api.v1.page', $resolvedSite->siteId, 404, 'not_found', 'Not Found', [], $requestId),
+                };
+            });
+        } catch (Denied $e) {
+            $status = $e->getCode() ?: 404;
+            $code = match ($status) {
+                403 => 'forbidden',
+                422 => 'invalid_input',
+                503 => 'retry_later',
+                default => 'not_found',
+            };
+            $errors = $status === 422 && $e->getMessage() !== '' && $e->getMessage() !== 'invalid_input'
+                ? [['field' => $e->getMessage(), 'code' => 'invalid_input']]
+                : [];
+            $extra = $status === 503 ? ['Retry-After' => '5'] : [];
+
+            return $this->apiProblem('api.v1.page', $resolvedSite?->siteId, $status, $code, Response::$statusTexts[$status] ?? $code, $errors, $requestId, $extra);
+        } catch (PublicationException $e) {
+            $status = $e->httpStatus;
+            $code = match ($status) {
+                400, 422 => 'invalid_input',
+                403 => 'forbidden',
+                503 => 'retry_later',
+                default => 'not_found',
+            };
+            $extra = $status === 503 ? ['Retry-After' => '5'] : [];
+
+            return $this->apiProblem('api.v1.page', $resolvedSite?->siteId, $status, $code, Response::$statusTexts[$status] ?? $code, [], $requestId, $extra);
+        }
+    }
+
+    private function extractStrictApiPagePath(Request $request): string
+    {
+        if ($request->getContent() !== '') {
+            throw new Denied('body', 422);
+        }
+
+        $rawQuery = (string) $request->server->get('QUERY_STRING', '');
+        if ($rawQuery === '') {
+            throw new Denied('path', 422);
+        }
+
+        $pairs = explode('&', $rawQuery);
+        if (count($pairs) !== 1) {
+            $badField = 'query';
+            foreach ($pairs as $pair) {
+                $k = urldecode(explode('=', $pair, 2)[0]);
+                if ($k !== 'path') {
+                    $badField = $k !== '' ? $k : 'query';
+                    break;
+                }
+                $badField = 'path';
+            }
+            throw new Denied($badField, 422);
+        }
+
+        $parts = explode('=', $pairs[0], 2);
+        $key = urldecode($parts[0]);
+        if ($key !== 'path' || !isset($parts[1])) {
+            throw new Denied($key !== '' ? $key : 'path', 422);
+        }
+
+        $rawPath = $request->query('path');
+        if (!is_string($rawPath) || $rawPath === '') {
+            throw new Denied('path', 422);
+        }
+
+        return $rawPath;
+    }
+
+    /**
+     * @param list<array{field: string, code: string}> $errors
+     * @param array<string, string> $extraHeaders
+     */
+    private function apiProblem(
+        string $operation,
+        ?string $siteId,
+        int $status,
+        string $code,
+        string $title,
+        array $errors,
+        string $requestId,
+        array $extraHeaders = [],
+    ): Response {
+        logger()->notice('publication.denied', [
+            'operation' => $operation,
+            'site' => $siteId,
+            'reason' => $code,
+            'requestId' => $requestId,
+        ]);
+
+        $body = [
+            'type' => 'urn:flex:problem:'.str_replace('_', '-', $code),
+            'title' => $title,
+            'status' => $status,
+            'code' => $code,
+            'requestId' => $requestId,
+        ];
+        if ($errors !== []) {
+            $body['errors'] = $errors;
+        }
+
+        return response()->json(
+            $body,
+            $status,
+            self::SECURITY_HEADERS + $extraHeaders + ['Content-Type' => 'application/problem+json'],
+        );
     }
 
     public function publicPathEndpoint(Request $request): Response
