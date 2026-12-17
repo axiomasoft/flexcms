@@ -91,7 +91,7 @@ final class InspectorTargetTest extends PublicationTestCase
     }
 
 
-    private function seed(string $node = 'target', ?string $section = null): void
+    private function seedFixture(string $node = 'target', ?string $section = null): void
     {
         DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($node, $section): void {
             app(DocumentRows::class)->createNode($this->siteA, $node, NodeKind::Page);
@@ -141,7 +141,7 @@ final class InspectorTargetTest extends PublicationTestCase
     public function testKeyboardSelectionCancelAndLocalConfirmationOnRealLivewire(): void
     {
         $this->asEditorA(function (): void {
-            $this->seed();
+            $this->seedFixture();
             $before = $this->dbSnapshot();
             $component = Livewire::test(EditPage::class, ['nodeId' => 'target', 'sessionId' => 'keyboard-t34']);
             $component->call('preview')->assertSee('Выбрать поле с клавиатуры');
@@ -165,8 +165,8 @@ final class InspectorTargetTest extends PublicationTestCase
     {
         $this->asEditorA(function (): void {
             $this->section();
-            $this->seed(section: 'shared');
-            $this->seed('other', 'shared');
+            $this->seedFixture(section: 'shared');
+            $this->seedFixture('other', 'shared');
             $panel = $this->panel();
             self::assertSame('shared', $panel->selectedTarget->layer);
             $before = $this->dbSnapshot();
@@ -192,14 +192,14 @@ final class InspectorTargetTest extends PublicationTestCase
     {
         $this->asEditorA(function (): void {
             $this->section();
-            $this->seed(section: 'shared');
+            $this->seedFixture(section: 'shared');
             DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function (): void {
                 app(DocumentRows::class)->createNode($this->siteA, 'inherited', NodeKind::Section);
                 app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('inherited', 'ru', 0, 'b1', 'seed-inherited', []),
                     new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteA, 'inherited', 'ru'), 0, null,
                         new SectionBody(['preset' => 'shared'])));
             }));
-            $this->seed('downstream', 'inherited');
+            $this->seedFixture('downstream', 'inherited');
             $component = Livewire::test(EditPage::class, ['nodeId' => 'target', 'sessionId' => 'shared-keyboard']);
             $component->call('preview')->call('selectField', $this->marker($component->instance()))
                 ->set('selectionValue', 'Inherited change')->call('prepareSelectedEdit', true);
@@ -215,7 +215,7 @@ final class InspectorTargetTest extends PublicationTestCase
     public function testReorderAndCloneInvalidatePreparedTargetWithoutTouchingNeighbour(): void
     {
         $this->asEditorA(function (): void {
-            $this->seed();
+            $this->seedFixture();
             $panel = $this->panel();
             $panel->selectionValue = 'Must not land';
             $panel->prepareSelectedEdit();
@@ -238,11 +238,11 @@ final class InspectorTargetTest extends PublicationTestCase
     {
         $this->asEditorA(function (): void {
             $this->section();
-            $this->seed(section: 'shared');
+            $this->seedFixture(section: 'shared');
             $panel = $this->panel();
             $panel->selectionValue = 'Stale scope';
             $panel->prepareSelectedEdit(true);
-            $this->seed('new-page', 'shared');
+            $this->seedFixture('new-page', 'shared');
             $before = $this->dbSnapshot();
             try { $panel->confirmSelectedEdit(); self::fail('New dependency must invalidate confirmation'); }
             catch (ContentException $e) {
@@ -256,7 +256,7 @@ final class InspectorTargetTest extends PublicationTestCase
     public function testForeignSessionHiddenPlacementAndUnboundRootsHaveNoWritableTarget(): void
     {
         $this->asEditorA(function (): void {
-            $this->seed();
+            $this->seedFixture();
             $ticket = app(IssuePreview::class)->handle($this->siteA, app(Viewer::class), new DraftVersion('target', 'ru', 1, 'agency'),
                 sessionId: 'owner', hiddenInstances: ['two']);
             $resolver = app(ResolveSelection::class);
@@ -277,7 +277,7 @@ final class InspectorTargetTest extends PublicationTestCase
     public function testFailureAfterActualDraftUpdateRollsBackAndClosesControlTicket(): void
     {
         $this->asEditorA(function (): void {
-            $this->seed();
+            $this->seedFixture();
             $panel = $this->panel();
             $panel->selectionValue = 'Interrupted';
             $panel->prepareSelectedEdit();
