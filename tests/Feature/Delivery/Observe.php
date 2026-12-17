@@ -41,6 +41,11 @@ Application::starting(static function () {
         $record(['point'=>$point]);
         if ($point === 'before.probe') {
             $record(['ready'=>DB::table('dlv_installations')->sole()->stage === 'ready']);
+            foreach (app()->registrations as $registration) {
+                if ($registration[1] === \FlexCMS\Content\ContentServiceProvider::class) {
+                    $record(['contentRegistration'=>$registration]);
+                }
+            }
         }
         if ($fault === 'lose-lock' && $point === 'saved.ready') {
             $lock = DB::connection('runtime_control');

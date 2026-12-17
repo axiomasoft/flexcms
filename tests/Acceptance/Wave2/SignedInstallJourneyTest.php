@@ -77,6 +77,9 @@ final class SignedInstallJourneyTest extends TestCase
         self::assertSame('installing', $app->table('dlv_installations')->sole()->stage);
         self::assertSame(1, $app->table('pub_heads')->sole()->generation);
         self::assertSame([false], array_column($this->trace, 'ready'));
+        self::assertSame([[
+            \App\Bridge\Boot\ProfileServiceProvider::class, \FlexCMS\Content\ContentServiceProvider::class, false,
+        ]], array_column($this->trace, 'contentRegistration'));
         $this->assertSettled();
         $this->runStep('lose-lock', 'install_lock_lost');
         self::assertNull($app->table('dlv_installations')->sole()->active_release);
