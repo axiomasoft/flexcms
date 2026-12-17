@@ -10,7 +10,6 @@ use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
 use FlexCMS\Sites\{ResolveSite, SiteInput, SitesModule};
-use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use FlexCMS\Content\{CreateMenu, CreatePage, SaveDraft, SealRequest, SealRevision};
@@ -26,6 +25,7 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
@@ -121,7 +121,8 @@ final class SiteNavigationTest extends PublicationTestCase
         }
         $this->get('https://a.test/company/visit')->assertStatus(200)->assertSee('href="https://a.test/company/visit"', false);
         $this->get('https://a.test/')->assertStatus(200)->assertSee('href="/company/visit"', false)->assertDontSee('href="/company/contact"', false);
-        $this->getJson('https://a.test/api/v1/page?path=/company/visit')->assertStatus(200)->assertJsonPath('pageId', $child)
+        $this->getJson('https://a.test/api/v1/page?path=%2Fcompany%2Fvisit')->assertStatus(422);
+        $this->get('https://a.test/api/v1/page?path=%2Fcompany%2Fvisit', ['Accept' => 'application/json'])->assertStatus(200)->assertJsonPath('pageId', $child)
             ->assertJsonPath('canonical', 'https://a.test/company/visit');
         self::assertNotContains('/company/visit', array_column($g3->routeMap->sitemap, 'path'));
 
@@ -242,11 +243,16 @@ final class SiteNavigationTest extends PublicationTestCase
             auth()->guard()->forgetUser();
             config(['database.connections.pgsql.database' => $otherDb]);
             DB::purge('pgsql');
+            self::assertSame($otherDb, DB::selectOne('SELECT current_database() AS name')->name);
             $this->guard->resetPublicSchema(DB::connection('pgsql'), $otherDb);
             DB::purge('pgsql');
-            $kernel = app(Kernel::class);
-            self::assertSame(0, $kernel->call('flexcms:schema', ['--mode' => 'apply', '--connection' => 'pgsql',
-                '--database' => $otherDb, '--profile' => $this->profile]), $kernel->output());
+            // Provision the installation through its own CLI boot, before serving it in this process.
+            // The active HTTP application's schema services belong to the first installation.
+            $schema = new Process([PHP_BINARY, 'artisan', 'flexcms:schema', '--mode=apply', '--connection=pgsql',
+                '--database='.$otherDb, '--profile='.$this->profile, '--json'], getcwd(), ['DB_DATABASE' => $otherDb]);
+            $schema->setTimeout(120);
+            self::assertSame(0, $schema->run(), $schema->getOutput().$schema->getErrorOutput());
+            self::assertTrue(DB::connection('pgsql')->getSchemaBuilder()->hasTable('migrations'));
             app(SchemaMigrator::class)->migrateSets(['flexcms/content:tenant', 'flexcms/media-publication:tenant',
                 'studio/pickup:tenant', 'flexcms/publication:tenant'], 'pgsql');
             $otherInstall = '00000000-0000-7000-8000-000000000099';
@@ -300,7 +306,7 @@ final class SiteNavigationTest extends PublicationTestCase
                 $this->get('https://'.$host.'/')->assertStatus(200)->assertSee('<title>Installation '.$label.'</title>', false)
                     ->assertSee('Menu '.$label)->assertDontSee('Menu '.$wrong)
                     ->assertSee('href="https://'.$host.'/"', false)->assertHeader('Content-Type', 'text/html; charset=UTF-8');
-                $this->getJson('https://'.$host.'/api/v1/page?path=/')->assertStatus(200)
+                $this->get('https://'.$host.'/api/v1/page?path=%2F', ['Accept' => 'application/json'])->assertStatus(200)
                     ->assertJsonPath('canonical', 'https://'.$host.'/')->assertJsonPath('pageId', 'shared-home');
                 $this->get('https://'.($other ? 'a.test' : 'c.test').'/')->assertStatus(404);
                 $this->assertCleanScopeTickets();
@@ -318,19 +324,23 @@ final class SiteNavigationTest extends PublicationTestCase
     public function testMenuCreationRollbackUsesRealPostgresAndLeavesNoTickets(): void
     {
         $armed = true;
-        DB::listen(static function (QueryExecuted $event) use (&$armed): void {
-            if ($armed && str_contains($event->sql, 'insert into "cms_drafts"')) {
+        $failure = new \RuntimeException('t36-rollback');
+        DB::listen(static function (QueryExecuted $event) use (&$armed, $failure): void {
+            if ($armed && preg_match('/^\s*insert\s+into\s+"?cms_drafts"?\s/i', $event->sql) === 1) {
                 $armed = false;
                 self::assertTrue($event->connection->getPdo()->inTransaction());
-                throw new \RuntimeException('t36-rollback');
+                self::assertSame(1, $event->connection->table('cms_nodes')->where('node_id', 'main-menu')->count());
+                self::assertSame(1, $event->connection->table('cms_drafts')->where('node_id', 'main-menu')->count());
+                throw $failure;
             }
         });
         try {
             $this->asPublisherA(fn () => app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
             self::fail('Expected rollback');
         } catch (\RuntimeException $e) {
-            self::assertSame('t36-rollback', $e->getMessage());
+            self::assertSame($failure, $e);
         }
+        self::assertFalse($armed, 'The failure must occur after the real draft INSERT.');
         foreach (['cms_nodes', 'cms_drafts'] as $table) {
             $read = $this->readInFreshConnection($table, ['node_id' => 'main-menu']);
             self::assertNotSame($read['mainPid'], $read['pid']);
