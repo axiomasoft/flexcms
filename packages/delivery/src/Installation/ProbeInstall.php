@@ -30,7 +30,7 @@ final class ProbeInstall
         });
     }
 
-    public function check(InstallPlan $plan): array
+    public function check(InstallPlan $plan, array $publication): array
     {
         $intent = $plan->intent;
         $current = $intent->location->currentLink;
@@ -47,10 +47,15 @@ final class ProbeInstall
         })->everyMinute();
         $task->run(app());
         Guard::check($seen && Queue::size() === 0, 'scheduler');
-        $result = Fpm::run($plan, $current, function (Fpm $fpm) use ($intent) {
+        $result = Fpm::current($intent->location, function (Fpm $fpm) use ($intent, $publication) {
             [$status, $html, $headers] = $fpm->request('/');
             Guard::check($status === 200 && ($headers['x-release'] ?? '') === $intent->state->desiredRelease
-                && str_contains($html, '<main><h1>FlexCMS</h1>'), 'public_http_'.$status);
+                && str_contains($html, '<title>Главная</title>') && str_contains($html, 'Добро пожаловать'), 'public_http_'.$status);
+            [$status, $json] = $fpm->request('/api/v1/page?path=%2F');
+            $page = json_decode($json, true);
+            Guard::check($status === 200 && ($page['generation'] ?? null) === 'g'.$publication['generation']
+                && $page['pageId'] === $publication['node'] && $page['revision'] === 'r'.$publication['revision']
+                && $page['canonical'] === 'https://'.$intent->receipt->domain.'/', 'page_http_'.$status);
             if ($intent->receipt->profile === 'store') {
                 [$status, $shop] = $fpm->request('/shop');
                 Guard::check($status === 200 && str_contains($shop, 'data-variant-id="v1"'), 'store_http_'.$status);
@@ -65,12 +70,15 @@ final class ProbeInstall
                 'login_key'=>$intent->config['adminEmail'],'password'=>$intent->password]);
             Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
             [$status, $panel] = $fpm->request('/admin');
-            Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>'), 'panel_http_'.$status);
+            Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>')
+                && str_contains($panel, 'data-page="'.$publication['node'].'"')
+                && str_contains($panel, 'data-active-path')
+                && str_contains($panel, 'href="/admin/orders"') === ($intent->receipt->profile === 'store'), 'panel_http_'.$status);
             [$status, $closed] = $fpm->request('/install');
             Guard::check($status === 403 && !str_contains($closed, '<form'), 'install_http_'.$status);
             [$status] = $fpm->request('/admin/login', [], 'foreign.invalid');
             Guard::check($status === 404, 'foreign_http_'.$status);
-            return ['release'=>$intent->state->desiredRelease, 'page'=>hash('sha256',$html), 'panel'=>hash('sha256',$panel)];
+            return ['release'=>$intent->state->desiredRelease, 'generation'=>$page['generation'], 'page'=>hash('sha256',$html), 'panel'=>hash('sha256',$panel)];
         });
         $plan->boundary('after.probe');
         return $result;

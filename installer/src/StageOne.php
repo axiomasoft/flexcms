@@ -46,7 +46,7 @@ final readonly class StageOne
         }
 
         $command = $overrideCommand ?? [
-            PHP_BINARY,
+            PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr',
             $tree->treeDir.'/artisan',
             'flexcms:install-stage1',
             '--operation-id='.$operationId,

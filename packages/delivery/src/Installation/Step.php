@@ -12,6 +12,9 @@ enum Step: string
     case Admin = 'admin';
     case Module = 'module';
     case Role = 'role';
+    case Page = 'page';
+    case Publication = 'publication';
+    case Ready = 'ready';
 
     public function key(InstallPlan $plan): array
     {

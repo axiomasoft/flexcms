@@ -6,6 +6,7 @@ namespace FlexCMS\Delivery\Installation;
 
 use FlexCMS\Sites\{ResolveSite, SiteInput};
 use FlexCMS\Sites\Installation\VerifiedInstall;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -26,12 +27,16 @@ if ($_SERVER['REQUEST_URI'] === '/_environment') {
 require_once $root.'/vendor/autoload.php';
 $app = Host::application($private, $host, trim(InstallIntent::file(dirname($private).'/shared/secrets/app.key')));
 $app->booted(static function () use ($host) {
-    VerifiedInstall::closedProbe();
-    Route::get('/', static function (Request $request) use ($host) {
-        app(ResolveSite::class)->handle(SiteInput::http($request));
-        return response('<!doctype html><html lang="ru"><head><title>FlexCMS</title></head><body><main><h1>FlexCMS</h1>'
-            .($host['profile'] === 'store' ? '<a href="/shop">Магазин</a> ' : '')
-            .'<a href="/admin/login">Войти</a></main></body></html>')->header('X-Release', $host['release']);
+    $marker = \Illuminate\Support\Facades\DB::table('dlv_installations')->sole();
+    if ($marker->stage === 'installing') {
+        VerifiedInstall::closedProbe();
+    } else {
+        InstallFailure::check($marker->stage === 'ready' && $marker->active_release === $host['release'], 'foreign_marker');
+    }
+    app('events')->listen(RequestHandled::class, static function (RequestHandled $event) use ($host) {
+        if ($event->request->path() === '/' && $event->response->isOk()) {
+            $event->response->headers->set('X-Release', $host['release']);
+        }
     });
     Route::get('/install', static function (Request $request) {
         app(ResolveSite::class)->handle(SiteInput::http($request));

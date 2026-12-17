@@ -15,7 +15,8 @@ final class SitePanel
 {
     public static function configure(Panel $panel): Panel
     {
-        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])) {
+        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])
+            && app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class) === null) {
             require_once base_path('packages/content/src/autoload.php');
             app()->register(\FlexCMS\Content\ContentServiceProvider::class);
         }
