@@ -15,6 +15,7 @@ final readonly class ProfileBootPlan
         public array $writers,
         public string $lock,
         public string $schemaMap = '',
+        public array $schemaModules = [],
     ) {}
 
     public static function fromVerifiedFile(string $path): self

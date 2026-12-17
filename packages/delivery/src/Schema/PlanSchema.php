@@ -321,6 +321,7 @@ final readonly class PlanSchema
             'migrations' => $migrations,
             'prefixOwners' => $prefixOwners,
             'indexOwners' => $indexOwners,
+            'expectedCatalog' => $this->policy->expectedCatalog?->catalogDigest,
         ];
         $planDigest = hash('sha256', json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 

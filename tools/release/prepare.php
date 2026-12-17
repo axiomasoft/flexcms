@@ -2,6 +2,10 @@
 declare(strict_types=1);
 namespace FlexCMS\Release;
 
+use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
+
 require __DIR__.'/CompileProfile.php';
 
 $workspace = (new ReadWorkspace)->read(__DIR__.'/../../profiles/workspace.json');
@@ -11,7 +15,6 @@ foreach (['bootstrap/cache','storage/framework/views','storage/framework/cache',
         mkdir($dir, 0755, true);
     }
 }
-file_put_contents('bootstrap/plan.json', json_encode($plan, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
 foreach (['corex'=>'corex','corex-access'=>'corex-access','packman'=>'packman','modules'=>'packman-modules'] as $key => $package) {
     copy("vendor/axiomasoft/$package/config/$key.php", "config/$key.php");
 }
@@ -49,6 +52,38 @@ if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
+if (($argv[2] ?? null) === '--with-schema-modules') {
+    check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');
+    require_once 'packages/delivery/src/Schema/autoload.php';
+    $modules = $plan->modules;
+    foreach (SchemaComposition::CURRENT as $owner => $version) {
+        $target = SchemaComposition::directory($owner);
+        $source = __DIR__.'/../../'.$target;
+        foreach (['database', 'src'] as $part) {
+            $copyTree("$source/$part", "$target/$part");
+        }
+        foreach (['schema-map.json', 'schema-delta.json'] as $file) {
+            if (is_file("$source/$file")) {
+                check(copy("$source/$file", "$target/$file"), "copy $target/$file");
+            }
+        }
+        // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
+        if ($owner === 'flexcms/extensions') {
+            require_once "$target/src/autoload.php";
+            $name = (new DeclarativeBlockModule)->manifest()->composerName;
+            check(!array_key_exists($name, $modules), "duplicate module $name");
+            $modules[$name] = DeclarativeBlockModule::class;
+        }
+    }
+    require_once 'packages/content/src/autoload.php';
+    require_once 'packages/studio-pickup/src/autoload.php';
+    $map = SchemaComposition::build(readJson('profiles/schema-map.json'), $plan->profile, getcwd(), SchemaComposition::CURRENT);
+    $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+    check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
+    $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes),
+        'schemaModules' => SchemaComposition::CURRENT, 'modules' => $modules]);
+}
+file_put_contents('bootstrap/plan.json', json_encode($plan, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
 file_put_contents('artisan', <<<'PHP'
 #!/usr/bin/env php
 <?php

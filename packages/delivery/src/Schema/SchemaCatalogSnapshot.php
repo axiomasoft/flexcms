@@ -104,6 +104,96 @@ final readonly class SchemaCatalogSnapshot
         ];
     }
 
+    /** The external reference binds the payload even when it omits catalogDigest. */
+    public static function pinned(array $data, mixed $pin, string $connection = '', string $database = '', string $schema = 'public'): self
+    {
+        if (!is_string($pin) || $pin === '' || (isset($data['catalogDigest']) && $data['catalogDigest'] !== $pin)) {
+            throw new Exceptions\SchemaPlanException('catalog_baseline_corrupt', 'Missing or inconsistent catalog pin.');
+        }
+        foreach (['relations', 'columns', 'constraints', 'indexes', 'triggers', 'functions', 'moduleRecords'] as $section) {
+            if (!is_array($data[$section] ?? null)) {
+                throw new Exceptions\SchemaPlanException('catalog_baseline_corrupt', "Missing catalog section '{$section}'.");
+            }
+        }
+        $data['catalogDigest'] = $pin;
+
+        return self::fromNormalizedArray($data, $connection, $database, $schema);
+    }
+
+    public static function core(array $map, string $profile, string $connection = '', string $database = ''): self
+    {
+        $app = $map['profiles'][$profile]['connections']['app'] ?? [];
+        $pin = $app['coreBaseline'] ?? $app['expectedCatalog'] ?? null;
+        if (!is_string($pin) || !is_array($map['catalogBaselines'][$pin] ?? null)) {
+            throw new Exceptions\SchemaPlanException('catalog_baseline_missing', "Missing core baseline for '{$profile}'.");
+        }
+
+        return self::pinned($map['catalogBaselines'][$pin], $pin, $connection, $database);
+    }
+
+    /** @param array<string, self> $deltas Verified package => snapshot. */
+    public function compose(array $deltas): self
+    {
+        $merged = $this->normalizedStructure();
+        $names = array_fill_keys(array_keys($this->relations), true);
+        foreach ($this->indexes as $indexes) {
+            $names += array_fill_keys(array_keys($indexes), true);
+        }
+        $claims = [];
+        foreach ($this->moduleRecords as $record) {
+            $claims[$record['record_type']][$record['reference']] = true;
+        }
+        foreach ($deltas as $owner => $delta) {
+            $objects = ['table' => $delta->relations];
+            foreach ($delta->columns as $table => $columns) {
+                foreach ($columns as $column) {
+                    $objects['column'][$table.'.'.$column['attname']] = true;
+                }
+            }
+            foreach ($delta->relations as $name => $_) {
+                if (isset($names[$name])) {
+                    throw new Exceptions\SchemaPlanException('duplicate_table', "Duplicate relation '{$name}'.");
+                }
+                $names[$name] = true;
+            }
+            foreach ($delta->indexes as $indexes) {
+                foreach ($indexes as $index => $_) {
+                    if (isset($names[$index])) {
+                        throw new Exceptions\SchemaPlanException('duplicate_index', "Duplicate relation '{$index}'.");
+                    }
+                    $names[$index] = $objects['index'][$index] = true;
+                }
+            }
+            foreach ($delta->moduleRecords as $record) {
+                $type = $record['record_type'];
+                $ref = $record['reference'];
+                if (isset($claims[$type][$ref]) || $record['module_name'] !== $owner || !isset($objects[$type][$ref])) {
+                    throw new Exceptions\SchemaPlanException('owner_mismatch', "Invalid or duplicate claim '{$type}:{$ref}' by '{$owner}'.");
+                }
+                $claims[$type][$ref] = true;
+                $merged['moduleRecords'][] = $record;
+            }
+            foreach ($delta->schemaTables() as $table) {
+                if (!isset($claims['table'][$table])) {
+                    throw new Exceptions\SchemaPlanException('owner_mismatch', "Missing claim for '{$table}'.");
+                }
+            }
+            foreach (['relations', 'columns', 'constraints', 'indexes', 'triggers', 'functions'] as $section) {
+                foreach ($delta->{$section} as $name => $value) {
+                    if (isset($merged[$section][$name])) {
+                        throw new Exceptions\SchemaPlanException('catalog_conflict', "Duplicate {$section} entry '{$name}'.");
+                    }
+                    if ($section !== 'functions' && !isset($delta->relations[$name])) {
+                        throw new Exceptions\SchemaPlanException('owner_mismatch', "Foreign {$section} target '{$name}'.");
+                    }
+                    $merged[$section][$name] = $value;
+                }
+            }
+        }
+
+        return self::fromNormalizedArray($merged, $this->connection, $this->database, $this->schema);
+    }
+
     /**
      * Reconstructs a verified normalized catalog baseline from schema-map.json or saved evidence.
      *
@@ -123,6 +213,17 @@ final readonly class SchemaCatalogSnapshot
         $functions = is_array($data['functions'] ?? null) ? $data['functions'] : [];
         $moduleRecords = is_array($data['moduleRecords'] ?? null) ? $data['moduleRecords'] : [];
         $journal = is_array($data['journal'] ?? null) ? $data['journal'] : [];
+
+        ksort($relations, SORT_STRING);
+        ksort($columns, SORT_STRING);
+        ksort($constraints, SORT_STRING);
+        ksort($indexes, SORT_STRING);
+        ksort($triggers, SORT_STRING);
+        ksort($functions, SORT_STRING);
+        usort($moduleRecords, static fn (array $a, array $b): int =>
+            strcmp($a['record_type'], $b['record_type'])
+            ?: strcmp($a['reference'], $b['reference'])
+            ?: strcmp($a['module_name'], $b['module_name']));
 
         $normalized = [
             'relations' => $relations,
