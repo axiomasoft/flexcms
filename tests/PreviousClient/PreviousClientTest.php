@@ -161,7 +161,7 @@ final class PreviousClientTest extends PublicationTestCase
         }
         $routes = array_map(static fn ($r): string => $r->uri(), app('router')->getRoutes()->getRoutes());
         self::assertContains('api/v1/page', $routes);
-        self::assertNotContains('api/v1/offers', $routes);
+        self::assertSame($this->profile === 'store', in_array('api/v1/offers', $routes, true));
         $this->assertCleanScopeTickets();
     }
 

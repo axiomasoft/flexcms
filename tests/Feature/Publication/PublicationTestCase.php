@@ -546,6 +546,14 @@ abstract class PublicationTestCase extends TestCase
             ),
         ];
 
+        if ($this->profile === 'store') {
+            require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
+            $sources[] = new BlockPackageSource(
+                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
+            );
+        }
+
         $themeJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
         $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $this->repoRoot.'/tests/Fixtures/themeply/packages/css';
@@ -553,7 +561,7 @@ abstract class PublicationTestCase extends TestCase
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'studio',
+            profile: $this->profile === 'store' ? 'store' : 'studio',
             sources: $sources,
             themes: [
                 $this->repoRoot.'/themes/agency',
@@ -566,6 +574,7 @@ abstract class PublicationTestCase extends TestCase
             allowedRoots: [
                 $this->repoRoot.'/packages/content',
                 $this->repoRoot.'/packages/studio-pickup',
+                ...($this->profile === 'store' ? [$this->repoRoot.'/packages/storefront'] : []),
                 $this->repoRoot.'/themes',
                 $this->repoRoot.'/projects',
             ],

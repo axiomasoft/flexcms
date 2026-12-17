@@ -30,6 +30,7 @@ $app->booted(static function () use ($host) {
     Route::get('/', static function (Request $request) use ($host) {
         app(ResolveSite::class)->handle(SiteInput::http($request));
         return response('<!doctype html><html lang="ru"><head><title>FlexCMS</title></head><body><main><h1>FlexCMS</h1>'
+            .($host['profile'] === 'store' ? '<a href="/shop">Магазин</a> ' : '')
             .'<a href="/admin/login">Войти</a></main></body></html>')->header('X-Release', $host['release']);
     });
     Route::get('/install', static function (Request $request) {

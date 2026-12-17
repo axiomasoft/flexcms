@@ -123,10 +123,11 @@ final class PageMapper
                 continue;
             }
 
-            if ($type === 'studio.pickup-points') {
+            if ($type === 'studio.pickup-points' || $type === 'store.offer-grid') {
+                $prefix = $type === 'store.offer-grid' ? 'offer' : 'point';
                 $refs = [];
                 foreach (($rawData['refs'] ?? []) as $ref) {
-                    if (is_string($ref) && preg_match('/^point:[^,\s\/]+$/', $ref) === 1) {
+                    if (is_string($ref) && preg_match('/^'.$prefix.':[^,\s\/]+$/', $ref) === 1) {
                         $refs[] = $ref;
                         $usedRefs[$ref] = true;
                     }
@@ -199,6 +200,14 @@ final class PageMapper
      */
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
     {
+        if (str_starts_with($ref, 'offer:')) {
+            return [
+                'variantId' => $raw['variantId'], 'title' => $raw['title'],
+                'price' => ['minor' => $raw['price']['minor'], 'currency' => $raw['price']['currency']],
+                'available' => $raw['available'],
+            ];
+        }
+
         if (str_starts_with($ref, 'point:')) {
             $out = [];
             foreach (self::POINT_ALLOWED_FIELDS as $field) {

@@ -50,5 +50,8 @@
     <testsuite name="T17">
       <directory>tests/Feature/Extensions</directory>
     </testsuite>
+    <testsuite name="T15">
+      <directory>packages/storefront/tests/Feature</directory>
+    </testsuite>
   </testsuites>
 </phpunit>

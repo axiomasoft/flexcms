@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexStore\Storefront\Http;
+
+use Commerz\Errors\{CommerzException, IdempotencyConflict};
+use Commerz\Sales\Checkout\Exceptions\CartChanged;
+use FlexCMS\Delivery\Trust\TrustException;
+use Commerz\Sales\Carts\Data\CartId;
+use Commerz\Sales\Orders\Data\OrderId;
+use Commerz\Shipping\Facades\Shipping;
+use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexStore\Storefront\Access\CartAccess;
+use FlexStore\Storefront\Commands\{CreateCart, PlaceOrder, QuoteCart, SelectPickup, SetQuantity};
+use FlexStore\Storefront\Commerz\CheckoutAdapter;
+use FlexStore\Storefront\Data\{OfferSelection, PlaceOrderInput};
+use FlexStore\Storefront\Queries\{ListOffers, ReadOrder};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
+
+final class Shop extends \Illuminate\Routing\Controller
+{
+    public function callAction($method, $parameters): Response
+    {
+        try {
+            return parent::callAction($method, $parameters);
+        } catch (\FlexCMS\Sites\Denied $error) {
+            $code = match ($error->getMessage()) {
+                'store_restricted' => 'store_restricted',
+                default => $error->getCode() === 404 ? 'not_found' : 'forbidden',
+            };
+            return response()->json(['error' => $code], $error->getCode());
+        } catch (IdempotencyConflict) {
+            return response()->json(['error' => 'idempotency_conflict'], 409);
+        } catch (CartChanged) {
+            return response()->json(['error' => 'cart_changed'], 409);
+        } catch (CommerzException) {
+            return response()->json(['error' => 'unavailable'], 409);
+        } catch (TrustException|\InvalidArgumentException) {
+            return response()->json(['error' => 'invalid_input'], 422);
+        }
+    }
+
+    public static function routes(): void
+    {
+        Route::post('carts', [self::class, 'submit']);
+        Route::post('carts/{cartId}/{action}', [self::class, 'submit'])
+            ->whereUuid('cartId')->whereIn('action', ['quantity', 'pickup', 'quotes']);
+        Route::post('orders', [self::class, 'submit'])->defaults('action', 'orders');
+        Route::get('orders/{orderId}', [self::class, 'show'])->whereUuid('orderId');
+    }
+
+    public function offers(Request $request, ListOffers $offers): Response
+    {
+        $ids = $request->query->all()['ids'] ?? 'v1';
+        if (!is_string($ids) || strlen($ids) > 512 || array_diff(array_keys($request->query->all()), ['ids'])) {
+            throw new InvalidArgumentException;
+        }
+        $list = $offers->handle(app(SiteScope::class), app(Viewer::class), new OfferSelection(explode(',', $ids)));
+        if (!$request->session()->has('storefront.guest')) {
+            $request->session()->put('storefront.guest', bin2hex(random_bytes(32)));
+        }
+        if ($request->is('api/*')) {
+            return response()->json($list, 200, ['X-CSRF-Token' => csrf_token()]);
+        }
+        return response()->view('storefront::shop', ['offers' => $list->items]);
+    }
+
+    public function submit(Request $request, CartAccess $access): Response
+    {
+        $site = app(SiteScope::class);
+        $viewer = app(Viewer::class);
+        $access->subject($site, $viewer);
+        $action = $request->route('action') ?? 'create';
+        $cart = $request->route('cartId');
+        if ($cart !== null) {
+            $access->assertOwned($site, $viewer, new CartId($cart));
+        }
+        $api = $request->is('api/*');
+        $token = $api ? $request->header('X-CSRF-Token') : ($request->request->all()['_token'] ?? null);
+        if (!is_string($token) || !hash_equals(csrf_token(), $token)) {
+            return response()->json(['error' => 'csrf'], 419);
+        }
+        $key = $api ? $request->header('Idempotency-Key') : ($request->request->all()['clientKey'] ?? null);
+        if (!$key) {
+            return response()->json(['error' => 'missing_idempotency_key'], 400);
+        }
+        if (!is_string($key) || $request->query->count()) {
+            throw new InvalidArgumentException;
+        }
+        $body = $this->payload($request, $api);
+        if ($action === 'orders') {
+            $receipt = app(PlaceOrder::class)->handle($site, $viewer, PlaceOrderInput::fromArray($body, $key));
+            if (!$receipt->isPlaced()) {
+                return response()->json(['error' => $receipt->rejectionCode], 409);
+            }
+            $response = $api ? response()->json([
+                'orderId' => $receipt->orderId->value, 'offerId' => $receipt->offerId,
+                'acceptedAt' => $receipt->acceptedAt->format(DATE_ATOM), 'cartVersion' => $receipt->cartVersion,
+                'testMode' => $receipt->testMode, 'total' => CheckoutAdapter::money($receipt->total),
+                'atAcceptance' => ['order' => 'placed', 'payment' => 'unpaid', 'fulfillment' => 'unfulfilled'],
+            ], 201) : redirect('/orders/'.$receipt->orderId->value, 303);
+            if ($receipt->replayed) {
+                $response->headers->set('Idempotent-Replayed', 'true');
+            }
+            return $response;
+        }
+        if (array_key_exists('cartId', $body)) {
+            throw new InvalidArgumentException;
+        }
+        $command = match ($action) {
+            'create' => CreateCart::class, 'quantity' => SetQuantity::class,
+            'pickup' => SelectPickup::class, 'quotes' => QuoteCart::class,
+        };
+        $result = app($command)->handle($site, $viewer, $key, $cart ? ['cartId' => $cart] + $body : $body);
+        if ($api) {
+            return response()->json($result, in_array($action, ['create', 'quotes'], true) ? 201 : 200);
+        }
+        $pickup = config('storefront.pickup');
+        $point = $action === 'quantity' ? Shipping::pickupPoints()->findView($pickup['provider'], $pickup['code']) : null;
+        return response()->view('storefront::shop', compact('action', 'result', 'point', 'pickup'));
+    }
+
+    public function show(Request $request, string $orderId): Response
+    {
+        $order = app(ReadOrder::class)->handle(app(SiteScope::class), app(Viewer::class), new OrderId($orderId));
+        return $request->is('api/*') ? response()->json($order) : response()->view('storefront::shop', compact('order'));
+    }
+
+    private function payload(Request $request, bool $api): array
+    {
+        if ($api) {
+            if (!$request->isJson()) {
+                throw new InvalidArgumentException;
+            }
+            $json = CanonicalJson::decodeStrictWithShape($request->getContent(), 4096, 5);
+            if (($json['types'][''] ?? null) !== 'object') {
+                throw new InvalidArgumentException;
+            }
+            return $json['value'];
+        }
+        $data = $request->request->all();
+        unset($data['_token'], $data['clientKey']);
+        foreach (['quantity', 'expectedVersion', 'cartVersion'] as $field) {
+            if (isset($data[$field])) {
+                if (!is_string($data[$field]) || !preg_match('/\A[1-9]\d{0,8}\z/', $data[$field])) {
+                    throw new InvalidArgumentException;
+                }
+                $data[$field] = (int) $data[$field];
+            }
+        }
+        return $data;
+    }
+}

@@ -39,6 +39,9 @@ final class SitePanel
                 Route::get('/', static fn () => view('sites::panel', [
                     'nodes' => app(NodeOperation::class)->index(app(SiteScope::class), app(Viewer::class)),
                 ]))->name('home');
+                if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class)) {
+                    Route::get('orders', \FlexStore\Storefront\Filament\Orders\OrderListPage::class)->name('orders');
+                }
                 if (app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class)) {
                     Route::get('extensions', [\FlexCMS\Extensions\Filament\Purchases::class, 'index'])->name('extensions');
                     Route::post('extensions/{action}', [\FlexCMS\Extensions\Filament\Purchases::class, 'submit'])

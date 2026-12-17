@@ -39,6 +39,11 @@ foreach (['src', 'database'] as $sub) {
     $copyTree(__DIR__."/../../packages/delivery/$sub", "packages/delivery/$sub");
 }
 $copyTree(__DIR__.'/../../packages/sites', 'packages/sites');
+if ($plan->profile === 'store') {
+    foreach (['src', 'database', 'routes', 'views', 'config', 'blocks'] as $part) {
+        $copyTree(__DIR__."/../../packages/storefront/$part", "packages/storefront/$part");
+    }
+}
 $copyTree(__DIR__.'/../../app/Bridge/Admin', 'bootstrap/Admin');
 if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);

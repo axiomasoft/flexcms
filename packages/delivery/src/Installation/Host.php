@@ -25,7 +25,7 @@ final class Host
         $topology = [
             'deployment'=>self::id('deployment', $id), 'installation'=>$id,
             'channels'=>$intent->receipt->profile === 'store'
-                ? [$site=>['storeId'=>$site,'sellerId'=>self::id('account', $id),'channel'=>'web']] : [],
+                ? [$site=>['storeId'=>$site,'sellerId'=>self::id('account', $id),'channel'=>'retail']] : [],
         ];
         $host = ['plan'=>$intent->planHash, 'profile'=>$intent->receipt->profile, 'domain'=>$intent->receipt->domain,
             'release'=>$state->desiredRelease, 'deployment'=>$topology['deployment'], 'tree'=>$state->verifiedTreePath];

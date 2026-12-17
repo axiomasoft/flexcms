@@ -536,6 +536,27 @@ final class ResolvePage
                 continue;
             }
 
+            if ($placement->type === 'store.offer-grid' && app()->bound($placement->type)) {
+                // The host resolves live offers once per request, outside the generation cache.
+                $offers ??= app($placement->type)->forPage($scope, $viewer);
+                $limit = $placement->overrides['limit'] ?? 8;
+                $items = array_slice($offers, 0, $limit);
+                $refs = [];
+                foreach ($items as $offer) {
+                    $ref = 'offer:'.$offer->variantId;
+                    $collected['entities'][$ref] = get_object_vars($offer);
+                    $refs[] = $ref;
+                }
+                $resolvedBlocks[] = [
+                    'instance' => $placement->instance, 'type' => $placement->type,
+                    'schemaVersion' => $placement->schemaVersion, 'variant' => $variant ?? 'default',
+                    'status' => 'ok', 'fallbackHref' => $canonicalPath, 'data' => compact('limit', 'refs'),
+                ];
+                $presentations[] = new BlockPresentation($placement->instance, $placement->type, $variant,
+                    $slotName, (object) ['items' => $items]);
+                continue;
+            }
+
             // Generic / unknown block.
             if ($entry['required']) {
                 throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");

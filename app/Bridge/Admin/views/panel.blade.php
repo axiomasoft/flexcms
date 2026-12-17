@@ -5,6 +5,9 @@
 <main>
     <h1>Sites</h1>
     @if (app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class))<a href="/admin/extensions">Дополнения</a>@endif
+    @if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class) && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'orders'))
+        <a href="/admin/orders">Заказы</a>
+    @endif
     @isset($nodes)
         <p>Доступно страниц: {{ count($nodes) }}</p>
         @foreach ($nodes as $node)

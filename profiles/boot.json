@@ -74,7 +74,8 @@
     "axiomasoft/vaulter-media:media",
     "flexcms/delivery:scope-control",
     "flexcms/delivery:tenant",
-    "flexcms/sites:tenant"
+    "flexcms/sites:tenant",
+    "flexcms/storefront:tenant"
   ],
   "bootDeferred": "5fb252ffcff48fdebd4decd451b10a535d58d55fcb0fdc4c88ba6f258fc64936",
   "cmsTrace": "c790fe7859fc3e9bdbfad81b378d26e2b494a92c826835dc7717efb2f91d1b5f",

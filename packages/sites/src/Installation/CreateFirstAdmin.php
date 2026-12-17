@@ -68,6 +68,11 @@ final class CreateFirstAdmin
 
     public const array RIGHTS = ['panel', 'install', 'disable'];
 
+    public static function rights(): array
+    {
+        return getenv('PROFILE') === 'store' ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
+    }
+
     public function assign(VerifiedInstall $install, SiteUser $user): SubjectRef
     {
         $install->account();
@@ -82,7 +87,7 @@ final class CreateFirstAdmin
             if ($existing) {
                 return SubjectRef::of('user', $user->principalId());
             }
-            foreach (self::RIGHTS as $right) {
+            foreach (self::rights() as $right) {
                 $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
             }
             $roles->assign($role, $user);

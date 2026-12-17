@@ -40,8 +40,7 @@ final readonly class RunInstall
         VerifiedInstall::run(function ($install) use ($plan) {
             $this->provision($plan, $install);
         });
-        $plan->boundary('before.seed');
-        $pending = $intent->receipt->profile === 'store' ? ['T11','T15'] : ['T11'];
+        $pending = ['T11'];
         $plan->boundary('after.seed');
         $probes = app(ProbeInstall::class)->check($plan);
         $plan->boundary('before.ready');
@@ -100,13 +99,17 @@ final readonly class RunInstall
                     Guard::check($assignment && DB::table('aut_role_assignments')->count() === 1
                         && DB::table('aut_roles')->count() === 1 && DB::table('aut_roles')->where('id',$assignment->role_id)
                             ->where('slug','administrator')->whereNull('deleted_at')->exists()
-                        && DB::table('aut_role_matrix')->count() === count(CreateFirstAdmin::RIGHTS)
+                        && DB::table('aut_role_matrix')->count() === count(CreateFirstAdmin::rights())
                         && DB::table('aut_role_matrix')->where('role_id',$assignment->role_id)->where('scope','account')
                             ->where('entity_key',SitesModule::NODE)->whereNull('context_type')
-                            ->whereIn('action', CreateFirstAdmin::RIGHTS)->count() === count(CreateFirstAdmin::RIGHTS)
+                            ->whereIn('action', CreateFirstAdmin::rights())->count() === count(CreateFirstAdmin::rights())
                         && auth()->user()->canAccessPanel(Filament::getPanel('admin')), 'role_unavailable');
-                    return ['role'=>$assignment->role_id, 'assignment'=>$assignment->id, 'rights'=>CreateFirstAdmin::RIGHTS];
+                    return ['role'=>$assignment->role_id, 'assignment'=>$assignment->id, 'rights'=>CreateFirstAdmin::rights()];
                 });
+                $plan->boundary('before.seed');
+                if ($plan->intent->receipt->profile === 'store') {
+                    app(StorefrontStep::class)->handle(app(\FlexCMS\Sites\SiteScope::class), $install, $plan->operation, $plan->digest);
+                }
             })
         );
     }

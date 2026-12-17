@@ -268,6 +268,7 @@ if (isset($opts['previous-cache'])) {
     $prevSourceRoot = isset($opts['previous-source-root']) ? rtrim((string) $opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
         'pkg:flexcms/content' => $prevSourceRoot . '/packages/content',
+        ...($profile === 'store' ? ['pkg:flexcms/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
         'pkg:studio/pickup' => $prevSourceRoot . '/packages/studio-pickup',
         'theme:agency' => $prevSourceRoot . '/themes/agency',
         'theme:showcase' => $prevSourceRoot . '/themes/showcase',
@@ -304,6 +305,14 @@ $sources = [
     ),
 ];
 
+if ($profile === 'store') {
+    require_once $sourceRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
+    $sources[] = new BlockPackageSource(
+        ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+        $sourceRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
+    );
+}
+
 $includeStudioProjects = ($profile === 'studio') && ($releaseId !== 'b1');
 
 $inputs = new ReleaseInputs(
@@ -316,6 +325,7 @@ $inputs = new ReleaseInputs(
     allowedRoots: [
         $sourceRoot . '/packages/content',
         $sourceRoot . '/packages/studio-pickup',
+        ...($profile === 'store' ? [$sourceRoot.'/packages/storefront'] : []),
         $sourceRoot . '/themes',
         $sourceRoot . '/projects',
     ],

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexStore\Storefront;
+
+use App\Bridge\Boot\ProfileBootPlan;
+use FlexStore\Storefront\Contracts\OfferSource;
+use FlexStore\Storefront\Queries\ConfiguredOffers;
+use Illuminate\Support\ServiceProvider;
+use Packman\Schema\Laravel\SchemaExtensions;
+
+class StorefrontServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->make(ProfileBootPlan::class)->assertProfile('store');
+        require_once $this->app->basePath('packages/delivery/src/Trust/autoload.php');
+        $this->mergeConfigFrom(dirname(__DIR__).'/config/storefront.php', 'storefront');
+        $this->app['config']->set([
+            'commerz.stock' => 'inventory',
+            'commerz-inventory.unlinked_sellables' => 'unavailable',
+            'commerz-sales.checkout.require_delivery' => true,
+            'commerz-sales.checkout.multi_seller_split' => false,
+            'commerz-sales.orders.payment_due_minutes' => null,
+        ]);
+        $this->app->bind(OfferSource::class, ConfiguredOffers::class);
+        $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
+        SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadViewsFrom(dirname(__DIR__).'/views', 'storefront');
+        $this->loadRoutesFrom(dirname(__DIR__).'/routes/web.php');
+        $this->loadRoutesFrom(dirname(__DIR__).'/routes/api.php');
+    }
+}

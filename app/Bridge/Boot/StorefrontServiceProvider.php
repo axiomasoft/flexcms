@@ -1,14 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Bridge\Boot;
 
-use Illuminate\Support\ServiceProvider;
+require_once dirname(__DIR__).'/packages/storefront/src/autoload.php';
 
-final class StorefrontServiceProvider extends ServiceProvider
-{
-    public function register(): void
-    {
-        $this->app->make(ProfileBootPlan::class)->assertProfile('store');
-        $this->app['config']->set('storefront.testMode', true);
-    }
-}
+final class StorefrontServiceProvider extends \FlexStore\Storefront\StorefrontServiceProvider {}

@@ -51,6 +51,10 @@ final class ProbeInstall
             [$status, $html, $headers] = $fpm->request('/');
             Guard::check($status === 200 && ($headers['x-release'] ?? '') === $intent->state->desiredRelease
                 && str_contains($html, '<main><h1>FlexCMS</h1>'), 'public_http_'.$status);
+            if ($intent->receipt->profile === 'store') {
+                [$status, $shop] = $fpm->request('/shop');
+                Guard::check($status === 200 && str_contains($shop, 'data-variant-id="v1"'), 'store_http_'.$status);
+            }
             [$status, $login] = $fpm->request('/admin/login');
             Guard::check($status === 200 && str_contains($login, 'name="login_key"')
                 && str_contains($login, 'type="password"'), 'login_http_'.$status);

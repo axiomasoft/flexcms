@@ -209,8 +209,8 @@ final class SchemaReplayTest extends TestCase
         $roots = ['flexcms/delivery' => $basePath.'/packages/delivery'];
         foreach ($this->expectedSets() as $setSpec) {
             $pkg = (string) $setSpec['package'];
-            if ($pkg === 'flexcms/sites') {
-                $roots[$pkg] = $basePath.'/packages/sites';
+            if (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
+                $roots[$pkg] = $basePath.'/packages/'.basename($pkg);
             } elseif ($pkg !== 'flexcms/delivery') {
                 $roots[$pkg] = $basePath.'/vendor/'.$pkg;
             }
@@ -462,8 +462,8 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($plan1->planDigest, $plan2->planDigest);
         self::assertSame([], $plan1->compatibilityIssues);
 
-        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=133 incl. cmz_checkout_offers)
-        $expectedTableCount = $this->profile === 'store' ? 133 : 44;
+        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=134 incl. cmz_checkout_offers and str_cart_access)
+        $expectedTableCount = $this->profile === 'store' ? 134 : 44;
         self::assertCount($expectedTableCount, $plan1->tableOwners);
         self::assertArrayHasKey('sys_settings', $plan1->tableOwners);
         self::assertArrayHasKey('sys_audit_log', $plan1->tableOwners);
@@ -530,6 +530,7 @@ final class SchemaReplayTest extends TestCase
             }
         } else {
             self::assertContains('axiomasoft/commerz-sales:commerz-sales', $setIdsInPlan);
+            self::assertSame("flexcms/storefront:tenant", $plan1->tableOwners["str_cart_access"]);
         }
 
         // Verify group ordering: Central Platform -> Tenant Platform -> Tenant Module

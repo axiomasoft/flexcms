@@ -114,6 +114,7 @@ final readonly class InstallIntent
 
         $roots = TrustRoots::fromArray(Json::decodeStrict(file_get_contents($tree.'/bootstrap/trust.json')));
         Guard::check($roots->version === $s->trustVersion && $roots->trustSetDigest === $s->trustSetDigest, 'trust_floor');
+        Guard::check($config['profile'] !== 'store' || $roots->testOnly, 'store_test_mode');
         $source = new \FlexCMS\Delivery\Bootstrap\Data\SetupInput(
             $s->installationId, $s->activationId, $s->operationId, $config['profile'], $config['product'], $config['domain'],
             $s->desiredRelease, $roots->testOnly, $loc,

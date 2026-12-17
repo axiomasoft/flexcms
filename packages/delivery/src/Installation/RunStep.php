@@ -36,6 +36,13 @@ final class RunStep
             Guard::check(is_array($refs) && $refs !== [] && Json::digest($refs) === $row->postcondition_digest, 'step_digest');
             $done[$step->value] = $refs;
         }
+        if ($plan->intent->receipt->profile === 'store' && ($tail = $rows->pull('storefront.v1'))) {
+            Guard::check(isset($done['role']) && $tail->installation_id === $plan->installation
+                && $tail->site_id === $plan->site && $tail->operation_id === $plan->operation
+                && $tail->attempt === 1 && $tail->stage === 'done' && $tail->error_code === null
+                && $tail->input_hash === hash('sha256', $plan->digest.'/storefront.v1')
+                && $tail->postcondition_digest === Json::digest(Json::decodeStrict($tail->result_refs)), 'stale_step');
+        }
         Guard::check(count($done) === $rows->count(), 'step_order');
         if (!$done) {
             Guard::check(!DB::table('dlv_installations')->exists() && !DB::table('dlv_receipts')->exists(), 'foreign_marker');
