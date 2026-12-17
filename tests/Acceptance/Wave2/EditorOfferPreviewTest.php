@@ -16,14 +16,13 @@ use Dom\HTMLDocument;
 use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Delivery\Installation\StorefrontStep;
 use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
 use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\{Denied, Viewer};
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
 use FlexStore\Storefront\Queries\ListOffers;
+use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,9 +30,12 @@ use Illuminate\Testing\TestResponse;
 use Tests\Feature\Publication\PublicationTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
+require_once dirname(__DIR__, 3).'/packages/storefront/tests/SeedsStorefront.php';
 
 final class EditorOfferPreviewTest extends PublicationTestCase
 {
+    use SeedsStorefront;
+
     private function installStore(): ?DemoRefs
     {
         if ($this->profile !== 'store') {
@@ -41,18 +43,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
             self::assertFalse(class_exists(ListOffers::class));
             return null;
         }
-        // Delivery's manual loader requires vendor/autoload.php first (tests/bootstrap.php).
-        require_once $this->repoRoot.'/packages/delivery/src/Installation/load.php';
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () =>
-                app(StorefrontStep::class)->handle($this->siteA, $install, self::INSTALL, hash('sha256', 'b1'))));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
+        return $this->installDemo();
     }
 
     private function seedPage(bool $publish = false): void
