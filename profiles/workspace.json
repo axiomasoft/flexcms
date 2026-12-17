@@ -47,7 +47,7 @@
   },
   "commerz": {
     "url": "https://github.com/axiomasoft/commerz.git",
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/commerz",
@@ -62,7 +62,29 @@
       "subscriptions": "axiomasoft/commerz-subscriptions",
       "stored-value": "axiomasoft/commerz-stored-value"
     },
-    "version": "0.1.20261215"
+    "version": "0.1.20261217",
+    "packagePins": {
+      "axiomasoft/commerz-b2b": {
+        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+        "version": "0.1.20261215"
+      },
+      "axiomasoft/commerz-full": {
+        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+        "version": "0.1.20261215"
+      },
+      "axiomasoft/commerz-promotions": {
+        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+        "version": "0.1.20261215"
+      },
+      "axiomasoft/commerz-stored-value": {
+        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+        "version": "0.1.20261215"
+      },
+      "axiomasoft/commerz-subscriptions": {
+        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+        "version": "0.1.20261215"
+      }
+    }
   },
   "chatom": {
     "url": "https://github.com/axiomasoft/chatom.git",

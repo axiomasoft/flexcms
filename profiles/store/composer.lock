@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "00dcc82ef461a10532a378ac5e9ae59b",
+    "content-hash": "3eb96b3f2d0e13bc9c23506251d8eab4",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -183,12 +183,12 @@
         },
         {
             "name": "axiomasoft/commerz",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5862fab8733f439f896d39535cfb69e46f5554482ef1e2180061dafa402a58cb.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "6903b49334e51a3ebb05bb935585092040e0fa44"
+                "url": "file:///dist/76e86353ad4fafed976fdba66e8f99417d436f483ee0a6d6f518f161db1c5711.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "86aa0b9eeac42d0a7b5373be04a941cba6ec2fb8"
             },
             "require": {
                 "axiomasoft/packman": "^0.1.2",
@@ -200,7 +200,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
@@ -269,12 +269,12 @@
         },
         {
             "name": "axiomasoft/commerz-catalog",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4c8e44d86002197d01cd97b4d105a5a582c515109795b40ad50187e087c2ddd2.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "1effb7cb541f74ec8582bb635af09638188748e1"
+                "url": "file:///dist/8e642808d0855bbc83ee5d937a7723a1050b35d84705fb872fe4bdfee324afe0.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "977344e13431228fe9597cebfb72233c0a9c8e98"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -286,7 +286,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
@@ -354,12 +354,12 @@
         },
         {
             "name": "axiomasoft/commerz-inventory",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/1af20677f4807de2cb64f7bf0281c71a7c6464595b70ce36bc3312c264f505d3.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "c187bd968b70b23ae185d6e099f4696e6fa351f5"
+                "url": "file:///dist/19023884675401ead644098f3e920fe8b25accf0a3d90259eae8cabec31511f7.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "43ced2ac1640a5f93812636eaac94f690519e1e5"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -371,7 +371,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
@@ -434,12 +434,12 @@
         },
         {
             "name": "axiomasoft/commerz-pricing",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/059b0af015723e327092c6f2660028ab4812fd45d093fc8d4f7a1ffa82ca16dd.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "5c3f27d38b4fa0270b2933c8e4c48017b89c222f"
+                "url": "file:///dist/4e312b04b2f6285b83fe590000b4b912dfbe49177ca6c07d7f961844329d8c9a.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "16b7dd5d4a645d7c733fcbb89a701c55c3ebcf24"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -451,7 +451,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
@@ -510,12 +510,12 @@
         },
         {
             "name": "axiomasoft/commerz-sales",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e4df2f8d4801603b7d4eb105bf9ec9e927498fd4348856b68ecb60aff7dac565.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "27f447f1e978777b24d35e9ce4a15b196663919a"
+                "url": "file:///dist/cfca94aa545b16c33fa35e0e6561315fca42646ef7286b475266e34874e76165.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "47c693b35311aafab1e324a63fc6d3884bfadaf5"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -527,7 +527,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
@@ -592,12 +592,12 @@
         },
         {
             "name": "axiomasoft/commerz-shipping",
-            "version": "0.1.20261215",
+            "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e5259e75ba3c22f9a5e9643977d4ab5f4c8fa468945701dcf0ab23ab075af3a8.zip",
-                "reference": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-                "shasum": "7c3249125653bb35d8587e2d9216e3c5f642e6e7"
+                "url": "file:///dist/0dc9a4b65244508b358a97ad5ab74418ac1627325522133cd318d6ea6a5861d6.zip",
+                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "shasum": "dc0538e9cb1e963c177483f3c583bd0d13669a70"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -609,7 +609,7 @@
                 "illuminate/contracts": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
-                "php": ">=8.4 <8.7"
+                "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {

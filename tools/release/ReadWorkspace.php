@@ -38,12 +38,16 @@ final class ReadWorkspace
                 check($repo === 'themeon' && $unit['packages'] === ['css' => '@themeply/css'], 'npm origin');
                 continue;
             }
+            $pins = $unit['packagePins'] ?? [];
             foreach ($unit['packages'] as $dir => $name) {
                 $fact = $origins[$name] ?? null;
+                $expectedCommit = $pins[$name]['commit'] ?? $unit['commit'];
+                $expectedVersion = $pins[$name]['version'] ?? $unit['version'];
                 check(!isset($seen[$name]) && $fact && $fact['path'] === "packages/$dir"
-                    && $fact['url'] === $unit['url'] && $fact['commit'] === $unit['commit']
-                    && $fact['version'] === $unit['version'] && $fact['license'] === 'MIT'
-                    && $unit['version'] !== '0.0.0', "origin $name");
+                    && preg_match('/^[a-f0-9]{40}$/D', (string) $expectedCommit)
+                    && $fact['url'] === $unit['url'] && $fact['commit'] === $expectedCommit
+                    && $fact['version'] === $expectedVersion && $fact['license'] === 'MIT'
+                    && $expectedVersion !== '0.0.0', "origin $name");
                 $seen[$name] = true;
             }
         }

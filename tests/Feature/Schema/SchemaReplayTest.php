@@ -462,8 +462,8 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($plan1->planDigest, $plan2->planDigest);
         self::assertSame([], $plan1->compatibilityIssues);
 
-        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=132)
-        $expectedTableCount = $this->profile === 'store' ? 132 : 44;
+        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=133 incl. cmz_checkout_offers)
+        $expectedTableCount = $this->profile === 'store' ? 133 : 44;
         self::assertCount($expectedTableCount, $plan1->tableOwners);
         self::assertArrayHasKey('sys_settings', $plan1->tableOwners);
         self::assertArrayHasKey('sys_audit_log', $plan1->tableOwners);
@@ -1607,7 +1607,7 @@ PHP);
         $centralJson = json_decode($centralApply->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertTrue($centralJson['diff']['matches']);
         self::assertSame(SchemaDiff::STATE_APPLIED_CLEAN, $centralJson['diff']['state']);
-        self::assertSame($this->profile === 'store' ? 61 : 10, count($centralJson['applied']));
+        self::assertSame($this->profile === 'store' ? 62 : 10, count($centralJson['applied']));
 
         // 5d. With Central Platform applied, CompareSchema without intermediateCatalogs MUST NOT return partial_prefix!
         $unverifiedPrefixDiff = $compare->handle($noInterPlan);

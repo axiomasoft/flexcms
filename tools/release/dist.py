@@ -43,16 +43,22 @@ for repo, unit in workspace.items():
         raise ValueError(ref)
     if unit['ecosystem'] == 'pnpm':
         continue
+    pins = unit.get('packagePins', {})
     for part, name in unit['packages'].items():
+        pkg_ref = pins.get(name, {}).get('commit', ref)
+        pkg_version = pins.get(name, {}).get('version', unit['version'])
+        if subprocess.run(['git', '-C', src / repo, 'rev-parse', '--verify', '--quiet',
+                           pkg_ref + '^{commit}'], stdout=subprocess.DEVNULL).returncode:
+            git('fetch', '--depth=1', 'origin', pkg_ref)
         path = 'packages/' + part
-        archive = git('archive', '--format=tar', ref + ':' + path)
+        archive = git('archive', '--format=tar', pkg_ref + ':' + path)
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             files = {f.name: tar.extractfile(f).read() for f in tar if f.isfile()}
-        files.setdefault('LICENSE', git('show', ref + ':LICENSE'))
+        files.setdefault('LICENSE', git('show', pkg_ref + ':LICENSE'))
         manifest = json.loads(files['composer.json'])
         if name != manifest['name'] or name in facts or manifest['license'] != 'MIT':
             raise ValueError(name)
-        version = unit['version']
+        version = pkg_version
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, 'w') as z:
             for file, content in sorted(files.items()):
@@ -62,11 +68,11 @@ for repo, unit in workspace.items():
         data = stream.getvalue()
         digest = hashlib.sha256(data).hexdigest()
         publish(out / (digest + '.zip'), data)
-        dist = dict(type='zip', url=f'file:///dist/{digest}.zip', reference=ref,
+        dist = dict(type='zip', url=f'file:///dist/{digest}.zip', reference=pkg_ref,
                     shasum=hashlib.sha1(data).hexdigest())
         packages[name] = {version: dict(manifest, version=version, dist=dist)}
-        facts[name] = dict(url=url, path=path, commit=ref, version=version,
-                           tree=git('rev-parse', ref + ':' + path).decode().strip(),
+        facts[name] = dict(url=url, path=path, commit=pkg_ref, version=version,
+                           tree=git('rev-parse', pkg_ref + ':' + path).decode().strip(),
                            sha256=digest, sha1=dist['shasum'], license=manifest['license'],
                            requires=manifest['require'], bytes=len(data))
 for filename, body in [('origins.json', facts), ('packages.json', dict(packages=packages))]:

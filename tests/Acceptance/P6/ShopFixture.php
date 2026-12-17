@@ -114,6 +114,7 @@ final class ShopFixture
         'cmz_categories',
         'cmz_category_products',
         'cmz_channels',
+        'cmz_checkout_offers',
         'cmz_claim_lines',
         'cmz_claims',
         'cmz_collection_products',

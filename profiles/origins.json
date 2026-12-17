@@ -47,8 +47,8 @@
     "version": "2.0.20261215"
   },
   "axiomasoft/commerz": {
-    "bytes": 1770709,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 1790623,
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/core",
     "requires": {
@@ -61,13 +61,13 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "6903b49334e51a3ebb05bb935585092040e0fa44",
-    "sha256": "5862fab8733f439f896d39535cfb69e46f5554482ef1e2180061dafa402a58cb",
-    "tree": "97268d7202ed309f25894a3f725f167af0fc18d9",
+    "sha1": "86aa0b9eeac42d0a7b5373be04a941cba6ec2fb8",
+    "sha256": "76e86353ad4fafed976fdba66e8f99417d436f483ee0a6d6f518f161db1c5711",
+    "tree": "ca7ef1b9c3c92093de567364c94a30a0639d21cd",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-b2b": {
     "bytes": 694149,
@@ -93,8 +93,8 @@
     "version": "0.1.20261215"
   },
   "axiomasoft/commerz-catalog": {
-    "bytes": 1297489,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 1297680,
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/catalog",
     "requires": {
@@ -107,13 +107,13 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "1effb7cb541f74ec8582bb635af09638188748e1",
-    "sha256": "4c8e44d86002197d01cd97b4d105a5a582c515109795b40ad50187e087c2ddd2",
-    "tree": "f1dc2686b994aadaa34e4d37afe26058a372beec",
+    "sha1": "977344e13431228fe9597cebfb72233c0a9c8e98",
+    "sha256": "8e642808d0855bbc83ee5d937a7723a1050b35d84705fb872fe4bdfee324afe0",
+    "tree": "c76dc8734c7f29c92bce708f2c9e95e128490db6",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-full": {
     "bytes": 3958,
@@ -141,7 +141,7 @@
   },
   "axiomasoft/commerz-inventory": {
     "bytes": 671337,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/inventory",
     "requires": {
@@ -154,17 +154,17 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "c187bd968b70b23ae185d6e099f4696e6fa351f5",
-    "sha256": "1af20677f4807de2cb64f7bf0281c71a7c6464595b70ce36bc3312c264f505d3",
-    "tree": "6772fa06665c1a0784392f3df1a2e353490e5c14",
+    "sha1": "43ced2ac1640a5f93812636eaac94f690519e1e5",
+    "sha256": "19023884675401ead644098f3e920fe8b25accf0a3d90259eae8cabec31511f7",
+    "tree": "4383225990a0f2bcab0a828197a387d3442324fa",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-pricing": {
-    "bytes": 722420,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 723635,
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/pricing",
     "requires": {
@@ -177,13 +177,13 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "5c3f27d38b4fa0270b2933c8e4c48017b89c222f",
-    "sha256": "059b0af015723e327092c6f2660028ab4812fd45d093fc8d4f7a1ffa82ca16dd",
-    "tree": "783e7471a0f40c6f56e5e69b8ef2d4dd2c3938e0",
+    "sha1": "16b7dd5d4a645d7c733fcbb89a701c55c3ebcf24",
+    "sha256": "4e312b04b2f6285b83fe590000b4b912dfbe49177ca6c07d7f961844329d8c9a",
+    "tree": "72e6308ab258b2700ff149d7a5a9cd6b3b308c9c",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-promotions": {
     "bytes": 753075,
@@ -209,8 +209,8 @@
     "version": "0.1.20261215"
   },
   "axiomasoft/commerz-sales": {
-    "bytes": 1912204,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 2021110,
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/sales",
     "requires": {
@@ -223,17 +223,17 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "27f447f1e978777b24d35e9ce4a15b196663919a",
-    "sha256": "e4df2f8d4801603b7d4eb105bf9ec9e927498fd4348856b68ecb60aff7dac565",
-    "tree": "a103755f7bcce3e9e656aaba774ac01a7064e898",
+    "sha1": "47c693b35311aafab1e324a63fc6d3884bfadaf5",
+    "sha256": "cfca94aa545b16c33fa35e0e6561315fca42646ef7286b475266e34874e76165",
+    "tree": "57d6d70511deb02253189ccd1200539b10c09722",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-shipping": {
-    "bytes": 587926,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 595533,
+    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
     "license": "MIT",
     "path": "packages/shipping",
     "requires": {
@@ -246,13 +246,13 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "7c3249125653bb35d8587e2d9216e3c5f642e6e7",
-    "sha256": "e5259e75ba3c22f9a5e9643977d4ab5f4c8fa468945701dcf0ab23ab075af3a8",
-    "tree": "2f574929d6b0b52c86e507cfa15d75253723c0ba",
+    "sha1": "dc0538e9cb1e963c177483f3c583bd0d13669a70",
+    "sha256": "0dc9a4b65244508b358a97ad5ab74418ac1627325522133cd318d6ea6a5861d6",
+    "tree": "6e7df1658e6f5ea334a2cf6998c2a574388dfcf6",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261217"
   },
   "axiomasoft/commerz-stored-value": {
     "bytes": 264987,
