@@ -1,0 +1,73 @@
+{
+  "key": "studio.pickup-points",
+  "schemaVersion": 1,
+  "viewContract": 1,
+  "fields": {
+    "collection": {
+      "type": "choice",
+      "values": [
+        "city"
+      ],
+      "allowedLayers": [
+        "schema",
+        "local"
+      ],
+      "default": "city"
+    },
+    "limit": {
+      "type": "integer",
+      "min": 1,
+      "max": 12,
+      "allowedLayers": [
+        "schema",
+        "theme",
+        "call",
+        "shared",
+        "local",
+        "locked"
+      ],
+      "default": 2
+    },
+    "afterId": {
+      "type": "text",
+      "max": 96,
+      "required": false,
+      "nullable": true,
+      "allowedLayers": [
+        "schema",
+        "local"
+      ]
+    }
+  },
+  "variants": {
+    "compact": {
+      "view": "views/compact.blade.php",
+      "basePath": "blocks/PickupPoints/views/compact.blade.php"
+    },
+    "default": {
+      "view": "views/default.blade.php",
+      "basePath": "blocks/PickupPoints/views/default.blade.php"
+    }
+  },
+  "requiredSlots": [
+    "title",
+    "address"
+  ],
+  "publicData": {
+    "required": [
+      "id",
+      "title",
+      "address"
+    ],
+    "reader": "Studio\\Pickup\\Queries\\ListPickupPoints",
+    "entityPrefix": "point",
+    "optional": [
+      "district"
+    ]
+  },
+  "contractVariables": [
+    "point"
+  ],
+  "schemaRef": "pickup-points-v1",
+  "slot": "main"
+}
