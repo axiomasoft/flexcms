@@ -94,6 +94,7 @@ final class IssuePreview
         $previewBlocks = [];
         $renderedFragments = [];
         $layerTrace = [];
+        $offers = null;
 
         if ($draft->body instanceof PageBody) {
             foreach ($draft->body->slots as $slotName => $slot) {
@@ -113,6 +114,14 @@ final class IssuePreview
                         $effectiveSnapshot,
                         $renderedItemKeys,
                     );
+                    if ($placement->type === 'store.offer-grid') {
+                        // The optional profile binding owns authorization and the public projection.
+                        // Cache only within this issuance, including an empty result.
+                        $offers ??= app()->bound('store.offer-grid.preview')
+                            ? app('store.offer-grid.preview')($scope, $viewer)
+                            : [];
+                        $viewData->items = array_slice($offers, 0, $viewData->limit);
+                    }
 
                     // Register markers ONLY for this block and ONLY for actually rendered rows (respecting limit)!
                     $blockMarkers = $this->registerPlacementMarkers(
@@ -399,6 +408,25 @@ final class IssuePreview
             return $view;
         }
 
+        if ($placement->type === 'store.offer-grid') {
+            $limitSpec = $spec->fields['limit'];
+            $layers = [
+                'locked' => $lockedValues,
+                'local' => $placement->overrides,
+                'shared' => $shared,
+                'call' => [],
+                'theme' => $themeDefaults,
+                'schema' => ['limit' => $limitSpec['default']],
+            ];
+            $resolved = $this->resolveField->handle('limit', array_intersect_key(
+                $layers, array_fill_keys($limitSpec['allowedLayers'], true),
+            ), static fn (mixed $v): bool => FieldSchemaValidator::accepts($limitSpec, $v));
+            $view->limit = $resolved['value'];
+            $view->items = [];
+
+            return $view;
+        }
+
         foreach ($placement->overrides as $k => $v) {
             $view->{$k} = $v;
         }
@@ -436,21 +464,25 @@ final class IssuePreview
             $shared = is_array($sec['values'] ?? null) ? $sec['values'] : $sec;
         }
 
-        $primaryField = $placement->type === 'studio.pickup-points' ? 'limit' : 'heading';
+        $primaryField = array_key_exists('limit', $spec->fields) ? 'limit' : array_key_first($spec->fields);
         $fieldTokens = [];
         $primaryToken = '';
 
         foreach ($spec->fields as $fieldId => $fieldSpec) {
+            $layers = [
+                'locked' => $lockedValues,
+                'local' => $placement->overrides,
+                'shared' => $shared,
+                'call' => [],
+                'theme' => $themeDefaults,
+                'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
+            ];
+            if ($placement->type === 'store.offer-grid') {
+                $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'], true));
+            }
             $resolved = $this->resolveField->handle(
                 $fieldId,
-                [
-                    'locked' => $lockedValues,
-                    'local' => $placement->overrides,
-                    'shared' => $shared,
-                    'call' => [],
-                    'theme' => $themeDefaults,
-                    'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
-                ],
+                $layers,
                 static fn (mixed $v): bool => FieldSchemaValidator::accepts($fieldSpec, $v),
             );
             $layer = $resolved['present'] ? $resolved['source'] : 'schema';

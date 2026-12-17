@@ -13,10 +13,14 @@ use Commerz\Ports\Prices\Data\ResolvePrice;
 use Commerz\Ports\Sellables\Contracts\Sellables;
 use Commerz\Ports\Stock\Contracts\StockAvailability;
 use Commerz\Ports\Stock\Data\{AvailabilityLine, CheckAvailability};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\TenantContextResolver;
+use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Contracts\OfferSource;
 use FlexStore\Storefront\Data\{OfferItem, OfferList, OfferSelection};
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 final readonly class ListOffers
 {
@@ -41,6 +45,31 @@ final readonly class ListOffers
             || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
             throw new Denied;
         }
+        return $this->read($scope, $viewer, $selection);
+    }
+
+    /** Editorial entry: retain the authenticated viewer and recheck live preview rights. */
+    public function forPreview(SiteScope $scope, Viewer $viewer): array
+    {
+        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope
+            || !app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+            throw new Denied('hidden', 404);
+        }
+        if ($viewer == Viewer::guest() || $viewer != Viewer::authenticated($scope)) {
+            throw new Denied;
+        }
+        $user = auth()->user();
+        $principal = app(SiteUserProvider::class)->member($scope, $user->principalId(), $user->version);
+        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())
+            || !app(AccessChecker::class)->allowed($principal, SitesModule::NODE, 'preview')) {
+            throw new Denied;
+        }
+
+        return $this->read($scope, $viewer, new OfferSelection(['v1']))->items;
+    }
+
+    private function read(SiteScope $scope, Viewer $viewer, OfferSelection $selection): OfferList
+    {
         $refs = $this->binding->resolve($scope);
         $ids = $this->source->select($scope, $viewer, $selection);
         // W1 has exactly one trusted mapping, even for mixed or repeated candidates.
