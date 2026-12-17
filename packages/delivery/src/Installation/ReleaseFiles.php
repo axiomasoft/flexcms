@@ -7,9 +7,10 @@ namespace FlexCMS\Delivery\Installation;
 use FlexCMS\Delivery\Trust\CanonicalJson as Json;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 
-/** Publisher-side overlay for a verified T03 archive. No Composer changes on the host. */
+/** Publisher-side Stage 1 entrypoints and Stage 0 composition documents. */
 final class ReleaseFiles
 {
+    /** Legacy W1 callers supply a verified T03 inventory. */
     public static function compose(array $files, TrustRoots $roots, string $pnpmLock): array
     {
         $root = dirname(__DIR__, 4);
@@ -25,10 +26,16 @@ final class ReleaseFiles
                 unset($files[$path]);
             }
         }
-        $files['artisan'] = file_get_contents(__DIR__.'/artisan.php');
-        $files['public/index.php'] = file_get_contents(__DIR__.'/index.php');
-        $files['bootstrap/trust.json'] = Json::encode($roots->toArray());
-        $files['bootstrap/registry.json'] = Json::encode(Json::decodeStrict($files['bootstrap/plan.json'])['modules']);
+        return self::metadata($files, $roots, $pnpmLock, Json::decodeStrict($files['bootstrap/plan.json'])['modules']) + $files;
+    }
+
+    /** @param array<string, string> $files Migration and public resource bytes keyed by release path. */
+    public static function metadata(array $files, TrustRoots $roots, string $pnpmLock, array $modules): array
+    {
+        $output['artisan'] = file_get_contents(__DIR__.'/artisan.php');
+        $output['public/index.php'] = file_get_contents(__DIR__.'/index.php');
+        $output['bootstrap/trust.json'] = Json::encode($roots->toArray());
+        $output['bootstrap/registry.json'] = Json::encode($modules);
         $migrations = [];
         $assets = [];
         foreach ($files as $path => $bytes) {
@@ -36,16 +43,16 @@ final class ReleaseFiles
                 $migrations[$path] = hash('sha256', $bytes);
                 if (str_starts_with($path, 'packages/delivery/')) {
                     $migrations[$target = 'database/migrations/'.basename($path)] = $migrations[$path];
-                    $files[$target] = $bytes;
+                    $output[$target] = $bytes;
                 }
             }
-            if (str_starts_with($path, 'public/') && str_ends_with($path, '.css')) {
+            if (str_starts_with($path, 'public/') && (str_ends_with($path, '.css') || str_starts_with($path, 'public/assets/'))) {
                 $assets[$path] = hash('sha256', $bytes);
             }
         }
-        $files['bootstrap/schema-plan.json'] = Json::encode(['migrations' => $migrations]);
-        $files['public/build/manifest.json'] = Json::encode($assets);
-        $files["pnpm-lock.yaml"] = $pnpmLock;
-        return $files;
+        $output['bootstrap/schema-plan.json'] = Json::encode(['migrations' => $migrations]);
+        $output['public/build/manifest.json'] = Json::encode($assets);
+        $output["pnpm-lock.yaml"] = $pnpmLock;
+        return $output;
     }
 }

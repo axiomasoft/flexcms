@@ -26,15 +26,17 @@ if ($plan->profile === 'store') {
     copy(__DIR__.'/../../app/Bridge/Boot/StorefrontServiceProvider.php', 'bootstrap/StorefrontServiceProvider.php');
 }
 $copyTree = static function (string $source, string $dest) use (&$copyTree): void {
+    check(!is_link($source), "symlink $source");
     if (!is_dir($dest)) {
         mkdir($dest, 0755, true);
     }
     foreach (new \FilesystemIterator($source, \FilesystemIterator::SKIP_DOTS) as $item) {
         $target = $dest.'/'.$item->getFilename();
+        check(!$item->isLink(), "symlink $target");
         if ($item->isDir()) {
             $copyTree($item->getPathname(), $target);
         } elseif ($item->isFile()) {
-            copy($item->getPathname(), $target);
+            check(copy($item->getPathname(), $target), "copy $target");
         }
     }
 };
@@ -52,7 +54,8 @@ if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
-if (($argv[2] ?? null) === '--with-schema-modules') {
+$current = ($argv[2] ?? null) === '--current';
+if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');
     require_once 'packages/delivery/src/Schema/autoload.php';
     $modules = $plan->modules;
@@ -83,8 +86,18 @@ if (($argv[2] ?? null) === '--with-schema-modules') {
     $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes),
         'schemaModules' => SchemaComposition::CURRENT, 'modules' => $modules]);
 }
-file_put_contents('bootstrap/plan.json', json_encode($plan, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
-file_put_contents('artisan', <<<'PHP'
+if ($current) {
+    require __DIR__.'/current.php';
+    $plan = prepareCurrent($plan, $copyTree, $argv[3], $argv[4]);
+}
+$fields = get_object_vars($plan);
+if (!$current) {
+    unset($fields['release']);
+}
+$bytes = json_encode($fields, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+check(file_put_contents('bootstrap/plan.json', $bytes) === strlen($bytes), 'write boot plan');
+if (!$current) {
+    file_put_contents('artisan', <<<'PHP'
 #!/usr/bin/env php
 <?php
 declare(strict_types=1);
@@ -101,5 +114,6 @@ $kernel->terminate($input, $status);
 exit($status);
 
 PHP);
-chmod('artisan', 0755);
-echo hash_file('sha256', 'bootstrap/plan.json'), "\n";
+    chmod('artisan', 0755);
+}
+echo hash('sha256', $bytes), "\n";
