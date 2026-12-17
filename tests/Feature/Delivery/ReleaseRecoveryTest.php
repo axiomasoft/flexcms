@@ -25,7 +25,7 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Delivery\Bootstrap\BootstrapException;
 use FlexCMS\Delivery\Bootstrap\StagingTree;
-use FlexCMS\Delivery\Installation\StorefrontStep;
+use FlexCMS\Delivery\Installation\PlanInstall;
 use FlexCMS\Delivery\Recovery\Data\OperatorApproval;
 use FlexCMS\Delivery\Recovery\Data\RecoveryIntent;
 use FlexCMS\Delivery\Recovery\Data\RestoreEvidence;
@@ -72,7 +72,6 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\Queue\PrepareSiteWork;
 use FlexCMS\Sites\Queue\RunSiteWork;
 use FlexCMS\Sites\Viewer;
@@ -82,7 +81,7 @@ use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use FlexStore\Storefront\Events\OutboxDispatcher;
 use FlexStore\Storefront\Events\SignedExchange;
 use FlexStore\Storefront\Queries\ReadOrder;
-use Illuminate\Http\Request;
+use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -97,9 +96,12 @@ use Tests\Support\Publisher\TestReleasePackager;
 use Tests\Support\ReceiptReceiver\Inbox;
 use Tests\Support\ReceiptReceiver\ReceiverRouter;
 use Tests\Support\ReceiptReceiver\Signer;
+use Tests\Support\RetryTimeline;
 use ZipArchive;
 
+require_once dirname(__DIR__, 3).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Publication/PublicationTestCase.php';
+require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/TestReleasePackager.php';
@@ -123,6 +125,14 @@ require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
  */
 final class ReleaseRecoveryTest extends PublicationTestCase
 {
+    use SeedsStorefront;
+
+    private const array SEED_TESTS = [
+        'testStandAReleaseLifecycleRollbackAndOrdersPreserved',
+        'testStandBIsolatedRecoveryReplayN05N15AndOperatorGate',
+        'testNegativeControlsAndFailureGates',
+    ];
+
     private const string PANEL = 'https://a.test/admin/extensions';
     private const string CAPTION = 'Покажите номер заказа при выдаче';
     private const string DRAFT_CANARY = 'd8-closed-draft-canary';
@@ -302,14 +312,17 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $event1 = null;
         $receipt1 = null;
         $demoRefs = null;
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            // The release barrier must see no idle installer transactions.
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             $relay1 = app(OutboxDispatcher::class)->relay(10, $t0);
             self::assertSame(1, $relay1['delivered']);
@@ -556,7 +569,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
 
             // Receiver records Effect #2 (R2) and drops response -> local outbox remains undelivered!
-            $t1007 = $t0->modify('+7 minutes');
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
             $this->setReceiverFaults(['dropAfterCommit' => true, 'fixedNow' => $t1007->getTimestamp()]);
             $relay2 = app(OutboxDispatcher::class)->relay(10, $t1007);
             self::assertSame(0, $relay2['delivered']);
@@ -684,7 +697,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Reconcile Order #2 via signed GET (0 POSTs!) on Stand A, and verify both orders + g46 + d8 + use-8 410/404.
         if ($this->profile === 'store' && $order1 !== null && $order2 !== null && $event2 !== null) {
-            $t1012 = $t0->modify('+12 minutes');
+            $t1012 = $t1007->modify('+5 minutes');
             $this->setReceiverFaults(['fixedNow' => $t1012->getTimestamp()]);
             $postsBefore = $this->receiverInbox->counts()['postRequests'];
             $rec2 = app(OutboxDispatcher::class)->reconcile($event2, $order2, $t1012);
@@ -713,6 +726,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-a-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'journal' => ['b1-studio-1', 'b2-studio-1', 'b3-studio-1', 'b2-studio-1'],
             'writePauseSeconds' => $rollback->writePauseSeconds,
             'restoreEpoch' => $epoch1,
@@ -767,7 +784,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         ));
 
         // Seed 2 orders in store profile: Order #1 delivered, Order #2 committed at receiver (R2) with lost response!
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
         $t1007 = $t0->modify('+7 minutes');
         $order1 = null;
         $order2 = null;
@@ -781,10 +798,12 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             self::assertSame(1, app(OutboxDispatcher::class)->relay(10, $t0)['delivered']);
 
@@ -800,6 +819,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $order2 = (string) $p2['orderId'];
             $event2 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order2)->value('event_id');
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
+
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
 
             // Capture valid HMAC response from A1 (e1) while Receiver commits R2, leaving local outbox UNDELIVERED!
             $consumer = app(OrderPlacedConsumer::class);
@@ -1104,6 +1125,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-b-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'restoreEpochFrom' => $epoch1,
             'restoreEpochTo' => $reservedEpoch,
             'controlRevision' => $report->route->controlRevision,
@@ -1486,6 +1511,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         // Run before closing the CoreX route so installDemo runs on an open route.
         if ($this->profile === 'store') {
             $this->installDemo();
+            app(PlanInstall::class)->release();
             $this->configureReceiver(enabled: true, paused: true);
             $deployment = (string) config('corex.scope.deployment_id');
             $routeStub = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch1, 4, 'open', [$epoch1]);
@@ -2182,25 +2208,6 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'storefront.receiver.timeoutSeconds' => 5,
             'storefront.receiver.clockSkewSeconds' => 300,
         ]);
-    }
-
-    private function installDemo(): DemoRefs
-    {
-        require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontStep::class)->handle(
-                $this->siteA,
-                $install,
-                self::INSTALL,
-                hash('sha256', 'b1'),
-            )));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
     }
 
     /** @return array{guest: string, token: string, cartId: string, offer: array<string, mixed>, confirmBody: array<string, mixed>} */

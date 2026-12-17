@@ -16,237 +16,24 @@ use Commerz\Sales\Orders\Data\{CancelOrder, OrderId};
 use Commerz\Sales\Orders\Enums\{CancelReason, OrderState};
 use Commerz\Shipping\Facades\Shipping;
 use DateTimeImmutable;
-use DateTimeZone;
-use FlexCMS\Delivery\Installation\StorefrontStep;
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\{Denied, Viewer};
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Commands\PlaceOrder;
-use FlexStore\Storefront\Data\{DemoRefs, PlaceOrderInput};
+use FlexStore\Storefront\Data\PlaceOrderInput;
 use FlexStore\Storefront\Events\{DeliveryContext, DeliveryException, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
 use FlexStore\Storefront\Queries\ReadOrder;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Artisan, DB};
 use Illuminate\Support\Str;
 use Packman\Plugins\Contracts\Contributions\Contributions;
 use Symfony\Component\Process\Process;
-use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\ReceiptReceiver\{Inbox, ReceiverRouter, Signer};
+use Tests\Support\RetryTimeline;
 
 require_once dirname(__DIR__, 4).'/tests/Feature/Publication/PublicationTestCase.php';
-require_once dirname(__DIR__, 4).'/tests/Support/ReceiptReceiver/autoload.php';
+require_once dirname(__DIR__, 4).'/tests/Support/RetryTestCase.php';
 
-final class CheckoutRetryTest extends PublicationTestCase
+final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
 {
-    private const string KEY_ID = 'test-store-s1-v1';
-    private const string SOURCE = 'i1/s1/retail';
-    private const string SCOPE_REF = 's1';
-    private const string RECEIVER_ID = 'test-receiver-1';
-    private const string SEND_SECRET = 't16-send-secret-9e1a3b7c2d4f8a60';
-    private const string REPLY_SECRET = 't16-reply-secret-4c8d1f5e7a2b9031';
-
-    private ?Process $receiverProc = null;
-    private string $receiverUrl = '';
-    private string $faultFile = '';
-    private ?Inbox $receiverInbox = null;
-    private string $receiverPgHost = '';
-    private int $receiverPgPort = 5432;
-    private string $receiverPgDb = '';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        if ($this->profile !== 'store') {
-            self::markTestSkipped('CheckoutRetryTest runs on the Store profile.');
-        }
-
-        $this->receiverPgHost = (string) (getenv('T16_RECEIVER_PG_HOST') ?: getenv('T02_PG_APP_B_HOST') ?: getenv('DB_HOST') ?: '127.0.0.1');
-        $this->receiverPgPort = (int) (getenv('T16_RECEIVER_PG_PORT') ?: 5432);
-        $this->receiverPgDb = (string) (getenv('T16_RECEIVER_PG_DB') ?: 't02_receiver');
-
-        $this->receiverInbox = Inbox::connectPgsql(
-            $this->receiverPgHost,
-            $this->receiverPgPort,
-            $this->receiverPgDb,
-            (string) (getenv('T16_RECEIVER_PG_USER') ?: 'postgres'),
-            (string) (getenv('T16_RECEIVER_PG_PASS') ?: 'postgres'),
-        );
-        $this->receiverInbox->reset((string) (getenv('FLEXCMS_DISPOSABLE_DB_MARKER') ?: 't02_'));
-
-        $this->faultFile = $this->workDir.'/receiver-faults.json';
-        $this->setReceiverFaults([]);
-        $this->startReceiverServer();
-        $this->configureReceiver(enabled: true, paused: false);
-    }
-
-    protected function tearDown(): void
-    {
-        if ($this->receiverProc !== null) {
-            if ($this->receiverProc->isRunning()) {
-                $this->receiverProc->stop(2);
-            }
-            $this->receiverProc = null;
-        }
-        $this->receiverInbox = null;
-        parent::tearDown();
-    }
-
-    private function startReceiverServer(): void
-    {
-        $sock = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
-        self::assertNotFalse($sock, "Unable to reserve ephemeral port: {$errstr}");
-        $name = (string) stream_socket_get_name($sock, false);
-        fclose($sock);
-        $port = (int) substr($name, strrpos($name, ':') + 1);
-        $this->receiverUrl = 'http://127.0.0.1:'.$port;
-
-        $serverScript = $this->repoRoot.'/tests/Support/ReceiptReceiver/server.php';
-        $this->receiverProc = new Process(
-            [PHP_BINARY, '-S', '127.0.0.1:'.$port, $serverScript],
-            $this->repoRoot,
-            [
-                'T16_RECEIVER_PG_HOST' => $this->receiverPgHost,
-                'T16_RECEIVER_PG_PORT' => (string) $this->receiverPgPort,
-                'T16_RECEIVER_PG_DB' => $this->receiverPgDb,
-                'T16_RECEIVER_PG_USER' => (string) (getenv('T16_RECEIVER_PG_USER') ?: 'postgres'),
-                'T16_RECEIVER_PG_PASS' => (string) (getenv('T16_RECEIVER_PG_PASS') ?: 'postgres'),
-                'T16_RECEIVER_KEY_ID' => self::KEY_ID,
-                'T16_RECEIVER_SOURCE' => self::SOURCE,
-                'T16_RECEIVER_SCOPE_REF' => self::SCOPE_REF,
-                'T16_RECEIVER_SEND_SECRET' => self::SEND_SECRET,
-                'T16_RECEIVER_REPLY_SECRET' => self::REPLY_SECRET,
-                'T16_RECEIVER_FAULT_FILE' => $this->faultFile,
-            ],
-        );
-        $this->receiverProc->start();
-
-        $deadline = microtime(true) + 5.0;
-        $healthy = false;
-        while (microtime(true) < $deadline) {
-            $ctx = stream_context_create(['http' => ['timeout' => 0.3, 'ignore_errors' => true]]);
-            $resp = @file_get_contents($this->receiverUrl.'/health', false, $ctx);
-            if (is_string($resp) && str_contains($resp, '"ok":true')) {
-                $healthy = true;
-                break;
-            }
-            usleep(50_000);
-        }
-        self::assertTrue($healthy, 'Standalone ReceiptReceiver did not become healthy: '.$this->receiverProc->getErrorOutput());
-    }
-
-    /** @param array<string, mixed> $faults */
-    private function setReceiverFaults(array $faults): void
-    {
-        file_put_contents($this->faultFile, json_encode($faults, JSON_THROW_ON_ERROR));
-    }
-
-    private function configureReceiver(bool $enabled = true, bool $paused = false, bool $testMode = true): void
-    {
-        config([
-            'storefront.receiver.enabled' => $enabled,
-            'storefront.receiver.paused' => $paused,
-            'storefront.receiver.testMode' => $testMode,
-            'storefront.receiver.receiverId' => self::RECEIVER_ID,
-            'storefront.receiver.source' => self::SOURCE,
-            'storefront.receiver.scopeRef' => self::SCOPE_REF,
-            'storefront.receiver.baseUrl' => $this->receiverUrl,
-            'storefront.receiver.keyId' => self::KEY_ID,
-            'storefront.receiver.sendSecret' => self::SEND_SECRET,
-            'storefront.receiver.replySecret' => self::REPLY_SECRET,
-            'storefront.receiver.timeoutSeconds' => 5,
-            'storefront.receiver.clockSkewSeconds' => 300,
-        ]);
-    }
-
-    private function installDemo(): DemoRefs
-    {
-        require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontStep::class)->handle(
-                $this->siteA,
-                $install,
-                self::INSTALL,
-                hash('sha256', 'b1'),
-            )));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
-    }
-
-    /**
-     * Drives a guest through offers -> cart -> quantity=1 -> pickup=p1 -> quote Q1.
-     *
-     * @return array{guest: string, token: string, cartId: string, offer: array<string, mixed>, confirmBody: array<string, mixed>}
-     */
-    private function prepareQuotedOrder(?string $guestToken = null): array
-    {
-        if ($guestToken !== null) {
-            $this->withSession(['storefront.guest' => $guestToken]);
-        }
-        $offers = $this->get('https://a.test/api/v1/offers?ids=v1')->assertStatus(200);
-        $token = (string) $offers->headers->get('X-CSRF-Token');
-        $guest = (string) session('storefront.guest');
-        self::assertNotEmpty($guest);
-
-        $post = fn (string $path, array $body, ?string $key = null) => $this->withCredentials()->json(
-            'POST',
-            'https://a.test/api/v1/'.$path,
-            $body,
-            ['X-CSRF-Token' => $token, 'Idempotency-Key' => $key ?? (string) Str::uuid()],
-            JSON_FORCE_OBJECT,
-        );
-
-        $cartId = (string) $post('carts', [])->assertStatus(201)->assertJsonPath('version', 1)->json('id');
-        $post("carts/{$cartId}/quantity", ['expectedVersion' => 1, 'variantId' => 'v1', 'quantity' => 1])
-            ->assertStatus(200)->assertJsonPath('version', 2);
-        $post("carts/{$cartId}/pickup", ['expectedVersion' => 2, 'pickupRef' => ['provider' => 'local', 'code' => 'p1']])
-            ->assertStatus(200)->assertJsonPath('version', 3);
-        $offer = $post("carts/{$cartId}/quotes", ['expectedVersion' => 3])->assertStatus(201)->json();
-
-        $confirmBody = [
-            'cartId' => $offer['cartId'],
-            'cartVersion' => $offer['cartVersion'],
-            'offerId' => $offer['offerId'],
-            'termsHash' => $offer['termsHash'],
-            'expectedTotal' => $offer['total'],
-        ];
-
-        return compact('guest', 'token', 'cartId', 'offer', 'confirmBody');
-    }
-
-    private function apiPostOrder(string $guestToken, string $csrfToken, array $body, string $key): \Illuminate\Testing\TestResponse
-    {
-        return $this->withSession(['storefront.guest' => $guestToken, '_token' => $csrfToken])
-            ->withCredentials()
-            ->json('POST', 'https://a.test/api/v1/orders', $body, [
-                'X-CSRF-Token' => $csrfToken,
-                'Idempotency-Key' => $key,
-            ], JSON_FORCE_OBJECT);
-    }
-
-    private function stockLevel(DemoRefs $refs): \Commerz\Inventory\Stock\Data\StockLevelView
-    {
-        return Inventory::stock()->level(new StockItemId($refs->item), new LocationId($refs->location));
-    }
-
-    private function writeEvidence(string $relativePath, string $content): void
-    {
-        $dir = getenv('T16_EVIDENCE_DIR');
-        if (!is_string($dir) || $dir === '') {
-            return;
-        }
-        $full = rtrim($dir, '/').'/'.ltrim($relativePath, '/');
-        $parent = dirname($full);
-        if (!is_dir($parent)) {
-            mkdir($parent, 0755, true);
-        }
-        file_put_contents($full, $content);
-    }
-
     public function testTwoIndependentReplyLossesAndPastAcceptance(): void
     {
         // S: Verify single Packman OutboxConsumer contribution & physically isolated receiver PG cluster/DB.
@@ -295,6 +82,10 @@ final class CheckoutRetryTest extends PublicationTestCase
         self::assertSame(1, DB::table('cmz_cart_placements')->count());
         self::assertSame(0, $this->stockLevel($refs)->available);
         self::assertSame(1, $this->stockLevel($refs)->reserved);
+
+        self::assertEquals($refs, $this->installDemo());
+        self::assertSame(0, $this->stockLevel($refs)->available);
+        self::assertSame(1, DB::table('cmz_stock_movements')->where('kind', 'receipt')->count());
 
         $convertedCart = Sales::carts()->find(new CartId($flow['cartId']));
         self::assertSame(CartState::Converted, $convertedCart->state);
@@ -345,7 +136,7 @@ final class CheckoutRetryTest extends PublicationTestCase
         self::assertSame(1, DB::table('cmz_orders')->count());
 
         // Fault switch #2: Receiver commits R1 + 1 effect, then drops response after commit.
-        $t0 = new DateTimeImmutable('2026-12-17T12:00:00Z');
+        $t0 = RetryTimeline::forEvent($eventId);
         $this->setReceiverFaults(['dropAfterCommit' => true, 'fixedNow' => $t0->getTimestamp()]);
 
         /** @var OutboxDispatcher $dispatcher */
@@ -600,7 +391,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         /** @var OutboxDispatcher $dispatcher */
         $dispatcher = app(OutboxDispatcher::class);
-        $t0 = new DateTimeImmutable('2026-12-17T13:00:00Z');
+        $t0 = RetryTimeline::forEvent($eventId);
 
         // BeforeInbox: A1 POST fails before receiver commits (503) -> inbox=0, effects=0, 30s backoff.
         $this->setReceiverFaults(['postStatus' => 503, 'fixedNow' => $t0->getTimestamp()]);
@@ -793,7 +584,7 @@ final class CheckoutRetryTest extends PublicationTestCase
             ['tamperResponseByte' => true, 'expected' => 'invalid_signature'],
         ] as $case) {
             [, $evId] = $placeFresh();
-            $t = new DateTimeImmutable('2026-12-17T14:00:00Z');
+            $t = RetryTimeline::forEvent($evId);
             $this->setReceiverFaults($case + ['fixedNow' => $t->getTimestamp()]);
             $res = $dispatcher->relay(10, $t);
             self::assertSame(1, $res['needsReview']);
@@ -808,7 +599,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         // 2) LateWorker: A1 hangs past 300s lease, A2 completes first via GET -> A1 updates 0 rows (ownershipLost=1)!
         [, $evLate] = $placeFresh();
-        $tLate = new DateTimeImmutable('2026-12-17T14:10:00Z');
+        $tLate = RetryTimeline::forEvent($evLate);
         $this->setReceiverFaults(['fixedNow' => $tLate->getTimestamp()]);
         $a2Ran = false;
         $rLate1 = $dispatcher->relay(10, $tLate, beforeWriteBack: function () use ($dispatcher, $tLate, &$a2Ran): DateTimeImmutable {
@@ -829,7 +620,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         // 3) 3-attempt exhaustion: 30s -> 60s -> needs_review, NO 4th attempt!
         [, $evExh] = $placeFresh();
-        $tExh = new DateTimeImmutable('2026-12-17T14:20:00Z');
+        $tExh = RetryTimeline::forEvent($evExh);
         $this->setReceiverFaults(['postStatus' => 503, 'getStatus' => 503, 'fixedNow' => $tExh->getTimestamp()]);
         $e1 = $dispatcher->relay(10, $tExh);
         self::assertSame(1, $e1['deferred']);
@@ -858,7 +649,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         // 4) LostThirdLease: A1 fails (30s), A2 fails (60s), A3 crashes after claim -> after 300s reaped to needs_review with attempts=3!
         [, $evLost3] = $placeFresh();
-        $tL = new DateTimeImmutable('2026-12-17T14:40:00Z');
+        $tL = RetryTimeline::forEvent($evLost3);
         $this->setReceiverFaults(['postStatus' => 503, 'getStatus' => 503, 'fixedNow' => $tL->getTimestamp()]);
         self::assertSame(1, $dispatcher->relay(10, $tL)['deferred']);
         $tL2 = $tL->modify('+31 seconds');
@@ -890,7 +681,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         // 5) PolicyChange: revoke receiver permission between A1 and A2 -> stops without sending, order history stays readable!
         [$ordPol, $evPol] = $placeFresh();
-        $tP = new DateTimeImmutable('2026-12-17T15:00:00Z');
+        $tP = RetryTimeline::forEvent($evPol);
         $this->setReceiverFaults(['postStatus' => 503, 'fixedNow' => $tP->getTimestamp()]);
         self::assertSame(1, $dispatcher->relay(10, $tP)['deferred']);
 
@@ -927,7 +718,7 @@ final class CheckoutRetryTest extends PublicationTestCase
 
         $epoch1 = (string) $consumer->currentRestoreEpoch();
         self::assertNotEmpty($epoch1);
-        $t0 = new DateTimeImmutable('2026-12-17T16:00:00Z');
+        $t0 = RetryTimeline::forEvent($eventId);
 
         // Step 1 (N15): POST(A1) in epoch 1 commits R1 at receiver, response lost/captured, event in needs_review.
         $attemptA1 = $consumer->buildAttempt($eventId, $orderId, 1, $epoch1, $t0);
@@ -1076,7 +867,7 @@ final class CheckoutRetryTest extends PublicationTestCase
         self::assertSame('129900', $placed['total']['minor']);
         self::assertSame(1, DB::table('cmz_orders')->count());
 
-        $t0 = new DateTimeImmutable('2026-12-17T17:00:00Z');
+        $t0 = RetryTimeline::forEvent((string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$placed['orderId'])->value('event_id'));
         $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
         $res = app(OutboxDispatcher::class)->relay(10, $t0);
         self::assertSame(1, $res['delivered']);

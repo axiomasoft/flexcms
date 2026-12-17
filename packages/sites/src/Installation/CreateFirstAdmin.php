@@ -29,7 +29,7 @@ final class CreateFirstAdmin
                 $this->activate($install);
                 // RunStep owns this transaction and admission on the Delivery path.
                 return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
-                    fn () => $this->assign($install, $user)));
+                    fn () => $this->assignRights($install, $user, self::rights())));
             })
         );
     }
@@ -71,9 +71,18 @@ final class CreateFirstAdmin
 
     public const array RIGHTS = ['panel', 'install', 'disable'];
 
+    public const array EDITOR = ['panel', 'read', 'field.title.read', 'write', 'field.title.write', 'preview'];
+
+    /** Matrix recorded by the one-shot W1 installer. */
     public static function rights(): array
     {
         return ResolveSite::isStore() ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
+    }
+
+    public static function editorialRights(): array
+    {
+        $rights = self::rights();
+        return [...$rights, ...array_diff(self::EDITOR, $rights), 'publish'];
     }
 
     public static function matchesRights(string $role, array $rights): bool
@@ -85,19 +94,29 @@ final class CreateFirstAdmin
                 ->distinct()->count('action') === count($rights);
     }
 
+    /** Delivery calls this step under RunStep's transaction and admission. */
     public function assign(VerifiedInstall $install, SiteUser $user): SubjectRef
+    {
+        return $this->assignRights($install, $user, self::editorialRights());
+    }
+
+    private function assignRights(VerifiedInstall $install, SiteUser $user, array $rights): SubjectRef
     {
         $install->account();
         if ($user->principalId() !== $install->subjectId || auth()->user() != $user) {
             throw new Denied('principal');
         }
         app(ResolveSite::class)->assertCurrent($user->scope);
-        $rights = self::rights();
         return DB::transaction(function () use ($user, $rights) {
             $roles = app(RoleAdministration::class);
             $role = $roles->create('administrator', 'Administrator');
-            $existing = DB::table('aut_role_assignments')->where('principal_id', $user->principalId())
-                ->where('principal_type', 'user')->whereNull('workspace_id')->where('role_id', $role)->exists();
+            DB::table('aut_roles')->where('id', $role)->lockForUpdate()->first();
+            $assignments = DB::table('aut_role_assignments')->where('role_id', $role);
+            $existing = (clone $assignments)->where('principal_id', $user->principalId())
+                ->where('principal_type', 'user')->whereNull('workspace_id')->whereNull('expires_at')->exists();
+            if ($assignments->count() !== (int) $existing) {
+                throw new Denied('role_unavailable');
+            }
             if (!$existing) {
                 foreach ($rights as $right) {
                     $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
