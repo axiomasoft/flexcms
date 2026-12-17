@@ -618,10 +618,56 @@ final class EditPage extends Component
         $this->mount($this->nodeId, $this->locale);
     }
 
-    /**
-     * Saves changes to the server through PageDraftMapper + SaveDraft.
-     * Supports simulated network timeout after write (unknown(k) -> retry with same operationKey).
-     */
+    public function setPageMetadata(string $field, mixed $value): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($field, $value): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            if ($this->form === null || $this->form->kind !== NodeKind::Page || !in_array($field, ['slug', 'title', 'description', 'index'], true)) {
+                throw new ContentException('invalid_input', 422, 'Unknown page metadata.');
+            }
+            if ($this->status === 'submitting' || $this->status === 'unknown') {
+                $this->pendingLocalEdits[] = ['kind' => 'set_page_metadata', 'fieldId' => $field, 'value' => $value];
+                $this->hasUnsavedChanges = true;
+                return;
+            }
+            $this->applyPageMetadataToForm($field, $value);
+            $this->hasUnsavedChanges = true;
+            $this->status = 'changed';
+        });
+    }
+
+    private function applyPageMetadataToForm(string $field, mixed $value): void
+    {
+        $state = $this->form->toLivewire();
+        if ($field === 'slug') {
+            if (!is_string($value)) {
+                throw new ContentException('invalid_slug', 422, 'Slug must be a string.');
+            }
+            $state['slug'] = $value;
+        } else {
+            $state['seo'][$field] = $value;
+        }
+        $this->form = FormState::fromLivewire($state);
+    }
+
+    public function discardDraft(): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            if ($this->form === null || $this->form->expectedVersion < 1) {
+                throw new ContentException('stale_draft', 409, 'No active draft.');
+            }
+            $this->saveDraft()->discardDraft($scope, $viewer, new DocumentKey($scope, $this->nodeId, $this->locale), $this->form->expectedVersion);
+            $this->form = null;
+            $this->activePreview = null;
+            $this->inFlightPatch = null;
+            $this->pendingLocalEdits = [];
+            $this->hasUnsavedChanges = false;
+            $this->redirect('/admin');
+        });
+    }
+
+    /** Saves a sparse DraftPatch, retaining the exact in-flight command for network retries. */
     public function save(?string $operationKey = null, bool $simulateNetworkDropAfterWrite = false): void
     {
         if ($this->form === null) {
@@ -697,6 +743,10 @@ final class EditPage extends Component
                     $queued = $this->pendingLocalEdits;
                     $this->pendingLocalEdits = [];
                     foreach ($queued as $edit) {
+                        if (($edit['kind'] ?? '') === 'set_page_metadata') {
+                            $this->applyPageMetadataToForm($edit['fieldId'], $edit['value']);
+                            continue;
+                        }
                         $this->applyLocalFieldToForm(
                             (string) $edit['instance'],
                             (string) $edit['fieldId'],

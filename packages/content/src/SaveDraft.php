@@ -277,6 +277,16 @@ final class SaveDraft
             );
         };
 
+        // Aggregate commands (CreatePage) already own a transaction and its admission.
+        // CurrentWorkScope::assert inside $write verifies/pins that caller's admission;
+        // keep the savepoint so a caller that catches a failure cannot retain a partial draft.
+        if (DB::transactionLevel() > 0 && app()->bound('sites.data')) {
+            return DB::transaction(function () use ($write): DraftReceipt {
+                app(CurrentWorkScope::class)->assert(app('sites.data'), DB::connection());
+                return $write();
+            });
+        }
+
         return DB::transaction(fn (): DraftReceipt => app()->bound('sites.data')
             ? app(WorkScopeRunner::class)->run(app('sites.data'), $write)
             : $write());

@@ -11,6 +11,9 @@
                 <button type="submit" data-action="save" tabindex="0">Сохранить</button>
                 <button type="button" wire:click="preview" data-action="preview" tabindex="0">Предпросмотр</button>
                 <button type="button" wire:click="discardUnsaved" data-action="discard" tabindex="0">Отменить несохранённое</button>
+                @if ($form->expectedVersion > 0)
+                    <button type="button" wire:click="discardDraft" wire:confirm="Отказаться от сохранённого черновика?" data-action="discard-draft">Отказаться от черновика</button>
+                @endif
                 <button type="button" wire:click="switchPane('form')" data-action="pane-form" tabindex="0">Форма</button>
                 <button type="button" wire:click="switchPane('preview')" data-action="pane-preview" tabindex="0">Режим превью</button>
             </div>
@@ -22,6 +25,14 @@
             @endif
         </header>
 
+        @if ($form->kind->value === 'page')
+            <fieldset aria-label="Адрес и SEO">
+                <label>Название <input name="page-title" value="{{ $form->seo['title'] ?? '' }}" wire:change="setPageMetadata('title', $event.target.value)"></label>
+                <label>Slug <input name="page-slug" value="{{ $form->slug }}" wire:change="setPageMetadata('slug', $event.target.value)"></label>
+                <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
+                <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
+            </fieldset>
+        @endif
         @if ($form->kind->value === 'section' || !empty($form->sectionValues))
             <div class="cms-editor__section" data-section="{{ $form->nodeId }}" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @foreach ($form->sectionValues as $fieldId => $fieldValue)

@@ -15,6 +15,10 @@ final class SitePanel
 {
     public static function configure(Panel $panel): Panel
     {
+        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])) {
+            require_once base_path('packages/content/src/autoload.php');
+            app()->register(\FlexCMS\Content\ContentServiceProvider::class);
+        }
         $extensions = base_path('packages/extensions/src/autoload.php');
         if (is_file($extensions)) {
             require_once $extensions;
@@ -37,9 +41,26 @@ final class SitePanel
                 })->middleware('throttle:5,1');
             })
             ->authenticatedRoutes(static function () {
-                Route::get('/', static fn () => view('sites::panel', [
-                    'nodes' => app(NodeOperation::class)->index(app(SiteScope::class), app(Viewer::class)),
-                ]))->name('home');
+                Route::get('/', static function (Request $request) {
+                    $scope = app(SiteScope::class);
+                    $viewer = app(Viewer::class);
+                    $data = ['nodes' => app(NodeOperation::class)->index($scope, $viewer)];
+                    if (app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class)) {
+                        $published = [];
+                        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/publication'])) {
+                            $owner = app(\FlexCMS\Publication\Internal\GenerationRows::class);
+                            $head = $owner->head($scope);
+                            $published = $head->generation === null ? [] : $owner->load($scope, $head)->nodes;
+                        }
+                        $title = is_string($request->query('title')) ? $request->query('title') : '';
+                        $status = is_string($request->query('status')) ? $request->query('status') : '';
+                        $data += ['pages' => app(\FlexCMS\Content\PageWorkspace::class)->index($scope, $viewer, $title, $status, $published),
+                            'pageTitle' => $title, 'pageStatus' => $status, 'pageLocale' => $scope->locale,
+                            'canCreatePage' => app(\FlexCMS\Content\Internal\ContentAuthorizer::class)->can($scope, $viewer, 'write'),
+                            'creationKey' => (string) \Illuminate\Support\Str::uuid()];
+                    }
+                    return response()->view('sites::panel', $data, 200, ['Cache-Control' => 'private, no-store']);
+                })->name('home');
                 Route::get('editors', static fn (Editors $editors) => response()->view('sites::editors',
                     ['members' => $editors->index()], 200, ['Cache-Control' => 'private, no-store']))->name('editors');
                 Route::post('editors/upgrade', static function (UpgradeFirstAdmin $upgrade) {
