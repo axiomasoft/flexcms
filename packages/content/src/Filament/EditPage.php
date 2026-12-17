@@ -13,7 +13,9 @@ use FlexCMS\Content\Editing\BlockPalette;
 use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Editing\FieldSchemaValidator;
 use FlexCMS\Content\Documents\PageBody;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use FlexCMS\Content\Editing\DraftConflict;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Editing\FormState;
@@ -29,6 +31,7 @@ use FlexCMS\Content\Preview\PreviewSelection;
 use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Denied;
@@ -64,6 +67,7 @@ final class EditPage extends Component
     public ?string $siteAlias = null;
 
     public string $status = 'idle'; // idle|loaded|changed|submitting|accepted|unknown|stale|field_error|denied
+    #[Locked]
     public ?FormState $form = null;
     public ?DraftReceipt $lastReceipt = null;
     public ?PreviewTicket $activePreview = null;
@@ -79,6 +83,12 @@ final class EditPage extends Component
     #[Locked]
     public ?array $selectedEdit = null;
     public string $selectionValue = '';
+    // The original document is for mapper diffs only. Never expose its opaque fields to the browser.
+    #[Locked]
+    public string $draftBase = '';
+    #[Locked]
+    public string $editorBinding = '';
+    #[Locked]
     public ?array $conflictDetails = null;
     public ?array $fieldErrors = null;
 
@@ -146,6 +156,9 @@ final class EditPage extends Component
         array $themeDefaultsByBlock = [],
         ?RecordSnapshot $pickupSnapshot = null,
     ): void {
+        if ($this->nodeId !== '') {
+            throw new ContentException('forbidden', 403, 'Editor context is already configured.');
+        }
         $this->theme = $theme;
         $this->siteAlias = $siteAlias;
         $this->sharedSections = $sharedSections;
@@ -170,7 +183,8 @@ final class EditPage extends Component
         }
 
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
-            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            $this->editorBinding = $this->binding($scope, $principal);
             $draft = $this->loadServerDraft($scope);
             $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
             $this->form = $this->mapper()->toForm(
@@ -181,6 +195,7 @@ final class EditPage extends Component
                 lockedOverride: $this->lockedValuesByInstance,
                 pickupSnapshot: $this->resolveSnapshot($scope),
             );
+            $this->draftBase = Crypt::encryptString($draft->canonicalJson());
             $this->status = 'loaded';
             $this->hasUnsavedChanges = false;
             $this->conflictDetails = null;
@@ -203,10 +218,22 @@ final class EditPage extends Component
         });
     }
 
+    private function binding(SiteScope $scope, SiteUser $user): string
+    {
+        return hash('sha256', json_encode([$scope->installationId, $scope->siteId, $scope->accountId,
+            $scope->physical->restoreEpoch, $user->principalId(), $this->nodeId, $this->locale], JSON_THROW_ON_ERROR));
+    }
+
     public function hydrate(): void
     {
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
-            $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            if ($this->editorBinding !== $this->binding($scope, $principal)) {
+                throw new ContentException('hidden', 404, 'Editor is unavailable.');
+            }
+            if (isset($this->conflictDetails['fields'])) {
+                $this->assertConflictAccess($scope, $viewer);
+            }
         });
     }
 
@@ -284,6 +311,7 @@ final class EditPage extends Component
      */
     public function setSectionField(string $fieldId, mixed $value): void
     {
+        $this->withSite(fn (SiteScope $scope, Viewer $viewer) => $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $this->nodeId, $fieldId));
         if ($this->form === null) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
         }
@@ -388,7 +416,7 @@ final class EditPage extends Component
             foreach ($this->form?->slots ?? [] as $items) {
                 foreach ($items as $item) {
                     if ($item['instance'] === $instance) {
-                        $schema = app(\FlexCMS\Render\Data\BlockRegistry::class)->require($item['type']);
+                        $schema = app(BlockRegistry::class)->require($item['type']);
                         if (($schema->fields[$fieldId]['type'] ?? '') !== 'link' || !in_array($part, ['label', 'href', 'nodeId'], true)) {
                             throw new ContentException('unknown_field', 422, 'Unknown link field.');
                         }
@@ -869,14 +897,23 @@ final class EditPage extends Component
         $prevFocusControl = $this->focusControl;
 
         $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($operationKey, $simulateNetworkDropAfterWrite, $prevFocusInstance, $prevFocusFieldId, $prevFocusControl): void {
-            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
-            $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
+            $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            if ($this->editorBinding !== $this->binding($scope, $principal)) {
+                throw new ContentException('hidden', 404, 'Editor is unavailable.');
+            }
+            $originalSections = $this->sharedSections;
+            $this->sharedSections = array_replace($originalSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
             try {
                 // If retrying an unknown(k) timeout, re-send the EXACT same in-flight patch & key!
                 if ($this->status === 'unknown' && $this->inFlightPatch !== null) {
                     $patch = $this->inFlightPatch;
                 } else {
                     $base = $this->loadServerDraft($scope);
+                    // Diff against the editor's version even after a reorder or deletion.
+                    // SaveDraft still owns the version check and exact-key replay under lock.
+                    if ($base->version !== $this->form->expectedVersion) {
+                        $base = $this->originalDraft($scope);
+                    }
                     $patch = $this->mapper()->patch(
                         scope: $scope,
                         viewer: $viewer,
@@ -914,6 +951,7 @@ final class EditPage extends Component
                 $this->lastReceipt = $receipt;
                 $this->inFlightPatch = null;
                 $freshServerDraft = $this->loadServerDraft($scope);
+                $this->draftBase = Crypt::encryptString($freshServerDraft->canonicalJson());
                 $this->form = $this->mapper()->toForm(
                     scope: $scope,
                     viewer: $viewer,
@@ -966,6 +1004,11 @@ final class EditPage extends Component
                 $this->inFlightPatch = null;
                 if ($e->httpStatus === 409) {
                     $this->status = 'stale';
+                    // A keyed API call retains the RFC 7807 response. The form needs a new Livewire snapshot.
+                    if ($e->errorCode === 'stale_draft' && $operationKey === null && isset($patch)) {
+                        $this->openConflict($scope, $viewer, $originalSections, $patch);
+                        return;
+                    }
                     $this->conflictDetails = [
                         'code' => $e->errorCode,
                         'message' => $e->getMessage(),
@@ -987,6 +1030,243 @@ final class EditPage extends Component
                 }
                 throw $e;
             }
+        });
+    }
+
+    private function originalDraft(SiteScope $scope): DraftDocument
+    {
+        return DraftDocument::fromEnvelopeArray($scope, $this->form->kind,
+            json_decode(Crypt::decryptString($this->draftBase), true, flags: JSON_THROW_ON_ERROR),
+            $this->form->expectedVersion, $this->form->baseRevision);
+    }
+
+    private function openConflict(SiteScope $scope, Viewer $viewer, array $originalSections, DraftPatch $intent): void
+    {
+        $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+        $original = $this->originalDraft($scope);
+        $base = $this->mapper()->toForm($scope, $viewer, $original, $this->form->visibleFieldsByBlock,
+            $this->form->hiddenInstances, $originalSections, $this->lockedValuesByInstance);
+        $fields = DraftConflict::changes($base, $intent);
+        $this->conflictDetails = [
+            'code' => 'stale_draft', 'from' => $original->version, 'schema' => $intent->schemaRef,
+            'fields' => $fields, 'choices' => [], 'plan' => null,
+        ];
+        // Retain only the permitted field intents, never re-issue the old form or preview.
+        $this->form = null;
+        $this->draftBase = '';
+        $this->sharedSections = $this->baselineSectionValues = $this->selectionChoices = [];
+        $this->activePreview = $this->selectedTarget = $this->selectedEdit = null;
+        $this->selectionValue = '';
+        $this->impactSummary = $this->confirmedScopePayload = null;
+        $this->scopeConfirmed = false;
+        $this->lastReceipt = null;
+        $this->refreshComparison($this->comparison($scope, $viewer));
+    }
+
+    private function assertConflictAccess(SiteScope $scope, Viewer $viewer): void
+    {
+        $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+        $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+        $this->authorizer()->assertAllowed($scope, $viewer, 'read', $this->nodeId);
+        if ($this->editorBinding !== $this->binding($scope, $principal)) {
+            throw new ContentException('hidden', 404, 'Editor is unavailable.');
+        }
+        if (!isset($this->conflictDetails['fields'])) {
+            throw new ContentException('confirmation_required', 409, 'Сначала сравните версии.');
+        }
+        foreach ($this->conflictDetails['fields'] as $row) {
+            $action = $row['op']['op'] === 'set_section_field' ? 'section_write' : 'write';
+            $this->authorizer()->assertAllowed($scope, $viewer, 'read', $this->nodeId, $row['fieldId']);
+            $this->authorizer()->assertAllowed($scope, $viewer, $action, $this->nodeId, $row['fieldId']);
+        }
+    }
+
+    private function comparison(SiteScope $scope, Viewer $viewer): array
+    {
+        $this->assertConflictAccess($scope, $viewer);
+        $draft = $this->loadServerDraft($scope);
+        $sections = app(SharedSections::class)->all($scope, $viewer, $this->locale);
+        $current = $this->mapper()->toForm($scope, $viewer, $draft,
+            sharedSectionsOverride: $sections, lockedOverride: $this->lockedValuesByInstance);
+        if ($current->schemaRef !== $this->conflictDetails['schema']) {
+            throw new ContentException('field_unavailable', 409, 'Схема полей изменилась.');
+        }
+        $fields = $this->conflictDetails['fields'];
+        $dependencies = [];
+        foreach ($fields as &$row) {
+            $now = DraftConflict::read($current, $row);
+            if (($now['binding'] ?? null) !== ($row['base']['binding'] ?? null)) {
+                throw new ContentException('field_unavailable', 409, 'Привязка поля изменилась.');
+            }
+            $row['current'] = $now;
+            $row['overlap'] = $row['base'] !== $now;
+            // Even a sealed section can have a newer active draft behind the displayed revision.
+            $id = $now['binding'][2] ?? null;
+            while ($id !== null && !isset($dependencies[$id])) {
+                $this->authorizer()->assertAllowed($scope, $viewer, 'read', $id);
+                $key = new DocumentKey($scope, $id, $this->locale);
+                $active = $this->rows()->readDraft($scope, $key);
+                $dependencies[$id] = [$sections[$id]['version'] ?? null, $active?->version];
+                $id = $sections[$id]['values']['preset'] ?? null;
+            }
+        }
+        unset($row);
+        return ['fields' => $fields, 'version' => $draft->version, 'revision' => $draft->baseRevision,
+            'dependencies' => $dependencies];
+    }
+
+    private function refreshComparison(array $fresh): bool
+    {
+        if ($this->conflictDetails['fields'] === $fresh['fields']
+            && ($this->conflictDetails['version'] ?? null) === $fresh['version']
+            && $this->conflictDetails['revision'] === $fresh['revision']
+            && $this->conflictDetails['dependencies'] === $fresh['dependencies']) {
+            return false;
+        }
+        $changed = isset($this->conflictDetails['version']);
+        $this->conflictDetails = array_replace($this->conflictDetails, $fresh);
+        if ($changed) {
+            $this->invalidateChoices();
+        }
+        return true;
+    }
+
+    private function invalidateChoices(): void
+    {
+        $this->conflictDetails['code'] = 'impact_changed';
+        $this->conflictDetails['choices'] = [];
+        $this->conflictDetails['plan'] = null;
+    }
+
+    public function chooseConflict(int $index, string $choice): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($index, $choice): void {
+            if ($this->refreshComparison($this->comparison($scope, $viewer))) {
+                return;
+            }
+            if (!isset($this->conflictDetails['fields'][$index]) || !in_array($choice, ['mine', 'current'], true)) {
+                throw new ContentException('invalid_input', 422, 'Выберите один из вариантов поля.');
+            }
+            $this->conflictDetails['choices'][$index] = $choice;
+            $this->conflictDetails['plan'] = null;
+            if (count($this->conflictDetails['choices']) === count($this->conflictDetails['fields'])) {
+                $key = 'resolve-'.bin2hex(random_bytes(16));
+                $patch = $this->chosenPatch($key);
+                $this->conflictDetails['plan'] = ['key' => $key, 'impact' => $this->conflictImpact($scope, $viewer, $patch)];
+            }
+        });
+    }
+
+    private function chosenPatch(string $key): DraftPatch
+    {
+        $review = $this->conflictDetails;
+        $operations = [];
+        foreach ($review['fields'] as $index => $row) {
+            if (($review['choices'][$index] ?? null) === 'mine') {
+                $operations[] = $row['op'];
+            } elseif (($review['choices'][$index] ?? null) !== 'current') {
+                throw new ContentException('confirmation_required', 409, 'Выберите вариант каждого поля.');
+            }
+        }
+        return new DraftPatch($this->nodeId, $this->locale, $review['version'], $review['schema'], $key,
+            $operations, $review['revision']);
+    }
+
+    /** Only show placement identities and effects. Values of local and locked exceptions stay on the server. */
+    private function conflictImpact(SiteScope $scope, Viewer $viewer, DraftPatch $patch): array
+    {
+        $draft = $this->loadServerDraft($scope);
+        if ($draft->version !== $patch->expectedVersion) {
+            throw new ContentException('impact_changed', 409, 'Версия изменилась.');
+        }
+        $after = $this->mapper()->applyPatch($draft, $patch, $this->lockedValuesByInstance);
+        $impact = [];
+        foreach ($patch->operations as $op) {
+            if ($draft->body instanceof SectionBody) {
+                $field = $op['fieldId'];
+                $summary = $this->sharedImpact($scope, $viewer, $this->nodeId, $field,
+                    $draft->body->values, $after->body->values);
+                $placements = [];
+                foreach ($summary['affectedPlacements'] as $placement) {
+                    $this->authorizer()->assertAllowed($scope, $viewer, 'read', $placement['nodeId'], $field);
+                    $placements[] = array_intersect_key($placement, array_flip(['nodeId', 'instanceChain', 'changed']));
+                }
+                $impact[] = ['summary' => $field.' · '.$summary['summary'], 'placements' => $placements,
+                    'digest' => hash('sha256', json_encode($this->comparableImpact($summary), JSON_THROW_ON_ERROR))];
+            } else {
+                $field = $op['fieldId'] ?? ($op['op'] === 'set_variant' ? 'variant' : (array_key_first($op['seo'] ?? []) ?? 'slug'));
+                $impact[] = ['summary' => 'Только на этой странице · '.($op['instance'] ?? $this->nodeId).'.'.$field, 'placements' => []];
+            }
+        }
+        return $impact;
+    }
+
+    public function confirmConflict(string $reviewKey): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($reviewKey): void {
+            $this->assertConflictAccess($scope, $viewer);
+            $plan = $this->conflictDetails['plan'];
+            // A bundled choice + confirmation cannot acknowledge an impact the editor has never seen.
+            if ($plan === null || !hash_equals($plan['key'], $reviewKey)) {
+                throw new ContentException('confirmation_required', 409, 'Сначала выберите варианты полей.');
+            }
+            $patch = $this->chosenPatch($plan['key']);
+            try {
+                $receipt = DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
+                    function () use ($scope, $viewer, $patch, $plan): ?DraftReceipt {
+                        $this->assertConflictAccess($scope, $viewer);
+                        if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
+                            // Freeze new connections and sealed inheritance until the section write commits.
+                            DB::statement('LOCK TABLE cms_nodes, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+                        }
+                        $this->rows()->lockNode($scope, $this->nodeId);
+                        $row = $this->rows()->lockDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale));
+                        $sections = array_keys($this->conflictDetails['dependencies']);
+                        sort($sections, SORT_STRING);
+                        foreach ($sections as $id) {
+                            $this->rows()->lockNode($scope, (string) $id);
+                        }
+                        $fresh = $this->comparison($scope, $viewer);
+                        // SaveDraft alone verifies author and canonical hash for a lost-response retry.
+                        if (($row['operation_key'] ?? null) !== $patch->operationKey) {
+                            if ($this->refreshComparison($fresh)
+                                || $plan['impact'] !== $this->conflictImpact($scope, $viewer, $patch)) {
+                                throw new ContentException('impact_changed', 409, 'Область изменения устарела.');
+                            }
+                        }
+                        if ($patch->isEmpty()) {
+                            return null;
+                        }
+                        $receipt = $this->saveDraft()->handle($scope, $viewer, $patch,
+                            lockedValuesByInstance: $this->lockedValuesByInstance,
+                            themeDefaultsByBlock: $this->themeDefaultsByBlock);
+                        // JSONB can reorder new override keys. Hash the same stored document as exact replay.
+                        $saved = $this->loadServerDraft($scope);
+                        if ($saved->version !== $receipt->version) {
+                            throw new ContentException('stale_draft', 409, 'Версия сохранённого черновика изменилась.');
+                        }
+                        return new DraftReceipt(
+                            nodeId: $receipt->nodeId,
+                            locale: $receipt->locale,
+                            version: $receipt->version,
+                            baseRevision: $receipt->baseRevision,
+                            operationKey: $receipt->operationKey,
+                            inputHash: $receipt->inputHash,
+                            documentHash: $saved->canonicalHash(),
+                            replayed: $receipt->replayed,
+                            references: $receipt->references,
+                        );
+                    }));
+            } catch (ContentException $e) {
+                if ($e->errorCode !== 'impact_changed') {
+                    throw $e;
+                }
+                $this->invalidateChoices();
+                return;
+            }
+            $this->mount($this->nodeId, $this->locale);
+            $this->lastReceipt = $receipt;
+            $this->status = $receipt === null ? 'loaded' : 'accepted';
         });
     }
 
@@ -1098,7 +1378,7 @@ final class EditPage extends Component
             $placement = $draft->body instanceof PageBody ? $find($draft->body->slots) : null;
             if ($placement === null) { throw new ContentException('stale_selection', 409, 'Placement disappeared.'); }
             $value = $this->normalizeUiFieldValue($target->instance, $target->fieldId, $this->selectionValue, 'local');
-            $spec = app(\FlexCMS\Render\Data\BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
+            $spec = app(BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
             if (!FieldSchemaValidator::accepts($spec, $value)) {
                 throw new ContentException('invalid_field', 422, 'Value does not match the selected field schema.');
             }
@@ -1112,7 +1392,7 @@ final class EditPage extends Component
                     throw new ContentException('section_required', 409, 'Open a section draft before editing it.');
                 }
                 $after = array_replace($section->body->values, [$target->fieldId => $value]);
-                $impact = $this->selectedImpact($scope, $viewer, $placement->preset, $target, $section->body->values, $after);
+                $impact = $this->sharedImpact($scope, $viewer, $placement->preset, $target->fieldId, $section->body->values, $after);
                 $command += ['sectionVersion' => $section->version, 'before' => $section->body->values, 'after' => $after, 'impact' => $impact];
                 $command['section'] = $placement->preset;
             }
@@ -1121,23 +1401,31 @@ final class EditPage extends Component
     }
 
     /** Resolve downstream section inheritance before comparing every placement, including local exceptions. */
-    private function selectedImpact(SiteScope $scope, Viewer $viewer, string $sectionId, FieldTarget $target, array $before, array $after): array
+    private function sharedImpact(SiteScope $scope, Viewer $viewer, string $sectionId, string $field, array $before, array $after): array
     {
         $this->authorizer()->assertAllowed($scope, $viewer, 'read');
-        $raw = [];
+        $raw = $versions = [];
         foreach ($this->rows()->sectionIds($scope) as $id) {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'read', $id);
             $key = new DocumentKey($scope, $id, $this->locale);
             $revision = $this->rows()->latestRevisionNumber($scope, $key);
+            $active = $this->rows()->readDraft($scope, $key);
+            $versions[$id] = ['revision' => $revision, 'draft' => $active?->version];
             $document = $revision > 0
                 ? $this->rows()->read($scope, new \FlexCMS\Content\Documents\RevisionKey($key, $revision))
-                : $this->rows()->readDraft($scope, $key);
+                : $active;
             if ($document?->body instanceof SectionBody) { $raw[$id] = $document->body->values; }
         }
         $raw[$sectionId] = $before;
-        $resolve = function (string $id, bool $changed, array $chain = []) use (&$resolve, $raw, $sectionId, $after): array {
+        // Bind only the chains used by this comparison, including drafts behind sealed revisions.
+        $dependencies = [];
+        $resolve = function (string $id, bool $changed, array $chain = []) use (
+            &$resolve, &$dependencies, $versions, $raw, $sectionId, $after,
+        ): array {
             if (in_array($id, $chain, true) || !isset($raw[$id])) {
                 throw new ContentException('section_cycle', 409, 'Section dependency changed.');
             }
+            $dependencies[$id] = $versions[$id];
             $values = $changed && $id === $sectionId ? $after : $raw[$id];
             $parent = $values['preset'] ?? null;
             return is_string($parent) ? array_replace($resolve($parent, $changed, [...$chain, $id]), $values) : $values;
@@ -1148,25 +1436,24 @@ final class EditPage extends Component
             $parent = $raw[$id]['preset'] ?? null;
             return is_string($parent) && $depends($parent, [...$chain, $id]);
         };
-        $spec = app(\FlexCMS\Render\Data\BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
         $pages = $this->rows()->readActivePageDrafts($scope, $this->locale);
+        $registry = app(BlockRegistry::class);
         $result = null;
         foreach (array_keys($raw) as $id) {
             if (!$depends($id)) { continue; }
-            $impact = $this->impactPreview()->compareSharedSection($id, $target->fieldId, $pages,
+            $impact = $this->impactPreview()->compareSharedSection($id, $field, $pages,
                 $resolve($id, false), $resolve($id, true),
-                static fn (mixed $value): bool => FieldSchemaValidator::accepts($spec, $value),
-                $this->lockedValuesByInstance, $this->themeDefaultsByBlock[$target->definition] ?? []);
+                lockedValuesByInstance: $this->lockedValuesByInstance, registry: $registry,
+                themeDefaultsByBlock: $this->themeDefaultsByBlock);
             if ($result === null) { $result = $impact; continue; }
-            foreach (['connectedPages', 'changedPages'] as $key) {
-                $result[$key] = array_values(array_unique([...$result[$key], ...$impact[$key]]));
-                sort($result[$key], SORT_STRING);
-            }
             foreach (['affectedPlacements', 'exceptions', 'detachedCopies'] as $key) {
                 $result[$key] = [...$result[$key], ...$impact[$key]];
             }
-            foreach (['effectiveByPage', 'effectiveByPlacement'] as $key) { $result[$key] = array_replace($result[$key], $impact[$key]); }
+            $result['effectiveByPlacement'] += $impact['effectiveByPlacement'];
         }
+        ksort($dependencies, SORT_STRING);
+        $result['dependencyDigest'] = hash('sha256', json_encode($dependencies, JSON_THROW_ON_ERROR));
+        $result['effectiveByPage'] = ImpactPreview::effectiveByPage($result['affectedPlacements']);
         // ImpactPreview exposes stable page identities on each placement; slug is only a label.
         $connected = $changed = [];
         foreach ($result['affectedPlacements'] as $placement) {
@@ -1178,7 +1465,7 @@ final class EditPage extends Component
         sort($result['connectedPages'], SORT_STRING);
         sort($result['changedPages'], SORT_STRING);
         $result['section'] = $sectionId;
-        $result['summary'] = 'Связано '.count($result['connectedPages']).' страниц; изменится '.count($result['changedPages']).'.';
+        $result['summary'] = 'Связано страниц — '.count($result['connectedPages']).', изменится — '.count($result['changedPages']).'.';
         return $result;
     }
 
@@ -1221,7 +1508,7 @@ final class EditPage extends Component
                     if (!$section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
                         throw new ContentException('stale_selection', 409, 'Section changed; prepare again.');
                     }
-                    $fresh = $this->selectedImpact($scope, $viewer, $node, $target, $section->body->values, $command['after']);
+                    $fresh = $this->sharedImpact($scope, $viewer, $node, $target->fieldId, $section->body->values, $command['after']);
                     if ($this->comparableImpact($fresh) !== $this->comparableImpact($command['impact'])) {
                         throw new ContentException('impact_changed', 409, 'Affected pages changed; prepare and confirm again.');
                     }
@@ -1245,6 +1532,15 @@ final class EditPage extends Component
 
     public function render(): View
     {
+        if (isset($this->conflictDetails['fields'])) {
+            $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+                $this->refreshComparison($this->comparison($scope, $viewer));
+                $plan = $this->conflictDetails['plan'];
+                if ($plan !== null && $plan['impact'] !== $this->conflictImpact($scope, $viewer, $this->chosenPatch($plan['key']))) {
+                    $this->invalidateChoices();
+                }
+            });
+        }
         return view('content::filament.edit-page', [
             'page' => $this,
             'form' => $this->form,
@@ -1330,19 +1626,15 @@ final class EditPage extends Component
         ?array $pagesOverride = null,
     ): array {
         $pages = $pagesOverride ?? $this->rows()->readActivePageDrafts($scope, $this->locale);
-        $accepts = static fn (mixed $v): bool => $field === 'limit'
-            ? (is_int($v) && $v >= 1 && $v <= 12)
-            : ($v !== null);
-
         return $this->impactPreview()->compareSharedSection(
             sectionId: $sectionId,
             field: $field,
             pages: $pages,
             beforeSectionValues: $beforeValues,
             afterSectionValues: $afterValues,
-            accepts: $accepts,
             lockedValuesByInstance: $this->lockedValuesByInstance,
-            themeDefaults: $this->themeDefaultsByBlock['studio.pickup-points'] ?? [],
+            registry: app(BlockRegistry::class),
+            themeDefaultsByBlock: $this->themeDefaultsByBlock,
         );
     }
 
@@ -1355,6 +1647,7 @@ final class EditPage extends Component
         return [
             'section' => (string) ($summary['section'] ?? ''),
             'field' => (string) ($summary['field'] ?? ''),
+            'dependencyDigest' => $summary['dependencyDigest'] ?? null,
             'connectedPages' => array_values($summary['connectedPages'] ?? []),
             'changedPages' => array_values($summary['changedPages'] ?? []),
             'exceptions' => array_values($summary['exceptions'] ?? []),
