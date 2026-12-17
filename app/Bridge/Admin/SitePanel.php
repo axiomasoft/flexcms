@@ -8,7 +8,8 @@ use Filament\Panel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
-use FlexCMS\Sites\{Denied, NodeOperation, ResolveSite, SiteInput, SiteScope, Viewer};
+use FlexCMS\Sites\Installation\UpgradeFirstAdmin;
+use FlexCMS\Sites\{Denied, Editors, NodeOperation, ResolveSite, SiteInput, SiteScope, Viewer};
 
 final class SitePanel
 {
@@ -39,6 +40,20 @@ final class SitePanel
                 Route::get('/', static fn () => view('sites::panel', [
                     'nodes' => app(NodeOperation::class)->index(app(SiteScope::class), app(Viewer::class)),
                 ]))->name('home');
+                Route::get('editors', static fn (Editors $editors) => response()->view('sites::editors',
+                    ['members' => $editors->index()], 200, ['Cache-Control' => 'private, no-store']))->name('editors');
+                Route::post('editors/upgrade', static function (UpgradeFirstAdmin $upgrade) {
+                    $upgrade->handle();
+                    return redirect('/admin');
+                });
+                Route::post('editors', static function (Request $request, Editors $editors) {
+                    $editors->add(static fn () => array_diff_key($request->post(), ['_token' => true]));
+                    return redirect('/admin/editors');
+                });
+                Route::post('editors/{subject}/revoke', static function (string $subject, Editors $editors) {
+                    $editors->revoke($subject);
+                    return redirect('/admin/editors');
+                });
                 if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class)) {
                     Route::get('orders', \FlexStore\Storefront\Filament\Orders\OrderListPage::class)->name('orders');
                 }

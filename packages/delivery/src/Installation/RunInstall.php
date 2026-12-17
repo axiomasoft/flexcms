@@ -95,7 +95,7 @@ final readonly class RunInstall
                     return ['id'=>$module->id, 'module'=>$module->name, 'version'=>$module->version, 'state'=>$module->state];
                 });
                 $this->steps->handle($plan, Step::Role, fn () => $this->admin->assign($install, $user), function () use ($user) {
-                    $rights = CreateFirstAdmin::rights();
+                    $rights = CreateFirstAdmin::editorialRights();
                     $assignment = DB::table('aut_role_assignments')->where('principal_type','user')
                         ->where('principal_id',$user->principalId())->whereNull('workspace_id')->whereNull('expires_at')->first();
                     Guard::check($assignment && DB::table('aut_role_assignments')->count() === 1
