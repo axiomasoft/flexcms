@@ -19,10 +19,7 @@
                     "sha256": "05e9421ad11fd4e9efcf7d5a8188ea1fd473e32f68cf37d7121ca2e3ebb10b60"
                 }
             ],
-            "expectedCatalogDigests": {
-                "cms": "8ce7fef1f3d7cff3c84778d8238ba918ddb823c57690ad67b78b598b7f7885a5",
-                "store": "4992c5c4577c139e79f08f1646dd73290d17e8d6a79e872827f4a2be0c3d9e52"
-            },
+            "deltaDigest": "f268b9e244969cec3badde06426d48754bc14d51697cee496173924ba3d372fb",
             "contentCatalogDelta": {
                 "relations": {
                     "cms_drafts": {

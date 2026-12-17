@@ -66,10 +66,8 @@ final class WholeJourneyTest extends TestCase
             'testUploadAdmissionBeforePayload', 'testSharedBytesAndRevokeOne',
             'testRevokeAfterPreviewDeniesLivewirePhpApiAndQueue',
         ]);
-        if ($this->profile === 'cms') {
-            $this->probes('J2-editor', ['testRev2AdminHtmlShell', 'testRollbackDiscardDraftRestoreRevision'],
-                ['SITES_DEPLOYMENT' => 't09']);
-        }
+        $this->probes('J2-editor', ['testRev2AdminHtmlShell', 'testRollbackDiscardDraftRestoreRevision'],
+            ['SITES_DEPLOYMENT' => 't09']);
     }
 
     public function testJ3LocalAndSharedEdits(): void
@@ -78,18 +76,17 @@ final class WholeJourneyTest extends TestCase
         $this->probes('J3', [
             'testJ3SharedSectionImpact', 'testTwoWritersCompeting', 'testBrokenOutboxRollsBackHeadSwitch',
         ]);
-        if ($this->profile === 'cms') {
-            $this->probes('J3-editor', ['testRev2SectionValuesUi', 'testRev2ConfirmScopeDetects'],
-                ['SITES_DEPLOYMENT' => 't09']);
-        }
+        $this->probes('J3-editor', ['testRev2SectionValuesUi', 'testRev2ConfirmScopeDetects'],
+            ['SITES_DEPLOYMENT' => 't09']);
     }
 
     public function testJ4StudioUpgrade(): void
     {
         $this->probes('J4', [
             'testAllFifteenC5VariantAndAssetCases' => 15, 'testCheckOverrideCompatibility', 'testRollbackRestoresPreviousRelease',
+            'testEquivalentPlan',
             ...($this->profile === 'cms'
-                ? ['testEquivalentPlan', 'testFullScale100kBackfill', 'testRollbackWindowOldCode']
+                ? ['testFullScale100kBackfill', 'testRollbackWindowOldCode']
                 : ['testStudioPickupV1ToV2CompatibleUpgrade', 'testGitAndFilamentProposal']),
         ], ['SITES_DEPLOYMENT' => 't07']);
     }
@@ -160,8 +157,9 @@ final class WholeJourneyTest extends TestCase
 
         $this->checkCopies($proof, $pages, $local);
         $proof['catalogMismatches'] = $this->catalogMismatches();
-        $proof['status'] = $proof['catalogMismatches'] ? 'incomplete' : 'awaiting_review';
-        printf("%s C3 %s %s\n", $profile, $proof['status'], implode(', ', array_keys($proof['catalogMismatches'])));
+        self::assertSame([], $proof['catalogMismatches'], 'C3 catalog digests must match cleanly on both cms and store');
+        $proof['status'] = 'awaiting_review';
+        printf("%s C3 %s\n", $profile, $proof['status']);
         file_put_contents("$this->dir/proof.json", json_encode($proof, JSON_THROW_ON_ERROR));
     }
 

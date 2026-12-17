@@ -19,10 +19,7 @@
                     "sha256": "93611ce6adf067114808745608925549a7a5a57ade7298f8858546cb76140cae"
                 }
             ],
-            "expectedCatalogDigests": {
-                "cms": "e10aa20f396cdbec3b93e8068fbca0f7c5230ed7aa5386ca47c300fb14faaac1",
-                "store": "4022c2d83b171c8a23467fec04c293e997f72ab288ead9f45b66d3945d3df5bc"
-            },
+            "deltaDigest": "1095209125e2a5cece3bbc8471b2ce89ea14371651c919459313944b88c37962",
             "studioCatalogDelta": {
                 "relations": {
                     "cst_cities": {
@@ -444,10 +441,7 @@
                     "sha256": "3e2aec39874e96418abc449138d2ba384d0f641a957038bb196d7463d05dad9c"
                 }
             ],
-            "expectedCatalogDigests": {
-                "cms": "f058c2b33e19a079bb980adc5641fc930ffe2c8dd7ba75ca16c7a1f280adc81c",
-                "store": "3e1919c598076ccab304a831ade0708693b3f569d745850f107efb8246a8d3a3"
-            },
+            "deltaDigest": "1fe270eaaaa87d6a975b095f7acb0a2fae056672f16eadc0d0649d9ead92296d",
             "studioCatalogDelta": {
                 "relations": {
                     "cst_cities": {

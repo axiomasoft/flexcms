@@ -516,6 +516,7 @@ abstract class PickupTestCase extends TestCase
             foreach (['commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing', 'commerz-sales', 'commerz-shipping'] as $pkg) {
                 $roots['axiomasoft/'.$pkg] = $vendor.'/axiomasoft/'.$pkg;
             }
+            $roots['flexcms/storefront'] = $app->basePath('packages/storefront');
         }
 
         return $roots;

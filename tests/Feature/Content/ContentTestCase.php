@@ -225,6 +225,7 @@ abstract class ContentTestCase extends TestCase
             foreach (['commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing', 'commerz-sales', 'commerz-shipping'] as $pkg) {
                 $trustedRoots['axiomasoft/'.$pkg] = $vendor.'/axiomasoft/'.$pkg;
             }
+            $trustedRoots['flexcms/storefront'] = $this->app->basePath('packages/storefront');
         }
 
         $ownerPrefixes = $profileSpec['ownerPrefixes'];
