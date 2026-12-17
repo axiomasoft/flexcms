@@ -7,6 +7,7 @@ namespace FlexCMS\Sites\Installation;
 use AzGuard\Kernel\Identity\SubjectRef;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Context\Laravel\WorkAuthentication;
 use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
 use FlexCMS\Sites\Context\SiteExecution;
@@ -24,9 +25,11 @@ final class CreateFirstAdmin
         // CoreX requires lifecycle activation outside a caller transaction. Runtime stays closed until ready.
         $user = app(SiteUserProvider::class)->member($scope, $install->subjectId, 1);
         return app(WorkAuthentication::class)->run($user, fn () =>
-            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function () use ($user, $install) {
+            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function ($data) use ($user, $install) {
                 $this->activate($install);
-                return $this->assign($install, $user);
+                // RunStep owns this transaction and admission on the Delivery path.
+                return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
+                    fn () => $this->assign($install, $user)));
             })
         );
     }
@@ -70,7 +73,16 @@ final class CreateFirstAdmin
 
     public static function rights(): array
     {
-        return getenv('PROFILE') === 'store' ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
+        return ResolveSite::isStore() ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
+    }
+
+    public static function matchesRights(string $role, array $rights): bool
+    {
+        $matrix = DB::table('aut_role_matrix')->where('role_id', $role);
+        return $matrix->count() === count($rights)
+            && $matrix->where('scope', 'account')->where('entity_key', SitesModule::NODE)
+                ->whereNull('context_type')->whereNull('context_id')->whereIn('action', $rights)
+                ->distinct()->count('action') === count($rights);
     }
 
     public function assign(VerifiedInstall $install, SiteUser $user): SubjectRef
@@ -79,18 +91,24 @@ final class CreateFirstAdmin
         if ($user->principalId() !== $install->subjectId || auth()->user() != $user) {
             throw new Denied('principal');
         }
-        return DB::transaction(function () use ($user) {
+        app(ResolveSite::class)->assertCurrent($user->scope);
+        $rights = self::rights();
+        return DB::transaction(function () use ($user, $rights) {
             $roles = app(RoleAdministration::class);
             $role = $roles->create('administrator', 'Administrator');
             $existing = DB::table('aut_role_assignments')->where('principal_id', $user->principalId())
                 ->where('principal_type', 'user')->whereNull('workspace_id')->where('role_id', $role)->exists();
-            if ($existing) {
-                return SubjectRef::of('user', $user->principalId());
+            if (!$existing) {
+                foreach ($rights as $right) {
+                    $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
+                }
             }
-            foreach (self::rights() as $right) {
-                $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
+            if (!self::matchesRights($role, $rights)) {
+                throw new Denied('role_unavailable');
             }
-            $roles->assign($role, $user);
+            if (!$existing) {
+                $roles->assign($role, $user);
+            }
             return SubjectRef::of('user', $user->principalId());
         });
     }

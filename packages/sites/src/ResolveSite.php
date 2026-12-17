@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites;
 
+use App\Bridge\Boot\{ProfileBootPlan, StorefrontServiceProvider};
 use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
 use FlexCMS\Sites\Context\IndependentControlStore;
 use Illuminate\Database\DatabaseManager;
@@ -18,6 +19,19 @@ final readonly class ResolveSite
         private IndependentControlStore $topology,
         private DatabaseManager $db,
     ) {}
+
+    public static function isStore(): bool
+    {
+        $plan = app(ProfileBootPlan::class);
+        $store = $plan->profile === 'store';
+        $bridge = StorefrontServiceProvider::class;
+        if (!in_array($plan->profile, ['cms', 'store', 'studio'], true)
+            || $store !== in_array($bridge, $plan->providers(), true)
+            || $store !== (app()->getProvider($bridge) !== null)) {
+            throw new Denied('profile');
+        }
+        return $store;
+    }
 
     public function handle(SiteInput $input): SiteScope
     {
@@ -47,8 +61,9 @@ final readonly class ResolveSite
         }
         $site = $rows->first();
         $channel = $topology['channels'][$site->site_id] ?? null;
-        if (getenv('PROFILE') === 'store') {
+        if (self::isStore()) {
             if (!is_array($channel) || array_keys($channel) !== ['storeId', 'sellerId', 'channel']
+                || $channel['storeId'] !== $site->site_id || $channel['sellerId'] !== $site->account_id
                 || !array_all($channel, fn ($v) => is_string($v) && trim($v) !== '')) {
                 throw new Denied('channel');
             }

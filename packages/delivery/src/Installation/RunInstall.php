@@ -29,6 +29,7 @@ final readonly class RunInstall
         $boot = app(ProfileBootPlan::class);
         $modules = array_map(fn ($module) => $module->composerName, app(ModuleRegistry::class)->all());
         Guard::check($modules === array_keys($boot->modules) && $boot->profile === $intent->receipt->profile && $boot->writers['sites'] === SitesModule::owner()
+            && ResolveSite::isStore() === ($intent->receipt->profile === 'store')
             && $boot->modules[SitesModule::owner()] === SitesModule::class
             && $boot->permissions[SitesModule::NODE] === SitesModule::RIGHTS
             && file_get_contents(base_path('bootstrap/registry.json')) === Json::encode($boot->modules), 'profile_registry');
@@ -94,17 +95,16 @@ final readonly class RunInstall
                     return ['id'=>$module->id, 'module'=>$module->name, 'version'=>$module->version, 'state'=>$module->state];
                 });
                 $this->steps->handle($plan, Step::Role, fn () => $this->admin->assign($install, $user), function () use ($user) {
+                    $rights = CreateFirstAdmin::rights();
                     $assignment = DB::table('aut_role_assignments')->where('principal_type','user')
                         ->where('principal_id',$user->principalId())->whereNull('workspace_id')->whereNull('expires_at')->first();
                     Guard::check($assignment && DB::table('aut_role_assignments')->count() === 1
                         && DB::table('aut_roles')->count() === 1 && DB::table('aut_roles')->where('id',$assignment->role_id)
                             ->where('slug','administrator')->whereNull('deleted_at')->exists()
-                        && DB::table('aut_role_matrix')->count() === count(CreateFirstAdmin::rights())
-                        && DB::table('aut_role_matrix')->where('role_id',$assignment->role_id)->where('scope','account')
-                            ->where('entity_key',SitesModule::NODE)->whereNull('context_type')
-                            ->whereIn('action', CreateFirstAdmin::rights())->count() === count(CreateFirstAdmin::rights())
+                        && DB::table('aut_role_matrix')->count() === count($rights)
+                        && CreateFirstAdmin::matchesRights($assignment->role_id, $rights)
                         && auth()->user()->canAccessPanel(Filament::getPanel('admin')), 'role_unavailable');
-                    return ['role'=>$assignment->role_id, 'assignment'=>$assignment->id, 'rights'=>CreateFirstAdmin::rights()];
+                    return ['role'=>$assignment->role_id, 'assignment'=>$assignment->id, 'rights'=>$rights];
                 });
                 $plan->boundary('before.seed');
                 if ($plan->intent->receipt->profile === 'store') {

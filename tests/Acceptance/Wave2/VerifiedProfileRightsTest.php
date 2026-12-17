@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Acceptance\Wave2;
+
+use App\Bridge\Boot\{ProfileBootPlan, StorefrontServiceProvider};
+use CoreX\Context\Laravel\WorkAuthentication;
+use FlexCMS\Delivery\Installation\StorefrontStep;
+use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
+use FlexCMS\Sites\SitesModule;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Tests\Feature\Sites\SiteCase;
+
+require_once dirname(__DIR__, 2).'/Feature/Sites/SiteCase.php';
+
+final class VerifiedProfileRightsTest extends SiteCase
+{
+    protected function provision(): void
+    {
+        // Keep the installation open for the first admin and retries.
+    }
+
+    private function firstSite(VerifiedInstall $install): FirstAdminInput
+    {
+        $site = app(CreateFirstSite::class)->handle($install, new SiteSeed(self::A, 'a.test'));
+        return new FirstAdminInput($site->key, 'admin', 'admin-pass');
+    }
+
+    private function assertAdmin(bool $store): void
+    {
+        self::assertSame([self::ADMIN], DB::table('sit_users')->pluck('subject_id')->all());
+        $role = DB::table('aut_roles')->sole();
+        self::assertSame('administrator', $role->slug);
+        $assignment = DB::table('aut_role_assignments')->sole();
+        self::assertSame([$role->id, self::ADMIN, 'user', null, null], [$assignment->role_id,
+            $assignment->principal_id, $assignment->principal_type, $assignment->workspace_id, $assignment->expires_at]);
+        $expected = ['panel', 'install', 'disable'];
+        if ($store) {
+            $expected[] = 'orders';
+        }
+        self::assertSame($expected, CreateFirstAdmin::rights());
+        self::assertSame(count($expected), DB::table('aut_role_matrix')->count());
+        self::assertEqualsCanonicalizing($expected, DB::table('aut_role_matrix')->where('role_id', $role->id)
+            ->where('entity_key', SitesModule::NODE)->where('scope', 'account')->whereNull('context_type')
+            ->whereNull('context_id')->pluck('action')->all());
+        self::assertSame([], DB::connection('control')->table('corex_scope_tickets')
+            ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])->pluck('state')->all());
+    }
+
+    public function testProfileSurvivesEnvironmentChange(): void
+    {
+        $profile = getenv('PROFILE');
+        $plan = ProfileBootPlan::fromVerifiedFile(base_path('bootstrap/plan.json'));
+        self::assertEquals($plan, app(ProfileBootPlan::class));
+        self::assertSame($profile, $plan->profile);
+        $store = $plan->profile === 'store';
+        self::assertSame($store, app()->getProvider(StorefrontServiceProvider::class) !== null);
+        self::assertContains('orders', SitesModule::RIGHTS);
+
+        try {
+            putenv('PROFILE='.($store ? 'cms' : 'store'));
+            VerifiedInstall::run(function ($install) use ($store) {
+                $input = $this->firstSite($install);
+                $admin = app(CreateFirstAdmin::class);
+                self::assertSame(self::ADMIN, $admin->handle($install, $input)->id());
+                $this->assertAdmin($store);
+                self::assertSame($store ? ['storeId' => self::A, 'sellerId' => self::ACCOUNT, 'channel' => 'web'] : null,
+                    $this->site('a')->channel);
+                $before = $this->snapshot();
+                self::assertSame(self::ADMIN, $admin->handle($install, $input)->id());
+                self::assertSame($before, $this->snapshot());
+            });
+        } finally {
+            putenv('PROFILE='.$profile);
+        }
+    }
+
+    public function testPlanAndRegisteredBridgeMustAgree(): void
+    {
+        VerifiedInstall::run(function ($install) {
+            $input = $this->firstSite($install);
+            $plan = app(ProfileBootPlan::class);
+            $store = $plan->profile === 'store';
+            $bridge = StorefrontServiceProvider::class;
+            $providers = $store ? array_values(array_diff($plan->providers(), [$bridge])) : [...$plan->providers(), $bridge];
+            try {
+                $fields = array_replace(get_object_vars($plan), ['providers' => $providers]);
+                app()->instance(ProfileBootPlan::class, new ProfileBootPlan(...$fields));
+                $this->rejected(fn () => $this->site('a'), 'profile');
+                $this->rejected(fn () => app(CreateFirstAdmin::class)->handle($install, $input), 'profile');
+
+                // The replacement plan is internally consistent, but the running application is unchanged.
+                $fields['profile'] = $store ? 'cms' : 'store';
+                app()->instance(ProfileBootPlan::class, new ProfileBootPlan(...$fields));
+                $this->rejected(fn () => CreateFirstAdmin::rights(), 'profile');
+            } finally {
+                app()->instance(ProfileBootPlan::class, $plan);
+            }
+        });
+    }
+
+    public function testForeignChannelCannotProvisionAdminOrResolveSite(): void
+    {
+        VerifiedInstall::run(function ($install) {
+            $input = $this->firstSite($install);
+            $original = file_get_contents($this->topology);
+            $data = json_decode($original, true, flags: JSON_THROW_ON_ERROR);
+            $channel = ['storeId' => self::A, 'sellerId' => self::ACCOUNT, 'channel' => 'web'];
+            try {
+                foreach (['storeId', 'sellerId'] as $field) {
+                    $data['channels'][self::A] = array_replace($channel, [$field => self::B]);
+                    file_put_contents($this->topology, json_encode($data, JSON_THROW_ON_ERROR));
+                    $this->rejected(fn () => $this->site('a'), 'channel');
+                    $this->rejected(fn () => app(CreateFirstAdmin::class)->handle($install, $input), 'channel');
+                }
+            } finally {
+                file_put_contents($this->topology, $original);
+            }
+        });
+    }
+
+    public function testBadDigestStopsBootstrap(): void
+    {
+        $digest = getenv('PROFILE_PLAN_SHA256');
+        $before = $this->snapshot();
+        try {
+            putenv('PROFILE_PLAN_SHA256='.str_repeat('0', 64));
+            require base_path('bootstrap/app.php');
+            self::fail('Bootstrap accepted an unverified plan');
+        } catch (RuntimeException $error) {
+            self::assertSame('boot plan digest', $error->getMessage());
+        } finally {
+            putenv('PROFILE_PLAN_SHA256='.$digest);
+        }
+        self::assertSame($before, $this->snapshot());
+    }
+
+    public function testAssignmentRollsBackAndResumesWithSameInput(): void
+    {
+        VerifiedInstall::run(function ($install) {
+            $input = $this->firstSite($install);
+            $admin = app(CreateFirstAdmin::class);
+            $interrupt = new RuntimeException('after assignment');
+            $armed = true;
+            DB::listen(function (QueryExecuted $event) use (&$armed, $interrupt) {
+                if ($armed && str_contains($event->sql, 'insert into "aut_role_assignments"')) {
+                    $armed = false;
+                    self::assertTrue($event->connection->getPdo()->inTransaction());
+                    self::assertSame(1, $event->connection->table('aut_role_assignments')->count());
+                    self::assertContains('outstanding', $this->localWrites());
+                    throw $interrupt;
+                }
+            });
+            try {
+                $admin->handle($install, $input);
+                self::fail('Assignment was not interrupted');
+            } catch (RuntimeException $error) {
+                self::assertSame($interrupt, $error);
+            }
+            DB::purge('pgsql');
+            self::assertSame([self::ADMIN], DB::table('sit_users')->pluck('subject_id')->all());
+            foreach (['aut_roles', 'aut_role_matrix', 'aut_role_assignments'] as $table) {
+                self::assertSame(0, DB::table($table)->count());
+            }
+            self::assertContains('rolled-back', $this->localWrites());
+            $this->snapshot();
+            self::assertSame(self::ADMIN, $admin->handle($install, $input)->id());
+            $this->assertAdmin(app(ProfileBootPlan::class)->profile === 'store');
+            self::assertSame(1, DB::table('aut_role_matrix')->where('action', 'panel')->update(['scope' => 'none']));
+            $this->rejected(fn () => $admin->handle($install, $input), 'role_unavailable');
+        });
+    }
+
+    public function testOrdersRequireStoreAndExplicitPermission(): void
+    {
+        $store = app(ProfileBootPlan::class)->profile === 'store';
+        if ($store) {
+            $data = json_decode(file_get_contents($this->topology), true, flags: JSON_THROW_ON_ERROR);
+            $data['channels'][self::A]['channel'] = 'retail';
+            file_put_contents($this->topology, json_encode($data, JSON_THROW_ON_ERROR));
+        }
+        parent::provision();
+        if ($store) {
+            require_once base_path('packages/delivery/src/Installation/InstallFailure.php');
+            require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
+            DB::table('dlv_installations')->update(['stage' => 'installing']);
+            try {
+                VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () =>
+                    $this->staff(fn () => app(StorefrontStep::class)->handle($this->a, $install, self::INSTALL, hash('sha256', 'b1')))));
+            } finally {
+                DB::table('dlv_installations')->update(['stage' => 'ready']);
+            }
+        }
+        $url = 'https://a.test/admin/orders';
+        $this->get($url)->assertStatus($store ? 403 : 404);
+        $this->sessionAs($this->editor);
+        $this->get($url)->assertStatus($store ? 403 : 404);
+        $this->sessionAs($this->admin);
+        $response = $this->get($url)->assertStatus($store ? 200 : 404);
+        if ($store) {
+            $response->assertSee('Заказы · Тестовые данные');
+        }
+        $this->snapshot();
+    }
+}
