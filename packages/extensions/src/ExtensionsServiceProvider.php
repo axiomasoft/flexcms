@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
+use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Internal\GenerationRows;
@@ -12,7 +13,6 @@ use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
-use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Laravel\SchemaExtensions;
 
 final class ExtensionsServiceProvider extends ServiceProvider
@@ -25,8 +25,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
 
             public function discover(): array
             {
-                return [...$this->modules->discover(),
-                    ModuleManifest::make(HandlerPolicy::MODULE)->title('Declarative notice')->tablePrefix('ext')];
+                return [...$this->modules->discover(), (new DeclarativeBlockModule)->manifest()];
             }
         });
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);

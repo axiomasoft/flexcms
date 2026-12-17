@@ -9,11 +9,15 @@ use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
+use FlexCMS\Extensions\Packman\HandlerPolicy;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
+use Packman\Modules\Contracts\Definition\ModuleDiscovery;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use RuntimeException;
 use Studio\Pickup\Internal\PointRows;
 use Studio\Pickup\LegacyV1\LegacyPointV1Client;
@@ -40,7 +44,13 @@ final class SchemaCompositionTest extends PickupTestCase
 
     protected function bootstrapCoreAndStudioSchema(int $studioVersion = 2): void
     {
-        self::assertSame(SchemaComposition::CURRENT, app(ProfileBootPlan::class)->schemaModules);
+        $boot = app(ProfileBootPlan::class);
+        self::assertSame(SchemaComposition::CURRENT, $boot->schemaModules);
+        $expected = array_keys($boot->modules);
+        self::assertSame($expected, array_column(app(ModuleDiscovery::class)->discover(), 'composerName'));
+        self::assertSame($expected, array_map(static fn ($module) => $module->composerName, app(ModuleRegistry::class)->all()));
+        self::assertSame(DeclarativeBlockModule::class, $boot->modules[HandlerPolicy::MODULE]);
+
         foreach (['control', 'pgsql'] as $alias) {
             $db = DB::connection($alias);
             self::assertSame(17, (int) $db->scalar("select current_setting('server_version_num')::int / 10000"));

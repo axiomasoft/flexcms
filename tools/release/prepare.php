@@ -4,6 +4,7 @@ namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 
 require __DIR__.'/CompileProfile.php';
 
@@ -54,6 +55,7 @@ copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
 if (($argv[2] ?? null) === '--with-schema-modules') {
     check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');
     require_once 'packages/delivery/src/Schema/autoload.php';
+    $modules = $plan->modules;
     foreach (SchemaComposition::CURRENT as $owner => $version) {
         $target = SchemaComposition::directory($owner);
         $source = __DIR__.'/../../'.$target;
@@ -65,6 +67,13 @@ if (($argv[2] ?? null) === '--with-schema-modules') {
                 check(copy("$source/$file", "$target/$file"), "copy $target/$file");
             }
         }
+        // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
+        if ($owner === 'flexcms/extensions') {
+            require_once "$target/src/autoload.php";
+            $name = (new DeclarativeBlockModule)->manifest()->composerName;
+            check(!array_key_exists($name, $modules), "duplicate module $name");
+            $modules[$name] = DeclarativeBlockModule::class;
+        }
     }
     require_once 'packages/content/src/autoload.php';
     require_once 'packages/studio-pickup/src/autoload.php';
@@ -72,7 +81,7 @@ if (($argv[2] ?? null) === '--with-schema-modules') {
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
     $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes),
-        'schemaModules' => SchemaComposition::CURRENT]);
+        'schemaModules' => SchemaComposition::CURRENT, 'modules' => $modules]);
 }
 file_put_contents('bootstrap/plan.json', json_encode($plan, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
 file_put_contents('artisan', <<<'PHP'
