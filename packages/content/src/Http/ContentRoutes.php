@@ -112,12 +112,12 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'page.resume', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
             $rows = app(DocumentRows::class);
-            if (($rows->findNode($scope, $nodeId)['kind'] ?? null) !== NodeKind::Page) {
+            if (!in_array($rows->findNode($scope, $nodeId)['kind'] ?? null, [NodeKind::Page, NodeKind::Menu], true)) {
                 throw new ContentException('hidden', 404, 'Page not found in this site.');
             }
             $payload = $request->isJson() ? $this->decodeBody($request) : array_diff_key($request->post(), ['_token' => true]);
             foreach (array_keys($payload) as $field) {
-                if (!in_array($field, ['operationKey', 'locale', 'revision'], true)) {
+                if (!in_array($field, ['operationKey', 'locale', 'revision', 'operations'], true)) {
                     throw new ContentException('unknown_field', 422, 'Unknown resume field.');
                 }
             }
@@ -135,8 +135,17 @@ final readonly class ContentRoutes
                 throw new ContentException('invalid_revision', 422, 'Choose a saved revision.');
             }
             $initial = $rows->read($scope, new RevisionKey($key, $revision))->toDraftDocument();
+            $operations = $payload['operations'] ?? [];
+            if (!is_array($operations) || ($operations !== [] && $initial->kind !== NodeKind::Menu)) {
+                throw new ContentException('invalid_input', 422, 'Only menu repair operations are supported on resume.');
+            }
+            foreach ($operations as $operation) {
+                if (!is_array($operation) || ($operation['op'] ?? null) !== 'set_menu_items') {
+                    throw new ContentException('invalid_input', 422, 'Menu resume requires set_menu_items.');
+                }
+            }
             $receipt = $this->saveDraft->handle($scope, $viewer,
-                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, []), $initial);
+                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $operations), $initial);
             $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
             return $request->expectsJson()
                 ? response()->json($receipt->toArray() + ['editorUrl' => $url], 200, IssuePreview::SECURITY_HEADERS)

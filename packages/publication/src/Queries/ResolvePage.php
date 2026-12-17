@@ -833,6 +833,9 @@ final class ResolvePage
                 continue;
             }
             foreach ($rev->body->items as $item) {
+                if ($item->href !== null && !\FlexCMS\Content\Documents\InternalLink::isSafeHref($item->href)) {
+                    continue;
+                }
                 $href = $item->targetNodeId !== null
                     ? ($canonicalPathByNode[$item->targetNodeId] ?? null)
                     : $item->href;

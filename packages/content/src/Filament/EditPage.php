@@ -7,6 +7,7 @@ namespace FlexCMS\Content\Filament;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
@@ -53,6 +54,9 @@ final class EditPage extends Component
 
     #[Locked]
     public string $locale = 'ru';
+
+    #[Locked]
+    public ?int $resumeRevision = null;
 
     public string $sessionId = 'panel-session';
     public string $theme = 'agency';
@@ -157,6 +161,12 @@ final class EditPage extends Component
 
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
+            if ($this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale)) === null
+                && ($this->rows()->findNode($scope, $this->nodeId)['kind'] ?? null) === NodeKind::Menu) {
+                $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+                $this->form = null;
+                return;
+            }
             $draft = $this->loadServerDraft($scope);
             $this->form = $this->mapper()->toForm(
                 scope: $scope,
@@ -665,9 +675,47 @@ final class EditPage extends Component
     public function openMenu(): void
     {
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
-            $id = app(\FlexCMS\Content\CreateMenu::class)->handle($scope, $viewer, $this->locale);
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', 'main-menu');
+            $id = 'main-menu';
+            if ($this->rows()->findNode($scope, $id) === null) {
+                $id = app(\FlexCMS\Content\CreateMenu::class)->handle($scope, $viewer, $this->locale);
+            }
             $this->redirect('/admin/content/editor/'.$id.'?locale='.rawurlencode($this->locale));
         });
+    }
+
+    /** Explicitly stage a saved menu for repair before the first write. */
+    public function selectMenuRevision(int $revision): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($revision): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $key = new DocumentKey($scope, $this->nodeId, $this->locale);
+            if (($this->rows()->findNode($scope, $this->nodeId)['kind'] ?? null) !== NodeKind::Menu) {
+                throw new ContentException('hidden', 404, 'Menu not found.');
+            }
+            if ($this->rows()->readDraft($scope, $key) !== null) {
+                throw new ContentException('stale_draft', 409, 'An active draft already exists.');
+            }
+            $initial = $this->rows()->read($scope, new RevisionKey($key, $revision))->toDraftDocument();
+            $this->resumeRevision = $revision;
+            $this->form = $this->mapper()->toForm($scope, $viewer, $initial);
+            $this->status = 'changed';
+            $this->hasUnsavedChanges = true;
+            $this->inFlightPatch = null;
+        });
+    }
+
+    private function menuRevisions(): array
+    {
+        $revisions = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$revisions): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            if (($this->rows()->findNode($scope, $this->nodeId)['kind'] ?? null) === NodeKind::Menu) {
+                $latest = $this->rows()->latestRevisionNumber($scope, new DocumentKey($scope, $this->nodeId, $this->locale));
+                $revisions = $latest > 0 ? range($latest, 1) : [];
+            }
+        });
+        return $revisions;
     }
 
     public function setMenuItem(int $index, string $field, string $value): void
@@ -754,6 +802,7 @@ final class EditPage extends Component
             }
             $this->saveDraft()->discardDraft($scope, $viewer, new DocumentKey($scope, $this->nodeId, $this->locale), $this->form->expectedVersion);
             $this->form = null;
+            $this->resumeRevision = null;
             $this->activePreview = null;
             $this->inFlightPatch = null;
             $this->pendingLocalEdits = [];
@@ -785,11 +834,11 @@ final class EditPage extends Component
                         viewer: $viewer,
                         form: $this->form,
                         base: $base,
-                        operationKey: $operationKey ?? ('panel-'.bin2hex(random_bytes(8))),
+                        operationKey: $operationKey ?? (($this->resumeRevision === null ? 'panel-' : 'menu-resume-').bin2hex(random_bytes(8))),
                         sharedSectionsOverride: $this->sharedSections,
                         lockedOverride: $this->lockedValuesByInstance,
                     );
-                    if ($patch->isEmpty()) {
+                    if ($patch->isEmpty() && $this->resumeRevision === null) {
                         $this->status = 'loaded';
                         $this->hasUnsavedChanges = false;
                         return;
@@ -802,6 +851,7 @@ final class EditPage extends Component
                     scope: $scope,
                     viewer: $viewer,
                     patch: $patch,
+                    initialDocument: $this->resumeRevision === null ? null : $this->loadServerDraft($scope),
                     lockedValuesByInstance: $this->lockedValuesByInstance,
                     sharedSections: $this->sharedSections,
                     themeDefaultsByBlock: $this->themeDefaultsByBlock,
@@ -814,6 +864,7 @@ final class EditPage extends Component
                     return;
                 }
 
+                $this->resumeRevision = null;
                 $this->lastReceipt = $receipt;
                 $this->inFlightPatch = null;
                 $freshServerDraft = $this->loadServerDraft($scope);
@@ -954,6 +1005,7 @@ final class EditPage extends Component
     {
         return view('content::filament.edit-page', [
             'page' => $this,
+            'menuRevisions' => $this->form === null ? $this->menuRevisions() : [],
             'navigationTargets' => $this->form === null ? [] : $this->navigationTargets(),
             'form' => $this->form,
             'status' => $this->status,
@@ -1118,6 +1170,11 @@ final class EditPage extends Component
 
     private function loadServerDraft(SiteScope $scope): DraftDocument
     {
+        if ($this->resumeRevision !== null) {
+            return $this->rows()->read($scope, new RevisionKey(
+                new DocumentKey($scope, $this->nodeId, $this->locale), $this->resumeRevision,
+            ))->toDraftDocument();
+        }
         $draft = $this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale));
         if ($draft === null) {
             throw new ContentException('hidden', 404, "Draft '{$this->nodeId}' not found.");

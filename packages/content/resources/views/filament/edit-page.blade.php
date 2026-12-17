@@ -208,6 +208,16 @@
             @endif
         </aside>
     @endif
+@elseif (!empty($menuRevisions))
+    <label>Сохранённая ревизия меню
+        <select wire:change="selectMenuRevision(Number($event.target.value))">
+            <option value="">Выберите ревизию</option>
+            @foreach ($menuRevisions as $revision)
+                <option value="{{ $revision }}">r{{ $revision }}</option>
+            @endforeach
+        </select>
+    </label>
+    <p>Выберите ревизию, исправьте ссылки при необходимости и сохраните новый черновик.</p>
 @else
     <p role="alert">Доступ ограничен</p>
 @endif

@@ -181,6 +181,121 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
+    public function testMenuResumeAfterDiscardPreservesAndReordersSelectedRevision(): void
+    {
+        $home = $this->createPage('Home', 'home');
+        $child = $this->createPage('Child', 'child');
+        $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertStatus(200));
+        $this->edit('main-menu', fn ($ui) => $ui->call('addMenuItem')
+            ->call('setMenuItem', 0, 'label', 'Home')->call('setMenuItem', 0, 'nodeId', $home)
+            ->call('addMenuItem')->call('setMenuItem', 1, 'label', 'Child')->call('setMenuItem', 1, 'nodeId', $child)
+            ->call('save', 'resume-seed')->assertSet('status', 'accepted'));
+        $revision = $this->seal('main-menu');
+        $this->edit('main-menu', fn ($ui) => $ui->call('discardDraft')->assertStatus(200));
+        $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertRedirect('/admin/content/editor/main-menu?locale=ru'));
+        $this->edit('main-menu', fn ($ui) => $ui->assertSee('Сохранённая ревизия меню')
+            ->call('selectMenuRevision', $revision)->assertSet('form.expectedVersion', 0)
+            ->assertSet('form.menuItems.0.nodeId', $home)->assertSet('form.menuItems.1.nodeId', $child)
+            ->call('moveMenuItem', 1, -1)->call('save', 'menu-resume-reorder')->assertStatus(200)->assertSet('status', 'accepted'));
+        $this->asPublisherA(function () use ($home, $child, $revision): void {
+            $rows = app(DocumentRows::class);
+            $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
+            self::assertSame([$child, $home], array_map(fn ($item) => $item->targetNodeId, $rows->readDraft($this->siteA, $key)->body->items));
+            self::assertSame([$home, $child], array_map(fn ($item) => $item->targetNodeId,
+                $rows->read($this->siteA, new \FlexCMS\Content\Documents\RevisionKey($key, $revision))->body->items));
+        });
+        $this->seal('main-menu');
+        $this->flushSession();
+        $this->post('https://a.test/admin/login', ['login_key' => 'publisher', 'password' => 'cred-p'])->assertStatus(302);
+        $before = $this->dbSnapshot();
+        $this->postJson('https://a.test/admin/content/pages/main-menu/resume', ['locale' => 'ru', 'revision' => $revision,
+            'operationKey' => 'resume-active'])->assertStatus(409);
+        self::assertSame($before, $this->dbSnapshot());
+        $this->edit('main-menu', fn ($ui) => $ui->call('discardDraft')->assertStatus(200));
+        $this->postJson('https://a.test/admin/content/pages/main-menu/resume', ['locale' => 'ru', 'revision' => $revision,
+            'operationKey' => 'resume-http'])->assertStatus(200);
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testLegacyMenuCanBeReadRepairedAndPublishedWithoutUnsafeHref(): void
+    {
+        $home = $this->createPage('Home', 'home');
+        $homeRevision = $this->seal($home);
+        // Synthetic pre-policy storage, using the unchanged BASE serialization and owners.
+        // No historical snapshot files are edited and all reads retain normal site authorization.
+        $legacyKey = $this->asPublisherA(function () {
+            $rows = app(DocumentRows::class);
+            $rows->createNode($this->siteA, 'main-menu', NodeKind::Menu);
+            $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
+            $revisionKey = new \FlexCMS\Content\Documents\RevisionKey($key, 1);
+            $body = new MenuBody([new InternalLink('Safe', null, 'https://docs.example.test/help'),
+                new InternalLink('Legacy unsafe', null, 'https://docs.example.test/help center')]);
+            $document = new \FlexCMS\Content\Documents\DraftDocument(1, 1, NodeKind::Menu, $key, 1, null, $body);
+            $hash = $document->canonicalHash();
+            $rows->save($this->siteA, $document,
+                new \FlexCMS\Content\Editing\DraftReceipt('main-menu', 'ru', 1, null, 'legacy-seed', $hash, $hash, false),
+                $this->publisherA->principalId(), 0);
+            self::assertSame($body->toArray(), $rows->readDraft($this->siteA, $key)->body->toArray());
+            $rows->append($this->siteA, new \FlexCMS\Content\Documents\Revision($revisionKey, 1, 1, NodeKind::Menu,
+                $body, $this->publisherA->principalId(), 'legacy-fixture', $document->canonicalHash($revisionKey->label(NodeKind::Menu)),
+                new \DateTimeImmutable()), new \FlexCMS\Content\Documents\ReferenceSet());
+            return $revisionKey;
+        });
+        $historical = DB::table('cms_revisions')->where('node_id', 'main-menu')->get()->toJson();
+        $this->asPublisherA(function () use ($legacyKey): void {
+            self::assertSame('https://docs.example.test/help center', app(DocumentRows::class)->read($this->siteA, $legacyKey)->body->items[1]->href);
+            foreach (['save', 'seal'] as $boundary) {
+                try {
+                    if ($boundary === 'seal') {
+                        app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest('main-menu', 'ru', 1));
+                    } else {
+                        app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                            new DraftPatch('main-menu', 'ru', 1, $this->registry->releaseId, 'legacy-invalid', []));
+                    }
+                    self::fail('Unsafe historical URL must be repaired before '.$boundary);
+                } catch (ContentException $e) {
+                    self::assertSame('invalid_link_href', $e->errorCode);
+                }
+            }
+        });
+        try {
+            $this->prepare([$home => ['ru' => $homeRevision], 'main-menu' => ['ru' => 1]]);
+            self::fail('Preparation must validate historical URLs');
+        } catch (PublicationException $e) {
+            self::assertSame('invalid_link_href', $e->errorCode);
+        }
+        // Materialize a synthetic already-published BASE generation through Publication's storage owner.
+        $candidate = $this->prepare([$home => ['ru' => $homeRevision]]);
+        $this->asPublisherA(function () use ($candidate): void {
+            $data = $candidate->manifest->toArray();
+            $data['nodes']['main-menu']['ru'] = 1;
+            $manifest = \FlexCMS\Publication\Data\Manifest::fromArray($data);
+            DB::transaction(function () use ($candidate, $manifest): void {
+                $rows = app(\FlexCMS\Publication\Internal\GenerationRows::class);
+                $rows->ensureHead($this->siteA);
+                $rows->insertGeneration($this->siteA, $manifest, 'legacy-generation', str_repeat('1', 64),
+                    $this->publisherA->principalId(), str_repeat('2', 64), (string) \Illuminate\Support\Str::uuid7(), new \DateTimeImmutable());
+                $rows->insertRoutes($this->siteA, 1, $candidate->routeMap);
+                self::assertTrue($rows->advance($this->siteA, new \FlexCMS\Publication\Data\ExpectedHead(null), $manifest));
+            });
+        });
+        $this->get('https://a.test/')->assertStatus(200)->assertSee('https://docs.example.test/help', false)
+            ->assertDontSee('Legacy unsafe')->assertDontSee('help center', false);
+        $this->edit('main-menu', fn ($ui) => $ui->call('discardDraft')->assertStatus(200));
+        $this->edit('main-menu', fn ($ui) => $ui->call('selectMenuRevision', 1)
+            ->assertSet('form.menuItems.1.href', 'https://docs.example.test/help center')
+            ->call('setMenuItem', 1, 'href', 'https://docs.example.test/help-center')
+            ->call('moveMenuItem', 1, -1)->call('save', 'legacy-repair')->assertStatus(200)->assertSet('status', 'accepted'));
+        $newRevision = $this->seal('main-menu');
+        self::assertSame(2, $newRevision);
+        $this->publish($this->prepare(['main-menu' => ['ru' => $newRevision]], 1));
+        $html = $this->get('https://a.test/')->assertStatus(200)->assertSee('href="https://docs.example.test/help-center"', false)
+            ->assertSee('href="https://docs.example.test/help"', false)->getContent();
+        self::assertLessThan(strpos($html, '>Safe</a>'), strpos($html, '>Legacy unsafe</a>'));
+        self::assertSame($historical, DB::table('cms_revisions')->where('node_id', 'main-menu')->where('revision', 1)->get()->toJson());
+        $this->assertCleanScopeTickets();
+    }
+
     public function testInvalidTargetsDangerousLinksAndAuthorizationBeforePayload(): void
     {
         $id = $this->createPage('Home', 'home');
