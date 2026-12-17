@@ -677,8 +677,12 @@ final class EditPage extends Component
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $this->authorizer()->assertAllowed($scope, $viewer, 'write', 'main-menu');
             $id = 'main-menu';
-            if ($this->rows()->findNode($scope, $id) === null) {
+            try {
                 $id = app(\FlexCMS\Content\CreateMenu::class)->handle($scope, $viewer, $this->locale);
+            } catch (ContentException $e) {
+                if ($e->errorCode !== 'revision_exists') {
+                    throw $e;
+                }
             }
             $this->redirect('/admin/content/editor/'.$id.'?locale='.rawurlencode($this->locale));
         });

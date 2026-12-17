@@ -181,6 +181,45 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
+    public function testFirstMenuDiscardBeforeSealCanReopenAndSave(): void
+    {
+        $home = $this->createPage('Home', 'home');
+        $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertStatus(200)
+            ->assertRedirect('/admin/content/editor/main-menu?locale=ru'));
+        $this->edit('main-menu', fn ($ui) => $ui->assertSet('form.expectedVersion', 1)
+            ->call('discardDraft')->assertStatus(200));
+        $this->asPublisherA(function (): void {
+            $rows = app(DocumentRows::class);
+            $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
+            self::assertSame(NodeKind::Menu, $rows->findNode($this->siteA, 'main-menu')['kind']);
+            self::assertNull($rows->readDraft($this->siteA, $key));
+            self::assertSame(0, $rows->latestRevisionNumber($this->siteA, $key));
+        });
+        $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertStatus(200)
+            ->assertRedirect('/admin/content/editor/main-menu?locale=ru'));
+        $this->edit('main-menu', fn ($ui) => $ui->assertStatus(200)->assertSet('form.expectedVersion', 3)
+            ->assertSee('Меню сайта')->assertSet('form.menuItems', [])
+            ->call('addMenuItem')->call('setMenuItem', 0, 'label', 'Home')
+            ->call('setMenuItem', 0, 'nodeId', $home)->call('save', 'first-discard-reopened')
+            ->assertStatus(200)->assertSet('status', 'accepted'));
+        $this->asPublisherA(function () use ($home): void {
+            $rows = app(DocumentRows::class);
+            $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
+            $draft = $rows->readDraft($this->siteA, $key);
+            self::assertSame(4, $draft->version);
+            self::assertCount(1, $draft->body->items);
+            self::assertSame('Home', $draft->body->items[0]->label);
+            self::assertSame($home, $draft->body->items[0]->targetNodeId);
+            self::assertSame(0, $rows->latestRevisionNumber($this->siteA, $key));
+            // Direct entry uses the same owner and leaves an active draft unchanged.
+            self::assertSame('main-menu', app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
+            $unchanged = $rows->readDraft($this->siteA, $key);
+            self::assertSame($draft->version, $unchanged->version);
+            self::assertSame($draft->toEnvelopeArray(), $unchanged->toEnvelopeArray());
+        });
+        $this->assertCleanScopeTickets();
+    }
+
     public function testMenuResumeAfterDiscardPreservesAndReordersSelectedRevision(): void
     {
         $home = $this->createPage('Home', 'home');
