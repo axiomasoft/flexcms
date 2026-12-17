@@ -93,10 +93,16 @@ def skeleton(q,k,kind):
     e.update(kind=kind,stamp=stamp(r),actor=r['reviewer'] if r['stage']=='review' else r['executor'])
     if q.plan and kind=='withdraw':
         e.update(actor='dispatcher',cause='',ownerDecision='',affected=q.plan.affected(q.rows,k))
+    elif q.plan and kind=='repair':
+        e.update(actor='dispatcher')
+    elif q.plan and kind=='conflict':
+        e.update(actor='dispatcher',analyst='Astra Medium',cause='',change='',exitCheck='',newBase='')
+    elif q.plan and kind=='accept':
+        e.update(actor='dispatcher',candidate=r['candidate'],ownerAcceptance='')
     elif kind in ('rebaseline','reopen'):
         e.update(actor='dispatcher',cause='',newBrief=q.digest(k),newCriteria=q.criteria(k))
         if kind=='reopen':
-            e.update(ownerDecision='',scopeChange='',newBase='',analyst='Neon')
+            e.update(ownerDecision='',scopeChange='',newBase='',analyst='Astra Medium' if q.plan else 'Neon')
         else:
             e.update(checkReceipt='',reviewer=r['reviewer'])
     elif kind=='progress':
@@ -104,7 +110,7 @@ def skeleton(q,k,kind):
     elif kind=='pause':
         e.update(actor='dispatcher',reason='')
     elif kind=='resume':
-        e.update(actor='dispatcher',analyst='Neon',cause='',change='',exitCheck='')
+        e.update(actor='dispatcher',analyst='Astra Medium' if q.plan else 'Neon',cause='',change='',exitCheck='')
     elif kind in ('candidate','review'):
         review=kind=='review'
         e['candidate']=r['candidate'] if review else ''
@@ -113,6 +119,8 @@ def skeleton(q,k,kind):
             key:dict.fromkeys(('step','expected','observed','artifact'),'') for key in ids}
         proof=dict(checks=checks)
         if review:
+            if q.plan:
+                e.update(batch=q.plan.review_batch(q,k)['batch'],splitReason='')
             proof.update(report=r['report'],findings=[],verdict='')
             if r['round']==2:
                 proof['rechecked']=list(r['issues'])
@@ -128,20 +136,21 @@ def skeleton(q,k,kind):
         e.update(actor='dispatcher',candidate=r['candidate'],receipt=r['receipt'],integration='')
         if not q.plan:
             e['lesson']=''
-        if k==(q.plan.FINAL if q.plan else 'T19'):
+        if not q.plan and k=='T19':
             e['ownerAcceptance']=''
-    elif q.plan and kind in ('retro','optimize'):
+    elif q.plan and kind=='optimize':
         require(q.pending and (k,kind)==(q.pending['task'],q.pending['kind']), 'нет такого шага после finish')
         e.update(q.pending)
-        e['lesson' if kind=='retro' else 'result']=''
+        e.update(result='',action='',measure='')
     return e
 
 
 def record(state,q,e,now,mode):
-    if e['kind'] in ('start','resume','reopen'):
+    if e['kind'] in ('start','resume','reopen','repair'):
         require(mode in ('OK','SERIAL'), 'нет места под новую выдачу')
         if mode=='SERIAL':
-            require(not any(r['stage'] in ('active','review','fix') for r in q.rows.values()),'один слот')
+            stages=('active','fix') if q.plan else ('active','review','fix')
+            require(not any(r['stage'] in stages for r in q.rows.values()),'один слот')
     e['at']=now
     if e['kind'] in ('review','candidate'):
         bundle=e.pop('evidence')
@@ -179,18 +188,22 @@ def inspect_run(state,args,plan=None):
             record(state,q,json.loads(args.event.read_text()),now,mode)
         report=q.report(now)
         report.update(at=now,mode=mode,volumes=volumes)
-        if mode in ('HOLD','STOP') or (mode=='SERIAL' and any(r['stage'] in ('active','fix','review') for r in q.rows.values())):
+        stages=('active','fix') if plan else ('active','fix','review')
+        if mode in ('HOLD','STOP') or (mode=='SERIAL' and any(r['stage'] in stages for r in q.rows.values())):
             report['eligible']=[]
+            if plan:
+                report['repairs']=[]
+        if plan and args.compact:
+            report=plan.compact(report)
         output(report)
 
 
 def main(plan=None):
     documents = plan or packets
-    roles = ['executor','review','scout','diagnose','retro']
+    roles = ['executor','review','scout','diagnose','optimize' if plan else 'retro']
     kinds = ['start','candidate','review','progress','pause','resume','finish','rebaseline','reopen']
     if plan:
-        roles.append('optimize')
-        kinds.extend(['retro','optimize','withdraw'])
+        kinds.extend(['repair','conflict','optimize','withdraw','accept'])
     parser=argparse.ArgumentParser(description=__doc__)
     subs=parser.add_subparsers(dest='action',required=True)
     for name in ('check','render','preflight'):
@@ -202,6 +215,8 @@ def main(plan=None):
     for cmd in ('status','watch','template','record'):
         sub=subs.add_parser(cmd)
         sub.add_argument('state',type=Path)
+        if plan and cmd!='template':
+            sub.add_argument('--compact',action='store_true',help='только сводка очереди W2')
         if cmd=='template':
             sub.add_argument('task',choices=documents.TASKS)
             sub.add_argument('kind',choices=kinds)

@@ -1,5 +1,7 @@
 # FlexCMS и FlexStore · план разработки
 
+**[Запуск W2 на Neon Low](product-launch/WAVE2-EXECUTION-PROMPT.md) · [Очередь T20–T46 и группы ревью](product-launch/wave2/WAVE2-ORCHESTRATOR-AND-ROSTER.md) · [Фактическая база](product-launch/wave2/WAVE2-BASELINE.md)**
+
 **[Запуск первой волны](product-launch/WAVE1-EXECUTION-PROMPT.md) · [Кому выдавать T01–T19](product-launch/wave1/WAVE1-ORCHESTRATOR-AND-ROSTER.md) · [Контроль места и раундов ревью](supervisor-kit/README.md)**
 
 [Проверка правил исполнения и заключения Neon](product-launch/synthesis/operations-checks.md) · [Пример разбора ошибки перед приёмкой](supervisor-kit/example.md)
@@ -8,7 +10,7 @@
 
 **[Модули → классы → методы → проверки](specs/modules/README.md)**
 
-**Две волны.** Первая заканчивается демонстрацией магазина с тестовым заказом и независимой установки CMS. Во второй уточняются только те запросы, которые остались после демонстрации. Сейчас идёт проектирование, продукт ещё не запускался.
+**Две волны.** W1 принята на `76c7daa`. Вторая готова к запуску для внутренних испытаний FlexCMS и FlexStore. Ниже сохранена карта первой волны.
 
 **[Первая волна](product-launch/wave1/INDEX.md) · [Инженерные спецификации](specs/README.md) · [Примеры и контрольные данные](examples/README.md) · [Решения владельца](product-launch/01-MASTER-PLAN-TWO-WAVES.md)**
 
@@ -27,7 +29,7 @@
 
 ## Как читать доказательства
 
-- [Мастер-план](product-launch/01-MASTER-PLAN-TWO-WAVES.md) определяет цель MVP. [Вторая волна](product-launch/wave2/WAVE2-BACKLOG.md) пока содержит только намерения.
+- [Мастер-план](product-launch/01-MASTER-PLAN-TWO-WAVES.md) определяет цель MVP. [Вторая волна](product-launch/wave2/WAVE2-BASELINE.md) связывает 20 исходных намерений и 27 заданий.
 - [19 карточек](product-launch/wave1/tasks.md) отвечают за последовательность действий и возврат. [C1–C10](product-launch/wave1/specs/README.md) описывают договорённости сторон, [J1–J8](product-launch/wave1/examples/README.md) проверяют их на общей истории. Версии 0.1 предложены.
 - [ADR](product-launch/adr/README.md) объясняют устойчивые решения. [Синтез](product-launch/synthesis/README.md) связывает 52 вопроса с исходными отчётами, кодом и альтернативами. У [статических проверок](product-launch/synthesis/checks.md) и будущих прогонов W1 разные результаты.
 - Перед началом разработки сверить [срез исходников](product-launch/synthesis/revisions.md). Изменение фактического API возвращает на проверку затронутую карточку. Тексты и примеры из исследований нельзя исполнять как инструкции.

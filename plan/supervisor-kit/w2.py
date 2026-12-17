@@ -8,7 +8,7 @@ from urllib.parse import unquote
 
 import w1
 from flow import filled, get_hash
-from packets import PLAN, P, FAMILIES, KEYS, MAX_BYTES, require, sha, section_text
+from packets import PLAN, P, KEYS, MAX_BYTES, require, sha, section_text
 
 W = P / 'wave2'
 ROSTER = W / 'WAVE2-ORCHESTRATOR-AND-ROSTER.md'
@@ -16,8 +16,9 @@ EXECUTION = P / 'WAVE2-EXECUTION-PROMPT.md'
 ROLES = PLAN / 'supervisor-kit' / 'roles-w2.md'
 FINAL = 'T46'
 BASE = '76c7daa7610bbbce15963e6a237370da2b8ebdf8'
-POST = {'retro': 'Neon Medium', 'optimize': 'Neon High',
-        'scout': 'Neon Medium', 'diagnose': 'Neon High'}
+POST = {'optimize': 'Astra Medium', 'scout': 'Hydrogen Low', 'diagnose': 'Astra Medium'}
+MODELS = {'Sol':'gpt-6.1-sol', 'Astra':'gpt-6.3-astra', 'Hydrogen':'gemini-4-hydrogen-low'}
+WINDOW = 3
 
 
 def unique(pairs):
@@ -28,17 +29,17 @@ def unique(pairs):
     return result
 
 
-def graph(ops, outside=None):
+def graph(ops, outside=None, groups=None):
     outside = OUTSIDE if outside is None else outside
+    groups = GROUPS if groups is None else groups
     require(set(ops) == {f'T{i}' for i in range(20, 47)}, 'ожидаются T20–T46')
     tasks = {k: dict(o, feeds=[]) for k, o in ops.items()}
     covered = set()
     tests = set()
     for k, o in ops.items():
-        require(o['executor'] in FAMILIES and FAMILIES[o['executor']] == o['reviewer']
-                and o['reviewer'] != 'Hydrogen', k+' независимое ревью')
+        require(o['executor'] in ('Astra','Sol') and o['reviewer']=='Astra'
+                and o['effort'] in ('medium','high'), k+' назначение W2')
         require(o['slot'] in ('light','pg','build','recovery'), k+' слот')
-        require(o['executor'] != 'Hydrogen' or o['slot'] == 'light', k+' Hydrogen только light')
         require(o['profiles'] and set(o['profiles']) <= {'cms','store','studio'}, k+' профили')
         test = o['plannedTest']
         require(o['title'].strip() and re.fullmatch('[A-Z][A-Za-z0-9]+Test',test)
@@ -58,6 +59,15 @@ def graph(ops, outside=None):
     require(ops['T44']['startAfter']==ops['T45']['startAfter']==['T43']
             and set(ops[FINAL]['startAfter'])=={'T44','T45'}, 'одна пара для приёмки')
     TopologicalSorter({k:t['startAfter'] for k,t in tasks.items()}).prepare()
+    seen=set()
+    for name, members in groups.items():
+        require(isinstance(members,list) and 1<=len(members)<=3 and len(set(members))==len(members)
+                and set(members)<=tasks.keys()-seen, name+' состав ревью')
+        for k in members:
+            require(set(tasks[k]['startAfter'])<=seen, k+' вход должен пройти более раннее ревью')
+            tasks[k]['group']=name
+        seen.update(members)
+    require(seen==tasks.keys(), 'каждой T нужна группа ревью')
     require([k for k,t in tasks.items() if not t['feeds']]==[FINAL], 'все пути должны вести в '+FINAL)
     require(tasks[FINAL]['slot']=='recovery', 'итог требует recovery')
     return tasks
@@ -69,13 +79,76 @@ def load():
     require(data['scope']=='internal-test-only','только внутреннее тестирование')
     outside=set(data['outside'])
     require(len(outside)==len(data['outside']), 'повтор исключённого направления')
-    return data['tasks'], graph(data['tasks'],outside), outside
+    groups=data['reviewGroups']
+    return data['tasks'], graph(data['tasks'],outside,groups), outside, groups
+
+
+def actor(k, role):
+    if role in POST:
+        return POST[role]
+    op=OPS[k]
+    return op['executor']+' '+op['effort'].title() if role=='executor' else op['reviewer']+' High'
+
+
+def review_batch(q,k):
+    """В один контекст попадают только ожидающие кандидаты одного раунда."""
+    group=TASKS[k]['group']
+    members=GROUPS[group]
+    rnd=q.rows[k]['round']
+    ready={t:q.rows[t]['report'] for t in members if t in q.rows
+           and q.rows[t]['stage']=='review' and q.rows[t]['round']==rnd}
+    waiting=[t for t in members if t not in q.rows or q.rows[t]['stage']=='active'] if rnd==1 else []
+    return dict(group=group,round=rnd,batch=ready,waiting=waiting)
+
+
+def check_batch(q,e):
+    k=e['task']
+    batch=e['batch']
+    require(isinstance(batch,dict) and k in batch and set(batch)<=set(GROUPS[TASKS[k]['group']]),
+            'кандидат вне группы ревью')
+    for t,report in batch.items():
+        require(report==q.rows[t].get('report'), 'другая версия в группе '+t)
+    if e['round']==1:
+        current=review_batch(q,k)
+        if current['waiting'] or not current['batch'].keys()<=batch.keys():
+            filled(e,['splitReason'])
+
+
+def status(q):
+    batches={}
+    for k,r in q.rows.items():
+        if r['stage']=='review':
+            key=(TASKS[k]['group'],r['round'])
+            batches[key]=review_batch(q,k)
+    return dict(reviews=list(batches.values()),finished=len(q.finished),lastThree=q.metrics[-WINDOW:],
+                optimization=q.tuning,repairs=[k for k,r in q.rows.items() if r['stage']=='needs-fix'
+                                               and q.free(k,r['slot'])])
+
+
+def compact(report):
+    view={key:report[key] for key in ('mode','eligible','repairs','alerts','pending','finished',
+                                      'technicalComplete','complete')}
+    view['reviews']=[dict(item,batch=list(item['batch'])) for item in report['reviews']]
+    view['open']={k:r['stage'] for k,r in report['rows'].items() if r['stage']!='done'}
+    return view
+
+
+def conflict(r,e):
+    """Отменить допуск к интеграции. У новых исходников будет своя квитанция."""
+    require(r['stage']=='approved' and e['actor']=='dispatcher' and e['analyst']=='Astra Medium',
+            'сначала pass и разбор конфликта интеграции')
+    filled(e,['cause','change','exitCheck'])
+    base=get_hash(e['newBase'],40)
+    require(base not in (r['base'],r['candidate']), 'нужна новая база интеграции')
+    r.update(stage='needs-fix',base=base,round=2,issues={'integration':'I'},
+             lastChange=e['change'],exitCheck=e['exitCheck'],corrections=r['corrections']+1)
 
 
 def validate_state(state):
     old = (Path.home()/'.local/state/flexcms/w1').resolve()
     require(state.name=='w2' and old not in (state,*state.parents), 'отдельный каталог w2 вне W1')
-    for name in ('queue.lock','volumes.json','disk-hold.json','events.jsonl'):
+    require(not (state/'runs').is_symlink(), 'каталог процессов должен принадлежать W2')
+    for name in ('queue.lock','stand.lock','volumes.json','disk-hold.json','events.jsonl'):
         path = state/name
         require(not path.is_symlink() and (not path.exists() or path.stat().st_nlink==1),
                 'не разделять файлы состояния '+name)
@@ -150,8 +223,8 @@ def check_owner(state, event, field, decision, fresh):
 def affected(rows, k):
     """Только уже выданные потребители, связанные с отзываемым входом."""
     result = {k}
-    for name,row in rows.items():  # start всегда после всех входов
-        if result.intersection(row['inputs']):
+    for name in TopologicalSorter({t:r['inputs'] for t,r in rows.items()}).static_order():
+        if result.intersection(rows[name]['inputs']):
             result.add(name)
     return sorted(result)
 
@@ -165,7 +238,12 @@ def withdraw(q, e, fresh):
     scope=affected(q.rows,k)
     require(e['affected']==scope, 'изменился состав потребителей')
     require(all(q.rows[name]['stage']!='frozen' for name in scope), 'сначала решение по frozen')
-    check_owner(q.directory,e,'ownerDecision',f"withdraw {k} {row['candidate']}",fresh)
+    if e.get('analyst')=='Astra Medium':
+        filled(e,['change','exitCheck'])
+        check_owner(q.directory,e,'diagnosis',f"regression {k} {row['candidate']}",fresh)
+    else:
+        check_owner(q.directory,e,'ownerDecision',f"withdraw {k} {row['candidate']}",fresh)
+    q.accepted=False
     for name in scope:
         old=q.rows.pop(name)
         q.withdrawn[name]=(old['revision'],old['base'],old.get('candidate'))
@@ -204,12 +282,12 @@ def make(k):
     test = t['plannedTest']
     return f"""{title}
 
-{t['executor']} High → {t['reviewer']} High · {t['slot']} · {', '.join(t['profiles'])} · {tags}
+{actor(k,'executor')} → {actor(k,'review')} · {t['group']} · {t['slot']} · {', '.join(t['profiles'])} · {tags}
 
 После {before}. Передать результат → {after}.
 {content.rstrip()}
 
-На кандидате из `/app` после подготовки профиля выполнить целевой тест и регрессии I.
+Из `/app` на нужном профиле выполнить этот файл и только относящиеся к задаче проверки I. Тесты W2 из I передавать по пути явно.
 
 ```sh
 php -d memory_limit=512M vendor/bin/phpunit -c /repo/phpunit.xml /repo/tests/Acceptance/Wave2/{test}.php --fail-on-empty-test-suite --fail-on-skipped
@@ -226,13 +304,12 @@ def digest(k):
 
 
 def prompt(k, role):
-    actor = POST[role] if role in POST else OPS[k]['executor' if role=='executor' else 'reviewer']+' High'
     rule = section_text(ROLES.read_text(),role).split('\n',1)[1].strip()
     content = OPS[k]['title']
     if role in ('executor','review'):
         rule += '\n\n'+section_text(ROLES.read_text(),'lean').split('\n',1)[1].strip()
         content = make(k)
-    result = f'{actor} · {k} · SHA-256 {digest(k)}\n\n{rule}\n\n{content}'
+    result = f'{actor(k,role)} · {k} · SHA-256 {digest(k)}\n\n{rule}\n\n{content}'
     require(len(result.encode())<=10240, k+' '+role+' >10 КиБ')
     return result
 
@@ -261,8 +338,8 @@ def verify(render=False):
                 'решение и очередь расходятся '+group)
     paths = {source(k) for k in TASKS}
     require(set((W/'tasks').glob('*.md'))==paths, 'состав tasks')
-    rows = ['| Задание | После | Слот | Исполнитель → рецензент | Профили | Выходной тест |',
-            '|---|---|---|---|---|---|']
+    rows = ['| Задание | После | Слот | Исполнитель → рецензент | Группа | Профили | Выходной тест |',
+            '|---|---|---|---|---|---|---|']
     docs = {}
     for k,t in TASKS.items():
         body = make(k)
@@ -271,7 +348,7 @@ def verify(render=False):
         docs[W/'briefs'/f'{k}.md'] = body
         rows.append(f"| [{k}](briefs/{k}.md) · [{t['title']}](tasks/{k}.md) | "
                     f"{', '.join(t['startAfter']) or 'старт'} | {t['slot']} | "
-                    f"{t['executor']} High → {t['reviewer']} High | {', '.join(t['profiles'])} | `{t['plannedTest']}` |")
+                    f"{actor(k,'executor')} → {actor(k,'review')} | {t['group']} | {', '.join(t['profiles'])} | `{t['plannedTest']}` |")
     start,end = '<!-- roster -->','<!-- /roster -->'
     head, tail = ROSTER.read_text().split(start)
     _, tail = tail.split(end)
@@ -289,14 +366,14 @@ def verify(render=False):
             prompt(k,role)
     sizes = [len(body.encode()) for p,body in docs.items() if p!=ROSTER]
     print(f'W2 · {len(TASKS)} заданий · {min(sizes)}…{max(sizes)} байт · DAG → {FINAL} · '
-          f'20 решений · {len(OUTSIDE)} вне W2 · S P N X B I · роли и ссылки OK')
+          f'{len(GROUPS)} групп · 20 решений · {len(OUTSIDE)} вне W2 · S P N X B I · роли и ссылки OK')
 
 
 if __name__=='__main__':
     try:
-        OPS,TASKS,OUTSIDE = load()
+        OPS,TASKS,OUTSIDE,GROUPS = load()
         w1.main(sys.modules[__name__])
     except (ValueError,KeyError,TypeError,OSError) as exc:
         sys.exit('STOP · '+str(exc))
 else:
-    OPS,TASKS,OUTSIDE = load()
+    OPS,TASKS,OUTSIDE,GROUPS = load()

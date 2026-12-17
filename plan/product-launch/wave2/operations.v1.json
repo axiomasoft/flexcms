@@ -12,11 +12,66 @@
     "W2-17",
     "W2-19"
   ],
+  "reviewGroups": {
+    "G01": [
+      "T21",
+      "T25",
+      "T29"
+    ],
+    "G02": [
+      "T26",
+      "T31",
+      "T20"
+    ],
+    "G03": [
+      "T24",
+      "T22",
+      "T23"
+    ],
+    "G04": [
+      "T32",
+      "T27"
+    ],
+    "G05": [
+      "T33",
+      "T28",
+      "T30"
+    ],
+    "G06": [
+      "T34",
+      "T36"
+    ],
+    "G07": [
+      "T35",
+      "T37"
+    ],
+    "G08": [
+      "T38",
+      "T40"
+    ],
+    "G09": [
+      "T39",
+      "T41"
+    ],
+    "G10": [
+      "T42"
+    ],
+    "G11": [
+      "T43"
+    ],
+    "G12": [
+      "T44",
+      "T45"
+    ],
+    "G13": [
+      "T46"
+    ]
+  },
   "tasks": {
     "T20": {
       "title": "Отвязать повторы от 17 декабря",
       "startAfter": [],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -33,13 +88,14 @@
         "J6",
         "J8"
       ],
-      "plannedTest": "RetryTimelineTest"
+      "plannedTest": "RetryTimelineTest",
+      "effort": "medium"
     },
     "T21": {
       "title": "Права и канал из проверенного профиля",
       "startAfter": [],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -57,7 +113,8 @@
         "J1",
         "J6"
       ],
-      "plannedTest": "VerifiedProfileRightsTest"
+      "plannedTest": "VerifiedProfileRightsTest",
+      "effort": "high"
     },
     "T22": {
       "title": "Провести посев через InstallPlan",
@@ -65,7 +122,7 @@
         "T20",
         "T21"
       ],
-      "executor": "Neon",
+      "executor": "Astra",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -84,7 +141,8 @@
         "J1",
         "J6"
       ],
-      "plannedTest": "SeedBoundaryTest"
+      "plannedTest": "SeedBoundaryTest",
+      "effort": "high"
     },
     "T23": {
       "title": "Сериализовать завершение доставки и смену эпохи",
@@ -92,7 +150,7 @@
         "T20"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "store"
@@ -110,15 +168,16 @@
         "J6",
         "J8"
       ],
-      "plannedTest": "OutboxEpochFenceTest"
+      "plannedTest": "OutboxEpochFenceTest",
+      "effort": "high"
     },
     "T24": {
       "title": "Показать сетку предложений редактору",
       "startAfter": [
         "T21"
       ],
-      "executor": "Astra",
-      "reviewer": "Neon",
+      "executor": "Sol",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -138,12 +197,13 @@
         "J5",
         "J6"
       ],
-      "plannedTest": "EditorOfferPreviewTest"
+      "plannedTest": "EditorOfferPreviewTest",
+      "effort": "high"
     },
     "T25": {
       "title": "Проверить поставку P6 и статус upstream",
       "startAfter": [],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -163,7 +223,8 @@
         "J4",
         "J6"
       ],
-      "plannedTest": "CommerzProvenanceTest"
+      "plannedTest": "CommerzProvenanceTest",
+      "effort": "medium"
     },
     "T26": {
       "title": "Составить проверяемую схему модулей",
@@ -171,7 +232,7 @@
         "T25"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -189,7 +250,8 @@
         "J1",
         "J4"
       ],
-      "plannedTest": "SchemaCompositionTest"
+      "plannedTest": "SchemaCompositionTest",
+      "effort": "high"
     },
     "T27": {
       "title": "Собрать подписанные архивы текущего хоста",
@@ -200,7 +262,7 @@
         "T26",
         "T31"
       ],
-      "executor": "Neon",
+      "executor": "Astra",
       "reviewer": "Astra",
       "slot": "build",
       "profiles": [
@@ -219,7 +281,8 @@
         "J1",
         "J4"
       ],
-      "plannedTest": "CurrentArchiveTest"
+      "plannedTest": "CurrentArchiveTest",
+      "effort": "high"
     },
     "T28": {
       "title": "Пройти CLI, Artisan и FPM одной установкой",
@@ -227,7 +290,7 @@
         "T27"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -249,12 +312,13 @@
         "J2",
         "J6"
       ],
-      "plannedTest": "SignedInstallJourneyTest"
+      "plannedTest": "SignedInstallJourneyTest",
+      "effort": "high"
     },
     "T29": {
       "title": "Показать места использования и копии блока",
       "startAfter": [],
-      "executor": "Hydrogen",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "light",
       "profiles": [
@@ -271,14 +335,15 @@
       "journeys": [
         "J4"
       ],
-      "plannedTest": "StudioUsageTest"
+      "plannedTest": "StudioUsageTest",
+      "effort": "medium"
     },
     "T30": {
       "title": "Переносить токены между темами",
       "startAfter": [
         "T29"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "build",
       "profiles": [
@@ -298,7 +363,8 @@
         "J3",
         "J4"
       ],
-      "plannedTest": "ThemeTokensTest"
+      "plannedTest": "ThemeTokensTest",
+      "effort": "medium"
     },
     "T31": {
       "title": "Дать первому администратору рабочие права редакции",
@@ -306,7 +372,7 @@
         "T21"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -327,7 +393,8 @@
         "J2",
         "J3"
       ],
-      "plannedTest": "EditorialAccessTest"
+      "plannedTest": "EditorialAccessTest",
+      "effort": "high"
     },
     "T32": {
       "title": "Создать страницу из панели и открыть черновик",
@@ -335,7 +402,7 @@
         "T26",
         "T31"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -355,7 +422,8 @@
         "J1",
         "J2"
       ],
-      "plannedTest": "PageWorkspaceTest"
+      "plannedTest": "PageWorkspaceTest",
+      "effort": "high"
     },
     "T33": {
       "title": "Собрать страницу из разрешённых блоков",
@@ -363,8 +431,8 @@
         "T32",
         "T24"
       ],
-      "executor": "Astra",
-      "reviewer": "Neon",
+      "executor": "Sol",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -384,14 +452,15 @@
         "J2",
         "J4"
       ],
-      "plannedTest": "BlockPaletteTest"
+      "plannedTest": "BlockPaletteTest",
+      "effort": "high"
     },
     "T34": {
       "title": "Выбрать поле вложенной секции с клавиатуры",
       "startAfter": [
         "T33"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -410,7 +479,8 @@
         "J2",
         "J3"
       ],
-      "plannedTest": "InspectorTargetTest"
+      "plannedTest": "InspectorTargetTest",
+      "effort": "medium"
     },
     "T35": {
       "title": "Восстановить правку второй вкладки",
@@ -418,7 +488,7 @@
         "T34"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -435,14 +505,15 @@
         "J2",
         "J3"
       ],
-      "plannedTest": "DraftConflictTest"
+      "plannedTest": "DraftConflictTest",
+      "effort": "high"
     },
     "T36": {
       "title": "Связать страницы, меню и адреса",
       "startAfter": [
         "T32"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -463,15 +534,16 @@
         "J3",
         "J5"
       ],
-      "plannedTest": "SiteNavigationTest"
+      "plannedTest": "SiteNavigationTest",
+      "effort": "medium"
     },
     "T37": {
       "title": "Выбрать, заменить и отозвать изображение",
       "startAfter": [
         "T33"
       ],
-      "executor": "Astra",
-      "reviewer": "Neon",
+      "executor": "Sol",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -491,7 +563,8 @@
         "J3",
         "J8"
       ],
-      "plannedTest": "MediaLibraryTest"
+      "plannedTest": "MediaLibraryTest",
+      "effort": "high"
     },
     "T38": {
       "title": "Выпустить сайт на стенде и вернуть версию из панели",
@@ -502,7 +575,7 @@
         "T37"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "cms",
@@ -526,14 +599,15 @@
         "J5",
         "J7"
       ],
-      "plannedTest": "PanelPublicationTest"
+      "plannedTest": "PanelPublicationTest",
+      "effort": "high"
     },
     "T39": {
       "title": "Принять сообщение формы в панели сайта",
       "startAfter": [
         "T38"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -554,7 +628,8 @@
         "J3",
         "J8"
       ],
-      "plannedTest": "SiteSubmissionTest"
+      "plannedTest": "SiteSubmissionTest",
+      "effort": "high"
     },
     "T40": {
       "title": "Завести тестовый товар через панель Store",
@@ -562,7 +637,7 @@
         "T28"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
         "store"
@@ -581,14 +656,15 @@
         "J1",
         "J6"
       ],
-      "plannedTest": "StoreCatalogTest"
+      "plannedTest": "StoreCatalogTest",
+      "effort": "high"
     },
     "T41": {
       "title": "Пронести второй SKU до принятой оферты",
       "startAfter": [
         "T40"
       ],
-      "executor": "Neon",
+      "executor": "Astra",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -606,7 +682,8 @@
         "J5",
         "J6"
       ],
-      "plannedTest": "OfferVariantsTest"
+      "plannedTest": "OfferVariantsTest",
+      "effort": "high"
     },
     "T42": {
       "title": "Проверить состояние установки и откат обновления",
@@ -615,7 +692,7 @@
         "T39",
         "T41"
       ],
-      "executor": "Neon",
+      "executor": "Astra",
       "reviewer": "Astra",
       "slot": "recovery",
       "profiles": [
@@ -638,7 +715,8 @@
         "J6",
         "J8"
       ],
-      "plannedTest": "DeploymentHealthTest"
+      "plannedTest": "DeploymentHealthTest",
+      "effort": "high"
     },
     "T43": {
       "title": "Закрепить итоговые составы CMS и Store",
@@ -646,7 +724,7 @@
         "T42"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "build",
       "profiles": [
         "cms",
@@ -670,14 +748,15 @@
         "J4",
         "J7"
       ],
-      "plannedTest": "ReleasePairTest"
+      "plannedTest": "ReleasePairTest",
+      "effort": "high"
     },
     "T44": {
       "title": "Собрать два разных сайта без фикстур и SQL",
       "startAfter": [
         "T43"
       ],
-      "executor": "Neon",
+      "executor": "Sol",
       "reviewer": "Astra",
       "slot": "pg",
       "profiles": [
@@ -709,7 +788,8 @@
         "J5",
         "J6"
       ],
-      "plannedTest": "SiteAuthoringTest"
+      "plannedTest": "SiteAuthoringTest",
+      "effort": "medium"
     },
     "T45": {
       "title": "Восстановить сайт и магазин из физической копии",
@@ -717,7 +797,7 @@
         "T43"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "recovery",
       "profiles": [
         "cms",
@@ -736,7 +816,8 @@
         "J6",
         "J8"
       ],
-      "plannedTest": "LocalRestoreTest"
+      "plannedTest": "LocalRestoreTest",
+      "effort": "high"
     },
     "T46": {
       "title": "Принять движок для внутреннего тестирования",
@@ -745,7 +826,7 @@
         "T45"
       ],
       "executor": "Astra",
-      "reviewer": "Neon",
+      "reviewer": "Astra",
       "slot": "recovery",
       "profiles": [
         "cms",
@@ -775,7 +856,8 @@
         "J7",
         "J8"
       ],
-      "plannedTest": "WaveTwoJourneyTest"
+      "plannedTest": "WaveTwoJourneyTest",
+      "effort": "high"
     }
   }
 }

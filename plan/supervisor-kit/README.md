@@ -1,3 +1,9 @@
+# Супервизор FlexCMS
+
+**W2** · [Цель и команды Neon Low](../product-launch/WAVE2-EXECUTION-PROMPT.md) · [Очередь и 13 групп ревью](../product-launch/wave2/WAVE2-ORCHESTRATOR-AND-ROSTER.md) · [Роли](roles-w2.md)
+
+Для второй волны использовать [w2.py](w2.py) и [agents.py](agents.py). Первый хранит события и строит очередь, второй запускает роль и показывает живые процессы и результаты. Для проверки без выдачи выполнить `python3 -B plan/supervisor-kit/w2.py check` и `python3 -B plan/supervisor-kit/test_w2.py`. Ниже описана W1. Для W2 из неё нужны только пороги диска и inode.
+
 # Как вести первую волну
 
 [Инструкция для новой сессии](../product-launch/WAVE1-EXECUTION-PROMPT.md) · [Роли и зависимости](../product-launch/wave1/WAVE1-ORCHESTRATOR-AND-ROSTER.md) · [Сообщения агентам](roles.md) · [Пример разбора](example.md)
