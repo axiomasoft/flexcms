@@ -158,12 +158,15 @@ final class SchemaCompositionTest extends PickupTestCase
         unset($record);
         $this->reject('catalog_baseline_corrupt', fn () => SchemaCatalogSnapshot::pinned($copy, $content->catalogDigest));
         $this->reject('catalog_baseline_corrupt', fn () => SchemaCatalogSnapshot::pinned($copy, null));
-        $other = SchemaCatalogSnapshot::pinned($copy, SchemaCatalogSnapshot::computeDigest($copy));
+        // Both synthetic pins refer to the canonical catalog, independent of claim order.
+        $other = SchemaCatalogSnapshot::pinned($copy, '8f14cd2adf072ae8dc12215ccc1879532dcf9c6020fac373025ef13ab1a39b1b');
         $core = SchemaCatalogSnapshot::core($this->schemaMap, $this->profile);
+        $core->compose(['flexcms/content' => $content]);
         $core->compose(['other/writer' => $other]);
         $this->reject('duplicate_table', fn () => $core->compose(['flexcms/content' => $content, 'other/writer' => $other]));
+
         $copy['moduleRecords'][] = $copy['moduleRecords'][0];
-        $bad = SchemaCatalogSnapshot::pinned($copy, SchemaCatalogSnapshot::computeDigest($copy));
+        $bad = SchemaCatalogSnapshot::pinned($copy, '7dee4370d072eec7e3ac817059e10e6de54b1ec5966fcffe6dc9e8030497bb43');
         $this->reject('owner_mismatch', fn () => $core->compose(['other/writer' => $bad]));
         self::assertSame($before, $this->schema('plan', 'pgsql', $this->prior));
         self::assertFalse(DB::getSchemaBuilder()->hasTable('cms_nodes'));
