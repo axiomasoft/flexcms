@@ -19,12 +19,15 @@
             </form>
         @endif
     @endif
-    @isset($nodes)
-        <p>Доступно страниц: {{ count($nodes) }}</p>
+    @isset($pages)
+        @include('content::workspace')
+    @endisset
+    @if (!empty($nodes))
+        <h2>Прежние страницы Sites</h2>
         @foreach ($nodes as $node)
             <a href="/admin/nodes/{{ $node }}">Страница {{ $loop->iteration }}</a>
         @endforeach
-    @endisset
+    @endif
     {!! $editor ?? '' !!}
 </main>
 @livewireScripts

@@ -15,6 +15,20 @@ final class SitePanel
 {
     public static function configure(Panel $panel): Panel
     {
+        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])) {
+            require_once base_path('packages/content/src/autoload.php');
+            app()->register(\FlexCMS\Content\ContentServiceProvider::class);
+        }
+        app()->bind(\FlexCMS\Content\Editing\PageMetadataInput::class, static function () {
+            require_once base_path('packages/publication/src/autoload.php');
+            return new \FlexCMS\Content\Editing\PageMetadataInput(static function (string $slug): string {
+                try {
+                    return \FlexCMS\Publication\Routes\CompileRoutes::normalizeCmsSegment($slug);
+                } catch (\FlexCMS\Publication\Exceptions\PublicationException $error) {
+                    throw new \FlexCMS\Content\Exceptions\ContentException('invalid_slug', 422, $error->getMessage());
+                }
+            });
+        });
         $extensions = base_path('packages/extensions/src/autoload.php');
         if (is_file($extensions)) {
             require_once $extensions;
@@ -37,9 +51,34 @@ final class SitePanel
                 })->middleware('throttle:5,1');
             })
             ->authenticatedRoutes(static function () {
-                Route::get('/', static fn () => view('sites::panel', [
-                    'nodes' => app(NodeOperation::class)->index(app(SiteScope::class), app(Viewer::class)),
-                ]))->name('home');
+                Route::get('/', static function (Request $request) {
+                    $scope = app(SiteScope::class);
+                    $viewer = app(Viewer::class);
+                    $data = ['nodes' => app(NodeOperation::class)->index($scope, $viewer)];
+                    if (app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class)) {
+                        $published = [];
+                        $publishedPaths = [];
+                        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/publication'])) {
+                            $owner = app(\FlexCMS\Publication\Internal\GenerationRows::class);
+                            $head = $owner->head($scope);
+                            $manifest = $head->generation === null ? null : $owner->load($scope, $head);
+                            $published = $manifest?->nodes ?? [];
+                            foreach ($manifest?->routes ?? [] as $route) {
+                                if ($route->owner === 'cms.content' && $route->kind === 'canonical'
+                                    && $route->generation === $manifest->generation && $route->siteId === $scope->siteId) {
+                                    $publishedPaths[$route->target][$route->locale] = $route->normalizedPath;
+                                }
+                            }
+                        }
+                        $title = is_string($request->query('title')) ? $request->query('title') : '';
+                        $status = is_string($request->query('status')) ? $request->query('status') : '';
+                        $data += ['pages' => app(\FlexCMS\Content\PageWorkspace::class)->index($scope, $viewer, $title, $status, $published, $publishedPaths),
+                            'pageTitle' => $title, 'pageStatus' => $status, 'pageLocale' => $scope->locale,
+                            'canCreatePage' => app(\FlexCMS\Content\Internal\ContentAuthorizer::class)->can($scope, $viewer, 'write'),
+                            'creationKey' => (string) \Illuminate\Support\Str::uuid()];
+                    }
+                    return response()->view('sites::panel', $data, 200, ['Cache-Control' => 'private, no-store']);
+                })->name('home');
                 Route::get('editors', static fn (Editors $editors) => response()->view('sites::editors',
                     ['members' => $editors->index()], 200, ['Cache-Control' => 'private, no-store']))->name('editors');
                 Route::post('editors/upgrade', static function (UpgradeFirstAdmin $upgrade) {

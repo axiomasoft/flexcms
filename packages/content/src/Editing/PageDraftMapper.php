@@ -162,6 +162,18 @@ final class PageDraftMapper
         $operations = [];
 
         if ($base->body instanceof PageBody) {
+            $metadata = ['op' => 'set_page_metadata'];
+            if ($form->slug !== null && $form->slug !== $base->body->slug) {
+                $metadata['slug'] = $form->slug;
+            }
+            foreach ($form->seo as $field => $value) {
+                if (!array_key_exists($field, $base->body->seo) || $base->body->seo[$field] !== $value) {
+                    $metadata['seo'][$field] = $value;
+                }
+            }
+            if (count($metadata) > 1) {
+                $operations[] = $metadata;
+            }
             $baseIndex = $this->indexPlacements($base->body->slots);
             $usedIds = array_fill_keys(array_keys($baseIndex), true);
             $hiddenSet = array_fill_keys($form->hiddenInstances, true);
@@ -312,11 +324,25 @@ final class PageDraftMapper
                 'set_field' => $slots = $this->applySetField($slots, $op, $locked),
                 'reset_field' => $slots = $this->applyResetField($slots, $op, $locked),
                 'reorder' => $slots = $this->applyReorder($slots, $op),
+                'set_page_metadata' => $pageBody = $this->applyPageMetadata($pageBody, $op),
                 default => throw new ContentException('unsupported_operation', 422, "Unsupported patch operation '{$kind}'."),
             };
         }
 
         return $base->withBody($pageBody->withSlots($slots));
+    }
+
+    private function applyPageMetadata(PageBody $body, array $op): PageBody
+    {
+        foreach (array_keys($op) as $field) {
+            if (!in_array($field, ['op', 'slug', 'seo'], true)) {
+                throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
+            }
+        }
+        // Validate only the supplied changes, preserving readable W1 metadata on sparse patches.
+        $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
+        return new PageBody($body->parentId, $changes['slug'] ?? $body->slug,
+            array_replace($body->seo, $changes['seo'] ?? []), $body->slots);
     }
 
     /**

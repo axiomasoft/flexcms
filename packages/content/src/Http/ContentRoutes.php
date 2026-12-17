@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Http;
 
 use FlexCMS\Content\Documents\StrictJsonDecoder;
+use FlexCMS\Content\Documents\{DocumentKey, NodeKind, RevisionKey};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Content\Preview\DraftVersion;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewSelection;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\CreatePage;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Denied;
@@ -51,6 +55,8 @@ final readonly class ContentRoutes
 
     public function register(Router $router): void
     {
+        $router->post('admin/content/pages', fn (Request $request): Response => $this->createPageEndpoint($request))->middleware('web');
+        $router->post('admin/content/pages/{nodeId}/resume', fn (Request $request, string $nodeId): Response => $this->resumePageEndpoint($request, $nodeId))->middleware('web');
         $router->patch('admin/content/drafts/{nodeId}', fn (Request $request, string $nodeId): Response => $this->saveDraftEndpoint($request, $nodeId));
         $router->post('admin/content/preview/select', fn (Request $request): Response => $this->resolveSelectionEndpoint($request));
         $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId));
@@ -65,12 +71,77 @@ final readonly class ContentRoutes
      */
     public static function registerLazy(Router $router): void
     {
+        $router->post('admin/content/pages', static fn (Request $request): Response => app(self::class)->createPageEndpoint($request))->middleware('web');
+        $router->post('admin/content/pages/{nodeId}/resume', static fn (Request $request, string $nodeId): Response => app(self::class)->resumePageEndpoint($request, $nodeId))->middleware('web');
         $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->saveDraftEndpoint($request, $nodeId));
         $router->post('admin/content/preview/select', static fn (Request $request): Response => app(self::class)->resolveSelectionEndpoint($request));
         $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId));
         $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket));
         $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->publishGateEndpoint($request, $nodeId));
         $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId))->middleware('web');
+    }
+
+    private function createPageEndpoint(Request $request): Response
+    {
+        return $this->guarded($request, 'page.create', 'write', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
+            $locale = $scope->locale;
+            $nodeId = app(CreatePage::class)->handle($scope, $viewer, function () use ($request, &$locale): array {
+                if ($request->isJson()) {
+                    $payload = $this->decodeBody($request);
+                } else {
+                    $payload = array_diff_key($request->post(), ['_token' => true]);
+                    if (isset($payload['index']) && in_array($payload['index'], ['0', '1'], true)) {
+                        $payload['index'] = $payload['index'] === '1';
+                    }
+                }
+                $header = $request->header('Idempotency-Key');
+                if ($header !== null) {
+                    $payload['operationKey'] = $header;
+                }
+                $locale = $payload['locale'] ?? $locale;
+                return $payload;
+            });
+            $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+            return $request->expectsJson()
+                ? response()->json(['nodeId' => $nodeId, 'editorUrl' => $url], 201, IssuePreview::SECURITY_HEADERS)
+                : redirect($url, 303)->withHeaders(IssuePreview::SECURITY_HEADERS);
+        });
+    }
+
+    private function resumePageEndpoint(Request $request, string $nodeId): Response
+    {
+        return $this->guarded($request, 'page.resume', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
+            $rows = app(DocumentRows::class);
+            if (($rows->findNode($scope, $nodeId)['kind'] ?? null) !== NodeKind::Page) {
+                throw new ContentException('hidden', 404, 'Page not found in this site.');
+            }
+            $payload = $request->isJson() ? $this->decodeBody($request) : array_diff_key($request->post(), ['_token' => true]);
+            foreach (array_keys($payload) as $field) {
+                if (!in_array($field, ['operationKey', 'locale', 'revision'], true)) {
+                    throw new ContentException('unknown_field', 422, 'Unknown resume field.');
+                }
+            }
+            $locale = $payload['locale'] ?? $scope->locale;
+            $operationKey = $request->header('Idempotency-Key') ?? ($payload['operationKey'] ?? null);
+            if (!is_string($locale) || !is_string($operationKey)) {
+                throw new ContentException('invalid_input', 422, 'Language and repeat key are required.');
+            }
+            $key = new DocumentKey($scope, $nodeId, $locale);
+            $revision = $payload['revision'] ?? null;
+            if (!$request->isJson() && is_string($revision) && preg_match('/^[1-9][0-9]{0,8}$/', $revision) === 1) {
+                $revision = (int) $revision;
+            }
+            if (!is_int($revision) || $revision < 1) {
+                throw new ContentException('invalid_revision', 422, 'Choose a saved revision.');
+            }
+            $initial = $rows->read($scope, new RevisionKey($key, $revision))->toDraftDocument();
+            $receipt = $this->saveDraft->handle($scope, $viewer,
+                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, []), $initial);
+            $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+            return $request->expectsJson()
+                ? response()->json($receipt->toArray() + ['editorUrl' => $url], 200, IssuePreview::SECURITY_HEADERS)
+                : redirect($url, 303)->withHeaders(IssuePreview::SECURITY_HEADERS);
+        });
     }
 
     private function saveDraftEndpoint(Request $request, string $nodeId): Response
