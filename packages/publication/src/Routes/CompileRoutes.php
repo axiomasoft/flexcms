@@ -512,6 +512,15 @@ final class CompileRoutes
                     // Explicit route for the exact same entity already contributed.
                     continue;
                 }
+                // The locale home is a role transferred by the complete revision set.
+                // Its old canonical must not become a redirect over the new home.
+                $homePath = $prev->locale === $scope->locale ? '/' : '/'.$prev->locale;
+                if ($prev->normalizedPath === $homePath
+                    && $prev->owner === 'cms.content' && $existing->owner === 'cms.content'
+                    && $prev->kind === 'canonical' && $existing->kind === 'canonical'
+                    && $existing->locale === $prev->locale) {
+                    continue;
+                }
                 throw new PublicationException(
                     'previous_route_conflict',
                     409,

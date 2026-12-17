@@ -19,7 +19,7 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Publication\Data\{ChangeSet, PublicationCandidate, PublishInput, RouteContributions};
+use FlexCMS\Publication\Data\{ChangeSet, PublicationCandidate, PublishInput, RouteContributions, RouteEntry};
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\Viewer;
@@ -130,8 +130,46 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->edit($home, fn ($ui) => $ui->call('setPageMetadata', 'slug', 'welcome')->call('save', 'retire-home')->assertStatus(200));
         $this->edit($parent, fn ($ui) => $ui->call('chooseHome')->call('save', 'new-home')->assertStatus(200));
         $this->edit('main-menu', fn ($ui) => $ui->call('moveMenuItem', 0, 1)->call('save', 'menu-reorder')->assertStatus(200));
-        $g4 = $this->prepare([$home => ['ru' => $this->seal($home)], $parent => ['ru' => $this->seal($parent)],
-            'main-menu' => ['ru' => $this->seal('main-menu')]], 3);
+        $replacement = [$home => ['ru' => $this->seal($home)], $parent => ['ru' => $this->seal($parent)],
+            'main-menu' => ['ru' => $this->seal('main-menu')]];
+        // Exercise the public compiler directly for both default and prefixed home paths.
+        $this->asPublisherA(function () use ($g3, $replacement, $parent): void {
+            $rows = app(DocumentRows::class);
+            foreach (['ru' => '/', 'en' => '/en'] as $locale => $root) {
+                $nodes = [];
+                foreach (array_replace($g3->manifest->nodes, $replacement) as $id => $revisions) {
+                    $nodes[$id][$locale] = $rows->read($this->siteA,
+                        new \FlexCMS\Content\Documents\RevisionKey(new DocumentKey($this->siteA, $id, 'ru'), $revisions['ru']));
+                }
+                $previous = array_map(fn (RouteEntry $entry) => new RouteEntry(
+                    siteId: $entry->siteId, locale: $locale, generation: $entry->generation,
+                    normalizedPath: $locale === 'ru' ? $entry->normalizedPath
+                        : '/en'.($entry->normalizedPath === '/' ? '' : $entry->normalizedPath),
+                    owner: $entry->owner, target: $entry->target, kind: $entry->kind, indexable: $entry->indexable,
+                ), $g3->routeMap->entries);
+                $map = app(CompileRoutes::class)->handle($this->siteA, $nodes,
+                    new RouteContributions(4, 'a.test', previousRoutes: $previous));
+                $homes = array_values(array_filter($map->entries, fn (RouteEntry $entry) => $entry->normalizedPath === $root));
+                self::assertCount(1, $homes);
+                self::assertSame('canonical', $homes[0]->kind);
+                self::assertSame($parent, $homes[0]->target);
+                foreach (['gone', 'redirect'] as $kind) {
+                    $protected = array_map(fn (RouteEntry $entry) => $entry->normalizedPath !== $root ? $entry : new RouteEntry(
+                        siteId: $entry->siteId, locale: $entry->locale, generation: $entry->generation,
+                        normalizedPath: $root, owner: $entry->owner, target: $entry->target, kind: $kind, indexable: false,
+                    ), $previous);
+                    try {
+                        app(CompileRoutes::class)->handle($this->siteA, $nodes,
+                            new RouteContributions(4, 'a.test', previousRoutes: $protected));
+                        self::fail('Home transfer must not reclaim a historical '.$kind.' route');
+                    } catch (PublicationException $e) {
+                        self::assertSame('previous_route_conflict', $e->errorCode);
+                        self::assertSame(409, $e->httpStatus);
+                    }
+                }
+            }
+        });
+        $g4 = $this->prepare($replacement, 3);
         self::assertSame(4, $this->publish($g4));
         $this->get('https://a.test/')->assertStatus(200)->assertSee('<title>Company</title>', false);
         $rollback = $this->prepare($g1->manifest->nodes, 4, 'rollback');
