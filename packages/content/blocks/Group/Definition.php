@@ -12,6 +12,7 @@ final class Definition
         return [
             'key' => 'core.group', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
             'childSlots' => ['main'],
+            'requiredSlots' => ['label'],
             'fields' => ['label' => ['type' => 'text', 'max' => 120, 'default' => '']],
             'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
             'baseCss' => [],

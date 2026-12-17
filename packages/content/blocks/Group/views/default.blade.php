@@ -1,1 +1,1 @@
-<div class="content-group">{{ $label }}</div>
+<div class="content-group">{{ $view->label }}</div>
