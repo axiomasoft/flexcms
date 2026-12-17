@@ -3,7 +3,7 @@
         <h3>{{ $offer->title }}</h3>
         <data value="{{ $offer->price['minor'] }}" data-currency="{{ $offer->price['currency'] }}">{{ number_format($offer->price['minor'] / 100, 2, ',', ' ') }} ₽</data>
         @if ($offer->available)
-            <a href="/shop/cup">Выбрать количество</a>
+            <a href="/shop?ids={{ $offer->variantId }}">Выбрать количество</a>
         @endif
     </article>
 @endforeach

@@ -16,12 +16,14 @@ final readonly class SetQuantity extends CartCommand
 
     protected function apply(SiteScope $site, Viewer $viewer, DemoRefs $refs, array $input): array
     {
-        if (($input['variantId'] ?? null) !== 'v1' || !is_int($input['quantity'] ?? null)
+        [, $allowed] = $this->binding->offered($site, $viewer);
+        $alias = $input['variantId'] ?? null;
+        if (!is_string($alias) || !isset($allowed[$alias]) || !is_int($input['quantity'] ?? null)
             || $input['quantity'] < 0 || $input['quantity'] > 100000) {
             throw new \InvalidArgumentException;
         }
         return $this->result(Sales::conditionalCartChanges()->quantity(new ChangeQuantity(
-            new CartId($input['cartId']), $input['expectedVersion'], $refs->sellable(), $input['quantity'],
+            new CartId($input['cartId']), $input['expectedVersion'], $allowed[$alias], $input['quantity'],
         )));
     }
 }
