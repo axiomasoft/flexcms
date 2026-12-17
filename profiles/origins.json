@@ -48,7 +48,7 @@
   },
   "axiomasoft/commerz": {
     "bytes": 1790623,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/core",
     "requires": {
@@ -93,8 +93,8 @@
     "version": "0.1.20261215"
   },
   "axiomasoft/commerz-catalog": {
-    "bytes": 1297680,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "bytes": 1298242,
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/catalog",
     "requires": {
@@ -109,9 +109,9 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "977344e13431228fe9597cebfb72233c0a9c8e98",
-    "sha256": "8e642808d0855bbc83ee5d937a7723a1050b35d84705fb872fe4bdfee324afe0",
-    "tree": "c76dc8734c7f29c92bce708f2c9e95e128490db6",
+    "sha1": "fee3e50276c184a244aa250d0c3f3a8a71dd13a1",
+    "sha256": "6d91a7aa392c3cafab96de702d2f5394c2c1701dba0d0011401bf215680f34d2",
+    "tree": "5237784a9a47f13d86d3aad48c3b4b529aa8050f",
     "url": "https://github.com/axiomasoft/commerz.git",
     "version": "0.1.20261217"
   },
@@ -141,7 +141,7 @@
   },
   "axiomasoft/commerz-inventory": {
     "bytes": 671337,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/inventory",
     "requires": {
@@ -164,7 +164,7 @@
   },
   "axiomasoft/commerz-pricing": {
     "bytes": 723635,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/pricing",
     "requires": {
@@ -210,7 +210,7 @@
   },
   "axiomasoft/commerz-sales": {
     "bytes": 2021110,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/sales",
     "requires": {
@@ -233,7 +233,7 @@
   },
   "axiomasoft/commerz-shipping": {
     "bytes": 595533,
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "license": "MIT",
     "path": "packages/shipping",
     "requires": {

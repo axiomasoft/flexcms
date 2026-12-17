@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace FlexCMS\Tests\Acceptance\P6;
 
 use Commerz\Catalog\Facades\Catalog;
+use Commerz\Catalog\Listings\Data\PublishProduct;
 use Commerz\Catalog\Listings\Data\UnpublishProduct;
 use Commerz\Catalog\Listings\Enums\ListingStatus;
+use Commerz\Catalog\Products\Data\ArchiveProduct;
+use Commerz\Catalog\Products\Data\UpdateProduct;
+use Commerz\Catalog\Products\Enums\ProductStatus;
+use Commerz\Catalog\Variants\Data\ArchiveVariant;
+use Commerz\Catalog\Variants\Data\RestoreVariant;
+use Commerz\Catalog\Variants\Data\VariantId;
+use Commerz\Catalog\Variants\Enums\VariantStatus;
 use Commerz\Context\CommerceContext;
 use Commerz\Errors\IdempotencyConflict;
 use Commerz\Identity\IdempotencyKey;
@@ -76,7 +84,7 @@ require_once __DIR__ . '/ShopFixture.php';
 require_once __DIR__ . '/ObservedPlacement.php';
 
 /**
- * T14 host acceptance suite for Commerz 0.1.20261217 (`997ce540882a8659c43e3eed95bf644af1de41d0`).
+ * T14 host acceptance suite for Commerz 0.1.20261217 (`f29f9fdecae70edb51129806df8e60106b707f67`).
  *
  * Verifies C7 / J6 boundaries through public Commerz ports on the Store profile:
  * - DeliverySelection mode/pickupPoint propagation & addressless pickup vs courier address requirement;
@@ -565,11 +573,45 @@ final class CheckoutBoundaryTest extends TestCase
         self::assertSame(ListingStatus::Published->value, $listingFence['observedBeforeCommit']);
         self::assertGreaterThanOrEqual($listingFence['committedAtUs'], $listingFence['actionFinishedAtUs']);
 
-        // Re-publish and reset price to 1299.00 for ReaderFence check.
-        Catalog::listings()->publish(new \Commerz\Catalog\Listings\Data\PublishProduct($productId, $this->fixture->channelId));
+        // Re-publish and reset price to 1299.00 for subsequent fence checks.
+        Catalog::listings()->publish(new PublishProduct($productId, $this->fixture->channelId));
         Pricing::prices()->set(new SetPrice($retailList->id, $this->fixture->mugV1, Money::of('1299.00', ShopFixture::CURRENCY)));
 
-        // 5) ReaderFence: Connection A holds exclusive() and disables p1; Connection B runs confirm(), waits on shared(), sees disabled point -> pickup_unavailable!
+        // 5) Shared holder blocks Catalog::products()->update() until commit.
+        $productUpdateFence = $this->runTwoConnectionFence(
+            holderMode: 'shared',
+            verifySql: "SELECT status FROM cmz_products WHERE id = '{$productId->value}'",
+            action: fn () => Catalog::products()->update(new UpdateProduct($productId, status: ProductStatus::Draft)),
+        );
+        self::assertTrue($productUpdateFence['sawWaiter'], 'Catalog::products()->update must wait on SaleTermsGuard::exclusive().');
+        self::assertSame(ProductStatus::Active->value, $productUpdateFence['observedBeforeCommit']);
+        self::assertGreaterThanOrEqual($productUpdateFence['committedAtUs'], $productUpdateFence['actionFinishedAtUs']);
+        self::assertSame(ProductStatus::Draft, Catalog::products()->find($productId)->status);
+        Catalog::products()->update(new UpdateProduct($productId, status: ProductStatus::Active));
+
+        // 6) Shared holder blocks Catalog::variants()->archive() and restore() (changeStatus) until commit.
+        $variantId = new VariantId($this->fixture->mugV1->id);
+        $variantArchiveFence = $this->runTwoConnectionFence(
+            holderMode: 'shared',
+            verifySql: "SELECT status FROM cmz_variants WHERE id = '{$variantId->value}'",
+            action: static fn () => Catalog::variants()->archive(new ArchiveVariant($variantId)),
+        );
+        self::assertTrue($variantArchiveFence['sawWaiter'], 'Catalog::variants()->archive (changeStatus) must wait on SaleTermsGuard::exclusive().');
+        self::assertSame(VariantStatus::Active->value, $variantArchiveFence['observedBeforeCommit']);
+        self::assertGreaterThanOrEqual($variantArchiveFence['committedAtUs'], $variantArchiveFence['actionFinishedAtUs']);
+        self::assertSame(VariantStatus::Archived, Catalog::variants()->find($variantId)->status);
+
+        $variantRestoreFence = $this->runTwoConnectionFence(
+            holderMode: 'shared',
+            verifySql: "SELECT status FROM cmz_variants WHERE id = '{$variantId->value}'",
+            action: static fn () => Catalog::variants()->restore(new RestoreVariant($variantId)),
+        );
+        self::assertTrue($variantRestoreFence['sawWaiter'], 'Catalog::variants()->restore (changeStatus) must wait on SaleTermsGuard::exclusive().');
+        self::assertSame(VariantStatus::Archived->value, $variantRestoreFence['observedBeforeCommit']);
+        self::assertGreaterThanOrEqual($variantRestoreFence['committedAtUs'], $variantRestoreFence['actionFinishedAtUs']);
+        self::assertSame(VariantStatus::Active, Catalog::variants()->find($variantId)->status);
+
+        // 7) ReaderFence: Connection A holds exclusive() and disables p1; Connection B runs confirm(), waits on shared(), sees disabled point -> pickup_unavailable!
         [$cart, $offer] = $this->prepareQuotedLocalPickupCart('i1:s1', 'guest:reader-fence');
         $confirmFence = $this->runTwoConnectionFence(
             holderMode: 'exclusive',
@@ -586,6 +628,17 @@ final class CheckoutBoundaryTest extends TestCase
         self::assertFalse($fenceReceipt->isPlaced());
         self::assertSame('pickup_unavailable', $fenceReceipt->rejectionCode);
         self::assertZeroSideEffects($this->fixture);
+
+        // 8) Shared holder blocks Catalog::products()->archive() until commit (irreversible, so run last).
+        $productArchiveFence = $this->runTwoConnectionFence(
+            holderMode: 'shared',
+            verifySql: "SELECT status FROM cmz_products WHERE id = '{$productId->value}'",
+            action: static fn () => Catalog::products()->archive(new ArchiveProduct($productId)),
+        );
+        self::assertTrue($productArchiveFence['sawWaiter'], 'Catalog::products()->archive must wait on SaleTermsGuard::exclusive().');
+        self::assertSame(ProductStatus::Active->value, $productArchiveFence['observedBeforeCommit']);
+        self::assertGreaterThanOrEqual($productArchiveFence['committedAtUs'], $productArchiveFence['actionFinishedAtUs']);
+        self::assertSame(ProductStatus::Archived, Catalog::products()->find($productId)->status);
     }
 
     public function test_two_process_confirmed_checkout_races_last_unit_same_key_and_two_keys_one_cart(): void

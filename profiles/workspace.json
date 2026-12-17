@@ -47,7 +47,7 @@
   },
   "commerz": {
     "url": "https://github.com/axiomasoft/commerz.git",
-    "commit": "997ce540882a8659c43e3eed95bf644af1de41d0",
+    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/commerz",

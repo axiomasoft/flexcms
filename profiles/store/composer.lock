@@ -187,7 +187,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/76e86353ad4fafed976fdba66e8f99417d436f483ee0a6d6f518f161db1c5711.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
                 "shasum": "86aa0b9eeac42d0a7b5373be04a941cba6ec2fb8"
             },
             "require": {
@@ -272,9 +272,9 @@
             "version": "0.1.20261217",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/8e642808d0855bbc83ee5d937a7723a1050b35d84705fb872fe4bdfee324afe0.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
-                "shasum": "977344e13431228fe9597cebfb72233c0a9c8e98"
+                "url": "file:///dist/6d91a7aa392c3cafab96de702d2f5394c2c1701dba0d0011401bf215680f34d2.zip",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
+                "shasum": "fee3e50276c184a244aa250d0c3f3a8a71dd13a1"
             },
             "require": {
                 "axiomasoft/commerz": "^0.1",
@@ -358,7 +358,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/19023884675401ead644098f3e920fe8b25accf0a3d90259eae8cabec31511f7.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
                 "shasum": "43ced2ac1640a5f93812636eaac94f690519e1e5"
             },
             "require": {
@@ -438,7 +438,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/4e312b04b2f6285b83fe590000b4b912dfbe49177ca6c07d7f961844329d8c9a.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
                 "shasum": "16b7dd5d4a645d7c733fcbb89a701c55c3ebcf24"
             },
             "require": {
@@ -514,7 +514,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/cfca94aa545b16c33fa35e0e6561315fca42646ef7286b475266e34874e76165.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
                 "shasum": "47c693b35311aafab1e324a63fc6d3884bfadaf5"
             },
             "require": {
@@ -596,7 +596,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/0dc9a4b65244508b358a97ad5ab74418ac1627325522133cd318d6ea6a5861d6.zip",
-                "reference": "997ce540882a8659c43e3eed95bf644af1de41d0",
+                "reference": "f29f9fdecae70edb51129806df8e60106b707f67",
                 "shasum": "dc0538e9cb1e963c177483f3c583bd0d13669a70"
             },
             "require": {
