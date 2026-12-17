@@ -18,9 +18,13 @@ final readonly class PageMetadataInput
     public function validate(array $changes): array
     {
         foreach (array_keys($changes) as $field) {
-            if (!in_array($field, ['slug', 'seo'], true)) {
+            if (!in_array($field, ['slug', 'seo', 'parentId'], true)) {
                 throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
             }
+        }
+        if (array_key_exists('parentId', $changes) && $changes['parentId'] !== null
+            && (!is_string($changes['parentId']) || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $changes['parentId']) !== 1)) {
+            throw new ContentException('invalid_parent_id', 422, 'Parent must be a page ID or null.');
         }
         if (array_key_exists('slug', $changes)) {
             if (!is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
