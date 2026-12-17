@@ -9,10 +9,13 @@ use Commerz\Outbox\Contracts\OutboxConsumer;
 use Commerz\Outbox\Data\IntegrationEvent;
 use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\OrderId;
+use Commerz\Sales\Orders\Exceptions\OrderNotFound;
+use Commerz\Schema\TableNames;
 use DateTimeImmutable;
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Data\{DeliveryAttempt, ReceiverReceipt};
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\{ConnectionInterface, ConnectionResolverInterface};
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -31,6 +34,8 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
     public function __construct(
         private DeliveryContext $context,
         private SignedExchange $exchange,
+        private TableNames $tables,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     public function key(): string
@@ -111,8 +116,8 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         $claimedEpoch = $this->context->restoreEpochFor($event->eventId);
         $now = $this->context->nowFor($event->eventId);
 
-        $orderId = $this->extractAndVerifyOrderId($event);
         $this->assertDeliveryAllowed($claimedEpoch);
+        $orderId = $this->extractAndVerifyOrderId($event);
         $this->assertLocalOrderMatchesStore($orderId);
 
         $attempt = $this->buildAttempt($event->eventId, $orderId, $attemptNumber, $claimedEpoch, $now);
@@ -161,37 +166,76 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     public function currentRestoreEpoch(): ?string
     {
-        $epoch = DB::table('dlv_installations')
-            ->where('profile', 'store')
-            ->value('restore_epoch');
-
-        return is_string($epoch) && $epoch !== '' ? $epoch : null;
+        return $this->installation($this->connection())?->restore_epoch;
     }
 
-    public function assertLocalOrderMatchesStore(string $orderId): void
+    private function connection(): ConnectionInterface
     {
-        $step = DB::table('dlv_steps')
-            ->where('step', 'storefront.v1')
-            ->where('stage', 'done')
-            ->first();
-        if (!$step || !is_string($step->result_refs)) {
-            throw DeliveryException::permanent('missing_order');
+        return $this->connections->connection($this->tables->connection());
+    }
+
+    /** The app schema enforces one installation. Pin its identity across the exchange. */
+    public function installation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
+    {
+        $marker = $db->table('dlv_installations')->useWritePdo()->where('profile', 'store');
+        if ($installationId !== null) {
+            $marker->where('installation_id', $installationId);
         }
-        $refs = CanonicalJson::decodeStrict($step->result_refs);
-        if (($refs['testMode'] ?? null) !== true || !is_string($refs['channel'] ?? null)) {
-            throw DeliveryException::permanent('test_mode_mismatch');
+        if ($lock) {
+            $marker->lockForUpdate();
         }
 
-        $accepted = Sales::confirmedCheckout()->acceptedForOrder(new OrderId($orderId));
+        return $marker->first(['installation_id', 'restore_epoch']);
+    }
+
+    public function assertLocalOrderMatchesStore(string $orderId, ?string $installationId = null): void
+    {
+        $db = $this->connection();
+        $installationId ??= $this->installation($db)?->installation_id;
+        if ($installationId === null || !Str::isUuid($orderId)) {
+            throw DeliveryException::permanent('missing_order');
+        }
+
+        $id = new OrderId($orderId);
+        $accepted = Sales::confirmedCheckout()->acceptedForOrder($id);
         if (!$accepted || ($accepted->terms['testMode'] ?? null) !== true) {
             throw DeliveryException::permanent('missing_order');
         }
+        try {
+            $order = Sales::orders()->find($id);
+        } catch (OrderNotFound) {
+            throw DeliveryException::permanent('missing_order');
+        }
+        if (!$order->cart->equals($accepted->cart)) {
+            throw DeliveryException::permanent('missing_order');
+        }
 
-        $exists = DB::table('cmz_orders')
-            ->where('id', $orderId)
-            ->where('channel_id', $refs['channel'])
-            ->exists();
-        if (!$exists) {
+        // The cart records the original site even after a restore invalidates guest access.
+        // Never use the old guest grant to authorize a request.
+        $steps = $db->table('str_cart_access as cart')->useWritePdo()
+            ->join('dlv_steps as step', function ($join) {
+                $join->on('step.installation_id', 'cart.installation_id')->on('step.site_id', 'cart.site_id');
+            })
+            ->where('cart.installation_id', $installationId)
+            ->where('cart.cart_id', $accepted->cart->value)
+            ->where('step.step', 'storefront.v1')->where('step.stage', 'done')
+            ->limit(2);
+        if (app()->bound(SiteScope::class)) {
+            $site = app(SiteScope::class);
+            $steps->where('cart.installation_id', $site->installationId)->where('cart.site_id', $site->siteId);
+        }
+        if ($db->transactionLevel() > 0) {
+            $steps->sharedLock();
+        }
+        $steps = $steps->get(['step.result_refs', 'step.postcondition_digest']);
+        if ($steps->count() !== 1) {
+            throw DeliveryException::permanent('missing_order');
+        }
+        $step = $steps->first();
+        $refs = CanonicalJson::decodeStrict($step->result_refs);
+        if (!hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
+            || ($refs['testMode'] ?? null) !== true
+            || ($refs['channel'] ?? null) !== $order->channel->value) {
             throw DeliveryException::permanent('missing_order');
         }
     }
