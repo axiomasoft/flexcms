@@ -14,7 +14,8 @@ use Symfony\Component\Process\Process;
 use Tests\Support\Publisher\{PublisherKeyring, PublisherStore, TestReleasePackager};
 
 require_once dirname(__DIR__, 3).'/packages/delivery/src/Installation/load.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+// DeliverySchemaSets resolves migrations relative to its own file in the booted profile.
+require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
 foreach (['PublisherKeyring', 'PublisherStore', 'TestReleasePackager'] as $helper) {
     require_once dirname(__DIR__, 3).'/tests/Support/Publisher/'.$helper.'.php';
 }
@@ -39,7 +40,6 @@ final class SeedInstallation
                     'FLEXCMS_LOCK_TOKEN' => $handle->token, 'FLEXCMS_OPERATION_ID' => $state->operationId,
                     'FLEXCMS_CONFIG_REF' => $location->sharedConfigPath(), 'FLEXCMS_PRIVATE_STATE_DIR' => $location->privateDir,
                     'FLEXCMS_RELEASE_ID' => $state->desiredRelease, 'FLEXCMS_TREE_DIGEST' => $state->verifiedTreeDigest,
-                    'T22_TREE' => $state->verifiedTreePath,
                 ]);
             } finally {
                 $lock->release($handle);
@@ -47,6 +47,28 @@ final class SeedInstallation
         } finally {
             (new Filesystem())->deleteDirectory($dir);
         }
+    }
+
+    public static function runPhpUnit(array $argv): int
+    {
+        return self::run(static function ($state, array $env) use ($argv): int {
+            $phpunit = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr',
+                'vendor/bin/phpunit', ...array_slice($argv, 1)], getcwd(), $env, timeout: null);
+            $output = static fn ($type, $line) => fwrite($type === Process::OUT ? STDOUT : STDERR, $line);
+            if (!is_file('packages/extensions/src/autoload.php')) {
+                return $phpunit->run($output);
+            }
+
+            // Recovery adds a module to the test host only. Keep it out of the signed profile.
+            $cache = 'bootstrap/cache/modules.php';
+            $original = file_get_contents($cache);
+            try {
+                (new Process([PHP_BINARY, '-d', 'memory_limit=512M', 'artisan', 'modules:compile']))->mustRun($output);
+                return $phpunit->run($output);
+            } finally {
+                file_put_contents($cache, $original);
+            }
+        });
     }
 
     private static function configure(string $dir, InstallLocation $location): void

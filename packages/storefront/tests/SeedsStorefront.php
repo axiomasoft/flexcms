@@ -18,7 +18,6 @@ trait SeedsStorefront
 
     protected function installDemo(): DemoRefs
     {
-        self::assertTrue(isset($this->seedPlan), 'Run the fixture through packages/storefront/tests/with-seed-plan.php');
         app()->instance('request', Request::create('https://a.test/'));
         DB::table('dlv_installations')->update(['stage' => 'installing']);
         try {

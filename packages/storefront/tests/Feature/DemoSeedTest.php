@@ -35,6 +35,14 @@ final class DemoSeedTest extends PublicationTestCase
 {
     use SeedsStorefront;
 
+    private const array SEED_TESTS = [
+        'testReceiptRollbackAndLostAck',
+        'testSplitConnectionAndSlugConflict',
+        'testApi',
+        'testBrowser',
+        'testCurrentOffer',
+    ];
+
     private function available(DemoRefs $refs): int
     {
         return Inventory::stock()->level(new StockItemId($refs->item), new LocationId($refs->location))->available;

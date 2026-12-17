@@ -127,6 +127,12 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 {
     use SeedsStorefront;
 
+    private const array SEED_TESTS = [
+        'testStandAReleaseLifecycleRollbackAndOrdersPreserved',
+        'testStandBIsolatedRecoveryReplayN05N15AndOperatorGate',
+        'testNegativeControlsAndFailureGates',
+    ];
+
     private const string PANEL = 'https://a.test/admin/extensions';
     private const string CAPTION = 'Покажите номер заказа при выдаче';
     private const string DRAFT_CANARY = 'd8-closed-draft-canary';

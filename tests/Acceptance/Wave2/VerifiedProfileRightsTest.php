@@ -22,6 +22,10 @@ final class VerifiedProfileRightsTest extends SiteCase
 {
     use HoldsSeedPlan;
 
+    private const array SEED_TESTS = [
+        'testOrdersRequireStoreAndExplicitPermission',
+    ];
+
     protected function provision(): void
     {
         // Keep the installation open for the first admin and retries.
@@ -188,7 +192,6 @@ final class VerifiedProfileRightsTest extends SiteCase
         }
         parent::provision();
         if ($store) {
-            self::assertTrue(isset($this->seedPlan), 'Run the fixture through packages/storefront/tests/with-seed-plan.php');
             DB::table('dlv_installations')->update(['stage' => 'installing']);
             try {
                 VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () =>
