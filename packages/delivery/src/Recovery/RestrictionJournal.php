@@ -257,14 +257,6 @@ final class RestrictionJournal
             throw new RecoveryException('restriction_journal', 'restriction_regression', 'External checkpoint position is behind restored DB position.');
         }
 
-        if ($expected->position === $fromPosition) {
-            if (! hash_equals($fromDigest, $expected->digest)) {
-                throw new RecoveryException('restriction_journal', 'restriction_digest_mismatch', 'Restored digest does not match external checkpoint at same position.');
-            }
-
-            return [];
-        }
-
         $all = $this->loadAllRecords($installationId);
         $byPos = [];
         foreach ($all as $rec) {
@@ -274,6 +266,14 @@ final class RestrictionJournal
                     'restriction_tampered',
                     'Restriction journal entry installationId does not match.',
                     ['position' => $rec->position],
+                );
+            }
+            if ($rec->position > $expected->position) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_uncheckpointed_entry',
+                    "Restriction journal contains record at position {$rec->position} ahead of checkpoint {$expected->position}.",
+                    ['position' => $rec->position, 'checkpointPosition' => $expected->position],
                 );
             }
             if (isset($byPos[$rec->position])) {

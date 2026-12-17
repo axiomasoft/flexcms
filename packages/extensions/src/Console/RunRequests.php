@@ -19,6 +19,9 @@ final class RunRequests extends Command
         try {
             $until = microtime(true) + 20;
             do {
+                if (class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
+                    (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
+                }
                 $claim = $leases->next();
                 if (!$claim) {
                     $this->line('idle');
@@ -29,6 +32,10 @@ final class RunRequests extends Command
             } while (!$this->option('once') && microtime(true) < $until);
             return self::SUCCESS;
         } catch (Throwable $e) {
+            if ($e instanceof \FlexCMS\Delivery\Release\ReleaseException && $e->reasonCode === 'write_barrier_active') {
+                $this->error('write_barrier_active');
+                return self::FAILURE;
+            }
             $this->error($e instanceof Denied && $e->getMessage() === 'lease_lost' ? 'lease_lost' : 'extension_failed');
             return self::FAILURE;
         }

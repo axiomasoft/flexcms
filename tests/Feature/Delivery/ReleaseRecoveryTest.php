@@ -436,12 +436,28 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             relRoot: $relRoot,
             now: $t0->modify('+3 minutes'),
         );
+        // Verify active worker counter reflects a real running OS worker and blocks pause until it exits.
+        $standAWorker = new Process([PHP_BINARY, '-r', 'echo "ready\n"; flush(); sleep(30);']);
+        $standAWorker->start();
+        $workerDeadline = microtime(true) + 5.0;
+        while (microtime(true) < $workerDeadline && ! str_contains($standAWorker->getOutput(), 'ready')) {
+            usleep(10_000);
+        }
+        $activeWorkers[] = $standAWorker;
+        self::assertSame(1, $countActiveWorkers(), 'Stand A active worker counter must reflect running worker');
+        $blockedByWorker = (new WriteBarrier())->pause($b2Intent, $countActiveTx, $countActiveWorkers);
+        self::assertFalse($blockedByWorker->paused);
+        self::assertSame(1, $blockedByWorker->activeWorkers);
+        self::assertSame('active_workers_remaining', $blockedByWorker->reasonCode);
+        $standAWorker->stop(2);
+        self::assertSame(0, $countActiveWorkers(), 'Stand A active worker counter must drop to 0 once worker exits');
+
         putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$b2Intent->barrierFile);
         $writeBlockedDuringB2 = false;
         $b2Report = $reconciler->handle(
             intent: $b2Intent,
-            applySchema: function () use (&$writeBlockedDuringB2, $b2Intent): void {
-                // Verify real HTTP write path and direct write gate are blocked while barrier is active!
+            applySchema: function () use (&$writeBlockedDuringB2, $b2Intent, $epoch1): void {
+                // Verify real HTTP write path, direct write gate, and CLI writer (`flex:extensions:run --once`) are blocked while barrier is active!
                 $blockedHttp = $this->post('https://a.test/api/v1/orders', []);
                 self::assertSame(503, $blockedHttp->getStatusCode());
                 self::assertSame('active', $blockedHttp->headers->get('X-Write-Barrier'));
@@ -451,6 +467,57 @@ final class ReleaseRecoveryTest extends PublicationTestCase
                 } catch (ReleaseException $e) {
                     self::assertSame('write_barrier_active', $e->reasonCode);
                 }
+
+                // CLI writer check (T18-R1-01): pending ext_requests row MUST NOT be claimed or modified while barrier is active!
+                $probeOpKey = 't18-barrier-cli-probe';
+                $probeSubject = (string) Str::uuid();
+                $probeHash = hash('sha256', 't18-barrier-cli-probe');
+                DB::table('ext_requests')->insert([
+                    'installation_id' => self::INSTALL,
+                    'site_id' => self::SITE_A,
+                    'action' => 'install',
+                    'operation_key' => $probeOpKey,
+                    'subject_id' => $probeSubject,
+                    'package_id' => 'pickup.barrier-probe',
+                    'grant_id' => 'g-barrier-probe',
+                    'digest' => $probeHash,
+                    'release_id' => 'b1-studio-1',
+                    'member_version' => 1,
+                    'history' => json_encode(['requested'], JSON_THROW_ON_ERROR),
+                    'desired_version' => '1.0.0',
+                    'expected_version' => 0,
+                    'input_hash' => $probeHash,
+                    'stage' => 'requested',
+                    'restore_epoch' => $epoch1,
+                    'lease_no' => 0,
+                    'lease_owner' => null,
+                    'lease_until' => null,
+                    'available_at' => DB::raw('clock_timestamp()'),
+                ]);
+                try {
+                    $cliProc = $this->extensionWorker($b2Intent->barrierFile);
+                    $cliProc->run();
+                    self::assertFalse($cliProc->isSuccessful(), 'flex:extensions:run --once must fail while write barrier is active');
+                    $row = DB::table('ext_requests')
+                        ->where('installation_id', self::INSTALL)
+                        ->where('site_id', self::SITE_A)
+                        ->where('action', 'install')
+                        ->where('operation_key', $probeOpKey)
+                        ->first();
+                    self::assertNotNull($row);
+                    self::assertSame('requested', $row->stage);
+                    self::assertSame(0, (int) $row->lease_no);
+                    self::assertNull($row->lease_owner);
+                    self::assertSame(['requested'], json_decode((string) $row->history, true, flags: JSON_THROW_ON_ERROR));
+                } finally {
+                    DB::table('ext_requests')
+                        ->where('installation_id', self::INSTALL)
+                        ->where('site_id', self::SITE_A)
+                        ->where('action', 'install')
+                        ->where('operation_key', $probeOpKey)
+                        ->delete();
+                }
+
                 $writeBlockedDuringB2 = true;
 
                 // Compatible C3 additive schema check (no destructive DDL; N-1 can still read & write).
@@ -1308,6 +1375,25 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertFalse($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Tampered MAC at pos 57 must fail closed');
         self::assertFalse($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'Tampered MAC at pos 57 must fail closed for all reads');
 
+        // 4) T18-R2-02: Uncheckpointed record 57 saved on disk while checkpoint remains at base 56 MUST fail closed (permits === false)!
+        $uncheckpointedDir = $this->workDir.'/neg-journal-uncheckpointed-57';
+        $uncheckpointedJournal = new RestrictionJournal($uncheckpointedDir, self::JOURNAL_SECRET);
+        $uncheckpointedJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
+        $cp56Path = $uncheckpointedDir.'/'.self::INSTALL.'/checkpoint.json';
+        $cp56Raw = (string) file_get_contents($cp56Path);
+        $uncheckpointedJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        file_put_contents($cp56Path, $cp56Raw);
+        $staleCp56 = $uncheckpointedJournal->checkpoint(self::INSTALL);
+        self::assertSame(56, $staleCp56->position);
+        self::assertFalse($uncheckpointedJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Uncheckpointed intent at pos 57 must deny target object');
+        self::assertFalse($uncheckpointedJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'Uncheckpointed record ahead of checkpoint 56 must fail closed for all reads');
+        try {
+            $uncheckpointedJournal->verifyChain(self::INSTALL, 56, $baseDigest, $staleCp56);
+            self::fail('verifyChain must reject record 57 ahead of checkpoint 56');
+        } catch (RecoveryException $e) {
+            self::assertSame('restriction_uncheckpointed_entry', $e->reasonCode);
+        }
+
         // N6 (Store): VerifyOutcomes blocks on receipt_mismatch (signed 404 / tampered hash) and blocked_missing_order (WAL gap)!
         // Run before closing the CoreX route so installDemo runs on an open route.
         if ($this->profile === 'store') {
@@ -1765,15 +1851,20 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         return ['confirmation' => $m[1]];
     }
 
-    private function extensionWorker(): Process
+    private function extensionWorker(?string $barrierFile = null): Process
     {
-        return new Process([PHP_BINARY, 'artisan', 'flex:extensions:run', '--once'], getcwd(), [
+        $env = [
             'SITES_INSTALLER_ID' => false,
             'SITES_TOPOLOGY' => $this->topology,
             'FLEXCMS_EXTENSION_STORAGE' => getenv('FLEXCMS_EXTENSION_STORAGE'),
             'FLEXCMS_EXTENSION_CATALOG' => getenv('FLEXCMS_EXTENSION_CATALOG'),
             'FLEXCMS_EXTENSION_TRUST' => getenv('FLEXCMS_EXTENSION_TRUST'),
-        ]);
+        ];
+        if ($barrierFile !== null) {
+            $env[WriteBarrier::ENV_BARRIER_FILE] = $barrierFile;
+        }
+
+        return new Process([PHP_BINARY, 'artisan', 'flex:extensions:run', '--once'], getcwd(), $env);
     }
 
     /**

@@ -56,6 +56,14 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
                     (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
                 });
             }
+            if (class_exists(\Illuminate\Console\Events\CommandStarting::class)) {
+                $this->app->make(Dispatcher::class)->listen(\Illuminate\Console\Events\CommandStarting::class, static function (\Illuminate\Console\Events\CommandStarting $event): void {
+                    $command = (string) ($event->command ?? '');
+                    if (in_array($command, ['flex:extensions:run', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
+                        (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
+                    }
+                });
+            }
         }
 
         if ($this->app->runningInConsole()) {
