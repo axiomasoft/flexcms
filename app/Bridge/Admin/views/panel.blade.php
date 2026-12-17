@@ -8,6 +8,17 @@
     @if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class) && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'orders'))
         <a href="/admin/orders">Заказы</a>
     @endif
+    @inject('access', 'FlexCMS\Sites\EditorialAccess')
+    @if ($access->canAdminister(auth()->user()))
+        @if ($access->canDelegate(auth()->user()))
+            <a href="/admin/editors">Редакторы</a>
+        @else
+            <form method="post" action="/admin/editors/upgrade">
+                @csrf
+                <button type="submit">Обновить права первого администратора</button>
+            </form>
+        @endif
+    @endif
     @isset($nodes)
         <p>Доступно страниц: {{ count($nodes) }}</p>
         @foreach ($nodes as $node)
