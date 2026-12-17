@@ -7,6 +7,7 @@ namespace FlexStore\Storefront\Commerz;
 use Commerz\Catalog\Facades\Catalog;
 use Commerz\Configuration\CommerzOptions;
 use Commerz\Facades\Commerz;
+use Commerz\Identity\SellableRef;
 use Commerz\Operations\Contracts\Transactions;
 use Commerz\Stores\Data\StoreId;
 use FlexCMS\Delivery\Trust\CanonicalJson;
@@ -37,9 +38,9 @@ final class StoreBinding
         }
     }
 
-    public function assertFreePath(SiteScope $site): void
+    public function assertFreePath(SiteScope $site, ?string $slug = null): void
     {
-        $slug = config('storefront.slug');
+        $slug ??= config('storefront.slug');
         if (DB::table('sit_nodes')->where($site->key()->columns())->where('slug', $slug)->whereNotNull('published_title')->exists()
             || (app()->bound(GenerationRows::class)
                 && app(GenerationRows::class)->resolveRoute($site, $site->locale, '/'.$slug) !== null)) {
@@ -60,6 +61,23 @@ final class StoreBinding
             throw new Denied('store');
         }
         return new DemoRefs(...$refs);
+    }
+
+    /**
+     * Stable identities including withdrawn variants. Sale eligibility belongs to Sellables.
+     *
+     * @return array<string, SellableRef>
+     */
+    public function aliases(SiteScope $site): array
+    {
+        $refs = $this->resolve($site);
+        $aliases = ['v1' => $refs->sellable()];
+        $links = DB::table('str_catalog_links')->where($site->key()->columns() + ['channel_id' => $refs->channel])
+            ->orderBy('alias')->pluck('sellable', 'alias');
+        foreach ($links as $alias => $ref) {
+            $aliases[$alias] = SellableRef::fromString($ref);
+        }
+        return $aliases;
     }
 
     /** Recheck identity without restoring publication, pricing or inventory. */

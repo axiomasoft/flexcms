@@ -1,0 +1,209 @@
+{
+  "deltaDigest": "4fea3921c087812bfd01a62fae276684e6543f41e503b8dfd2be03085cd5730d",
+  "migration": {
+    "migration": "2026_12_18_000400_create_str_catalog_links",
+    "sha256": "85ce016b03e751a830edd89ad8e4c1f956e201589a20b3cc4b2b4b69b1edb342",
+    "tables": [
+      "str_catalog_links",
+      "str_catalog_requests"
+    ],
+    "alteredTables": [],
+    "hasTablesFalse": true,
+    "extendsClass": "PackmanMigration",
+    "indexes": []
+  },
+  "catalogDelta": {
+    "relations": {
+      "str_catalog_links": {
+        "nspname": "public",
+        "relkind": "r",
+        "role_name": "postgres",
+        "relpersistence": "p",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false,
+        "relacl": "{}"
+      },
+      "str_catalog_requests": {
+        "nspname": "public",
+        "relkind": "r",
+        "role_name": "postgres",
+        "relpersistence": "p",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false,
+        "relacl": "{}"
+      }
+    },
+    "columns": {
+      "str_catalog_links": [
+        {
+          "attname": "installation_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "site_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "channel_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "alias",
+          "data_type": "character varying(64)",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": "default",
+          "default_expression": null
+        },
+        {
+          "attname": "sellable",
+          "data_type": "character varying(191)",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": "default",
+          "default_expression": null
+        },
+        {
+          "attname": "item_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        }
+      ],
+      "str_catalog_requests": [
+        {
+          "attname": "installation_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "site_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "channel_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "subject_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "request_id",
+          "data_type": "uuid",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": null,
+          "default_expression": null
+        },
+        {
+          "attname": "fingerprint",
+          "data_type": "character varying(64)",
+          "attnotnull": true,
+          "attidentity": "",
+          "attgenerated": "",
+          "collname": "default",
+          "default_expression": null
+        }
+      ]
+    },
+    "constraints": {
+      "str_catalog_links": {
+        "str_catalog_links_pk": {
+          "contype": "p",
+          "convalidated": true,
+          "condeferrable": false,
+          "condeferred": false,
+          "definition": "PRIMARY KEY (installation_id, site_id, channel_id, alias)"
+        }
+      },
+      "str_catalog_requests": {
+        "str_catalog_requests_pk": {
+          "contype": "p",
+          "convalidated": true,
+          "condeferrable": false,
+          "condeferred": false,
+          "definition": "PRIMARY KEY (installation_id, site_id, channel_id, subject_id, request_id)"
+        }
+      }
+    },
+    "indexes": {
+      "str_catalog_links": {
+        "str_catalog_links_pk": {
+          "indisprimary": true,
+          "indisunique": true,
+          "indnullsnotdistinct": false,
+          "indisready": true,
+          "indisvalid": true,
+          "definition": "CREATE UNIQUE INDEX str_catalog_links_pk ON public.str_catalog_links USING btree (installation_id, site_id, channel_id, alias)",
+          "predicate": null
+        }
+      },
+      "str_catalog_requests": {
+        "str_catalog_requests_pk": {
+          "indisprimary": true,
+          "indisunique": true,
+          "indnullsnotdistinct": false,
+          "indisready": true,
+          "indisvalid": true,
+          "definition": "CREATE UNIQUE INDEX str_catalog_requests_pk ON public.str_catalog_requests USING btree (installation_id, site_id, channel_id, subject_id, request_id)",
+          "predicate": null
+        }
+      }
+    },
+    "triggers": [],
+    "functions": [],
+    "moduleRecords": [
+      {
+        "module_name": "flexcms/storefront",
+        "record_type": "table",
+        "reference": "str_catalog_links"
+      },
+      {
+        "module_name": "flexcms/storefront",
+        "record_type": "table",
+        "reference": "str_catalog_requests"
+      }
+    ]
+  }
+}

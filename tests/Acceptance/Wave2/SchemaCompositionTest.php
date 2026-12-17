@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexStore\Storefront\SchemaSets as StorefrontSchemaSets;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\MigrationStarted;
@@ -58,13 +59,18 @@ final class SchemaCompositionTest extends PickupTestCase
             DB::purge($alias);
         }
         $this->schemaMap = json_decode(file_get_contents($this->repoRoot.'/profiles/schema-map.json'), true, flags: JSON_THROW_ON_ERROR);
+        if ($this->profile === 'store') {
+            // Both Pickup releases use the same verified Storefront expansion as prepare.php.
+            $card = json_decode(file_get_contents($this->repoRoot.'/packages/storefront/schema-delta.json'), true, flags: JSON_THROW_ON_ERROR);
+            $this->schemaMap = StorefrontSchemaSets::extend($this->schemaMap, $card);
+        }
         $control = $this->schema('plan', 'control');
         self::assertSame(['flexcms/delivery:scope-control'], $control['groups'][0]['setIds']);
         $this->schema('apply', 'control');
         self::assertTrue($this->schema('compare', 'control')['matches']);
         self::assertSame([], $this->schema('apply', 'control')['applied']);
 
-        // Use the actual pinned W1 provider and migration directory in an isolated host.
+        // Use the pinned Pickup v1 provider and migration directory in an isolated host.
         $old = require getcwd().'/bootstrap/app.php';
         $old->instance(PickupSchemaSets::class, new PickupSchemaSets($this->studioManifest->migrationsPath(1), 1));
         $old->make(Kernel::class)->bootstrap();
