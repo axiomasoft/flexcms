@@ -58,9 +58,9 @@ final readonly class ContentRoutes
         $router->post('admin/content/pages', fn (Request $request): Response => $this->createPageEndpoint($request))->middleware('web');
         $router->post('admin/content/pages/{nodeId}/resume', fn (Request $request, string $nodeId): Response => $this->resumePageEndpoint($request, $nodeId))->middleware('web');
         $router->patch('admin/content/drafts/{nodeId}', fn (Request $request, string $nodeId): Response => $this->saveDraftEndpoint($request, $nodeId));
-        $router->post('admin/content/preview/select', fn (Request $request): Response => $this->resolveSelectionEndpoint($request));
-        $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId));
-        $router->get('preview/{ticket}', fn (Request $request, string $ticket): Response => $this->renderPreviewEndpoint($request, $ticket));
+        $router->post('admin/content/preview/select', fn (Request $request): Response => $this->resolveSelectionEndpoint($request))->middleware('web');
+        $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId))->middleware('web');
+        $router->get('preview/{ticket}', fn (Request $request, string $ticket): Response => $this->renderPreviewEndpoint($request, $ticket))->middleware('web');
         $router->post('admin/content/publish/{nodeId}', fn (Request $request, string $nodeId): Response => $this->publishGateEndpoint($request, $nodeId));
         $router->get('admin/content/editor/{nodeId}', fn (Request $request, string $nodeId): Response => $this->editorPageEndpoint($request, $nodeId))->middleware('web');
     }
@@ -74,9 +74,9 @@ final readonly class ContentRoutes
         $router->post('admin/content/pages', static fn (Request $request): Response => app(self::class)->createPageEndpoint($request))->middleware('web');
         $router->post('admin/content/pages/{nodeId}/resume', static fn (Request $request, string $nodeId): Response => app(self::class)->resumePageEndpoint($request, $nodeId))->middleware('web');
         $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->saveDraftEndpoint($request, $nodeId));
-        $router->post('admin/content/preview/select', static fn (Request $request): Response => app(self::class)->resolveSelectionEndpoint($request));
-        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId));
-        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket));
+        $router->post('admin/content/preview/select', static fn (Request $request): Response => app(self::class)->resolveSelectionEndpoint($request))->middleware('web');
+        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId))->middleware('web');
+        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket))->middleware('web');
         $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->publishGateEndpoint($request, $nodeId));
         $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId))->middleware('web');
     }
@@ -175,6 +175,7 @@ final readonly class ContentRoutes
                     schemaRef: is_string($payload['schemaRef'] ?? null) ? $payload['schemaRef'] : '',
                     operationKey: $opKey,
                     operations: $payload['operations'],
+                    externalInput: true,
                 )
                 : DraftPatch::fromCommand($payload, $opKey, $scope->locale);
 
@@ -192,7 +193,7 @@ final readonly class ContentRoutes
             $locale = is_string($payload['locale'] ?? null) ? $payload['locale'] : $scope->locale;
             $theme = is_string($payload['theme'] ?? null) ? $payload['theme'] : 'agency';
             $siteAlias = is_string($payload['siteAlias'] ?? null) ? $payload['siteAlias'] : null;
-            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
+            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
 
             $ticket = $this->issuePreview->handle(
                 scope: $scope,
@@ -215,7 +216,7 @@ final readonly class ContentRoutes
     private function renderPreviewEndpoint(Request $request, string $ticket): Response
     {
         return $this->guarded($request, 'preview.render', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request, $ticket): Response {
-            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
+            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
             $redeemed = $this->issuePreview->redeemHtml($scope, $viewer, $ticket, $sessionId);
 
             return response($redeemed['html'], 200, $redeemed['headers'] + ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -226,7 +227,7 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'preview.select', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
-            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
+            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
             $ticketToken = is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '';
             $origin = is_string($payload['origin'] ?? null) ? $payload['origin'] : null;
 
@@ -266,14 +267,12 @@ final readonly class ContentRoutes
             $siteAlias = is_string($request->query('siteAlias')) && $request->query('siteAlias') !== ''
                 ? (string) $request->query('siteAlias')
                 : null;
-            $sessionId = (string) ($request->headers->get('X-Preview-Session') ?: 'http-session');
 
             $editor = Livewire::mount('content.edit-page', [
                 'nodeId' => $nodeId,
                 'locale' => $locale,
                 'theme' => $theme,
                 'siteAlias' => $siteAlias,
-                'sessionId' => $sessionId,
             ]);
 
             $html = view('content::filament.editor-shell', [

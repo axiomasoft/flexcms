@@ -91,6 +91,25 @@
         @else
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @foreach ($form->slots as $slotName => $items)
+                    @php
+                        $palette = $page->blockPalette($slotName);
+                    @endphp
+                    <fieldset data-block-palette="{{ $slotName }}">
+                        <legend>Добавить блок · {{ $slotName }}</legend>
+                        @foreach ($palette as $blockType => $descriptor)
+                            <button type="button" data-add-type="{{ $blockType }}" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}')">+ {{ $blockType }}</button>
+                        @endforeach
+                        @foreach ($page->availableSections() as $sectionId => $section)
+                            <details data-section-choice="{{ $sectionId }}">
+                                <summary>Общая секция {{ $sectionId }}</summary>
+                                @foreach ($palette as $blockType => $descriptor)
+                                    @if (app(\FlexCMS\Content\Editing\BlockPalette::class)->compatible($descriptor, $section['values']))
+                                    <button type="button" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}', '{{ $sectionId }}')">{{ $blockType }}</button>
+                                    @endif
+                                @endforeach
+                            </details>
+                        @endforeach
+                    </fieldset>
                     <ol class="cms-editor__list" data-slot="{{ $slotName }}">
                         @foreach ($items as $idx => $item)
                             @if (($item['action'] ?? 'keep') !== 'delete')
@@ -110,52 +129,32 @@
                                                 data-variant-select="{{ $inst }}"
                                                 wire:change="setVariant('{{ $slotName }}', '{{ $inst }}', $event.target.value)"
                                                 tabindex="0">
-                                            <option value="default" @selected($variantVal === 'default')>default</option>
-                                            <option value="compact" @selected($variantVal === 'compact')>compact</option>
+                                            @foreach ($palette[$item['type']]['allowedVariants'] ?? [] as $allowedVariant)
+                                                <option value="{{ $allowedVariant }}" @selected($variantVal === $allowedVariant)>{{ $allowedVariant }}</option>
+                                            @endforeach
                                         </select>
                                     </label>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
-                                    <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @if (!in_array($item['action'] ?? 'keep', ['add', 'copy'], true))
+                                        <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @else
+                                        <button type="button" data-action="copy" disabled aria-disabled="true">Сохраните блок перед копированием</button>
+                                    @endif
                                     <button type="button" wire:click="removeBlock('{{ $slotName }}', '{{ $inst }}')" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
-                                    @foreach ($item['fields'] ?? [] as $fieldId => $field)
-                                        @php
-                                            $origin = $field['origin'] ?? [];
-                                            $source = $origin['source'] ?? 'schema';
-                                            $locked = (bool) ($origin['locked'] ?? false);
-                                            $afterReset = $origin['afterReset']['value'] ?? null;
-                                            $inputVal = is_scalar($field['value']) ? (string) $field['value'] : json_encode($field['value'], JSON_UNESCAPED_UNICODE);
-                                            $inputType = is_int($field['value']) ? 'number' : 'text';
-                                            $inputId = 'field-'.$inst.'-'.$fieldId;
-                                        @endphp
-                                        <div class="cms-editor__field" data-field="{{ $fieldId }}" data-mode="{{ $field['mode'] }}">
-                                            <label for="{{ $inputId }}">{{ $fieldId }}</label>
-                                            <input id="{{ $inputId }}"
-                                                   type="{{ $inputType }}"
-                                                   name="fields[{{ $inst }}][{{ $fieldId }}]"
-                                                   value="{{ $inputVal }}"
-                                                   data-input="{{ $inst }}.{{ $fieldId }}"
-                                                   wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value, 'local')"
-                                                   @disabled($locked)
-                                                   tabindex="0">
-                                            @if ($locked)
-                                                <span class="cms-editor__badge">Задано в коде</span>
-                                            @elseif ($source === 'local')
-                                                <span class="cms-editor__badge">Только здесь</span>
-                                                @if ($afterReset !== null)
-                                                    <button type="button" wire:click="resetField('{{ $inst }}', '{{ $fieldId }}')" data-reset="{{ $fieldId }}" tabindex="0">Сбросить до {{ $afterReset }}</button>
-                                                @endif
-                                            @else
-                                                <span class="cms-editor__badge">Из {{ $source }}</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
+                                    @if (($item['action'] ?? 'keep') === 'keep')
+                                        <button type="button" wire:click="createSharedSection('{{ $slotName }}', '{{ $inst }}')" data-action="create-section">Сохранить как общую секцию</button>
+                                        @if ($item['preset'] !== null)
+                                            <button type="button" wire:click="detachBlock('{{ $slotName }}', '{{ $inst }}')" data-action="detach">Отделить локальную копию</button>
+                                        @endif
+                                    @endif
+                                    @include('content::filament.block-fields', ['block' => $item])
                                 </li>
                             @endif
                         @endforeach
                     </ol>
                 @endforeach
-                <button type="button" data-action="add-block" tabindex="0">+ Добавить блок</button>
+
             </div>
         @endif
     </form>
@@ -201,10 +200,37 @@
                data-preview-version="d{{ $activePreview->draftVersion }}"
                aria-label="Предпросмотр">
             <iframe title="Предпросмотр {{ $form->nodeId }}" src="{{ $activePreview->previewUrl }}" sandbox="allow-same-origin"></iframe>
+            <nav aria-label="Выбрать поле с клавиатуры">
+                @foreach ($page->selectionChoices as $marker => $label)
+                    <button type="button" wire:click="selectField('{{ $marker }}')" data-select-marker="{{ $marker }}"
+                            aria-pressed="{{ $page->selectedMarker === $marker ? 'true' : 'false' }}">{{ $label }}</button>
+                @endforeach
+            </nav>
             @if ($selectedTarget !== null && $selectedTarget->matched)
                 <p class="cms-editor__selected-target" data-selected-target="{{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}">
-                    Выбрано: {{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}
+                    Выбрано: {{ implode(' → ', $selectedTarget->instanceChain) }}.{{ $selectedTarget->fieldId }}
+                    · Слой: <mark>{{ $selectedTarget->layer }}</mark>
+                    @if ($selectedTarget->itemKey !== null) · Строка: {{ $selectedTarget->itemKey }} @endif
                 </p>
+                @if ($selectedTarget->editable)
+                    <label>Новое значение <input wire:model="selectionValue" aria-label="Новое значение выбранного поля"></label>
+                    <button type="button" wire:click="prepareSelectedEdit(false)">Только выбранный экземпляр</button>
+                    <button type="button" wire:click="prepareSelectedEdit(true)">Изменить общую секцию</button>
+                @endif
+            @endif
+            @if ($page->selectedEdit !== null)
+                <section role="region" aria-label="Подтвердить изменение выбранного поля">
+                    @if ($page->selectedEdit['section'] !== null)
+                        <p>{{ $page->selectedEdit['impact']['summary'] }}</p>
+                        @foreach ($page->selectedEdit['impact']['affectedPlacements'] as $affected)
+                            <p>{{ $affected['slug'] }} [{{ $affected['nodeId'] }}] · {{ $affected['changed'] ? 'Изменится' : 'Локальное исключение / без изменения' }} · {{ implode(' → ', $affected['instanceChain']) }}</p>
+                        @endforeach
+                    @else
+                        <p>Только выбранный экземпляр {{ $page->selectedEdit['instance'] }}.{{ $page->selectedEdit['field'] }}</p>
+                    @endif
+                    <button type="button" wire:click="confirmSelectedEdit">Подтвердить и сохранить</button>
+                    <button type="button" wire:click="cancelSelectedEdit">Отменить изменение</button>
+                </section>
             @endif
         </aside>
     @endif

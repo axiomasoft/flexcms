@@ -15,7 +15,8 @@ final class SitePanel
 {
     public static function configure(Panel $panel): Panel
     {
-        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])) {
+        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])
+            && app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class) === null) {
             require_once base_path('packages/content/src/autoload.php');
             app()->register(\FlexCMS\Content\ContentServiceProvider::class);
         }
@@ -94,6 +95,8 @@ final class SitePanel
                     return redirect('/admin/editors');
                 });
                 if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class)) {
+                    Route::get('catalog', [\FlexStore\Storefront\Filament\CatalogPage::class, 'index'])->name('catalog');
+                    Route::post('catalog', [\FlexStore\Storefront\Filament\CatalogPage::class, 'submit']);
                     Route::get('orders', \FlexStore\Storefront\Filament\Orders\OrderListPage::class)->name('orders');
                 }
                 if (app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class)) {

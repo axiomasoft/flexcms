@@ -498,7 +498,7 @@ final class EditTargetTest extends ContentTestCase
         });
 
         $dispatch = function (string $method, string $url, string $rawJson, array $headers = []) use ($router): \Symfony\Component\HttpFoundation\Response {
-            $req = Request::create($url, $method, [], [], [], ['CONTENT_TYPE' => 'application/json'], $rawJson);
+            $req = Request::create($url, $method, [], $this->previewSessionCookies('http-sess-1'), [], ['CONTENT_TYPE' => 'application/json'], $rawJson);
             foreach ($headers as $k => $v) {
                 $req->headers->set($k, $v);
             }
@@ -594,12 +594,12 @@ final class EditTargetTest extends ContentTestCase
             'locale' => 'ru',
             'theme' => 'agency',
             'siteAlias' => 's1',
-        ], JSON_THROW_ON_ERROR), ['X-Preview-Session' => 'http-sess-1']);
+        ], JSON_THROW_ON_ERROR));
         self::assertSame(200, $resPrevIssue->getStatusCode());
         $prevMeta = json_decode((string) $resPrevIssue->getContent(), true, flags: JSON_THROW_ON_ERROR);
         $httpToken = (string) $prevMeta['token'];
 
-        $resPrevHtml = $dispatch('GET', 'https://a.test/preview/'.$httpToken, '', ['X-Preview-Session' => 'http-sess-1']);
+        $resPrevHtml = $dispatch('GET', 'https://a.test/preview/'.$httpToken, '');
         self::assertSame(200, $resPrevHtml->getStatusCode());
         self::assertTrue($resPrevHtml->headers->hasCacheControlDirective('private'));
         self::assertTrue($resPrevHtml->headers->hasCacheControlDirective('no-store'));
@@ -622,7 +622,7 @@ final class EditTargetTest extends ContentTestCase
         self::assertStringStartsWith('m_', $firstMarker);
 
         // Second GET on same single-use preview ticket -> 410 preview_ticket_used!
-        $resPrevReuse = $dispatch('GET', 'https://a.test/preview/'.$httpToken, '', ['X-Preview-Session' => 'http-sess-1']);
+        $resPrevReuse = $dispatch('GET', 'https://a.test/preview/'.$httpToken, '');
         self::assertSame(410, $resPrevReuse->getStatusCode());
         self::assertSame('preview_ticket_used', json_decode((string) $resPrevReuse->getContent(), true, flags: JSON_THROW_ON_ERROR)['code']);
         self::assertSame(self::SITE_A, end($logged)['site']);
@@ -631,7 +631,7 @@ final class EditTargetTest extends ContentTestCase
         $resSel = $dispatch('POST', 'https://a.test/admin/content/preview/select', json_encode([
             'ticket' => $httpToken,
             'marker' => $firstMarker,
-        ], JSON_THROW_ON_ERROR), ['X-Preview-Session' => 'http-sess-1']);
+        ], JSON_THROW_ON_ERROR));
         self::assertSame(200, $resSel->getStatusCode());
         $selBody = json_decode((string) $resSel->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertTrue($selBody['matched']);
@@ -1463,6 +1463,18 @@ final class EditTargetTest extends ContentTestCase
         });
     }
 
+    /** @return array<string, string> */
+    private function previewSessionCookies(string $sessionId, ?\Illuminate\Foundation\Application $application = null): array
+    {
+        $application ??= app();
+        $cookieName = (string) $application->make('config')->get('session.cookie');
+        $encrypter = $application->make('encrypter');
+
+        return [$cookieName => $encrypter->encrypt(
+            \Illuminate\Cookie\CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $sessionId), false,
+        )];
+    }
+
     /**
      * T09-R1-10 + T09-R1-11 + T09-R1-12:
      * - R1-10: Real Livewire EditPage component + provider-registered HTTP routes (edit, variant, reorder, save, preview, focus restore).
@@ -1488,7 +1500,7 @@ final class EditTargetTest extends ContentTestCase
 
         // 1. T09-R1-10: Real Livewire component test + provider-registered HTTP editor route (NO manual ContentRoutes->register!)
         $reqEditor = Request::create('https://a.test/admin/content/editor/delivery?theme=agency&siteAlias=s1', 'GET');
-        $reqEditor->headers->set('X-Preview-Session', 'lw-sess-1');
+        $reqEditor->cookies->add($this->previewSessionCookies('lw-sess-1'));
         auth()->guard()->setUser($this->editorA);
         app()->instance('request', $reqEditor);
         $editorHttpRes = app('router')->dispatch($reqEditor);
@@ -1512,7 +1524,6 @@ final class EditTargetTest extends ContentTestCase
                 'locale' => 'ru',
                 'theme' => 'agency',
                 'siteAlias' => 's1',
-                'sessionId' => 'lw-sess-1',
             ]);
             $component
                 ->assertSee('delivery · Черновик d1')
@@ -1561,7 +1572,7 @@ final class EditTargetTest extends ContentTestCase
                 ['CONTENT_TYPE' => 'application/json'],
                 json_encode(['version' => 'd'.$draftVersion, 'locale' => 'ru', 'theme' => 'agency', 'siteAlias' => 's1'], JSON_THROW_ON_ERROR),
             );
-            $req->headers->set('X-Preview-Session', $sessionId);
+            $req->cookies->add($this->previewSessionCookies($sessionId, $app));
             $app->instance('request', $req);
             $res = $app->make('router')->dispatch($req);
             self::assertSame(200, $res->getStatusCode(), (string) $res->getContent());
@@ -1573,7 +1584,7 @@ final class EditTargetTest extends ContentTestCase
             $app->instance(BlockRegistry::class, $this->registry);
             $app->make('auth')->guard()->setUser($this->editorA);
             $req = Request::create('https://a.test/preview/'.$token, 'GET');
-            $req->headers->set('X-Preview-Session', $sessionId);
+            $req->cookies->add($this->previewSessionCookies($sessionId, $app));
             $app->instance('request', $req);
             return $app->make('router')->dispatch($req);
         };
@@ -1591,7 +1602,7 @@ final class EditTargetTest extends ContentTestCase
                 ['CONTENT_TYPE' => 'application/json'],
                 json_encode(['ticket' => $token, 'marker' => $marker, 'itemKey' => $itemKey], JSON_THROW_ON_ERROR),
             );
-            $req->headers->set('X-Preview-Session', $sessionId);
+            $req->cookies->add($this->previewSessionCookies($sessionId, $app));
             $app->instance('request', $req);
             return $app->make('router')->dispatch($req);
         };
@@ -1853,8 +1864,7 @@ final class EditTargetTest extends ContentTestCase
 
         // Authorized GET /admin/content/editor/delivery -> full admin HTML shell with Livewire assets
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
-        $editorRes = $this->withHeaders(['X-Preview-Session' => 'rev2-http-sess'])
-            ->get('https://a.test/admin/content/editor/delivery?theme=agency&siteAlias=s1');
+        $editorRes = $this->get('https://a.test/admin/content/editor/delivery?theme=agency&siteAlias=s1');
         self::assertSame(200, $editorRes->getStatusCode());
         self::assertStringContainsString('private', (string) $editorRes->headers->get('Cache-Control'));
         self::assertStringContainsString('no-store', (string) $editorRes->headers->get('Cache-Control'));
@@ -1930,13 +1940,13 @@ final class EditTargetTest extends ContentTestCase
             ['CONTENT_TYPE' => 'application/json'],
             json_encode(['version' => 'd2', 'locale' => 'ru', 'theme' => 'agency', 'siteAlias' => 's1'], JSON_THROW_ON_ERROR),
         );
-        $reqIssue->headers->set('X-Preview-Session', 'rev2-http-sess');
+        $reqIssue->cookies->add($this->previewSessionCookies('rev2-http-sess'));
         app()->instance('request', $reqIssue);
         $previewIssueRes = app('router')->dispatch($reqIssue);
         self::assertSame(200, $previewIssueRes->getStatusCode(), (string) $previewIssueRes->getContent());
         $previewToken = (string) json_decode((string) $previewIssueRes->getContent(), true, flags: JSON_THROW_ON_ERROR)['token'];
         $reqPreview = Request::create('https://a.test/preview/'.$previewToken, 'GET');
-        $reqPreview->headers->set('X-Preview-Session', 'rev2-http-sess');
+        $reqPreview->cookies->add($this->previewSessionCookies('rev2-http-sess'));
         app()->instance('request', $reqPreview);
         $previewHtmlRes = app('router')->dispatch($reqPreview);
         self::assertSame(200, $previewHtmlRes->getStatusCode());

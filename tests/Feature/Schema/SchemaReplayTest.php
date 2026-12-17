@@ -462,8 +462,8 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($plan1->planDigest, $plan2->planDigest);
         self::assertSame([], $plan1->compatibilityIssues);
 
-        // T02-R1-03: verify 100% physical table coverage in plan1->tableOwners (CMS=44, Store=134 incl. cmz_checkout_offers and str_cart_access)
-        $expectedTableCount = $this->profile === 'store' ? 134 : 44;
+        // T02-R1-03: verify full physical table coverage in the prepared profile.
+        $expectedTableCount = $this->profile === 'store' ? 136 : 44;
         self::assertCount($expectedTableCount, $plan1->tableOwners);
         self::assertArrayHasKey('sys_settings', $plan1->tableOwners);
         self::assertArrayHasKey('sys_audit_log', $plan1->tableOwners);
@@ -530,7 +530,9 @@ final class SchemaReplayTest extends TestCase
             }
         } else {
             self::assertContains('axiomasoft/commerz-sales:commerz-sales', $setIdsInPlan);
-            self::assertSame("flexcms/storefront:tenant", $plan1->tableOwners["str_cart_access"]);
+            foreach (['str_cart_access', 'str_catalog_links', 'str_catalog_requests'] as $table) {
+                self::assertSame('flexcms/storefront:tenant', $plan1->tableOwners[$table]);
+            }
         }
 
         // Verify group ordering: Central Platform -> Tenant Platform -> Tenant Module

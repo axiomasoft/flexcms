@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Delivery;
 
-use FlexCMS\Delivery\Installation\ReleaseFiles;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use Illuminate\Database\PostgresConnection;
 use FlexCMS\Delivery\Installation\{InstallFailure, Step};
@@ -12,162 +11,16 @@ use Illuminate\Testing\TestResponse;
 use Illuminate\Http\Response;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
-use Tests\Support\Publisher\{PublisherKeyring, PublisherStore, TestReleasePackager};
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Installation/load.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
-foreach (['PublisherKeyring', 'PublisherStore', 'TestReleasePackager'] as $helper) {
-    require_once dirname(__DIR__, 2).'/Support/Publisher/'.$helper.'.php';
-}
+require_once __DIR__.'/SignedInstallHost.php';
 
 final class InstallResumeTest extends TestCase
 {
-    private string $root;
-    private array $input;
-    private Process $server;
-    private string $profile;
-    private PublisherStore $publisher;
+    use SignedInstallHost;
 
-    private function db(string $name = 'app'): PostgresConnection
-    {
-        $host = $name === 'copy' ? 'app' : $name;
-        return new PostgresConnection(new \PDO("pgsql:host=t06-$host;dbname=t06_$name", 'postgres', 'postgres'));
-    }
-
-    private int $leaks = 0;
-    private function start(): void
-    {
-        ini_set("memory_limit", "512M");
-        $profile = $this->profile = getenv('PROFILE');
-        $product = $profile === 'store' ? 'flexstore' : 'flexcms';
-        $this->root = $dir = sys_get_temp_dir().'/resume-'.bin2hex(random_bytes(5));
-        mkdir($dir, 0700);
-        $this->publisher = $store = PublisherStore::connectPgsql(getenv('T05_ISSUER_PG_HOST'), 5432, 't05_issuer', 'postgres', 'postgres');
-        $store->resetSchema();
-        $keyring = PublisherKeyring::deterministicTestFixture();
-        $keyring->saveToFile("$dir/keyring.json");
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        $address = stream_socket_get_name($socket, false);
-        fclose($socket);
-        $this->server = new Process([PHP_BINARY, '-S', $address, dirname(__DIR__, 2).'/Issuer/server.php'], null,
-            ['T05_ISSUER_KEYRING_FILE' => "$dir/keyring.json"]);
-        $this->server->start();
-        $zip = new \ZipArchive();
-        $archive = glob("/t03/artifacts/$profile/*/application.zip")[0];
-        $handoff = json_decode(file_get_contents('/t03/handoff.json'), true);
-        self::assertSame($handoff['profiles'][$profile]['releaseArtifacts']['checksums']['application.zip'], hash_file('sha256', $archive));
-        self::assertTrue($zip->open($archive));
-        $files = [];
-        for ($i = 0; $i < $zip->numFiles; ++$i) {
-            $files[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
-        }
-        $zip->close();
-        $lock = file_get_contents('/t01/clean/theme/pnpm-lock.yaml');
-        self::assertSame(json_decode(file_get_contents(dirname($archive).'/assets.json'), true)['lock'], hash('sha256', $lock));
-        $files = ReleaseFiles::compose($files, $keyring->trustRoots(), $lock);
-        $files['database/migrations/2026_12_15_000001_create_dlv_install_marker_table.php'] = '';
-        $release = TestReleasePackager::buildSignedRelease($keyring, $dir, 'b1', $product, $profile, 1, extraFiles: $files);
-        $envelope = json_decode($release['manifestEnvelope'],true);
-        $payload = json_decode(base64_decode($envelope['payloadB64']),true);
-        $payload['sourceCommit'] = getenv('CANDIDATE_SHA');
-        $release['manifestEnvelope'] = $keyring->signEnvelope('release',$payload);
-        $export = getenv('INSTALL_ARCHIVES');
-        if ($export) {
-            $output = "$export/$profile";
-            mkdir($output,0700,true);
-            copy($release['archivePath'],$output.'/application.zip');
-            file_put_contents($output.'/manifest.json',$release['manifestEnvelope']);
-        }
-        $store->seedRelease('b1', $product, $profile, null, $release['artifactDigest'], $release['archivePath'], $release['manifestEnvelope'], null);
-        $this->input = ['profile'=>$profile, 'product'=>$product, 'desiredRelease'=>'b1', 'testMode'=>true,
-            'catalogBaseUrl'=>"http://$address", 'issuerBaseUrl'=>"http://$address"];
-    }
-
-    private function fresh(string $id): void
-    {
-        $host = $this->root.'/'.$id;
-        mkdir($host.'/private', 0700, true);
-        $domain = "$id.example.test";
-        $key = bin2hex(random_bytes(16));
-        $this->publisher->seedLicense("lic-$id", $key, $this->input['product'], $this->profile, $domain, ['b1']);
-        $this->input = array_merge($this->input, ['targetDir'=>$host, 'domain'=>$domain, 'activationKey'=>$key,
-            'adminEmail'=>"contact-$id@$domain", 'adminPassword'=>bin2hex(random_bytes(18))]);
-        $runtime = ['format'=>'runtime.v1'];
-        foreach (['control','app'] as $name) {
-            $db = $this->db($name);
-            DisposableDatabaseGuard::fromEnvironment()->resetPublicSchema($db, "t06_$name");
-            $db->statement("grant usage on schema public to public");
-            $this->input[$name.'Db'] = ['host'=>"t06-$name", 'port'=>5432, 'database'=>"t06_$name", 'username'=>'postgres',
-                'password'=>'postgres', 'marker'=>"volume-$name"];
-            $db->disconnect();
-            $runtime[$name] = ['username'=>'site_runtime', 'password'=>'Runtime-Test-Password'];
-        }
-        file_put_contents("$host/private/runtime.json", json_encode($runtime));
-        chmod("$host/private/runtime.json", 0600);
-        copy(getenv('T05_DELIVERED_FLEX_SETUP'), "$host/flex-setup.php");
-    }
-
-    private function setupCommand(bool $only): array
-    {
-        $process = new Process([PHP_BINARY, 'flex-setup.php', 'install', '--profile='.$this->profile, '--domain='.$this->input['domain'],
-            ...($only ? ['--stage0-only'] : [])], $this->input['targetDir']);
-        $process->setInput(json_encode($this->input));
-        $process->run();
-        $out = $process->getOutput().$process->getErrorOutput();
-        $this->clean($out);
-        self::assertTrue($process->isSuccessful(), $out);
-        return json_decode($out, true, flags: JSON_THROW_ON_ERROR);
-    }
-
-    private function clean(string $output): void
-    {
-        foreach ([$this->input['activationKey'],$this->input['adminPassword'],$this->input['adminEmail'],'Runtime-Test-Password', ...$this->secrets] as $secret) {
-            $this->leaks += substr_count($output,$secret);
-            self::assertSame(0,$this->leaks,'secret in output');
-        }
-    }
-
-    private function runStep(string $fault = '', string $expected = '', string $class = InstallFailure::class): array
-    {
-        $path = $this->root.'/trace';
-        file_put_contents($path, '');
-        $loc = new \FlexCMS\Delivery\Bootstrap\Data\InstallLocation($this->input['targetDir']);
-        $s = $this->state;
-        $lock = new \FlexCMS\Delivery\Bootstrap\ReleaseLock();
-        $handle = $lock->acquire($loc, $s['operationId']);
-        try {
-            $child = new Process([PHP_BINARY, '-d', 'auto_prepend_file='.__DIR__.'/Observe.php', 'artisan','flexcms:install-stage1',
-                '--operation-id='.($fault === 'argument' ? 'other' : $s['operationId']), '--config-ref='.$loc->sharedConfigPath(), '--state-dir='.$loc->privateDir,
-                '--tree-digest='.$s['verifiedTreeDigest'], '--release-id='.$s['desiredRelease']], $s['verifiedTreePath'],
-                ['INSTALL_TRACE'=>$path, 'INSTALL_INTERRUPT'=>$fault, 'FLEXCMS_LOCK_TOKEN'=>$handle->token, 'FLEXCMS_OPERATION_ID'=>$s['operationId'],
-                'FLEXCMS_CONFIG_REF'=>$loc->sharedConfigPath(),'FLEXCMS_PRIVATE_STATE_DIR'=>$loc->privateDir,
-                'FLEXCMS_TREE_DIGEST'=>$s['verifiedTreeDigest'],'FLEXCMS_RELEASE_ID'=>$s['desiredRelease'],
-                'PROFILE'=>false, 'PROFILE_PLAN_SHA256'=>false, 'APP_ENV'=>false, 'APP_KEY'=>false,
-                'DB_HOST'=>false, 'LOG_CHANNEL'=>false, 'SITES_INSTALLER_ID'=>false, 'SITES_DEPLOYMENT'=>false]);
-            $child->run();
-            $out = $child->getOutput().$child->getErrorOutput();
-            $this->clean($out);
-            $trace = file_get_contents($path);
-            $this->clean($trace);
-            $this->trace = array_map(fn ($row) => json_decode($row, true, flags: JSON_THROW_ON_ERROR), file($path));
-            $data = json_decode($child->getOutput(), true);
-            self::assertSame($expected === '' ? 0 : 1, $child->getExitCode(), $out);
-            self::assertSame($expected === '', $data['ok'] ?? null, $out);
-            if ($expected !== '') {
-                self::assertSame([$class,$expected], [$data['class'] ?? '',$data['error'] ?? '']);
-            }
-            return $data;
-        } finally {
-            $lock->release($handle);
-        }
-    }
-
-    private array $trace = [];
-    private array $state;
     private array $copyResult;
     private array $observers = [];
     private array $evidence = [];
-    private array $secrets = [];
 
     private function cycle(?\Closure $inspect = null): array
     {
@@ -261,6 +114,10 @@ final class InstallResumeTest extends TestCase
             $initial = $before['app'][$table] ?? [];
             $final = $after['app'][$table] ?? [];
             self::assertLessThanOrEqual(1, count($final));
+            if ($table === 'dlv_installations' && $case === 'after.ready') {
+                self::assertNotSame($initial, $final);
+                continue;
+            }
             if ($initial !== []) {
                 self::assertSame($initial,$final);
             }
@@ -281,11 +138,12 @@ final class InstallResumeTest extends TestCase
                 self::assertCount(3,array_unique($sessions));
                 self::assertEqualsCanonicalizing($sessions,$event['active']);
                 self::assertNotContains($this->observers['app'],$sessions);
-                foreach (['users','sites','roles','markers','steps','receipts'] as $field) {
+                foreach (['users','sites','roles','markers','steps','receipts','revisions','generations','ready'] as $field) {
                     self::assertSame($event['outside'][$field],$event['second'][$field]);
                 }
                 $delta = match ($event['point']) {
-                    'saved.marker'=>'markers','saved.site'=>'sites','saved.admin'=>'users','saved.role'=>'roles',default=>null,
+                    'saved.marker'=>'markers','saved.site'=>'sites','saved.admin'=>'users','saved.role'=>'roles',
+                    'saved.page'=>'revisions','saved.publication'=>'generations','saved.ready'=>'ready',default=>null,
                 };
                 $session = ['pid'=>$event['inside']['pid'],'xid'=>$event['inside']['xid']];
                 $writes = array_values(array_filter($trace, fn ($row) => ($row['session'] ?? null) === $session));
@@ -294,13 +152,18 @@ final class InstallResumeTest extends TestCase
                     self::assertSame(1,$event['inside']['steps']-$event['outside']['steps']);
                     self::assertContains(match ($delta) {
                         'markers'=>'dlv_installations', 'users'=>'sit_users','sites'=>'sit_sites','roles'=>'aut_role_assignments',
+                        'revisions'=>'cms_revisions','generations'=>'pub_generations','ready'=>'dlv_installations',
                     },array_column($writes,'write'));
                     self::assertSame(0,$event['outside'][$delta]);
                     self::assertSame(1,$event['inside'][$delta]);
                 }
-                if (!in_array($event['point'], ['saved.marker','saved.route'],true)) {
-                    self::assertSame(1,$event['outstanding']);
-                }
+                $tickets = match ($event['point']) {
+                    'saved.marker','saved.route','saved.ready'=>0,
+                    'saved.page'=>3, // RunStep, CreatePage and SealRevision
+                    'saved.publication'=>2, // RunStep and Publish
+                    default=>1,
+                };
+                self::assertSame($tickets, $event['outstanding']);
             }
             if (isset($event['http'])) {
                 [$method,$url,$status,$html] = $event['http'];
@@ -312,7 +175,9 @@ final class InstallResumeTest extends TestCase
                     self::assertSame($this->input['domain'],parse_url($url,PHP_URL_HOST));
                     match ($route) {
                         'GET /_environment' => $response->assertStatus(200)->assertSee('fpm-fcgi'),
-                        'GET /' => $response->assertStatus(200)->assertSee('<!doctype html>',false)->assertSee('href="/admin/login"',false),
+                        'GET /' => $response->assertStatus(200)->assertSee('<!DOCTYPE html>', false)->assertSee('Добро пожаловать'),
+                        'GET /api/v1/page' => $response->assertStatus(200)->assertJsonPath('generation', 'g1')->assertJsonPath('revision', 'r1'),
+                        'GET /shop' => $response->assertStatus(200)->assertSee('data-variant-id="v1"', false),
                         'GET /admin/login' => $response->assertStatus(200)->assertSee('<form method="post" action="/admin/login">',false)
                             ->assertSee('name="login_key"',false)->assertSee('type="password"',false)->assertSee('<button>Войти</button>',false),
                         'POST /admin/login' => $response->assertStatus(302),
@@ -357,6 +222,16 @@ final class InstallResumeTest extends TestCase
         $points = ['before.preflight','after.preflight','before.control','during.ddl','effect.control','after.control',
             'before.app','effect.app','after.app'];
         foreach (Step::cases() as $step) {
+            if ($step === Step::Page) {
+                $points[] = 'before.seed';
+                if ($this->profile === 'store') {
+                    array_push($points, 'effect.storefront', 'after.storefront');
+                }
+                $points[] = 'after.seed';
+            }
+            if ($step === Step::Ready) {
+                array_push($points, 'before.current', 'after.current', 'before.probe', 'after.probe', 'lose-lock');
+            }
             $points[] = 'before.'.$step->value;
             if ($step === Step::Module) {
                 $points[] = 'intent.module';
@@ -368,26 +243,43 @@ final class InstallResumeTest extends TestCase
             $points[] = 'saved.'.$step->value;
             $points[] = 'after.'.$step->value;
         }
-        array_push($points,'before.seed','after.seed','before.current','after.current','before.probe','after.probe','before.ready');
         foreach ($points as $point) {
             $before = $this->snapshot();
             if ($point === 'before.control') {
                 $this->beforeMigration();
             }
-            $expected = $point === 'split' ? 'split_connection' : 'interrupt';
+            $expected = match ($point) {
+                'split'=>'split_connection', 'lose-lock'=>'install_lock_lost', default=>'interrupt',
+            };
             $result = $this->runStep($point, $expected);
+            if ($point === 'effect.storefront') {
+                self::assertSame([1], array_column($this->trace, 'receipts'));
+            }
             $after = $this->record($point,$before,$result,$expected);
-            if (str_starts_with($point,'saved.') || in_array($point,['split','during.ddl','effect.marker','effect.site','effect.admin','effect.role'],true)) {
+            if (!empty($after['app']['dlv_installations'])) {
+                $ready = $point === 'after.ready';
+                $marker = $this->db()->table('dlv_installations')->sole();
+                self::assertSame($ready ? ['ready', 'b1'] : ['installing', null], [$marker->stage, $marker->active_release]);
+                self::assertSame($ready, in_array('ready.v1', array_column($after['steps'], 'step'), true));
+            }
+            if ($point === 'after.storefront') {
+                self::assertCount(1, $after['app']['cmz_stock_movements']);
+                self::assertContains('storefront.v1', array_column($after['steps'], 'step'));
+            }
+            if (str_starts_with($point,'saved.') || in_array($point,['split','during.ddl','effect.marker','effect.site','effect.admin','effect.role',
+                'effect.page','effect.publication','effect.storefront','effect.ready','lose-lock'],true)) {
                 self::assertSame($before['app'],$after['app']);
                 self::assertSame($before['control']['corex_scope_routes'] ?? [], $after['control']['corex_scope_routes'] ?? []);
             }
         }
         $before = $this->snapshot();
         $result = $this->runStep();
-        self::assertFalse($result['ready']);
-        $after = $this->record('resumed',$before,$result,'closed');
+        self::assertTrue($result['ready']);
+        self::assertSame([], $result['pending']);
+        self::assertSame('g1', $result['probes']['generation']);
+        $after = $this->record('resumed',$before,$result,'ready');
         self::assertSame($before,$after);
-        self::assertCount(count(Step::cases()),$after['app']['dlv_steps']);
+        self::assertCount(count(Step::cases()) + (int)($this->profile === 'store'),$after['app']['dlv_steps']);
         self::assertCount(1,$after['app']['sit_users']);
         self::assertCount(1,$after['app']['aut_role_assignments']);
         $this->cycle(function () use ($after) {
@@ -404,7 +296,7 @@ final class InstallResumeTest extends TestCase
             $this->copyResult = $result;
         });
         self::assertSame($after,$this->record('copy',$after,$this->copyResult,'connection_identity'));
-        self::assertSame($after,$this->record('original',$after,$this->runStep(),'closed'));
+        self::assertSame($after,$this->record('original',$after,$this->runStep(),'ready'));
         self::assertSame($after,$this->record('argument',$after,$this->runStep('argument','argument_mismatch'),'argument_mismatch'));
         $this->negative();
         $this->cleanInstall();
@@ -431,19 +323,14 @@ final class InstallResumeTest extends TestCase
             $db->rollBack();
         }
         self::assertSame($before,$this->record('busy',$before,$result,'install_busy'));
+        $cluster = $this->runStep('cluster', 'connection_identity');
+        self::assertSame([], array_column($this->trace, 'migration'));
+        self::assertSame($before, $this->record('cluster', $before, $cluster, 'connection_identity'));
         $this->refuse('nonempty','schema_drift',fn () => $db->statement('create table foreign_data(id integer)'),
             fn () => $db->statement('drop table foreign_data'));
         $this->refuse('privileged','runtime_ddl',fn () => $db->statement('grant create on schema public to site_runtime'),
             fn () => $db->statement('revoke create on schema public from site_runtime'));
         $db->disconnect();
-    }
-
-    private function bind(): void
-    {
-        $root = $this->input['targetDir'];
-        $this->state = json_decode(file_get_contents("$root/private/state.json"), true);
-        $this->secrets = [trim(file_get_contents("$root/shared/secrets/app.key")),
-            json_decode(file_get_contents("$root/private/install.key"), true)['secretKeyB64']];
     }
 
     private function cleanInstall(): void
@@ -575,7 +462,7 @@ final class InstallResumeTest extends TestCase
         $db = $this->db();
         DisposableDatabaseGuard::fromEnvironment()->assertDisposable($db,'t06_app');
         $query = $db->table('dlv_steps')->where('step','role.v1');
-        $this->refuse('orphan-role','unowned_effect',fn () => $query->delete(),function () use ($db,$query,$role) {
+        $this->refuse('orphan-role','step_order',fn () => $query->delete(),function () use ($db,$query,$role) {
             $query->insert($role);
             $db->disconnect();
         });
@@ -586,15 +473,5 @@ final class InstallResumeTest extends TestCase
             symlink($this->state['verifiedTreePath'],"$root/other");
             rename("$root/other","$root/current");
         });
-    }
-
-    protected function tearDown(): void
-    {
-        if (isset($this->server)) {
-            $this->server->stop();
-        }
-        if (isset($this->root)) {
-            (new \Illuminate\Filesystem\Filesystem())->deleteDirectory($this->root);
-        }
     }
 }

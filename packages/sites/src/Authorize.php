@@ -8,6 +8,7 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Data\Enums\FieldUse;
 use FlexCMS\Sites\Fields\SiteFieldPolicy;
 use FlexCMS\Sites\Queries\VisibleRecords;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use CoreX\Context\Contracts\TenantContextResolver;
@@ -20,7 +21,7 @@ final class Authorize
         'cart_owner' => ['checkout.confirm', 'receipt.read'],
         'editor' => ['panel.enter', 'pages.preview', 'pages.edit'],
         'publisher' => ['pages.publish'],
-        'administrator' => ['panel.enter', 'extensions.install', 'extensions.disable'],
+        'administrator' => ['panel.enter', 'extensions.install', 'extensions.disable', 'catalog.manage'],
         'operator' => ['orders.read'],
         'worker' => ['extensions.apply'],
         'studio' => [],
@@ -52,6 +53,23 @@ final class Authorize
         $checker = app(AccessChecker::class);
         if ($request->resource === 'panel' && $request->action === 'enter' && $request->record === null && $request->fields === []) {
             return $checker->allowed($principal, SitesModule::NODE, 'panel') ? $allow : $deny;
+        }
+        if ($request->resource === 'catalog' && $request->action === 'manage' && $request->record === null && $request->fields === []) {
+            if (!ResolveSite::isStore()) {
+                return $deny;
+            }
+            if (DB::transactionLevel() > 0) {
+                $key = $scope->key()->columns();
+                DB::table('sit_sites')->where($key)->sharedLock()->first();
+                DB::table('sit_users')->where($key)->where('subject_id', $principal->principalId())->sharedLock()->first();
+                $subject = ['principal_type' => 'user', 'principal_id' => $principal->principalId()];
+                $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
+                DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', SitesModule::NODE)
+                    ->sharedLock()->get(['action']);
+                DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+            }
+            return $checker->allowed($principal, SitesModule::NODE, 'panel')
+                && $checker->allowed($principal, SitesModule::NODE, 'catalog') ? $allow : $deny;
         }
         if ($request->resource !== 'pages' || $request->fields !== ['title'] || !Str::isUuid($request->record)) {
             return $deny;

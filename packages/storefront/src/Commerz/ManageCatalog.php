@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexStore\Storefront\Commerz;
+
+use Closure;
+use Commerz\Catalog\Facades\Catalog;
+use Commerz\Catalog\Listings\Data\PublishProduct;
+use Commerz\Catalog\Options\Data\DefineOption;
+use Commerz\Catalog\Products\Data\CreateProduct;
+use Commerz\Catalog\ProductTypes\Data\CreateProductType;
+use Commerz\Catalog\ProductTypes\Exceptions\ProductTypeNotFound;
+use Commerz\Catalog\Routes\Data\AssignCanonicalSlug;
+use Commerz\Catalog\Variants\Data\{ArchiveVariant, CreateVariant, VariantId};
+use Commerz\Catalog\Variants\Enums\VariantStatus;
+use Commerz\Facades\Commerz;
+use Commerz\Identity\SellableRef;
+use Commerz\Inventory\Facades\Inventory;
+use Commerz\Inventory\Items\Data\{CreateStockItem, LinkSellable, ListLinks, StockItemId};
+use Commerz\Inventory\Locations\Data\LocationId;
+use Commerz\Inventory\Stock\Data\ReceiveStock;
+use Commerz\Measures\LocalizedText;
+use Commerz\Money\Money;
+use Commerz\Operations\Contracts\{SaleTermsGuard, Transactions};
+use Commerz\Operations\Fingerprint;
+use Commerz\Ports\Prices\Data\ResolvePrice;
+use Commerz\Ports\Sellables\Contracts\Sellables;
+use Commerz\Pricing\Facades\Pricing;
+use Commerz\Pricing\PriceLists\Data\PriceListId;
+use Commerz\Pricing\Prices\Data\SetPrice;
+use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
+use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\{ActionRequest, Authorize, Denied, SiteScope, Viewer};
+use FlexStore\Storefront\Data\{CatalogChange, DemoRefs};
+use Illuminate\Support\Facades\DB;
+
+final readonly class ManageCatalog
+{
+    public function __construct(
+        private StoreBinding $binding,
+        private Transactions $transactions,
+        private SaleTermsGuard $guard,
+        private Sellables $sellables,
+    ) {}
+
+    private function authorize(SiteScope $site): void
+    {
+        if (!app()->bound('sites.data') || !app()->bound(Viewer::class)) {
+            throw new Denied;
+        }
+        app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('catalog', 'manage', []))->enforce();
+        $user = auth()->user();
+        app(SiteUserProvider::class)->member($site, $user->principalId(), $user->version);
+    }
+
+    private function store(SiteScope $site): DemoRefs
+    {
+        $this->binding->assertTransaction();
+        $refs = $this->binding->resolve($site);
+        $this->binding->verify($refs);
+        $context = $refs->context();
+        Commerz::channels()->assertActive($context->channel, $context->currency);
+
+        return $refs;
+    }
+
+    public function rows(SiteScope $site): array
+    {
+        $this->authorize($site);
+        return $this->transactions->run(function () use ($site) {
+            $this->guard->shared();
+            $refs = $this->store($site);
+            $context = $refs->context();
+            $links = DB::table('str_catalog_links')->where($site->key()->columns() + ['channel_id' => $refs->channel])
+                ->orderBy('alias')->get();
+            if ($links->isEmpty()) {
+                return [];
+            }
+            $items = $links->map(fn ($link) => SellableRef::fromString($link->sellable))->all();
+            $snapshots = $this->sellables->resolveMany($items, $context);
+            $prices = Pricing::prices()->resolveMany(array_map(fn ($item) => new ResolvePrice($item, 1), $items), $context);
+            $rows = [];
+            foreach ($links as $i => $link) {
+                $item = $snapshots[$link->sellable];
+                $level = Inventory::stock()->level(new StockItemId($link->item_id), new LocationId($refs->location));
+                $rows[] = ['alias' => $link->alias, 'name' => $item->name, 'sku' => $item->sku,
+                    'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level->onHand,
+                    'available' => $level->available, 'active' => $item->purchasable];
+            }
+            return $rows;
+        });
+    }
+
+    /** Admission, the replay marker and every owner mutation share the Commerz transaction. */
+    public function submit(SiteScope $site, Closure $payload): array
+    {
+        $this->authorize($site);
+        $scope = app('sites.data');
+        return $this->transactions->run(fn () => app(WorkScopeRunner::class)->run($scope, function () use ($site, $scope, $payload) {
+            app(CurrentWorkScope::class)->assert($scope, DB::connection());
+            $this->guard->exclusive();
+            $this->authorize($site);
+            $refs = $this->store($site);
+            $change = CatalogChange::from($payload());
+            $scopeKey = $site->key()->columns() + ['channel_id' => $refs->channel];
+            $key = $scopeKey + ['subject_id' => auth()->user()->principalId(), 'request_id' => $change->key];
+            $digest = Fingerprint::of([$change->action, $change->fields]);
+            $saved = DB::table('str_catalog_requests')->where($key)->value('fingerprint');
+            if ($saved !== null) {
+                if (!hash_equals($saved, $digest)) {
+                    throw new Denied('idempotency_conflict', 409);
+                }
+                return [$change, true];
+            }
+            if ($change->action === 'create') {
+                $this->create($site, $refs, $scopeKey, $change->fields);
+            } else {
+                $this->update($refs, $scopeKey, $change);
+            }
+            $this->binding->assertTransaction();
+            DB::table('str_catalog_requests')->insert($key + ['fingerprint' => $digest]);
+            return [$change, false];
+        }));
+    }
+
+    private function create(SiteScope $site, DemoRefs $refs, array $scopeKey, array $data): void
+    {
+        $slug = 'shop/'.$data['handle'];
+        $this->binding->assertFreePath($site, $slug);
+        $channel = $refs->context()->channel;
+        $label = static fn (string $text) => LocalizedText::of($site->locale, $text);
+        try {
+            $type = Catalog::productTypes()->findByCode('store-pair');
+        } catch (ProductTypeNotFound) {
+            Catalog::options()->define(new DefineOption('store-option', $label('Вариант'), ['a' => $label('A'), 'b' => $label('B')]));
+            $type = Catalog::productTypes()->create(new CreateProductType('store-pair', $label('Два варианта'),
+                variantAxes: ['store-option']));
+        }
+        $product = Catalog::products()->create(new CreateProduct($type->id, $data['handle'], $label($data['name'])));
+        Catalog::routes()->assignCanonical(new AssignCanonicalSlug($channel, $site->locale, $slug, 'product', $product->id->value));
+        foreach (['a', 'b'] as $code) {
+            $variant = Catalog::variants()->create(new CreateVariant($product->id, $data['sku_'.$code],
+                ['store-option' => $code], weightGrams: 400));
+            $item = Inventory::items()->create(new CreateStockItem($variant->sku))->id;
+            Inventory::items()->link(new LinkSellable($variant->sellable, $item, 1));
+            $this->priceAndReceive($refs, $variant->sellable, $item, (int) $data['price_'.$code], (int) $data['stock_'.$code]);
+            DB::table('str_catalog_links')->insert($scopeKey + ['alias' => $data['handle'].'-'.$code,
+                'sellable' => (string) $variant->sellable, 'item_id' => $item->value]);
+        }
+        Catalog::listings()->publish(new PublishProduct($product->id, $channel));
+    }
+
+    private function update(DemoRefs $refs, array $scopeKey, CatalogChange $change): void
+    {
+        $data = $change->fields;
+        $row = DB::table('str_catalog_links')->where($scopeKey + ['alias' => $data['alias']])->first();
+        if (!$row) {
+            throw new Denied('unknown_alias', 404);
+        }
+        $ref = SellableRef::fromString($row->sellable);
+        $variant = Catalog::variants()->find(new VariantId($ref->id));
+        $context = $refs->context();
+        if (!$variant->sellable->equals($ref) || $variant->status !== VariantStatus::Active
+            || !Catalog::listings()->find($variant->product, $context->channel)->isAvailableAt($context->at)) {
+            throw new Denied('unavailable', 409);
+        }
+        if ($change->action === 'withdraw') {
+            Catalog::variants()->archive(new ArchiveVariant($variant->id));
+            return;
+        }
+        $item = new StockItemId($row->item_id);
+        if (!Inventory::items()->links(new ListLinks($ref, $item))->items) {
+            throw new Denied('binding_conflict', 409);
+        }
+        $this->priceAndReceive($refs, $ref, $item, (int) $data['price'], (int) $data['stock']);
+    }
+
+    private function priceAndReceive(DemoRefs $refs, SellableRef $ref, StockItemId $item, int $price, int $stock): void
+    {
+        Pricing::prices()->set(new SetPrice(new PriceListId($refs->priceList), $ref, Money::ofMinor($price, $refs->context()->currency)));
+        if ($stock > 0) {
+            Inventory::stock()->receive(new ReceiveStock($item, new LocationId($refs->location), $stock));
+        }
+    }
+}

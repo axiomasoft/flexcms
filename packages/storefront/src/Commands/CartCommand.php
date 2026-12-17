@@ -16,7 +16,7 @@ use InvalidArgumentException;
 
 abstract readonly class CartCommand
 {
-    public function __construct(protected CartAccess $access, private StoreBinding $binding, private OperationReceipts $receipts) {}
+    public function __construct(protected CartAccess $access, protected StoreBinding $binding, private OperationReceipts $receipts) {}
 
     final public function handle(SiteScope $site, Viewer $viewer, string $key, array $input = []): array
     {
