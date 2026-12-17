@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Delivery\Installation;
+
+use Symfony\Component\Process\Process;
+
+/** Dedicated, non-public FPM pool. Only the local installer can open this socket. */
+final class Fpm
+{
+    private array $cookies = [];
+
+    private function __construct(private readonly string $socket, private readonly string $root, private readonly string $domain) {}
+
+    public static function run(InstallPlan $plan, string $root, \Closure $probe): mixed
+    {
+        $dir = $plan->intent->location->privateDir;
+        $socket = $dir.'/probe.sock';
+        $config = "$dir/probe.conf";
+        InstallFailure::check(strlen($socket) < 104 && !strpbrk($dir, "\n\r;[]\"$") && !is_link($config), 'probe_path');
+        $pool = "[global]\nerror_log = /proc/self/fd/2\n[closed]\nlisten = \"$socket\"\nlisten.mode = 0600\n"
+            ."pm = static\npm.max_children = 1\nclear_env = no\n";
+        (new \FlexCMS\Delivery\Bootstrap\PrivateState())->atomicWriteAndVerify($config, $pool, 0600);
+        $process = new Process(['php-fpm','-F','-y',$config], $root,
+            ['FLEXCMS_CLOSED_POOL'=>$dir,'FLEXCMS_LOCK_TOKEN'=>false,'SITES_INSTALLER_ID'=>false]);
+        $process->start();
+        try {
+            for ($i=0; $i<100 && $process->isRunning(); ++$i) {
+                if (file_exists($socket)) {
+                    return $probe(new self($socket, $root, $plan->intent->receipt->domain));
+                }
+                usleep(20000);
+            }
+            throw new InstallFailure('fpm_unavailable');
+        } finally {
+            $process->stop(1);
+        }
+    }
+
+    private function frame(int $type, string $data): string
+    {
+        return pack('CCnnCC', 1, $type, 1, strlen($data), 0, 0).$data;
+    }
+
+    private function length(string $value): string
+    {
+        return strlen($value) < 128 ? chr(strlen($value)) : pack('N', strlen($value) | 0x80000000);
+    }
+
+    public function request(string $path, #[\SensitiveParameter] array $fields = [], ?string $host = null): array
+    {
+        $body = http_build_query($fields);
+        $params = ['SCRIPT_FILENAME'=>$this->root.'/public/index.php', 'DOCUMENT_ROOT'=>$this->root.'/public',
+            'SCRIPT_NAME'=>'/index.php', 'REQUEST_URI'=>$path, 'SERVER_PROTOCOL'=>'HTTP/1.1', 'HTTPS'=>'on',
+            'REQUEST_METHOD'=>$fields ? 'POST' : 'GET', 'SERVER_PORT'=>'443', 'SERVER_NAME'=>$this->domain,
+            'REMOTE_ADDR'=>'127.0.0.1','HTTP_HOST'=>$host ?? $this->domain,'CONTENT_LENGTH'=>(string)strlen($body),
+            'CONTENT_TYPE'=>'application/x-www-form-urlencoded', 'HTTP_COOKIE'=>implode('; ', $this->cookies)];
+        $input = '';
+        foreach ($params as $key=>$value) {
+            $input .= $this->length($key).$this->length($value).$key.$value;
+        }
+        $wire = $this->frame(1, pack('nCxxxxx', 1, 0)).$this->frame(4, $input).$this->frame(4, '')
+            .($body === '' ? '' : $this->frame(5, $body)).$this->frame(5, '');
+        $socket = @stream_socket_client('unix://'.$this->socket, $errno, $error, 3);
+        InstallFailure::check($socket !== false, 'fpm_socket');
+        try {
+            stream_set_timeout($socket, 8);
+            InstallFailure::check(fwrite($socket, $wire) === strlen($wire), 'fpm_send');
+            $response = '';
+            do {
+                $header = stream_get_contents($socket, 8);
+                InstallFailure::check(strlen($header) === 8, 'fpm_header');
+                $record = unpack('Cversion/Ctype/nid/nsize/Cpadding/Creserved', $header);
+                $data = stream_get_contents($socket, $record['size'] + $record['padding']);
+                if ($record['type'] === 6) {
+                    $response .= substr($data, 0, $record['size']);
+                }
+            } while ($record['type'] !== 3);
+        } finally {
+            fclose($socket);
+        }
+        InstallFailure::check(str_contains($response, "\r\n\r\n"), 'fpm_response');
+        [$raw, $html] = explode("\r\n\r\n", $response, 2);
+        $headers = [];
+        foreach (explode("\r\n", $raw) as $line) {
+            [$name, $value] = explode(': ', $line, 2);
+            $headers[strtolower($name)] = $value;
+            if (strtolower($name) === 'set-cookie') {
+                $this->cookies[explode('=', $value, 2)[0]] = explode(';', $value, 2)[0];
+            }
+        }
+        $status = (int)($headers['status'] ?? 200);
+        event('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
+        return [$status, $html, $headers];
+    }
+}

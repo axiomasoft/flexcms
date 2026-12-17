@@ -8,7 +8,7 @@ use AzGuard\Kernel\Identity\SubjectRef;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Laravel\WorkAuthentication;
-use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SitesModule, Viewer};
 use Illuminate\Support\Facades\{DB, Hash};
@@ -19,8 +19,22 @@ final class CreateFirstAdmin
 {
     public function handle(VerifiedInstall $install, #[\SensitiveParameter] FirstAdminInput $input): SubjectRef
     {
-        $install->account();
+        $this->subject($install, $input);
         $scope = app(ResolveSite::class)->handle(SiteInput::registered($input->key));
+        // CoreX requires lifecycle activation outside a caller transaction. Runtime stays closed until ready.
+        $user = app(SiteUserProvider::class)->member($scope, $install->subjectId, 1);
+        return app(WorkAuthentication::class)->run($user, fn () =>
+            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function () use ($user, $install) {
+                $this->activate($install);
+                return $this->assign($install, $user);
+            })
+        );
+    }
+
+    public function subject(VerifiedInstall $install, #[\SensitiveParameter] FirstAdminInput $input): void
+    {
+        $install->account();
+        app(ResolveSite::class)->handle(SiteInput::registered($input->key));
         if (trim($input->login) === '' || mb_strlen($input->login) > 191 || $input->password === '') {
             throw new Denied('credentials');
         }
@@ -41,30 +55,38 @@ final class CreateFirstAdmin
                 throw new Denied('admin_conflict', 409);
             }
         });
+    }
 
-        // CoreX requires lifecycle activation outside a caller transaction. Runtime stays closed until ready.
-        $user = app(SiteUserProvider::class)->member($scope, $install->subjectId, 1);
-        return app(WorkAuthentication::class)->run($user, fn () =>
-            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function () use ($user) {
-                $tenant = app(\CoreX\Context\Contracts\TenantContextResolver::class)->current();
-                if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), $tenant)) {
-                    app(ModuleLifecycle::class)->enable(SitesModule::owner());
-                }
-                return DB::transaction(function () use ($user) {
-                    $roles = app(RoleAdministration::class);
-                    $role = $roles->create('administrator', 'Administrator');
-                    $existing = DB::table('aut_role_assignments')->where('principal_id', $user->principalId())
-                        ->where('principal_type', 'user')->whereNull('workspace_id')->where('role_id', $role)->exists();
-                    if ($existing) {
-                        return SubjectRef::of('user', $user->principalId());
-                    }
-                    foreach (['panel', 'install', 'disable'] as $right) {
-                        $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
-                    }
-                    $roles->assign($role, $user);
-                    return SubjectRef::of('user', $user->principalId());
-                });
-            })
-        );
+    public function activate(VerifiedInstall $install): void
+    {
+        $install->account();
+        $tenant = app(\CoreX\Context\Contracts\TenantContextResolver::class)->current();
+        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), $tenant)) {
+            app(ModuleLifecycle::class)->enable(SitesModule::owner());
+        }
+    }
+
+    public const array RIGHTS = ['panel', 'install', 'disable'];
+
+    public function assign(VerifiedInstall $install, SiteUser $user): SubjectRef
+    {
+        $install->account();
+        if ($user->principalId() !== $install->subjectId || auth()->user() != $user) {
+            throw new Denied('principal');
+        }
+        return DB::transaction(function () use ($user) {
+            $roles = app(RoleAdministration::class);
+            $role = $roles->create('administrator', 'Administrator');
+            $existing = DB::table('aut_role_assignments')->where('principal_id', $user->principalId())
+                ->where('principal_type', 'user')->whereNull('workspace_id')->where('role_id', $role)->exists();
+            if ($existing) {
+                return SubjectRef::of('user', $user->principalId());
+            }
+            foreach (self::RIGHTS as $right) {
+                $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
+            }
+            $roles->assign($role, $user);
+            return SubjectRef::of('user', $user->principalId());
+        });
     }
 }
