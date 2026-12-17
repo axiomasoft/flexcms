@@ -191,7 +191,7 @@
                     @if ($page->selectedEdit['section'] !== null)
                         <p>{{ $page->selectedEdit['impact']['summary'] }}</p>
                         @foreach ($page->selectedEdit['impact']['affectedPlacements'] as $affected)
-                            <p>{{ $affected['slug'] }} · {{ implode(' → ', $affected['instanceChain']) }}</p>
+                            <p>{{ $affected['slug'] }} [{{ $affected['nodeId'] }}] · {{ $affected['changed'] ? 'Изменится' : 'Локальное исключение / без изменения' }} · {{ implode(' → ', $affected['instanceChain']) }}</p>
                         @endforeach
                     @else
                         <p>Только выбранный экземпляр {{ $page->selectedEdit['instance'] }}.{{ $page->selectedEdit['field'] }}</p>

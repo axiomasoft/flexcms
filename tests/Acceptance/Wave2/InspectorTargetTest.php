@@ -91,9 +91,9 @@ final class InspectorTargetTest extends PublicationTestCase
     }
 
 
-    private function seedFixture(string $node = 'target', ?string $section = null): void
+    private function seedFixture(string $node = 'target', ?string $section = null, ?string $parent = null, ?string $slug = null): void
     {
-        DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($node, $section): void {
+        DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($node, $section, $parent, $slug): void {
             app(DocumentRows::class)->createNode($this->siteA, $node, NodeKind::Page);
             $placements = [];
             foreach (['one', 'two'] as $id) {
@@ -102,7 +102,7 @@ final class InspectorTargetTest extends PublicationTestCase
             }
             app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($node, 'ru', 0, 'b1', 'seed-'.$node, []),
                 new DraftDocument(1, 1, NodeKind::Page, new DocumentKey($this->siteA, $node, 'ru'), 0, null,
-                    new PageBody(null, $node, [], ['main' => new Slot('main', $placements)])));
+                    new PageBody($parent, $slug ?? $node, [], ['main' => new Slot('main', $placements)])));
         }));
     }
 
@@ -172,7 +172,7 @@ final class InspectorTargetTest extends PublicationTestCase
             $before = $this->dbSnapshot();
             $panel->selectionValue = 'For both pages';
             $panel->prepareSelectedEdit(true);
-            self::assertSame(['/other', '/target'], $panel->selectedEdit['impact']['changedPages']);
+            self::assertSame(['other', 'target'], $panel->selectedEdit['impact']['changedPages']);
             self::assertCount(4, $panel->selectedEdit['impact']['affectedPlacements']);
             $panel->cancelSelectedEdit();
             self::assertSame($before, $this->dbSnapshot());
@@ -203,7 +203,7 @@ final class InspectorTargetTest extends PublicationTestCase
             $component = Livewire::test(EditPage::class, ['nodeId' => 'target', 'sessionId' => 'shared-keyboard']);
             $component->call('preview')->call('selectField', $this->marker($component->instance()))
                 ->set('selectionValue', 'Inherited change')->call('prepareSelectedEdit', true);
-            self::assertSame(['/downstream', '/target'], $component->instance()->selectedEdit['impact']['changedPages']);
+            self::assertSame(['downstream', 'target'], $component->instance()->selectedEdit['impact']['changedPages']);
             $component->call('confirmSelectedEdit');
             self::assertSame('Inherited change', $this->draft('shared')->body->values['heading']);
             self::assertSame(1, $this->draft('inherited')->version);
@@ -272,6 +272,116 @@ final class InspectorTargetTest extends PublicationTestCase
             } catch (ContentException $e) { self::assertSame(403, $e->httpStatus); }
             $this->assertCleanScopeTickets();
         });
+    }
+
+    public function testRegisteredNestedTargetChangesOnlySelectedChild(): void
+    {
+        $this->asEditorA(function (): void {
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function (): void {
+                app(DocumentRows::class)->createNode($this->siteA, 'target', NodeKind::Page);
+                $groups = [];
+                foreach (['one', 'two'] as $id) {
+                    $groups[] = new Placement('group-'.$id, 'core.group', 1, null, null, [], [
+                        'main' => new Slot('main', [new Placement($id, 'core.heading', 1, null, null, ['heading' => 'Identical'])]),
+                    ]);
+                }
+                app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                    new DraftPatch('target', 'ru', 0, 'b1', 'nested-target', []),
+                    new DraftDocument(1, 1, NodeKind::Page, new DocumentKey($this->siteA, 'target', 'ru'), 0, null,
+                        new PageBody(null, 'target', [], ['main' => new Slot('main', $groups)])));
+            }));
+            $component = Livewire::test(EditPage::class, ['nodeId' => 'target']);
+            $component->call('preview');
+            $ref = '';
+            foreach ($component->instance()->selectionChoices as $marker => $label) {
+                if (str_contains($label, 'group-two → two · heading')) { $ref = $marker; }
+            }
+            self::assertNotSame('', $ref);
+            $component->call('selectField', $ref)->set('selectionValue', 'Nested chosen')->call('prepareSelectedEdit')->call('confirmSelectedEdit');
+            $groups = $this->draft()->body->slots['main']->placements;
+            self::assertSame('Identical', $groups[0]->slots['main']->placements[0]->overrides['heading']);
+            self::assertSame('Nested chosen', $groups[1]->slots['main']->placements[0]->overrides['heading']);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    public function testSameSlugPagesKeepDistinctConfirmationIdentities(): void
+    {
+        $this->asEditorA(function (): void {
+            $this->section();
+            $this->seedFixture('company');
+            $this->seedFixture('support');
+            $this->seedFixture('target', 'shared', 'company', 'contact');
+            $this->seedFixture('other', 'shared', 'support', 'contact');
+            $panel = $this->panel();
+            $panel->selectionValue = 'Both contacts';
+            $panel->prepareSelectedEdit(true);
+            self::assertSame(['other', 'target'], $panel->selectedEdit['impact']['changedPages']);
+            self::assertStringContainsString('[target]', $panel->renderView());
+            self::assertStringContainsString('[other]', $panel->renderView());
+            $panel->confirmSelectedEdit();
+            self::assertSame('Both contacts', $this->draft('shared')->body->values['heading']);
+        });
+    }
+
+    public function testSealedSectionActiveDraftChangeInvalidatesSelectionBeforePrepare(): void
+    {
+        $this->asEditorA(function (): void {
+            $this->section();
+            app(\FlexCMS\Content\SealRevision::class)->handle($this->siteA, app(Viewer::class),
+                new \FlexCMS\Content\SealRequest('shared', 'ru', 1));
+            $this->seedFixture(section: 'shared');
+            $panel = $this->panel();
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                new DraftPatch('shared', 'ru', $this->draft('shared')->version, 'b1', 'new-section-draft', [
+                    ['op' => 'set_section_values', 'values' => ['heading' => 'B']],
+                ]));
+            $before = $this->dbSnapshot();
+            $panel->selectionValue = 'C';
+            try { $panel->prepareSelectedEdit(true); self::fail('Active section draft must invalidate preview'); }
+            catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+            self::assertSame($before, $this->dbSnapshot());
+            self::assertSame('B', $this->draft('shared')->body->values['heading']);
+        });
+    }
+
+    public function testNewLivewireFormChangesSurviveRejectedInspectorConfirmation(): void
+    {
+        $this->asEditorA(function (): void {
+            $this->seedFixture();
+            $component = Livewire::test(EditPage::class, ['nodeId' => 'target']);
+            $component->call('preview')->call('selectField', $this->marker($component->instance()))
+                ->set('selectionValue', 'Prepared')->call('prepareSelectedEdit')
+                ->call('setPageMetadata', 'title', 'New unsaved title');
+            $before = $this->dbSnapshot();
+            try { $component->call('confirmSelectedEdit'); self::fail('New form changes must block confirmation'); }
+            catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+            self::assertTrue($component->instance()->hasUnsavedChanges);
+            self::assertSame('New unsaved title', $component->instance()->form->toLivewire()['seo']['title']);
+            self::assertSame($before, $this->dbSnapshot());
+        });
+    }
+
+    public function testTwoServerSessionsOfSameEditorCannotShareHttpTicket(): void
+    {
+        $this->asEditorA(function (): void { $this->seedFixture(); });
+        auth()->guard()->setUser($this->editorA);
+        $owner = str_repeat('a', 40);
+        $foreign = str_repeat('b', 40);
+        $http = function (string $method, string $url, array $payload, string $session): \Illuminate\Testing\TestResponse {
+            // Independent browser cookies, no special preview header. Exercise the real session middleware.
+            $request = \Illuminate\Http\Request::create('https://a.test'.$url, $method, [],
+                [config('session.cookie') => app('encrypter')->encrypt(\Illuminate\Cookie\CookieValuePrefix::create(config('session.cookie'), app('encrypter')->getKey()).$session, false)],
+                [], ['CONTENT_TYPE' => 'application/json'], json_encode($payload, JSON_THROW_ON_ERROR));
+            $previous = request();
+            app()->instance('request', $request);
+            try { return \Illuminate\Testing\TestResponse::fromBaseResponse((clone app('router'))->dispatch($request)); }
+            finally { app()->instance('request', $previous); }
+        };
+        $ticket = $http('POST', '/admin/content/preview/target', ['version' => 1, 'theme' => 'agency'], $owner)->assertStatus(200)->json('token');
+        $http('POST', '/admin/content/preview/select', ['ticket' => $ticket, 'marker' => 'unbound:test'], $foreign)->assertStatus(403);
+        $http('GET', '/preview/'.$ticket, [], $foreign)->assertStatus(403);
+        $http('GET', '/preview/'.$ticket, [], $owner)->assertStatus(200);
     }
 
     public function testFailureAfterActualDraftUpdateRollsBackAndClosesControlTicket(): void

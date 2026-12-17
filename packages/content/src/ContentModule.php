@@ -28,6 +28,7 @@ final class ContentModule extends ModuleDefinition implements WithSchema
             ->tablePrefix($this->tablePrefix())
             ->components([
                 TextMediaDefinition::class,
+                Blocks\Group\Definition::class,
                 Blocks\Heading\Definition::class,
                 Blocks\Text\Definition::class,
                 Blocks\Image\Definition::class,

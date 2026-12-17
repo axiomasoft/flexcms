@@ -1015,7 +1015,7 @@ final class EditPage extends Component
                     theme: $this->theme,
                     siteAlias: $this->siteAlias,
                 ),
-                sessionId: $this->sessionId,
+                sessionId: \FlexCMS\Content\Preview\PreviewSession::current(),
                 sharedSections: $this->sharedSections,
                 lockedValuesByInstance: $this->lockedValuesByInstance,
                 themeDefaultsByBlock: $this->themeDefaultsByBlock,
@@ -1027,7 +1027,7 @@ final class EditPage extends Component
             $this->selectionChoices = [];
             foreach ($this->activePreview->opaqueMarkers as $marker) {
                 $target = $this->resolveSelection()->handle($scope, $viewer,
-                    new PreviewSelection($this->activePreview->token, $marker, $this->sessionId));
+                    new PreviewSelection($this->activePreview->token, $marker, \FlexCMS\Content\Preview\PreviewSession::current()));
                 if (!$target->editable) { continue; }
                 $this->selectionChoices[$marker] = $target->slot.' · '.implode(' → ', $target->instanceChain)
                     .' · '.$target->fieldId.' · '.$target->layer.($target->itemKey !== null ? ' · '.$target->itemKey : '');
@@ -1049,7 +1049,7 @@ final class EditPage extends Component
                 selection: new PreviewSelection(
                     ticketToken: $this->activePreview->token,
                     marker: $ref,
-                    sessionId: $this->sessionId,
+                    sessionId: \FlexCMS\Content\Preview\PreviewSession::current(),
                     origin: $origin,
                 ),
             );
@@ -1079,7 +1079,7 @@ final class EditPage extends Component
             throw new ContentException('preview_required', 409, 'Select a current preview field first.');
         }
         $target = $this->resolveSelection()->handle($scope, $viewer,
-            new PreviewSelection($this->activePreview->token, $this->selectedMarker, $this->sessionId, $this->selectedOrigin));
+            new PreviewSelection($this->activePreview->token, $this->selectedMarker, \FlexCMS\Content\Preview\PreviewSession::current(), $this->selectedOrigin));
         if (!$target->matched || !$target->editable || $target->nodeId !== $this->nodeId) {
             throw new ContentException('forbidden', 403, 'Selected field is not writable here.');
         }
@@ -1110,7 +1110,7 @@ final class EditPage extends Component
                 throw new ContentException('invalid_field', 422, 'Value does not match the selected field schema.');
             }
             $command = ['value' => $value, 'instance' => $target->instance, 'field' => $target->fieldId,
-                'version' => $draft->version, 'section' => null];
+                'version' => $draft->version, 'section' => null, 'formDigest' => hash('sha256', json_encode($this->form->toLivewire(), JSON_THROW_ON_ERROR))];
             if ($shared) {
                 if ($placement->preset === null) { throw new ContentException('section_required', 422, 'This is a local copy.'); }
                 $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $placement->preset);
@@ -1174,6 +1174,16 @@ final class EditPage extends Component
             }
             foreach (['effectiveByPage', 'effectiveByPlacement'] as $key) { $result[$key] = array_replace($result[$key], $impact[$key]); }
         }
+        // ImpactPreview exposes stable page identities on each placement; slug is only a label.
+        $connected = $changed = [];
+        foreach ($result['affectedPlacements'] as $placement) {
+            $connected[$placement['nodeId']] = true;
+            if ($placement['changed']) { $changed[$placement['nodeId']] = true; }
+        }
+        $result['connectedPages'] = array_keys($connected);
+        $result['changedPages'] = array_keys($changed);
+        sort($result['connectedPages'], SORT_STRING);
+        sort($result['changedPages'], SORT_STRING);
         $result['section'] = $sectionId;
         $result['summary'] = 'Связано '.count($result['connectedPages']).' страниц; изменится '.count($result['changedPages']).'.';
         return $result;
@@ -1191,6 +1201,9 @@ final class EditPage extends Component
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $this->verifiedSelection($scope, $viewer);
             if ($this->selectedEdit === null) { throw new ContentException('confirmation_required', 409, 'Prepare the change first.'); }
+            if ($this->hasUnsavedChanges || $this->selectedEdit['formDigest'] !== hash('sha256', json_encode($this->form?->toLivewire(), JSON_THROW_ON_ERROR))) {
+                throw new ContentException('unsaved_changes', 409, 'Form changed; save or cancel it before confirming.');
+            }
             $command = $this->selectedEdit;
             DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $command): void {
                 // Shared scope includes newly created/connected pages: freeze membership until SaveDraft commits.

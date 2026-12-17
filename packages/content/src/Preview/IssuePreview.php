@@ -91,6 +91,11 @@ final class IssuePreview
         $serverSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
         $sharedSections = array_replace($sharedSections, $serverSections);
 
+        $sectionDraftVersions = [];
+        foreach (array_keys($serverSections) as $id) {
+            $sectionDraftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, $draft->key->locale))?->version;
+        }
+
         $hiddenSet = array_fill_keys($hiddenInstances, true);
         $markers = [];
         $opaqueTokens = [];
@@ -213,6 +218,7 @@ final class IssuePreview
             'expiresAt' => $expiresAt->format(DATE_ATOM),
             'consumed' => false,
             'allowedOrigin' => $allowedOrigin,
+            'sectionDraftVersions' => $sectionDraftVersions,
             'sectionVersions' => array_map(static fn (array $section): string => $section['version'], $serverSections),
             'markers' => $markers,
             'html' => $previewHtml,
@@ -290,6 +296,16 @@ final class IssuePreview
 
         if ($record['releaseId'] !== $this->registry->releaseId || $record['schemaHash'] !== $this->registry->checksum) {
             throw new ContentException('preview_stale', 409, 'Schema or release changed; issue a new preview.');
+        }
+
+        $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
+        $draftVersions = [];
+        foreach (array_keys($sections) as $id) {
+            $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
+        }
+        if (array_map(static fn (array $section): string => $section['version'], $sections) !== $record['sectionVersions']
+            || $draftVersions !== $record['sectionDraftVersions']) {
+            throw new ContentException('preview_stale', 409, 'Shared section changed; issue a new preview.');
         }
 
         if (!$this->tickets->consumeOnce($token)) {

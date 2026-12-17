@@ -93,7 +93,11 @@ final class ResolveSelection
             $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))
                 ->all($scope, $viewer, (string) $record['locale']);
             $versions = array_map(static fn (array $section): string => $section['version'], $sections);
-            if ($versions !== $record['sectionVersions']) {
+            $draftVersions = [];
+            foreach (array_keys($sections) as $id) {
+                $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
+            }
+            if ($versions !== $record['sectionVersions'] || $draftVersions !== $record['sectionDraftVersions']) {
                 throw new ContentException('preview_stale', 409, 'Shared section changed; re-open preview.');
             }
         }
