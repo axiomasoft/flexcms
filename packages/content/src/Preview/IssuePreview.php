@@ -88,8 +88,13 @@ final class IssuePreview
             );
         }
 
-        $sharedSections = array_replace($sharedSections,
-            (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale));
+        $serverSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
+        $sharedSections = array_replace($sharedSections, $serverSections);
+
+        $sectionDraftVersions = [];
+        foreach (array_keys($serverSections) as $id) {
+            $sectionDraftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, $draft->key->locale))?->version;
+        }
 
         $hiddenSet = array_fill_keys($hiddenInstances, true);
         $markers = [];
@@ -101,7 +106,7 @@ final class IssuePreview
 
         if ($draft->body instanceof PageBody) {
             foreach ($draft->body->slots as $slotName => $slot) {
-                foreach ($slot->placements as $placement) {
+                foreach ($this->renderedPlacements($slot->placements, $hiddenSet, $slotName) as [$placement, $instanceChain, $targetSlot]) {
                     if (isset($hiddenSet[$placement->instance])) {
                         continue;
                     }
@@ -130,8 +135,8 @@ final class IssuePreview
                     $blockMarkers = $this->registerPlacementMarkers(
                         scope: $scope,
                         draft: $draft,
-                        slotName: $slotName,
-                        instanceChain: [$placement->instance],
+                        slotName: $targetSlot,
+                        instanceChain: $instanceChain,
                         placement: $placement,
                         sharedSections: $sharedSections,
                         lockedValues: $lockedValuesByInstance[$placement->instance] ?? [],
@@ -213,6 +218,8 @@ final class IssuePreview
             'expiresAt' => $expiresAt->format(DATE_ATOM),
             'consumed' => false,
             'allowedOrigin' => $allowedOrigin,
+            'sectionDraftVersions' => $sectionDraftVersions,
+            'sectionVersions' => array_map(static fn (array $section): string => $section['version'], $serverSections),
             'markers' => $markers,
             'html' => $previewHtml,
         ], $this->ttlSeconds + 60);
@@ -291,6 +298,16 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Schema or release changed; issue a new preview.');
         }
 
+        $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
+        $draftVersions = [];
+        foreach (array_keys($sections) as $id) {
+            $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
+        }
+        if (array_map(static fn (array $section): string => $section['version'], $sections) !== $record['sectionVersions']
+            || $draftVersions !== $record['sectionDraftVersions']) {
+            throw new ContentException('preview_stale', 409, 'Shared section changed; issue a new preview.');
+        }
+
         if (!$this->tickets->consumeOnce($token)) {
             throw new ContentException('preview_ticket_used', 410, 'Preview ticket has already been redeemed.');
         }
@@ -299,6 +316,28 @@ final class IssuePreview
             'html' => (string) $record['html'],
             'headers' => self::SECURITY_HEADERS,
         ];
+    }
+
+    /** Mirror the public renderer's decorative-wrapper traversal; never expose hidden descendants.
+     * @param list<Placement> $placements
+     * @param array<string, bool> $hidden
+     * @param list<string> $chain
+     * @return \Generator<array{Placement, list<string>, string}>
+     */
+    private function renderedPlacements(array $placements, array $hidden, string $slotName, array $chain = []): \Generator
+    {
+        foreach ($placements as $placement) {
+            if (isset($hidden[$placement->instance])) { continue; }
+            $path = [...$chain, $placement->instance];
+            $spec = $this->registry->require($placement->type);
+            if (($spec->publicData['decorative'] ?? false) === true && $placement->slots !== []) {
+                foreach ($placement->slots as $slot) {
+                    yield from $this->renderedPlacements($slot->placements, $hidden, $slot->name, $path);
+                }
+                continue;
+            }
+            yield [$placement, $path, $slotName];
+        }
     }
 
     private function resolvePickupSnapshot(SiteScope $scope, Viewer $viewer, Placement $placement): ?RecordSnapshot

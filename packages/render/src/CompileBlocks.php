@@ -438,6 +438,15 @@ final class CompileBlocks
         }
 
         $allowedSlots = $this->normalizeSlots($raw, $key);
+        $childSlots = $raw['childSlots'] ?? [];
+        if (!is_array($childSlots) || !array_is_list($childSlots)) {
+            throw new DomainException("invalid_child_slots:{$key}");
+        }
+        foreach ($childSlots as $childSlot) {
+            if (!is_string($childSlot) || preg_match('/^[a-z][a-z0-9-]*$/', $childSlot) !== 1) {
+                throw new DomainException("invalid_child_slots:{$key}");
+            }
+        }
         $publicData = $raw['publicData'] ?? [];
         if (!is_array($publicData) || empty($publicData['required'])) {
             throw new DomainException("invalid_public_data:{$key}");
@@ -632,6 +641,7 @@ final class CompileBlocks
             assetVersion: $assetVersion,
             baseJs: $baseJsEntries,
             requiredSlotsByVariant: $requiredSlotsByVariant,
+            childSlots: $childSlots,
         );
     }
 

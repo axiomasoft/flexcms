@@ -70,9 +70,13 @@ final class EditorOfferPreviewTest extends PublicationTestCase
     /** Dispatch the actual registered Content HTTP routes with their real security gate. */
     private function contentHttp(string $method, string $url, array|string $body = [], string $session = 'editor-1'): TestResponse
     {
-        $request = Request::create($url, $method, [], [], [], ['CONTENT_TYPE' => 'application/json'],
+        $cookieName = (string) config('session.cookie');
+        $encrypter = app('encrypter');
+        $cookie = $encrypter->encrypt(
+            \Illuminate\Cookie\CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $session), false,
+        );
+        $request = Request::create($url, $method, [], [$cookieName => $cookie], [], ['CONTENT_TYPE' => 'application/json'],
             is_string($body) ? $body : json_encode($body, JSON_THROW_ON_ERROR));
-        $request->headers->set('X-Preview-Session', $session);
         $previous = request();
         app()->instance('request', $request);
         try {
