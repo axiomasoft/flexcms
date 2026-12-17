@@ -296,6 +296,49 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
+    // T33-R2-01: readers still follow A:w1 after A:d3 removes its edge to B.
+    public function testR2SealedSectionReadCycleIsRejected(): void
+    {
+        $this->asEditorA(function (): void {
+            $this->section('read-a');
+            $this->section('read-b');
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('read-a', 'ru', 1, 'b1', 'read-a-to-b', [
+                ['op' => 'set_section_values', 'values' => ['preset' => 'read-b']],
+            ]));
+            app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest('read-a', 'ru', expectedDraftVersion: 2));
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('read-a', 'ru', 2, 'b1', 'read-a-unlink', [
+                ['op' => 'unset_section_field', 'fieldId' => 'preset'],
+            ]));
+            self::assertSame(3, $this->draft('read-a')->version);
+            self::assertArrayNotHasKey('preset', $this->draft('read-a')->body->values);
+            $reader = app(SharedSections::class);
+            self::assertSame('read-b', $reader->require($this->siteA, app(Viewer::class), 'ru', 'read-a')['read-a']['values']['preset']);
+            self::assertSame(0, app(DocumentRows::class)->latestRevisionNumber($this->siteA, new DocumentKey($this->siteA, 'read-b', 'ru')));
+            $id = $this->page('read-cycle');
+            $panel = $this->panel($id);
+            $this->add($panel, 'core.heading', section: 'read-b');
+            $panel->save('read-cycle-page');
+            $before = $this->draft('read-b')->canonicalJson();
+            $operations = [['op' => 'set_section_values', 'values' => ['preset' => 'read-a']]];
+            $this->patchHttp('read-b', $operations)->assertStatus(422)->assertJsonPath('code', 'section_cycle');
+            try {
+                app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('read-b', 'ru', 1, 'b1', 'read-b-to-a', $operations));
+                self::fail('Sealed read graph must not become cyclic');
+            } catch (ContentException $error) {
+                self::assertSame(422, $error->httpStatus);
+                self::assertSame('section_cycle', $error->errorCode);
+            }
+            self::assertSame(1, $this->draft('read-b')->version);
+            self::assertSame($before, $this->draft('read-b')->canonicalJson());
+            self::assertSame('d1', $reader->all($this->siteA, app(Viewer::class), 'ru')['read-b']['version']);
+            $opened = $this->panel($id);
+            self::assertSame('Original', $opened->form->slots['main'][0]['fields']['heading']['value']);
+            $opened->preview();
+            self::assertStringContainsString('Original', $opened->activePreview->html);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
     // T33-R1-05: the same descriptor compatibility rule applies to all three entry points.
     public function testR2IncompatibleSectionRejectedByPanelHttpAndCommand(): void
     {

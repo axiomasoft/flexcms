@@ -249,6 +249,26 @@ final class SaveDraft
                 $lockedValuesByInstance,
                 $themeDefaultsByBlock,
             );
+            // An unsealed section becomes visible to readers immediately. Check
+            // that graph separately: its dependencies prefer sealed revisions,
+            // whereas the write graph above must still follow active drafts.
+            if ($nextDoc->body instanceof SectionBody && $this->rows->latestRevisionNumber($scope, $docKey) === 0) {
+                $readSections = [];
+                if (isset($nextDoc->body->values['preset'])) {
+                    $readSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->require(
+                        $scope, $viewer, $docKey->locale, $nextDoc->body->values['preset'],
+                        forWrite: true, activeDrafts: false,
+                    );
+                }
+                $this->validateDocument->handle(
+                    $scope,
+                    $viewer,
+                    $nextDoc,
+                    $readSections,
+                    $lockedValuesByInstance,
+                    $themeDefaultsByBlock,
+                );
+            }
             $refs = $this->collectReferences->handle($scope, $validated);
 
             $provisionalReceipt = new DraftReceipt(
