@@ -36,14 +36,16 @@ final class RunStep
             Guard::check(is_array($refs) && $refs !== [] && Json::digest($refs) === $row->postcondition_digest, 'step_digest');
             $done[$step->value] = $refs;
         }
-        if ($plan->intent->receipt->profile === 'store' && ($tail = $rows->pull('storefront.v1'))) {
+        $store = $plan->intent->receipt->profile === 'store';
+        $tail = $store ? $rows->pull('storefront.v1') : null;
+        Guard::check(count($done) === $rows->count() && (!$store || !isset($done['page']) || $tail !== null), 'step_order');
+        if ($tail !== null) {
             Guard::check(isset($done['role']) && $tail->installation_id === $plan->installation
                 && $tail->site_id === $plan->site && $tail->operation_id === $plan->operation
                 && $tail->attempt === 1 && $tail->stage === 'done' && $tail->error_code === null
                 && $tail->input_hash === hash('sha256', $plan->digest.'/storefront.v1')
                 && $tail->postcondition_digest === Json::digest(Json::decodeStrict($tail->result_refs)), 'stale_step');
         }
-        Guard::check(count($done) === $rows->count(), 'step_order');
         if (!$done) {
             Guard::check(!DB::table('dlv_installations')->exists() && !DB::table('dlv_receipts')->exists(), 'foreign_marker');
         } else {
@@ -63,13 +65,13 @@ final class RunStep
         Guard::check(Json::encode($saved) === Json::encode($actual), 'postcondition');
     }
 
-    public function handle(InstallPlan $plan, Step $step, Closure $effect, Closure $verify): void
+    public function handle(InstallPlan $plan, Step $step, Closure $effect, Closure $verify): array
     {
         $name = $step->value;
         $history = $this->history($plan);
         if (isset($history[$name])) {
             $this->verify($history[$name], $verify());
-            return;
+            return $history[$name];
         }
         $started = array_key_exists($name, $history);
         Guard::check(Step::cases()[count($history) - (int)$started] === $step, 'step_order');
@@ -103,8 +105,10 @@ final class RunStep
             $plan->boundary("saved.$name");
         });
         DB::purge();
-        $this->verify($this->history($plan)[$name], $verify());
+        $refs = $this->history($plan)[$name];
+        $this->verify($refs, $verify());
         $plan->boundary("after.$name");
+        return $refs;
     }
 
     private function transaction(InstallPlan $plan, Step $step, Closure $write): void
@@ -122,7 +126,7 @@ final class RunStep
                 Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
                     && $pdo->inTransaction() && $db->scalar('select pg_backend_pid()', [], false) === $pid, 'split_connection');
             };
-            if ($step === Step::Marker || $step === Step::Route) {
+            if (in_array($step, [Step::Marker, Step::Route, Step::Ready], true)) {
                 $write($db);
             } else {
                 $scope = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
@@ -134,7 +138,7 @@ final class RunStep
                 });
             }
             $check();
-            InstallIntent::lock($plan->intent->location);
+            $plan->assertLocks();
         });
     }
 }

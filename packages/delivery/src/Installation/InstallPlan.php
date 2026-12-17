@@ -36,6 +36,12 @@ final readonly class InstallPlan
 
     public function boundary(string $point): void
     {
+        $this->assertLocks();
+        event('installation.boundary', [$point]);
+    }
+
+    public function assertLocks(): void
+    {
         InstallIntent::lock($this->intent->location);
         foreach (PlanInstall::CONNECTIONS as $name) {
             $db = DB::connection('runtime_'.$name);
@@ -43,6 +49,5 @@ final readonly class InstallPlan
                 && $db->scalar("select exists(select from pg_locks where pid=pg_backend_pid() and locktype='advisory'
                     and granted and mode='ExclusiveLock' and objid=hashtext(?)::oid)", [PlanInstall::LOCK]), 'install_lock_lost');
         }
-        event('installation.boundary', [$point]);
     }
 }

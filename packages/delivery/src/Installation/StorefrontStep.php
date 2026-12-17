@@ -18,6 +18,11 @@ final readonly class StorefrontStep
 {
     public function __construct(private SeedDemo $seed, private StoreBinding $binding) {}
 
+    public function verify(SiteScope $site): void
+    {
+        $this->binding->verify($this->binding->resolve($site));
+    }
+
     public function handle(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): DemoRefs
     {
         InstallFailure::check($plan->installation === $site->installationId && $plan->intent->receipt->profile === 'store'
@@ -44,6 +49,7 @@ final readonly class StorefrontStep
                     'postcondition_digest' => CanonicalJson::digest($data), 'updated_at' => now()]);
             }
             $this->binding->verify($refs);
+            $plan->assertLocks();
             return $refs;
         }));
     }

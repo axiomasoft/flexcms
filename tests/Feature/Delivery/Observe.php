@@ -17,6 +17,9 @@ Application::starting(static function () {
     if ($fault === 'copy') {
         config(['database.connections.pgsql.database'=>'t06_cycle_app']);
     }
+    if ($fault === 'cluster') {
+        config(['database.connections.pgsql.host'=>'t06-control']);
+    }
     $record = static function ($row) {
         file_put_contents(getenv('INSTALL_TRACE'), json_encode($row, JSON_THROW_ON_ERROR)."\n", FILE_APPEND);
     };
@@ -28,19 +31,32 @@ Application::starting(static function () {
         }
     });
     $events->listen(QueryExecuted::class, static function ($event) use ($record) {
-        if ($event->connectionName === 'pgsql' && in_array(strtolower(strtok($event->sql, ' ')), ['insert','update','delete'], true)) {
+        if ($event->connectionName === 'pgsql' && preg_match('/^\s*(?:insert\s+into|update|delete\s+from)\s+"?(\w+)/i', $event->sql, $match)) {
             $pdo = $event->connection->getPdo();
-            $record(['write'=>trim(explode(' ', $event->sql)[str_starts_with($event->sql, "insert") ? 2 : 1], '"'), 'session'=>$pdo->query('select pg_backend_pid() pid,pg_current_xact_id()::text xid')->fetch(PDO::FETCH_ASSOC),
+            $record(['write'=>$match[1], 'session'=>$pdo->query('select pg_backend_pid() pid,pg_current_xact_id()::text xid')->fetch(PDO::FETCH_ASSOC),
                 'level'=>$event->connection->transactionLevel()]);
         }
     });
     $events->listen('installation.boundary', static function ($point) use ($fault, $record) {
         $record(['point'=>$point]);
+        if ($point === 'before.probe') {
+            $record(['ready'=>DB::table('dlv_installations')->sole()->stage === 'ready']);
+        }
+        if ($fault === 'lose-lock' && $point === 'saved.ready') {
+            $lock = DB::connection('runtime_control');
+            $lock->rollBack();
+            $lock->beginTransaction();
+        }
+        if ($point === 'effect.storefront') {
+            $record(['receipts'=>DB::table('cmz_stock_movements')->where('kind','receipt')->count()]);
+        }
         if (str_starts_with($point,'saved.')) {
             $db = DB::connection();
             $sql = 'select pg_backend_pid() as pid, pg_current_xact_id()::text as xid,
                 (select count(*) from dlv_steps) as steps, (select count(*) from sit_users) as users,
                 (select count(*) from sit_sites) as sites, (select count(*) from aut_role_assignments) as roles,
+                (select count(*) from cms_revisions) as revisions, (select count(*) from pub_generations) as generations,
+                (select count(*) from dlv_installations where stage=\'ready\') as ready,
                 (select count(*) from dlv_installations) as markers, (select count(*) from dlv_receipts) as receipts';
             $dirty = $db->selectOne($sql);
             $second = DB::build(['name'=>'second'] + $db->getConfig());
