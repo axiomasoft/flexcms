@@ -97,9 +97,11 @@ use Tests\Support\Publisher\TestReleasePackager;
 use Tests\Support\ReceiptReceiver\Inbox;
 use Tests\Support\ReceiptReceiver\ReceiverRouter;
 use Tests\Support\ReceiptReceiver\Signer;
+use Tests\Support\RetryTimeline;
 use ZipArchive;
 
 require_once dirname(__DIR__).'/Publication/PublicationTestCase.php';
+require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/TestReleasePackager.php';
@@ -302,7 +304,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $event1 = null;
         $receipt1 = null;
         $demoRefs = null;
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
@@ -310,6 +312,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             $relay1 = app(OutboxDispatcher::class)->relay(10, $t0);
             self::assertSame(1, $relay1['delivered']);
@@ -556,7 +559,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
 
             // Receiver records Effect #2 (R2) and drops response -> local outbox remains undelivered!
-            $t1007 = $t0->modify('+7 minutes');
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
             $this->setReceiverFaults(['dropAfterCommit' => true, 'fixedNow' => $t1007->getTimestamp()]);
             $relay2 = app(OutboxDispatcher::class)->relay(10, $t1007);
             self::assertSame(0, $relay2['delivered']);
@@ -684,7 +687,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Reconcile Order #2 via signed GET (0 POSTs!) on Stand A, and verify both orders + g46 + d8 + use-8 410/404.
         if ($this->profile === 'store' && $order1 !== null && $order2 !== null && $event2 !== null) {
-            $t1012 = $t0->modify('+12 minutes');
+            $t1012 = $t1007->modify('+5 minutes');
             $this->setReceiverFaults(['fixedNow' => $t1012->getTimestamp()]);
             $postsBefore = $this->receiverInbox->counts()['postRequests'];
             $rec2 = app(OutboxDispatcher::class)->reconcile($event2, $order2, $t1012);
@@ -713,6 +716,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-a-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'journal' => ['b1-studio-1', 'b2-studio-1', 'b3-studio-1', 'b2-studio-1'],
             'writePauseSeconds' => $rollback->writePauseSeconds,
             'restoreEpoch' => $epoch1,
@@ -767,7 +774,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         ));
 
         // Seed 2 orders in store profile: Order #1 delivered, Order #2 committed at receiver (R2) with lost response!
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
         $t1007 = $t0->modify('+7 minutes');
         $order1 = null;
         $order2 = null;
@@ -785,6 +792,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             self::assertSame(1, app(OutboxDispatcher::class)->relay(10, $t0)['delivered']);
 
@@ -800,6 +808,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $order2 = (string) $p2['orderId'];
             $event2 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order2)->value('event_id');
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
+
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
 
             // Capture valid HMAC response from A1 (e1) while Receiver commits R2, leaving local outbox UNDELIVERED!
             $consumer = app(OrderPlacedConsumer::class);
@@ -1104,6 +1114,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-b-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'restoreEpochFrom' => $epoch1,
             'restoreEpochTo' => $reservedEpoch,
             'controlRevision' => $report->route->controlRevision,
@@ -2186,7 +2200,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
     private function installDemo(): DemoRefs
     {
-        require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
+        require_once $this->repoRoot.'/packages/delivery/src/Installation/load.php';
         app()->instance('request', Request::create('https://a.test/'));
         DB::table('dlv_installations')->update(['stage' => 'installing']);
         try {
