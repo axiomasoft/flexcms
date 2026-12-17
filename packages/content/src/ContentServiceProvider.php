@@ -19,7 +19,7 @@ use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
-use Packman\Schema\Contracts\Migration\SchemaSetProvider;
+use Packman\Schema\Laravel\SchemaExtensions;
 
 /**
  * Registers CMS Content SchemaSetProvider, views, Livewire editor component, HTTP routes, and services.
@@ -30,7 +30,7 @@ final class ContentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag((new ContentModule())->schemaSetProviders(), SchemaSetProvider::class);
+        SchemaExtensions::registerProviders($this->app, ...(new ContentModule())->schemaSetProviders());
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);

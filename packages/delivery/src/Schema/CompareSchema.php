@@ -656,11 +656,6 @@ final readonly class CompareSchema
         }
 
         // Case 3: Partial prefix (some planned migrations applied, some pending).
-        // First require that applied migrations form an exact prefix of planned migrations.
-        if (array_slice($plannedMigrations, 0, count($journalApplied)) !== $journalApplied) {
-            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
-        }
-
         $sortedApplied = $journalApplied;
         sort($sortedApplied, SORT_STRING);
         $prefixKey = hash('sha256', json_encode($sortedApplied, JSON_THROW_ON_ERROR));
@@ -669,6 +664,11 @@ final readonly class CompareSchema
             $prevNames = $plan->previousCatalog->appliedMigrationNames();
             sort($prevNames, SORT_STRING);
             $prevMatchesPrefix = $prevNames === $sortedApplied;
+        }
+        // A new module may sort ahead of an installed one. Only an exact prior
+        // release journal AND its verified catalog can justify a non-prefix upgrade.
+        if (!$prevMatchesPrefix && array_slice($plannedMigrations, 0, count($journalApplied)) !== $journalApplied) {
+            return SchemaDiff::STATE_STRUCTURE_MISMATCH;
         }
         $prefixExpected = $plan->intermediateCatalogs[$prefixKey]
             ?? ($prevMatchesPrefix ? $plan->previousCatalog : null);

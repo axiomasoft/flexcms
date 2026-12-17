@@ -1,0 +1,565 @@
+{
+    "tablePrefix": "mga",
+    "deltaDigest": "07d836aa7ac2d8874d98adb9f703f8ae5f046c116f7c2222d212375a469a2ca4",
+    "catalogDelta": {
+        "relations": {
+            "mga_grants": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            },
+            "mga_sources": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            }
+        },
+        "columns": {
+            "mga_grants": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "file_ref",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "source_version",
+                    "data_type": "bigint",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "sha256",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "revoked_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "change_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "journal_position",
+                    "data_type": "bigint",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "grant_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "version",
+                    "data_type": "integer",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "locale",
+                    "data_type": "character varying(16)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "consumer",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "location_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "use_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "profile",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "conversion_ref",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "blob_ref",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "mime_type",
+                    "data_type": "character varying(32)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "size_bytes",
+                    "data_type": "bigint",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "width",
+                    "data_type": "integer",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "height",
+                    "data_type": "integer",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "prepared_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "first_published_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "released_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ],
+            "mga_sources": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "file_ref",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "source_version",
+                    "data_type": "bigint",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "sha256",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "revoked_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "change_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "journal_position",
+                    "data_type": "bigint",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "subject_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "request_key",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "input_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "purpose",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "publish_allowed",
+                    "data_type": "boolean",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": "false"
+                },
+                {
+                    "attname": "conversion_ref",
+                    "data_type": "character varying(128)",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                }
+            ]
+        },
+        "constraints": {
+            "mga_grants": {
+                "mga_grants_grant_id_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (grant_id)"
+                },
+                "mga_grants_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, grant_id)"
+                },
+                "mga_grants_receipt_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((sha256)::text ~ '^[0-9a-f]{64}$'::text) AND (((revoked_at IS NULL) AND (change_id IS NULL) AND (journal_position IS NULL)) OR ((revoked_at IS NOT NULL) AND (change_id IS NOT NULL) AND (journal_position IS NOT NULL) AND (journal_position > 0)))))"
+                },
+                "mga_grants_source_fk": {
+                    "contype": "f",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "FOREIGN KEY (installation_id, site_id, file_ref, source_version) REFERENCES mga_sources(installation_id, site_id, file_ref, source_version) ON DELETE RESTRICT"
+                },
+                "mga_grants_usage_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, use_id, profile)"
+                },
+                "mga_grants_valid_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK (((version > 0) AND ((locale)::text <> ''::text) AND ((use_id)::text <> ''::text) AND ((profile)::text <> ''::text) AND ((conversion_ref)::text <> ''::text) AND ((blob_ref)::text <> ''::text) AND ((mime_type)::text = ANY ((ARRAY['image/jpeg'::character varying, 'image/png'::character varying])::text[])) AND ((size_bytes >= 1) AND (size_bytes <= 2097152)) AND ((width >= 1) AND (width <= 960)) AND ((height >= 1) AND (height <= 960)) AND ((first_published_at IS NULL) OR (first_published_at >= prepared_at)) AND ((released_at IS NULL) OR (released_at >= prepared_at))))"
+                }
+            },
+            "mga_sources": {
+                "mga_sources_file_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, file_ref)"
+                },
+                "mga_sources_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, file_ref)"
+                },
+                "mga_sources_receipt_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((sha256)::text ~ '^[0-9a-f]{64}$'::text) AND (((revoked_at IS NULL) AND (change_id IS NULL) AND (journal_position IS NULL)) OR ((revoked_at IS NOT NULL) AND (change_id IS NOT NULL) AND (journal_position IS NOT NULL) AND (journal_position > 0)))))"
+                },
+                "mga_sources_request_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, subject_id, request_key)"
+                },
+                "mga_sources_valid_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK (((source_version = 1) AND ((purpose)::text = 'attachment'::text) AND ((request_key)::text ~ '^[0-9a-f]{64}$'::text) AND ((input_hash)::text ~ '^[0-9a-f]{64}$'::text) AND ((NOT publish_allowed) OR ((revoked_at IS NULL) AND (conversion_ref IS NOT NULL)))))"
+                },
+                "mga_sources_version_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, file_ref, source_version)"
+                }
+            }
+        },
+        "indexes": {
+            "mga_grants": {
+                "mga_grants_grant_id_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_grants_grant_id_uq ON public.mga_grants USING btree (grant_id)",
+                    "predicate": null
+                },
+                "mga_grants_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_grants_pk ON public.mga_grants USING btree (installation_id, site_id, grant_id)",
+                    "predicate": null
+                },
+                "mga_grants_retained_ix": {
+                    "indisprimary": false,
+                    "indisunique": false,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE INDEX mga_grants_retained_ix ON public.mga_grants USING btree (installation_id, site_id, prepared_at, grant_id)",
+                    "predicate": null
+                },
+                "mga_grants_source_ix": {
+                    "indisprimary": false,
+                    "indisunique": false,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE INDEX mga_grants_source_ix ON public.mga_grants USING btree (installation_id, site_id, file_ref, source_version)",
+                    "predicate": null
+                },
+                "mga_grants_usage_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_grants_usage_uq ON public.mga_grants USING btree (installation_id, site_id, use_id, profile)",
+                    "predicate": null
+                }
+            },
+            "mga_sources": {
+                "mga_sources_file_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_sources_file_uq ON public.mga_sources USING btree (installation_id, file_ref)",
+                    "predicate": null
+                },
+                "mga_sources_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_sources_pk ON public.mga_sources USING btree (installation_id, site_id, file_ref)",
+                    "predicate": null
+                },
+                "mga_sources_request_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_sources_request_uq ON public.mga_sources USING btree (installation_id, site_id, subject_id, request_key)",
+                    "predicate": null
+                },
+                "mga_sources_version_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX mga_sources_version_uq ON public.mga_sources USING btree (installation_id, site_id, file_ref, source_version)",
+                    "predicate": null
+                }
+            }
+        },
+        "triggers": [],
+        "functions": [],
+        "moduleRecords": [
+            {
+                "module_name": "flexcms/media-publication",
+                "record_type": "table",
+                "reference": "mga_grants"
+            },
+            {
+                "module_name": "flexcms/media-publication",
+                "record_type": "table",
+                "reference": "mga_sources"
+            }
+        ]
+    }
+}
