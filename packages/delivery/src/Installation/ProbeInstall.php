@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Delivery\Installation;
+
+use FlexCMS\Delivery\Installation\InstallFailure as Guard;
+use FlexCMS\Delivery\Bootstrap\Preflight;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\{DB, Queue};
+
+final class ProbeInstall
+{
+    public static function environment(string $root): array
+    {
+        $extensions = [...Preflight::BASE_EXTENSIONS, ...Preflight::PROFILE_EXTENSIONS];
+        Guard::check(array_all($extensions, static fn ($name) => extension_loaded($name)), 'missing_extensions');
+        return ['php'=>PHP_VERSION, 'plan'=>hash_file('sha256', $root.'/bootstrap/plan.json'),
+            'public'=>realpath($root.'/public'), 'extensions'=>$extensions, 'sapi'=>PHP_SAPI];
+    }
+
+    public function preflight(InstallPlan $plan): void
+    {
+        $root = base_path();
+        $cli = self::environment($root);
+        $cli['sapi'] = 'fpm-fcgi';
+        Fpm::run($plan, $root, function (Fpm $fpm) use ($cli) {
+            [$status, $json] = $fpm->request('/_environment');
+            Guard::check($status === 200 && json_decode($json, true) === $cli, 'fpm_environment');
+        });
+    }
+
+    public function check(InstallPlan $plan): array
+    {
+        $intent = $plan->intent;
+        $current = $intent->location->currentLink;
+        $plan->boundary('before.current');
+        if (!is_link($current)) {
+            Guard::check(!file_exists($current) && @symlink(base_path(), $current), 'current_switch');
+        }
+        Guard::check(readlink($current) === base_path() && realpath($current.'/public') === public_path(), 'current_mismatch');
+        $plan->boundary('after.current');
+        $plan->boundary('before.probe');
+        $seen = false;
+        $task = app(Schedule::class)->call(function () use (&$seen) {
+            $seen = DB::scalar('select 1') === 1;
+        })->everyMinute();
+        $task->run(app());
+        Guard::check($seen && Queue::size() === 0, 'scheduler');
+        $result = Fpm::run($plan, $current, function (Fpm $fpm) use ($intent) {
+            [$status, $html, $headers] = $fpm->request('/');
+            Guard::check($status === 200 && ($headers['x-release'] ?? '') === $intent->state->desiredRelease
+                && str_contains($html, '<main><h1>FlexCMS</h1>'), 'public_http_'.$status);
+            [$status, $login] = $fpm->request('/admin/login');
+            Guard::check($status === 200 && str_contains($login, 'name="login_key"')
+                && str_contains($login, 'type="password"'), 'login_http_'.$status);
+            $doc = \Dom\HTMLDocument::createFromString($login, LIBXML_NOERROR);
+            $token = $doc->querySelector('form[action="/admin/login"] input[name="_token"]')?->getAttribute('value');
+            Guard::check((bool)$token, 'login_form');
+            [$status,, $headers] = $fpm->request('/admin/login', ['_token'=>$token,
+                'login_key'=>$intent->config['adminEmail'],'password'=>$intent->password]);
+            Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
+            [$status, $panel] = $fpm->request('/admin');
+            Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>'), 'panel_http_'.$status);
+            [$status, $closed] = $fpm->request('/install');
+            Guard::check($status === 403 && !str_contains($closed, '<form'), 'install_http_'.$status);
+            [$status] = $fpm->request('/admin/login', [], 'foreign.invalid');
+            Guard::check($status === 404, 'foreign_http_'.$status);
+            return ['release'=>$intent->state->desiredRelease, 'page'=>hash('sha256',$html), 'panel'=>hash('sha256',$panel)];
+        });
+        $plan->boundary('after.probe');
+        return $result;
+    }
+}

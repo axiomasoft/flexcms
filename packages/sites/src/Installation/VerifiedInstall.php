@@ -33,9 +33,19 @@ final readonly class VerifiedInstall
         }
     }
 
+    /** Let the physical verifier read an installing marker without issuing a CLI grant. */
+    public static function closedProbe(): void
+    {
+        if (PHP_SAPI !== 'fpm-fcgi' || !getenv('FLEXCMS_CLOSED_POOL', true) || app()->bound(self::class)) {
+            throw new Denied('probe');
+        }
+        $data = app(IndependentControlStore::class)->application(DB::connection());
+        app()->instance(self::class, new self($data['installation'], ''));
+    }
+
     public function account(): string
     {
-        if (!app()->bound(self::class) || app(self::class) !== $this) {
+        if ($this->subjectId === '' || !app()->bound(self::class) || app(self::class) !== $this) {
             throw new Denied('installer');
         }
         $tenant = app(TenantContextResolver::class)->current();
