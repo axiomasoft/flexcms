@@ -230,7 +230,8 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->rejectPrepare('dangling_menu_target', ['bad-menu' => ['ru' => $badMenu->revision]]);
         foreach (['admin', 'api', 'shop'] as $slug) {
             $page = $this->sealDocument('reserved-'.$slug, NodeKind::Page, new PageBody(null, $slug, [], ['main' => new Slot('main', [])]));
-            $this->rejectPrepare($slug === 'shop' ? 'reserved_subtree_conflict' : 'reserved_prefix_conflict',
+            // Store reserves /shop as a system prefix before the catalog subtree check.
+            $this->rejectPrepare($slug === 'shop' && $this->profile !== 'store' ? 'reserved_subtree_conflict' : 'reserved_prefix_conflict',
                 ['reserved-'.$slug => ['ru' => $page->revision]]);
         }
         // CompileRoutes is a public port too: a direct cyclic input must terminate with a reason.
