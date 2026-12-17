@@ -61,15 +61,43 @@ final class Authorize
             'edit' => 'write',
             default => null,
         };
-        if (!$action || !$checker->allowed($principal, SitesModule::NODE, $action)) {
+        if (!$action) {
             return $deny;
         }
-        $node = app(VisibleRecords::class)->apply($scope, $principal, Node::query(), $action)
-            ->select(['id', 'installation_id', 'site_id'])->find($request->record);
-        if (!$node || !$checker->canOnRecord($principal, $action, $node)) {
-            return $hidden;
+        $node = $this->authorizedRecord($scope, $request->record, $action);
+        if ($node instanceof Decision) {
+            return $node;
         }
         $use = $action === 'write' ? FieldUse::Write : FieldUse::Read;
         return app(SiteFieldPolicy::class)->allow($scope, $viewer, $node, $use, $request->fields) ? $allow : $deny;
+    }
+
+    /** Technical identity registration does not edit a Sites page field. */
+    public function registerPageConsumer(SiteScope $scope, Viewer $viewer, string $record): Decision
+    {
+        $panel = $this->handle($scope, $viewer, new ActionRequest('panel', 'enter', []));
+        if (!$panel->allowed) {
+            return $panel;
+        }
+        if (!Str::isUuid($record)) {
+            return new Decision(false, 'forbidden', [], 'sites.v1');
+        }
+        $node = $this->authorizedRecord($scope, $record, 'write');
+        return $node instanceof Decision ? $node : new Decision(true, 'allowed', [], 'sites.v1');
+    }
+
+    private function authorizedRecord(SiteScope $scope, string $record, string $action): Node|Decision
+    {
+        $principal = auth()->user();
+        $checker = app(AccessChecker::class);
+        if (!$checker->allowed($principal, SitesModule::NODE, $action)) {
+            return new Decision(false, 'forbidden', [], 'sites.v1');
+        }
+        $node = app(VisibleRecords::class)->apply($scope, $principal, Node::query(), $action)
+            ->select(['id', 'installation_id', 'site_id'])->find($record);
+        if (!$node || !$checker->canOnRecord($principal, $action, $node)) {
+            return new Decision(false, 'hidden', [], 'sites.v1');
+        }
+        return $node;
     }
 }

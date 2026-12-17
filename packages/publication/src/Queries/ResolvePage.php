@@ -355,7 +355,7 @@ final class ResolvePage
                 }
 
                 $orderedEntries[] = [
-                    'kind' => $placement->type === 'core.text-media' ? 'text-media' : 'generic',
+                    'kind' => in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic',
                     'slot' => $slotName,
                     'placement' => $placement,
                     'required' => $isRequired,
@@ -419,7 +419,7 @@ final class ResolvePage
                 continue;
             }
 
-            if ($entry['kind'] === 'text-media') {
+            if ($entry['kind'] === 'image-block') {
                 $heading = (string) ($placement->overrides['heading'] ?? '');
                 $text = (string) ($placement->overrides['text'] ?? '');
                 $imageData = null;

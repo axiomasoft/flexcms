@@ -20,18 +20,27 @@ final readonly class SourceLibrary
 
     public function sources(SiteScope $site, Viewer $viewer): array
     {
-        return Access::write($site, $viewer, 'write', function ($context) use ($site): array {
+        return $this->page($site, $viewer)['items'];
+    }
+
+    /** Keyset continuation is over admitted sources, never over a pre-filtered first hundred. */
+    public function page(SiteScope $site, Viewer $viewer, ?string $after = null): array
+    {
+        return Access::write($site, $viewer, 'write', function ($context) use ($site, $after): array {
+            if ($after !== null && !\Illuminate\Support\Str::isUuid($after)) { throw new Denied('cursor', 422); }
             $items = [];
             foreach (DB::table('mga_sources')->where($site->key()->columns())->whereNull('revoked_at')
-                ->orderBy('file_ref')->limit(100)->get() as $row) {
+                ->when($after !== null, fn ($query) => $query->where('file_ref', '>', $after))
+                ->lazyById(100, 'file_ref') as $row) {
                 if (!$this->journal->permits($site, $row->file_ref, null)) { continue; }
                 try { app(MediaLibrary::class)->read($context, $row->file_ref); }
                 catch (\CoreX\Media\Exceptions\MediaAccessDenied) { continue; }
+                if (count($items) === 100) { return ['items' => $items, 'next' => $items[99]['fileId']]; }
                 $items[] = ['fileId' => $row->file_ref, 'version' => $row->source_version,
                     'thumbnail' => $row->publish_allowed && $row->conversion_ref !== null
                         ? '/api/media/sources/'.$row->file_ref.'/thumbnail' : null];
             }
-            return $items;
+            return ['items' => $items, 'next' => null];
         });
     }
 

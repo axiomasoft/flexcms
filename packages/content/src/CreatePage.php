@@ -69,7 +69,7 @@ final readonly class CreatePage
                 if ($creation['author'] !== $principal->principalId() || !hash_equals($creation['inputHash'], $hash)) {
                     throw new ContentException('idempotency_conflict', 409, 'Repeat key was used for another input or author.');
                 }
-                $this->consumers->register($scope, $viewer, $nodeId, $body->seo['title']);
+                $this->consumers->register($scope, $viewer, $nodeId);
                 return $nodeId;
             }
             if ($this->rows->findNode($scope, $nodeId) !== null) {
@@ -79,7 +79,8 @@ final readonly class CreatePage
             $initial = new DraftDocument(1, 1, NodeKind::Page, $key, 0, null, $body);
             $this->saveDraft->handle($scope, $viewer,
                 new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, []), $initial);
-            $this->consumers->register($scope, $viewer, $nodeId, $body->seo['title']);
+            // Sites owns a technical policy consumer; the SEO title stays in Content.
+            $this->consumers->register($scope, $viewer, $nodeId);
             $this->rows->rememberCreation($scope, $key, $principal->principalId(), $hash);
 
             return $nodeId;

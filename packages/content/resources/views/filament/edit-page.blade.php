@@ -10,7 +10,13 @@
             <label><input type="checkbox" wire:model="imageDecorative"> Декоративное изображение</label>
             <input type="file" wire:model="mediaFile" accept="image/jpeg,image/png" aria-label="Загрузить изображение">
             <button type="button" wire:click="uploadImage">Загрузить</button>
-            @foreach ($page->imageSources() as $source)
+            @if ($page->uploadedImage !== null)
+                <button type="button" wire:click="chooseImage('{{ $page->uploadedImage }}')">Выбрать загруженное изображение</button>
+            @endif
+            @php
+                $library = $page->imageSourcePage();
+            @endphp
+            @foreach ($library['items'] as $source)
                 <div data-media-source="{{ $source['fileId'] }}">
                     @if ($source['thumbnail']) <img src="{{ $source['thumbnail'] }}" alt="" loading="lazy"> @endif
                     <button type="button" wire:click="chooseImage('{{ $source['fileId'] }}')">Выбрать изображение {{ $loop->iteration }}</button>
@@ -19,6 +25,12 @@
                     @endif
                 </div>
             @endforeach
+            @if ($page->imageAfter !== null)
+                <button type="button" wire:click="firstImages">В начало библиотеки</button>
+            @endif
+            @if ($library['next'] !== null)
+                <button type="button" wire:click="nextImages">Следующие изображения</button>
+            @endif
             @if ($page->reviewedImage !== null)
                 <p>Отзыв использования закроет его во всех удержанных версиях. Отзыв источника закроет все его использования.</p>
                 @forelse ($page->reviewedImageUses() as $use)

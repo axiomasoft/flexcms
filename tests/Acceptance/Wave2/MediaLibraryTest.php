@@ -25,6 +25,30 @@ require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
 
 final class MediaLibraryTest extends PublicationTestCase
 {
+    protected function publicationProviders(): array
+    {
+        require_once dirname(__DIR__, 3).'/app/Bridge/Boot/CurrentHost.php';
+        return \App\Bridge\Boot\CurrentHost::PROVIDERS;
+    }
+
+    protected function contentManifest(): \Packman\Modules\Data\Lifecycle\ModuleManifest
+    {
+        return (new \FlexCMS\Content\ContentModule())->manifest();
+    }
+
+    protected function configureRestrictionJournal(): void
+    {
+        $directory = $this->workDir.'/operator-c10';
+        mkdir($directory, 0700);
+        $secret = bin2hex(random_bytes(32));
+        // Explicit synthetic operator provisioning, outside the application volume.
+        (new \FlexCMS\Delivery\Recovery\RestrictionJournal($directory, $secret))->seedBase(
+            self::INSTALL, $this->siteA->physical->restoreEpoch, 0, str_repeat('0', 64));
+        config(['media_restrictions' => ['installation_id' => self::INSTALL, 'directory' => $directory, 'secret' => $secret]]);
+        self::assertInstanceOf(\FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter::class,
+            app(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class));
+    }
+
     private function http(string $uri, string $method = 'GET', array $input = [], array $files = []): TestResponse
     {
         $request = Request::create('https://'.$uri, $method, $input, [], $files);
@@ -37,8 +61,7 @@ final class MediaLibraryTest extends PublicationTestCase
     private function seedPage(string $id, string $slug): void
     {
         $this->sealDocument($id, NodeKind::Page, new PageBody(null, $slug, ['title' => $slug, 'index' => true], [
-            'main' => new Slot('main', [new Placement('photo', 'core.text-media', 1, 'default', null,
-                ['heading' => 'Синтетика', 'text' => 'Тестовая страница'])]),
+            'main' => new Slot('main', [new Placement('photo', 'core.image', 1, 'default', null, [])]),
         ]));
     }
 
@@ -79,16 +102,15 @@ final class MediaLibraryTest extends PublicationTestCase
     {
         return $this->asPublisherA(function () use ($id, $uploadId): RevisionKey {
             $panel = $this->panel($id);
-            $panel->addBlock('main', 'core.text-media');
+            $panel->addBlock('main', 'core.image');
             $instance = $panel->form->slots['main'][0]['instance'];
-            $panel->setLocalField($instance, 'heading', 'Синтетика');
-            $panel->setLocalField($instance, 'text', 'Новая страница');
             $panel->setPageMetadata('slug', 'renamed-'.$uploadId);
             $panel->openImagePicker($instance, 'image');
             $panel->mediaFile = UploadedFile::fake()->createWithContent('photo.jpg', $this->generateRealJpeg());
             $panel->uploadImage();
             $panel->imageAlt = 'Новый контекст';
-            $panel->chooseImage($panel->imageSources()[0]['fileId']);
+            self::assertNotNull($panel->uploadedImage);
+            $panel->chooseImage($panel->uploadedImage);
             $panel->save($uploadId.'-save');
             self::assertSame('accepted', $panel->status);
             return app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest($id, 'ru', $panel->form->expectedVersion));
@@ -113,6 +135,165 @@ final class MediaLibraryTest extends PublicationTestCase
     {
         auth()->guard()->forgetUser();
         return $this->http($url);
+    }
+
+    private function publishedImage(string $path, $grant, string $alt): string
+    {
+        $response = $this->guestRead('a.test/'.$path)->assertStatus(200);
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $images = (new \DOMXPath($dom))->query('//figure[@class="content-image"]/img');
+        self::assertCount(1, $images);
+        $image = $images->item(0);
+        self::assertSame('/media/'.$grant->ref->id.'/v'.$grant->ref->version, $image->getAttribute('src'));
+        self::assertSame($alt, $image->getAttribute('alt'));
+        self::assertFalse($image->hasAttribute('data-image-ref'));
+        return $this->guestRead('a.test'.$image->getAttribute('src'))->assertStatus(200)->getContent();
+    }
+
+    private function assertPageImageClosed(string $path): void
+    {
+        $this->guestRead('a.test/'.$path)->assertStatus(200)->assertDontSee('<img ', false)
+            ->assertDontSee('data-image-ref=', false);
+    }
+
+    public function testTextPublicationAndDomainAdmissionWithoutC10KeepMediaClosed(): void
+    {
+        $name = 'MEDIA_RESTRICTIONS_DIRECTORY';
+        $environment = getenv($name);
+        $env = $_ENV[$name] ?? null;
+        $server = $_SERVER[$name] ?? null;
+        $settings = config('media_restrictions');
+        putenv($name);
+        unset($_ENV[$name], $_SERVER[$name]);
+        config(['media_restrictions' => require $this->repoRoot.'/app/Publication/media-restrictions.php']);
+        app()->forgetInstance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
+
+        try {
+            self::assertFalse(getenv($name));
+            self::assertNull(config('media_restrictions.directory'));
+            $key = $this->sealDocument('home', NodeKind::Page, new PageBody(null, 'home', ['title' => 'Главная', 'index' => true], [
+                'main' => new Slot('main', [new Placement('welcome', 'core.text-media', 1, 'default', null,
+                    ['heading' => 'Добро пожаловать', 'text' => 'Первая страница без изображения.'])]),
+            ]));
+            self::assertSame(1, $this->publish(new ChangeSet(null, ['home' => ['ru' => $key->revision]])));
+            $this->asPublisherA(function (): void {
+                self::assertSame(1, app(\FlexCMS\Publication\Internal\GenerationRows::class)->head($this->siteA)->generation);
+            });
+
+            auth()->guard()->forgetUser();
+            // Foundation's HTTP helpers invoke the real HTTP kernel, including web middleware.
+            $this->postJson('https://unknown.test/admin/publication/prepare', ['changes' => 'invalid'])->assertStatus(404);
+            $this->sessionAs($this->editorA);
+            $this->getJson('https://a.test/api/media/sources')->assertStatus(503);
+            $this->assertCleanScopeTickets();
+        } finally {
+            $environment === false ? putenv($name) : putenv($name.'='.$environment);
+            if ($env === null) { unset($_ENV[$name]); } else { $_ENV[$name] = $env; }
+            if ($server === null) { unset($_SERVER[$name]); } else { $_SERVER[$name] = $server; }
+            config(['media_restrictions' => $settings]);
+            app()->forgetInstance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
+        }
+    }
+
+    public function testHostJournalConfigurationAndCorruptionFailClosedWithoutTestBinding(): void
+    {
+        $this->seedPage('delivery', 'delivery');
+        $this->asEditorA(function (): void {
+            $panel = $this->panel('delivery');
+            $panel->openImagePicker('photo', 'image');
+            self::assertSame([], $panel->imageSources());
+            self::assertStringContainsString('Библиотека изображений', $panel->renderView());
+            $this->http('a.test/api/media/sources')->assertStatus(200)->assertExactJson([]);
+        });
+        $settings = config('media_restrictions');
+        $checkpoint = $settings['directory'].'/'.self::INSTALL.'/checkpoint.json';
+        $bytes = file_get_contents($checkpoint);
+        foreach (['missing-config', 'wrong-installation', 'missing-checkpoint', 'corrupt-checkpoint', 'bad-secret', 'inside-app'] as $failure) {
+            config(['media_restrictions' => $settings]);
+            file_put_contents($checkpoint, $bytes);
+            match ($failure) {
+                'missing-config' => config(['media_restrictions.directory' => null]),
+                'wrong-installation' => config(['media_restrictions.installation_id' => self::ACCOUNT]),
+                'missing-checkpoint' => unlink($checkpoint),
+                'corrupt-checkpoint' => file_put_contents($checkpoint, '{}'),
+                'bad-secret' => config(['media_restrictions.secret' => str_repeat('x', 32)]),
+                'inside-app' => config(['media_restrictions.directory' => app()->basePath()]),
+            };
+            app()->forgetInstance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
+            $this->asEditorA(function (): void {
+                $this->http('a.test/api/media/sources')->assertStatus(503);
+                try { $this->panel('delivery')->imageSources(); self::fail('Library must refuse an unavailable C10'); }
+                catch (\FlexCMS\Content\Exceptions\ContentException $e) {
+                    self::assertSame(['restriction_journal_unavailable', 503], [$e->getMessage(), $e->httpStatus]);
+                    self::assertSame('service_unavailable', $e->errorCode);
+                    self::assertSame(['site' => $this->siteA->siteId], $e->meta);
+                    self::assertInstanceOf(Denied::class, $e->getPrevious());
+                    self::assertSame(503, $e->getPrevious()->getCode());
+                }
+            });
+            if ($failure === 'missing-checkpoint') { self::assertFileDoesNotExist($checkpoint); }
+            if ($failure === 'corrupt-checkpoint') { self::assertSame('{}', file_get_contents($checkpoint)); }
+        }
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testPanelContinuationFiltersBeforeLimitAndKeepsUploadedSourceReachable(): void
+    {
+        $this->seedPage('delivery', 'delivery');
+        $ids = $this->asPublisherA(function (): array {
+            $ids = [];
+            for ($i = 0; $i < 103; ++$i) {
+                $ids[] = app(StoreSource::class)->handle($this->siteA, app(Viewer::class),
+                    new SourceUpload('library-'.$i, 'attachment', 'synthetic.jpg', $this->generateRealJpeg(16 + $i, 16)))->fileId;
+            }
+            sort($ids, SORT_STRING);
+            return $ids;
+        });
+        // Two early inaccessible sources must not hide later accessible entries.
+        foreach (array_slice($ids, 0, 2) as $i => $id) {
+            [$grant] = $this->grants($this->choose('delivery', $id, 'Отзыв '.$i));
+            $this->asPublisherA(fn () => app(RevokeGrant::class)->handle($this->siteA, app(Viewer::class),
+                $grant->ref, 'pagination-revoke-'.$i, true));
+        }
+        $this->asEditorA(function () use ($ids): void {
+            $first = $this->http('a.test/api/media/sources')->assertStatus(200);
+            self::assertSame(array_slice($ids, 2, 100), array_column($first->json(), 'fileId'));
+            $after = $first->headers->get('X-Media-Next');
+            self::assertSame($ids[101], $after);
+            $last = $this->http('a.test/api/media/sources?after='.$after)->assertStatus(200);
+            self::assertSame([$ids[102]], array_column($last->json(), 'fileId'));
+            self::assertNull($last->headers->get('X-Media-Next'));
+            $this->http('a.test/api/media/sources?after=invalid')->assertStatus(422);
+            $this->http('a.test/api/media/sources?after[]=invalid')->assertStatus(422);
+            $panel = $this->panel('delivery');
+            foreach (['Первый выбор', 'Повторный выбор'] as $index => $alt) {
+                $panel->openImagePicker('photo', 'image');
+                self::assertCount(100, $panel->imageSources());
+                self::assertStringContainsString('Следующие изображения', $panel->renderView());
+                $panel->nextImages();
+                self::assertSame([$ids[102]], array_column($panel->imageSources(), 'fileId'));
+                $panel->firstImages();
+                self::assertCount(100, $panel->imageSources());
+                $panel->nextImages();
+                $panel->imageAlt = $alt;
+                $panel->chooseImage($panel->imageSources()[0]['fileId']);
+                $panel->save('pagination-pick-'.$index);
+                self::assertSame('accepted', $panel->status);
+            }
+            $panel->openImagePicker('photo', 'image');
+            $panel->nextImages();
+            $panel->mediaFile = UploadedFile::fake()->createWithContent('upload.jpg', $this->generateRealJpeg(17, 17));
+            $panel->uploadImage();
+            self::assertNotNull($panel->uploadedImage);
+            self::assertStringContainsString('Выбрать загруженное изображение', $panel->renderView());
+            $panel->chooseImage($panel->uploadedImage);
+            $panel->save('pagination-upload');
+            self::assertSame('accepted', $panel->status);
+            $draft = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            self::assertSame($panel->uploadedImage, $draft->body->slots['main']->placements[0]->overrides['image']['fileRef']);
+        });
+        $this->assertCleanScopeTickets();
     }
 
     public function testUploadReuseIndependentAltReplaceRevokeAndRollbackThroughHttp(): void
@@ -150,18 +331,21 @@ final class MediaLibraryTest extends PublicationTestCase
         });
         $firstBytes = $this->guestRead($this->imageUrl($first))->assertStatus(200)->getContent();
         self::assertSame($firstBytes, $this->guestRead($this->imageUrl($second))->assertStatus(200)->getContent());
-        $this->guestRead('a.test/delivery')->assertStatus(200)->assertSee('Первый контекст');
-        $this->guestRead('a.test/img-page')->assertStatus(200)->assertSee('Другой контекст');
+        self::assertSame($firstBytes, $this->publishedImage('delivery', $first, 'Первый контекст'));
+        self::assertSame($firstBytes, $this->publishedImage('img-page', $second, 'Другой контекст'));
 
         $replacement = $this->asPublisherA(fn () => app(StoreSource::class)->handle($this->siteA, app(Viewer::class),
             new SourceUpload('replacement', 'attachment', 'replacement.jpg', $this->generateRealJpeg(800, 600))));
         $newOne = $this->choose('delivery', $replacement->fileId, 'Замена');
         [$third] = $this->grants($newOne);
         self::assertSame(2, $this->publish(new ChangeSet(1, ['delivery' => ['ru' => $newOne->revision]], grants: [$third])));
+        self::assertNotSame($firstBytes, $this->publishedImage('delivery', $third, 'Замена'));
+        self::assertSame($firstBytes, $this->publishedImage('img-page', $second, 'Другой контекст'));
         $this->guestRead($this->imageUrl($second))->assertStatus(200);
         $this->guestRead($this->imageUrl($first))->assertStatus(404);
         // Retained bytes become readable on a real publication rollback.
         self::assertSame(3, $this->publish(new ChangeSet(2, ['delivery' => ['ru' => $one->revision]], grants: [$first], purpose: 'rollback')));
+        self::assertSame($firstBytes, $this->publishedImage('delivery', $first, 'Первый контекст'));
         self::assertSame($firstBytes, $this->guestRead($this->imageUrl($first))->assertStatus(200)->getContent());
         $this->asPublisherA(function () use ($source, $first): void {
             $panel = $this->panel('delivery');
@@ -171,6 +355,8 @@ final class MediaLibraryTest extends PublicationTestCase
             $panel->revokeImageUse($first->ref->id);
         });
         $this->guestRead($this->imageUrl($first))->assertStatus(410);
+        $this->assertPageImageClosed('delivery');
+        self::assertSame($firstBytes, $this->publishedImage('img-page', $second, 'Другой контекст'));
         $this->guestRead($this->imageUrl($second))->assertStatus(200);
         self::assertSame(4, $this->publish(new ChangeSet(3, ['delivery' => ['ru' => $newOne->revision]], grants: [$third])));
         // A historical generation cannot reopen a revoked use or partly switch the head.
@@ -179,6 +365,7 @@ final class MediaLibraryTest extends PublicationTestCase
             self::fail('Revoked use must stay closed');
         } catch (PublicationException $e) { self::assertSame(410, $e->httpStatus); }
         self::assertSame(4, DB::table('pub_heads')->where($this->siteA->key()->columns())->value('generation'));
+        $this->publishedImage('delivery', $third, 'Замена');
         $this->guestRead($this->imageUrl($first))->assertStatus(410);
         $this->asPublisherA(function () use ($source, $second): void {
             $panel = $this->panel('img-page');
@@ -186,6 +373,7 @@ final class MediaLibraryTest extends PublicationTestCase
             $panel->revokeImageUse($second->ref->id, true);
         });
         $this->guestRead($this->imageUrl($second))->assertStatus(410);
+        $this->assertPageImageClosed('img-page');
         $this->guestRead($this->imageUrl($third))->assertStatus(200);
         $this->assertCleanScopeTickets();
     }
@@ -278,7 +466,7 @@ final class MediaLibraryTest extends PublicationTestCase
         // Repeating the original creation after a URL edit keeps the same node and consumer.
         self::assertSame($id, $this->createPage('new-page', 'before-rename'));
         self::assertSame(1, $this->publish(new ChangeSet(null, [$id => ['ru' => $key->revision]], grants: [$grant])));
-        $this->guestRead('a.test/renamed-new-page')->assertStatus(200)->assertSee('Новый контекст');
+        $this->publishedImage('renamed-new-page', $grant, 'Новый контекст');
         $bytes = $this->guestRead($this->imageUrl($grant))->assertStatus(200)->getContent();
         self::assertSame('image/jpeg', getimagesizefromstring($bytes)['mime']);
         self::assertStringNotContainsString('Exif', $bytes);

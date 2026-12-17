@@ -342,6 +342,13 @@ final class RestrictionJournal
      * verification from base checkpoint through current checkpoint fails OR if ANY `intent` or
      * `confirmed` restriction exists for the target `(installationId, siteId, owner, objectRef)`.
      */
+    /** Validate the independent authenticated journal without creating any checkpoint. */
+    public function assertAvailable(string $installationId): void
+    {
+        $base = $this->baseCheckpoint($installationId);
+        $this->verifyChain($installationId, $base->position, $base->digest, $this->checkpoint($installationId));
+    }
+
     public function permits(string $installationId, ?string $siteId, string $owner, string $objectRef): bool
     {
         try {

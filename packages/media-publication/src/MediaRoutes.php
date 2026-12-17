@@ -14,8 +14,14 @@ final class MediaRoutes
 {
     public function sources(Request $request): Response
     {
-        return $this->editorial($request, fn ($site, $viewer) => response()->json(
-            app(SourceLibrary::class)->sources($site, $viewer), 200, ['Cache-Control' => 'private, no-store']));
+        return $this->editorial($request, function ($site, $viewer) use ($request) {
+            $after = $request->input('after');
+            if ($after !== null && !is_string($after)) { throw new Denied('cursor', 422); }
+            $page = app(SourceLibrary::class)->page($site, $viewer, $after);
+            $headers = ['Cache-Control' => 'private, no-store'];
+            if ($page['next'] !== null) { $headers['X-Media-Next'] = $page['next']; }
+            return response()->json($page['items'], 200, $headers);
+        }, ['after']);
     }
 
     public function thumbnail(Request $request, string $source): Response
@@ -27,15 +33,15 @@ final class MediaRoutes
         });
     }
 
-    private function editorial(Request $request, \Closure $work): Response
+    private function editorial(Request $request, \Closure $work, array $allowedInput = []): Response
     {
         try {
             $site = app(ResolveSite::class)->handle(SiteInput::http($request));
             if (auth()->guest()) { throw new Denied('guest', 401); }
             $viewer = Viewer::authenticated($site);
-            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request, $work) {
+            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request, $work, $allowedInput) {
                 Access::staff($site, $viewer, 'write');
-                if ($request->all() !== []) { throw new Denied('input', 422); }
+                if (array_diff(array_keys($request->all()), $allowedInput) !== []) { throw new Denied('input', 422); }
                 return $work($site, $viewer);
             });
         } catch (Denied $failure) {

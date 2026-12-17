@@ -63,6 +63,10 @@ final class EditPage extends Component
     public bool $imageDecorative = false;
     #[Locked]
     public ?string $reviewedImage = null;
+    #[Locked]
+    public ?string $imageAfter = null;
+    #[Locked]
+    public ?string $uploadedImage = null;
 
     public function openImagePicker(string $instance, string $fieldId): void
     {
@@ -73,17 +77,37 @@ final class EditPage extends Component
             $this->imageAlt = $field['value']['alt'] ?? '';
             $this->imageDecorative = $field['value']['decorative'] ?? false;
             $this->reviewedImage = null;
+            $this->imageAfter = null;
+            $this->uploadedImage = null;
         });
     }
 
     public function imageSources(): array
     {
+        return $this->imageSourcePage()['items'];
+    }
+
+    public function imageSourcePage(): array
+    {
         $sources = [];
         $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$sources): void {
             $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
-            $sources = app(\FlexCMS\MediaPublication\SourceLibrary::class)->sources($scope, $viewer);
+            $sources = app(\FlexCMS\MediaPublication\SourceLibrary::class)->page($scope, $viewer, $this->imageAfter);
         });
         return $sources;
+    }
+
+    public function nextImages(): void
+    {
+        $this->imageAfter = $this->imageSourcePage()['next'] ?? $this->imageAfter;
+    }
+
+    public function firstImages(): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $this->imageAfter = null;
+        });
     }
 
     public function canManageImages(): bool
@@ -130,8 +154,9 @@ final class EditPage extends Component
             if (!$file instanceof \Illuminate\Http\UploadedFile || !$file->isValid() || $file->getSize() > 5242880) {
                 throw new ContentException('upload', 422, 'Choose a JPEG or PNG up to 5 MiB.');
             }
-            app(\FlexCMS\MediaPublication\StoreSource::class)->handle($scope, $viewer, new \FlexCMS\MediaPublication\SourceUpload(
+            $source = app(\FlexCMS\MediaPublication\StoreSource::class)->handle($scope, $viewer, new \FlexCMS\MediaPublication\SourceUpload(
                 'panel-'.hash('sha256', $file->get()), 'attachment', $file->getClientOriginalName(), $file->get()));
+            $this->uploadedImage = $source->fileId;
             $this->mediaFile = null;
         });
     }
@@ -1303,16 +1328,17 @@ final class EditPage extends Component
     /** @param callable(SiteScope, Viewer): void $work */
     private function withSite(callable $work): void
     {
-        if (app()->bound(SiteScope::class) && app()->bound(Viewer::class)) {
-            $scope = app(SiteScope::class);
-            request()->attributes->set('content.resolved_site', $scope->siteId);
-            $work($scope, app(Viewer::class));
-            return;
-        }
-
         $resolvedSiteId = null;
         request()->attributes->set('content.resolved_site', null);
         try {
+            if (app()->bound(SiteScope::class) && app()->bound(Viewer::class)) {
+                $scope = app(SiteScope::class);
+                $resolvedSiteId = $scope->siteId;
+                request()->attributes->set('content.resolved_site', $resolvedSiteId);
+                $work($scope, app(Viewer::class));
+                return;
+            }
+
             $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
             $resolvedSiteId = $scope->siteId;
             request()->attributes->set('content.resolved_site', $resolvedSiteId);
@@ -1331,6 +1357,7 @@ final class EditPage extends Component
                 404 => 'hidden',
                 409 => 'conflict',
                 422 => 'invalid_input',
+                503 => 'service_unavailable',
                 default => 'forbidden',
             };
             throw new ContentException(

@@ -10,7 +10,7 @@ use FlexCMS\Sites\{Node, SiteScope, Viewer};
 interface PageConsumers
 {
     /** Called inside the caller's admitted write transaction. */
-    public function register(SiteScope $scope, Viewer $viewer, string $nodeId, string $title): string;
+    public function register(SiteScope $scope, Viewer $viewer, string $nodeId): string;
 
     /** Legacy slug lookup applies only to W1 identities, never Content's page-* IDs. */
     public function resolve(SiteScope $scope, string $nodeId, ?string $legacySlug = null): ?Node;
