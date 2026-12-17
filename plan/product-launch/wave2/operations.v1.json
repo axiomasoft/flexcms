@@ -1,0 +1,781 @@
+{
+  "version": 1,
+  "wave": 2,
+  "base": "76c7daa7610bbbce15963e6a237370da2b8ebdf8",
+  "scope": "internal-test-only",
+  "outside": [
+    "W2-01",
+    "W2-02",
+    "W2-13",
+    "W2-14",
+    "W2-15",
+    "W2-17",
+    "W2-19"
+  ],
+  "tasks": {
+    "T20": {
+      "title": "Отвязать повторы от 17 декабря",
+      "startAfter": [],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "store"
+      ],
+      "backlog": [
+        "W2-20"
+      ],
+      "contracts": [
+        "C7",
+        "C10"
+      ],
+      "journeys": [
+        "J6",
+        "J8"
+      ],
+      "plannedTest": "RetryTimelineTest"
+    },
+    "T21": {
+      "title": "Права и канал из проверенного профиля",
+      "startAfter": [],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-07"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C8"
+      ],
+      "journeys": [
+        "J1",
+        "J6"
+      ],
+      "plannedTest": "VerifiedProfileRightsTest"
+    },
+    "T22": {
+      "title": "Провести посев через InstallPlan",
+      "startAfter": [
+        "T20",
+        "T21"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-18"
+      ],
+      "contracts": [
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "journeys": [
+        "J1",
+        "J6"
+      ],
+      "plannedTest": "SeedBoundaryTest"
+    },
+    "T23": {
+      "title": "Сериализовать завершение доставки и смену эпохи",
+      "startAfter": [
+        "T20"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "store"
+      ],
+      "backlog": [
+        "W2-16",
+        "W2-20"
+      ],
+      "contracts": [
+        "C2",
+        "C7",
+        "C10"
+      ],
+      "journeys": [
+        "J6",
+        "J8"
+      ],
+      "plannedTest": "OutboxEpochFenceTest"
+    },
+    "T24": {
+      "title": "Показать сетку предложений редактору",
+      "startAfter": [
+        "T21"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-05"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "journeys": [
+        "J2",
+        "J5",
+        "J6"
+      ],
+      "plannedTest": "EditorOfferPreviewTest"
+    },
+    "T25": {
+      "title": "Проверить поставку P6 и статус upstream",
+      "startAfter": [],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-11"
+      ],
+      "contracts": [
+        "C1",
+        "C3",
+        "C7"
+      ],
+      "journeys": [
+        "J1",
+        "J4",
+        "J6"
+      ],
+      "plannedTest": "CommerzProvenanceTest"
+    },
+    "T26": {
+      "title": "Составить проверяемую схему модулей",
+      "startAfter": [
+        "T25"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-04",
+        "W2-18"
+      ],
+      "contracts": [
+        "C1",
+        "C3"
+      ],
+      "journeys": [
+        "J1",
+        "J4"
+      ],
+      "plannedTest": "SchemaCompositionTest"
+    },
+    "T27": {
+      "title": "Собрать подписанные архивы текущего хоста",
+      "startAfter": [
+        "T22",
+        "T23",
+        "T24",
+        "T26",
+        "T31"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "build",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-18"
+      ],
+      "contracts": [
+        "C1",
+        "C3",
+        "C8"
+      ],
+      "journeys": [
+        "J1",
+        "J4"
+      ],
+      "plannedTest": "CurrentArchiveTest"
+    },
+    "T28": {
+      "title": "Пройти CLI, Artisan и FPM одной установкой",
+      "startAfter": [
+        "T27"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-18"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C8"
+      ],
+      "journeys": [
+        "J1",
+        "J2",
+        "J6"
+      ],
+      "plannedTest": "SignedInstallJourneyTest"
+    },
+    "T29": {
+      "title": "Показать места использования и копии блока",
+      "startAfter": [],
+      "executor": "Hydrogen",
+      "reviewer": "Astra",
+      "slot": "light",
+      "profiles": [
+        "cms",
+        "studio"
+      ],
+      "backlog": [
+        "W2-04"
+      ],
+      "contracts": [
+        "C3",
+        "C5"
+      ],
+      "journeys": [
+        "J4"
+      ],
+      "plannedTest": "StudioUsageTest"
+    },
+    "T30": {
+      "title": "Переносить токены между темами",
+      "startAfter": [
+        "T29"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "build",
+      "profiles": [
+        "cms",
+        "store",
+        "studio"
+      ],
+      "backlog": [
+        "W2-06"
+      ],
+      "contracts": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "journeys": [
+        "J3",
+        "J4"
+      ],
+      "plannedTest": "ThemeTokensTest"
+    },
+    "T31": {
+      "title": "Дать первому администратору рабочие права редакции",
+      "startAfter": [
+        "T21"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-07",
+        "W2-18"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "journeys": [
+        "J1",
+        "J2",
+        "J3"
+      ],
+      "plannedTest": "EditorialAccessTest"
+    },
+    "T32": {
+      "title": "Создать страницу из панели и открыть черновик",
+      "startAfter": [
+        "T26",
+        "T31"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-05"
+      ],
+      "contracts": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "journeys": [
+        "J1",
+        "J2"
+      ],
+      "plannedTest": "PageWorkspaceTest"
+    },
+    "T33": {
+      "title": "Собрать страницу из разрешённых блоков",
+      "startAfter": [
+        "T32",
+        "T24"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-04",
+        "W2-05"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "journeys": [
+        "J2",
+        "J4"
+      ],
+      "plannedTest": "BlockPaletteTest"
+    },
+    "T34": {
+      "title": "Выбрать поле вложенной секции с клавиатуры",
+      "startAfter": [
+        "T33"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-05"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "journeys": [
+        "J2",
+        "J3"
+      ],
+      "plannedTest": "InspectorTargetTest"
+    },
+    "T35": {
+      "title": "Восстановить правку второй вкладки",
+      "startAfter": [
+        "T34"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-05"
+      ],
+      "contracts": [
+        "C2",
+        "C4"
+      ],
+      "journeys": [
+        "J2",
+        "J3"
+      ],
+      "plannedTest": "DraftConflictTest"
+    },
+    "T36": {
+      "title": "Связать страницы, меню и адреса",
+      "startAfter": [
+        "T32"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-07"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "journeys": [
+        "J2",
+        "J3",
+        "J5"
+      ],
+      "plannedTest": "SiteNavigationTest"
+    },
+    "T37": {
+      "title": "Выбрать, заменить и отозвать изображение",
+      "startAfter": [
+        "T33"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-09"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5",
+        "C10"
+      ],
+      "journeys": [
+        "J2",
+        "J3",
+        "J8"
+      ],
+      "plannedTest": "MediaLibraryTest"
+    },
+    "T38": {
+      "title": "Выпустить сайт на стенде и вернуть версию из панели",
+      "startAfter": [
+        "T30",
+        "T35",
+        "T36",
+        "T37"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-05",
+        "W2-06",
+        "W2-10"
+      ],
+      "contracts": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "journeys": [
+        "J2",
+        "J3",
+        "J5",
+        "J7"
+      ],
+      "plannedTest": "PanelPublicationTest"
+    },
+    "T39": {
+      "title": "Принять сообщение формы в панели сайта",
+      "startAfter": [
+        "T38"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-16"
+      ],
+      "contracts": [
+        "C2",
+        "C3",
+        "C5",
+        "C10"
+      ],
+      "journeys": [
+        "J2",
+        "J3",
+        "J8"
+      ],
+      "plannedTest": "SiteSubmissionTest"
+    },
+    "T40": {
+      "title": "Завести тестовый товар через панель Store",
+      "startAfter": [
+        "T28"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "pg",
+      "profiles": [
+        "store"
+      ],
+      "backlog": [
+        "W2-11",
+        "W2-12"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "journeys": [
+        "J1",
+        "J6"
+      ],
+      "plannedTest": "StoreCatalogTest"
+    },
+    "T41": {
+      "title": "Пронести второй SKU до принятой оферты",
+      "startAfter": [
+        "T40"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "store"
+      ],
+      "backlog": [
+        "W2-08",
+        "W2-12"
+      ],
+      "contracts": [
+        "C6",
+        "C7"
+      ],
+      "journeys": [
+        "J5",
+        "J6"
+      ],
+      "plannedTest": "OfferVariantsTest"
+    },
+    "T42": {
+      "title": "Проверить состояние установки и откат обновления",
+      "startAfter": [
+        "T28",
+        "T39",
+        "T41"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "recovery",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-18",
+        "W2-20"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C3",
+        "C10"
+      ],
+      "journeys": [
+        "J1",
+        "J3",
+        "J6",
+        "J8"
+      ],
+      "plannedTest": "DeploymentHealthTest"
+    },
+    "T43": {
+      "title": "Закрепить итоговые составы CMS и Store",
+      "startAfter": [
+        "T42"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "build",
+      "profiles": [
+        "cms",
+        "store",
+        "studio"
+      ],
+      "backlog": [
+        "W2-18",
+        "W2-20"
+      ],
+      "contracts": [
+        "C1",
+        "C3",
+        "C5",
+        "C8",
+        "C9",
+        "C10"
+      ],
+      "journeys": [
+        "J1",
+        "J4",
+        "J7"
+      ],
+      "plannedTest": "ReleasePairTest"
+    },
+    "T44": {
+      "title": "Собрать два разных сайта без фикстур и SQL",
+      "startAfter": [
+        "T43"
+      ],
+      "executor": "Neon",
+      "reviewer": "Astra",
+      "slot": "pg",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-03",
+        "W2-05",
+        "W2-06",
+        "W2-07",
+        "W2-09",
+        "W2-16",
+        "W2-12"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "journeys": [
+        "J1",
+        "J2",
+        "J3",
+        "J4",
+        "J5",
+        "J6"
+      ],
+      "plannedTest": "SiteAuthoringTest"
+    },
+    "T45": {
+      "title": "Восстановить сайт и магазин из физической копии",
+      "startAfter": [
+        "T43"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "recovery",
+      "profiles": [
+        "cms",
+        "store"
+      ],
+      "backlog": [
+        "W2-20"
+      ],
+      "contracts": [
+        "C1",
+        "C2",
+        "C7",
+        "C10"
+      ],
+      "journeys": [
+        "J6",
+        "J8"
+      ],
+      "plannedTest": "LocalRestoreTest"
+    },
+    "T46": {
+      "title": "Принять движок для внутреннего тестирования",
+      "startAfter": [
+        "T44",
+        "T45"
+      ],
+      "executor": "Astra",
+      "reviewer": "Neon",
+      "slot": "recovery",
+      "profiles": [
+        "cms",
+        "store",
+        "studio"
+      ],
+      "backlog": [],
+      "contracts": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10"
+      ],
+      "journeys": [
+        "J1",
+        "J2",
+        "J3",
+        "J4",
+        "J5",
+        "J6",
+        "J7",
+        "J8"
+      ],
+      "plannedTest": "WaveTwoJourneyTest"
+    }
+  }
+}

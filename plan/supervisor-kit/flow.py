@@ -4,8 +4,14 @@ import re
 from packets import OPS, TASKS, KEYS, FAMILIES, digest, criteria, require, sha
 
 
-def remaining(k):
-    return 1+max((remaining(child) for child in TASKS[k]['feeds']),default=0)
+def priorities(tasks):
+    # Общие потомки встречаются во многих ветках DAG.
+    lengths = {}
+    def remaining(k):
+        if k not in lengths:
+            lengths[k] = 1 + max((remaining(child) for child in tasks[k]['feeds']), default=0)
+        return lengths[k]
+    return sorted(tasks, key=lambda k: (k != 'T04', -remaining(k), k))
 
 
 def get_hash(x, size=64):
@@ -35,14 +41,17 @@ def read_proof(directory, name):
     return obj
 
 
-def check_proof(directory, e, r, ids):
+def check_proof(directory, e, r, ids, compact=False):
     p = read_proof(directory, e['proof'])
     for k in ('task','repo','base','brief','candidate','round','actor','stamp'):
         require(p[k]==e[k], 'доказательство не соответствует '+k)
     checks = p['checks']
     require(isinstance(checks,dict) and set(ids)<=set(checks)<=set(KEYS),'покрыть условия '+','.join(sorted(ids)))
-    for k,c in checks.items():
-        filled(c, ['step','expected','observed','artifact'])
+    if compact:
+        filled(checks, checks)
+    else:
+        for c in checks.values():
+            filled(c, ['step','expected','observed','artifact'])
     return p
 
 
@@ -57,7 +66,15 @@ def check_findings(items, ids):
 
 
 class Queue:
-    def __init__(self, directory):
+    def __init__(self, directory, plan=None):
+        self.plan = plan
+        self.tasks = plan.TASKS if plan else TASKS
+        self.ops = plan.OPS if plan else OPS
+        self.digest = plan.digest if plan else digest
+        self.criteria = plan.criteria if plan else criteria
+        self.pending = None
+        self.withdrawn = {}
+        self.approved_base = None
         self.directory = directory
         self.rows = {}
         self.finished = []
@@ -67,7 +84,7 @@ class Queue:
         old=set()
         for k,r in self.rows.items():
             try:
-                if digest(k)!=r['brief']:
+                if self.digest(k)!=r['brief']:
                     old.add(k)
             except (ValueError,OSError):
                 old.add(k)
@@ -78,7 +95,7 @@ class Queue:
             old=new
 
     def inputs(self, k):
-        return {d:self.rows[d]['candidate'] for d in TASKS[k]['startAfter']
+        return {d:self.rows[d]['candidate'] for d in self.tasks[k]['startAfter']
                 if d in self.rows and self.rows[d]['stage']=='done'}
 
     def free(self, k, slot):
@@ -86,41 +103,54 @@ class Queue:
                        if r['stage'] in ('active','review','fix'))
 
     def available(self, k, stale, slot=None):
-        if k in self.rows or set(TASKS[k]['startAfter']) & stale:
+        if self.pending or k in self.rows or set(self.tasks[k]['startAfter']) & stale:
             return False
-        if set(self.inputs(k))!=set(TASKS[k]['startAfter']):
+        if set(self.inputs(k))!=set(self.tasks[k]['startAfter']):
             return False
-        return self.free(k,slot or OPS[k]['slot'])
+        return self.free(k,slot or self.ops[k]['slot'])
 
     def apply(self, e, fresh=False):
         k,kind=e['task'],e['kind']
-        o=OPS[k]
+        o=self.ops[k]
         require(type(e['at']) is int and e['at']>=self.now, 'нарушен порядок событий')
         self.now=e['at']
+        if self.pending:
+            require(kind not in ('start','resume','reopen','finish'), 'сначала '+self.pending['kind'])
         if kind=='start':
             require(self.available(k, self.stale() if fresh else set(), e['slot']),k+' занят, нет ресурса или входа')
             require(e['actor']==e['executor'] and e['repo']=='flexcms','назначение или репозиторий')
             require(FAMILIES[e['executor']]==e['reviewer'],'пара моделей')
             require(not fresh or all(e[x]==o[x] for x in ('executor','reviewer','slot')),'не то назначение')
             require(e['inputs']==self.inputs(k),'привязка входов')
-            require(not fresh or (digest(k)==e['brief'] and criteria(k)==e['criteria']), 'изменилась выдача')
+            require(not fresh or (self.digest(k)==e['brief'] and self.criteria(k)==e['criteria']), 'изменилась выдача')
+            if self.plan and not self.approved_base:
+                self.plan.check_owner(self.directory,e,'ownerApproval',f"approved W2 {e['base']}",fresh)
+                self.approved_base=e['base']
+            revision=1
+            if k in self.withdrawn:
+                old,base,_=self.withdrawn[k]
+                require(e['base']!=base,'после отзыва нужна новая база')
+                revision=old+1
             self.rows[k]=dict(task=k,repo=e['repo'],base=get_hash(e['base'],40),brief=get_hash(e['brief']),
                          executor=e['executor'],reviewer=e['reviewer'],slot=e['slot'],criteria=get_hash(e['criteria']),
-                         corrections=0,revision=1,
+                         corrections=0,revision=revision,
                          stage='active',round=1,inputs=e['inputs'],last=self.now,seq=1,signals=[],seen=set())
             return
         r=self.rows[k]
-        require(not fresh or kind in ('rebaseline','reopen') or k not in self.stale(),k+' требуется сверка новой версии')
+        require(not fresh or kind in ('rebaseline','reopen','withdraw') or k not in self.stale(),k+' требуется сверка новой версии')
         require(e['stamp']==stamp(r),k+' устаревшее состояние')
         require(all(e[f]==r[f] for f in ('repo','base','brief','round')), 'поменялись база, пакет или раунд')
         stage=r['stage']
         worker=r['reviewer'] if stage=='review' else r['executor']
+        if self.plan and kind=='withdraw':
+            self.plan.withdraw(self,e,fresh)
+            return
         if kind in ('rebaseline','reopen'):
             require(e['actor']=='dispatcher' and get_hash(e['newBrief'])!=r['brief'],'нужна новая выдача')
             filled(e,['cause'])
             if fresh:
                 require(not (set(r['inputs']) & self.stale()),'сначала сверить предшественников')
-                require(e['newBrief']==digest(k) and e['newCriteria']==criteria(k),'сверить обновлённый документ')
+                require(e['newBrief']==self.digest(k) and e['newCriteria']==self.criteria(k),'сверить обновлённый документ')
                 require(all(r[x]==o[x] for x in ('executor','reviewer','slot')),'нельзя переназначить активную T')
             if kind=='rebaseline':
                 require(stage!='frozen' and r['criteria']==e['newCriteria'],'нельзя заменить критерии')
@@ -131,6 +161,8 @@ class Queue:
                 require(stage=='frozen' and r['criteria']!=e['newCriteria'],'нет новой границы')
                 require(self.free(k,r['slot']),'слот занят')
                 filled(e,['ownerDecision','scopeChange'])
+                if self.plan:
+                    self.plan.check_owner(self.directory,e,'ownerDecision',f"reopen {k} {e['newBase']}",fresh)
                 require(e['analyst'] in ('Astra','Neon'),'указать диагностику')
                 # Предыдущая редакция и её отрицательное заключение остаются в истории.
                 for x in ('candidate','report','receipt','reason','issues','unresolved','focus','previous'):
@@ -161,9 +193,11 @@ class Queue:
         elif kind=='candidate':
             require(stage in ('active','fix') and e['actor']==r['executor'],'только назначенный исполнитель')
             candidate=get_hash(e['candidate'],40)
+            if k in self.withdrawn:
+                require(candidate!=self.withdrawn[k][2],'отозванный кандидат')
             require(k=='T14' or candidate!=r['base'],'нет изменений')
             require(candidate!=r.get('candidate') or e['proof']!=r.get('report'),'повтор без нового свидетельства')
-            p=check_proof(self.directory,e,r,KEYS)
+            p=check_proof(self.directory,e,r,KEYS,bool(self.plan))
             if k=='T14':
                 require(p['p6']=='passed','нет подтверждения P6')
                 filled(p,['composition','ownerReceipt'])
@@ -173,19 +207,25 @@ class Queue:
                     require(not fresh or 'T02' not in self.stale(),'изменилась DDL')
                     filled(p['recheckReceipt'],['T01','T02'])
             if stage=='fix':
+                require(not self.plan or candidate!=r['candidate'], 'R2 требует новый SHA')
                 require(set(p['addressed'])==set(r['issues']),'исправить все замечания R1')
                 require(isinstance(p['delta'],list) and set(p['delta'])<=set(KEYS),'область регрессии')
                 r['focus']=sorted(set(r['issues'].values())|set(p['delta']))
             else:
                 r['focus']=list(KEYS)
+            if self.plan:
+                self.plan.check_handoff(self.directory,e,self.rows,fresh)
             r.update(stage='review',candidate=candidate,report=e['proof'],signals=[])
         elif kind=='review':
             require(stage=='review' and e['actor']==r['reviewer'] and e['actor']!='Hydrogen','не тот рецензент')
             require(e['candidate']==r['candidate'],'другой кандидат')
-            p=check_proof(self.directory,e,r,r['focus'])
+            p=check_proof(self.directory,e,r,r['focus'],bool(self.plan))
             require(p['report']==r['report'],'проверен другой набор доказательств')
             items=p['findings']
             names=check_findings(items,p['checks'])
+            if self.plan:
+                for item in items:
+                    require(item.get('blocking') in ('contract','security','data','tests'), 'вне порога blocking')
             require(p['verdict']==('changes' if names else 'pass'),'статус расходится с замечаниями')
             if r['round']==2:
                 require(set(p['rechecked'])==set(r['issues']), 'нет ответа на R1')
@@ -206,11 +246,25 @@ class Queue:
         elif kind=='finish':
             require(stage=='approved' and e['actor']=='dispatcher','нет положительного заключения')
             require(e['candidate']==r['candidate'] and e['receipt']==r['receipt'],'другой результат')
-            filled(e,['integration','lesson'])
-            if k=='T19':
+            filled(e,['integration'])
+            if not self.plan:
+                filled(e,['lesson'])
+            else:
+                get_hash(e['integration'],40)
+                require(e.get('deferred',[])==[], 'есть незавершённые обязательства')
+            if k==(self.plan.FINAL if self.plan else 'T19'):
                 filled(e,['ownerAcceptance'])
+                if self.plan:
+                    self.plan.check_owner(self.directory,e,'ownerAcceptance',f"approved {k} {r['candidate']}",fresh)
+            if self.plan:
+                self.pending = dict(task=k,kind='retro',actor='Neon Medium')
             self.finished.append(k)
             r.update(stage='done')
+        elif self.plan and kind in ('retro','optimize'):
+            require(self.pending and all(e.get(x)==v for x,v in self.pending.items()), 'не тот шаг после finish')
+            filled(e, ['lesson' if kind=='retro' else 'result'])
+            self.pending = (dict(task=k,kind='optimize',actor='Neon High')
+                            if kind=='retro' and len(self.finished)%2==0 else None)
         else:
             raise ValueError('неизвестное событие '+kind)
         r.update(seq=r['seq']+1,last=self.now)
@@ -224,11 +278,17 @@ class Queue:
                 alerts.append(f"{k} STOP "+('изменена база требований' if k in stale else r['reason']))
             elif stage in ('active','review','fix') and now-r['last'] >= (600 if stage=='review' else 900):
                 alerts.append(f'{k} проверить активные процессы и измеримый прогресс')
-        tail=self.finished[-3:]
+        tail=[k for k in self.finished if k in self.rows][-3:]
         if sum(self.rows[k]['round']==2 for k in tail)>=2:
             alerts.append('разбор двух повторных ревью в окне '+','.join(tail))
-        choices=sorted(TASKS,key=lambda k:(k!='T04',-remaining(k),k))
-        return dict(eligible=[k for k in choices if self.available(k,stale)], alerts=alerts,
+        choices=priorities(self.tasks)
+        wave = {}
+        if self.plan:
+            remaining = [k for k in choices if self.rows.get(k,{}).get('stage')!='done' or k in stale]
+            wave = dict(pending=self.pending,remaining=remaining,approvedBase=self.approved_base,
+                        complete=not remaining and not self.pending)
+        return dict(**wave,
+            eligible=[k for k in choices if self.available(k,stale)], alerts=alerts,
             rows={k:dict(stage=r['stage'],round=r['round'],revision=r['revision'],stamp=stamp(r),focus=r.get('focus',list(KEYS)),
                          receipt=r.get('receipt'),report=r.get('report'))
                   for k,r in self.rows.items()})

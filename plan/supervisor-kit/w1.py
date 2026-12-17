@@ -9,7 +9,8 @@ import sys
 import tempfile
 import time
 
-from packets import PLAN, TASKS, OPS, KEYS, verify, digest, make, require, sha, prompt, criteria
+import packets
+from packets import PLAN, KEYS, require, sha
 from flow import Queue, stamp
 
 
@@ -67,8 +68,8 @@ def sample(state):
     return next(m for m in ['STOP','HOLD','SERIAL','OK'] if m in modes),rows
 
 
-def replay(state):
-    q=Queue(state)
+def replay(state, plan=None):
+    q=Queue(state, plan)
     path=state/'events.jsonl'
     if path.exists():
         for num,line in enumerate(path.read_text().splitlines(),1):
@@ -80,15 +81,20 @@ def replay(state):
 
 
 def skeleton(q,k,kind):
-    o=OPS[k]
+    o=q.ops[k]
     if kind=='start':
-        return dict(task=k,kind=kind,actor=o['executor'],base='',brief=digest(k),repo='flexcms',
-                    inputs=q.inputs(k),criteria=criteria(k),executor=o['executor'],reviewer=o['reviewer'],slot=o['slot'])
+        e=dict(task=k,kind=kind,actor=o['executor'],base='',brief=q.digest(k),repo='flexcms',
+               inputs=q.inputs(k),criteria=q.criteria(k),executor=o['executor'],reviewer=o['reviewer'],slot=o['slot'])
+        if q.plan and not q.approved_base:
+            e['ownerApproval']=''
+        return e
     r=q.rows[k]
     e={x:r[x] for x in ('task','repo','base','brief','round')}
     e.update(kind=kind,stamp=stamp(r),actor=r['reviewer'] if r['stage']=='review' else r['executor'])
-    if kind in ('rebaseline','reopen'):
-        e.update(actor='dispatcher',cause='',newBrief=digest(k),newCriteria=criteria(k))
+    if q.plan and kind=='withdraw':
+        e.update(actor='dispatcher',cause='',ownerDecision='',affected=q.plan.affected(q.rows,k))
+    elif kind in ('rebaseline','reopen'):
+        e.update(actor='dispatcher',cause='',newBrief=q.digest(k),newCriteria=q.criteria(k))
         if kind=='reopen':
             e.update(ownerDecision='',scopeChange='',newBase='',analyst='Neon')
         else:
@@ -103,21 +109,31 @@ def skeleton(q,k,kind):
         review=kind=='review'
         e['candidate']=r['candidate'] if review else ''
         ids=r['focus'] if review else KEYS
-        proof=dict(checks={key:dict.fromkeys(('step','expected','observed','artifact'),'') for key in ids})
+        checks = dict.fromkeys(ids,'') if q.plan else {
+            key:dict.fromkeys(('step','expected','observed','artifact'),'') for key in ids}
+        proof=dict(checks=checks)
         if review:
             proof.update(report=r['report'],findings=[],verdict='')
             if r['round']==2:
                 proof['rechecked']=list(r['issues'])
         else:
+            if q.plan:
+                e['handoff']=''
             if k=='T14':
                 proof.update(p6='',composition='',ownerReceipt='',upstreamChanged=None,recheckReceipt={})
             if r['round']==2:
                 proof.update(addressed=list(r['issues']),delta=[])
         e['evidence']=proof
     elif kind=='finish':
-        e.update(actor='dispatcher',candidate=r['candidate'],receipt=r['receipt'],integration='',lesson='')
-        if k=='T19':
+        e.update(actor='dispatcher',candidate=r['candidate'],receipt=r['receipt'],integration='')
+        if not q.plan:
+            e['lesson']=''
+        if k==(q.plan.FINAL if q.plan else 'T19'):
             e['ownerAcceptance']=''
+    elif q.plan and kind in ('retro','optimize'):
+        require(q.pending and (k,kind)==(q.pending['task'],q.pending['kind']), 'нет такого шага после finish')
+        e.update(q.pending)
+        e['lesson' if kind=='retro' else 'result']=''
     return e
 
 
@@ -150,11 +166,11 @@ def output(obj):
     print(json.dumps(obj,ensure_ascii=False),flush=True)
 
 
-def inspect_run(state,args):
+def inspect_run(state,args,plan=None):
     with (state/'queue.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         now=int(time.time())
-        q=replay(state)
+        q=replay(state,plan)
         if args.action=='template':
             output(skeleton(q,args.task,args.kind))
             return
@@ -168,35 +184,41 @@ def inspect_run(state,args):
         output(report)
 
 
-def main():
+def main(plan=None):
+    documents = plan or packets
+    roles = ['executor','review','scout','diagnose','retro']
+    kinds = ['start','candidate','review','progress','pause','resume','finish','rebaseline','reopen']
+    if plan:
+        roles.append('optimize')
+        kinds.extend(['retro','optimize','withdraw'])
     parser=argparse.ArgumentParser(description=__doc__)
     subs=parser.add_subparsers(dest='action',required=True)
     for name in ('check','render','preflight'):
         subs.add_parser(name)
-    subs.add_parser('brief').add_argument('task',choices=TASKS)
+    subs.add_parser('brief').add_argument('task',choices=documents.TASKS)
     prompts=subs.add_parser('prompt')
-    prompts.add_argument('task',choices=TASKS)
-    prompts.add_argument('role',choices=['executor','review','scout','diagnose','retro'])
+    prompts.add_argument('task',choices=documents.TASKS)
+    prompts.add_argument('role',choices=roles)
     for cmd in ('status','watch','template','record'):
         sub=subs.add_parser(cmd)
         sub.add_argument('state',type=Path)
         if cmd=='template':
-            sub.add_argument('task',choices=TASKS)
-            sub.add_argument('kind',choices=['start','candidate','review','progress','pause','resume','finish','rebaseline','reopen'])
+            sub.add_argument('task',choices=documents.TASKS)
+            sub.add_argument('kind',choices=kinds)
         if cmd=='record':
             sub.add_argument('event',type=Path)
         if cmd=='watch':
             sub.add_argument('--seconds',type=int,default=60)
     args=parser.parse_args()
     if args.action in ('check','render'):
-        verify(args.action=='render')
+        documents.verify(args.action=='render')
     elif args.action=='brief':
-        digest(args.task)
-        print(make(args.task),end='')
+        documents.digest(args.task)
+        print(documents.make(args.task),end='')
     elif args.action=='prompt':
-        print(prompt(args.task,args.role))
+        print(documents.prompt(args.task,args.role))
     elif args.action=='preflight':
-        verify()
+        documents.verify()
         mode,volumes=sample(None)
         output(dict(mode=mode,volumes=volumes,tools={x:shutil.which(x) for x in
           ('php','composer','node','pnpm','psql','pg_basebackup','docker','agy','codex')}))
@@ -204,8 +226,12 @@ def main():
         state=args.state.resolve(strict=True)
         require(state.is_dir() and PLAN.parent not in (state,*state.parents),'журнал хранить вне проекта')
         require(state.stat().st_mode & 0o077==0,'нужен закрытый каталог состояния (0700)')
+        if plan:
+            plan.validate_state(state)
+        else:
+            require(state.name!='w2', 'для W2 использовать w2.py')
         while True:
-            inspect_run(state,args)
+            inspect_run(state,args,plan)
             if args.action!='watch':
                 break
             time.sleep(max(args.seconds,5))
