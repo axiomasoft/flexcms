@@ -8,6 +8,9 @@ use CoreX\Context\Data\PhysicalBinding;
 use FlexCMS\Content\Documents\{DraftDocument, DocumentKey, NodeKind, PageBody, Placement, Slot, ValidatedDocument};
 use FlexCMS\SchemaTool\Studio\StudioUsage;
 use FlexCMS\Sites\SiteScope;
+use FlexCMS\Render\CompileBlocks;
+use FlexCMS\Render\Data\{BlockPackageSource, ReleaseInputs};
+use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -115,6 +118,71 @@ final class StudioUsageTest extends TestCase
         self::assertSame(['second'], $report['placements'][1]['location']['instanceChain']);
         self::assertSame('shared-delivery', $report['sharedSections'][0]['reference']['target']);
         self::assertSame([], $report['copies']);
+    }
+
+    public function testGeneratedCompactConnectsToCompileBlocksWithDefault(): void
+    {
+        $directory = $this->temp.'/package/blocks/studio_scaffold_contract';
+        mkdir($directory, 0755, true);
+        $description = $this->description();
+        $description['key'] = 'studio.scaffold-contract';
+        $this->tool->generate($description, 'compact', $directory);
+        // Only this test's freshly generated Definition is loaded, never discovered input PHP.
+        require $directory.'/Definition.php';
+        $class = 'Studio\\Generated\\studio_scaffold_contract\\Definition';
+        $native = $class::describe();
+        self::assertArrayHasKey('default', $native['variants']);
+        self::assertArrayHasKey('compact', $native['variants']);
+        $json = StudioUsage::json($directory.'/block.json');
+        foreach (['default', 'compact'] as $variant) {
+            self::assertSame($native['variants'][$variant]['view'], $json['variants'][$variant]['view']);
+            self::assertFileExists($directory.'/'.$native['variants'][$variant]['view']);
+        }
+        $theme = StudioUsage::json($this->root.'/profiles/theme.json');
+        $css = $this->root.'/tests/Fixtures/themeply/packages/css';
+        $registry = (new CompileBlocks())->handle(new ReleaseInputs(
+            releaseId: 't29-scaffold', baseRelease: 'b1', profile: getenv('PROFILE') ?: 'cms',
+            sources: [new BlockPackageSource(
+                ModuleManifest::make('studio/scaffold')->components([$class]),
+                $this->temp.'/package', 'Studio\\Generated\\',
+            )],
+            themes: [], projects: [], allowedRoots: [$this->temp.'/package'],
+            cacheFile: $this->temp.'/build/cache.php', bladeCacheDir: $this->temp.'/build/views',
+            publicAssetsDir: $this->temp.'/build/assets',
+            themeply: ['sourceSha256' => $theme['sha256'], 'packageJsonPath' => $css.'/package.json',
+                'distDir' => $css.'/dist', 'variants' => $theme['variants']],
+        ));
+        $registry->verifyIntegrity();
+        $spec = $registry->require($description['key']);
+        self::assertSame(['default', 'compact'], array_keys($spec->variants));
+        self::assertFalse($spec->allowFallback['compact']);
+        self::assertSame(['title', 'address'], $spec->requiredSlotsFor('default'));
+        self::assertSame(['title', 'address'], $spec->requiredSlotsFor('compact'));
+    }
+
+    public function testReportRejectsIncompleteRequiredSlotsWithUnchangedS1Sources(): void
+    {
+        $base = 'packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
+        copy($this->root.'/'.$base, $this->temp.'/base.blade.php');
+        copy($this->root.'/projects/s1/blocks/studio.pickup-points/compact.blade.php', $this->temp.'/local.blade.php');
+        $metadata = StudioUsage::json($this->root.'/projects/s1/blocks/studio.pickup-points/override.json');
+        $export = ['documents' => [], 'copies' => [['project' => 's1', 'layer' => 'project',
+            'metadata' => 'override.json', 'template' => 'local.blade.php',
+            'previousBase' => 'base.blade.php', 'currentBase' => 'base.blade.php']]];
+        $metadata['requiredSlots'] = ['title'];
+        file_put_contents($this->temp.'/override.json', json_encode($metadata));
+        $copy = $this->tool->report($this->description(), $export, 's1', 'limit', $this->temp)['copies'][0]['compatibility'];
+        self::assertSame('view_contract_mismatch', $copy['status']);
+        self::assertFalse($copy['compatible']);
+        self::assertStringContainsString('declared_slots_missing:address', $copy['reason']);
+        self::assertFalse($copy['baseChanged']);
+        self::assertSame(1, $copy['viewContract']);
+        self::assertSame([], $copy['expectedInputs']['missingSlots']);
+        // Match CompileBlocks normalization of associative metadata declarations.
+        $metadata['requiredSlots'] = ['heading' => 'title', 'location' => 'address'];
+        file_put_contents($this->temp.'/override.json', json_encode($metadata));
+        $copy = $this->tool->report($this->description(), $export, 's1', 'limit', $this->temp)['copies'][0]['compatibility'];
+        self::assertSame('compatible', $copy['status']);
     }
 
     public function testDirectCheckOverrideTwoLayersAndRealS1Example(): void

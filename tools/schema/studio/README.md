@@ -14,7 +14,10 @@ php /repo/tools/schema/studio/usage.php report /repo/tools/schema/studio/pickup.
 ```
 
 The scaffold contains a native `Definition::describe()`, the selected Blade variant
-and a JSON description with only fields allowing `local`. For an explicitly reviewed
+and a JSON description with only fields allowing `local`. Both descriptions declare
+the mandatory `default` and the selected variant, explicitly pointing to the same
+generated Blade (for `compact`, both use `compact.blade.php`). Selecting `default`
+produces one variant. No variant fallback is enabled. For an explicitly reviewed
 new package, place these files in its `blocks/studio_pickup_points/` directory,
 autoload `Studio\Generated\` from `blocks/`, and register
 `Studio\Generated\studio_pickup_points\Definition::class` with the package manifest's
@@ -43,6 +46,9 @@ example both sources equal b1; CheckOverride verifies the saved base hash. For a
 release comparison, point `currentBase` at the target release and update the prepared
 view contract. The report includes original contract version, baseRelease, current
 hash, compatibility, baseToNew and baseToLocal. Paths escaping the root fail.
+Override metadata uses `requiredSlots`, normalized into CheckOverride's declared
+slots exactly as in CompileBlocks. An incomplete nonempty declaration is incompatible
+even when the Blade, base hash and view contract version are unchanged.
 No files are executed, overwritten or removed by report. It emits review evidence;
 compatibility decisions remain with CheckOverride and the release owner.
 

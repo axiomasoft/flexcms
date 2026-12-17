@@ -75,7 +75,10 @@ final class StudioUsage
         $native = $description;
         unset($native['contractVariables']);
         $native['fields'] = $fields;
-        $native['variants'] = [$variant => ['view' => $variant.'.blade.php', 'css' => []]];
+        // Both entries explicitly use the generated view; CompileBlocks requires default.
+        $native['variants'] = array_fill_keys(array_unique(['default', $variant]), [
+            'view' => $variant.'.blade.php', 'css' => [],
+        ]);
         $native['baseCss'] = [];
         $class = str_replace(['.', '-'], '_', $key);
         $files = [
@@ -83,7 +86,7 @@ final class StudioUsage
             'block.json' => json_encode([
                 'key' => $key, 'schemaVersion' => $description['schemaVersion'],
                 'viewContract' => $description['viewContract'], 'fields' => $fields,
-                'variants' => [$variant => ['view' => $variant.'.blade.php']],
+                'variants' => array_map(static fn (array $config): array => ['view' => $config['view']], $native['variants']),
             ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)."\n",
             $variant.'.blade.php' => str_replace(['{{BLOCK_KEY}}', '{{FIELDS}}'], [$key, implode("\n", array_map(static fn (string $field): string => '        <span>{{ $point->'.$field.' }}</span>', array_map(self::identifier(...), $description['requiredSlots'] ?? [])))], $template),
         ];
@@ -197,7 +200,7 @@ final class StudioUsage
                 assets: $metadata['assets'], overridePath: $copy['template'],
                 templateSource: $local, sourceHash: hash('sha256', $local),
                 assetVersion: $metadata['assetVersion'] ?? 1,
-                declaredSlots: $metadata['declaredSlots'] ?? [],
+                declaredSlots: array_values(array_map('strval', $metadata['requiredSlots'] ?? [])),
             ), new ViewContract(
                 block: $metadata['block'], variant: $variant, version: $description['viewContract'],
                 requiredSlots: $description['requiredSlots'] ?? [],
