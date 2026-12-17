@@ -686,6 +686,11 @@ PHP);
                 'loserOutboxEvents' => 0,
                 'pendingScopeTickets' => 0,
                 'localWriteTicketStates' => $ticketStates,
+                'winnerIndexAudit' => $this->extractImpactAudit($candWriter1, $g2),
+                'transitions' => [
+                    $this->extractImpactAudit($g1Cand, $g1),
+                    $this->extractImpactAudit($candWriter1, $g2),
+                ],
             ]);
         } finally {
             if (is_resource($w2Proc)) {

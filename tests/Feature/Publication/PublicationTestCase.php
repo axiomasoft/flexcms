@@ -43,6 +43,7 @@ use FlexCMS\MediaPublication\PrepareGrant;
 use FlexCMS\MediaPublication\SourceRef;
 use FlexCMS\MediaPublication\SourceUpload;
 use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\Publication\Data\ImpactReport;
 use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Internal\ReleaseStore;
@@ -970,7 +971,7 @@ abstract class PublicationTestCase extends TestCase
             ? json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)
             : [
                 'task' => 'T11',
-                'round' => (string) (getenv('T11_PROTOCOL_ROUND') ?: 'T11 rev2 Exec R1'),
+                'round' => (string) (getenv('T11_PROTOCOL_ROUND') ?: 'T11 rev2 Fix R2'),
                 'profile' => $this->profile,
                 'candidateSha' => (string) (getenv('CANDIDATE_SHA') ?: ''),
                 'phpVersion' => PHP_VERSION,
@@ -1013,12 +1014,22 @@ abstract class PublicationTestCase extends TestCase
      */
     protected function extractImpactAudit(PublicationCandidate $cand, ?PublicationReceipt $receipt = null): array
     {
+        if ($receipt !== null) {
+            return $this->extractImpactAuditFromReport($cand->impact, $receipt, $cand->changeSet->purpose);
+        }
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $cand->impact->graphPin);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $cand->impact->srcDigest);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $cand->impact->idxDigest);
+        self::assertSame($cand->impact->srcDigest, $cand->impact->idxDigest);
+        self::assertSame('matched', $cand->impact->parity);
+
         return [
-            'generation' => $receipt !== null ? $receipt->generation : $cand->manifest->generation,
+            'generation' => $cand->manifest->generation,
             'baseGeneration' => $cand->baseGeneration,
-            'operationKey' => $receipt?->operationKey,
+            'operationKey' => null,
             'purpose' => $cand->changeSet->purpose,
-            'manifestHash' => $receipt !== null ? $receipt->manifestHash : $cand->manifest->manifestHash,
+            'manifestHash' => $cand->manifest->manifestHash,
             'impactHash' => $cand->impact->impactHash,
             'graphPin' => $cand->impact->graphPin,
             'srcDigest' => $cand->impact->srcDigest,
@@ -1027,6 +1038,41 @@ abstract class PublicationTestCase extends TestCase
             'idxEdgeCount' => $cand->impact->idxEdgeCount,
             'coveredPairs' => $cand->impact->coveredPairs,
             'parity' => $cand->impact->parity,
+        ];
+    }
+
+    /**
+     * Extracts verified per-generation N09 index traversal audit metadata directly from a real ImpactReport + Receipt (T11-R1-16.3).
+     *
+     * @return array<string, mixed>
+     */
+    protected function extractImpactAuditFromReport(
+        ImpactReport $impact,
+        PublicationReceipt $receipt,
+        string $purpose = 'publish',
+    ): array {
+        self::assertNotSame('', $receipt->operationKey);
+        self::assertSame($receipt->impactHash, $impact->impactHash, "ImpactReport impactHash must match committed receipt for {$receipt->operationKey}");
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $impact->graphPin);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $impact->srcDigest);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $impact->idxDigest);
+        self::assertSame($impact->srcDigest, $impact->idxDigest);
+        self::assertSame('matched', $impact->parity);
+
+        return [
+            'generation' => $receipt->generation,
+            'baseGeneration' => $receipt->baseGeneration,
+            'operationKey' => $receipt->operationKey,
+            'purpose' => $purpose,
+            'manifestHash' => $receipt->manifestHash,
+            'impactHash' => $impact->impactHash,
+            'graphPin' => $impact->graphPin,
+            'srcDigest' => $impact->srcDigest,
+            'idxDigest' => $impact->idxDigest,
+            'srcEdgeCount' => $impact->srcEdgeCount,
+            'idxEdgeCount' => $impact->idxEdgeCount,
+            'coveredPairs' => $impact->coveredPairs,
+            'parity' => $impact->parity,
         ];
     }
 

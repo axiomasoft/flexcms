@@ -33,10 +33,13 @@ use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
 use FlexCMS\MediaPublication\RevokeGrant;
+use FlexCMS\Publication\CompareImpact;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\PageCache;
+use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\FallbackRequest;
+use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\PublishedGrantKey;
 use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Data\RouteContribution;
@@ -754,7 +757,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-x',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $g1ReceiptX = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g1Cand, 'x-g1'),
@@ -858,6 +861,10 @@ final class PublishGenerationTest extends PublicationTestCase
             'srcDigest' => $cand->impact->srcDigest,
             'idxDigest' => $cand->impact->idxDigest,
             'generation' => $receipt->generation,
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand, $g1ReceiptX),
+                $this->extractImpactAudit($cand, $receipt),
+            ],
         ]);
     }
 
@@ -1377,7 +1384,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-j4',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $j4G1Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g1Cand, 'j4-before-move'),
@@ -1405,7 +1412,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-j4',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $j4G2Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g2Cand, 'j4-after-move'),
@@ -1482,6 +1489,43 @@ final class PublishGenerationTest extends PublicationTestCase
         $this->get('https://a.test/pages/delivery')->assertStatus(200);
         $this->get('https://a.test/api/pages/delivery')->assertStatus(200);
 
+        self::assertSame(404, $read('/черновик')['status']);                                                          // 15
+        self::assertSame(410, $read('/снято')['status']);                                                             // 16
+        self::assertSame(200, $read('/чай')['status']);                                                               // 17
+        self::assertSame([301, 'https://shop.example.test/%D1%87%D0%B0%D0%B9'], [$read('/чаи%CC%86')['status'], $read('/чаи%CC%86')['location']]); // 18
+        self::assertSame(404, $read('/en/delivery')['status']);                                                       // 19
+        self::assertSame([301, 'https://shop.example.test/shop/cup'], [$read('/catalog/cup', 'old.example.test')['status'], $read('/catalog/cup', 'old.example.test')['location']]); // 20
+
+        // Spot check descendant #99 single-hop redirect /catalog/item-099 -> /shop/item-099!
+        self::assertSame([301, 'https://shop.example.test/shop/item-099'], [$read('/catalog/item-099')['status'], $read('/catalog/item-099')['location']]);
+
+        // ReverseAlias: restore /catalog after /shop -> old /catalog redirect arc removed, single-hop 301 /shop -> /catalog, 0 loops!
+        $g3Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: 2,
+                revisions: [],
+                routeContributions: $g3RestoreCatalogEntries,
+                reservedSubtrees: ['/catalog'],
+                canonicalDomain: 'shop.example.test',
+                domainAliases: ['old.example.test'],
+                catalogAdapter: $catalogAdapter,
+                releaseReservedSubtrees: true,
+            ),
+            'sess-j4',
+        ));
+        $j4G3Receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($g3Cand, 'j4-reverse-alias'),
+        ));
+        self::assertSame(200, $read('/catalog')['status']);
+        self::assertSame(200, $read('/catalog/cup')['status']);
+        self::assertSame([301, 'https://shop.example.test/catalog'], [$read('/shop')['status'], $read('/shop')['location']]);
+        self::assertSame([301, 'https://shop.example.test/catalog/cup'], [$read('/shop/cup')['status'], $read('/shop/cup')['location']]);
+        self::assertSame([301, 'https://shop.example.test/catalog/cup'], [$read('/old-cup')['status'], $read('/old-cup')['location']]);
+
         $this->recordProtocol('j4_system_routes', [
             'row13_get_admin_unauthenticated' => [
                 'url' => 'GET https://a.test/admin',
@@ -1518,43 +1562,12 @@ final class PublishGenerationTest extends PublicationTestCase
                 'cacheControl' => (string) $offersResp->headers->get('Cache-Control'),
                 'cmsContentLeaked' => false,
             ],
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand, $j4G1Receipt),
+                $this->extractImpactAudit($g2Cand, $j4G2Receipt),
+                $this->extractImpactAudit($g3Cand, $j4G3Receipt),
+            ],
         ]);
-        self::assertSame(404, $read('/черновик')['status']);                                                          // 15
-        self::assertSame(410, $read('/снято')['status']);                                                             // 16
-        self::assertSame(200, $read('/чай')['status']);                                                               // 17
-        self::assertSame([301, 'https://shop.example.test/%D1%87%D0%B0%D0%B9'], [$read('/чаи%CC%86')['status'], $read('/чаи%CC%86')['location']]); // 18
-        self::assertSame(404, $read('/en/delivery')['status']);                                                       // 19
-        self::assertSame([301, 'https://shop.example.test/shop/cup'], [$read('/catalog/cup', 'old.example.test')['status'], $read('/catalog/cup', 'old.example.test')['location']]); // 20
-
-        // Spot check descendant #99 single-hop redirect /catalog/item-099 -> /shop/item-099!
-        self::assertSame([301, 'https://shop.example.test/shop/item-099'], [$read('/catalog/item-099')['status'], $read('/catalog/item-099')['location']]);
-
-        // ReverseAlias: restore /catalog after /shop -> old /catalog redirect arc removed, single-hop 301 /shop -> /catalog, 0 loops!
-        $g3Cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
-            $this->siteA,
-            Viewer::authenticated($this->siteA),
-            new ChangeSet(
-                baseGeneration: 2,
-                revisions: [],
-                routeContributions: $g3RestoreCatalogEntries,
-                reservedSubtrees: ['/catalog'],
-                canonicalDomain: 'shop.example.test',
-                domainAliases: ['old.example.test'],
-                catalogAdapter: $catalogAdapter,
-                releaseReservedSubtrees: true,
-            ),
-            'sess-j4',
-        ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
-            $this->siteA,
-            Viewer::authenticated($this->siteA),
-            PublishInput::fromCandidate($g3Cand, 'j4-reverse-alias'),
-        ));
-        self::assertSame(200, $read('/catalog')['status']);
-        self::assertSame(200, $read('/catalog/cup')['status']);
-        self::assertSame([301, 'https://shop.example.test/catalog'], [$read('/shop')['status'], $read('/shop')['location']]);
-        self::assertSame([301, 'https://shop.example.test/catalog/cup'], [$read('/shop/cup')['status'], $read('/shop/cup')['location']]);
-        self::assertSame([301, 'https://shop.example.test/catalog/cup'], [$read('/old-cup')['status'], $read('/old-cup')['location']]);
 
         // Negative 6: PostgreSQL deferred constraint trigger `pub_routes_redirect_ck` rejects redirect without canonical target!
         $beforeTrigger = $this->dbSnapshot();
@@ -1802,6 +1815,43 @@ final class PublishGenerationTest extends PublicationTestCase
         $contains = $this->asGuestA(fn () => app(ContainsGrant::class)->handle($this->siteA, new PublishedGrantKey($grant->ref->id, $grant->ref->version)));
         self::assertFalse($contains);
 
+        // Compute g6's OWN real ImpactReport via CompareImpact on the committed g6 & g5 manifests from pub_generations (never copy g5 fields, T11-R1-16.3)!
+        $genRows = new GenerationRows();
+        $g5Manifest = $genRows->load($this->siteA, new GenerationRef($this->siteA->installationId, $this->siteA->siteId, 5));
+        $g6Manifest = $genRows->load($this->siteA, new GenerationRef($this->siteA->installationId, $this->siteA->siteId, 6));
+        self::assertNotNull($g5Manifest);
+        self::assertNotNull($g6Manifest);
+        $docRows = new DocumentRows();
+        $g5PinnedRevs = [];
+        foreach ($g5Manifest->nodes as $nId => $locMap) {
+            foreach ($locMap as $loc => $revNum) {
+                $g5PinnedRevs[$nId][$loc] = $docRows->read($this->siteA, new RevisionKey(new DocumentKey($this->siteA, (string) $nId, (string) $loc), (int) $revNum));
+            }
+        }
+        $g6PinnedRevs = [];
+        foreach ($g6Manifest->nodes as $nId => $locMap) {
+            foreach ($locMap as $loc => $revNum) {
+                $g6PinnedRevs[$nId][$loc] = $docRows->read($this->siteA, new RevisionKey(new DocumentKey($this->siteA, (string) $nId, (string) $loc), (int) $revNum));
+            }
+        }
+        $g6Impact = $this->asExtAdminA(fn () => app(CompareImpact::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new BeforeAfter(
+                baseGeneration: 5,
+                beforeRevisions: $g5PinnedRevs,
+                afterRevisions: $g6PinnedRevs,
+                lockedValuesByInstance: $g6Manifest->lockedValues,
+                themeDefaultsByBlock: $g6Manifest->themeDefaults,
+                sourceVersions: [
+                    'fallbackPackage' => $hideReq->package.':'.$hideReq->fallbackVariant,
+                    'release' => $g6Manifest->release,
+                    'theme' => $g6Manifest->theme,
+                ],
+                verifyIndex: true,
+            ),
+        ));
+
         // Record per-generation N09 index traversal digests (graphPin/srcDigest/idxDigest/parity) on EVERY transition & rollback
         // PLUS full HTML snapshots before/dirty/after-rollback/fallback (T11-R1-16.3)!
         $auditsByGen = [
@@ -1810,22 +1860,7 @@ final class PublishGenerationTest extends PublicationTestCase
             3 => $this->extractImpactAudit($g3Cand, $g3ReceiptB),
             4 => $this->extractImpactAudit($g4Cand, $g4ReceiptB),
             5 => $this->extractImpactAudit($g5Cand, $g5Receipt),
-            // g6 (HideExtension) preserves identical node revisions as g5 -> verify N09 parity & attach matching graphPin/srcDigest/idxDigest!
-            6 => [
-                'generation' => 6,
-                'baseGeneration' => 5,
-                'operationKey' => $g6Receipt->operationKey,
-                'purpose' => 'extension_fallback',
-                'manifestHash' => $g6Receipt->manifestHash,
-                'impactHash' => $g6Receipt->impactHash,
-                'graphPin' => $g5Cand->impact->graphPin,
-                'srcDigest' => $g5Cand->impact->srcDigest,
-                'idxDigest' => $g5Cand->impact->idxDigest,
-                'srcEdgeCount' => $g5Cand->impact->srcEdgeCount,
-                'idxEdgeCount' => $g5Cand->impact->idxEdgeCount,
-                'coveredPairs' => $g5Cand->impact->coveredPairs,
-                'parity' => $g5Cand->impact->parity,
-            ],
+            6 => $this->extractImpactAuditFromReport($g6Impact, $g6Receipt, 'extension_fallback'),
         ];
         $generationsWithDigests = [];
         foreach ((new GenerationRows())->listGenerations($this->siteA) as $row) {
@@ -2036,6 +2071,11 @@ final class PublishGenerationTest extends PublicationTestCase
         $this->recordProtocol('negative_release_invalidation', [
             'invalidatedRelease' => 'b1',
             'invalidationReason' => 'security_revocation',
+            'initialPublish' => [
+                'release' => 'b1',
+                'generation' => $g1Receipt->generation,
+                'indexAudit' => $this->extractImpactAudit($g1Cand, $g1Receipt),
+            ],
             'inFlightPublishBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
             'freshPrepareBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
             'rollbackBlocked' => ['status' => 409, 'code' => 'release_invalidated', 'stateUnchanged' => true],
@@ -2045,6 +2085,10 @@ final class PublishGenerationTest extends PublicationTestCase
                 'release' => 'b1-studio-1',
                 'generation' => $g2Receipt->generation,
                 'indexAudit' => $this->extractImpactAudit($g2Cand, $g2Receipt),
+            ],
+            'transitions' => [
+                $this->extractImpactAudit($g1Cand, $g1Receipt),
+                $this->extractImpactAudit($g2Cand, $g2Receipt),
             ],
         ]);
     }
@@ -2724,7 +2768,7 @@ final class PublishGenerationTest extends PublicationTestCase
             ),
             'sess-r2-routes',
         ));
-        $this->asPublisherA(fn () => app(Publish::class)->handle(
+        $g1ReceiptR2 = $this->asPublisherA(fn () => app(Publish::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
             PublishInput::fromCandidate($g1Cand, 'r2-routes-g1'),
@@ -2870,9 +2914,172 @@ final class PublishGenerationTest extends PublicationTestCase
             'deliveryHtmlSha256' => $httpDelSnap['sha256'],
             'snapshot' => $httpDelSnap,
             'transitions' => [
-                $this->extractImpactAudit($g1Cand),
+                $this->extractImpactAudit($g1Cand, $g1ReceiptR2),
                 $this->extractImpactAudit($g2CatCand, $g2RouteOnlyReceipt),
                 $this->extractImpactAudit($g3WeeklyOnlyCand, $g3Receipt),
+            ],
+        ]);
+    }
+
+    /**
+     * T11-V2-R1-01: Single source of truth for reserved system prefixes between CompileRoutes and PublicationRoutes HTTP fallback.
+     * - Root slug `livewire` (ru) is NOT reserved by CompileRoutes::SYSTEM_PREFIXES or mounted routes -> compiles, publishes,
+     *   and is served end-to-end by GET/HEAD /livewire (200) and GET/HEAD /livewire/info (200).
+     * - Every reserved prefix in CompileRoutes::SYSTEM_PREFIXES (/admin, /api, /auth, /preview, /media, /assets, /pages, /public-page)
+     *   is consistently rejected by CompileRoutes (409 reserved_prefix_conflict, DB unchanged) AND by HTTP boundary (404 / mounted owner).
+     */
+    public function testV2ReservedPrefixesConsistencyBetweenCompilerAndHttpIncludingLivewireSlug(): void
+    {
+        $reserved = CompileRoutes::collectReservedPrefixes();
+        self::assertNotContains('livewire', CompileRoutes::SYSTEM_PREFIXES);
+        self::assertNotContains('livewire', $reserved);
+        foreach (CompileRoutes::SYSTEM_PREFIXES as $prefix) {
+            self::assertContains($prefix, $reserved);
+        }
+
+        // 1. Positive end-to-end PHP + HTTP: root page with slug `livewire` + child `livewire/info` (ru).
+        $lwRoot = $this->sealDocument(
+            'livewire-root',
+            NodeKind::Page,
+            new PageBody(
+                parentId: null,
+                slug: 'livewire',
+                seo: ['title' => 'Страница Livewire', 'index' => true],
+                slots: [
+                    'main' => new Slot('main', [
+                        new Placement(
+                            instance: 'lw-intro',
+                            type: 'core.text-media',
+                            schemaVersion: 1,
+                            variant: 'default',
+                            overrides: ['heading' => 'Статья о Livewire', 'text' => 'Обычный опубликованный контент.'],
+                        ),
+                    ]),
+                ],
+            ),
+        );
+        $lwInfo = $this->sealDocument(
+            'livewire-info',
+            NodeKind::Page,
+            new PageBody(
+                parentId: 'livewire-root',
+                slug: 'info',
+                seo: ['title' => 'Подробности Livewire', 'index' => true],
+                slots: [
+                    'main' => new Slot('main', [
+                        new Placement(
+                            instance: 'lw-info-body',
+                            type: 'core.text-media',
+                            schemaVersion: 1,
+                            variant: 'default',
+                            overrides: ['heading' => 'Детали Livewire', 'text' => 'Дочерняя страница.'],
+                        ),
+                    ]),
+                ],
+            ),
+        );
+
+        $cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'livewire-root' => ['ru' => $lwRoot->revision],
+                    'livewire-info' => ['ru' => $lwInfo->revision],
+                ],
+            ),
+            'sess-v2-livewire',
+        ));
+        $compiledPaths = array_map(static fn ($e): string => $e->normalizedPath, $cand->routeMap->entries);
+        self::assertContains('/livewire', $compiledPaths);
+        self::assertContains('/livewire/info', $compiledPaths);
+
+        $receipt = $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($cand, 'v2-livewire-slug-g1'),
+        ));
+        self::assertSame(1, $receipt->generation);
+
+        // Real HTTP GET & HEAD /livewire -> 200 with full HTML5 canonical document!
+        $getLw = $this->get('https://a.test/livewire');
+        $getLw->assertStatus(200);
+        self::assertStringContainsString('no-store', (string) $getLw->headers->get('Cache-Control'));
+        self::assertStringContainsString('text/html', (string) $getLw->headers->get('Content-Type'));
+        $lwHtml = (string) $getLw->getContent();
+        self::assertStringContainsString('<!DOCTYPE html>', $lwHtml);
+        self::assertStringContainsString('<html lang="ru">', $lwHtml);
+        self::assertStringContainsString('<title>Страница Livewire</title>', $lwHtml);
+        self::assertStringContainsString('<link rel="canonical" href="https://a.test/livewire">', $lwHtml);
+        self::assertStringContainsString('Статья о Livewire', $lwHtml);
+
+        $headLw = $this->head('https://a.test/livewire');
+        $headLw->assertStatus(200);
+        self::assertSame('', (string) $headLw->getContent());
+        self::assertStringContainsString('no-store', (string) $headLw->headers->get('Cache-Control'));
+
+        // Child route /livewire/info -> 200 for both GET and HEAD!
+        $getLwInfo = $this->get('https://a.test/livewire/info');
+        $getLwInfo->assertStatus(200);
+        self::assertStringContainsString('<link rel="canonical" href="https://a.test/livewire/info">', (string) $getLwInfo->getContent());
+        self::assertStringContainsString('Детали Livewire', (string) $getLwInfo->getContent());
+
+        $headLwInfo = $this->head('https://a.test/livewire/info');
+        $headLwInfo->assertStatus(200);
+        self::assertSame('', (string) $headLwInfo->getContent());
+
+        // 2. Negative consistency: reserved system prefixes are rejected by BOTH CompileRoutes (409) AND HTTP fallback (404)!
+        $reservedSlugPrefixes = ['admin', 'api', 'auth', 'preview', 'media', 'assets', 'pages', 'public-page'];
+        $compilerRejected = [];
+        foreach ($reservedSlugPrefixes as $prefix) {
+            $badRev = $this->sealDocument(
+                'bad-prefix-'.$prefix,
+                NodeKind::Page,
+                new PageBody(null, $prefix, ['title' => 'Bad '.$prefix, 'index' => true], ['main' => new Slot('main', [])]),
+            );
+            $this->assertPrepareRejected('reserved_prefix_conflict', 409, new ChangeSet(
+                baseGeneration: 1,
+                revisions: ['bad-prefix-'.$prefix => ['ru' => $badRev->revision]],
+            ));
+            $compilerRejected[$prefix] = 409;
+        }
+
+        $httpProbes = [
+            '/api/v1/offers?ids=v1' => 404,
+            '/%61pi/v1/offers?ids=v1' => 404,
+            '/admin/nonexistent' => 404,
+            '/auth/nonexistent' => 404,
+            '/preview/nonexistent/deep' => 404,
+            '/media/nonexistent' => 404,
+            '/assets/nonexistent' => 404,
+            '/pages/nonexistent/deep' => 404,
+        ];
+        $httpObserved = [];
+        foreach ($httpProbes as $uri => $expectedStatus) {
+            $resp = $this->get('https://a.test'.$uri);
+            $resp->assertStatus($expectedStatus);
+            self::assertSame('', (string) $resp->getContent(), "Reserved URI {$uri} must return empty 404 body");
+            self::assertStringContainsString('no-store', (string) $resp->headers->get('Cache-Control'));
+            $httpObserved[$uri] = $resp->getStatusCode();
+        }
+        // Mounted /admin remains owned by Filament (403, not CMS fallback).
+        $adminResp = $this->get('https://a.test/admin');
+        $adminResp->assertStatus(403);
+        $adminResp->assertExactJson(['error' => 'forbidden']);
+
+        $this->recordProtocol('v2_reserved_prefixes_consistency', [
+            'singleSourceSystemPrefixes' => CompileRoutes::SYSTEM_PREFIXES,
+            'livewireReservedInCompiler' => in_array('livewire', $reserved, true),
+            'getLivewireStatus' => $getLw->getStatusCode(),
+            'headLivewireStatus' => $headLw->getStatusCode(),
+            'getLivewireInfoStatus' => $getLwInfo->getStatusCode(),
+            'headLivewireInfoStatus' => $headLwInfo->getStatusCode(),
+            'compilerRejectedPrefixes' => $compilerRejected,
+            'httpReservedFallbackProbes' => $httpObserved,
+            'mountedAdminStatus' => $adminResp->getStatusCode(),
+            'transitions' => [
+                $this->extractImpactAudit($cand, $receipt),
             ],
         ]);
     }

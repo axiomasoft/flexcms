@@ -13,6 +13,7 @@ use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
+use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Context\PublicExecution;
@@ -189,10 +190,10 @@ final readonly class PublicationRoutes
             $rawUri = '/';
         }
 
-        // System-owned prefixes (admin, api, media, livewire, etc.) are NEVER served by CMS public fallback.
+        // System-owned prefixes use the single source of truth from CompileRoutes (T11-V2-R1-01).
         $pathPart = (string) (parse_url($rawUri, PHP_URL_PATH) ?: '/');
-        $firstSegment = strtolower(explode('/', ltrim($pathPart, '/'), 2)[0]);
-        if (in_array($firstSegment, ['admin', 'api', 'livewire', 'media', 'filament', 'storage', 'assets', '_debugbar', '_ignition'], true)) {
+        $firstSegment = strtolower(rawurldecode(explode('/', ltrim($pathPart, '/'), 2)[0]));
+        if ($firstSegment !== '' && in_array($firstSegment, CompileRoutes::collectReservedPrefixes(), true)) {
             return response('', 404, ['Cache-Control' => 'private, no-store']);
         }
 
