@@ -51,3 +51,38 @@ flock -x "$W2_STATE/stand.lock" bash tools/release/build-current.sh "$PROFILE" "
 Сборка читает исходники через `git archive HEAD`. Composer исключает dev-пакеты из рабочей копии без сети. После проверки обоих планов схем, холодного и тёплого запуска сборщик подписывает `application.zip` тестовым ключом `BuildSetup.php --fixture-trust`. Для каждого профиля передать ZIP, конверт `manifest.json`, `plan.json` и `application.zip.sha256`. Выпуск `b1` предназначен только для локального testMode.
 
 Для CurrentArchiveTest подключить результат одного профиля в `/release:ro`, передать полный `CANDIDATE_SHA` и запустить тест из штатного тестового корня профиля. Для повторной проверки без checkout можно указать пустой каталог `T27_REPLAY_DIR`. Тест оставит там повторно проверенное дерево `private/staging/offline/tree`. Кеши Laravel размещать вне дерева выпуска. Доверенный PROFILE_PLAN_SHA256 берётся из packageSetDigest проверенного конверта.
+# Local theme tokens (T30)
+
+`themes/agency/tokens.json` and `themes/showcase/tokens.json` are portable local
+palettes. Child values override the single parent's values. The generated
+`theme.json` keeps the existing compiler contract; `CompileBlocks` remains the
+only publisher of immutable CSS and release manifests. The supplier pin in
+`profiles/theme.json` is unchanged.
+
+From the selected profile's `/app`, with vendor mounted read only:
+
+```sh
+php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/build-theme-tokens.php --source-root=/repo --write
+php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/build-theme-tokens.php --source-root=/repo
+```
+
+Run build commands under the W2 shared `stand.lock`. Authoring with `--write`
+requires a writable theme source checkout; verification and release compilation
+use read only sources. `compile-blocks.php` rejects stale generated palettes
+before publishing. The token command validates all inputs before writing; it
+does not publish a release. Theme inputs accept opaque six digit RGB colours,
+reject symlinks and preserve the existing one parent depth restriction.
+
+Theme IDs for T38: `agency`, `showcase` (parent `agency`). Pickup variants:
+`default`, `compact`; exact supplier `compact` precedes any `default` fallback.
+The public document owns the common CSS scope on `<body data-site>`, including
+exact supplier variants. Agency's default override, inherited by showcase,
+supplies a native sequential focus target. It uses Themeply's pinned
+`:focus-visible` rule with the local focus token. Locales belong to presentation
+data; theme selection and CSS do not depend on locale or JavaScript.
+
+Keep previous release caches, compiled views, source templates and asset
+directories together. Roll back by loading the previous verified registry;
+never regenerate old CSS from a changed palette. Public paths contain both
+release ID and CSS digest. No schema, pricing, publication authority, C3
+`deltaDigest`, ports or dependencies change.

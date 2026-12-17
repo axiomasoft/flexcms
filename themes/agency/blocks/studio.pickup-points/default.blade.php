@@ -1,4 +1,4 @@
-<section class="pickup pickup--agency">
+<section class="pickup pickup--agency" tabindex="0" style="--color-focus-ring: var(--site-accent)">
     <h2>{{ $view->label }}</h2>
     <ol class="pickup__list">
         @forelse ($view->items as $point)
