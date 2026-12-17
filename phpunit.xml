@@ -15,6 +15,10 @@
       <directory>tests/Feature/Sites</directory>
       <directory>tests/Arch</directory>
     </testsuite>
+    <testsuite name="T05">
+      <directory>tests/Acceptance/Bootstrap</directory>
+      <directory>tests/Issuer</directory>
+    </testsuite>
     <testsuite name="T07">
       <file>tests/Feature/PickupBackfillTest.php</file>
       <file>tests/Feature/DistrictUpgradeTest.php</file>

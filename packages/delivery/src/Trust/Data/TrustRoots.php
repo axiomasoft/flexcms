@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Delivery\Trust\Data;
+
+use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Delivery\Trust\TrustException;
+
+final readonly class TrustRoots
+{
+    /** @var array<string, TrustKey> */
+    public array $keysByKid;
+
+    /**
+     * @param  list<TrustKey>  $keys
+     * @param  list<string>  $allowedStudioIssuers
+     */
+    public function __construct(
+        public int $version,
+        public string $rootKid,
+        public string $rootPublicKeyB64,
+        public string $trustSetDigest,
+        public array $keys,
+        public bool $testOnly = false,
+        public ?string $validFrom = null,
+        public ?string $validUntil = null,
+        public array $allowedStudioIssuers = [],
+    ) {
+        if ($version < 1) {
+            throw new TrustException('invalid_trust_version', 'trust_roots', 'Trust root version must be >= 1.', 400);
+        }
+        $rawRoot = CanonicalJson::decodeBase64Strict($rootPublicKeyB64, 'rootPublicKeyB64');
+        if (strlen($rawRoot) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+            throw new TrustException('invalid_public_key_length', 'trust_roots', 'Root Ed25519 public key must be 32 bytes.', 400);
+        }
+        if (! CanonicalJson::isLowerHex($trustSetDigest, 64)) {
+            throw new TrustException('invalid_digest', 'trust_roots', 'trustSetDigest must be 64 lowercase hex chars.', 400);
+        }
+        $byKid = [];
+        foreach ($keys as $key) {
+            if (isset($byKid[$key->kid])) {
+                throw new TrustException('duplicate_kid', 'trust_roots', "Duplicate kid in trust set: {$key->kid}.", 400, ['kid' => $key->kid]);
+            }
+            $byKid[$key->kid] = $key;
+        }
+        $this->keysByKid = $byKid;
+    }
+
+    /**
+     * @param  list<string>  $allowedStudioIssuers
+     */
+    public static function fromTrustSetJson(
+        string $rawTrustSetJson,
+        int $version,
+        string $rootKid,
+        string $rootPublicKeyB64,
+        ?string $validFrom = null,
+        ?string $validUntil = null,
+        array $allowedStudioIssuers = [],
+    ): self {
+        $parsed = CanonicalJson::decodeStrict($rawTrustSetJson);
+        if (! is_array($parsed)) {
+            throw new TrustException('invalid_trust_set', 'trust_roots', 'Trust set must be a JSON object.', 400);
+        }
+        if (($parsed['algorithm'] ?? null) !== 'Ed25519') {
+            throw new TrustException('unsupported_algorithm', 'trust_roots', 'Only Ed25519 algorithm is supported.', 400);
+        }
+        if (! isset($parsed['keys']) || ! is_array($parsed['keys']) || ! array_is_list($parsed['keys'])) {
+            throw new TrustException('invalid_trust_set', 'trust_roots', 'Trust set keys must be a list.', 400);
+        }
+        $keys = [];
+        foreach ($parsed['keys'] as $entry) {
+            if (! is_array($entry)) {
+                throw new TrustException('invalid_trust_key', 'trust_roots', 'Each trust key must be an object.', 400);
+            }
+            $keys[] = TrustKey::fromArray($entry);
+        }
+
+        return new self(
+            version: $version,
+            rootKid: $rootKid,
+            rootPublicKeyB64: $rootPublicKeyB64,
+            trustSetDigest: CanonicalJson::sha256($rawTrustSetJson),
+            keys: $keys,
+            testOnly: (bool) ($parsed['testOnly'] ?? false),
+            validFrom: $validFrom,
+            validUntil: $validUntil,
+            allowedStudioIssuers: $allowedStudioIssuers,
+        );
+    }
+
+    public function findKey(string $kid): ?TrustKey
+    {
+        return $this->keysByKid[$kid] ?? null;
+    }
+
+    public function rawRootPublicKey(): string
+    {
+        return CanonicalJson::decodeBase64Strict($this->rootPublicKeyB64, 'rootPublicKeyB64');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'version' => $this->version,
+            'rootKid' => $this->rootKid,
+            'rootPublicKeyB64' => $this->rootPublicKeyB64,
+            'trustSetDigest' => $this->trustSetDigest,
+            'testOnly' => $this->testOnly,
+            'validFrom' => $this->validFrom,
+            'validUntil' => $this->validUntil,
+            'allowedStudioIssuers' => $this->allowedStudioIssuers,
+            'keys' => array_map(static fn (TrustKey $k): array => $k->toArray(), $this->keys),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        $keys = [];
+        foreach ((array) ($data['keys'] ?? []) as $entry) {
+            if (! is_array($entry)) {
+                throw new TrustException('invalid_trust_key', 'trust_roots', 'Invalid key entry.', 400);
+            }
+            $keys[] = TrustKey::fromArray($entry);
+        }
+
+        return new self(
+            version: (int) ($data['version'] ?? 0),
+            rootKid: (string) ($data['rootKid'] ?? ''),
+            rootPublicKeyB64: (string) ($data['rootPublicKeyB64'] ?? ''),
+            trustSetDigest: (string) ($data['trustSetDigest'] ?? ''),
+            keys: $keys,
+            testOnly: (bool) ($data['testOnly'] ?? false),
+            validFrom: isset($data['validFrom']) && is_string($data['validFrom']) ? $data['validFrom'] : null,
+            validUntil: isset($data['validUntil']) && is_string($data['validUntil']) ? $data['validUntil'] : null,
+            allowedStudioIssuers: array_values(array_map('strval', (array) ($data['allowedStudioIssuers'] ?? []))),
+        );
+    }
+}
