@@ -9,15 +9,23 @@ use CoreX\Context\Laravel\WorkAuthentication;
 use FlexCMS\Delivery\Installation\StorefrontStep;
 use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
 use FlexCMS\Sites\SitesModule;
+use FlexStore\Storefront\Tests\HoldsSeedPlan;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\Feature\Sites\SiteCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Sites/SiteCase.php';
+require_once dirname(__DIR__, 3).'/packages/storefront/tests/HoldsSeedPlan.php';
 
 final class VerifiedProfileRightsTest extends SiteCase
 {
+    use HoldsSeedPlan;
+
+    private const array SEED_TESTS = [
+        'testOrdersRequireStoreAndExplicitPermission',
+    ];
+
     protected function provision(): void
     {
         // Keep the installation open for the first admin and retries.
@@ -184,12 +192,10 @@ final class VerifiedProfileRightsTest extends SiteCase
         }
         parent::provision();
         if ($store) {
-            require_once base_path('packages/delivery/src/Installation/InstallFailure.php');
-            require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
             DB::table('dlv_installations')->update(['stage' => 'installing']);
             try {
                 VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () =>
-                    $this->staff(fn () => app(StorefrontStep::class)->handle($this->a, $install, self::INSTALL, hash('sha256', 'b1')))));
+                    $this->staff(fn () => app(StorefrontStep::class)->handle($this->a, $install, $this->seedPlan))));
             } finally {
                 DB::table('dlv_installations')->update(['stage' => 'ready']);
             }

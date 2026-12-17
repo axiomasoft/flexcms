@@ -25,7 +25,7 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Delivery\Bootstrap\BootstrapException;
 use FlexCMS\Delivery\Bootstrap\StagingTree;
-use FlexCMS\Delivery\Installation\StorefrontStep;
+use FlexCMS\Delivery\Installation\PlanInstall;
 use FlexCMS\Delivery\Recovery\Data\OperatorApproval;
 use FlexCMS\Delivery\Recovery\Data\RecoveryIntent;
 use FlexCMS\Delivery\Recovery\Data\RestoreEvidence;
@@ -72,7 +72,6 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\Queue\PrepareSiteWork;
 use FlexCMS\Sites\Queue\RunSiteWork;
 use FlexCMS\Sites\Viewer;
@@ -82,7 +81,7 @@ use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use FlexStore\Storefront\Events\OutboxDispatcher;
 use FlexStore\Storefront\Events\SignedExchange;
 use FlexStore\Storefront\Queries\ReadOrder;
-use Illuminate\Http\Request;
+use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -100,6 +99,7 @@ use Tests\Support\ReceiptReceiver\Signer;
 use Tests\Support\RetryTimeline;
 use ZipArchive;
 
+require_once dirname(__DIR__, 3).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Publication/PublicationTestCase.php';
 require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
@@ -125,6 +125,14 @@ require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
  */
 final class ReleaseRecoveryTest extends PublicationTestCase
 {
+    use SeedsStorefront;
+
+    private const array SEED_TESTS = [
+        'testStandAReleaseLifecycleRollbackAndOrdersPreserved',
+        'testStandBIsolatedRecoveryReplayN05N15AndOperatorGate',
+        'testNegativeControlsAndFailureGates',
+    ];
+
     private const string PANEL = 'https://a.test/admin/extensions';
     private const string CAPTION = 'Покажите номер заказа при выдаче';
     private const string DRAFT_CANARY = 'd8-closed-draft-canary';
@@ -308,6 +316,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            // The release barrier must see no idle installer transactions.
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
@@ -788,6 +798,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
@@ -1500,6 +1511,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         // Run before closing the CoreX route so installDemo runs on an open route.
         if ($this->profile === 'store') {
             $this->installDemo();
+            app(PlanInstall::class)->release();
             $this->configureReceiver(enabled: true, paused: true);
             $deployment = (string) config('corex.scope.deployment_id');
             $routeStub = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch1, 4, 'open', [$epoch1]);
@@ -2196,25 +2208,6 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'storefront.receiver.timeoutSeconds' => 5,
             'storefront.receiver.clockSkewSeconds' => 300,
         ]);
-    }
-
-    private function installDemo(): DemoRefs
-    {
-        require_once $this->repoRoot.'/packages/delivery/src/Installation/load.php';
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontStep::class)->handle(
-                $this->siteA,
-                $install,
-                self::INSTALL,
-                hash('sha256', 'b1'),
-            )));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
     }
 
     /** @return array{guest: string, token: string, cartId: string, offer: array<string, mixed>, confirmBody: array<string, mixed>} */

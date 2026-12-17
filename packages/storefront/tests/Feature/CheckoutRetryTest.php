@@ -83,6 +83,10 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         self::assertSame(0, $this->stockLevel($refs)->available);
         self::assertSame(1, $this->stockLevel($refs)->reserved);
 
+        self::assertEquals($refs, $this->installDemo());
+        self::assertSame(0, $this->stockLevel($refs)->available);
+        self::assertSame(1, DB::table('cmz_stock_movements')->where('kind', 'receipt')->count());
+
         $convertedCart = Sales::carts()->find(new CartId($flow['cartId']));
         self::assertSame(CartState::Converted, $convertedCart->state);
         self::assertSame(4, $convertedCart->version);

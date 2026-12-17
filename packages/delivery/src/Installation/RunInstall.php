@@ -108,7 +108,7 @@ final readonly class RunInstall
                 });
                 $plan->boundary('before.seed');
                 if ($plan->intent->receipt->profile === 'store') {
-                    app(StorefrontStep::class)->handle(app(\FlexCMS\Sites\SiteScope::class), $install, $plan->operation, $plan->digest);
+                    app(StorefrontStep::class)->handle(app(\FlexCMS\Sites\SiteScope::class), $install, $plan);
                 }
             })
         );
