@@ -54,6 +54,142 @@ use Studio\Pickup\Queries\RecordSnapshot;
  */
 final class EditPage extends Component
 {
+    use \Livewire\WithFileUploads;
+
+    #[Locked]
+    public ?array $imageTarget = null;
+    public $mediaFile = null;
+    public string $imageAlt = '';
+    public bool $imageDecorative = false;
+    #[Locked]
+    public ?string $reviewedImage = null;
+
+    public function openImagePicker(string $instance, string $fieldId): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($instance, $fieldId): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $field = $this->imageField($instance, $fieldId);
+            $this->imageTarget = [$instance, $fieldId];
+            $this->imageAlt = $field['value']['alt'] ?? '';
+            $this->imageDecorative = $field['value']['decorative'] ?? false;
+            $this->reviewedImage = null;
+        });
+    }
+
+    public function imageSources(): array
+    {
+        $sources = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$sources): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            $sources = app(\FlexCMS\MediaPublication\SourceLibrary::class)->sources($scope, $viewer);
+        });
+        return $sources;
+    }
+
+    public function canManageImages(): bool
+    {
+        $allowed = false;
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$allowed): void {
+            $allowed = $this->authorizer()->can($scope, $viewer, 'publish', $this->nodeId);
+        });
+        return $allowed;
+    }
+
+    /** Publication panel calls this after sealing, then passes receipts to its ChangeSet. */
+    public function prepareImages(int $revision): array
+    {
+        $grants = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($revision, &$grants): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'publish', $this->nodeId);
+            $grants = app(\FlexCMS\Content\Editing\PrepareImages::class)->handle($scope, $viewer,
+                new \FlexCMS\Content\Documents\RevisionKey(new DocumentKey($scope, $this->nodeId, $this->locale), $revision));
+        });
+        return $grants;
+    }
+
+    public function chooseImage(string $fileId): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($fileId): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            [$instance, $fieldId] = $this->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
+            $this->imageField($instance, $fieldId);
+            $source = app(\FlexCMS\MediaPublication\SourceLibrary::class)->source($scope, $viewer, $fileId);
+            $image = new \FlexCMS\Content\Documents\ImageUse($source->fileId, $this->imageDecorative ? '' : $this->imageAlt, $this->imageDecorative);
+            $this->setLocalField($instance, $fieldId, $image->toArray());
+            $this->imageTarget = null;
+        });
+    }
+
+    public function uploadImage(): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
+            [$instance, $fieldId] = $this->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
+            $this->imageField($instance, $fieldId);
+            $file = $this->mediaFile;
+            if (!$file instanceof \Illuminate\Http\UploadedFile || !$file->isValid() || $file->getSize() > 5242880) {
+                throw new ContentException('upload', 422, 'Choose a JPEG or PNG up to 5 MiB.');
+            }
+            app(\FlexCMS\MediaPublication\StoreSource::class)->handle($scope, $viewer, new \FlexCMS\MediaPublication\SourceUpload(
+                'panel-'.hash('sha256', $file->get()), 'attachment', $file->getClientOriginalName(), $file->get()));
+            $this->mediaFile = null;
+        });
+    }
+
+    public function reviewImageUses(string $fileId): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($fileId): void {
+            app(\FlexCMS\MediaPublication\SourceLibrary::class)->uses($scope, $viewer, $fileId);
+            $this->reviewedImage = $fileId;
+        });
+    }
+
+    public function reviewedImageUses(): array
+    {
+        if ($this->reviewedImage === null) { return []; }
+        $uses = [];
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use (&$uses): void {
+            $uses = app(\FlexCMS\MediaPublication\SourceLibrary::class)->uses($scope, $viewer, $this->reviewedImage);
+        });
+        return $uses;
+    }
+
+    public function revokeImageUse(string $grantId, bool $sourceWide = false): void
+    {
+        $this->withSite(function (SiteScope $scope, Viewer $viewer) use ($grantId, $sourceWide): void {
+            $this->authorizer()->assertAllowed($scope, $viewer, 'publish', $this->nodeId);
+            $uses = $this->reviewedImageUses();
+            foreach ($uses as $use) {
+                if ($use['grant']['id'] !== $grantId) { continue; }
+                app(\FlexCMS\MediaPublication\RevokeGrant::class)->handle($scope, $viewer,
+                    new \FlexCMS\MediaPublication\GrantRef($grantId, $use['grant']['version']),
+                    'panel-revoke-'.hash('sha256', ($sourceWide ? 'source:'.$this->reviewedImage : 'use:'.$grantId)), $sourceWide);
+                return;
+            }
+            throw new ContentException('image_use', 404, 'Review current uses before revoking.');
+        });
+    }
+
+    private function imageField(string $instance, string $fieldId): array
+    {
+        $find = function (array $slots) use (&$find, $instance, $fieldId): ?array {
+            foreach ($slots as $items) {
+                foreach ($items as $item) {
+                    if (($item['instance'] ?? '') === $instance && ($item['action'] ?? '') !== 'delete') {
+                        return $item['fields'][$fieldId] ?? null;
+                    }
+                    if ($field = $find($item['slots'] ?? [])) { return $field; }
+                }
+            }
+            return null;
+        };
+        $field = $find($this->form?->slots ?? []);
+        if (($field['spec']['type'] ?? '') !== 'image-use' || ($field['origin']['locked'] ?? false)) {
+            throw new ContentException('image_target', 422, 'Choose an editable image field.');
+        }
+        return $field;
+    }
+
     #[Locked]
     public string $nodeId = '';
 

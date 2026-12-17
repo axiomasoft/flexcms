@@ -13,6 +13,7 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Sites\ActionRequest;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\Node;
 use FlexCMS\Sites\ResolveSite;
@@ -21,7 +22,6 @@ use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 /**
@@ -118,6 +118,9 @@ final class PublicationAuthorizer
 
             // Check CoreX record-level decision on sit_nodes when mapped.
             $siteNode = $this->findSiteNode($scope, $nodeId, $rev->body instanceof PageBody ? $rev->body->slug : null);
+            if ($siteNode === null && preg_match('/^page-[a-f0-9]{64}$/D', $nodeId)) {
+                throw new PublicationException('media_consumer_unbound', 409, 'Content page has no Sites consumer binding.');
+            }
             if ($siteNode !== null && !$checker->canOnRecord($principal, $right, $siteNode)) {
                 throw new PublicationException(
                     'forbidden',
@@ -402,16 +405,6 @@ final class PublicationAuthorizer
 
     private function findSiteNode(SiteScope $scope, string $nodeId, ?string $slug): ?Node
     {
-        if (Str::isUuid($nodeId)) {
-            $found = Node::query()->where($scope->key()->columns())->where('id', $nodeId)->first();
-            if ($found !== null) {
-                return $found;
-            }
-        }
-        if ($slug !== null && $slug !== '') {
-            return Node::query()->where($scope->key()->columns())->where('slug', $slug)->first();
-        }
-
-        return Node::query()->where($scope->key()->columns())->where('slug', $nodeId)->first();
+        return app(PageConsumers::class)->resolve($scope, $nodeId, $slug);
     }
 }

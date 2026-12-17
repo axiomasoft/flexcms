@@ -30,12 +30,15 @@ final class PublicationBindings extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(\FlexCMS\Content\Editing\PrepareImages::class, \App\Publication\PreparePageImages::class);
         $this->app->scoped(ActiveImageUses::class, static fn ($app): ActiveImageUses => new ActiveImageUses(
             containsGrant: $app->make(ContainsGrant::class),
             generations: $app->make(GenerationRows::class),
         ));
         $this->app->scoped(ActiveGrantUses::class, static fn ($app): ActiveGrantUses => $app->make(ActiveImageUses::class));
         $this->app->scoped(Retention::class, static fn ($app): Retention => $app->make(ActiveImageUses::class));
+        $this->app->scoped(\FlexCMS\MediaPublication\Contracts\ActiveImageLocations::class,
+            static fn ($app) => $app->make(ActiveImageUses::class));
 
         $this->app->singleton(ExtensionDisplay::class);
         $this->app->singleton(ExtensionGate::class, static fn ($app): ExtensionGate => $app->make(ExtensionDisplay::class));

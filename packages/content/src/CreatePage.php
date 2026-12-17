@@ -12,6 +12,7 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\Contracts\PageConsumers;
 use Illuminate\Support\Facades\DB;
 
 /** Creates Content's node and first draft under one admission and transaction. */
@@ -22,6 +23,7 @@ final readonly class CreatePage
         private SaveDraft $saveDraft,
         private BlockRegistry $registry,
         private ContentAuthorizer $authorizer,
+        private PageConsumers $consumers,
     ) {}
 
     /** Payload is read only after scope, principal and write authorization. */
@@ -67,6 +69,7 @@ final readonly class CreatePage
                 if ($creation['author'] !== $principal->principalId() || !hash_equals($creation['inputHash'], $hash)) {
                     throw new ContentException('idempotency_conflict', 409, 'Repeat key was used for another input or author.');
                 }
+                $this->consumers->register($scope, $viewer, $nodeId, $body->seo['title']);
                 return $nodeId;
             }
             if ($this->rows->findNode($scope, $nodeId) !== null) {
@@ -76,6 +79,7 @@ final readonly class CreatePage
             $initial = new DraftDocument(1, 1, NodeKind::Page, $key, 0, null, $body);
             $this->saveDraft->handle($scope, $viewer,
                 new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, []), $initial);
+            $this->consumers->register($scope, $viewer, $nodeId, $body->seo['title']);
             $this->rows->rememberCreation($scope, $key, $principal->principalId(), $hash);
 
             return $nodeId;

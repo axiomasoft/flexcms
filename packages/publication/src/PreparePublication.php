@@ -39,11 +39,11 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ThemeSelection;
 use FlexCMS\Render\Themes\BuildLayers;
+use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Prepares a deterministic, verified PublicationCandidate outside any write transaction (C4).
@@ -843,30 +843,7 @@ final class PreparePublication
 
     private function resolvePageConsumerId(SiteScope $scope, string $nodeId, string $slug): ?string
     {
-        if (Str::isUuid($nodeId)) {
-            $id = DB::table('sit_nodes')
-                ->where($scope->key()->columns())
-                ->where('id', $nodeId)
-                ->value('id');
-            if (is_string($id)) {
-                return $id;
-            }
-        }
-
-        $bySlug = DB::table('sit_nodes')
-            ->where($scope->key()->columns())
-            ->where('slug', $slug)
-            ->value('id');
-        if (is_string($bySlug)) {
-            return $bySlug;
-        }
-
-        $byNodeId = DB::table('sit_nodes')
-            ->where($scope->key()->columns())
-            ->where('slug', $nodeId)
-            ->value('id');
-
-        return is_string($byNodeId) ? $byNodeId : null;
+        return app(PageConsumers::class)->resolve($scope, $nodeId, $slug)?->id;
     }
 
     /**
