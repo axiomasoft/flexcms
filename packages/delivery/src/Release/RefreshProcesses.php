@@ -23,9 +23,14 @@ final readonly class RefreshProcesses
         $processes = is_array($result['processes'] ?? null) ? $result['processes'] : [];
 
         $stalePids = [];
+        $invalidPid = false;
         foreach ($processes as $proc) {
+            if (! is_int($proc['pid'] ?? null) || $proc['pid'] <= 0) {
+                $invalidPid = true;
+                continue;
+            }
             if (($proc['releaseId'] ?? '') !== $pointer->releaseId) {
-                $stalePids[] = (int) $proc['pid'];
+                $stalePids[] = $proc['pid'];
             }
         }
 
@@ -34,6 +39,8 @@ final readonly class RefreshProcesses
             $reason = 'caches_not_cleared';
         } elseif ($processes === []) {
             $reason = 'no_running_processes';
+        } elseif ($invalidPid) {
+            $reason = 'invalid_process_pid';
         } elseif ($stalePids !== []) {
             $reason = 'stale_process_version';
         }

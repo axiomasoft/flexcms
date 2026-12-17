@@ -143,7 +143,21 @@ final readonly class VerifyOutcomes
             );
         }
 
+        $confirmedByOrder = [];
         foreach ($reconciliations as $rec) {
+            if (! is_array($rec)) {
+                return new OutcomeReport(
+                    reconciled: false,
+                    reasonCode: 'invalid_reconciliation_record',
+                    profile: $intent->profile,
+                    localOrderIds: $localIds,
+                    externalOrderIds: $externalIds,
+                    externalEffects: $externalEffects,
+                    missingOrders: 0,
+                    replayedPosts: $replayedPosts,
+                    reconciliations: $reconciliations,
+                );
+            }
             if (($rec['status'] ?? null) !== 'delivered') {
                 return new OutcomeReport(
                     reconciled: false,
@@ -157,6 +171,90 @@ final readonly class VerifyOutcomes
                     reconciliations: $reconciliations,
                 );
             }
+            $recOrderId = $rec['orderId'] ?? null;
+            if (! is_string($recOrderId) || trim($recOrderId) === '') {
+                return new OutcomeReport(
+                    reconciled: false,
+                    reasonCode: 'invalid_reconciliation_record',
+                    profile: $intent->profile,
+                    localOrderIds: $localIds,
+                    externalOrderIds: $externalIds,
+                    externalEffects: $externalEffects,
+                    missingOrders: 0,
+                    replayedPosts: $replayedPosts,
+                    reconciliations: $reconciliations,
+                );
+            }
+            $recReceiptId = $rec['receiptId'] ?? null;
+            if (! is_string($recReceiptId) || trim($recReceiptId) === '') {
+                return new OutcomeReport(
+                    reconciled: false,
+                    reasonCode: 'missing_receipt_id',
+                    profile: $intent->profile,
+                    localOrderIds: $localIds,
+                    externalOrderIds: $externalIds,
+                    externalEffects: $externalEffects,
+                    missingOrders: 0,
+                    replayedPosts: $replayedPosts,
+                    reconciliations: $reconciliations,
+                );
+            }
+            $recEpoch = $rec['epoch'] ?? null;
+            if (! is_string($recEpoch) || ! hash_equals($route->restoreEpoch, $recEpoch)) {
+                return new OutcomeReport(
+                    reconciled: false,
+                    reasonCode: 'reconciliation_epoch_mismatch',
+                    profile: $intent->profile,
+                    localOrderIds: $localIds,
+                    externalOrderIds: $externalIds,
+                    externalEffects: $externalEffects,
+                    missingOrders: 0,
+                    replayedPosts: $replayedPosts,
+                    reconciliations: $reconciliations,
+                );
+            }
+            if (isset($confirmedByOrder[$recOrderId])) {
+                return new OutcomeReport(
+                    reconciled: false,
+                    reasonCode: 'duplicate_reconciliation_order',
+                    profile: $intent->profile,
+                    localOrderIds: $localIds,
+                    externalOrderIds: $externalIds,
+                    externalEffects: $externalEffects,
+                    missingOrders: 0,
+                    replayedPosts: $replayedPosts,
+                    reconciliations: $reconciliations,
+                );
+            }
+            $confirmedByOrder[$recOrderId] = $rec;
+        }
+
+        if (array_diff($localIds, array_keys($confirmedByOrder)) !== []) {
+            return new OutcomeReport(
+                reconciled: false,
+                reasonCode: 'unreconciled_orders',
+                profile: $intent->profile,
+                localOrderIds: $localIds,
+                externalOrderIds: $externalIds,
+                externalEffects: $externalEffects,
+                missingOrders: 0,
+                replayedPosts: $replayedPosts,
+                reconciliations: $reconciliations,
+            );
+        }
+
+        if (array_diff(array_keys($confirmedByOrder), $localIds) !== []) {
+            return new OutcomeReport(
+                reconciled: false,
+                reasonCode: 'unexpected_reconciliation_order',
+                profile: $intent->profile,
+                localOrderIds: $localIds,
+                externalOrderIds: $externalIds,
+                externalEffects: $externalEffects,
+                missingOrders: 0,
+                replayedPosts: $replayedPosts,
+                reconciliations: $reconciliations,
+            );
         }
 
         return new OutcomeReport(

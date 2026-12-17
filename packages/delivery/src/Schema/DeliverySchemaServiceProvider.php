@@ -42,6 +42,22 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $releaseAutoload = dirname(__DIR__).'/Release/autoload.php';
+        if (is_file($releaseAutoload)) {
+            require_once $releaseAutoload;
+            if ($this->app->bound(\Illuminate\Contracts\Http\Kernel::class)) {
+                $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
+                if (method_exists($kernel, 'prependMiddleware')) {
+                    $kernel->prependMiddleware(\FlexCMS\Delivery\Release\WriteBarrierMiddleware::class);
+                }
+            }
+            if (class_exists(\Illuminate\Queue\Events\JobProcessing::class)) {
+                $this->app->make(Dispatcher::class)->listen(\Illuminate\Queue\Events\JobProcessing::class, static function (): void {
+                    (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
+                });
+            }
+        }
+
         if ($this->app->runningInConsole()) {
             $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static function (ArtisanStarting $event): void {
                 $event->artisan->resolveCommands([SchemaCommand::class]);

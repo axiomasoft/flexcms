@@ -144,6 +144,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     private string $receiverPgDb = '';
     /** @var list<string> */
     private array $symlinks = [];
+    /** @var list<Process> */
+    private array $managedProcesses = [];
 
     protected function setUp(): void
     {
@@ -184,6 +186,13 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         foreach (['STORAGE', 'CATALOG', 'TRUST'] as $k) {
             putenv('FLEXCMS_EXTENSION_'.$k);
         }
+        putenv(WriteBarrier::ENV_BARRIER_FILE);
+        foreach ($this->managedProcesses as $proc) {
+            if ($proc->isRunning()) {
+                $proc->stop(2);
+            }
+        }
+        $this->managedProcesses = [];
         if ($this->receiverProc !== null) {
             if ($this->receiverProc->isRunning()) {
                 $this->receiverProc->stop(2);
@@ -346,15 +355,70 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(SequenceDecision::STATUS_NEW, $b2SeqDecision->status);
         $studioFloor = $b2SeqDecision->nextFloor;
 
-        // 10:03 Apply compatible b2-studio-1 on base b2.
+        // 10:03 Apply compatible b2-studio-1 on base b2 with real PG writer probes & real OS process reload.
         $reconciler = new ReconcileRelease();
-        $reloader = static fn (PointerState $p): array => [
-            'cachesCleared' => true,
-            'processes' => [
-                ['pid' => 1001, 'role' => 'fpm', 'releaseId' => $p->releaseId],
-                ['pid' => 1002, 'role' => 'worker', 'releaseId' => $p->releaseId],
-            ],
-        ];
+        $countActiveTx = static fn (): int => (int) DB::selectOne(
+            "SELECT count(*) AS cnt FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state IN ('active', 'idle in transaction', 'idle in transaction (aborted)')"
+        )->cnt;
+        $activeWorkers = [];
+        $countActiveWorkers = static function () use (&$activeWorkers): int {
+            $running = 0;
+            foreach ($activeWorkers as $w) {
+                if ($w->isRunning()) {
+                    ++$running;
+                }
+            }
+
+            return $running;
+        };
+        $previousPids = [];
+        $reloader = function (PointerState $p) use (&$previousPids): array {
+            foreach ($this->managedProcesses as $oldProc) {
+                if ($oldProc->isRunning()) {
+                    $oldProc->stop(2);
+                }
+            }
+            $this->managedProcesses = [];
+
+            $processes = [];
+            foreach (['fpm', 'worker'] as $role) {
+                $proc = new Process([
+                    PHP_BINARY,
+                    '-r',
+                    'echo json_encode(["pid"=>getmypid(),"releaseId"=>basename((string) realpath($argv[1]))])."\n"; flush(); fgets(STDIN);',
+                    $p->currentLink,
+                ]);
+                $proc->setInput('');
+                $proc->start();
+                $deadline = microtime(true) + 5.0;
+                $line = '';
+                while (microtime(true) < $deadline) {
+                    $out = $proc->getOutput();
+                    if (str_contains($out, "\n")) {
+                        $line = trim($out);
+                        break;
+                    }
+                    usleep(10_000);
+                }
+                $info = json_decode($line, true);
+                self::assertIsArray($info, 'Reloaded process must report pid and releaseId from switched current symlink');
+                $pid = (int) ($info['pid'] ?? 0);
+                self::assertGreaterThan(0, $pid);
+                self::assertNotContains($pid, $previousPids, 'Reloaded process must have a fresh OS PID');
+                $processes[] = [
+                    'pid' => $pid,
+                    'role' => $role,
+                    'releaseId' => (string) ($info['releaseId'] ?? ''),
+                ];
+                $this->managedProcesses[] = $proc;
+            }
+            $previousPids = array_column($processes, 'pid');
+
+            return [
+                'cachesCleared' => true,
+                'processes' => $processes,
+            ];
+        };
         $healthyProbes = fn (PointerState $p): array => [
             'code_version' => $p->releaseId === basename($p->targetPath),
             'schema_version' => DB::table('migrations')->count() > 0,
@@ -372,9 +436,23 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             relRoot: $relRoot,
             now: $t0->modify('+3 minutes'),
         );
+        putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$b2Intent->barrierFile);
+        $writeBlockedDuringB2 = false;
         $b2Report = $reconciler->handle(
             intent: $b2Intent,
-            applySchema: static function (): void {
+            applySchema: function () use (&$writeBlockedDuringB2, $b2Intent): void {
+                // Verify real HTTP write path and direct write gate are blocked while barrier is active!
+                $blockedHttp = $this->post('https://a.test/api/v1/orders', []);
+                self::assertSame(503, $blockedHttp->getStatusCode());
+                self::assertSame('active', $blockedHttp->headers->get('X-Write-Barrier'));
+                try {
+                    (new WriteBarrier())->assertWritable($b2Intent->barrierFile);
+                    self::fail('WriteBarrier::assertWritable must reject writes while barrier is active');
+                } catch (ReleaseException $e) {
+                    self::assertSame('write_barrier_active', $e->reasonCode);
+                }
+                $writeBlockedDuringB2 = true;
+
                 // Compatible C3 additive schema check (no destructive DDL; N-1 can still read & write).
                 DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
                     'desired_release' => 'b2-studio-1',
@@ -383,10 +461,14 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             },
             reloadProcesses: $reloader,
             runProbes: $healthyProbes,
+            countActiveTx: $countActiveTx,
+            countActiveWorkers: $countActiveWorkers,
         );
+        self::assertTrue($writeBlockedDuringB2);
         self::assertSame('ready', $b2Report->status);
         self::assertSame('b2-studio-1', $b2Report->activeReleaseId);
         self::assertFalse((new WriteBarrier())->isPaused($b2Intent->barrierFile));
+        self::assertFalse((new WriteBarrier())->isWriteBlocked($b2Intent->barrierFile));
 
         // 10:06-10:07 Receive +1 stock, place Order #2, simulate lost receiver reply after Receiver commits R2, mark WAL boundary.
         $order2 = null;
@@ -471,10 +553,11 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             now: $t0->modify('+11 minutes'),
         );
         $pauseStartedAt = microtime(true);
+        putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$b3Intent->barrierFile);
 
         // Run 1: interrupt BEFORE current switch.
         try {
-            $reconciler->handle($b3Intent, static fn () => null, $reloader, $healthyProbes, interruptAt: 'before_switch');
+            $reconciler->handle($b3Intent, static fn () => null, $reloader, $healthyProbes, countActiveTx: $countActiveTx, countActiveWorkers: $countActiveWorkers, interruptAt: 'before_switch');
             self::fail('Expected interrupt before_switch');
         } catch (ReleaseException $e) {
             self::assertSame('interrupted_before_switch', $e->reasonCode);
@@ -486,7 +569,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Run 2: resume, interrupt AFTER current switch (before readiness).
         try {
-            $reconciler->handle($b3Intent, static fn () => null, $reloader, $healthyProbes, interruptAt: 'after_switch');
+            $reconciler->handle($b3Intent, static fn () => null, $reloader, $healthyProbes, countActiveTx: $countActiveTx, countActiveWorkers: $countActiveWorkers, interruptAt: 'after_switch');
             self::fail('Expected interrupt after_switch');
         } catch (ReleaseException $e) {
             self::assertSame('interrupted_after_switch', $e->reasonCode);
@@ -502,11 +585,14 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             applySchema: static fn () => null,
             reloadProcesses: $reloader,
             runProbes: static fn (): array => ['code_version' => true, 'health_boot' => false],
+            countActiveTx: $countActiveTx,
+            countActiveWorkers: $countActiveWorkers,
         );
         self::assertSame('readiness_failed', $b3Failed->status);
         self::assertSame('probe_failed_health_boot', $b3Failed->reasonCode);
         self::assertNotNull($b3Failed->fallback);
         self::assertTrue((new WriteBarrier())->isPaused($b3Intent->barrierFile));
+        self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
 
         // Experience A: Autonomous EmergencySwitch::restore back to b2-studio-1 on CURRENT DB!
         $rollback = $reconciler->rollbackWithEmergencySwitch(
@@ -1000,6 +1086,64 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame('blocked_incompatible', $blockedRel->status);
         self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
 
+        // N1b (T18-R1-01): WriteBarrier fail-closed checks: missing probes, active writers/workers, HTTP & worker write rejection, corrupt barrier!
+        $b3Compat = $this->buildStudioReleasePair($relRoot, 'b3-compat', 'b3-compat-1', 3, 104, [1, 2], [1, 2]);
+        $barrierIntent = $this->makeReleaseIntent('op-barrier-neg', $b2Pair, $b3Compat, 2, $currentLink, $relRoot, $t0);
+        putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$barrierIntent->barrierFile);
+
+        // Missing writer probes MUST fail closed (never default to 0)!
+        $missingProbesReport = (new ReconcileRelease())->handle(
+            $barrierIntent,
+            static fn () => self::fail('Schema must not apply without confirmed writer probes'),
+            static fn () => ['cachesCleared' => true, 'processes' => []],
+            static fn () => ['ok' => true],
+        );
+        self::assertSame('blocked_active_writers', $missingProbesReport->status);
+        self::assertSame('missing_active_transaction_probe', $missingProbesReport->reasonCode);
+        self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
+
+        // Active transaction remaining MUST block switch!
+        $activeTxReport = (new ReconcileRelease())->handle(
+            $barrierIntent,
+            static fn () => self::fail('Schema must not apply with active transactions'),
+            static fn () => ['cachesCleared' => true, 'processes' => []],
+            static fn () => ['ok' => true],
+            countActiveTx: static fn (): int => 1,
+            countActiveWorkers: static fn (): int => 0,
+        );
+        self::assertSame('blocked_active_writers', $activeTxReport->status);
+        self::assertSame('active_transactions_remaining', $activeTxReport->reasonCode);
+        self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
+
+        // Active workers remaining MUST block switch!
+        $activeWorkerReport = (new ReconcileRelease())->handle(
+            $barrierIntent,
+            static fn () => self::fail('Schema must not apply with active workers'),
+            static fn () => ['cachesCleared' => true, 'processes' => []],
+            static fn () => ['ok' => true],
+            countActiveTx: static fn (): int => 0,
+            countActiveWorkers: static fn (): int => 2,
+        );
+        self::assertSame('blocked_active_writers', $activeWorkerReport->status);
+        self::assertSame('active_workers_remaining', $activeWorkerReport->reasonCode);
+
+        // Active barrier rejects HTTP POST writes (503) and direct assertWritable() while allowing read-only GET probes!
+        self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
+        self::assertSame('active', $this->post('https://a.test/api/v1/orders', [])->headers->get('X-Write-Barrier'));
+        try {
+            (new WriteBarrier())->assertWritable($barrierIntent->barrierFile);
+            self::fail('assertWritable must throw when barrier is active');
+        } catch (ReleaseException $e) {
+            self::assertSame('write_barrier_active', $e->reasonCode);
+        }
+
+        // Corrupt barrier file MUST still fail closed!
+        file_put_contents($barrierIntent->barrierFile, '{corrupt-json');
+        self::assertTrue((new WriteBarrier())->isWriteBlocked($barrierIntent->barrierFile));
+        self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
+        @unlink($barrierIntent->barrierFile);
+        putenv(WriteBarrier::ENV_BARRIER_FILE);
+
         // N2: Stale PID during process refresh blocks readiness!
         $procReport = (new RefreshProcesses())->run(
             new PointerState($currentLink, $b2Pair['treeDir'], 'b2-studio-1', true),
@@ -1132,6 +1276,38 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $missingJournal = new RestrictionJournal($this->workDir.'/does-not-exist', self::JOURNAL_SECRET);
         self::assertFalse($missingJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'));
 
+        // N4b (T18-R1-02): After external intent at pos 57, losing or tampering with journal records MUST fail closed (permits === false)!
+        // 1) Deleted pos 57 while checkpoint is at 57 (empty record list with non-base checkpoint):
+        $lostIntentDir = $this->workDir.'/neg-journal-lost-57';
+        $lostIntentJournal = new RestrictionJournal($lostIntentDir, self::JOURNAL_SECRET);
+        $lostIntentJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
+        $lostIntentJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        self::assertFalse($lostIntentJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'));
+        self::assertTrue($lostIntentJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'));
+        $lostIntentJournal->deleteRecordForNegativeTest(self::INSTALL, 57);
+        self::assertFalse($lostIntentJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Lost record 57 must fail closed');
+        self::assertFalse($lostIntentJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'Empty record list with checkpoint 57 must fail closed for all reads');
+
+        // 2) Gap in chain (pos 57 deleted while pos 58 matches checkpoint):
+        self::assertFalse($j->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Chain gap at pos 57 must fail closed');
+        self::assertFalse($j->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'Chain gap at pos 57 must fail closed for all reads');
+
+        // 3) Tampered MAC/payload on pos 57 while pos 58 matches checkpoint:
+        $tamperDir = $this->workDir.'/neg-journal-tamper-57';
+        $tamperJournal = new RestrictionJournal($tamperDir, self::JOURNAL_SECRET);
+        $tamperJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
+        $tamperJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
+        $tamperJournal->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+            self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
+        ));
+        self::assertTrue($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'));
+        $pos57Path = $tamperDir.'/'.self::INSTALL.'/pos-00000057.json';
+        $pos57Data = json_decode((string) file_get_contents($pos57Path), true, flags: JSON_THROW_ON_ERROR);
+        $pos57Data['mac'] = str_repeat('0', 64);
+        file_put_contents($pos57Path, json_encode($pos57Data, JSON_THROW_ON_ERROR));
+        self::assertFalse($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-8'), 'Tampered MAC at pos 57 must fail closed');
+        self::assertFalse($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'), 'Tampered MAC at pos 57 must fail closed for all reads');
+
         // N6 (Store): VerifyOutcomes blocks on receipt_mismatch (signed 404 / tampered hash) and blocked_missing_order (WAL gap)!
         // Run before closing the CoreX route so installDemo runs on an open route.
         if ($this->profile === 'store') {
@@ -1157,6 +1333,83 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             $rec404 = app(OutboxDispatcher::class)->reconcile((string) Str::uuid(), (string) Str::uuid(), $t0);
             self::assertSame('receipt_mismatch', $rec404['code']);
+
+            // N6b (T18-R1-03): Empty or incomplete reconciliations (or wrong restoreEpoch) MUST fail VerifyOutcomes AND block RecoveryReadiness!
+            $epoch2Stub = hash('sha256', 't18-r2-new-epoch');
+            $routeEpoch2 = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch2Stub, 4, 'open', [$epoch1, $epoch2Stub]);
+            $oid1 = '01a2792e-30c0-7000-8000-000000000001';
+            $oid2 = '01a2792f-30c0-7000-8000-000000000001';
+            $validReplay = new \FlexCMS\Delivery\Recovery\Data\ReplayReport(
+                complete: true,
+                reasonCode: 'replayed',
+                fromPosition: 56,
+                toPosition: 58,
+                finalDigest: $baseDigest,
+                replayedChangeIds: ['change-57'],
+                pendingIntents: [],
+                ownerMutations: 1,
+            );
+            $operatorApproved = new OperatorApproval(approved: true, operatorId: 'ops-engineer-1', operatorWaitSeconds: 5.0, previousOwnerRetired: true);
+
+            // 1) Empty reconciliations with 2 matching orders, 2 effects, 0 replayed POSTs -> BLOCKED!
+            $emptyRecOut = $verifierOut->compare($baseIntent, $routeEpoch2, static fn (): array => [
+                'localOrderIds' => [$oid1, $oid2],
+                'externalOrderIds' => [$oid1, $oid2],
+                'externalEffects' => 2,
+                'replayedPosts' => 0,
+                'reconciliations' => [],
+            ]);
+            self::assertFalse($emptyRecOut->reconciled);
+            self::assertSame('unreconciled_orders', $emptyRecOut->reasonCode);
+            $emptyRecDecision = (new RecoveryReadiness())->assess(
+                new \FlexCMS\Delivery\Recovery\Data\RecoveryReport(
+                    decision: 'HOLD_RECOVERY_MODE',
+                    trafficAllowed: false,
+                    operationId: $baseIntent->operationId,
+                    restored: $fakeRestored,
+                    closedRoute: null,
+                    reservation: null,
+                    marker: null,
+                    replay: $validReplay,
+                    route: $routeEpoch2,
+                    outcomes: $emptyRecOut,
+                    controlTransitions: [],
+                    rtoSeconds: 1.0,
+                    rpoWalBytes: 0,
+                    reasonCode: 'outcomes_unreconciled',
+                ),
+                $operatorApproved,
+            );
+            self::assertFalse($emptyRecDecision->trafficAllowed);
+            self::assertSame('HOLD_RECOVERY_MODE', $emptyRecDecision->decision);
+            self::assertContains('outcomes_unreconciled:unreconciled_orders', $emptyRecDecision->blockingReasons);
+
+            // 2) Incomplete reconciliations (only 1 of 2 orders confirmed) -> BLOCKED!
+            $partialRecOut = $verifierOut->compare($baseIntent, $routeEpoch2, static fn (): array => [
+                'localOrderIds' => [$oid1, $oid2],
+                'externalOrderIds' => [$oid1, $oid2],
+                'externalEffects' => 2,
+                'replayedPosts' => 0,
+                'reconciliations' => [
+                    ['status' => 'delivered', 'orderId' => $oid1, 'receiptId' => 'rcpt-1', 'epoch' => $epoch2Stub],
+                ],
+            ]);
+            self::assertFalse($partialRecOut->reconciled);
+            self::assertSame('unreconciled_orders', $partialRecOut->reasonCode);
+
+            // 3) Stale epoch in reconciliation receipt (epoch1 instead of epoch2Stub) -> BLOCKED!
+            $staleEpochRecOut = $verifierOut->compare($baseIntent, $routeEpoch2, static fn (): array => [
+                'localOrderIds' => [$oid1, $oid2],
+                'externalOrderIds' => [$oid1, $oid2],
+                'externalEffects' => 2,
+                'replayedPosts' => 0,
+                'reconciliations' => [
+                    ['status' => 'delivered', 'orderId' => $oid1, 'receiptId' => 'rcpt-1', 'epoch' => $epoch2Stub],
+                    ['status' => 'delivered', 'orderId' => $oid2, 'receiptId' => 'rcpt-2', 'epoch' => $epoch1],
+                ],
+            ]);
+            self::assertFalse($staleEpochRecOut->reconciled);
+            self::assertSame('reconciliation_epoch_mismatch', $staleEpochRecOut->reasonCode);
         }
 
         // N5: CoreX Control negative controls: unresolved ticket blocks drain; literal 'e2' or reused e1 rejected by reopen!

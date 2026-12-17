@@ -127,8 +127,11 @@ final readonly class ReconcileRelease
             $phases[] = 'fallback_prepared';
             $this->journal->record($intent, 'fallback_prepared', ['previousReleaseId' => $fallback->previousReleaseId]);
 
-            // Apply C3 compatible schema extension only while write barrier is active.
+            // Apply C3 compatible schema extension only while write barrier is confirmed active.
             if (! $progress->switched) {
+                if (! $this->writeBarrier->isPaused($intent->barrierFile)) {
+                    throw new ReleaseException('write_barrier', 'barrier_not_active', 'Write barrier is not active before schema application.');
+                }
                 $applySchema($intent);
                 $phases[] = 'schema_applied';
                 $this->journal->record($intent, 'schema_applied', ['targetSchemaVersion' => $intent->targetSchemaVersion]);
@@ -140,6 +143,9 @@ final readonly class ReconcileRelease
             }
 
             if (! $progress->switched) {
+                if (! $this->writeBarrier->isPaused($intent->barrierFile)) {
+                    throw new ReleaseException('write_barrier', 'barrier_not_active', 'Write barrier is not active before pointer switch.');
+                }
                 $this->journal->record($intent, 'switch_intended', ['targetReleaseId' => $intent->targetReleaseId]);
                 $newPointer = $this->pointer->switchTo($intent->targetTreeDir, $intent->targetReleaseId, $actualPointer, $lock);
                 $phases[] = 'pointer_switched';

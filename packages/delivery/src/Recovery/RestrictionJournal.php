@@ -268,6 +268,22 @@ final class RestrictionJournal
         $all = $this->loadAllRecords($installationId);
         $byPos = [];
         foreach ($all as $rec) {
+            if ($rec->installationId !== $installationId) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_tampered',
+                    'Restriction journal entry installationId does not match.',
+                    ['position' => $rec->position],
+                );
+            }
+            if (isset($byPos[$rec->position])) {
+                throw new RecoveryException(
+                    'restriction_journal',
+                    'restriction_duplicate_position',
+                    "Duplicate restriction journal entry at position {$rec->position}.",
+                    ['position' => $rec->position],
+                );
+            }
             $byPos[$rec->position] = $rec;
         }
 
@@ -320,20 +336,16 @@ final class RestrictionJournal
     }
 
     /**
-     * Fail-closed read check: returns false if journal is unavailable/unauthentic OR if ANY
-     * `intent` or `confirmed` restriction exists for the target `(installationId, siteId, owner, objectRef)`.
+     * Fail-closed read check: returns false if journal, base checkpoint, or full hash-chain/MAC
+     * verification from base checkpoint through current checkpoint fails OR if ANY `intent` or
+     * `confirmed` restriction exists for the target `(installationId, siteId, owner, objectRef)`.
      */
     public function permits(string $installationId, ?string $siteId, string $owner, string $objectRef): bool
     {
         try {
+            $base = $this->baseCheckpoint($installationId);
             $cp = $this->checkpoint($installationId);
-            $records = $this->loadAllRecords($installationId);
-            if ($cp->position > 0 && $records !== []) {
-                $last = $records[array_key_last($records)];
-                if ($last->position !== $cp->position || ! hash_equals($last->digest, $cp->digest)) {
-                    return false;
-                }
-            }
+            $records = $this->verifyChain($installationId, $base->position, $base->digest, $cp);
         } catch (RecoveryException) {
             return false;
         }
@@ -345,6 +357,37 @@ final class RestrictionJournal
         }
 
         return true;
+    }
+
+    private function baseCheckpoint(string $installationId): AuthenticatedCheckpoint
+    {
+        $path = $this->basePath($installationId);
+        if (! is_file($path) || is_link($path)) {
+            throw new RecoveryException('restriction_journal', 'base_checkpoint_missing', 'External restriction base checkpoint is missing.');
+        }
+
+        $data = json_decode((string) file_get_contents($path), true);
+        if (! is_array($data)
+            || ($data['installationId'] ?? null) !== $installationId
+            || ! is_string($data['restoreEpoch'] ?? null)
+            || ! is_int($data['position'] ?? null)
+            || ! is_string($data['digest'] ?? null)
+            || ! is_string($data['mac'] ?? null)) {
+            throw new RecoveryException('restriction_journal', 'base_checkpoint_corrupt', 'External restriction base checkpoint is unreadable.');
+        }
+
+        $expectedMac = $this->computeCheckpointMac($installationId, $data['restoreEpoch'], $data['position'], $data['digest']);
+        if (! hash_equals($expectedMac, $data['mac'])) {
+            throw new RecoveryException('restriction_journal', 'restriction_unauthenticated', 'External restriction base checkpoint MAC verification failed.');
+        }
+
+        return new AuthenticatedCheckpoint(
+            installationId: $installationId,
+            restoreEpoch: $data['restoreEpoch'],
+            position: $data['position'],
+            digest: $data['digest'],
+            mac: $data['mac'],
+        );
     }
 
     /** @return list<RecordedRestriction> */

@@ -13,8 +13,14 @@ use FlexCMS\Delivery\Trust\CanonicalJson;
 
 final readonly class WriteBarrier
 {
+    public const string ENV_BARRIER_FILE = 'FLEXCMS_WRITE_BARRIER_FILE';
+
     /**
      * Durable write barrier outside the release tree. Survives CLI restart.
+     *
+     * Strictly fail-closed: both active-transaction and active-worker probes MUST be provided
+     * and MUST positively confirm 0 active writers/workers; otherwise `paused` is false and
+     * the barrier file remains in place so no switch or schema change can proceed.
      *
      * @param  ?callable(): int  $countActiveTransactions
      * @param  ?callable(): int  $countActiveWorkers
@@ -53,8 +59,60 @@ final readonly class WriteBarrier
             throw new ReleaseException('write_barrier', 'barrier_rename_failed', 'Unable to atomically persist write barrier.');
         }
 
-        $activeTx = $countActiveTransactions !== null ? $countActiveTransactions() : 0;
-        $activeWorkers = $countActiveWorkers !== null ? $countActiveWorkers() : 0;
+        if (! $this->isPaused($intent->barrierFile)) {
+            throw new ReleaseException('write_barrier', 'barrier_unconfirmed', 'Write barrier file verification failed after persist.');
+        }
+
+        if ($countActiveTransactions === null) {
+            return new PauseEvidence(
+                paused: false,
+                barrierFile: $intent->barrierFile,
+                operationId: $intent->operationId,
+                pausedAt: $now,
+                activeTransactions: -1,
+                activeWorkers: -1,
+                reasonCode: 'missing_active_transaction_probe',
+            );
+        }
+
+        if ($countActiveWorkers === null) {
+            return new PauseEvidence(
+                paused: false,
+                barrierFile: $intent->barrierFile,
+                operationId: $intent->operationId,
+                pausedAt: $now,
+                activeTransactions: -1,
+                activeWorkers: -1,
+                reasonCode: 'missing_active_worker_probe',
+            );
+        }
+
+        try {
+            $activeTx = $countActiveTransactions();
+            $activeWorkers = $countActiveWorkers();
+        } catch (\Throwable) {
+            return new PauseEvidence(
+                paused: false,
+                barrierFile: $intent->barrierFile,
+                operationId: $intent->operationId,
+                pausedAt: $now,
+                activeTransactions: -1,
+                activeWorkers: -1,
+                reasonCode: 'writer_probe_failed',
+            );
+        }
+
+        if (! is_int($activeTx) || $activeTx < 0 || ! is_int($activeWorkers) || $activeWorkers < 0) {
+            return new PauseEvidence(
+                paused: false,
+                barrierFile: $intent->barrierFile,
+                operationId: $intent->operationId,
+                pausedAt: $now,
+                activeTransactions: is_int($activeTx) ? $activeTx : -1,
+                activeWorkers: is_int($activeWorkers) ? $activeWorkers : -1,
+                reasonCode: 'writer_probe_invalid',
+            );
+        }
 
         if ($activeTx > 0 || $activeWorkers > 0) {
             return new PauseEvidence(
@@ -69,7 +127,7 @@ final readonly class WriteBarrier
         }
 
         if (! $this->isPaused($intent->barrierFile)) {
-            throw new ReleaseException('write_barrier', 'barrier_unconfirmed', 'Write barrier file verification failed after persist.');
+            throw new ReleaseException('write_barrier', 'barrier_unconfirmed', 'Write barrier file verification failed after writer drain.');
         }
 
         return new PauseEvidence(
@@ -98,12 +156,76 @@ final readonly class WriteBarrier
         }
     }
 
-    public function isPaused(string $barrierFile): bool
+    public function resolveBarrierFile(?string $barrierFile = null): ?string
     {
-        if (! is_file($barrierFile) || is_link($barrierFile)) {
+        if ($barrierFile !== null && trim($barrierFile) !== '') {
+            return trim($barrierFile);
+        }
+        $env = getenv(self::ENV_BARRIER_FILE);
+        if (is_string($env) && trim($env) !== '') {
+            return trim($env);
+        }
+
+        return null;
+    }
+
+    /**
+     * Fail-closed check for HTTP/CLI/worker write paths.
+     * Returns true whenever a configured barrier file exists (including corrupt, unreadable, or symlinked files).
+     */
+    public function isWriteBlocked(?string $barrierFile = null): bool
+    {
+        $path = $this->resolveBarrierFile($barrierFile);
+        if ($path === null) {
             return false;
         }
-        $raw = (string) file_get_contents($barrierFile);
+        clearstatcache(true, $path);
+        if (! file_exists($path) && ! is_link($path)) {
+            return false;
+        }
+        if (is_link($path) || ! is_file($path) || ! is_readable($path)) {
+            return true;
+        }
+        $raw = @file_get_contents($path);
+        if (! is_string($raw)) {
+            return true;
+        }
+        $data = json_decode($raw, true);
+        if (! is_array($data) || ($data['format'] ?? null) !== 'write-barrier.v1') {
+            return true;
+        }
+
+        return ($data['paused'] ?? true) !== false;
+    }
+
+    /**
+     * Fail-closed write gate for HTTP/CLI/worker write paths.
+     *
+     * @throws ReleaseException
+     */
+    public function assertWritable(?string $barrierFile = null): void
+    {
+        $path = $this->resolveBarrierFile($barrierFile);
+        if ($path !== null && $this->isWriteBlocked($path)) {
+            throw new ReleaseException(
+                'write_barrier',
+                'write_barrier_active',
+                'Write operation rejected while release write barrier is active.',
+                ['barrierFile' => $path],
+            );
+        }
+    }
+
+    public function isPaused(string $barrierFile): bool
+    {
+        clearstatcache(true, $barrierFile);
+        if (! is_file($barrierFile) || is_link($barrierFile) || ! is_readable($barrierFile)) {
+            return false;
+        }
+        $raw = @file_get_contents($barrierFile);
+        if (! is_string($raw)) {
+            return false;
+        }
         $data = json_decode($raw, true);
 
         return is_array($data) && ($data['format'] ?? null) === 'write-barrier.v1' && ($data['paused'] ?? false) === true;
