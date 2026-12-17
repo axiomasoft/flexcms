@@ -201,7 +201,7 @@ final class SaveDraft
             // 7. Verify schemaRef matches release or the exact block schemaRef of every touched placement.
             $this->assertSchemaRefMatchesDocument($patch, $baseDoc);
 
-            $resolvedSharedSections = $this->resolveSharedSectionsForPatch($scope, $patch, $baseDoc, $sharedSections);
+            $resolvedSharedSections = $this->resolveSharedSectionsForPatch($scope, $viewer, $patch, $baseDoc, $sharedSections);
 
             // 8. Empty operations on an EXISTING active draft is a no-op: do NOT increment version or write!
             if ($hasActiveDraft && $patch->isEmpty()) {
@@ -490,6 +490,7 @@ final class SaveDraft
      */
     private function resolveSharedSectionsForPatch(
         SiteScope $scope,
+        Viewer $viewer,
         DraftPatch $patch,
         DraftDocument $baseDoc,
         array $sharedSections,

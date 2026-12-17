@@ -59,7 +59,9 @@
         @else
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @foreach ($form->slots as $slotName => $items)
-                    @php($palette = $page->blockPalette($slotName))
+                    @php
+                        $palette = $page->blockPalette($slotName);
+                    @endphp
                     <fieldset data-block-palette="{{ $slotName }}">
                         <legend>Добавить блок · {{ $slotName }}</legend>
                         @foreach ($palette as $blockType => $descriptor)

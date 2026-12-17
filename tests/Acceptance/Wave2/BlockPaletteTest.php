@@ -304,6 +304,7 @@ final class BlockPaletteTest extends PublicationTestCase
 
     public function testDirectAndHttpRejectBadTypeSlotFieldMarkupAndForeignSectionAtomically(): void
     {
+        $this->asAdminA(fn () => app(RoleAdministration::class)->assign($this->editorRoleId, $this->editorB));
         $foreign = $this->asEditorB(function (): string {
             $id = 'foreign-section';
             DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($id): void {
@@ -362,7 +363,16 @@ final class BlockPaletteTest extends PublicationTestCase
                 ['op' => 'set_section_values', 'values' => ['preset' => 'sec-b']],
             ]));
             $before = $this->draft('sec-b')->canonicalJson();
-            $this->patchHttp('sec-b', [['op' => 'set_section_values', 'values' => ['preset' => 'sec-a']]])->assertStatus(422);
+            $operations = [['op' => 'set_section_values', 'values' => ['preset' => 'sec-a']]];
+            $this->patchHttp('sec-b', $operations)->assertStatus(422);
+            try {
+                app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
+                    new DraftPatch('sec-b', 'ru', 1, 'b1', 'direct-cycle', $operations));
+                self::fail('Direct write must reject the section cycle');
+            } catch (ContentException $error) {
+                self::assertSame(422, $error->httpStatus);
+                self::assertSame('section_cycle', $error->errorCode);
+            }
             self::assertSame($before, $this->draft('sec-b')->canonicalJson());
             $this->assertCleanScopeTickets();
         });
