@@ -128,6 +128,11 @@ final class ThemeTokensTest extends PublicationTestCase
 
     public function testHttpPublicationScopesSupplierCompactAndRestoresReleaseOnRollback(): void
     {
+        // Studio builds release artifacts; Delivery installations support cms/store only.
+        if (getenv('PROFILE') === 'studio') {
+            $this->assertStudioReleaseScopesAndRollback();
+            return;
+        }
         $this->publicationBooted = true;
         parent::setUp();
         self::assertGreaterThanOrEqual(170000, (int) DB::selectOne('SHOW server_version_num')->server_version_num);
@@ -219,6 +224,45 @@ final class ThemeTokensTest extends PublicationTestCase
             }
         }
         $this->assertCleanScopeTickets();
+    }
+
+    private function assertStudioReleaseScopesAndRollback(): void
+    {
+        $old = $this->compile('b1');
+        self::assertSame('studio', $old->profile);
+        $renderer = new RenderPage();
+        $before = [];
+        foreach (['s1', 's2'] as $site) {
+            foreach (['ru', 'en'] as $locale) {
+                $before[$site][$locale] = $this->render($renderer, $old, $site, 'agency', $locale, 'compact');
+                self::assertSame(2, substr_count($before[$site][$locale]->html, 'pickup--compact'));
+                self::assertCount(3, $before[$site][$locale]->assets->styles);
+            }
+        }
+        $new = $this->compile('b2');
+        foreach (['ru', 'en'] as $locale) {
+            $changed = $this->render($renderer, $new, 's1', 'showcase', $locale, 'compact');
+            self::assertNotSame($before['s1'][$locale]->assets->styles[0]['sha256'], $changed->assets->styles[0]['sha256']);
+            self::assertNotSame($before['s1'][$locale]->assets->styles[0]['publicPath'], $changed->assets->styles[0]['publicPath']);
+            $other = $this->render($renderer, $old, 's2', 'agency', $locale, 'compact');
+            self::assertSame($before['s2'][$locale]->html, $other->html);
+            self::assertSame($before['s2'][$locale]->assets->styles, $other->assets->styles);
+        }
+        // Restore the retained release from disk, including its original CSS fingerprints.
+        $restored = BlockRegistry::fromCacheFile($this->temp.'/b1/cache.php', $old->rootMap,
+            $old->bladeCacheDir, $old->assets->publicAssetsDir);
+        $restored->verifyIntegrity();
+        self::assertSame($old->checksum, $restored->checksum);
+        foreach (['s1', 's2'] as $site) {
+            foreach (['ru', 'en'] as $locale) {
+                $page = $this->render($renderer, $restored, $site, 'agency', $locale, 'compact');
+                self::assertSame($before[$site][$locale]->html, $page->html);
+                self::assertSame($before[$site][$locale]->assets->styles, $page->assets->styles);
+                foreach ($page->assets->styles as $asset) {
+                    self::assertSame($asset['sha256'], hash_file('sha256', $restored->assets->publicAssetsDir.'/b1/'.basename($asset['publicPath'])));
+                }
+            }
+        }
     }
 
     public function testTokenBuildIsDeterministicAndInheritsWithoutChangingPin(): void
