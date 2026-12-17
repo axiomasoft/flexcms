@@ -145,8 +145,8 @@ final class ProfileCompositionTest extends TestCase
                 self::assertSame($before, scandir($root));
                 self::assertSame($marker, file_get_contents("$root/.disposable"));
             }
-            // Link the immutable files into a disposable tree with separate directories.
-            (new Process(['cp', '-al', 'composer.json', 'composer.lock', 'vendor', $root]))->mustRun();
+            // The immutable vendor mount can be a separate filesystem. Mutate only a private copy.
+            (new Process(['cp', '-a', 'composer.json', 'composer.lock', 'vendor', $root]))->mustRun();
             $input = new ProfileInput($this->input->profile, $root, $this->input->workspace);
             $compiler = new CompileProfile;
             $compiler->handle($input);

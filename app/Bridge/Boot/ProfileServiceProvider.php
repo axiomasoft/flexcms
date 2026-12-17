@@ -45,6 +45,10 @@ final class ProfileServiceProvider extends ServiceProvider
             require_once $deliveryAutoload;
             $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
         }
+        if ($plan->release !== []) {
+            require_once __DIR__.'/CurrentHost.php';
+            CurrentHost::register($this->app, $plan);
+        }
         $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
         Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->id('admin')->path('admin')
             ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce())));

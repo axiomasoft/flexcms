@@ -36,6 +36,24 @@ try {
     sort($configKeys);
     $deferred = $app->getDeferredServices();
     ksort($deferred);
+    $plan = $app->make(App\Bridge\Boot\ProfileBootPlan::class);
+    if ($plan->release !== []) {
+        $registry = $app->make(FlexCMS\Render\Data\BlockRegistry::class);
+        foreach (['core.text-media', 'studio.pickup-points', 'extension.notice'] as $block) {
+            $registry->require($block);
+        }
+        $store = $plan->profile === 'store';
+        if ($store !== isset($registry->blocks['store.offer-grid'])
+            || $store !== interface_exists(Commerz\Sales\Checkout\Contracts\Checkout::class)
+            || $store !== class_exists(FlexStore\Storefront\Queries\ListOffers::class)
+            || !$app->make(FlexCMS\Publication\Contracts\SnapshotVerifier::class) instanceof App\Publication\StudioPoints
+            || !$app->make(FlexCMS\MediaPublication\Contracts\ActiveGrantUses::class) instanceof App\Publication\ActiveImageUses) {
+            throw new RuntimeException('release bindings');
+        }
+        $app->make(FlexCMS\Publication\PreparePublication::class);
+        $app->make(FlexCMS\Publication\Publish::class);
+        $app->make(FlexCMS\Publication\Queries\ReadPublishedPage::class);
+    }
     echo json_encode([
         'profile'=>getenv('PROFILE'), 'cached'=>$app->configurationIsCached(),
         'configKeys'=>$configKeys,
