@@ -240,6 +240,30 @@ final class SaveDraft
                 : $this->mapper->applyPatch($baseDoc, $patch, $lockedValuesByInstance, $resolvedSharedSections);
             $this->assertNewSectionBindingsCompatible($baseDoc, $patched, $resolvedSharedSections);
             $nextDoc = $patched->withBody($patched->body, $nextVersion);
+            // UI choices are advisory; verify ID targets again at the write boundary.
+            $targets = [];
+            if ($nextDoc->body instanceof PageBody && $nextDoc->body->parentId !== $baseDoc->body->parentId
+                && $nextDoc->body->parentId !== null) {
+                $targets[] = $nextDoc->body->parentId;
+            }
+            if ($nextDoc->body instanceof \FlexCMS\Content\Documents\MenuBody) {
+                foreach ($nextDoc->body->items as $item) {
+                    if ($item->targetNodeId !== null) {
+                        $targets[] = $item->targetNodeId;
+                    }
+                }
+            }
+            foreach (array_unique($targets) as $target) {
+                $this->authorizer->assertAllowed($scope, $viewer, 'read', $target);
+                $this->authorizer->assertAllowed($scope, $viewer, 'preview', $target);
+                $targetKey = new DocumentKey($scope, $target, $patch->locale);
+                if (($this->rows->findNode($scope, $target)['kind'] ?? null) !== NodeKind::Page) {
+                    throw new ContentException('hidden', 404, 'Navigation target is not an available page.');
+                }
+                if ($this->rows->readDraft($scope, $targetKey) === null && $this->rows->latestRevisionNumber($scope, $targetKey) === 0) {
+                    throw new ContentException('hidden', 404, 'Navigation target is not available in this language.');
+                }
+            }
 
             $validated = $this->validateDocument->handle(
                 $scope,

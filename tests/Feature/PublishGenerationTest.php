@@ -2691,6 +2691,8 @@ final class PublishGenerationTest extends PublicationTestCase
      */
     public function testR2CatalogTargetVerificationRoutePreservationCollisionsLocalesHtmlAndReplay(): void
     {
+        $catalogSlug = $this->profile === 'store' ? 'fixture-catalog' : 'shop';
+        $catalogRoot = '/'.$catalogSlug;
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
 
@@ -2720,14 +2722,14 @@ final class PublishGenerationTest extends PublicationTestCase
         // --- T11-R1-10 Negatives ---
         $catalogData = [];
         $g1CatalogEntries = [
-            new RouteContribution('ru', '/shop', 'store.catalog', 'catalog-root', 'canonical', true),
+            new RouteContribution('ru', $catalogRoot, 'store.catalog', 'catalog-root', 'canonical', true),
         ];
         for ($i = 0; $i < 100; ++$i) {
             $slug = $i === 0 ? 'cup' : sprintf('item-%03d', $i);
             $uuid = sprintf('00000000-0000-7000-8000-000000002%03d', $i);
             $aliases = $i === 0 ? ['old-cup'] : [];
             $catalogData[$slug] = ['entityId' => $uuid, 'canonical' => $slug, 'aliases' => $aliases];
-            $g1CatalogEntries[] = new RouteContribution('ru', '/shop/'.$slug, 'store.catalog', $uuid, 'canonical', true, entityId: $uuid, entityType: 'product');
+            $g1CatalogEntries[] = new RouteContribution('ru', $catalogRoot.'/'.$slug, 'store.catalog', $uuid, 'canonical', true, entityId: $uuid, entityType: 'product');
             if ($i === 0) {
                 $g1CatalogEntries[] = new RouteContribution('ru', '/old-cup', 'store.catalog', $uuid, 'redirect', false, entityId: $uuid, entityType: 'product');
             }
@@ -2743,9 +2745,9 @@ final class PublishGenerationTest extends PublicationTestCase
             revisions: ['delivery' => ['ru' => $revs['delivery']], 'weekly' => ['ru' => $revs['weekly']]],
             snapshots: ['city' => $snap->toArray()],
             routeContributions: [
-                new RouteContribution('ru', '/shop/cup', 'store.catalog', $spoofedUuid, 'canonical', true, entityId: $cupUuid, entityType: 'product'),
+                new RouteContribution('ru', $catalogRoot.'/cup', 'store.catalog', $spoofedUuid, 'canonical', true, entityId: $cupUuid, entityType: 'product'),
             ],
-            reservedSubtrees: ['/shop'],
+            reservedSubtrees: [$catalogRoot],
             catalogAdapter: $mutableAdapter,
         ));
 
@@ -2763,7 +2765,7 @@ final class PublishGenerationTest extends PublicationTestCase
                 ],
                 snapshots: ['city' => $snap->toArray()],
                 routeContributions: $g1CatalogEntries,
-                reservedSubtrees: ['/shop'],
+                reservedSubtrees: [$catalogRoot],
                 catalogAdapter: $mutableAdapter,
             ),
             'sess-r2-routes',
@@ -2782,7 +2784,7 @@ final class PublishGenerationTest extends PublicationTestCase
                 baseGeneration: 1,
                 revisions: [],
                 routeContributions: $g1CatalogEntries,
-                reservedSubtrees: ['/shop'],
+                reservedSubtrees: [$catalogRoot],
                 catalogAdapter: $mutableAdapter,
             ),
             'sess-r2-cat-race',
@@ -2847,14 +2849,14 @@ final class PublishGenerationTest extends PublicationTestCase
         $g3Routes = (new GenerationRows())->listRoutesForGeneration($this->siteA, 3);
         $catalogRoutesG3 = array_values(array_filter($g3Routes, static fn (array $r): bool => $r['owner'] === 'store.catalog'));
         self::assertCount(102, $catalogRoutesG3); // /shop + 100 products + /old-cup!
-        $readCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/shop/cup', 'a.test'));
+        $readCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), $catalogRoot.'/cup', 'a.test'));
         self::assertSame(200, $readCupG3['status']);
         self::assertSame($cupUuid, $readCupG3['target']);
         $readOldCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/old-cup', 'a.test'));
-        self::assertSame([301, 'https://a.test/shop/cup'], [$readOldCupG3['status'], $readOldCupG3['location']]);
+        self::assertSame([301, 'https://a.test'.$catalogRoot.'/cup'], [$readOldCupG3['status'], $readOldCupG3['location']]);
 
         // Verify /shop subtree reservation was ALSO preserved: CMS page under /shop/new-item is STILL rejected!
-        $shopCmsRoot = $this->sealDocument('shop-cms-root', NodeKind::Page, new PageBody(null, 'shop', ['title' => 'Shop', 'index' => true], ['main' => new Slot('main', [])]));
+        $shopCmsRoot = $this->sealDocument('shop-cms-root', NodeKind::Page, new PageBody(null, $catalogSlug, ['title' => 'Shop', 'index' => true], ['main' => new Slot('main', [])]));
         $this->assertPrepareRejected('reserved_subtree_conflict', 409, new ChangeSet(
             baseGeneration: 3,
             revisions: ['shop-cms-root' => ['ru' => $shopCmsRoot->revision]],

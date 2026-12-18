@@ -357,6 +357,7 @@ final class ValidateDocument
     private function validateMenuBody(MenuBody $body): void
     {
         foreach ($body->items as $idx => $item) {
+            $item->validateHref();
             if (FieldSchemaValidator::containsForbiddenCode($item->label)) {
                 throw new ContentException(
                     'forbidden_code',

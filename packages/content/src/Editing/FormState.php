@@ -37,6 +37,7 @@ final readonly class FormState implements Wireable
         public array $pickupSnapshots = [],
         public ?string $slug = null,
         public array $seo = [],
+        public ?string $parentId = null,
     ) {}
 
     /** @param array<string, list<array<string, mixed>>> $slots */
@@ -57,6 +58,7 @@ final readonly class FormState implements Wireable
             pickupSnapshots: $this->pickupSnapshots,
             slug: $this->slug,
             seo: $this->seo,
+            parentId: $this->parentId,
         );
     }
 
@@ -78,6 +80,7 @@ final readonly class FormState implements Wireable
             pickupSnapshots: $this->pickupSnapshots,
             slug: $this->slug,
             seo: $this->seo,
+            parentId: $this->parentId,
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class FormState implements Wireable
             pickupSnapshots: $this->pickupSnapshots,
             slug: $this->slug,
             seo: $this->seo,
+            parentId: $this->parentId,
         );
     }
 
@@ -120,6 +124,7 @@ final readonly class FormState implements Wireable
             'pickupSnapshots' => $this->pickupSnapshots,
             'slug' => $this->slug,
             'seo' => $this->seo,
+            'parentId' => $this->parentId,
         ];
     }
 
@@ -141,6 +146,7 @@ final readonly class FormState implements Wireable
             pickupSnapshots: is_array($value['pickupSnapshots'] ?? null) ? $value['pickupSnapshots'] : [],
             slug: isset($value['slug']) && is_string($value['slug']) ? $value['slug'] : null,
             seo: is_array($value['seo'] ?? null) ? $value['seo'] : [],
+            parentId: isset($value['parentId']) ? (string) $value['parentId'] : null,
         );
     }
 }

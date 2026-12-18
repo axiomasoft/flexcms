@@ -132,6 +132,7 @@ final class PageDraftMapper
             pickupSnapshots: $pickupSnapshots,
             slug: $slug,
             seo: $seo,
+            parentId: $document->body instanceof PageBody ? $document->body->parentId : null,
         );
     }
 
@@ -163,6 +164,9 @@ final class PageDraftMapper
 
         if ($base->body instanceof PageBody) {
             $metadata = ['op' => 'set_page_metadata'];
+            if ($form->parentId !== $base->body->parentId) {
+                $metadata['parentId'] = $form->parentId;
+            }
             if ($form->slug !== null && $form->slug !== $base->body->slug) {
                 $metadata['slug'] = $form->slug;
             }
@@ -300,7 +304,7 @@ final class PageDraftMapper
             $items = $base->body->items;
             foreach ($patch->operations as $op) {
                 if (($op['op'] ?? '') === 'set_menu_items' && is_array($op['items'] ?? null)) {
-                    $items = array_map(static fn (array $row): InternalLink => InternalLink::fromArray($row), $op['items']);
+                    $items = MenuBody::fromArray(['items' => $op['items']])->items;
                 } else {
                     throw new ContentException('invalid_operation', 422, 'Unsupported operation for menu document.');
                 }
@@ -408,13 +412,13 @@ final class PageDraftMapper
     private function applyPageMetadata(PageBody $body, array $op): PageBody
     {
         foreach (array_keys($op) as $field) {
-            if (!in_array($field, ['op', 'slug', 'seo'], true)) {
+            if (!in_array($field, ['op', 'slug', 'seo', 'parentId'], true)) {
                 throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
             }
         }
         // Validate only the supplied changes, preserving readable W1 metadata on sparse patches.
         $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
-        return new PageBody($body->parentId, $changes['slug'] ?? $body->slug,
+        return new PageBody(array_key_exists('parentId', $changes) ? $changes['parentId'] : $body->parentId, $changes['slug'] ?? $body->slug,
             array_replace($body->seo, $changes['seo'] ?? []), $body->slots);
     }
 
