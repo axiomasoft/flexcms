@@ -20,9 +20,15 @@ use Tests\Support\Publisher\PublisherKeyring;
 /** Complete the T26 composition in a fresh publisher root, before modules:compile. */
 function prepareCurrent(ProfileBootPlan $plan, callable $copyTree, string $theme, string $id): ProfileBootPlan
 {
+    check(readJson('vendor/composer/installed.json')['dev'] === false, 'production vendor required');
+    return composeHost($plan, $copyTree, $theme, $id);
+}
+
+/** Shared host composition for the publisher and the disposable PG acceptance fixture. */
+function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, string $id): ProfileBootPlan
+{
     $repo = dirname(__DIR__, 2);
     $root = getcwd();
-    check(readJson('vendor/composer/installed.json')['dev'] === false, 'production vendor required');
     foreach (['app/Publication', 'installer/src', 'packages/render/src', 'packages/content/resources',
         'packages/content/blocks', 'packages/studio-pickup/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
@@ -33,6 +39,9 @@ function prepareCurrent(ProfileBootPlan $plan, callable $copyTree, string $theme
         check(copy("$repo/$file", $file), "copy $file");
     }
     check(copy("$repo/app/Bridge/Boot/CurrentHost.php", 'bootstrap/CurrentHost.php'), 'copy CurrentHost');
+    foreach (['health.php', 'HEALTH.md'] as $file) {
+        check(copy(__DIR__."/$file", "bootstrap/$file"), "copy $file");
+    }
     require_once 'bootstrap/CurrentHost.php';
     require_once 'packages/render/autoload.php';
     require_once 'packages/delivery/src/Installation/load.php';

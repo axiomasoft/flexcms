@@ -28,6 +28,16 @@ final class Fpm
         return self::pool($dir, $location->currentLink, $host['domain'], $probe);
     }
 
+    /** Observe the serving pool without starting or reloading a process. */
+    public static function live(string $private, array $host): self
+    {
+        $socket = $private.'/fpm.sock';
+        InstallFailure::check(realpath($socket) === $socket && filetype($socket) === 'socket'
+            && (fileperms($socket) & 0777) === 0600 && fileowner($socket) === posix_geteuid(), 'live_socket');
+
+        return new self($socket, $host['tree'], $host['domain']);
+    }
+
     private static function pool(string $dir, string $root, string $domain, \Closure $probe): mixed
     {
         $socket = $dir.'/probe.sock';
@@ -70,6 +80,9 @@ final class Fpm
             'REQUEST_METHOD'=>$fields ? 'POST' : 'GET', 'SERVER_PORT'=>'443', 'SERVER_NAME'=>$this->domain,
             'REMOTE_ADDR'=>'127.0.0.1','HTTP_HOST'=>$host ?? $this->domain,'CONTENT_LENGTH'=>(string)strlen($body),
             'CONTENT_TYPE'=>'application/x-www-form-urlencoded', 'HTTP_COOKIE'=>implode('; ', $this->cookies)];
+        if ($path === '/_deployment') {
+            $params['FLEXCMS_LOCAL_PROBE'] = '1';
+        }
         $input = '';
         foreach ($params as $key=>$value) {
             $input .= $this->length($key).$this->length($value).$key.$value;
