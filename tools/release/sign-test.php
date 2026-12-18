@@ -63,7 +63,8 @@ $digest = hash_file('sha256', $archive);
 $envelope = $keys->signEnvelope('release', [
     'format' => 'release.v1', 'issuer' => $key['issuer'], 'kid' => $key['kid'],
     'product' => $product, 'profile' => $plan->profile, 'releaseId' => $plan->release['id'],
-    'sequence' => 1, 'sourceCommit' => $commit, ...$digests, 'platform' => $platform,
+    'sequence' => match ($plan->release['id']) { 'b0' => 1, 'b1' => 2 },
+    'sourceCommit' => $commit, ...$digests, 'platform' => $platform,
     'readRange' => [1, 2], 'writeRange' => [1, 2], 'artifactDigest' => $digest,
     'size' => filesize($archive), 'expandedSize' => $expanded, 'expiresAt' => '2027-12-31T23:59:59Z',
 ]);

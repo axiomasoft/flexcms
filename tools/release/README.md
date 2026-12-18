@@ -86,3 +86,38 @@ directories together. Roll back by loading the previous verified registry;
 never regenerate old CSS from a changed palette. Public paths contain both
 release ID and CSS digest. No schema, pricing, publication authority, C3
 `deltaDigest`, ports or dependencies change.
+
+## Локальная пара T43
+
+В чистом worktree кандидата T43 укажите два принятых каталога vendor, dist T25,
+дистрибутив Themeply и новый абсолютный путь вне Git. Команда запускает сборщик
+T27 без сети. Для общего прогона держите один flock до конца teardown.
+
+```sh
+flock -x "$W2_STATE/stand.lock" bash tools/release/build-pair.sh "$CMS_VENDOR" "$STORE_VENDOR" "$DIST" "$THEME" "$PAIR"
+```
+
+В `cms/` и `store/` лежат выпуски b1 из HEAD. В `previous/` лежат b0 из
+первого родителя HEAD. Оба исходных SHA записаны в соответствующие `product.sha`.
+Сборка прервётся при расхождении профилей с T25 или занятом выходном пути.
+Файлы `control.json` и `pgsql.json` содержат планы для корня /build.
+Сверяйте `deltaDigest` в выбранном профиле внутри `profiles/schema-map.json`
+из ZIP, включая набор Storefront в Store. Сохраняйте каждый выпуск целиком.
+
+Для ReleasePairTest в штатном /app задайте PROFILE, PROFILE_PLAN_SHA256,
+CANDIDATE_SHA и BASE_SHA по этим двум файлам. Подключите только свои каталоги
+b1 и b0 в /release и /previous для чтения. Нужны пустые одноразовые PG17
+`t43-pgsql/test_pgsql` и `t43-control/test_control` с отдельными T09_APP_CLUSTER
+и T09_CONTROL_CLUSTER. Задайте подключения через DB_* и DB_CONTROL_*,
+FLEXCMS_DISPOSABLE_TEST_DB=1, FLEXCMS_DISPOSABLE_DB_MARKER=test_ и
+FLEXCMS_DISPOSABLE_DBS=test_pgsql,test_control. Проверка применяет
+схемы, возвращает код под барьером в закрытом CLI-стенде и сохраняет
+`reports/compatibility.json`. Для studio подключите только его тестовый vendor,
+без архивов. На всех трёх профилях задайте T43_LOCAL_ONLY=1 перед boot.sh.
+
+T44–T46 используют сохранённую пару из handoff T43. До распаковки сверяйте
+`release.product`, SHA-256 обоих ZIP и подписи конвертов. Не пересобирайте
+кандидаты, не обновляйте зависимости. Запускайте готовые работы раздельно,
+при конфликте сверяйте входы и владельца записи. Перед R1 сопоставьте каждый
+действующий критерий S P N X B I с полученными подтверждениями и отметьте
+пробелы до передачи.
