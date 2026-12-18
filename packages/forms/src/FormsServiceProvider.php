@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Forms;
+
+use FlexCMS\Publication\Contracts\PublicBlockPresenter;
+use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
+use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Packman\Schema\Laravel\SchemaExtensions;
+
+final class FormsServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+        $this->app->bind(PublicBlockPresenter::class, PresentForm::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadViewsFrom(dirname(__DIR__).'/resources/views', 'forms');
+        Route::middleware(['web', \App\Bridge\Admin\RequireSite::class])->prefix('admin')->group(static function () {
+            Route::get('inbox', static fn (Inbox $inbox) => response()->view('forms::inbox',
+                ['messages' => $inbox->index()], 200, ['Cache-Control' => 'private, no-store']));
+            Route::post('inbox/{receipt}/delete', static function (string $receipt, Inbox $inbox) {
+                $inbox->delete($receipt);
+                return redirect('/admin/inbox');
+            });
+        });
+        // ReceiveSubmission verifies the session CSRF token after domain/action/version/size/rate checks.
+        // Keep the same protection in console HTTP tests, where Laravel normally skips CSRF validation.
+        Route::post('forms/contact/{permit}', static function (Request $request, string $permit) {
+            try {
+                $site = app(ResolveSite::class)->handle(SiteInput::http($request));
+                return app(PublicExecution::class)->run($site, Viewer::guest(), PublicAction::SubmitForm, function () use ($request, $site, $permit) {
+                    // Size checked before the input callback. Do not log the body, address, permit, or sender.
+                    $bytes = max(strlen($request->getContent()), (int) $request->header('Content-Length', 0));
+                    $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes, fn () => $request->post());
+                    return response()->view('forms::receipt', $receipt, 200, ['Cache-Control' => 'private, no-store']);
+                });
+            } catch (Denied $e) {
+                return response('Сообщение не принято', $e->getCode(), ['Cache-Control' => 'private, no-store']);
+            }
+        })->middleware('web')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+    }
+}

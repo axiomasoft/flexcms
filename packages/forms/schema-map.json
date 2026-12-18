@@ -1,0 +1,30 @@
+{
+    "id": "flexcms/forms:tenant",
+    "package": "flexcms/forms",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": [
+        "pgsql"
+    ],
+    "requires": [],
+    "prerequisiteSets": [
+        "flexcms/sites:tenant",
+        "flexcms/publication:tenant"
+    ],
+    "migrations": [
+        {
+            "migration": "2026_12_18_000100_create_frm_submissions",
+            "sha256": "f9fc706da9fc4f4b6666ce924d3e0441115f5abd587a05705a07f3122686aa82",
+            "tables": [
+                "frm_submissions"
+            ],
+            "alteredTables": [],
+            "hasTablesFalse": true,
+            "extendsClass": "PackmanMigration",
+            "indexes": []
+        }
+    ]
+}

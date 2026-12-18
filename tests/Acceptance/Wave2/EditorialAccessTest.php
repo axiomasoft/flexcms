@@ -22,13 +22,17 @@ use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
 use FlexCMS\Sites\{Editors, SitesModule, Viewer};
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Hash};
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
 require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
 require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
+require_once dirname(__DIR__, 3).'/packages/extensions/src/autoload.php';
 require_once getcwd().'/packages/delivery/src/Trust/autoload.php';
 
 final class EditorialAccessTest extends ContentTestCase
@@ -36,6 +40,23 @@ final class EditorialAccessTest extends ContentTestCase
     private const string PANEL = 'https://a.test/admin';
     private const array ADMIN_LOGIN = ['login_key' => 'admin', 'password' => 'admin-pass'];
     private const array NEW_LOGIN = ['login_key' => 'new-writer', 'password' => 'synthetic-pass-31'];
+
+    public function createApplication(): Application
+    {
+        $app = require getcwd().'/bootstrap/app.php';
+        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        // The W1 host has no Extensions source; register the real module before panel routes boot.
+        $app->booting(static function () use ($app): void {
+            $app->register(\FlexCMS\Content\ContentServiceProvider::class);
+            $app->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
+        });
+        $app->make(Kernel::class)->bootstrap();
+        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+            $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
+        }
+
+        return $app;
+    }
 
     protected function provisionSitesAndRoles(): void
     {
@@ -84,6 +105,8 @@ final class EditorialAccessTest extends ContentTestCase
     private function login(array $credentials): string
     {
         $this->post(self::PANEL.'/login', $credentials)->assertStatus(302)->assertRedirect('/admin');
+        // JSON requests need credentials too: issue and redeem preview in the same browser session.
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
         $this->get(self::PANEL)->assertStatus(200)->assertSee('Sites');
         return session()->get(auth()->guard()->getName());
     }
@@ -133,8 +156,12 @@ final class EditorialAccessTest extends ContentTestCase
         $this->post(self::PANEL.'/editors', self::NEW_LOGIN)->assertStatus(409);
         $this->post(self::PANEL.'/editors/'.self::ADMIN.'/revoke')->assertStatus(404);
         app(RequireSite::class)->run($this->siteA, function () {
-            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
-                fn () => app(DocumentRows::class)->createNode($this->siteA, 'delivery', NodeKind::Page)));
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () {
+                $rows = app(DocumentRows::class);
+                $rows->createNode($this->siteA, 'delivery', NodeKind::Page);
+                // delivery-r8 references this local section, even before it has a body.
+                $rows->createNode($this->siteA, 'weekly', NodeKind::Section);
+            }));
             $page = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, 0);
             $saved = app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
                 new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'first', []), $page);
@@ -144,6 +171,14 @@ final class EditorialAccessTest extends ContentTestCase
         $this->assertRights(false);
         $this->get(self::PANEL)->assertStatus(200)->assertDontSee('/admin/editors');
         $before = $this->dbSnapshot();
+        try {
+            app(RequireSite::class)->run($this->siteA, fn () =>
+                app(\FlexCMS\Extensions\Filament\Purchases::class)->submit(
+                    Request::create(self::PANEL.'/extensions/install', 'POST', ['password' => []]), 'install'));
+            self::fail('Editor reached extension installation input');
+        } catch (\FlexCMS\Sites\Denied $error) {
+            self::assertSame(403, $error->getCode());
+        }
         $this->get(self::PANEL.'/editors')->assertStatus(403);
         foreach (['editors', 'editors/upgrade', 'editors/'.self::ADMIN.'/revoke', 'extensions/install'] as $path) {
             $this->post(self::PANEL.'/'.$path, ['password' => []])->assertStatus(403);
@@ -159,9 +194,12 @@ final class EditorialAccessTest extends ContentTestCase
         $this->patchJson($draft, $patch)->assertStatus(200)->assertJsonPath('version', 2);
         app(RequireSite::class)->run($this->siteA, fn () => app(SealRevision::class)->handle(
             $this->siteA, app(Viewer::class), new SealRequest('delivery', 'ru', expectedDraftVersion: 2)));
+        $browserSession = session()->getId();
         $preview = $this->postJson(self::PANEL.'/content/preview/delivery', ['version' => 2, 'siteAlias' => 's1'])
             ->assertStatus(200)->assertJsonPath('draftVersion', 2);
+        self::assertSame($browserSession, session()->getId(), 'Preview issuance must use the browser session cookie');
         $this->get('https://a.test'.$preview->json('previewUrl'))->assertStatus(200)->assertSee('Writer revision');
+        self::assertSame($browserSession, session()->getId(), 'Preview redemption must keep the issuing session');
         $this->get(self::PANEL.'/content/editor/delivery?siteAlias=s1')->assertStatus(200)->assertSee('Writer revision');
         $this->login(self::ADMIN_LOGIN);
         $this->post(self::PANEL.'/editors/'.$row->subject_id.'/revoke')->assertStatus(302);
@@ -170,6 +208,7 @@ final class EditorialAccessTest extends ContentTestCase
         self::assertNotNull($revoked->revoked_at);
         self::assertFalse(DB::table('aut_role_assignments')->where('principal_id', $row->subject_id)->exists());
         $this->withSession([auth()->guard()->getName() => $session]);
+        session()->save();
         $before = $this->dbSnapshot();
         $this->get(self::PANEL)->assertStatus(403);
         $this->post(self::PANEL.'/editors', ['password' => []])->assertStatus(403);

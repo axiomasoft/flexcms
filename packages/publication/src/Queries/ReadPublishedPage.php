@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use Closure;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Data\PageRequest;
+use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
@@ -20,6 +22,7 @@ use FlexCMS\Render\RenderPage;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Studio\Pickup\Queries\ListPickupPoints;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Single-head public page reader (PHP + full Blade HTML document) for M3 (C4/C5/J2/J3/J4).
@@ -41,6 +44,7 @@ final class ReadPublishedPage
         private readonly ?ExtensionGate $extensionGate = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private readonly ?ReleaseStore $releaseStore = null,
+        private readonly ?\FlexCMS\Publication\Contracts\PublicBlockPresenter $publicBlocks = null,
     ) {
         $fieldPolicy = function_exists('app') && app()->bound(FieldPolicy::class) ? app(FieldPolicy::class) : null;
         $this->resolvePage = new ResolvePage(
@@ -67,12 +71,30 @@ final class ReadPublishedPage
         string $rawUri,
         string $requestHost = '',
     ): array {
-        $view = $this->resolvePage->handle(
+        return $this->render($scope, $this->resolvePage->handle(
             scope: $scope,
             viewer: $viewer,
             request: new PageRequest($rawUri, $requestHost, 'html'),
-        );
+        ));
+    }
 
+    /** @param Closure(array<string, mixed>): Response $respond */
+    public function respond(
+        SiteScope $scope,
+        Viewer $viewer,
+        string $rawUri,
+        string $requestHost,
+        Closure $respond,
+    ): Response {
+        $view = $this->resolvePage->handle($scope, $viewer, new PageRequest($rawUri, $requestHost, 'html'));
+        $next = fn (): Response => $respond($this->render($scope, $view));
+
+        return $this->publicBlocks?->respond($scope, $view, $next) ?? $next();
+    }
+
+    /** @return array<string, mixed> */
+    private function render(SiteScope $scope, PageView $view): array
+    {
         if ($view->status === 301) {
             return [
                 'status' => 301,
@@ -122,7 +144,7 @@ final class ReadPublishedPage
             new PagePresentation(
                 pageId: (string) $view->nodeId,
                 theme: $view->theme,
-                blocks: $view->presentations,
+                blocks: $this->publicBlocks?->present($scope, $view) ?? $view->presentations,
                 registry: $view->pinnedRegistry ?? $this->registry,
             ),
             RenderMode::Public,

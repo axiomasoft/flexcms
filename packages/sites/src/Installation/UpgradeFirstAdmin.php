@@ -35,7 +35,8 @@ final class UpgradeFirstAdmin
         $refs = $this->refs($grant);
         $original = CreateFirstAdmin::rights();
         $expected = CreateFirstAdmin::editorialRights();
-        if (!in_array($refs['rights'] ?? null, [$original, $expected], true)
+        $previous = array_values(array_diff($expected, ['inbox']));
+        if (!in_array($refs['rights'] ?? null, [$original, $previous, $expected], true)
             || !Str::isUuid($refs['role'] ?? null)
             || !Str::isUuid($refs['assignment'] ?? null)) {
             throw new Denied('owner');
@@ -53,10 +54,10 @@ final class UpgradeFirstAdmin
         if (CreateFirstAdmin::matchesRights($role, $expected)) {
             return;
         }
-        if ($refs['rights'] !== $original || !CreateFirstAdmin::matchesRights($role, $original)) {
+        if (!in_array($refs['rights'], [$original, $previous], true) || !CreateFirstAdmin::matchesRights($role, $refs['rights'])) {
             throw new Denied('role_unavailable');
         }
-        foreach (array_diff($expected, $original) as $action) {
+        foreach (array_diff($expected, $refs['rights']) as $action) {
             app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $action, Scope::Account);
         }
         if (!CreateFirstAdmin::matchesRights($role, $expected)) {

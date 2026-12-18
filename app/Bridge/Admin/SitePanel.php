@@ -21,7 +21,7 @@ final class SitePanel
             app()->register(\FlexCMS\Content\ContentServiceProvider::class);
         }
         app()->bind(\FlexCMS\Content\Editing\PageMetadataInput::class, static function () {
-            require_once base_path('packages/publication/src/autoload.php');
+            require_once dirname((new \ReflectionClass(\FlexCMS\Content\Editing\PageMetadataInput::class))->getFileName(), 4).'/publication/src/autoload.php';
             return new \FlexCMS\Content\Editing\PageMetadataInput(static function (string $slug): string {
                 try {
                     return \FlexCMS\Publication\Routes\CompileRoutes::normalizeCmsSegment($slug);
@@ -34,6 +34,11 @@ final class SitePanel
         if (is_file($extensions)) {
             require_once $extensions;
             app()->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
+        }
+        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/forms'])
+            && app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class) === null) {
+            require_once base_path('packages/forms/src/autoload.php');
+            app()->register(\FlexCMS\Forms\FormsServiceProvider::class);
         }
         return $panel->middleware(['web'])->authMiddleware([RequireSite::class])
             ->routes(static function () {

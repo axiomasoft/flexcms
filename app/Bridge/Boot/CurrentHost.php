@@ -21,6 +21,7 @@ final class CurrentHost
     public const array PROVIDERS = [
         RenderServiceProvider::class, MediaPublicationServiceProvider::class, ContentServiceProvider::class,
         PickupServiceProvider::class, PublicationServiceProvider::class, PublicationBindings::class,
+        \FlexCMS\Forms\FormsServiceProvider::class,
     ];
 
     public static function register(Application $app, ProfileBootPlan $plan): void

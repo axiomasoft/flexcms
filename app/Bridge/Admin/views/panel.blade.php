@@ -13,7 +13,10 @@
     @endif
     @inject('access', 'FlexCMS\Sites\EditorialAccess')
     @if ($access->canAdminister(auth()->user()))
-        @if ($access->canDelegate(auth()->user()))
+        @if (app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class) && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'inbox'))
+            <a href="/admin/inbox">Входящие</a>
+        @endif
+        @if ($access->canDelegate(auth()->user()) && (!app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class) || app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'inbox')))
             <a href="/admin/editors">Редакторы</a>
         @else
             <form method="post" action="/admin/editors/upgrade">

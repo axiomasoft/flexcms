@@ -14,9 +14,17 @@ final readonly class PublicExecution
 
     public function run(SiteScope $scope, Viewer $viewer, PublicAction $action, Closure $work): mixed
     {
-        if ($viewer->kind() !== ViewerKind::Guest || $action !== PublicAction::Read) {
+        if ($viewer->kind() !== ViewerKind::Guest) {
             throw new Denied('public');
         }
-        return $this->auth->run(null, fn () => $this->execution->frame($scope, $viewer, $work));
+        if (app()->bound(PublicAction::class)) {
+            throw new Denied('nested');
+        }
+        app()->instance(PublicAction::class, $action);
+        try {
+            return $this->auth->run(null, fn () => $this->execution->frame($scope, $viewer, $work));
+        } finally {
+            app()->forgetInstance(PublicAction::class);
+        }
     }
 }
