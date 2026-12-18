@@ -199,8 +199,15 @@ final class DraftConflictTest extends PublicationTestCase
             $before = $this->dbSnapshot();
             $tab->setLocalField('intro-2', 'heading', 'My version');
             $tab->setLocalField('intro-2', 'text', 'Independent');
+            $tab->openImagePicker('intro-2', 'image');
+            $editor = $tab->renderView();
+            self::assertStringContainsString('data-editor-form', $editor);
+            self::assertStringContainsString('data-media-library', $editor);
             $tab->save();
+            self::assertSame(['intro-2', 'image'], $tab->imageTarget);
             $html = $tab->renderView();
+            self::assertStringNotContainsString('data-editor-form', $html);
+            self::assertStringNotContainsString('data-media-library', $html);
             foreach (['Конфликт поля', 'Выдача', 'Winner', 'My version', 'Независимая правка'] as $label) {
                 self::assertStringContainsString($label, $html);
             }
