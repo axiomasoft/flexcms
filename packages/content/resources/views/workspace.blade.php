@@ -1,4 +1,5 @@
 <section aria-label="Страницы Content">
+    @includeIf('release-panel::link')
     <h2>Страницы</h2>
     <form method="get" action="/admin">
         <label>Название <input name="title" value="{{ $pageTitle }}"></label>
