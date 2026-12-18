@@ -143,7 +143,9 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     private const string SEND_SECRET = 't18-send-secret-9e1a3b7c2d4f8a60';
     private const string REPLY_SECRET = 't18-reply-secret-4c8d1f5e7a2b9031';
     private const string JOURNAL_SECRET = 't18-c10-journal-hmac-secret-0123456789abcdef';
+    private const string BASE_RESTRICTION_DIGEST = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
 
+    private RestrictionJournal $externalJournal;
     private PublisherKeyring $keys;
     private ?Process $receiverProc = null;
     private string $receiverUrl = '';
@@ -156,6 +158,24 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     private array $symlinks = [];
     /** @var list<Process> */
     private array $managedProcesses = [];
+
+    protected function configureRestrictionJournal(): void
+    {
+        // PublicationBindings must reopen the same authenticated checkpoint after every scope reset.
+        $directory = $this->workDir.'/external-c10-journal';
+        $this->externalJournal = new RestrictionJournal($directory, self::JOURNAL_SECRET);
+        $base = $this->externalJournal->seedBase(self::INSTALL, $this->siteA->physical->restoreEpoch, 56, self::BASE_RESTRICTION_DIGEST);
+        DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
+            'restriction_position' => $base->position,
+            'restriction_digest' => $base->digest,
+        ]);
+        config(['media_restrictions' => [
+            'installation_id' => self::INSTALL,
+            'directory' => $directory,
+            'secret' => self::JOURNAL_SECRET,
+        ]]);
+        self::assertInstanceOf(MediaRestrictionJournalAdapter::class, app(MediaJournalContract::class));
+    }
 
     protected function setUp(): void
     {
@@ -330,18 +350,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             self::assertSame(1, $this->receiverInbox->counts()['effects']);
         }
 
-        // Seed external C10 restriction journal outside B0 at base position 56 and sync DB cursor.
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseRestrictionDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
-        $extJournalDir = $this->workDir.'/external-c10-journal';
-        $extJournal = new RestrictionJournal($extJournalDir, self::JOURNAL_SECRET);
-        $extJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
-        DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
-            'restriction_position' => 56,
-            'restriction_digest' => $baseRestrictionDigest,
-        ]);
-        $mediaAdapter = new MediaRestrictionJournalAdapter($extJournal, self::INSTALL);
-        $this->app->instance(MediaJournalContract::class, $mediaAdapter);
+        self::assertSame(56, $this->externalJournal->checkpoint(self::INSTALL)->position);
 
         // Build real signed release pairs: (b1, b1-studio-1), (b2, b2-studio-1), (b3, b3-studio-1).
         $relRoot = $this->workDir.'/stand-a-releases';
@@ -588,7 +598,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // 10:09 Separate branch: aborted between intent and confirm STILL blocks access!
         $abortJournal = new RestrictionJournal($this->workDir.'/abort-branch-journal', self::JOURNAL_SECRET);
-        $abortJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
+        $abortJournal->seedBase(self::INSTALL, $epoch1, 56, self::BASE_RESTRICTION_DIGEST);
         $abortJournal->begin(new RestrictionIntent(
             installationId: self::INSTALL,
             restoreEpoch: $epoch1,
@@ -609,7 +619,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'change-57',
         ));
         self::assertSame(57, $pos57);
-        $cp58 = $extJournal->checkpoint(self::INSTALL);
+        $cp58 = $this->externalJournal->checkpoint(self::INSTALL);
         self::assertSame(58, $cp58->position);
         self::assertSame(58, (int) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restriction_position'));
 
@@ -758,10 +768,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $d8HashBefore = $j7['d8Hash'];
 
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseRestrictionDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
         DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
-            'restriction_position' => 56,
-            'restriction_digest' => $baseRestrictionDigest,
             'desired_release' => 'b2-studio-1',
             'active_release' => 'b2-studio-1',
         ]);
@@ -868,8 +875,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // External C10 journal (OUTSIDE B0/target) has advanced to 57 (intent) + 58 (confirmed) for use-8!
         // Meanwhile, the restored Stand B DB is at 10:07 (pos 56, use-8 NOT yet revoked locally!).
-        $extJournal = new RestrictionJournal($this->workDir.'/stand-b-ext-journal', self::JOURNAL_SECRET);
-        $extJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
+        $extJournal = $this->externalJournal;
         $rec57 = $extJournal->begin(new RestrictionIntent(
             installationId: self::INSTALL,
             restoreEpoch: $epoch1,
@@ -895,7 +901,6 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(57, $rec57->position);
         self::assertSame(58, $rec58->position);
         $extCp58 = $extJournal->checkpoint(self::INSTALL);
-        $this->app->instance(MediaJournalContract::class, new MediaRestrictionJournalAdapter($extJournal, self::INSTALL));
 
         // Verify restored Stand B DB still has use-8 unrevoked locally before replay!
         self::assertNull(DB::table('mga_grants')->where('use_id', 'use-8')->value('revoked_at'));
@@ -944,7 +949,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             actualSchemaPlanDigest: $b2Pair['schemaPlanDigest'],
             actualEntitlementSequence: 7,
             restoredRestrictionPosition: 56,
-            restoredRestrictionDigest: $baseRestrictionDigest,
+            restoredRestrictionDigest: self::BASE_RESTRICTION_DIGEST,
             restoreEpochBefore: $epoch1,
         );
 
@@ -1085,6 +1090,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update(['stage' => 'ready']);
         $this->siteA = app(\FlexCMS\Sites\ResolveSite::class)->handle(\FlexCMS\Sites\SiteInput::registered($this->siteA->key()));
         self::assertSame($reservedEpoch, $this->siteA->physical->restoreEpoch);
+        self::assertSame($reservedEpoch, $extJournal->checkpoint(self::INSTALL)->restoreEpoch);
 
         // 1) Old e1 durable job MUST fail closed in e2!
         try {
@@ -1262,7 +1268,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $v1Dir = $this->workDir.'/neg-v1';
         $objSha = $this->writeV1Object($v1Dir.'/obj-1.bin', 'immutable-object-v1');
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
+        $baseDigest = self::BASE_RESTRICTION_DIGEST;
 
         $baseIntent = new RecoveryIntent(
             operationId: 'op-neg',

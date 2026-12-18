@@ -56,6 +56,15 @@ final class ProfileServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (PHP_SAPI === 'cli' && $this->app->make(ProfileBootPlan::class)->release !== []) {
+            $this->app['events']->listen(\Illuminate\Queue\Events\WorkerStarting::class, static function () {
+                $file = (new \FlexCMS\Delivery\Release\WriteBarrier())->resolveBarrierFile();
+                if ($file !== null && function_exists('cli_set_process_title')) {
+                    cli_set_process_title(\FlexCMS\Delivery\Release\DeploymentHealth::workerTitle(
+                        (string)getenv('PROFILE_PLAN_SHA256'), $file));
+                }
+            });
+        }
         \App\Bridge\Admin\SiteRoutes::register();
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
             if (!$this->app->bound($contract)) {

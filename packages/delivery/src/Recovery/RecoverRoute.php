@@ -224,7 +224,7 @@ final readonly class RecoverRoute
         );
     }
 
-    private function countUnresolvedTickets(ConnectionInterface $control, string $deploymentId, string $accountId): int
+    public function countUnresolvedTickets(ConnectionInterface $control, string $deploymentId, string $accountId): int
     {
         return (int) $control->table('corex_scope_tickets')
             ->where('deployment_id', $deploymentId)

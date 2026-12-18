@@ -19,6 +19,24 @@ if (PHP_SAPI !== 'fpm-fcgi' || !$private || realpath($_SERVER['DOCUMENT_ROOT']) 
 require_once $root.'/packages/delivery/src/Installation/load.php';
 $host = json_decode(InstallIntent::file($private.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
 InstallFailure::check($host['tree'] === $root, 'wrong_tree');
+if ($_SERVER['REQUEST_URI'] === '/_deployment') {
+    // Only a dedicated pool can supply the startup pin. FastCGI request parameters cannot set it.
+    $pin = getenv('FLEXCMS_POOL_PLAN', true);
+    if (!$pin || ($_SERVER['FLEXCMS_LOCAL_PROBE'] ?? null) !== '1' || $_SERVER['REMOTE_ADDR'] !== '127.0.0.1'
+        || $_SERVER['REQUEST_METHOD'] !== 'GET' || $_SERVER['HTTP_HOST'] !== $host['domain']
+        || !hash_equals($host['plan'], $pin) || !hash_equals($pin, hash_file('sha256', $root.'/bootstrap/plan.json'))) {
+        http_response_code(404);
+        exit;
+    }
+    require_once $root.'/packages/delivery/src/Release/autoload.php';
+    $barrier = new \FlexCMS\Delivery\Release\WriteBarrier();
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+    echo json_encode(['pid'=>getmypid(), 'php'=>PHP_VERSION_ID, 'plan'=>$pin,
+        'barrier'=>getenv($barrier::ENV_BARRIER_FILE, true) === dirname($private).'/shared/write-barrier.json'
+            ? (int)$barrier->isWriteBlocked() : -1]);
+    exit;
+}
 if ($_SERVER['REQUEST_URI'] === '/_environment') {
     header('Content-Type: application/json');
     echo json_encode(ProbeInstall::environment($root));
