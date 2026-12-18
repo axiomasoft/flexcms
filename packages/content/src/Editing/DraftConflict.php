@@ -15,8 +15,10 @@ final class DraftConflict
         $changes = [];
         foreach ($intent->operations as $op) {
             if ($op['op'] === 'set_page_metadata') {
-                if (isset($op['slug'])) {
-                    $changes[] = ['op' => 'set_page_metadata', 'slug' => $op['slug']];
+                foreach (['parentId', 'slug'] as $field) {
+                    if (array_key_exists($field, $op)) {
+                        $changes[] = ['op' => 'set_page_metadata', $field => $op[$field]];
+                    }
                 }
                 foreach ($op['seo'] ?? [] as $key => $value) {
                     $changes[] = ['op' => 'set_page_metadata', 'seo' => [$key => $value]];
@@ -32,14 +34,10 @@ final class DraftConflict
 
         $rows = [];
         foreach ($changes as $op) {
-            $fieldId = match ($op['op']) {
-                'set_page_metadata' => isset($op['slug']) ? 'slug' : array_key_first($op['seo']),
-                'set_variant' => 'variant',
-                default => $op['fieldId'],
-            };
+            $fieldId = self::fieldId($op);
             $instance = $op['instance'] ?? $base->nodeId;
             $mine = match ($op['op']) {
-                'set_page_metadata' => $op['slug'] ?? $op['seo'][$fieldId],
+                'set_page_metadata' => isset($op['seo']) ? $op['seo'][$fieldId] : $op[$fieldId],
                 'set_variant' => $op['variant'],
                 'reset_field' => null,
                 default => $op['value'],
@@ -50,13 +48,32 @@ final class DraftConflict
         return $rows;
     }
 
+    /** Each operation in the review represents exactly one field. */
+    public static function fieldId(array $op): string
+    {
+        return match ($op['op']) {
+            'set_page_metadata' => match (true) {
+                array_key_exists('parentId', $op) => 'parentId',
+                isset($op['slug']) => 'slug',
+                default => array_key_first($op['seo']),
+            },
+            'set_variant' => 'variant',
+            default => $op['fieldId'],
+        };
+    }
+
     /** @return array{value: mixed, mode: string, binding?: array} */
     public static function read(FormState $form, array $row): array
     {
         $field = $row['fieldId'];
         $kind = $row['op']['op'];
         if ($kind === 'set_page_metadata') {
-            return ['value' => $field === 'slug' ? $form->slug : ($form->seo[$field] ?? null), 'mode' => 'metadata'];
+            $value = match ($field) {
+                'parentId' => $form->parentId,
+                'slug' => $form->slug,
+                default => $form->seo[$field] ?? null,
+            };
+            return ['value' => $value, 'mode' => 'metadata'];
         }
         if ($kind === 'set_section_field') {
             if (!array_key_exists($field, $form->sectionValues)) {

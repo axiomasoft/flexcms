@@ -1155,7 +1155,9 @@ final class EditPage extends Component
                 if ($e->httpStatus === 409) {
                     $this->status = 'stale';
                     // A keyed API call retains the RFC 7807 response. The form needs a new Livewire snapshot.
-                    if ($e->errorCode === 'stale_draft' && $operationKey === null && isset($patch)) {
+                    // A menu revision has no active draft baseline and its items are replaced as a unit.
+                    if ($e->errorCode === 'stale_draft' && $operationKey === null && isset($patch)
+                        && $this->form->kind !== NodeKind::Menu && $this->draftBase !== '') {
                         $this->openConflict($scope, $viewer, $originalSections, $patch);
                         return;
                     }
@@ -1344,7 +1346,7 @@ final class EditPage extends Component
                 $impact[] = ['summary' => $field.' · '.$summary['summary'], 'placements' => $placements,
                     'digest' => hash('sha256', json_encode($this->comparableImpact($summary), JSON_THROW_ON_ERROR))];
             } else {
-                $field = $op['fieldId'] ?? ($op['op'] === 'set_variant' ? 'variant' : (array_key_first($op['seo'] ?? []) ?? 'slug'));
+                $field = DraftConflict::fieldId($op);
                 $impact[] = ['summary' => 'Только на этой странице · '.($op['instance'] ?? $this->nodeId).'.'.$field, 'placements' => []];
             }
         }

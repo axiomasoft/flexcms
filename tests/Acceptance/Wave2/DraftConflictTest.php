@@ -432,12 +432,61 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testHttpStaleControlDeletedPlacementAndRevocationNeverReissueValues(): void
+    public function testStaleMenuResumeReturns409WithoutFieldComparison(): void
+    {
+        $revision = $this->seedBaselineRevisions()['menu'];
+        $this->asPublisherA(function (): void {
+            $draft = $this->draft('main-menu');
+            app(SaveDraft::class)->discardDraft($this->siteA, app(Viewer::class), $draft->key, $draft->version);
+        });
+        [$initial, $send] = $this->openHttpEditor('main-menu');
+        $response = $send($initial, [['path' => '', 'method' => 'selectMenuRevision', 'params' => [$revision]]])
+            ->assertStatus(200);
+        self::assertStringContainsString('Меню сайта', $response->json('components.0.effects.html'));
+        $selected = $response->json('components.0.snapshot');
+        self::assertSame('', json_decode($selected, true, flags: JSON_THROW_ON_ERROR)['data']['draftBase']);
+        $save = ['path' => '', 'method' => 'save', 'params' => []];
+        $edit = ['path' => '', 'method' => 'setMenuItem', 'params' => [0, 'label', 'Winner-menu']];
+        $send($selected, [$edit, $save])->assertStatus(200)->assertSee('Winner-menu');
+        $before = $this->dbSnapshot();
+        $edit['params'][2] = 'Stale-menu';
+        $send($selected, [$edit, $save])->assertStatus(409)->assertJsonPath('code', 'stale_draft')
+            ->assertDontSee('Stale-menu')->assertDontSee('Winner-menu');
+        self::assertSame($before, $this->dbSnapshot());
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testParentRemovalRequiresExplicitChoiceAlongsideWinningEdit(): void
     {
         $this->seedBaselineRevisions();
+        $this->write('delivery', [['op' => 'set_page_metadata', 'parentId' => 'promo']]);
+        $tab = $this->tab();
+        $this->win();
+        $this->asEditorA(function () use ($tab): void {
+            $tab->setPageMetadata('parentId', '');
+            $tab->save();
+            self::assertCount(1, $tab->conflictDetails['fields']);
+            $field = $tab->conflictDetails['fields'][0];
+            self::assertSame('parentId', $field['fieldId']);
+            self::assertSame('promo', $field['base']['value']);
+            self::assertFalse($field['overlap']);
+            self::assertNull($field['mine']);
+            $tab->chooseConflict(0, 'mine');
+            $plan = $tab->conflictDetails['plan'];
+            self::assertStringContainsString('delivery.parentId', $plan['impact'][0]['summary']);
+            self::assertSame('promo', $this->draft()->body->parentId);
+            $tab->confirmConflict($plan['key']);
+            self::assertNull($this->draft()->body->parentId);
+            self::assertSame('Winner', $this->draft()->body->slots['main']->placements[0]->overrides['heading']);
+            $this->assertCleanScopeTickets();
+        });
+    }
+
+    private function openHttpEditor(string $node): array
+    {
         auth()->guard()->setUser($this->editorA);
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
-        $html = $this->get('https://a.test/admin/content/editor/delivery')->assertStatus(200)->getContent();
+        $html = $this->get('https://a.test/admin/content/editor/'.$node)->assertStatus(200)->getContent();
         $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $url = $dom->querySelector('script[data-update-uri]')->getAttribute('data-update-uri');
         $initial = $dom->querySelector('section.cms-editor')->getAttribute('wire:snapshot');
@@ -448,6 +497,13 @@ final class DraftConflictTest extends PublicationTestCase
                 'snapshot' => $snapshot, 'updates' => [], 'calls' => $calls,
             ]]], ['X-Livewire' => 'true']);
         };
+        return [$initial, $send];
+    }
+
+    public function testHttpStaleControlDeletedPlacementAndRevocationNeverReissueValues(): void
+    {
+        $this->seedBaselineRevisions();
+        [$initial, $send] = $this->openHttpEditor('delivery');
         $this->win('Winner-private');
         $edit = ['path' => '', 'method' => 'setLocalField', 'params' => ['intro-2', 'heading', 'Mine-private']];
         $save = ['path' => '', 'method' => 'save', 'params' => []];
