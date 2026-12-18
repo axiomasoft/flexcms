@@ -10,6 +10,12 @@ case "$profile" in cms|store) ;; *) exit 2;; esac
 for path in "$vendor" "$dist" "$theme" "$output"; do [[ $path = /* ]]; done
 [[ ! -e $output && ! -L $output ]]
 sha=$(git rev-parse HEAD)
+release_id=b1
+case "${6:-}" in
+    --previous) sha=$(git rev-parse HEAD^); release_id=b0 ;;
+    '') ;;
+    *) exit 2 ;;
+esac
 [[ $(git rev-parse --show-toplevel) = "$PWD" && -z $(git status --porcelain) ]]
 [[ "$(realpath -m "$output")/" != "$PWD/"* ]]
 work=$(mktemp -d "$(dirname "$output")/.current.XXXXXXXX")
@@ -26,7 +32,7 @@ git archive "$sha" app installer packages profiles themes tools/release tests/Su
 cd "$work/source"
 run=(docker run --rm --name "$name" --network none --user 1000:1000
     -v "$PWD:/repo:ro" -v "$work/root:/build" -w /build
-    -e PROFILE="$profile" -e APP_ENV=testing -e DB_CONNECTION=pgsql -e CACHE_STORE=array -e SESSION_DRIVER=array)
+    -e PROFILE="$profile" -e RELEASE_ID="$release_id" -e APP_ENV=testing -e DB_CONNECTION=pgsql -e CACHE_STORE=array -e SESSION_DRIVER=array)
 "${run[@]}" -v "$vendor:/input:ro" -v "$dist:/dist:ro" -v "$theme:/theme:ro" \
     -e COMPOSER_DISABLE_NETWORK=1 -e COMPOSER_HOME=/tmp/composer -e COMPOSER_MEMORY_LIMIT=512M flexcms-t01:p1-gd sh -ec '
     php_cli() { php -d memory_limit=512M -d display_errors=stderr "$@"; }
@@ -36,12 +42,12 @@ run=(docker run --rm --name "$name" --network none --user 1000:1000
     php_cli /usr/local/bin/composer install --no-dev --no-plugins --no-scripts --no-progress --no-interaction --quiet
     php_cli /usr/local/bin/composer check-platform-reqs --no-dev --quiet
     mkdir reports
-    plan=$(php_cli /repo/tools/release/prepare.php "$PROFILE" --current /theme b1)
+    plan=$(php_cli /repo/tools/release/prepare.php "$PROFILE" --current /theme "$RELEASE_ID")
     export PROFILE_PLAN_SHA256="$plan"
     php_cli artisan modules:compile
     php_cli /repo/tools/release/probe.php >reports/cold.json
     for connection in control pgsql; do
-        php_cli artisan flexcms:schema --mode=plan --connection="$connection" --database="test_$connection" --release=b1 --json >"reports/$connection.json" ||
+        php_cli artisan flexcms:schema --mode=plan --connection="$connection" --database="test_$connection" --release="$RELEASE_ID" --json >"reports/$connection.json" ||
             { head -c 1000 "reports/$connection.json"; exit 1; }
     done
     php_cli artisan config:cache
@@ -54,4 +60,6 @@ release=("$work/out/$profile"/*)
 plan=$(sha256sum "$work/root/bootstrap/plan.json" | cut -d' ' -f1)
 "${run[@]}" -v "$release:/output" -e PROFILE_PLAN_SHA256="$plan" flexcms-t01:p1-gd \
     php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/sign-test.php /output "$sha"
-mv -T "$release" "$output"
+cp "$work/root/reports/"{control,pgsql}.json "$release/"
+mv -Tn "$release" "$output"
+[[ ! -e $release ]]
