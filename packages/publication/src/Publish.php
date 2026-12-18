@@ -481,6 +481,11 @@ final class Publish
         // Re-verify per-document authorization inside transaction for explicit revisions (T11-R1-03).
         if ($requiredRight === 'publish') {
             $explicitRevs = [];
+            foreach ($candidate->changeSet->withdrawals as $nodeId => $locales) {
+                foreach ($locales as $locale => $_expected) {
+                    $explicitRevs[] = $beforeRevs[$nodeId][$locale];
+                }
+            }
             foreach ($candidate->changeSet->normalizedRevisions() as $nodeId => $locales) {
                 foreach ($locales as $locale => $_revNum) {
                     if (isset($afterRevs[$nodeId][$locale])) {

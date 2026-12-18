@@ -28,6 +28,13 @@ use Studio\Pickup\Queries\PreparePointSnapshot;
  */
 final class PublicationBindings extends ServiceProvider
 {
+    public function boot(): void
+    {
+        $this->loadViewsFrom(__DIR__.'/../Publication/views', 'release-panel');
+        $this->app['router']->match(['GET', 'POST'], 'admin/publication', \App\Publication\PublicationPanel::class)
+            ->middleware('web')->name('panel.publication');
+    }
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../Publication/media-restrictions.php', 'media_restrictions');

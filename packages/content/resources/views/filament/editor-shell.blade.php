@@ -8,6 +8,7 @@
 </head>
 <body>
 <main class="cms-editor-shell" data-admin-shell="true">
+    @includeIf('release-panel::link')
     {!! $editor !!}
 </main>
 @livewireScripts
