@@ -17,7 +17,7 @@ final class Authorize
 {
     /** C2 intent catalogue. Only operations with a bound owner are executable here. */
     public const array MATRIX = [
-        'visitor' => ['pages.read_public', 'media.read_granted', 'offers.list'],
+        'visitor' => ['pages.read_public', 'media.read_granted', 'offers.list', 'forms.submit'],
         'cart_owner' => ['checkout.confirm', 'receipt.read'],
         'editor' => ['panel.enter', 'pages.preview', 'pages.edit'],
         'publisher' => ['pages.publish'],
@@ -40,6 +40,13 @@ final class Authorize
         }
         $allow = new Decision(true, 'allowed', $request->fields, 'sites.v1');
         if ($viewer->kind() === ViewerKind::Guest) {
+            if ($request->resource === 'forms' && $request->action === 'submit'
+                && $request->fields === [] && $request->record === null && auth()->guest()
+                && app()->bound(\FlexCMS\Sites\Context\PublicAction::class)
+                && app(\FlexCMS\Sites\Context\PublicAction::class) === \FlexCMS\Sites\Context\PublicAction::SubmitForm
+                && app()->bound(\FlexCMS\Publication\Contracts\PublicBlockPresenter::class)) {
+                return $allow;
+            }
             return $request->resource === 'pages' && $request->action === 'read_public'
                 && $request->fields === ['slug', 'title'] && $request->record === null && auth()->guest() ? $allow : $hidden;
         }

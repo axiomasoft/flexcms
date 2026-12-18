@@ -388,24 +388,25 @@ final readonly class PublicationRoutes
             $isHead = $request->isMethod('HEAD');
 
             return app(PublicExecution::class)->run($resolvedSite, $viewer, PublicAction::Read, function () use ($request, $resolvedSite, $viewer, $rawUri, $isHead): Response {
-                $result = $this->reader->handle(
+                return $this->reader->respond(
                     scope: $resolvedSite,
                     viewer: $viewer,
                     rawUri: $rawUri,
                     requestHost: (string) $request->getHost(),
+                    respond: static function (array $result) use ($isHead): Response {
+                        $status = (int) $result['status'];
+                        $headers = ($result['headers'] ?? []) + ['Cache-Control' => 'private, no-store'];
+                        if ($status === 200) {
+                            return response(
+                                $isHead ? '' : (string) ($result['html'] ?? ''),
+                                200,
+                                $headers + ['Content-Type' => 'text/html; charset=UTF-8'],
+                            );
+                        }
+
+                        return response('', $status, $headers);
+                    },
                 );
-
-                $status = (int) $result['status'];
-                $headers = ($result['headers'] ?? []) + ['Cache-Control' => 'private, no-store'];
-                if ($status === 200) {
-                    return response(
-                        $isHead ? '' : (string) ($result['html'] ?? ''),
-                        200,
-                        $headers + ['Content-Type' => 'text/html; charset=UTF-8'],
-                    );
-                }
-
-                return response('', $status, $headers);
             });
         } catch (Denied $e) {
             logger()->notice('publication.denied', [

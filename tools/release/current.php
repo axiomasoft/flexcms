@@ -24,7 +24,7 @@ function prepareCurrent(ProfileBootPlan $plan, callable $copyTree, string $theme
     $root = getcwd();
     check(readJson('vendor/composer/installed.json')['dev'] === false, 'production vendor required');
     foreach (['app/Publication', 'installer/src', 'packages/render/src', 'packages/content/resources',
-        'packages/content/blocks', 'packages/studio-pickup/blocks', 'packages/extensions/blocks',
+        'packages/content/blocks', 'packages/studio-pickup/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
         $copyTree("$repo/$part", $part);
     }
@@ -43,6 +43,7 @@ function prepareCurrent(ProfileBootPlan $plan, callable $copyTree, string $theme
     check(hash('sha256', $lock) === $assets['lock'], 'theme lock');
     $sources = [
         new BlockPackageSource((new ContentModule)->manifest(), "$root/packages/content", 'FlexCMS\\Content\\Blocks\\'),
+        new BlockPackageSource((new \FlexCMS\Forms\FormsModule)->manifest(), "$root/packages/forms", 'FlexCMS\\Forms\\Blocks\\'),
         new BlockPackageSource((new PickupModule)->manifest(), "$root/packages/studio-pickup", 'Studio\\Pickup\\Blocks\\'),
         new BlockPackageSource(ModuleManifest::make('flexcms/extensions')->components([Notice::class]),
             "$root/packages/extensions", 'FlexCMS\\Extensions\\Blocks\\'),

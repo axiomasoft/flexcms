@@ -14,6 +14,7 @@ final class SchemaComposition
     public const array CURRENT = [
         'flexcms/content' => 1,
         'flexcms/extensions' => 1,
+        'flexcms/forms' => 1,
         'flexcms/media-publication' => 1,
         'flexcms/publication' => 1,
         'studio/pickup' => 2,
@@ -22,6 +23,7 @@ final class SchemaComposition
     public const array PROVIDERS = [
         'flexcms/content' => \FlexCMS\Content\Internal\SchemaSets::class,
         'flexcms/extensions' => \FlexCMS\Extensions\SchemaSets::class,
+        'flexcms/forms' => \FlexCMS\Forms\SchemaSets::class,
         'flexcms/media-publication' => \FlexCMS\MediaPublication\Internal\SchemaSets::class,
         'flexcms/publication' => \FlexCMS\Publication\Internal\SchemaSets::class,
         'studio/pickup' => \Studio\Pickup\Schema\PickupSchemaSets::class,

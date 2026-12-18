@@ -144,6 +144,7 @@ final class PublicationServiceProvider extends ServiceProvider
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
             renderPage: new RenderPage(),
+            publicBlocks: $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null,
             listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),

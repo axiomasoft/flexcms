@@ -82,7 +82,7 @@ final class CreateFirstAdmin
     public static function editorialRights(): array
     {
         $rights = self::rights();
-        $rights = [...$rights, ...array_diff(self::EDITOR, $rights), 'publish'];
+        $rights = [...$rights, ...array_diff(self::EDITOR, $rights), 'publish', 'inbox'];
         return ResolveSite::isStore() ? [...$rights, 'catalog'] : $rights;
     }
 
