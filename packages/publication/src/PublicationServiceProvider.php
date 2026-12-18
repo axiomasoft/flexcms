@@ -11,8 +11,6 @@ use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\MediaPublication\ConfirmGrantUses;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\PageCache;
@@ -96,9 +94,6 @@ final class PublicationServiceProvider extends ServiceProvider
             compareImpact: $app->make(CompareImpact::class),
             candidates: $app->make(CandidateStore::class),
             outbox: $app->make(Outbox::class),
-            confirmGrantUses: ($app->bound(RestrictionJournal::class) && ($app->bound(ConfirmGrantUses::class) || class_exists(ConfirmGrantUses::class)))
-                ? $app->make(ConfirmGrantUses::class)
-                : null,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
             preparer: $app->bound(BlockRegistry::class) ? $app->make(PreparePublication::class) : null,

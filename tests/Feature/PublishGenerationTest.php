@@ -2249,7 +2249,7 @@ final class PublishGenerationTest extends PublicationTestCase
             self::assertNull($readNoJournal['blocks'][0]['data']['image']);
             self::assertNull($readNoJournal['blocks'][1]['data']['image']);
         } finally {
-            $this->app->instance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, $savedJournal);
+            $this->app->scoped(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, static fn () => $savedJournal);
         }
 
         // 5. T11-R1-02: Journal unavailable -> 503 unverified.

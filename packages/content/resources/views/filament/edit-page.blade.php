@@ -4,6 +4,49 @@
          data-focus="{{ $focusControl }}"
          data-focus-instance="{{ $focusInstance ?? '' }}">
 @if ($form !== null)
+    @if ($page->imageTarget !== null)
+        <section role="region" aria-label="Библиотека изображений" data-media-library>
+            <label>Альтернативный текст для этого размещения <input wire:model="imageAlt" maxlength="512"></label>
+            <label><input type="checkbox" wire:model="imageDecorative"> Декоративное изображение</label>
+            <input type="file" wire:model="mediaFile" accept="image/jpeg,image/png" aria-label="Загрузить изображение">
+            <button type="button" wire:click="uploadImage">Загрузить</button>
+            @if ($page->uploadedImage !== null)
+                <button type="button" wire:click="chooseImage('{{ $page->uploadedImage }}')">Выбрать загруженное изображение</button>
+            @endif
+            @php
+                $library = $page->imageSourcePage();
+            @endphp
+            @foreach ($library['items'] as $source)
+                <div data-media-source="{{ $source['fileId'] }}">
+                    @if ($source['thumbnail']) <img src="{{ $source['thumbnail'] }}" alt="" loading="lazy"> @endif
+                    <button type="button" wire:click="chooseImage('{{ $source['fileId'] }}')">Выбрать изображение {{ $loop->iteration }}</button>
+                    @if ($page->canManageImages())
+                        <button type="button" wire:click="reviewImageUses('{{ $source['fileId'] }}')">Места использования и отзыв</button>
+                    @endif
+                </div>
+            @endforeach
+            @if ($page->imageAfter !== null)
+                <button type="button" wire:click="firstImages">В начало библиотеки</button>
+            @endif
+            @if ($library['next'] !== null)
+                <button type="button" wire:click="nextImages">Следующие изображения</button>
+            @endif
+            @if ($page->reviewedImage !== null)
+                <p>Отзыв использования закроет его во всех удержанных версиях. Отзыв источника закроет все его использования.</p>
+                @forelse ($page->reviewedImageUses() as $use)
+                    <div data-active-image-use="{{ $use['grant']['id'] }}">
+                        @foreach ($use['locations'] as $location)
+                            <p>{{ $location['nodeId'] }} · {{ $location['locale'] }} · {{ $location['instance'] }} · {{ $location['slot'] }}</p>
+                        @endforeach
+                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}')" wire:confirm="Отозвать это использование?">Отозвать использование</button>
+                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}', true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
+                    </div>
+                @empty
+                    <p>Нет действующих опубликованных размещений.</p>
+                @endforelse
+            @endif
+        </section>
+    @endif
     <form class="cms-editor__form" wire:submit.prevent="save" data-editor-form="true">
         <header class="cms-editor__bar">
             <h1>{{ $form->nodeId }} · Черновик d{{ $form->expectedVersion }}</h1>

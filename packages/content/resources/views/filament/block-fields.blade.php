@@ -23,7 +23,7 @@
             <input type="url" value="{{ $field['value']['href'] ?? '' }}" aria-label="HTTPS адрес" @disabled($locked)
                    wire:change="setLinkField('{{ $inst }}', '{{ $fieldId }}', 'href', $event.target.value)">
         @elseif ($type === 'image-use')
-            <button type="button" id="{{ $inputId }}" data-image-picker="{{ $inst }}.{{ $fieldId }}" @disabled($locked)>Выбрать изображение</button>
+            <button type="button" id="{{ $inputId }}" data-image-picker="{{ $inst }}.{{ $fieldId }}" wire:click="openImagePicker('{{ $inst }}', '{{ $fieldId }}')" @disabled($locked)>Выбрать изображение</button>
             @if (is_array($field['value']))
                 <span data-image-ref="{{ $field['value']['fileRef'] }}">{{ $field['value']['alt'] }}</span>
             @endif
