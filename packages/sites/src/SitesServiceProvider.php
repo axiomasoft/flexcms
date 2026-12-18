@@ -15,6 +15,7 @@ final class SitesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(Contracts\PageConsumers::class, Internal\StoredPageConsumers::class);
         if ($this->app->resolved(CoreOptions::class)) {
             throw new \LogicException('sites.early_options');
         }

@@ -30,12 +30,49 @@ final class PublicationBindings extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../Publication/media-restrictions.php', 'media_restrictions');
+        $this->app->scoped(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, static function ($app) {
+            $config = $app['config']->get('media_restrictions', []);
+            $id = $config['installation_id'] ?? null;
+            $directory = $config['directory'] ?? null;
+            $secret = $config['secret'] ?? null;
+            $path = is_string($directory) ? realpath($directory) : false;
+            $roots = array_unique([$app->basePath(), dirname(__DIR__, 2)]);
+            if (!is_string($id) || !\Illuminate\Support\Str::isUuid($id)
+                || !is_string($secret) || strlen($secret) < 16
+                || $path === false || $path === '/' || $path !== $directory || !is_dir($path)) {
+                throw new \FlexCMS\Sites\Denied('restriction_journal_unavailable', 503);
+            }
+            foreach ($roots as $root) {
+                if ($path === $root || str_starts_with($path.'/', rtrim($root, '/').'/')) {
+                    throw new \FlexCMS\Sites\Denied('restriction_journal_unavailable', 503);
+                }
+            }
+            try {
+                $marker = $app->make(\FlexCMS\Delivery\Recovery\ReadInstallationMarker::class)
+                    ->on(\Illuminate\Support\Facades\DB::connection());
+                if ($marker->installationId !== $id) {
+                    throw new \FlexCMS\Sites\Denied('restriction_journal_unavailable', 503);
+                }
+                $journal = new \FlexCMS\Delivery\Recovery\RestrictionJournal($path, $secret);
+                $journal->assertAvailable($id);
+                if ($journal->checkpoint($id)->restoreEpoch !== $marker->restoreEpoch) {
+                    throw new \FlexCMS\Sites\Denied('restriction_journal_unavailable', 503);
+                }
+                return new \FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter($journal, $id);
+            } catch (\RuntimeException|\ErrorException) {
+                throw new \FlexCMS\Sites\Denied('restriction_journal_unavailable', 503);
+            }
+        });
+        $this->app->bind(\FlexCMS\Content\Editing\PrepareImages::class, \App\Publication\PreparePageImages::class);
         $this->app->scoped(ActiveImageUses::class, static fn ($app): ActiveImageUses => new ActiveImageUses(
             containsGrant: $app->make(ContainsGrant::class),
             generations: $app->make(GenerationRows::class),
         ));
         $this->app->scoped(ActiveGrantUses::class, static fn ($app): ActiveGrantUses => $app->make(ActiveImageUses::class));
         $this->app->scoped(Retention::class, static fn ($app): Retention => $app->make(ActiveImageUses::class));
+        $this->app->scoped(\FlexCMS\MediaPublication\Contracts\ActiveImageLocations::class,
+            static fn ($app) => $app->make(ActiveImageUses::class));
 
         $this->app->singleton(ExtensionDisplay::class);
         $this->app->singleton(ExtensionGate::class, static fn ($app): ExtensionGate => $app->make(ExtensionDisplay::class));

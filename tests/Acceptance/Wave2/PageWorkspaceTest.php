@@ -117,7 +117,16 @@ final class PageWorkspaceTest extends ContentTestCase
         $row = DB::table('cms_drafts')->sole();
         self::assertSame(1, DB::table('cms_nodes')->count());
         self::assertSame(0, DB::table('cms_revisions')->count(), 'Creation must not seal or publish');
-        self::assertSame(0, DB::table('sit_nodes')->count(), 'Sites must not own Content bodies');
+        // T37-CONSUMER Option 1: one Sites policy consumer, with no copy of Content's body or SEO.
+        self::assertSame(1, DB::table('sit_nodes')->count());
+        $consumer = DB::table('sit_nodes')->sole();
+        self::assertSame($row->node_id, $consumer->slug);
+        self::assertSame('Content '.$row->node_id, $consumer->title);
+        self::assertObjectNotHasProperty('document', $consumer);
+        self::assertObjectNotHasProperty('seo', $consumer);
+        self::assertNull($consumer->published_title, 'A policy consumer must not publish a Sites page');
+        $this->asStaffA(fn () => self::assertSame($consumer->id,
+            app(\FlexCMS\Sites\Contracts\PageConsumers::class)->resolve($this->siteA, $row->node_id)?->id));
         $document = $this->readRowsInFreshConnection('cms_drafts', ['node_id' => $row->node_id]);
         $body = json_decode($document[0]['document'], true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['title' => 'Новая страница', 'description' => 'Синтетическое описание', 'index' => false],
@@ -130,6 +139,53 @@ final class PageWorkspaceTest extends ContentTestCase
         $this->postJson(self::PANEL.'/content/pages', ['slug' => []])->assertStatus(401);
         $this->get('https://a.test/pages/new-page')->assertStatus(404);
         self::assertSame($before, $this->dbSnapshot());
+    }
+
+    public function testContentComparisonTitleDoesNotEnterSitesTitleValidation(): void
+    {
+        $this->login();
+        $payload = array_replace($this->input('comparison'), ['title' => '2 < 3 > 1', 'slug' => 'comparison']);
+        $created = $this->postJson(self::PANEL.'/content/pages', $payload)->assertStatus(201);
+        $this->postJson(self::PANEL.'/content/pages', $payload)->assertStatus(201)
+            ->assertJsonPath('nodeId', $created->json('nodeId'));
+        $body = json_decode(DB::table('cms_drafts')->sole()->document, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('2 < 3 > 1', $body['seo']['title']);
+        self::assertSame(1, DB::table('sit_nodes')->count());
+        self::assertSame('Content '.$created->json('nodeId'), DB::table('sit_nodes')->sole()->title);
+        self::assertSame(0, DB::table('cms_revisions')->count());
+    }
+
+    public function testTechnicalConsumerRegistrationRequiresWritePermission(): void
+    {
+        $this->login();
+        $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201);
+        $consumer = DB::table('sit_nodes')->sole();
+        $this->asStaffA(fn () => app(RoleAdministration::class)
+            ->setScope($this->editorRoleId, SitesModule::NODE, 'write', Scope::None));
+        $before = $this->dbSnapshot();
+        $sites = $this->readRowsInFreshConnection('sit_nodes', []);
+        // Deny creation before even reading an invalid payload.
+        $this->postJson(self::PANEL.'/content/pages', ['title' => []])->assertStatus(403);
+        $this->asStaffA(function () use ($consumer): void {
+            $authorization = app(\FlexCMS\Sites\Authorize::class);
+            $viewer = app(Viewer::class);
+            $authorization->handle($this->siteA, $viewer,
+                new \FlexCMS\Sites\ActionRequest('panel', 'enter', []))->enforce();
+            self::assertFalse($authorization->registerPageConsumer($this->siteA, $viewer, $consumer->id)->allowed);
+            // Direct callers have the same denial, within a real admitted transaction.
+            try {
+                DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
+                    fn () => app(\FlexCMS\Sites\Contracts\PageConsumers::class)
+                        ->register($this->siteA, $viewer, 'page-'.str_repeat('e', 64))));
+                self::fail('Panel access alone cannot register a technical consumer');
+            } catch (\FlexCMS\Sites\Denied $error) {
+                self::assertSame(['forbidden', 403], [$error->getMessage(), $error->getCode()]);
+            }
+        });
+        DB::purge('pgsql');
+        self::assertSame($sites, $this->readRowsInFreshConnection('sit_nodes', []));
+        self::assertSame($before, $this->dbSnapshot());
+        self::assertContains('rolled-back', $this->assertCleanScopeTickets());
     }
 
     public function testMetadataUsesDraftPatchAndDiscardKeepsRevision(): void

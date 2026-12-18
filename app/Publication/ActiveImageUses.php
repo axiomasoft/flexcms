@@ -17,7 +17,7 @@ use FlexCMS\Sites\SiteScope;
  * - ActiveGrantUses::contains checks ONLY active pub_heads manifest via ContainsGrant (no page render!).
  * - Retention::canRelease checks whether any retained pub_generations manifest still references the grant.
  */
-final readonly class ActiveImageUses implements ActiveGrantUses, Retention
+final readonly class ActiveImageUses implements ActiveGrantUses, Retention, \FlexCMS\MediaPublication\Contracts\ActiveImageLocations
 {
     public function __construct(
         private ContainsGrant $containsGrant,
@@ -32,5 +32,18 @@ final readonly class ActiveImageUses implements ActiveGrantUses, Retention
     public function canRelease(SiteScope $site, GrantRef $ref): bool
     {
         return !$this->generations->isGrantRetained($site, $ref->id, $ref->version);
+    }
+
+    public function locations(SiteScope $site, GrantRef $ref): array
+    {
+        if (!$this->contains($site, $ref)) { return []; }
+        $manifest = $this->generations->load($site, $this->generations->head($site));
+        $result = [];
+        foreach ($manifest?->grants ?? [] as $grant) {
+            if ($grant['grantId'] === $ref->id && $grant['version'] === $ref->version) {
+                $result[] = array_intersect_key($grant, array_flip(['nodeId', 'locale', 'instance', 'slot']));
+            }
+        }
+        return $result;
     }
 }

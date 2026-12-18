@@ -30,6 +30,8 @@ final class MediaPublicationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Route::middleware('web')->post('api/media/sources', [MediaRoutes::class, 'store']);
+        Route::middleware('web')->get('api/media/sources', [MediaRoutes::class, 'sources']);
+        Route::middleware('web')->get('api/media/sources/{source}/thumbnail', [MediaRoutes::class, 'thumbnail']);
         Route::get('media/{grant}/{version}', [MediaRoutes::class, 'read']);
     }
 }
