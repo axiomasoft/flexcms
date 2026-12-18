@@ -37,9 +37,10 @@ final class FormsServiceProvider extends ServiceProvider
             try {
                 $site = app(ResolveSite::class)->handle(SiteInput::http($request));
                 return app(PublicExecution::class)->run($site, Viewer::guest(), PublicAction::SubmitForm, function () use ($request, $site, $permit) {
-                    // Size checked before the input callback. Do not log the body, address, permit, or sender.
-                    $bytes = max(strlen($request->getContent()), (int) $request->header('Content-Length', 0));
-                    $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes, fn () => $request->post());
+                    // Admission precedes bounded body access. Never materialize an unbounded request body.
+                    $bytes = (int) $request->header('Content-Length', 0);
+                    $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes,
+                        static fn (int $limit) => stream_get_contents($request->getContent(true), $limit));
                     return response()->view('forms::receipt', $receipt, 200, ['Cache-Control' => 'private, no-store']);
                 });
             } catch (Denied $e) {

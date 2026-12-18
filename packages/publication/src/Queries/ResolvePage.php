@@ -354,11 +354,21 @@ final class ResolvePage
                     continue;
                 }
 
+                $formData = null;
+                if ($placement->type === 'forms.contact') {
+                    $heading = EffectiveValuesResolver::resolveFieldValue(
+                        $this->resolveField, $placement->type, 'heading', $placement->overrides,
+                        $shared, $locked, $theme,
+                    );
+                    $formData = ['heading' => $heading['value']];
+                }
+
                 $orderedEntries[] = [
                     'kind' => in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic',
                     'slot' => $slotName,
                     'placement' => $placement,
                     'required' => $isRequired,
+                    'formData' => $formData,
                 ];
             }
         }
@@ -557,7 +567,7 @@ final class ResolvePage
                 continue;
             }
 
-            // Generic / unknown block.
+            // Generic / unknown block, with contact values resolved from the pinned generation.
             if ($entry['required']) {
                 throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");
             }
@@ -569,14 +579,14 @@ final class ResolvePage
                 'status' => 'ok',
                 'fallbackActive' => false,
                 'fallbackHref' => $canonicalPath,
-                'data' => $placement->overrides,
+                'data' => $entry['formData'] ?? $placement->overrides,
             ];
             $presentations[] = new BlockPresentation(
                 instanceId: $placement->instance,
                 blockKey: $placement->type,
                 slot: $slotName,
                 variant: $variant,
-                viewData: (object) $placement->overrides,
+                viewData: (object) ($entry['formData'] ?? $placement->overrides),
             );
         }
 

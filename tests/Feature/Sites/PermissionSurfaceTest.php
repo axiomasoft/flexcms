@@ -22,13 +22,13 @@ final class PermissionSurfaceTest extends SiteCase
 {
     public function testFullCatalogueAndClosedOwnerOperations(): void
     {
-        $rights = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders', 'catalog'];
+        $rights = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders', 'catalog', 'inbox'];
         self::assertSame(['sit.node' => $rights], app(ProfileBootPlan::class)->permissions());
         $surface = app(PermissionSurface::class)->forActiveModules();
         self::assertSame(array_map(fn ($action) => ['entity_key' => 'sit.node', 'action' => $action,
             'scopes' => [Scope::None, Scope::Account]], $rights), $surface);
         self::assertSame([
-            'visitor' => ['pages.read_public', 'media.read_granted', 'offers.list'],
+            'visitor' => ['pages.read_public', 'media.read_granted', 'offers.list', 'forms.submit'],
             'cart_owner' => ['checkout.confirm', 'receipt.read'],
             'editor' => ['panel.enter', 'pages.preview', 'pages.edit'],
             'publisher' => ['pages.publish'],

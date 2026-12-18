@@ -54,10 +54,18 @@ final class UpgradeFirstAdmin
         if (CreateFirstAdmin::matchesRights($role, $expected)) {
             return;
         }
-        if (!in_array($refs['rights'], [$original, $previous], true) || !CreateFirstAdmin::matchesRights($role, $refs['rights'])) {
+        $actual = null;
+        foreach ([$original, $previous] as $matrix) {
+            if (($refs['rights'] === $matrix || ($refs['rights'] === $original && $matrix === $previous))
+                && CreateFirstAdmin::matchesRights($role, $matrix)) {
+                $actual = $matrix;
+                break;
+            }
+        }
+        if ($actual === null) {
             throw new Denied('role_unavailable');
         }
-        foreach (array_diff($expected, $refs['rights']) as $action) {
+        foreach (array_diff($expected, $actual) as $action) {
             app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $action, Scope::Account);
         }
         if (!CreateFirstAdmin::matchesRights($role, $expected)) {

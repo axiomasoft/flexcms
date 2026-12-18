@@ -45,10 +45,11 @@ final class EditorialAccessTest extends ContentTestCase
     {
         $app = require getcwd().'/bootstrap/app.php';
         $this->traitsUsedByTest = class_uses_recursive(static::class);
-        // The W1 host has no Extensions source; register the real module before panel routes boot.
+        // The W1 host omits current modules; register their real providers before panel routes boot.
         $app->booting(static function () use ($app): void {
             $app->register(\FlexCMS\Content\ContentServiceProvider::class);
             $app->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
+            $app->register(\FlexCMS\Forms\FormsServiceProvider::class);
         });
         $app->make(Kernel::class)->bootstrap();
         if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
@@ -275,6 +276,51 @@ final class EditorialAccessTest extends ContentTestCase
         $this->post('https://b.test/admin/login', ['login_key' => 'editor', 'password' => 'cred-b'])->assertStatus(302);
         $this->get('https://b.test/admin')->assertStatus(403)->assertExactJson(['error' => 'forbidden']);
         self::assertSame($before, $this->dbSnapshot());
+    }
+
+    public function testOriginalReceiptWithExactT31MatrixUpgradesOnce(): void
+    {
+        $this->legacy();
+        $grant = DB::table('aut_role_assignments')->where('principal_id', self::ADMIN)->sole();
+        $role = $grant->role_id;
+        $previous = array_values(array_diff(CreateFirstAdmin::editorialRights(), ['inbox']));
+        // BASE_SHA's T31 upgrade preserved the W1 receipt and only extended the actual matrix.
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
+            app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($role, $previous): void {
+                foreach (array_diff($previous, CreateFirstAdmin::rights()) as $right) {
+                    app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $right, \CoreX\Access\Enums\Scope::Account);
+                }
+            })));
+        self::assertTrue(CreateFirstAdmin::matchesRights($role, $previous));
+        $receipts = DB::table('dlv_steps')->orderBy('step')->get()->toJson();
+        $assignments = DB::table('aut_role_assignments')->orderBy('id')->get()->toJson();
+        // An incomplete T31 matrix remains incompatible, despite a valid W1 receipt.
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
+            app(WorkScopeRunner::class)->run(app('sites.data'), fn () =>
+                app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', \CoreX\Access\Enums\Scope::None))));
+        $this->post(self::PANEL.'/editors/upgrade')->assertStatus(403);
+        self::assertFalse(DB::table('aut_role_matrix')->where('role_id', $role)->where('action', 'inbox')->exists());
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
+            app(WorkScopeRunner::class)->run(app('sites.data'), fn () =>
+                app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', \CoreX\Access\Enums\Scope::Account))));
+        $before = DB::table('aut_role_matrix')->where('role_id', $role)->orderBy('action')->get()->all();
+        $this->post(self::PANEL.'/editors/upgrade')->assertStatus(302)->assertRedirect('/admin');
+        self::assertTrue(CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::editorialRights()));
+        self::assertEquals($before, DB::table('aut_role_matrix')->where('role_id', $role)->where('action', '!=', 'inbox')->orderBy('action')->get()->all());
+        self::assertSame($receipts, DB::table('dlv_steps')->orderBy('step')->get()->toJson());
+        self::assertSame($assignments, DB::table('aut_role_assignments')->orderBy('id')->get()->toJson());
+        $snapshot = $this->dbSnapshot();
+        $this->post(self::PANEL.'/editors/upgrade')->assertStatus(302);
+        self::assertSame($snapshot, $this->dbSnapshot());
+        $this->login(self::ADMIN_LOGIN);
+        $this->assertRights(true);
+        self::assertNotNull(app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class));
+        app(RequireSite::class)->run($this->siteA, function (): void {
+            self::assertTrue(app(AccessChecker::class)->allowed(auth()->user(), SitesModule::NODE, 'inbox'));
+        });
+        $this->get(self::PANEL)->assertStatus(200)->assertSee('/admin/editors')->assertSee('/admin/inbox');
+        $this->post(self::PANEL.'/editors', self::NEW_LOGIN)->assertStatus(302);
+        $this->assertCleanScopeTickets();
     }
 
     private function assertRightsForManualEditor(): void

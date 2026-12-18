@@ -120,6 +120,87 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         return [$url, ['_token' => html_entity_decode($match[1], ENT_QUOTES), 'text' => '<script>synthetic-39</script>', 'reply' => 'visitor@example.test']];
     }
 
+    private function submit(string $url, array $input): \Illuminate\Testing\TestResponse
+    {
+        $body = http_build_query($input);
+        return $this->call('POST', $url, [], $this->prepareCookiesForRequest(), [],
+            ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => strlen($body)], $body);
+    }
+
+    public function testHttpAdmissionPrecedesBoundedBodyRead(): void
+    {
+        $this->publishContact();
+        $this->flushSession();
+        [$url] = $this->browserForm();
+        $send = function (string $target, int $declared, int $expected, int $read): void {
+            $stream = fopen('php://temp', 'w+');
+            fwrite($stream, str_repeat('x', 40000));
+            rewind($stream);
+            $request = ObservedSubmissionRequest::create($target, 'POST', [], $this->prepareCookiesForRequest(), [],
+                ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => $declared], $stream);
+            $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+            try {
+                $response = $kernel->handle($request);
+                \Illuminate\Testing\TestResponse::fromBaseResponse($response)->assertStatus($expected);
+                $kernel->terminate($request, $response);
+                self::assertSame($read, ftell($stream));
+                self::assertSame($read === 0 ? [] : [true], $request->bodyReads);
+            } finally {
+                fclose($stream);
+            }
+        };
+        $send(str_replace('a.test', 'foreign.test', $url), 100, 404, 0);
+        $send(str_replace('a.test', 'b.test', $url), 100, 404, 0);
+        $send($url, 40000, 413, 0);
+        // A false or absent Content-Length cannot cause an unbounded read.
+        $send($url, 0, 413, 16385);
+        $key = 'forms:'.hash_hmac('sha256', $this->siteA->installationId.':'.$this->siteA->siteId.':'.request()->ip(), config('app.key'));
+        for ($i = 0; $i < 10; ++$i) { \Illuminate\Support\Facades\RateLimiter::hit($key, 60); }
+        $send($url, 100, 429, 0);
+        $this->publishContact(false, 1);
+        $send($url, 100, 409, 0);
+        self::assertSame(0, DB::table('frm_submissions')->count());
+        $this->assertCleanScopeTickets();
+    }
+
+    public function testPublishedFormUsesPinnedSharedHeadingAndLocalOverride(): void
+    {
+        $shared = $this->sealDocument('contact-heading', NodeKind::Section,
+            new \FlexCMS\Content\Documents\SectionBody(['heading' => 'Общий заголовок']));
+        $publish = function (?string $local, ?int $base) use ($shared): void {
+            $page = $this->sealDocument('contact', NodeKind::Page,
+                new PageBody(null, 'contact', ['title' => 'Контакты'], ['main' => new Slot('main', [
+                    new Placement('contact-form', 'forms.contact', 1, 'default', preset: 'contact-heading',
+                        overrides: $local === null ? [] : ['heading' => $local]),
+                ])]), sharedSections: ['contact-heading' => ['heading' => 'Общий заголовок']]);
+            $this->asPublisherA(function () use ($page, $shared, $base): void {
+                $candidate = app(PreparePublication::class)->handle($this->siteA, app(Viewer::class),
+                    new ChangeSet($base, ['contact' => ['ru' => $page->revision],
+                        'contact-heading' => ['ru' => $shared->revision]]), 't39-heading');
+                app(Publish::class)->handle($this->siteA, app(Viewer::class),
+                    PublishInput::fromCandidate($candidate, 't39-heading-g'.$candidate->nextGeneration));
+            });
+        };
+        $publish(null, null);
+        // Editing the section must not alter the pinned published form.
+        $this->sealDocument('contact-heading', NodeKind::Section,
+            new \FlexCMS\Content\Documents\SectionBody(['heading' => 'Не опубликован']));
+        $this->flushSession();
+        $this->get('https://a.test/contact')->assertStatus(200)->assertSee('Общий заголовок')->assertDontSee('Не опубликован');
+        $this->get('https://a.test/api/v1/page?path=%2Fcontact', ['Accept' => 'application/json'])
+            ->assertStatus(200)->assertJsonPath('blocks.0.data.heading', 'Общий заголовок');
+        [$url, $input] = $this->browserForm();
+        $this->submit($url, $input)->assertStatus(200);
+        $publish('Локальный заголовок', 1);
+        $this->get('https://a.test/contact')->assertStatus(200)->assertSee('Локальный заголовок')->assertDontSee('Общий заголовок');
+        $this->get('https://a.test/api/v1/page?path=%2Fcontact', ['Accept' => 'application/json'])
+            ->assertStatus(200)->assertJsonPath('blocks.0.data.heading', 'Локальный заголовок');
+        [$url, $input] = $this->browserForm();
+        $this->submit($url, $input)->assertStatus(200);
+        self::assertSame(2, DB::table('frm_submissions')->count());
+        $this->assertCleanScopeTickets();
+    }
+
     public function testPublicReadsWithoutFormDoNotRequireAnEncryptionKey(): void
     {
         $this->publishContact(false);
@@ -171,13 +252,13 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             }
         });
         try {
-            $this->post($url, $input);
+            $this->submit($url, $input);
             self::fail('The browser must lose the first response');
         } catch (RuntimeException $e) { self::assertSame('t39 response lost after commit', $e->getMessage()); }
         self::assertFalse($armed);
         $receipt = DB::table('frm_submissions')->sole()->receipt;
-        $this->post($url, $input)->assertStatus(200)->assertSee($receipt)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
-        $this->post($url, $input)->assertStatus(200)->assertSee($receipt);
+        $this->submit($url, $input)->assertStatus(200)->assertSee($receipt)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
+        $this->submit($url, $input)->assertStatus(200)->assertSee($receipt);
         self::assertSame(1, count($this->readInFreshConnection('frm_submissions')['rows']));
         self::assertSame($beforeOutbox, DB::table('sys_outbox_messages')->count());
         Http::assertNothingSent();
@@ -205,7 +286,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         // StartSession reloads stored attributes on the next request, so persist the restored token first.
         session()->save();
         $this->withCookie(config('session.cookie'), session()->getId());
-        $this->post($url, $input)->assertStatus(410)->assertDontSee('synthetic-39');
+        $this->submit($url, $input)->assertStatus(410)->assertDontSee('synthetic-39');
         $this->get('https://a.test/forms/receipt/'.$receipt)->assertStatus(404);
         self::assertStringNotContainsString($input['reply'], json_encode($logs));
         self::assertStringNotContainsString('synthetic-39', json_encode($logs));
@@ -219,7 +300,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->publishContact();
         $this->flushSession();
         [$url, $input] = $this->browserForm();
-        $this->post($url, $input)->assertStatus(200);
+        $this->submit($url, $input)->assertStatus(200);
         $receipt = DB::table('frm_submissions')->sole()->receipt;
         $originalDb = config('database.connections.pgsql.database');
         $otherDb = (string) getenv('T39_OTHER_DATABASE');
@@ -274,7 +355,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             self::assertSame(0, $provision->run(), $provision->getOutput().$provision->getErrorOutput());
             self::assertSame($installation, DB::table('sit_sites')->sole()->installation_id);
             self::assertSame(self::ADMIN, DB::table('sit_users')->sole()->subject_id);
-            $this->post($url, $input)->assertStatus(404)->assertDontSee($receipt)->assertDontSee('synthetic-39');
+            $this->submit($url, $input)->assertStatus(404)->assertDontSee($receipt)->assertDontSee('synthetic-39');
             self::assertSame(0, DB::table('frm_submissions')->count());
             $this->assertCleanScopeTickets();
         } finally {
@@ -284,7 +365,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             file_put_contents($this->topology, $originalTopology);
         }
         self::assertSame($receipt, DB::table('frm_submissions')->sole()->receipt);
-        $this->post($url, $input)->assertStatus(200)->assertSee($receipt);
+        $this->submit($url, $input)->assertStatus(200)->assertSee($receipt);
         $this->assertCleanScopeTickets();
     }
 
@@ -293,22 +374,22 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->publishContact();
         $this->flushSession();
         [$url, $input] = $this->browserForm();
-        $this->post(str_replace('a.test', 'foreign.test', $url), ['invalid' => true])->assertStatus(404);
-        $this->post(str_replace('a.test', 'b.test', $url), $input)->assertStatus(404);
-        $this->post($url, $input + ['extra' => 'no'])->assertStatus(422);
-        $this->post($url, array_replace($input, ['_token' => 'forged']))->assertStatus(419);
-        $this->post($url, $input)->assertStatus(200);
+        $this->submit(str_replace('a.test', 'foreign.test', $url), ['invalid' => true])->assertStatus(404);
+        $this->submit(str_replace('a.test', 'b.test', $url), $input)->assertStatus(404);
+        $this->submit($url, $input + ['extra' => 'no'])->assertStatus(422);
+        $this->submit($url, array_replace($input, ['_token' => 'forged']))->assertStatus(419);
+        $this->submit($url, $input)->assertStatus(200);
         $receipt = DB::table('frm_submissions')->sole()->receipt;
-        $this->post($url, array_replace($input, ['text' => 'different']))->assertStatus(409)->assertDontSee($receipt);
+        $this->submit($url, array_replace($input, ['text' => 'different']))->assertStatus(409)->assertDontSee($receipt);
         $session = session()->all();
         session()->invalidate();
         session()->save();
         $this->withCookie(config('session.cookie'), session()->getId());
-        $this->post($url, $input)->assertStatus(404)->assertDontSee($receipt);
+        $this->submit($url, $input)->assertStatus(404)->assertDontSee($receipt);
         $this->withSession($session);
         session()->save();
         $this->publishContact(false, 1);
-        $this->post($url, ['invalid' => true])->assertStatus(409)->assertDontSee($receipt);
+        $this->submit($url, ['invalid' => true])->assertStatus(409)->assertDontSee($receipt);
         $called = false;
         try {
             app(PublicExecution::class)->run($this->siteA, Viewer::guest(), PublicAction::SubmitForm,
@@ -340,16 +421,16 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
                     new \PDOException('t39 storage failure'));
             }
         });
-        $this->post($url, $input)->assertStatus(503)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
+        $this->submit($url, $input)->assertStatus(503)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
         self::assertFalse($armed);
         self::assertSame([], $this->readInFreshConnection('frm_submissions')['rows']);
         self::assertStringNotContainsString($input['reply'], json_encode($logs));
         self::assertStringNotContainsString('synthetic-39', json_encode($logs));
         $this->assertCleanScopeTickets();
-        $this->post($url, $input)->assertStatus(200);
+        $this->submit($url, $input)->assertStatus(200);
         self::assertSame(1, DB::table('frm_submissions')->count());
         $direct = app(PublicExecution::class)->run($this->siteA, Viewer::guest(), PublicAction::SubmitForm,
-            fn () => app(ReceiveSubmission::class)->handle($this->siteA, basename($url), 100, fn () => $input));
+            fn () => app(ReceiveSubmission::class)->handle($this->siteA, basename($url), 100, fn () => http_build_query($input)));
         self::assertSame(['receipt' => DB::table('frm_submissions')->sole()->receipt], $direct);
         $this->assertCleanScopeTickets();
     }
@@ -554,5 +635,17 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         );
 
         return (new CompileBlocks())->handle($inputs);
+    }
+}
+
+/** Observe the real HTTP request boundary without replacing the admission or writer. */
+final class ObservedSubmissionRequest extends \Illuminate\Http\Request
+{
+    public array $bodyReads = [];
+
+    public function getContent(bool $asResource = false)
+    {
+        $this->bodyReads[] = $asResource;
+        return parent::getContent($asResource);
     }
 }

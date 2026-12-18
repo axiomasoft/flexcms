@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /** The only writer of form messages and replay keys. No transport, audit payload, outbox or notification. */
 final class ReceiveSubmission
 {
-    public function handle(SiteScope $site, string $token, int $bytes, Closure $payload): array
+    public function handle(SiteScope $site, string $token, int $bytes, Closure $readBody): array
     {
         app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
         if (!app()->environment('testing') || !request()->hasSession()) { throw new Denied; }
@@ -23,18 +23,20 @@ final class ReceiveSubmission
         $limit = 'forms:'.hash_hmac('sha256', $site->installationId.':'.$site->siteId.':'.request()->ip(), config('app.key'));
         if (RateLimiter::tooManyAttempts($limit, 10)) { throw new Denied('rate', 429); }
         RateLimiter::hit($limit, 60);
+        $body = $readBody(16385);
+        if (!is_string($body) || strlen($body) > 16384) { throw new Denied('size', 413); }
         $previous = app(WorkPrincipalAuthority::class);
         app()->instance(WorkPrincipalAuthority::class, new GuestPrincipal($site, $permit['sender']));
         try {
             $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-            return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($data, function () use ($site, $permit, $payload, $data, $db) {
+            return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($data, function () use ($site, $permit, $body, $data, $db) {
                 app(CurrentWorkScope::class)->assert($data, $db);
                 // Same lock order as Publish. The site lock also serializes duplicate clicks and deletion.
                 DB::table('sit_sites')->where($site->key()->columns())->lockForUpdate()->first();
                 DB::table('pub_heads')->where($site->key()->columns())->sharedLock()->first();
                 app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
                 app(PublishedForm::class)->assertCurrent($site, $permit);
-                $input = $payload();
+                parse_str($body, $input);
                 $keys = array_keys($input);
                 sort($keys);
                 if ($keys !== ['_token', 'reply', 'text']) { throw new Denied('input', 422); }
