@@ -3,7 +3,55 @@
          data-active-pane="{{ $activePane }}"
          data-focus="{{ $focusControl }}"
          data-focus-instance="{{ $focusInstance ?? '' }}">
-@if ($form !== null)
+@if (isset($page->conflictDetails['fields']))
+    @php
+        $review = $page->conflictDetails;
+        $display = static fn ($value) => is_string($value) && $value !== '' ? $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    @endphp
+    <section aria-labelledby="draft-conflict">
+        <h1 id="draft-conflict">Черновик изменён в другой вкладке</h1>
+        @if ($review['code'] === 'impact_changed')
+            <p role="alert">Область изменения или версия черновика изменилась. Сравните поля и подтвердите выбор заново.</p>
+        @endif
+        @forelse ($review['fields'] as $index => $row)
+            <fieldset wire:key="conflict-{{ $review['version'] }}-{{ $index }}">
+                <legend>{{ $row['instance'] }}.{{ $row['fieldId'] }} · {{ $row['overlap'] ? 'Конфликт поля' : 'Независимая правка' }}</legend>
+                <dl>
+                    <dt>Исходное значение d{{ $review['from'] }}</dt>
+                    <dd>{{ $display($row['base']['value']) }} @if ($row['base']['mode'] === 'inherit') (унаследовано) @endif</dd>
+                    <dt>Сейчас d{{ $review['version'] }}</dt>
+                    <dd>{{ $display($row['current']['value']) }} @if ($row['current']['mode'] === 'inherit') (унаследовано) @endif</dd>
+                    <dt>Моя правка</dt>
+                    <dd>{{ $row['op']['op'] === 'reset_field' ? 'Сбросить локальное значение' : $display($row['mine']) }}</dd>
+                </dl>
+                @foreach (['current' => 'Оставить текущее', 'mine' => 'Перенести моё'] as $choice => $label)
+                    @php
+                        $chosen = ($review['choices'][$index] ?? null) === $choice;
+                    @endphp
+                    <button type="button" wire:click="chooseConflict({{ $index }}, '{{ $choice }}')"
+                        aria-pressed="{{ $chosen ? 'true' : 'false' }}">{{ $label }}{{ $chosen ? ' ✓' : '' }}</button>
+                @endforeach
+            </fieldset>
+        @empty
+            <p>Нет правок для переноса.</p>
+        @endforelse
+        @if ($review['plan'] !== null)
+            <aside aria-live="polite">
+                <h2>Область изменения d{{ $review['version'] }}</h2>
+                @forelse ($review['plan']['impact'] as $effect)
+                    <p>{{ $effect['summary'] }}</p>
+                    @foreach ($effect['placements'] as $placement)
+                        <p>{{ $placement['nodeId'] }} · {{ implode(' → ', $placement['instanceChain']) }} · {{ $placement['changed'] ? 'Изменится' : 'Без изменений' }}</p>
+                    @endforeach
+                @empty
+                    <p>Все текущие значения останутся без изменений.</p>
+                @endforelse
+                <button type="button" wire:click="confirmConflict('{{ $review['plan']['key'] }}')" wire:loading.attr="disabled">Подтвердить область и выбор</button>
+            </aside>
+        @endif
+        <button type="button" wire:click="discardUnsaved">Отменить перенос и открыть текущий черновик</button>
+    </section>
+@elseif ($form !== null)
     @if ($page->imageTarget !== null)
         <section role="region" aria-label="Библиотека изображений" data-media-library>
             <label>Альтернативный текст для этого размещения <input wire:model="imageAlt" maxlength="512"></label>
