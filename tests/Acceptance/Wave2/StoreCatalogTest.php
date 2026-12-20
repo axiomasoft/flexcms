@@ -229,8 +229,14 @@ final class StoreCatalogTest extends PublicationTestCase
         self::assertSame([19000, 'RUB', 7, [7]], $this->state($refs, 'TEA-02'));
         self::assertFalse(DB::table('str_catalog_requests')->where('request_id', $save['key'])->exists());
         $this->post(self::URL, $save)->assertStatus(200);
+        $receipt = ['stock_item_id' => Inventory::items()->findBySku('TEA-02')->id->value,
+            'location_id' => $refs->location, 'kind' => 'receipt', 'delta' => 3];
+        $committed = $this->readInFreshConnection('cmz_stock_movements', $receipt)['rows'];
+        self::assertCount(1, $committed);
+        self::assertSame(10, $committed[0]['balance_after']);
         $this->post(self::URL, $save)->assertStatus(200)->assertHeader('Idempotent-Replayed', 'true')
             ->assertSee('Цена 20500 коп.')->assertSee('Приход 3 шт.')->assertSee('На складе 10 шт.');
+        self::assertSame($committed, $this->readInFreshConnection('cmz_stock_movements', $receipt)['rows']);
         $this->post(self::URL, array_replace($save, ['stock' => '4']))->assertStatus(409);
         $this->post(self::URL, array_replace($save, ['price' => '20501']))->assertStatus(409);
         self::assertSame([20500, 'RUB', 10, [7, 3]], $this->state($refs, 'TEA-02'));
