@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Bridge\Admin;
 
 use Closure;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 
@@ -21,6 +22,10 @@ final class ResetAuthentication
             app()->setLocale($locale);
             $this->reset();
             app()->forgetScopedInstances();
+            $db = app(DatabaseManager::class);
+            if ($db->connection()->transactionLevel() === 0) {
+                $db->purge($db->getDefaultConnection());
+            }
             $request->attributes->remove('sites.http');
         }
     }
