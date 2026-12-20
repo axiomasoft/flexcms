@@ -314,6 +314,12 @@ final class DeploymentHealthTest extends DeploymentFixture
         ];
         if ($this->profile === 'store') {
             $data['orders'] = DB::table('cmz_orders')->orderBy('id')->pluck('id')->all();
+            $data['reservations'] = $this->readInFreshConnection('cmz_stock_reservation_lines')['rows'];
+            self::assertCount(count($data['orders']), $data['reservations']);
+            foreach ($data['reservations'] as $line) {
+                self::assertSame($this->demo->item, $line['stock_item_id']);
+                self::assertSame(1, $line['units']);
+            }
             $data['receiver'] = $this->receiverInbox->counts();
             self::assertSame(count($data['orders']), $data['receiver']['effects']);
             foreach ($data['orders'] as $order) {
@@ -463,6 +469,7 @@ final class DeploymentHealthTest extends DeploymentFixture
         if ($this->profile === 'store') {
             self::assertCount(2, $after['orders']);
             self::assertSame([], array_diff($before['orders'], $after['orders']));
+            self::assertContains($before['reservations'][0], $after['reservations']);
             self::assertSame(2, $after['receiver']['postRequests']);
         }
         self::assertSame(0, $this->health(0)['openTickets']);
