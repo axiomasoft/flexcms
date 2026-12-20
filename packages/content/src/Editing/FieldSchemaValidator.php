@@ -47,7 +47,10 @@ final class FieldSchemaValidator
         if (str_contains($value, "\0") || !mb_check_encoding($value, 'UTF-8')) {
             return false;
         }
-        if (self::containsForbiddenCode($value)) {
+        if (self::containsForbiddenCode($value)
+            || preg_match('/<\/?[a-zA-Z!][^>]*>/u', $value) === 1
+            || preg_match('/@(include(?:if|when|unless|first)?|each|inject|extends|section|yield|foreach|for|while|if|endif|endforeach)\b/i', $value) === 1
+            || str_contains($value, '{{') || str_contains($value, '{!!')) {
             return false;
         }
         $required = (bool) ($spec['required'] ?? false);
@@ -122,8 +125,8 @@ final class FieldSchemaValidator
             return false;
         }
         try {
-            ImageUse::fromArray($value);
-            return true;
+            $image = ImageUse::fromArray($value);
+            return self::acceptsText(['max' => 512], $image->alt);
         } catch (ContentException) {
             return false;
         }
@@ -135,8 +138,8 @@ final class FieldSchemaValidator
             return false;
         }
         try {
-            InternalLink::fromArray($value);
-            return true;
+            $link = InternalLink::fromArray($value);
+            return self::acceptsText(['required' => true, 'max' => 120], $link->label);
         } catch (ContentException) {
             return false;
         }

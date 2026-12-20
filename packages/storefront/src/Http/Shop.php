@@ -31,6 +31,7 @@ final class Shop extends \Illuminate\Routing\Controller
         } catch (\FlexCMS\Sites\Denied $error) {
             $code = match ($error->getMessage()) {
                 'store_restricted' => 'store_restricted',
+                'unavailable' => 'unavailable',
                 default => $error->getCode() === 404 ? 'not_found' : 'forbidden',
             };
             return response()->json(['error' => $code], $error->getCode());
@@ -39,7 +40,7 @@ final class Shop extends \Illuminate\Routing\Controller
         } catch (CartChanged) {
             return response()->json(['error' => 'cart_changed'], 409);
         } catch (CommerzException) {
-            return response()->json(['error' => 'unavailable'], 409);
+            return response()->json(['error' => 'unavailable'], $method === 'offers' ? 503 : 409);
         } catch (TrustException|\InvalidArgumentException) {
             return response()->json(['error' => 'invalid_input'], 422);
         }
@@ -56,11 +57,14 @@ final class Shop extends \Illuminate\Routing\Controller
 
     public function offers(Request $request, ListOffers $offers): Response
     {
-        $ids = $request->query->all()['ids'] ?? 'v1';
-        if (!is_string($ids) || strlen($ids) > 512 || array_diff(array_keys($request->query->all()), ['ids'])) {
+        $query = $request->query->all();
+        $ids = $query['ids'] ?? null;
+        if (array_diff(array_keys($query), ['ids'])
+            || (array_key_exists('ids', $query) && (!is_string($ids) || strlen($ids) > 512))) {
             throw new InvalidArgumentException;
         }
-        $list = $offers->handle(app(SiteScope::class), app(Viewer::class), new OfferSelection(explode(',', $ids)));
+        $selection = $ids === null ? null : new OfferSelection(explode(',', $ids));
+        $list = $offers->handle(app(SiteScope::class), app(Viewer::class), $selection);
         if (!$request->session()->has('storefront.guest')) {
             $request->session()->put('storefront.guest', bin2hex(random_bytes(32)));
         }
@@ -116,6 +120,18 @@ final class Shop extends \Illuminate\Routing\Controller
         if (array_key_exists('cartId', $body)) {
             throw new InvalidArgumentException;
         }
+        $selected = null;
+        if (!$api && $action === 'create') {
+            $alias = $body['variantId'] ?? null;
+            if (!is_string($alias)) {
+                throw new InvalidArgumentException;
+            }
+            $selected = app(ListOffers::class)->handle($site, $viewer, new OfferSelection([$alias]))->items[0] ?? null;
+            if (!$selected?->available) {
+                throw new InvalidArgumentException;
+            }
+            unset($body['variantId']);
+        }
         $command = match ($action) {
             'create' => CreateCart::class, 'quantity' => SetQuantity::class,
             'pickup' => SelectPickup::class, 'quotes' => QuoteCart::class,
@@ -126,7 +142,7 @@ final class Shop extends \Illuminate\Routing\Controller
         }
         $pickup = config('storefront.pickup');
         $point = $action === 'quantity' ? Shipping::pickupPoints()->findView($pickup['provider'], $pickup['code']) : null;
-        return response()->view('storefront::shop', compact('action', 'result', 'point', 'pickup'));
+        return response()->view('storefront::shop', compact('action', 'result', 'point', 'pickup', 'selected'));
     }
 
     public function show(Request $request, string $orderId): Response

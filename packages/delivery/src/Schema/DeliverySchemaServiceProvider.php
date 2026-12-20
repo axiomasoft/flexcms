@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema;
 
+use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Delivery\Schema\Console\SchemaCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -38,6 +39,12 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
         }
 
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
+        if ($this->app->bound(ProfileBootPlan::class)) {
+            foreach ($this->app->make(ProfileBootPlan::class)->schemaModules as $owner => $version) {
+                require_once $this->app->basePath(SchemaComposition::directory($owner).'/src/autoload.php');
+                SchemaExtensions::registerProviders($this->app, SchemaComposition::PROVIDERS[$owner]);
+            }
+        }
     }
 
     public function boot(): void

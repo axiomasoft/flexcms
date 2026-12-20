@@ -45,6 +45,10 @@ final class ProfileServiceProvider extends ServiceProvider
             require_once $deliveryAutoload;
             $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
         }
+        if ($plan->release !== []) {
+            require_once __DIR__.'/CurrentHost.php';
+            CurrentHost::register($this->app, $plan);
+        }
         $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
         Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->id('admin')->path('admin')
             ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce())));
@@ -52,6 +56,22 @@ final class ProfileServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $isRelease = $this->app->make(ProfileBootPlan::class)->release !== [];
+        if ($isRelease) {
+            // The release host boots without withRouting(). Providers can name routes after adding them.
+            $this->app->booted(static function ($app): void {
+                $app['router']->getRoutes()->refreshNameLookups();
+            });
+        }
+        if (PHP_SAPI === 'cli' && $isRelease) {
+            $this->app['events']->listen(\Illuminate\Queue\Events\WorkerStarting::class, static function () {
+                $file = (new \FlexCMS\Delivery\Release\WriteBarrier())->resolveBarrierFile();
+                if ($file !== null && function_exists('cli_set_process_title')) {
+                    cli_set_process_title(\FlexCMS\Delivery\Release\DeploymentHealth::workerTitle(
+                        (string)getenv('PROFILE_PLAN_SHA256'), $file));
+                }
+            });
+        }
         \App\Bridge\Admin\SiteRoutes::register();
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
             if (!$this->app->bound($contract)) {

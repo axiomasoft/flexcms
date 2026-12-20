@@ -7,6 +7,8 @@ declare(strict_types=1);
     $prefixes = [
         'FlexCMS\\Render\\' => $repoRoot . '/packages/render/src/',
         'FlexCMS\\Content\\Blocks\\' => $repoRoot . '/packages/content/blocks/',
+        'FlexCMS\\Forms\\Blocks\\' => $repoRoot . '/packages/forms/blocks/',
+        'FlexCMS\\Forms\\' => $repoRoot . '/packages/forms/src/',
         'Studio\\Pickup\\Blocks\\' => $repoRoot . '/packages/studio-pickup/blocks/',
     ];
 

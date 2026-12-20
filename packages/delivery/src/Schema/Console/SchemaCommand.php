@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Schema\Exceptions\SchemaException;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
+use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
@@ -88,7 +89,8 @@ final class SchemaCommand extends Command
                 ['profile' => $profile],
             );
         }
-        $diskMapSha = hash_file('sha256', $mapPath);
+        $mapBytes = file_get_contents($mapPath);
+        $diskMapSha = $mapBytes === false ? false : hash('sha256', $mapBytes);
         if ($diskMapSha === false || ! hash_equals($bootPlan->schemaMap, $diskMapSha)) {
             return $this->emitError(
                 'schema_map_mismatch',
@@ -98,7 +100,7 @@ final class SchemaCommand extends Command
         }
 
         /** @var array<string, mixed> $map */
-        $map = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
+        $map = json_decode($mapBytes, true, flags: JSON_THROW_ON_ERROR);
         $profileSpec = $map['profiles'][$profile] ?? null;
         if (! is_array($profileSpec)) {
             return $this->emitError('unknown_profile', "Profile '{$profile}' is not declared in {$mapPath}", ['profile' => $profile]);
@@ -155,7 +157,9 @@ final class SchemaCommand extends Command
         foreach ($expectedSets as $setSpec) {
             if (is_array($setSpec) && isset($setSpec['package']) && is_string($setSpec['package'])) {
                 $pkg = $setSpec['package'];
-                if (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
+                if (isset($bootPlan->schemaModules[$pkg])) {
+                    $trustedRoots[$pkg] = $basePath.'/'.SchemaComposition::directory($pkg);
+                } elseif (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
                     $trustedRoots[$pkg] = $basePath.'/packages/'.basename($pkg);
                 } elseif ($pkg !== 'flexcms/delivery') {
                     $trustedRoots[$pkg] = $basePath.'/vendor/'.$pkg;
@@ -164,6 +168,17 @@ final class SchemaCommand extends Command
         }
 
         try {
+            if ($connKey === 'app') {
+                $modules = $profileSpec['schemaModules'] ?? [];
+                if (array_map(static fn (array $module): int => $module['version'], $modules) !== $bootPlan->schemaModules) {
+                    throw new SchemaPlanException('set_metadata_mismatch', 'Release modules differ from the verified boot plan.');
+                }
+                if ($modules !== []) {
+                    SchemaCatalogSnapshot::core($map, $profile);
+                    SchemaComposition::verifyFiles($modules, $basePath);
+                }
+            }
+
             // Optionally bind verified previous-release migration SHA-256 hashes & catalog baseline for upgrades (T02-R1-04 / T02-R1-07).
             $previousCatalog = null;
             $prevMapPath = trim((string) $this->option('previous-map'));
@@ -183,7 +198,8 @@ final class SchemaCommand extends Command
                         ['previousMap' => $prevMapPath],
                     );
                 }
-                $actualPrevSha = hash_file('sha256', $prevMapPath);
+                $prevBytes = file_get_contents($prevMapPath);
+                $actualPrevSha = $prevBytes === false ? false : hash('sha256', $prevBytes);
                 if ($actualPrevSha === false || ! hash_equals($prevMapExpectedSha, $actualPrevSha)) {
                     return $this->emitError(
                         'previous_schema_map_mismatch',
@@ -193,7 +209,7 @@ final class SchemaCommand extends Command
                 }
 
                 /** @var array<string, mixed> $prevMap */
-                $prevMap = json_decode((string) file_get_contents($prevMapPath), true, flags: JSON_THROW_ON_ERROR);
+                $prevMap = json_decode($prevBytes, true, flags: JSON_THROW_ON_ERROR);
                 $prevProfileSpec = $prevMap['profiles'][$profile] ?? null;
                 $prevConnSpec = is_array($prevProfileSpec) ? ($prevProfileSpec['connections'][$connKey] ?? null) : null;
                 if (! is_array($prevConnSpec)) {
@@ -232,12 +248,9 @@ final class SchemaCommand extends Command
                         $prevNames,
                     );
                 }
-                $previousCatalog = SchemaCatalogSnapshot::fromNormalizedArray(
-                    $rawPrev,
-                    $connection,
-                    $database,
-                    $schemaName,
-                );
+                $previousCatalog = is_string($prevExpectedRef)
+                    ? SchemaCatalogSnapshot::pinned($rawPrev, $prevExpectedRef, $connection, $database, $schemaName)
+                    : SchemaCatalogSnapshot::fromNormalizedArray($rawPrev, $connection, $database, $schemaName);
             }
 
             // Load verified expectedCatalog and intermediate group catalogs from schema-map.json (T02-R1-01).
@@ -245,28 +258,21 @@ final class SchemaCommand extends Command
             $intermediateCatalogs = [];
 
             $catalogBaselines = is_array($map['catalogBaselines'] ?? null) ? $map['catalogBaselines'] : [];
-            $resolveCatalog = static function (mixed $entry) use ($catalogBaselines): ?array {
+            $resolveCatalog = static function (mixed $entry) use ($catalogBaselines, $connection, $database, $schemaName): ?SchemaCatalogSnapshot {
                 if (is_array($entry)) {
-                    return $entry;
+                    return SchemaCatalogSnapshot::fromNormalizedArray($entry, $connection, $database, $schemaName);
                 }
                 if (is_string($entry) && is_array($catalogBaselines[$entry] ?? null)) {
-                    return $catalogBaselines[$entry];
+                    return SchemaCatalogSnapshot::pinned($catalogBaselines[$entry], $entry, $connection, $database, $schemaName);
                 }
 
                 return null;
             };
 
-            if (is_array($connSpec['intermediateCatalogs'] ?? null)) {
-                foreach ($connSpec['intermediateCatalogs'] as $prefixKey => $rawRef) {
-                    $rawSnap = $resolveCatalog($rawRef);
-                    if (is_string($prefixKey) && $rawSnap !== null) {
-                        $intermediateCatalogs[$prefixKey] = SchemaCatalogSnapshot::fromNormalizedArray(
-                            $rawSnap,
-                            $connection,
-                            $database,
-                            $schemaName,
-                        );
-                    }
+            foreach ($connSpec['intermediateCatalogs'] ?? [] as $prefixKey => $rawRef) {
+                $snapshot = $resolveCatalog($rawRef);
+                if (is_string($prefixKey) && $snapshot !== null) {
+                    $intermediateCatalogs[$prefixKey] = $snapshot;
                 }
             }
 
@@ -277,15 +283,7 @@ final class SchemaCommand extends Command
             sort($sortedAllowed, SORT_STRING);
 
             if ($sortedSelected === $sortedAllowed) {
-                $rawExpected = $resolveCatalog($connSpec['expectedCatalog'] ?? null);
-                if ($rawExpected !== null) {
-                    $expectedCatalog = SchemaCatalogSnapshot::fromNormalizedArray(
-                        $rawExpected,
-                        $connection,
-                        $database,
-                        $schemaName,
-                    );
-                }
+                $expectedCatalog = $resolveCatalog($connSpec['expectedCatalog'] ?? null);
             } else {
                 $subsetMigrations = [];
                 $allMapped = $expandedSelected !== [];

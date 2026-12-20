@@ -12,6 +12,43 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class MediaRoutes
 {
+    public function sources(Request $request): Response
+    {
+        return $this->editorial($request, function ($site, $viewer) use ($request) {
+            $after = $request->input('after');
+            if ($after !== null && !is_string($after)) { throw new Denied('cursor', 422); }
+            $page = app(SourceLibrary::class)->page($site, $viewer, $after);
+            $headers = ['Cache-Control' => 'private, no-store'];
+            if ($page['next'] !== null) { $headers['X-Media-Next'] = $page['next']; }
+            return response()->json($page['items'], 200, $headers);
+        }, ['after']);
+    }
+
+    public function thumbnail(Request $request, string $source): Response
+    {
+        return $this->editorial($request, function ($site, $viewer) use ($source) {
+            $bytes = app(SourceLibrary::class)->thumbnail($site, $viewer, $source);
+            return response($bytes, 200, ['Content-Type' => getimagesizefromstring($bytes)['mime'],
+                'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        });
+    }
+
+    private function editorial(Request $request, \Closure $work, array $allowedInput = []): Response
+    {
+        try {
+            $site = app(ResolveSite::class)->handle(SiteInput::http($request));
+            if (auth()->guest()) { throw new Denied('guest', 401); }
+            $viewer = Viewer::authenticated($site);
+            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request, $work, $allowedInput) {
+                Access::staff($site, $viewer, 'write');
+                if (array_diff(array_keys($request->all()), $allowedInput) !== []) { throw new Denied('input', 422); }
+                return $work($site, $viewer);
+            });
+        } catch (Denied $failure) {
+            return response()->json(['error' => $failure->getMessage()], $failure->getCode(), ['Cache-Control' => 'private, no-store']);
+        }
+    }
+
     public function store(Request $request): Response
     {
         try {

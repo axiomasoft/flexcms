@@ -29,6 +29,9 @@ class StorefrontServiceProvider extends ServiceProvider
         ]);
         $this->app->bind(OfferSource::class, ConfiguredOffers::class);
         $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
+        $this->app->bind('store.offer-grid.preview', fn ($app) =>
+            fn (\FlexCMS\Sites\SiteScope $scope, \FlexCMS\Sites\Viewer $viewer): array =>
+                $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
         $this->app->singleton(DeliveryContext::class);
         $this->app->bind(ExchangeTransport::class, CurlExchangeTransport::class);
         $this->app->singleton(SignedExchange::class);

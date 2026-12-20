@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Events;
 
+use Closure;
 use Commerz\Outbox\Data\IntegrationEvent;
 use Commerz\Schema\TableNames;
+use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Sites\{Denied, SiteScope};
 use FlexStore\Storefront\Data\DeliveryAttempt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
 use Throwable;
@@ -50,7 +54,7 @@ final readonly class OutboxDispatcher
 
     /**
      * @param  ?callable(object): bool  $simulateCrashAfterClaim  Return true to simulate a worker crash holding the lease
-     * @param  ?callable(object, string): void  $beforeWriteBack  Hook invoked right before conditional CAS update (for LateWorker tests)
+     * @param  ?callable(object, string): mixed  $beforeWriteBack  Hook invoked right before conditional CAS update (for LateWorker tests)
      * @return array{
      *     reaped: list<array{id: int, eventId: string, attempts: int}>,
      *     claimed: int,
@@ -69,6 +73,10 @@ final readonly class OutboxDispatcher
         ?callable $simulateCrashAfterClaim = null,
         ?callable $beforeWriteBack = null,
     ): array {
+        // Reaping and claiming span the entire installation, including sites outside the caller's scope.
+        if (app()->bound(SiteScope::class) || app()->bound('sites.data')) {
+            throw new Denied('store_restricted');
+        }
         if ($batch < 1 || $batch > 1000) {
             throw new InvalidArgumentException('Batch must be between 1 and 1000.');
         }
@@ -78,40 +86,45 @@ final readonly class OutboxDispatcher
             throw new LogicException('OutboxDispatcher must run outside a database transaction.');
         }
 
-        $nowUtc = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
-        $nowSql = $nowUtc->format('Y-m-d H:i:s.uP');
         $table = $this->tables->table('outbox_messages');
+        [$marker, $nowUtc, $reaped, $rows] = $this->write($connection, function () use ($connection, $table, $batch, $now) {
+            $marker = $this->consumer->installation($connection, lock: true) ?? throw DeliveryException::permanent('stale_epoch');
+            $nowUtc = $now ?? $this->databaseNow($connection);
+            $nowSql = $nowUtc->format('Y-m-d H:i:s.uP');
 
-        // 1) Transition expired 3rd-attempt leases directly to needs_review without a 4th claim or send.
-        $reaped = $this->reapExpiredThirdLeases($connection, $table, $nowSql);
+            // 1) Transition expired 3rd-attempt leases directly to needs_review without a 4th claim or send.
+            $reaped = $this->reapExpiredThirdLeases($connection, $table, $nowSql);
 
-        // 2) Claim ready rows with attempts < MAX_ATTEMPTS atomically with FOR UPDATE SKIP LOCKED.
-        $rows = $connection->select(<<<SQL
-            with ready as (
-                select id from {$table}
-                where type = ?
-                  and delivered_at is null
-                  and attempts < ?
-                  and available_at <= ?::timestamptz
-                order by id
-                limit ?
-                for update skip locked
-            )
-            update {$table} m
-            set attempts = m.attempts + 1,
-                available_at = (?::timestamptz) + make_interval(secs => ?)
-            from ready
-            where m.id = ready.id
-            returning m.id, m.event_id, m.type, m.version, m.aggregate_ref,
-                      m.payload::text as payload, m.occurred_at, m.attempts, m.available_at::text as lease_until
-            SQL, [
-                OrderPlacedConsumer::EVENT_TYPE,
-                self::MAX_ATTEMPTS,
-                $nowSql,
-                $batch,
-                $nowSql,
-                self::LEASE_SECONDS,
-            ], useReadPdo: false);
+            // 2) Claim ready rows with attempts < MAX_ATTEMPTS atomically with FOR UPDATE SKIP LOCKED.
+            $rows = $connection->select(<<<SQL
+                with ready as (
+                    select id from {$table}
+                    where type = ?
+                      and delivered_at is null
+                      and attempts < ?
+                      and available_at <= ?::timestamptz
+                    order by id
+                    limit ?
+                    for update skip locked
+                )
+                update {$table} m
+                set attempts = m.attempts + 1,
+                    available_at = (?::timestamptz) + make_interval(secs => ?)
+                from ready
+                where m.id = ready.id
+                returning m.id, m.event_id, m.type, m.version, m.aggregate_ref,
+                          m.payload::text as payload, m.occurred_at, m.attempts, m.available_at, m.available_at::text as lease_until
+                SQL, [
+                    OrderPlacedConsumer::EVENT_TYPE,
+                    self::MAX_ATTEMPTS,
+                    $nowSql,
+                    $batch,
+                    $nowSql,
+                    self::LEASE_SECONDS,
+                ], useReadPdo: false);
+
+            return [$marker, $nowUtc, $reaped, $rows];
+        });
 
         usort($rows, static fn (object $a, object $b): int => (int) $a->id <=> (int) $b->id);
 
@@ -127,7 +140,6 @@ final readonly class OutboxDispatcher
             $id = (int) $row->id;
             $attempt = (int) $row->attempts;
             $eventId = (string) $row->event_id;
-            $leaseUntil = (string) $row->lease_until;
 
             if ($simulateCrashAfterClaim !== null && $simulateCrashAfterClaim($row) === true) {
                 ++$crashed;
@@ -135,7 +147,7 @@ final readonly class OutboxDispatcher
                 continue;
             }
 
-            $claimedEpoch = $this->consumer->currentRestoreEpoch() ?? '';
+            $claimedEpoch = $marker->restore_epoch;
             $event = $this->hydrateEvent($row);
 
             $outcomeKind = 'delivered';
@@ -152,7 +164,7 @@ final readonly class OutboxDispatcher
                     fn () => $this->consumer->consume($event),
                     $traces,
                 );
-                $receipt = $runResult['receipt'];
+                $receipt = $runResult['receipt'] ?? throw DeliveryException::permanent('receipt_mismatch');
             } catch (DeliveryException $e) {
                 $outcomeKind = ($e->permanent || $attempt >= self::MAX_ATTEMPTS) ? 'needs_review' : 'deferred';
                 $permanent = $e->permanent;
@@ -162,62 +174,24 @@ final readonly class OutboxDispatcher
                 $errorCode = $attempt >= self::MAX_ATTEMPTS ? 'max_attempts_exceeded' : 'transport_error';
             }
 
-            $writeNow = $nowUtc;
-            if ($beforeWriteBack !== null) {
-                $overrideNow = $beforeWriteBack($row, $outcomeKind);
-                if ($overrideNow instanceof DateTimeImmutable) {
-                    $writeNow = $overrideNow->setTimezone(new DateTimeZone('UTC'));
-                }
-            }
-
-            // Re-verify epoch hasn't advanced while running before marking delivered.
-            if ($outcomeKind === 'delivered') {
-                $latestEpoch = $this->consumer->currentRestoreEpoch();
-                if ($latestEpoch === null || !hash_equals($latestEpoch, $claimedEpoch)) {
-                    $outcomeKind = 'needs_review';
-                    $errorCode = 'stale_epoch';
-                    $permanent = true;
-                }
-            }
-
-            $writeNowSql = $writeNow->format('Y-m-d H:i:s.uP');
-            if ($outcomeKind === 'delivered') {
-                $affected = $this->finishOwned($connection, $table, $id, $attempt, $leaseUntil, $writeNowSql);
-                if ($affected === 1) {
-                    ++$delivered;
-                    $outcomes[] = [
-                        'id' => $id, 'eventId' => $eventId, 'attempt' => $attempt,
-                        'result' => 'delivered', 'receiptId' => $receipt?->receiptId,
-                    ];
-                } else {
-                    ++$ownershipLost;
-                    $outcomes[] = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt, 'result' => 'ownership_lost'];
-                }
-            } elseif ($outcomeKind === 'deferred') {
-                $delay = self::backoffSeconds($attempt);
-                $affected = $this->deferOwned($connection, $table, $id, $attempt, $leaseUntil, $writeNowSql, $delay, $errorCode ?? 'transport_error');
-                if ($affected === 1) {
-                    ++$deferred;
-                    $outcomes[] = [
-                        'id' => $id, 'eventId' => $eventId, 'attempt' => $attempt,
-                        'result' => 'deferred', 'delaySeconds' => $delay, 'code' => $errorCode,
-                    ];
-                } else {
-                    ++$ownershipLost;
-                    $outcomes[] = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt, 'result' => 'ownership_lost'];
-                }
+            $override = $beforeWriteBack !== null ? $beforeWriteBack($row, $outcomeKind) : null;
+            $code = $this->complete(
+                $connection, $marker, $row, $eventId, substr($event->aggregateRef, 6),
+                $override instanceof DateTimeImmutable ? $override : $now, $outcomeKind, $errorCode,
+            );
+            $outcome = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt];
+            if ($code !== $outcomeKind) {
+                ++$ownershipLost;
+                $outcomes[] = $outcome + ['result' => 'ownership_lost', 'code' => $code];
+            } elseif ($code === 'delivered') {
+                ++$delivered;
+                $outcomes[] = $outcome + ['result' => $code, 'receiptId' => $receipt->receiptId];
+            } elseif ($code === 'deferred') {
+                ++$deferred;
+                $outcomes[] = $outcome + ['result' => $code, 'delaySeconds' => self::backoffSeconds($attempt), 'code' => $errorCode];
             } else {
-                $affected = $this->stopOwned($connection, $table, $id, $attempt, $leaseUntil, $writeNowSql, $errorCode ?? 'max_attempts_exceeded');
-                if ($affected === 1) {
-                    ++$needsReview;
-                    $outcomes[] = [
-                        'id' => $id, 'eventId' => $eventId, 'attempt' => $attempt,
-                        'result' => 'needs_review', 'code' => $errorCode, 'permanent' => $permanent,
-                    ];
-                } else {
-                    ++$ownershipLost;
-                    $outcomes[] = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt, 'result' => 'ownership_lost'];
-                }
+                ++$needsReview;
+                $outcomes[] = $outcome + ['result' => $code, 'code' => $errorCode, 'permanent' => $permanent];
             }
         }
 
@@ -261,117 +235,44 @@ final readonly class OutboxDispatcher
             throw new LogicException('Reconciliation must run outside a database transaction.');
         }
 
-        $nowUtc = ($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC'));
-        $currentEpoch = $this->consumer->currentRestoreEpoch();
-        if ($currentEpoch === null) {
-            throw DeliveryException::permanent('stale_epoch');
+        $marker = $this->consumer->installation($connection) ?? throw DeliveryException::permanent('stale_epoch');
+        if (app()->bound(SiteScope::class)) {
+            $this->consumer->assertLocalOrderMatchesStore($orderId, $marker->installation_id);
         }
+        $attempt = $this->consumer->buildAttempt($eventId, $orderId, 0, $marker->restore_epoch, $now ?? $this->databaseNow($connection));
+        $result = [
+            'eventId' => $eventId, 'orderId' => $orderId,
+            'deliveryId' => $attempt->deliveryId, 'attemptId' => $attempt->attemptId,
+            'receiptId' => null, 'eventSha256' => $attempt->eventSha256,
+            'epoch' => $marker->restore_epoch, 'casUpdated' => 0,
+        ];
 
-        $attempt = $this->consumer->buildAttempt($eventId, $orderId, 0, $currentEpoch, $nowUtc);
-
+        if (!Str::isUuid($eventId)) {
+            return $result + ['status' => 'needs_review', 'code' => 'invalid_receiver_target'];
+        }
+        // A new claim during GET must invalidate this snapshot even if it has since expired.
+        $snapshot = $connection->table($this->tables->table('outbox_messages'))->useWritePdo()
+            ->where('event_id', $eventId)->first(['id', 'attempts', 'available_at']);
         try {
             $lookup = $this->exchange->lookup($attempt);
         } catch (DeliveryException $e) {
-            return [
-                'status' => 'needs_review',
-                'code' => in_array($e->reasonCode, ['hash_mismatch', 'receipt_mismatch', 'invalid_signature'], true) ? 'receipt_mismatch' : $e->reasonCode,
-                'eventId' => $eventId,
-                'orderId' => $orderId,
-                'deliveryId' => $attempt->deliveryId,
-                'attemptId' => $attempt->attemptId,
-                'receiptId' => null,
-                'eventSha256' => $attempt->eventSha256,
-                'epoch' => $currentEpoch,
-                'casUpdated' => 0,
-            ];
+            $code = in_array($e->reasonCode, ['hash_mismatch', 'invalid_signature'], true) ? 'receipt_mismatch' : $e->reasonCode;
+            return $result + ['status' => 'needs_review', 'code' => $code];
         }
-
         if (!$lookup->found || $lookup->receipt === null) {
-            return [
-                'status' => 'needs_review',
-                'code' => 'receipt_mismatch',
-                'eventId' => $eventId,
-                'orderId' => $orderId,
-                'deliveryId' => $attempt->deliveryId,
-                'attemptId' => $attempt->attemptId,
-                'receiptId' => null,
-                'eventSha256' => $attempt->eventSha256,
-                'epoch' => $currentEpoch,
-                'casUpdated' => 0,
-            ];
+            return $result + ['status' => 'needs_review', 'code' => 'receipt_mismatch'];
         }
 
-        $receipt = $lookup->receipt;
+        $result['receiptId'] = $lookup->receipt->receiptId;
+        $code = $this->complete($connection, $marker, $snapshot, $eventId, $orderId, $now, 'reconciled');
+        $result['casUpdated'] = (int) ($code === 'reconciled');
+        $status = match ($code) {
+            'reconciled', 'already_delivered' => 'delivered',
+            'blocked_missing_order' => 'blocked',
+            default => 'needs_review',
+        };
 
-        // Check local order existence (WAL gap detection: receipt exists externally, order missing locally).
-        $table = $this->tables->table('outbox_messages');
-        $outboxRow = $connection->table($table)->where('event_id', $eventId)->first();
-        try {
-            $this->consumer->assertLocalOrderMatchesStore($orderId);
-        } catch (DeliveryException) {
-            return [
-                'status' => 'blocked',
-                'code' => 'blocked_missing_order',
-                'eventId' => $eventId,
-                'orderId' => $orderId,
-                'deliveryId' => $attempt->deliveryId,
-                'attemptId' => $attempt->attemptId,
-                'receiptId' => $receipt->receiptId,
-                'eventSha256' => $attempt->eventSha256,
-                'epoch' => $currentEpoch,
-                'casUpdated' => 0,
-            ];
-        }
-
-        if ($outboxRow === null) {
-            return [
-                'status' => 'blocked',
-                'code' => 'blocked_missing_order',
-                'eventId' => $eventId,
-                'orderId' => $orderId,
-                'deliveryId' => $attempt->deliveryId,
-                'attemptId' => $attempt->attemptId,
-                'receiptId' => $receipt->receiptId,
-                'eventSha256' => $attempt->eventSha256,
-                'epoch' => $currentEpoch,
-                'casUpdated' => 0,
-            ];
-        }
-
-        // Verify epoch did not change during GET before CAS update.
-        $afterEpoch = $this->consumer->currentRestoreEpoch();
-        if ($afterEpoch === null || !hash_equals($afterEpoch, $currentEpoch)) {
-            return [
-                'status' => 'needs_review',
-                'code' => 'stale_epoch',
-                'eventId' => $eventId,
-                'orderId' => $orderId,
-                'deliveryId' => $attempt->deliveryId,
-                'attemptId' => $attempt->attemptId,
-                'receiptId' => $receipt->receiptId,
-                'eventSha256' => $attempt->eventSha256,
-                'epoch' => $currentEpoch,
-                'casUpdated' => 0,
-            ];
-        }
-
-        $affected = $connection->update(
-            "update {$table} set delivered_at = ?::timestamptz, last_error = null where event_id = ? and delivered_at is null",
-            [$nowUtc->format('Y-m-d H:i:s.uP'), $eventId],
-        );
-
-        return [
-            'status' => 'delivered',
-            'code' => 'reconciled',
-            'eventId' => $eventId,
-            'orderId' => $orderId,
-            'deliveryId' => $attempt->deliveryId,
-            'attemptId' => $attempt->attemptId,
-            'receiptId' => $receipt->receiptId,
-            'eventSha256' => $receipt->eventSha256,
-            'epoch' => $currentEpoch,
-            'casUpdated' => $affected,
-        ];
+        return $result + ['status' => $status, 'code' => $code];
     }
 
     /**
@@ -416,67 +317,101 @@ final readonly class OutboxDispatcher
         ], $rows);
     }
 
-    private function finishOwned(
-        ConnectionInterface $connection,
-        string $table,
-        int $id,
-        int $attempts,
-        string $leaseUntil,
-        string $nowSql,
-    ): int {
-        return $connection->update(<<<SQL
-            update {$table}
-            set delivered_at = ?::timestamptz,
-                last_error = null
-            where id = ?
-              and attempts = ?
-              and delivered_at is null
-              and available_at = ?::timestamptz
-              and available_at > ?::timestamptz
-            SQL, [$nowSql, $id, $attempts, $leaseUntil, $nowSql]);
+    /** Host relay and isolated recovery have no site principal. Keep any admitted site write inside its transaction. */
+    private function write(ConnectionInterface $connection, Closure $work): mixed
+    {
+        return $connection->transaction(function () use ($connection, $work) {
+            if (!app()->bound('sites.data')) {
+                return $work();
+            }
+            $scope = app('sites.data');
+
+            return app(WorkScopeRunner::class)->run($scope, function () use ($scope, $connection, $work) {
+                app(CurrentWorkScope::class)->assert($scope, $connection);
+                return $work();
+            });
+        });
     }
 
-    private function deferOwned(
-        ConnectionInterface $connection,
-        string $table,
-        int $id,
-        int $attempts,
-        string $leaseUntil,
-        string $nowSql,
-        int $delaySeconds,
-        string $safeError,
-    ): int {
-        return $connection->update(<<<SQL
-            update {$table}
-            set available_at = (?::timestamptz) + make_interval(secs => ?),
-                last_error = ?
-            where id = ?
-              and attempts = ?
-              and delivered_at is null
-              and available_at = ?::timestamptz
-              and available_at > ?::timestamptz
-            SQL, [$nowSql, $delaySeconds, $safeError, $id, $attempts, $leaseUntil, $nowSql]);
+    private function databaseNow(ConnectionInterface $connection): DateTimeImmutable
+    {
+        $row = $connection->selectOne('select clock_timestamp() as instant', [], false);
+
+        return (new DateTimeImmutable($row->instant))->setTimezone(new DateTimeZone('UTC'));
     }
 
-    private function stopOwned(
+    /** All response paths serialize with RotateRestoreEpoch in marker -> event order. */
+    private function complete(
         ConnectionInterface $connection,
-        string $table,
-        int $id,
-        int $attempts,
-        string $leaseUntil,
-        string $nowSql,
-        string $safeError,
-    ): int {
-        return $connection->update(<<<SQL
-            update {$table}
-            set available_at = 'infinity'::timestamptz,
-                last_error = ?
-            where id = ?
-              and attempts = ?
-              and delivered_at is null
-              and available_at = ?::timestamptz
-              and available_at > ?::timestamptz
-            SQL, [$safeError, $id, $attempts, $leaseUntil, $nowSql]);
+        object $marker,
+        ?object $snapshot,
+        string $eventId,
+        string $orderId,
+        ?DateTimeImmutable $now,
+        string $action,
+        ?string $errorCode = null,
+    ): string {
+        return $this->write($connection, function () use ($connection, $marker, $snapshot, $eventId, $orderId, $now, $action, $errorCode) {
+            $locked = $this->consumer->installation($connection, $marker->installation_id, lock: true);
+            if (!$locked || !hash_equals($marker->restore_epoch, $locked->restore_epoch)) {
+                return 'stale_epoch';
+            }
+
+            $table = $this->tables->table('outbox_messages');
+            $row = $connection->table($table)->where('event_id', $eventId)->lockForUpdate()->first();
+            if (!$row) {
+                return 'blocked_missing_order';
+            }
+            if (!$snapshot || $row->id !== $snapshot->id) {
+                return 'ownership_lost';
+            }
+            $manual = $action === 'reconciled';
+            if (!$manual && ($row->type !== $snapshot->type || $row->version !== $snapshot->version
+                || $row->aggregate_ref !== $snapshot->aggregate_ref || $row->payload !== $snapshot->payload)) {
+                return 'ownership_lost';
+            }
+            // A preflight rejection may park only the unchanged, invalid event it claimed.
+            $rejected = $action === 'needs_review' && in_array($errorCode, [
+                'unsupported_event_version', 'invalid_event_payload', 'missing_order',
+            ], true);
+            if (!$rejected) {
+                if ($row->type !== OrderPlacedConsumer::EVENT_TYPE || (int) $row->version !== OrderPlacedConsumer::EVENT_VERSION
+                    || $row->aggregate_ref !== 'order:'.$orderId
+                    || (json_decode($row->payload, true, 512, JSON_THROW_ON_ERROR)['order_id'] ?? null) !== $orderId) {
+                    return 'receipt_mismatch';
+                }
+                try {
+                    $this->consumer->assertLocalOrderMatchesStore($orderId, $marker->installation_id);
+                } catch (DeliveryException) {
+                    return 'blocked_missing_order';
+                }
+            }
+            if ($row->delivered_at !== null) {
+                return $manual ? 'already_delivered' : 'ownership_lost';
+            }
+            // clock_timestamp(), unlike transaction_timestamp(), includes both lock waits.
+            // An explicit timeline can advance the lease clock, never extend an expired lease.
+            $clock = $this->databaseNow($connection);
+            $instant = max($now ?? $clock, $clock)->format('Y-m-d H:i:s.uP');
+            $cas = $connection->table($table)->where('id', $snapshot->id)->where('event_id', $eventId)
+                ->whereNull('delivered_at')->where('attempts', $snapshot->attempts)
+                ->where('available_at', $snapshot->available_at);
+            if ($manual) {
+                $cas->whereRaw("(attempts = 0 or available_at = 'infinity'::timestamptz or available_at <= ?::timestamptz)", [$instant]);
+            } else {
+                $cas->whereRaw('available_at > greatest(?::timestamptz, clock_timestamp())', [$instant]);
+            }
+            $changes = match ($action) {
+                'reconciled', 'delivered' => ['delivered_at' => $instant, 'last_error' => null],
+                'needs_review' => ['available_at' => 'infinity', 'last_error' => $errorCode],
+                'deferred' => [
+                    'available_at' => ($now ?? $clock)->modify('+'.self::backoffSeconds((int) $snapshot->attempts).' seconds')->format('Y-m-d H:i:s.uP'),
+                    'last_error' => $errorCode,
+                ],
+            };
+
+            return $cas->update($changes) === 1 ? $action : 'ownership_lost';
+        });
     }
 
     private function hydrateEvent(object $row): IntegrationEvent

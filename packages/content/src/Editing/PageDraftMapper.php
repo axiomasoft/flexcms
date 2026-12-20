@@ -132,6 +132,7 @@ final class PageDraftMapper
             pickupSnapshots: $pickupSnapshots,
             slug: $slug,
             seo: $seo,
+            parentId: $document->body instanceof PageBody ? $document->body->parentId : null,
         );
     }
 
@@ -162,6 +163,21 @@ final class PageDraftMapper
         $operations = [];
 
         if ($base->body instanceof PageBody) {
+            $metadata = ['op' => 'set_page_metadata'];
+            if ($form->parentId !== $base->body->parentId) {
+                $metadata['parentId'] = $form->parentId;
+            }
+            if ($form->slug !== null && $form->slug !== $base->body->slug) {
+                $metadata['slug'] = $form->slug;
+            }
+            foreach ($form->seo as $field => $value) {
+                if (!array_key_exists($field, $base->body->seo) || $base->body->seo[$field] !== $value) {
+                    $metadata['seo'][$field] = $value;
+                }
+            }
+            if (count($metadata) > 1) {
+                $operations[] = $metadata;
+            }
             $baseIndex = $this->indexPlacements($base->body->slots);
             $usedIds = array_fill_keys(array_keys($baseIndex), true);
             $hiddenSet = array_fill_keys($form->hiddenInstances, true);
@@ -170,7 +186,7 @@ final class PageDraftMapper
                 formSlots: $form->slots,
                 baseSlots: $base->body->slots,
                 parentInstance: null,
-                allowedSlotNames: null,
+                allowedSlotNames: array_keys($base->body->slots),
                 baseIndex: $baseIndex,
                 usedIds: $usedIds,
                 hiddenSet: $hiddenSet,
@@ -288,7 +304,7 @@ final class PageDraftMapper
             $items = $base->body->items;
             foreach ($patch->operations as $op) {
                 if (($op['op'] ?? '') === 'set_menu_items' && is_array($op['items'] ?? null)) {
-                    $items = array_map(static fn (array $row): InternalLink => InternalLink::fromArray($row), $op['items']);
+                    $items = MenuBody::fromArray(['items' => $op['items']])->items;
                 } else {
                     throw new ContentException('invalid_operation', 422, 'Unsupported operation for menu document.');
                 }
@@ -312,11 +328,98 @@ final class PageDraftMapper
                 'set_field' => $slots = $this->applySetField($slots, $op, $locked),
                 'reset_field' => $slots = $this->applyResetField($slots, $op, $locked),
                 'reorder' => $slots = $this->applyReorder($slots, $op),
+                'set_page_metadata' => $pageBody = $this->applyPageMetadata($pageBody, $op),
                 default => throw new ContentException('unsupported_operation', 422, "Unsupported patch operation '{$kind}'."),
             };
         }
 
         return $base->withBody($pageBody->withSlots($slots));
+    }
+
+    /**
+     * Browser IDs name operations in this request only. Allocate permanent IDs under
+     * SaveDraft's locks, after its replay check, then use the ordinary operation path.
+     *
+     * @param array<string, array<string, mixed>> $locked
+     * @param array<string, array<string, mixed>> $sections
+     */
+    public function applyExternalPatch(DraftDocument $base, DraftPatch $patch, array $locked = [], array $sections = []): DraftDocument
+    {
+        if (!$base->body instanceof PageBody) {
+            return $this->applyPatch($base, $patch, $locked, $sections);
+        }
+        $usedIds = array_fill_keys(array_keys($this->indexPlacements($base->body->slots)), true);
+        $aliases = [];
+        $bind = static function (mixed $alias, string $id) use (&$aliases, &$usedIds): void {
+            if ($alias === null) { return; }
+            if (!is_string($alias) || $alias === '' || isset($aliases[$alias]) || isset($usedIds[$alias])) {
+                throw new ContentException('invalid_instance_alias', 422, 'New placement aliases must be unique within the request.');
+            }
+            $aliases[$alias] = $id;
+        };
+        $working = $base;
+        foreach ($patch->operations as $op) {
+            if (!is_array($op)) {
+                throw new ContentException('invalid_operation', 422, 'Operation must be an object.');
+            }
+            $kind = $op['op'] ?? '';
+            // Resolve references before binding the newly created placement's alias.
+            foreach (['instance', 'sourceInstance', 'parentInstance', 'afterInstance'] as $field) {
+                if ($field === 'instance' && $kind === 'add') { continue; }
+                if (isset($op[$field]) && is_string($op[$field])) {
+                    $op[$field] = $aliases[$op[$field]] ?? $op[$field];
+                }
+            }
+            if (isset($op['order']) && is_array($op['order'])) {
+                $op['order'] = array_map(static fn ($id) => is_string($id) ? ($aliases[$id] ?? $id) : $id, $op['order']);
+            }
+            if ($kind === 'add') {
+                $type = is_string($op['type'] ?? null) ? $op['type'] : '';
+                $this->blockSchema($type);
+                $id = $this->allocateInstanceId($type, $usedIds);
+                $bind($op['instance'] ?? null, $id);
+                $op['instance'] = $id;
+            } elseif ($kind === 'copy') {
+                $index = $this->indexPlacements($working->body->slots);
+                $source = is_string($op['sourceInstance'] ?? null) ? ($index[$op['sourceInstance']]['placement'] ?? null) : null;
+                if ($source === null) {
+                    throw new ContentException('unknown_instance', 422, 'Copy source is unavailable.');
+                }
+                $id = $this->allocateInstanceId($source->type, $usedIds);
+                $bind($op['newInstance'] ?? null, $id);
+                $op['newInstance'] = $id;
+                $children = $this->allocateNestedCopyIds($source, $usedIds);
+                $clientChildren = $op['childInstanceMap'] ?? [];
+                if (!is_array($clientChildren)) {
+                    throw new ContentException('invalid_instance_alias', 422, 'Child aliases must be a map.');
+                }
+                foreach ($clientChildren as $sourceId => $alias) {
+                    $sourceId = $aliases[$sourceId] ?? $sourceId;
+                    if (!isset($children[$sourceId])) {
+                        throw new ContentException('unknown_instance', 422, 'Unknown child in copy operation.');
+                    }
+                    $bind($alias, $children[$sourceId]);
+                }
+                $op['childInstanceMap'] = $children;
+            }
+            $normalized = new DraftPatch($patch->nodeId, $patch->locale, $patch->expectedVersion,
+                $patch->schemaRef, $patch->operationKey, [$op]);
+            $working = $this->applyPatch($working, $normalized, $locked, $sections);
+        }
+        return $working;
+    }
+
+    private function applyPageMetadata(PageBody $body, array $op): PageBody
+    {
+        foreach (array_keys($op) as $field) {
+            if (!in_array($field, ['op', 'slug', 'seo', 'parentId'], true)) {
+                throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
+            }
+        }
+        // Validate only the supplied changes, preserving readable W1 metadata on sparse patches.
+        $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
+        return new PageBody(array_key_exists('parentId', $changes) ? $changes['parentId'] : $body->parentId, $changes['slug'] ?? $body->slug,
+            array_replace($body->seo, $changes['seo'] ?? []), $body->slots);
     }
 
     /**
@@ -504,7 +607,6 @@ final class PageDraftMapper
                         $op['parentInstance'] = $parentInstance;
                     }
                     $operations[] = $op;
-                    continue;
                 }
 
                 // Variant diff
@@ -751,6 +853,7 @@ final class PageDraftMapper
                     'theme' => $themeDefaults,
                     'schema' => $schemaDefault,
                 ];
+                $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
                 $origin = $this->resolveField->explain(
                     $fieldId,
                     $layers,
@@ -769,6 +872,7 @@ final class PageDraftMapper
                     'value' => $origin->value,
                     'dirty' => false,
                     'origin' => $origin->toArray(),
+                    'spec' => $fieldSpec,
                 ];
             }
 
@@ -1053,7 +1157,7 @@ final class PageDraftMapper
         foreach ($source->slots as $childSlotName => $childSlot) {
             $clonedChildren = [];
             foreach ($childSlot->placements as $child) {
-                $childNewId = $childMap[$child->instance] ?? ($child->instance.'-copy-'.bin2hex(random_bytes(3)));
+                $childNewId = $childMap[$child->instance] ?? throw new ContentException('missing_copy_id', 422, 'Copy requires a server ID for every child.');
                 $clonedChildren[] = $this->clonePlacementWithIds($child, $childNewId, $childMap);
             }
             $clonedSlots[$childSlotName] = new Slot($childSlotName, $clonedChildren);
@@ -1117,7 +1221,8 @@ final class PageDraftMapper
             $sectionValues = is_array($sectionData['values'] ?? null) ? $sectionData['values'] : $sectionData;
             $materialized = $p->overrides;
             foreach ($sectionValues as $fk => $fv) {
-                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)) {
+                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)
+                    && in_array('shared', $allowedFields[$fk]['allowedLayers'] ?? ['shared'], true)) {
                     $materialized[$fk] = $fv;
                 }
             }

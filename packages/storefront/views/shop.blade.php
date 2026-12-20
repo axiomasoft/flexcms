@@ -45,8 +45,8 @@
         <form method="post" action="/carts/{{ $result['id'] }}/{{ $next }}">
             <input type="hidden" name="expectedVersion" value="{{ $result['version'] }}">
             @if ($action === 'create')
-                <input type="hidden" name="variantId" value="v1">
-                <label>Кружка, шт. <input type="number" name="quantity" min="1" value="1" required></label>
+                <input type="hidden" name="variantId" value="{{ $selected->variantId }}">
+                <label>{{ $selected->title }}, шт. <input type="number" name="quantity" min="1" value="1" required></label>
             @elseif ($action === 'quantity')
                 <input type="hidden" name="pickupRef[provider]" value="{{ $pickup['provider'] }}">
                 <input type="hidden" name="pickupRef[code]" value="{{ $pickup['code'] }}">

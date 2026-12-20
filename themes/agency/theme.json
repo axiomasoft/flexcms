@@ -7,8 +7,8 @@
     }
   },
   "tokens": {
-    "--site-ink": "#172737",
     "--site-accent": "#125644",
+    "--site-ink": "#172737",
     "--site-paper": "#ffffff"
   }
 }

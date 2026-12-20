@@ -59,6 +59,49 @@ final class DocumentRows
         ]);
     }
 
+    /** Transaction-scoped lock also serializes first requests before a node row exists. */
+    public function lockCreation(SiteScope $scope, string $nodeId): void
+    {
+        $this->db()->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
+            [$scope->installationId.'/'.$scope->siteId.'/'.$nodeId]);
+    }
+
+    /** Immutable creation intent, deliberately outside the editable document/body and its hashes. */
+    public function creation(SiteScope $scope, string $nodeId): ?array
+    {
+        $row = $this->db()->table('cms_drafts')->where($scope->key()->columns())->where('node_id', $nodeId)->first(['document']);
+        return $row === null ? null : ($this->jsonDecoder->decodeObject((string) $row->document)['_creation'] ?? null);
+    }
+
+    public function rememberCreation(SiteScope $scope, DocumentKey $key, string $author, string $inputHash): void
+    {
+        if ($key->scope != $scope) {
+            throw new ContentException('site_mismatch', 404, 'Creation scope mismatch.');
+        }
+        $changed = $this->db()->update(
+            "UPDATE cms_drafts SET document = jsonb_set(document, '{_creation}', CAST(? AS jsonb))
+             WHERE installation_id = ? AND site_id = ? AND node_id = ? AND locale = ?
+               AND NOT jsonb_exists(document, '_creation')",
+            [json_encode(['author' => $author, 'inputHash' => $inputHash], JSON_THROW_ON_ERROR),
+                $scope->installationId, $scope->siteId, $key->nodeId, $key->locale]);
+        if ($changed !== 1) {
+            throw new ContentException('idempotency_conflict', 409, 'Creation receipt already exists.');
+        }
+    }
+
+    /** @return list<DocumentKey> */
+    public function pageKeys(SiteScope $scope): array
+    {
+        $keys = $this->db()->select(
+            "SELECT DISTINCT n.node_id, d.locale FROM cms_nodes n JOIN (
+                SELECT installation_id, site_id, node_id, locale FROM cms_drafts
+                UNION SELECT installation_id, site_id, node_id, locale FROM cms_revisions
+            ) d USING (installation_id, site_id, node_id)
+            WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page' ORDER BY n.node_id, d.locale",
+            [$scope->installationId, $scope->siteId]);
+        return array_map(static fn (object $row): DocumentKey => new DocumentKey($scope, $row->node_id, $row->locale), $keys);
+    }
+
     /** @return ?array{node_id: string, kind: NodeKind} */
     public function lockNode(SiteScope $scope, string $nodeId): ?array
     {
@@ -258,7 +301,7 @@ final class DocumentRows
 
         $rows = $this->db()->select(
             'UPDATE cms_drafts
-                SET document = CAST(? AS jsonb),
+                SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
                     version = version + 1,
                     base_revision = ?,
                     author_id = ?,
@@ -324,7 +367,7 @@ final class DocumentRows
 
         $rows = $this->db()->select(
             'UPDATE cms_drafts
-                SET document = CAST(? AS jsonb),
+                SET document = CAST(? AS jsonb) || CASE WHEN jsonb_exists(document, \'_creation\') THEN jsonb_build_object(\'_creation\', document->\'_creation\') ELSE \'{}\'::jsonb END,
                     version = version + 1,
                     base_revision = NULL,
                     author_id = ?,
@@ -361,6 +404,13 @@ final class DocumentRows
         }
 
         return (int) $rows[0]->version;
+    }
+
+    /** @return list<string> */
+    public function sectionIds(SiteScope $scope): array
+    {
+        return $this->db()->table('cms_nodes')->where($scope->key()->columns())
+            ->where('kind', NodeKind::Section->value)->orderBy('node_id')->pluck('node_id')->all();
     }
 
     public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int

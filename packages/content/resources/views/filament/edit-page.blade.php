@@ -3,7 +3,98 @@
          data-active-pane="{{ $activePane }}"
          data-focus="{{ $focusControl }}"
          data-focus-instance="{{ $focusInstance ?? '' }}">
-@if ($form !== null)
+@if (isset($page->conflictDetails['fields']))
+    @php
+        $review = $page->conflictDetails;
+        $display = static fn ($value) => is_string($value) && $value !== '' ? $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    @endphp
+    <section aria-labelledby="draft-conflict">
+        <h1 id="draft-conflict">Черновик изменён в другой вкладке</h1>
+        @if ($review['code'] === 'impact_changed')
+            <p role="alert">Область изменения или версия черновика изменилась. Сравните поля и подтвердите выбор заново.</p>
+        @endif
+        @forelse ($review['fields'] as $index => $row)
+            <fieldset wire:key="conflict-{{ $review['version'] }}-{{ $index }}">
+                <legend>{{ $row['instance'] }}.{{ $row['fieldId'] }} · {{ $row['overlap'] ? 'Конфликт поля' : 'Независимая правка' }}</legend>
+                <dl>
+                    <dt>Исходное значение d{{ $review['from'] }}</dt>
+                    <dd>{{ $display($row['base']['value']) }} @if ($row['base']['mode'] === 'inherit') (унаследовано) @endif</dd>
+                    <dt>Сейчас d{{ $review['version'] }}</dt>
+                    <dd>{{ $display($row['current']['value']) }} @if ($row['current']['mode'] === 'inherit') (унаследовано) @endif</dd>
+                    <dt>Моя правка</dt>
+                    <dd>{{ $row['op']['op'] === 'reset_field' ? 'Сбросить локальное значение' : $display($row['mine']) }}</dd>
+                </dl>
+                @foreach (['current' => 'Оставить текущее', 'mine' => 'Перенести моё'] as $choice => $label)
+                    @php
+                        $chosen = ($review['choices'][$index] ?? null) === $choice;
+                    @endphp
+                    <button type="button" wire:click="chooseConflict({{ $index }}, '{{ $choice }}')"
+                        aria-pressed="{{ $chosen ? 'true' : 'false' }}">{{ $label }}{{ $chosen ? ' ✓' : '' }}</button>
+                @endforeach
+            </fieldset>
+        @empty
+            <p>Нет правок для переноса.</p>
+        @endforelse
+        @if ($review['plan'] !== null)
+            <aside aria-live="polite">
+                <h2>Область изменения d{{ $review['version'] }}</h2>
+                @forelse ($review['plan']['impact'] as $effect)
+                    <p>{{ $effect['summary'] }}</p>
+                    @foreach ($effect['placements'] as $placement)
+                        <p>{{ $placement['nodeId'] }} · {{ implode(' → ', $placement['instanceChain']) }} · {{ $placement['changed'] ? 'Изменится' : 'Без изменений' }}</p>
+                    @endforeach
+                @empty
+                    <p>Все текущие значения останутся без изменений.</p>
+                @endforelse
+                <button type="button" wire:click="confirmConflict('{{ $review['plan']['key'] }}')" wire:loading.attr="disabled">Подтвердить область и выбор</button>
+            </aside>
+        @endif
+        <button type="button" wire:click="discardUnsaved">Отменить перенос и открыть текущий черновик</button>
+    </section>
+@elseif ($form !== null)
+    @if ($page->imageTarget !== null)
+        <section role="region" aria-label="Библиотека изображений" data-media-library>
+            <label>Альтернативный текст для этого размещения <input wire:model="imageAlt" maxlength="512"></label>
+            <label><input type="checkbox" wire:model="imageDecorative"> Декоративное изображение</label>
+            <input type="file" wire:model="mediaFile" accept="image/jpeg,image/png" aria-label="Загрузить изображение">
+            <button type="button" wire:click="uploadImage">Загрузить</button>
+            @if ($page->uploadedImage !== null)
+                <button type="button" wire:click="chooseImage('{{ $page->uploadedImage }}')">Выбрать загруженное изображение</button>
+            @endif
+            @php
+                $library = $page->imageSourcePage();
+            @endphp
+            @foreach ($library['items'] as $source)
+                <div data-media-source="{{ $source['fileId'] }}">
+                    @if ($source['thumbnail']) <img src="{{ $source['thumbnail'] }}" alt="" loading="lazy"> @endif
+                    <button type="button" wire:click="chooseImage('{{ $source['fileId'] }}')">Выбрать изображение {{ $loop->iteration }}</button>
+                    @if ($page->canManageImages())
+                        <button type="button" wire:click="reviewImageUses('{{ $source['fileId'] }}')">Места использования и отзыв</button>
+                    @endif
+                </div>
+            @endforeach
+            @if ($page->imageAfter !== null)
+                <button type="button" wire:click="firstImages">В начало библиотеки</button>
+            @endif
+            @if ($library['next'] !== null)
+                <button type="button" wire:click="nextImages">Следующие изображения</button>
+            @endif
+            @if ($page->reviewedImage !== null)
+                <p>Отзыв использования закроет его во всех удержанных версиях. Отзыв источника закроет все его использования.</p>
+                @forelse ($page->reviewedImageUses() as $use)
+                    <div data-active-image-use="{{ $use['grant']['id'] }}">
+                        @foreach ($use['locations'] as $location)
+                            <p>{{ $location['nodeId'] }} · {{ $location['locale'] }} · {{ $location['instance'] }} · {{ $location['slot'] }}</p>
+                        @endforeach
+                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}')" wire:confirm="Отозвать это использование?">Отозвать использование</button>
+                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}', true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
+                    </div>
+                @empty
+                    <p>Нет действующих опубликованных размещений.</p>
+                @endforelse
+            @endif
+        </section>
+    @endif
     <form class="cms-editor__form" wire:submit.prevent="save" data-editor-form="true">
         <header class="cms-editor__bar">
             <h1>{{ $form->nodeId }} · Черновик d{{ $form->expectedVersion }}</h1>
@@ -11,6 +102,9 @@
                 <button type="submit" data-action="save" tabindex="0">Сохранить</button>
                 <button type="button" wire:click="preview" data-action="preview" tabindex="0">Предпросмотр</button>
                 <button type="button" wire:click="discardUnsaved" data-action="discard" tabindex="0">Отменить несохранённое</button>
+                @if ($form->expectedVersion > 0)
+                    <button type="button" wire:click="discardDraft" wire:confirm="Отказаться от сохранённого черновика?" data-action="discard-draft">Отказаться от черновика</button>
+                @endif
                 <button type="button" wire:click="switchPane('form')" data-action="pane-form" tabindex="0">Форма</button>
                 <button type="button" wire:click="switchPane('preview')" data-action="pane-preview" tabindex="0">Режим превью</button>
             </div>
@@ -22,6 +116,46 @@
             @endif
         </header>
 
+        @if ($form->kind->value === 'page')
+            <fieldset aria-label="Адрес и SEO">
+                <label>Название <input name="page-title" value="{{ $form->seo['title'] ?? '' }}" wire:change="setPageMetadata('title', $event.target.value)"></label>
+                <label>Родитель <select name="page-parent" wire:change="setPageMetadata('parentId', $event.target.value)">
+                    <option value="">Без родителя</option>
+                    @foreach ($navigationTargets as $target)
+                        @if ($target['nodeId'] !== $form->nodeId)
+                            <option value="{{ $target['nodeId'] }}" @selected($form->parentId === $target['nodeId'])>{{ $target['title'] }}</option>
+                        @endif
+                    @endforeach
+                </select></label>
+                <button type="button" wire:click="chooseHome">Сделать главной (адрес /)</button>
+                <button type="button" wire:click="openMenu">Открыть меню</button>
+                <label>Slug <input name="page-slug" value="{{ $form->slug }}" wire:change="setPageMetadata('slug', $event.target.value)"></label>
+                <label>Description <textarea name="page-description" wire:change="setPageMetadata('description', $event.target.value)">{{ $form->seo['description'] ?? '' }}</textarea></label>
+                <label><input type="checkbox" name="page-index" @checked($form->seo['index'] ?? false) wire:change="setPageMetadata('index', $event.target.checked)"> Разрешить индексацию</label>
+            </fieldset>
+        @endif
+        @if ($form->kind->value === 'menu')
+            <fieldset aria-label="Меню сайта">
+                <ol>
+                    @foreach ($form->menuItems as $index => $item)
+                        <li>
+                            <label>Название <input value="{{ $item['label'] ?? '' }}" wire:change="setMenuItem({{ $index }}, 'label', $event.target.value)"></label>
+                            <label>Страница <select wire:change="setMenuItem({{ $index }}, 'nodeId', $event.target.value)">
+                                <option value="">Выберите страницу</option>
+                                @foreach ($navigationTargets as $target)
+                                    <option value="{{ $target['nodeId'] }}" @selected(($item['nodeId'] ?? null) === $target['nodeId'])>{{ $target['title'] }}</option>
+                                @endforeach
+                            </select></label>
+                            <label>HTTPS ссылка <input value="{{ $item['href'] ?? '' }}" wire:change="setMenuItem({{ $index }}, 'href', $event.target.value)"></label>
+                            <button type="button" wire:click="moveMenuItem({{ $index }}, -1)">Выше</button>
+                            <button type="button" wire:click="moveMenuItem({{ $index }}, 1)">Ниже</button>
+                            <button type="button" wire:click="removeMenuItem({{ $index }})">Удалить</button>
+                        </li>
+                    @endforeach
+                </ol>
+                <button type="button" wire:click="addMenuItem">Добавить ссылку</button>
+            </fieldset>
+        @endif
         @if ($form->kind->value === 'section' || !empty($form->sectionValues))
             <div class="cms-editor__section" data-section="{{ $form->nodeId }}" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @foreach ($form->sectionValues as $fieldId => $fieldValue)
@@ -48,6 +182,25 @@
         @else
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
                 @foreach ($form->slots as $slotName => $items)
+                    @php
+                        $palette = $page->blockPalette($slotName);
+                    @endphp
+                    <fieldset data-block-palette="{{ $slotName }}">
+                        <legend>Добавить блок · {{ $slotName }}</legend>
+                        @foreach ($palette as $blockType => $descriptor)
+                            <button type="button" data-add-type="{{ $blockType }}" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}')">+ {{ $blockType }}</button>
+                        @endforeach
+                        @foreach ($page->availableSections() as $sectionId => $section)
+                            <details data-section-choice="{{ $sectionId }}">
+                                <summary>Общая секция {{ $sectionId }}</summary>
+                                @foreach ($palette as $blockType => $descriptor)
+                                    @if (app(\FlexCMS\Content\Editing\BlockPalette::class)->compatible($descriptor, $section['values']))
+                                    <button type="button" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}', '{{ $sectionId }}')">{{ $blockType }}</button>
+                                    @endif
+                                @endforeach
+                            </details>
+                        @endforeach
+                    </fieldset>
                     <ol class="cms-editor__list" data-slot="{{ $slotName }}">
                         @foreach ($items as $idx => $item)
                             @if (($item['action'] ?? 'keep') !== 'delete')
@@ -67,52 +220,32 @@
                                                 data-variant-select="{{ $inst }}"
                                                 wire:change="setVariant('{{ $slotName }}', '{{ $inst }}', $event.target.value)"
                                                 tabindex="0">
-                                            <option value="default" @selected($variantVal === 'default')>default</option>
-                                            <option value="compact" @selected($variantVal === 'compact')>compact</option>
+                                            @foreach ($palette[$item['type']]['allowedVariants'] ?? [] as $allowedVariant)
+                                                <option value="{{ $allowedVariant }}" @selected($variantVal === $allowedVariant)>{{ $allowedVariant }}</option>
+                                            @endforeach
                                         </select>
                                     </label>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
                                     <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
-                                    <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @if (!in_array($item['action'] ?? 'keep', ['add', 'copy'], true))
+                                        <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                    @else
+                                        <button type="button" data-action="copy" disabled aria-disabled="true">Сохраните блок перед копированием</button>
+                                    @endif
                                     <button type="button" wire:click="removeBlock('{{ $slotName }}', '{{ $inst }}')" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
-                                    @foreach ($item['fields'] ?? [] as $fieldId => $field)
-                                        @php
-                                            $origin = $field['origin'] ?? [];
-                                            $source = $origin['source'] ?? 'schema';
-                                            $locked = (bool) ($origin['locked'] ?? false);
-                                            $afterReset = $origin['afterReset']['value'] ?? null;
-                                            $inputVal = is_scalar($field['value']) ? (string) $field['value'] : json_encode($field['value'], JSON_UNESCAPED_UNICODE);
-                                            $inputType = is_int($field['value']) ? 'number' : 'text';
-                                            $inputId = 'field-'.$inst.'-'.$fieldId;
-                                        @endphp
-                                        <div class="cms-editor__field" data-field="{{ $fieldId }}" data-mode="{{ $field['mode'] }}">
-                                            <label for="{{ $inputId }}">{{ $fieldId }}</label>
-                                            <input id="{{ $inputId }}"
-                                                   type="{{ $inputType }}"
-                                                   name="fields[{{ $inst }}][{{ $fieldId }}]"
-                                                   value="{{ $inputVal }}"
-                                                   data-input="{{ $inst }}.{{ $fieldId }}"
-                                                   wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value, 'local')"
-                                                   @disabled($locked)
-                                                   tabindex="0">
-                                            @if ($locked)
-                                                <span class="cms-editor__badge">Задано в коде</span>
-                                            @elseif ($source === 'local')
-                                                <span class="cms-editor__badge">Только здесь</span>
-                                                @if ($afterReset !== null)
-                                                    <button type="button" wire:click="resetField('{{ $inst }}', '{{ $fieldId }}')" data-reset="{{ $fieldId }}" tabindex="0">Сбросить до {{ $afterReset }}</button>
-                                                @endif
-                                            @else
-                                                <span class="cms-editor__badge">Из {{ $source }}</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
+                                    @if (($item['action'] ?? 'keep') === 'keep')
+                                        <button type="button" wire:click="createSharedSection('{{ $slotName }}', '{{ $inst }}')" data-action="create-section">Сохранить как общую секцию</button>
+                                        @if ($item['preset'] !== null)
+                                            <button type="button" wire:click="detachBlock('{{ $slotName }}', '{{ $inst }}')" data-action="detach">Отделить локальную копию</button>
+                                        @endif
+                                    @endif
+                                    @include('content::filament.block-fields', ['block' => $item])
                                 </li>
                             @endif
                         @endforeach
                     </ol>
                 @endforeach
-                <button type="button" data-action="add-block" tabindex="0">+ Добавить блок</button>
+
             </div>
         @endif
     </form>
@@ -158,13 +291,50 @@
                data-preview-version="d{{ $activePreview->draftVersion }}"
                aria-label="Предпросмотр">
             <iframe title="Предпросмотр {{ $form->nodeId }}" src="{{ $activePreview->previewUrl }}" sandbox="allow-same-origin"></iframe>
+            <nav aria-label="Выбрать поле с клавиатуры">
+                @foreach ($page->selectionChoices as $marker => $label)
+                    <button type="button" wire:click="selectField('{{ $marker }}')" data-select-marker="{{ $marker }}"
+                            aria-pressed="{{ $page->selectedMarker === $marker ? 'true' : 'false' }}">{{ $label }}</button>
+                @endforeach
+            </nav>
             @if ($selectedTarget !== null && $selectedTarget->matched)
                 <p class="cms-editor__selected-target" data-selected-target="{{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}">
-                    Выбрано: {{ $selectedTarget->instance }}.{{ $selectedTarget->fieldId }}
+                    Выбрано: {{ implode(' → ', $selectedTarget->instanceChain) }}.{{ $selectedTarget->fieldId }}
+                    · Слой: <mark>{{ $selectedTarget->layer }}</mark>
+                    @if ($selectedTarget->itemKey !== null) · Строка: {{ $selectedTarget->itemKey }} @endif
                 </p>
+                @if ($selectedTarget->editable)
+                    <label>Новое значение <input wire:model="selectionValue" aria-label="Новое значение выбранного поля"></label>
+                    <button type="button" wire:click="prepareSelectedEdit(false)">Только выбранный экземпляр</button>
+                    <button type="button" wire:click="prepareSelectedEdit(true)">Изменить общую секцию</button>
+                @endif
+            @endif
+            @if ($page->selectedEdit !== null)
+                <section role="region" aria-label="Подтвердить изменение выбранного поля">
+                    @if ($page->selectedEdit['section'] !== null)
+                        <p>{{ $page->selectedEdit['impact']['summary'] }}</p>
+                        @foreach ($page->selectedEdit['impact']['affectedPlacements'] as $affected)
+                            <p>{{ $affected['slug'] }} [{{ $affected['nodeId'] }}] · {{ $affected['changed'] ? 'Изменится' : 'Локальное исключение / без изменения' }} · {{ implode(' → ', $affected['instanceChain']) }}</p>
+                        @endforeach
+                    @else
+                        <p>Только выбранный экземпляр {{ $page->selectedEdit['instance'] }}.{{ $page->selectedEdit['field'] }}</p>
+                    @endif
+                    <button type="button" wire:click="confirmSelectedEdit">Подтвердить и сохранить</button>
+                    <button type="button" wire:click="cancelSelectedEdit">Отменить изменение</button>
+                </section>
             @endif
         </aside>
     @endif
+@elseif (!empty($menuRevisions))
+    <label>Сохранённая ревизия меню
+        <select wire:change="selectMenuRevision(Number($event.target.value))">
+            <option value="">Выберите ревизию</option>
+            @foreach ($menuRevisions as $revision)
+                <option value="{{ $revision }}">r{{ $revision }}</option>
+            @endforeach
+        </select>
+    </label>
+    <p>Выберите ревизию, исправьте ссылки при необходимости и сохраните новый черновик.</p>
 @else
     <p role="alert">Доступ ограничен</p>
 @endif

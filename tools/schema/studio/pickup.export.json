@@ -1,0 +1,26 @@
+{
+  "documents": [
+    {
+      "project": "s1",
+      "key": "synthetic/s1/delivery/ru",
+      "placements": [
+        {"type": "studio.pickup-points", "schemaVersion": 1, "variant": "compact", "location": {"slot": "main", "instanceChain": ["pickup-first"]}},
+        {"type": "studio.pickup-points", "schemaVersion": 1, "variant": "compact", "location": {"slot": "main", "instanceChain": ["pickup-second"]}}
+      ],
+      "references": [
+        {"sourceKey": "delivery/d1", "ordinal": 1, "kind": "collection", "target": "studio.pickup-points/city", "location": {"slot": "main", "instanceChain": ["pickup-first"]}, "fieldId": "collection"},
+        {"sourceKey": "delivery/d1", "ordinal": 2, "kind": "section", "target": "shared-delivery", "location": {"slot": "main", "instanceChain": ["pickup-second"]}, "fieldId": "preset"}
+      ]
+    }
+  ],
+  "copies": [
+    {
+      "project": "s1",
+      "layer": "project",
+      "metadata": "projects/s1/blocks/studio.pickup-points/override.json",
+      "template": "projects/s1/blocks/studio.pickup-points/compact.blade.php",
+      "previousBase": "packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php",
+      "currentBase": "packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php"
+    }
+  ]
+}

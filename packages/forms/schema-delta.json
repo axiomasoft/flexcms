@@ -1,0 +1,153 @@
+{
+    "tablePrefix": "frm",
+    "deltaDigest": "5158fecd2c0e5774d550eba52656c2921a13a7effb22bce570f6be140d84695f",
+    "catalogDelta": {
+        "relations": {
+            "frm_submissions": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            }
+        },
+        "columns": {
+            "frm_submissions": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "page_id",
+                    "data_type": "character varying(191)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "form_id",
+                    "data_type": "character varying(96)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "sender_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "operation_key",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "input_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "receipt",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "body",
+                    "data_type": "text",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "reply",
+                    "data_type": "character varying(254)",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "created_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ]
+        },
+        "constraints": {
+            "frm_submissions": {
+                "frm_submissions_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, page_id, form_id, sender_hash, operation_key)"
+                }
+            }
+        },
+        "indexes": {
+            "frm_submissions": {
+                "frm_submissions_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX frm_submissions_pk ON public.frm_submissions USING btree (installation_id, site_id, page_id, form_id, sender_hash, operation_key)",
+                    "predicate": null
+                }
+            }
+        },
+        "triggers": [],
+        "functions": [],
+        "moduleRecords": [
+            {
+                "module_name": "flexcms/forms",
+                "record_type": "table",
+                "reference": "frm_submissions"
+            }
+        ]
+    }
+}

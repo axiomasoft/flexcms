@@ -6,7 +6,9 @@ namespace FlexCMS\Content\Editing;
 
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Render\Data\BlockRegistry;
 
 /**
  * Computes scope confirmation summary and 4/6 -> 4/8 -> 8/8 snapshots for T11 handoff.
@@ -27,6 +29,7 @@ final class ImpactPreview
      * @param array<string, array<string, mixed>> $lockedValuesByInstance
      * @param array<string, mixed> $themeDefaults
      * @param array<string, mixed> $schemaDefaults
+     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
      * @return array{
      *     section: string,
      *     field: string,
@@ -46,16 +49,49 @@ final class ImpactPreview
         array $pages,
         array $beforeSectionValues,
         array $afterSectionValues,
-        callable $accepts,
+        ?callable $accepts = null,
         array $lockedValuesByInstance = [],
         array $themeDefaults = [],
         array $schemaDefaults = [],
+        ?BlockRegistry $registry = null,
+        array $themeDefaultsByBlock = [],
     ): array {
+        if ($registry === null && $accepts === null) {
+            throw new \InvalidArgumentException('A block registry or field validator is required.');
+        }
+        $resolve = function (Placement $placement, array $shared) use (
+            $field, $registry, $themeDefaultsByBlock, $lockedValuesByInstance, $accepts, $themeDefaults, $schemaDefaults,
+        ): array {
+            $layers = [
+                'locked' => $lockedValuesByInstance[$placement->instance] ?? [],
+                'local' => $placement->overrides,
+                'shared' => $shared,
+                'theme' => $themeDefaults,
+                'schema' => $schemaDefaults,
+            ];
+            if ($registry !== null) {
+                $spec = $registry->require($placement->type)->fields[$field] ?? null;
+                if ($spec === null) {
+                    // A connected block can consume a different subset of the section's fields.
+                    return ['present' => false];
+                }
+                $layers['theme'] = $themeDefaultsByBlock[$placement->type] ?? [];
+                $layers['schema'] = array_key_exists('default', $spec) ? [$field => $spec['default']] : [];
+                $layers = array_intersect_key($layers, array_fill_keys($spec['allowedLayers'] ?? ResolveField::LAYER_ORDER, true));
+                $accepts = static fn (mixed $value): bool => FieldSchemaValidator::accepts($spec, $value);
+            }
+            $effective = $this->resolveField->handle($field, $layers, $accepts);
+            if (in_array($effective['source'] ?? null, ['local', 'locked'], true)) {
+                $origin = $this->resolveField->explain($field, $layers, $accepts);
+                $effective['valueAfterReset'] = $origin->afterReset['value'] ?? null;
+            }
+            return $effective;
+        };
+
         $connected = [];
         $changed = [];
         $exceptions = [];
         $detachedCopies = [];
-        $effectiveByPage = [];
         $effectiveByPlacement = [];
         $affectedPlacements = [];
 
@@ -69,18 +105,13 @@ final class ImpactPreview
                 slots: $page->body->slots,
                 parentChain: [],
                 sectionId: $sectionId,
-                field: $field,
                 beforeSectionValues: $beforeSectionValues,
                 afterSectionValues: $afterSectionValues,
-                accepts: $accepts,
-                lockedValuesByInstance: $lockedValuesByInstance,
-                themeDefaults: $themeDefaults,
-                schemaDefaults: $schemaDefaults,
+                resolve: $resolve,
                 connected: $connected,
                 changed: $changed,
                 exceptions: $exceptions,
                 detachedCopies: $detachedCopies,
-                effectiveByPage: $effectiveByPage,
                 effectiveByPlacement: $effectiveByPlacement,
                 affectedPlacements: $affectedPlacements,
             );
@@ -94,7 +125,11 @@ final class ImpactPreview
             $summaryParts[] = 'Изменится '.count($changed).', '.implode(', ', $changed).'.';
         }
         foreach ($exceptions as $ex) {
-            $summaryParts[] = "На {$ex['slug']} ({$ex['instance']}) оставлено {$ex['effectiveValue']} ({$ex['reason']}).";
+            $value = $ex['effectiveValue'];
+            if (is_array($value)) {
+                $value = json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            }
+            $summaryParts[] = "На {$ex['slug']} ({$ex['instance']}) оставлено {$value} ({$ex['reason']}).";
         }
 
         return [
@@ -104,11 +139,21 @@ final class ImpactPreview
             'changedPages' => $changed,
             'exceptions' => $exceptions,
             'detachedCopies' => $detachedCopies,
-            'effectiveByPage' => $effectiveByPage,
+            'effectiveByPage' => self::effectiveByPage($affectedPlacements),
             'effectiveByPlacement' => $effectiveByPlacement,
             'affectedPlacements' => $affectedPlacements,
             'summary' => implode(' ', $summaryParts),
         ];
+    }
+
+    /** Group by instance before unwrapping a single value, which may itself be an array. */
+    public static function effectiveByPage(array $placements): array
+    {
+        $pages = [];
+        foreach ($placements as $placement) {
+            $pages[$placement['nodeId']][$placement['instance']] = $placement['after'];
+        }
+        return array_map(static fn (array $values) => count($values) === 1 ? reset($values) : $values, $pages);
     }
 
     /**
@@ -116,14 +161,11 @@ final class ImpactPreview
      * @param list<string> $parentChain
      * @param array<string, mixed> $beforeSectionValues
      * @param array<string, mixed> $afterSectionValues
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, mixed> $themeDefaults
-     * @param array<string, mixed> $schemaDefaults
+     * @param callable(Placement, array): array $resolve
      * @param list<string> $connected
      * @param list<string> $changed
      * @param list<array<string, mixed>> $exceptions
      * @param list<array<string, mixed>> $detachedCopies
-     * @param array<string, mixed> $effectiveByPage
      * @param array<string, mixed> $effectiveByPlacement
      * @param list<array<string, mixed>> $affectedPlacements
      */
@@ -133,18 +175,13 @@ final class ImpactPreview
         array $slots,
         array $parentChain,
         string $sectionId,
-        string $field,
         array $beforeSectionValues,
         array $afterSectionValues,
-        callable $accepts,
-        array $lockedValuesByInstance,
-        array $themeDefaults,
-        array $schemaDefaults,
+        callable $resolve,
         array &$connected,
         array &$changed,
         array &$exceptions,
         array &$detachedCopies,
-        array &$effectiveByPage,
         array &$effectiveByPlacement,
         array &$affectedPlacements,
     ): void {
@@ -154,14 +191,7 @@ final class ImpactPreview
                 $placementKey = "{$nodeId}:{$placement->instance}";
 
                 if ($placement->preset === null && ($placement->origin['detachedFrom'] ?? null) === $sectionId) {
-                    $res = $this->resolveField->handle($field, [
-                        'locked' => $lockedValuesByInstance[$placement->instance] ?? [],
-                        'local' => $placement->overrides,
-                        'shared' => [],
-                        'call' => [],
-                        'theme' => $themeDefaults,
-                        'schema' => $schemaDefaults,
-                    ], $accepts);
+                    $res = $resolve($placement, []);
                     $detachedCopies[] = [
                         'nodeId' => $nodeId,
                         'slug' => $slug,
@@ -176,48 +206,14 @@ final class ImpactPreview
                         $connected[] = $slug;
                     }
 
-                    $before = $this->resolveField->handle($field, [
-                        'locked' => $lockedValuesByInstance[$placement->instance] ?? [],
-                        'local' => $placement->overrides,
-                        'shared' => $beforeSectionValues,
-                        'call' => [],
-                        'theme' => $themeDefaults,
-                        'schema' => $schemaDefaults,
-                    ], $accepts);
-
-                    $after = $this->resolveField->handle($field, [
-                        'locked' => $lockedValuesByInstance[$placement->instance] ?? [],
-                        'local' => $placement->overrides,
-                        'shared' => $afterSectionValues,
-                        'call' => [],
-                        'theme' => $themeDefaults,
-                        'schema' => $schemaDefaults,
-                    ], $accepts);
+                    $before = $resolve($placement, $beforeSectionValues);
+                    $after = $resolve($placement, $afterSectionValues);
 
                     $beforeVal = $before['present'] ? $before['value'] : null;
                     $afterVal = $after['present'] ? $after['value'] : null;
                     $didChange = $beforeVal !== $afterVal;
 
                     $effectiveByPlacement[$placementKey] = $afterVal;
-                    if (!array_key_exists($nodeId, $effectiveByPage)) {
-                        $effectiveByPage[$nodeId] = $afterVal;
-                    } elseif (is_array($effectiveByPage[$nodeId])) {
-                        $effectiveByPage[$nodeId][$placement->instance] = $afterVal;
-                    } else {
-                        // Multiple linked placements on same page: preserve previous placement and add this one!
-                        $prevPlacement = null;
-                        foreach ($affectedPlacements as $prev) {
-                            if ($prev['nodeId'] === $nodeId) {
-                                $prevPlacement = $prev['instance'];
-                                break;
-                            }
-                        }
-                        $effectiveByPage[$nodeId] = [
-                            (string) ($prevPlacement ?? 'first') => $effectiveByPage[$nodeId],
-                            $placement->instance => $afterVal,
-                        ];
-                    }
-
                     $affectedPlacements[] = [
                         'nodeId' => $nodeId,
                         'slug' => $slug,
@@ -243,7 +239,7 @@ final class ImpactPreview
                             'slot' => $slotName,
                             'reason' => $after['source'],
                             'effectiveValue' => $afterVal,
-                            'valueAfterReset' => $afterSectionValues[$field] ?? null,
+                            'valueAfterReset' => $after['valueAfterReset'],
                         ];
                     }
                 }
@@ -256,18 +252,13 @@ final class ImpactPreview
                         slots: $placement->slots,
                         parentChain: $chain,
                         sectionId: $sectionId,
-                        field: $field,
                         beforeSectionValues: $beforeSectionValues,
                         afterSectionValues: $afterSectionValues,
-                        accepts: $accepts,
-                        lockedValuesByInstance: $lockedValuesByInstance,
-                        themeDefaults: $themeDefaults,
-                        schemaDefaults: $schemaDefaults,
+                        resolve: $resolve,
                         connected: $connected,
                         changed: $changed,
                         exceptions: $exceptions,
                         detachedCopies: $detachedCopies,
-                        effectiveByPage: $effectiveByPage,
                         effectiveByPlacement: $effectiveByPlacement,
                         affectedPlacements: $affectedPlacements,
                     );

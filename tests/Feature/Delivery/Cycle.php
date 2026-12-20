@@ -31,10 +31,10 @@ $guard = \FlexCMS\Delivery\Schema\DisposableDatabaseGuard::fromEnvironment();
 foreach ($host['connections'] as $alias=>$connection) {
     $guard->assertDisposable(DB::connection($alias), $connection['database']);
 }
-VerifiedInstall::run(function ($install) {
+$cycle = function (?VerifiedInstall $install) {
     $control = app(DatabaseScopeControl::class);
     $tenant = app(TenantContextResolver::class)->current();
-    $account = $install->account();
+    $account = $install?->account() ?? $tenant->id();
     $old = $control->resolve($tenant->account);
     $closing = $control->close($account, $old->controlRevision);
     $closed = $control->drain($account, $closing);
@@ -51,4 +51,9 @@ VerifiedInstall::run(function ($install) {
     DB::purge('control');
     $actual = $control->resolve($tenant->account);
     echo json_encode([$closing,$closed,$opened,$actual->mode,$actual->restoreEpoch === $new->restoreEpoch,$count,$writer,$reader]);
-});
+};
+if (DB::table('dlv_installations')->sole()->stage === 'ready') {
+    $cycle(null);
+} else {
+    VerifiedInstall::run($cycle);
+}

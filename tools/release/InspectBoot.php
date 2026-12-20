@@ -23,8 +23,24 @@ final class InspectBoot
         $facts = $actual->facts;
         $expected = readJson(__DIR__.'/../../profiles/boot.json');
         $loaded = [...$expected['framework'], ...$plan->providers()];
-        sort($loaded);
         $errors = [];
+        $schema = $expected[$plan->profile === 'store' ? 'store' : 'cms'];
+        $registrations = $facts['registrations'];
+        if ($plan->release !== []) {
+            $host = [...$plan->release['providers'], \FlexCMS\Extensions\ExtensionsServiceProvider::class];
+            array_push($loaded, ...$host);
+            foreach (array_keys($plan->schemaModules) as $owner) {
+                $schema[] = $owner.':tenant';
+            }
+            sort($schema, SORT_STRING);
+            // Check the additional registrations separately and keep the pinned framework trace intact.
+            $extra = array_filter($registrations, static fn ($row) => in_array($row[1], $host, true));
+            if (array_values($extra) !== array_map(static fn ($class) => [\App\Bridge\Boot\ProfileServiceProvider::class, $class, false], $host)) {
+                $errors[] = 'host registration trace drift';
+            }
+            $registrations = array_values(array_diff_key($registrations, $extra));
+        }
+        sort($loaded);
         foreach (array_diff($loaded, $facts['loaded']) as $class) {
             $errors[] = "missing $class";
         }
@@ -37,14 +53,14 @@ final class InspectBoot
             'profile'=>$plan->profile, 'modules'=>$modules, 'discovery'=>$modules,
             'allowed'=>false, 'gate'=>$expected['gate'], 'lifecycle'=>$expected['lifecycle'],
             'plugins'=>$expected['plugins'], 'deferred'=>[],
-            'schema'=>$expected[$plan->profile === 'store' ? 'store' : 'cms'],
+            'schema'=>$schema,
         ] as $key => $value) {
             if (($facts[$key] ?? null) !== $value) {
                 $errors[] = "unexpected $key";
             }
         }
         $trace = $plan->profile === 'store' ? 'storeTrace' : 'cmsTrace';
-        if (hash('sha256', json_encode($facts['registrations'])) !== $expected[$trace]) {
+        if (hash('sha256', json_encode($registrations)) !== $expected[$trace]) {
             $errors[] = 'registration trace drift';
         }
         if (hash('sha256', json_encode($facts['bootDeferred'])) !== $expected['bootDeferred']) {

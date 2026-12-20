@@ -25,7 +25,7 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Delivery\Bootstrap\BootstrapException;
 use FlexCMS\Delivery\Bootstrap\StagingTree;
-use FlexCMS\Delivery\Installation\StorefrontStep;
+use FlexCMS\Delivery\Installation\PlanInstall;
 use FlexCMS\Delivery\Recovery\Data\OperatorApproval;
 use FlexCMS\Delivery\Recovery\Data\RecoveryIntent;
 use FlexCMS\Delivery\Recovery\Data\RestoreEvidence;
@@ -72,7 +72,6 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\Queue\PrepareSiteWork;
 use FlexCMS\Sites\Queue\RunSiteWork;
 use FlexCMS\Sites\Viewer;
@@ -82,7 +81,7 @@ use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use FlexStore\Storefront\Events\OutboxDispatcher;
 use FlexStore\Storefront\Events\SignedExchange;
 use FlexStore\Storefront\Queries\ReadOrder;
-use Illuminate\Http\Request;
+use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -97,9 +96,12 @@ use Tests\Support\Publisher\TestReleasePackager;
 use Tests\Support\ReceiptReceiver\Inbox;
 use Tests\Support\ReceiptReceiver\ReceiverRouter;
 use Tests\Support\ReceiptReceiver\Signer;
+use Tests\Support\RetryTimeline;
 use ZipArchive;
 
+require_once dirname(__DIR__, 3).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Publication/PublicationTestCase.php';
+require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/TestReleasePackager.php';
@@ -123,6 +125,14 @@ require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
  */
 final class ReleaseRecoveryTest extends PublicationTestCase
 {
+    use SeedsStorefront;
+
+    private const array SEED_TESTS = [
+        'testStandAReleaseLifecycleRollbackAndOrdersPreserved',
+        'testStandBIsolatedRecoveryReplayN05N15AndOperatorGate',
+        'testNegativeControlsAndFailureGates',
+    ];
+
     private const string PANEL = 'https://a.test/admin/extensions';
     private const string CAPTION = 'Покажите номер заказа при выдаче';
     private const string DRAFT_CANARY = 'd8-closed-draft-canary';
@@ -133,7 +143,9 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     private const string SEND_SECRET = 't18-send-secret-9e1a3b7c2d4f8a60';
     private const string REPLY_SECRET = 't18-reply-secret-4c8d1f5e7a2b9031';
     private const string JOURNAL_SECRET = 't18-c10-journal-hmac-secret-0123456789abcdef';
+    private const string BASE_RESTRICTION_DIGEST = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
 
+    private RestrictionJournal $externalJournal;
     private PublisherKeyring $keys;
     private ?Process $receiverProc = null;
     private string $receiverUrl = '';
@@ -146,6 +158,24 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     private array $symlinks = [];
     /** @var list<Process> */
     private array $managedProcesses = [];
+
+    protected function configureRestrictionJournal(): void
+    {
+        // PublicationBindings must reopen the same authenticated checkpoint after every scope reset.
+        $directory = $this->workDir.'/external-c10-journal';
+        $this->externalJournal = new RestrictionJournal($directory, self::JOURNAL_SECRET);
+        $base = $this->externalJournal->seedBase(self::INSTALL, $this->siteA->physical->restoreEpoch, 56, self::BASE_RESTRICTION_DIGEST);
+        DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
+            'restriction_position' => $base->position,
+            'restriction_digest' => $base->digest,
+        ]);
+        config(['media_restrictions' => [
+            'installation_id' => self::INSTALL,
+            'directory' => $directory,
+            'secret' => self::JOURNAL_SECRET,
+        ]]);
+        self::assertInstanceOf(MediaRestrictionJournalAdapter::class, app(MediaJournalContract::class));
+    }
 
     protected function setUp(): void
     {
@@ -302,14 +332,17 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $event1 = null;
         $receipt1 = null;
         $demoRefs = null;
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            // The release barrier must see no idle installer transactions.
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             $relay1 = app(OutboxDispatcher::class)->relay(10, $t0);
             self::assertSame(1, $relay1['delivered']);
@@ -317,18 +350,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             self::assertSame(1, $this->receiverInbox->counts()['effects']);
         }
 
-        // Seed external C10 restriction journal outside B0 at base position 56 and sync DB cursor.
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseRestrictionDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
-        $extJournalDir = $this->workDir.'/external-c10-journal';
-        $extJournal = new RestrictionJournal($extJournalDir, self::JOURNAL_SECRET);
-        $extJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
-        DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
-            'restriction_position' => 56,
-            'restriction_digest' => $baseRestrictionDigest,
-        ]);
-        $mediaAdapter = new MediaRestrictionJournalAdapter($extJournal, self::INSTALL);
-        $this->app->instance(MediaJournalContract::class, $mediaAdapter);
+        self::assertSame(56, $this->externalJournal->checkpoint(self::INSTALL)->position);
 
         // Build real signed release pairs: (b1, b1-studio-1), (b2, b2-studio-1), (b3, b3-studio-1).
         $relRoot = $this->workDir.'/stand-a-releases';
@@ -556,7 +579,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
 
             // Receiver records Effect #2 (R2) and drops response -> local outbox remains undelivered!
-            $t1007 = $t0->modify('+7 minutes');
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
             $this->setReceiverFaults(['dropAfterCommit' => true, 'fixedNow' => $t1007->getTimestamp()]);
             $relay2 = app(OutboxDispatcher::class)->relay(10, $t1007);
             self::assertSame(0, $relay2['delivered']);
@@ -575,7 +598,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // 10:09 Separate branch: aborted between intent and confirm STILL blocks access!
         $abortJournal = new RestrictionJournal($this->workDir.'/abort-branch-journal', self::JOURNAL_SECRET);
-        $abortJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
+        $abortJournal->seedBase(self::INSTALL, $epoch1, 56, self::BASE_RESTRICTION_DIGEST);
         $abortJournal->begin(new RestrictionIntent(
             installationId: self::INSTALL,
             restoreEpoch: $epoch1,
@@ -596,7 +619,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'change-57',
         ));
         self::assertSame(57, $pos57);
-        $cp58 = $extJournal->checkpoint(self::INSTALL);
+        $cp58 = $this->externalJournal->checkpoint(self::INSTALL);
         self::assertSame(58, $cp58->position);
         self::assertSame(58, (int) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restriction_position'));
 
@@ -684,7 +707,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Reconcile Order #2 via signed GET (0 POSTs!) on Stand A, and verify both orders + g46 + d8 + use-8 410/404.
         if ($this->profile === 'store' && $order1 !== null && $order2 !== null && $event2 !== null) {
-            $t1012 = $t0->modify('+12 minutes');
+            $t1012 = $t1007->modify('+5 minutes');
             $this->setReceiverFaults(['fixedNow' => $t1012->getTimestamp()]);
             $postsBefore = $this->receiverInbox->counts()['postRequests'];
             $rec2 = app(OutboxDispatcher::class)->reconcile($event2, $order2, $t1012);
@@ -713,6 +736,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-a-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'journal' => ['b1-studio-1', 'b2-studio-1', 'b3-studio-1', 'b2-studio-1'],
             'writePauseSeconds' => $rollback->writePauseSeconds,
             'restoreEpoch' => $epoch1,
@@ -741,10 +768,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $d8HashBefore = $j7['d8Hash'];
 
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseRestrictionDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
         DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update([
-            'restriction_position' => 56,
-            'restriction_digest' => $baseRestrictionDigest,
             'desired_release' => 'b2-studio-1',
             'active_release' => 'b2-studio-1',
         ]);
@@ -767,7 +791,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         ));
 
         // Seed 2 orders in store profile: Order #1 delivered, Order #2 committed at receiver (R2) with lost response!
-        $t0 = new DateTimeImmutable('2026-12-17T18:00:00Z', new DateTimeZone('UTC'));
+        $t0 = RetryTimeline::databaseNow();
         $t1007 = $t0->modify('+7 minutes');
         $order1 = null;
         $order2 = null;
@@ -781,10 +805,12 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         if ($this->profile === 'store') {
             $demoRefs = $this->installDemo();
+            app(PlanInstall::class)->release();
             $flow1 = $this->prepareQuotedOrder();
             $p1 = $this->apiPostOrder($flow1['guest'], $flow1['token'], $flow1['confirmBody'], (string) Str::uuid())->assertStatus(201)->json();
             $order1 = (string) $p1['orderId'];
             $event1 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order1)->value('event_id');
+            $t0 = RetryTimeline::forEvent($event1, $t0);
             $this->setReceiverFaults(['fixedNow' => $t0->getTimestamp()]);
             self::assertSame(1, app(OutboxDispatcher::class)->relay(10, $t0)['delivered']);
 
@@ -800,6 +826,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $order2 = (string) $p2['orderId'];
             $event2 = (string) DB::table('cmz_outbox_messages')->where('aggregate_ref', 'order:'.$order2)->value('event_id');
             $secondOrderCommitLsn = (string) DB::selectOne('SELECT pg_current_wal_lsn()::text AS lsn')->lsn;
+
+            $t1007 = RetryTimeline::forEvent($event2, $t0->modify('+7 minutes'));
 
             // Capture valid HMAC response from A1 (e1) while Receiver commits R2, leaving local outbox UNDELIVERED!
             $consumer = app(OrderPlacedConsumer::class);
@@ -847,8 +875,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // External C10 journal (OUTSIDE B0/target) has advanced to 57 (intent) + 58 (confirmed) for use-8!
         // Meanwhile, the restored Stand B DB is at 10:07 (pos 56, use-8 NOT yet revoked locally!).
-        $extJournal = new RestrictionJournal($this->workDir.'/stand-b-ext-journal', self::JOURNAL_SECRET);
-        $extJournal->seedBase(self::INSTALL, $epoch1, 56, $baseRestrictionDigest);
+        $extJournal = $this->externalJournal;
         $rec57 = $extJournal->begin(new RestrictionIntent(
             installationId: self::INSTALL,
             restoreEpoch: $epoch1,
@@ -874,7 +901,6 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(57, $rec57->position);
         self::assertSame(58, $rec58->position);
         $extCp58 = $extJournal->checkpoint(self::INSTALL);
-        $this->app->instance(MediaJournalContract::class, new MediaRestrictionJournalAdapter($extJournal, self::INSTALL));
 
         // Verify restored Stand B DB still has use-8 unrevoked locally before replay!
         self::assertNull(DB::table('mga_grants')->where('use_id', 'use-8')->value('revoked_at'));
@@ -923,7 +949,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             actualSchemaPlanDigest: $b2Pair['schemaPlanDigest'],
             actualEntitlementSequence: 7,
             restoredRestrictionPosition: 56,
-            restoredRestrictionDigest: $baseRestrictionDigest,
+            restoredRestrictionDigest: self::BASE_RESTRICTION_DIGEST,
             restoreEpochBefore: $epoch1,
         );
 
@@ -1064,6 +1090,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update(['stage' => 'ready']);
         $this->siteA = app(\FlexCMS\Sites\ResolveSite::class)->handle(\FlexCMS\Sites\SiteInput::registered($this->siteA->key()));
         self::assertSame($reservedEpoch, $this->siteA->physical->restoreEpoch);
+        self::assertSame($reservedEpoch, $extJournal->checkpoint(self::INSTALL)->restoreEpoch);
 
         // 1) Old e1 durable job MUST fail closed in e2!
         try {
@@ -1104,6 +1131,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         $this->writeEvidence("stand-b-{$this->profile}.json", json_encode([
             'profile' => $this->profile,
+            'retryTimeline' => $this->profile === 'store' ? [
+                ['eventId' => $event1, 't0' => $t0->format('Y-m-d\TH:i:sP')],
+                ['eventId' => $event2, 't0' => $t1007->format('Y-m-d\TH:i:sP')],
+            ] : [],
             'restoreEpochFrom' => $epoch1,
             'restoreEpochTo' => $reservedEpoch,
             'controlRevision' => $report->route->controlRevision,
@@ -1237,7 +1268,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $v1Dir = $this->workDir.'/neg-v1';
         $objSha = $this->writeV1Object($v1Dir.'/obj-1.bin', 'immutable-object-v1');
         $epoch1 = (string) DB::table('dlv_installations')->where('installation_id', self::INSTALL)->value('restore_epoch');
-        $baseDigest = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
+        $baseDigest = self::BASE_RESTRICTION_DIGEST;
 
         $baseIntent = new RecoveryIntent(
             operationId: 'op-neg',
@@ -1486,6 +1517,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         // Run before closing the CoreX route so installDemo runs on an open route.
         if ($this->profile === 'store') {
             $this->installDemo();
+            app(PlanInstall::class)->release();
             $this->configureReceiver(enabled: true, paused: true);
             $deployment = (string) config('corex.scope.deployment_id');
             $routeStub = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch1, 4, 'open', [$epoch1]);
@@ -2182,25 +2214,6 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'storefront.receiver.timeoutSeconds' => 5,
             'storefront.receiver.clockSkewSeconds' => 300,
         ]);
-    }
-
-    private function installDemo(): DemoRefs
-    {
-        require_once base_path('packages/delivery/src/Installation/StorefrontStep.php');
-        app()->instance('request', Request::create('https://a.test/'));
-        DB::table('dlv_installations')->update(['stage' => 'installing']);
-        try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontStep::class)->handle(
-                $this->siteA,
-                $install,
-                self::INSTALL,
-                hash('sha256', 'b1'),
-            )));
-        } finally {
-            DB::table('dlv_installations')->update(['stage' => 'ready']);
-            auth()->forgetGuards();
-            $this->assertCleanScopeTickets();
-        }
     }
 
     /** @return array{guest: string, token: string, cartId: string, offer: array<string, mixed>, confirmBody: array<string, mixed>} */

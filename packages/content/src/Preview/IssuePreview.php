@@ -88,16 +88,25 @@ final class IssuePreview
             );
         }
 
+        $serverSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
+        $sharedSections = array_replace($sharedSections, $serverSections);
+
+        $sectionDraftVersions = [];
+        foreach (array_keys($serverSections) as $id) {
+            $sectionDraftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, $draft->key->locale))?->version;
+        }
+
         $hiddenSet = array_fill_keys($hiddenInstances, true);
         $markers = [];
         $opaqueTokens = [];
         $previewBlocks = [];
         $renderedFragments = [];
         $layerTrace = [];
+        $offers = null;
 
         if ($draft->body instanceof PageBody) {
             foreach ($draft->body->slots as $slotName => $slot) {
-                foreach ($slot->placements as $placement) {
+                foreach ($this->renderedPlacements($slot->placements, $hiddenSet, $slotName) as [$placement, $instanceChain, $targetSlot]) {
                     if (isset($hiddenSet[$placement->instance])) {
                         continue;
                     }
@@ -113,13 +122,21 @@ final class IssuePreview
                         $effectiveSnapshot,
                         $renderedItemKeys,
                     );
+                    if ($placement->type === 'store.offer-grid') {
+                        // The optional profile binding owns authorization and the public projection.
+                        // Cache only within this issuance, including an empty result.
+                        $offers ??= app()->bound('store.offer-grid.preview')
+                            ? app('store.offer-grid.preview')($scope, $viewer)
+                            : [];
+                        $viewData->items = array_slice($offers, 0, $viewData->limit);
+                    }
 
                     // Register markers ONLY for this block and ONLY for actually rendered rows (respecting limit)!
                     $blockMarkers = $this->registerPlacementMarkers(
                         scope: $scope,
                         draft: $draft,
-                        slotName: $slotName,
-                        instanceChain: [$placement->instance],
+                        slotName: $targetSlot,
+                        instanceChain: $instanceChain,
                         placement: $placement,
                         sharedSections: $sharedSections,
                         lockedValues: $lockedValuesByInstance[$placement->instance] ?? [],
@@ -201,6 +218,8 @@ final class IssuePreview
             'expiresAt' => $expiresAt->format(DATE_ATOM),
             'consumed' => false,
             'allowedOrigin' => $allowedOrigin,
+            'sectionDraftVersions' => $sectionDraftVersions,
+            'sectionVersions' => array_map(static fn (array $section): string => $section['version'], $serverSections),
             'markers' => $markers,
             'html' => $previewHtml,
         ], $this->ttlSeconds + 60);
@@ -279,6 +298,16 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Schema or release changed; issue a new preview.');
         }
 
+        $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
+        $draftVersions = [];
+        foreach (array_keys($sections) as $id) {
+            $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
+        }
+        if (array_map(static fn (array $section): string => $section['version'], $sections) !== $record['sectionVersions']
+            || $draftVersions !== $record['sectionDraftVersions']) {
+            throw new ContentException('preview_stale', 409, 'Shared section changed; issue a new preview.');
+        }
+
         if (!$this->tickets->consumeOnce($token)) {
             throw new ContentException('preview_ticket_used', 410, 'Preview ticket has already been redeemed.');
         }
@@ -287,6 +316,28 @@ final class IssuePreview
             'html' => (string) $record['html'],
             'headers' => self::SECURITY_HEADERS,
         ];
+    }
+
+    /** Mirror the public renderer's decorative-wrapper traversal; never expose hidden descendants.
+     * @param list<Placement> $placements
+     * @param array<string, bool> $hidden
+     * @param list<string> $chain
+     * @return \Generator<array{Placement, list<string>, string}>
+     */
+    private function renderedPlacements(array $placements, array $hidden, string $slotName, array $chain = []): \Generator
+    {
+        foreach ($placements as $placement) {
+            if (isset($hidden[$placement->instance])) { continue; }
+            $path = [...$chain, $placement->instance];
+            $spec = $this->registry->require($placement->type);
+            if (($spec->publicData['decorative'] ?? false) === true && $placement->slots !== []) {
+                foreach ($placement->slots as $slot) {
+                    yield from $this->renderedPlacements($slot->placements, $hidden, $slot->name, $path);
+                }
+                continue;
+            }
+            yield [$placement, $path, $slotName];
+        }
     }
 
     private function resolvePickupSnapshot(SiteScope $scope, Viewer $viewer, Placement $placement): ?RecordSnapshot
@@ -344,14 +395,25 @@ final class IssuePreview
             $shared = is_array($sec['values'] ?? null) ? $sec['values'] : $sec;
         }
 
+        $effective = [];
+        foreach ($spec->fields as $field => $fieldSpec) {
+            $layers = ['locked' => $lockedValues, 'local' => $placement->overrides,
+                'shared' => $shared, 'call' => [], 'theme' => $themeDefaults,
+                'schema' => array_key_exists('default', $fieldSpec) ? [$field => $fieldSpec['default']] : []];
+            $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+            $resolved = $this->resolveField->handle($field, $layers,
+                static fn (mixed $value): bool => FieldSchemaValidator::accepts($fieldSpec, $value));
+            $effective[$field] = $resolved['present'] ? $resolved['value'] : null;
+        }
+
         if ($placement->type === 'core.text-media') {
-            $view->heading = (string) ($placement->overrides['heading'] ?? '');
-            $view->text = (string) ($placement->overrides['text'] ?? '');
+            $view->heading = (string) ($effective['heading'] ?? '');
+            $view->text = (string) ($effective['text'] ?? '');
             $view->image = null;
-            if (is_array($placement->overrides['image'] ?? null)) {
+            if (is_array($effective['image'] ?? null)) {
                 $img = new stdClass();
-                $img->src = '/preview/media/'.rawurlencode((string) $placement->overrides['image']['fileRef']);
-                $img->alt = (string) ($placement->overrides['image']['alt'] ?? '');
+                $img->src = '/preview/media/'.rawurlencode((string) $effective['image']['fileRef']);
+                $img->alt = (string) ($effective['image']['alt'] ?? '');
                 $img->width = 960;
                 $img->height = 640;
                 $view->image = $img;
@@ -399,7 +461,26 @@ final class IssuePreview
             return $view;
         }
 
-        foreach ($placement->overrides as $k => $v) {
+        if ($placement->type === 'store.offer-grid') {
+            $limitSpec = $spec->fields['limit'];
+            $layers = [
+                'locked' => $lockedValues,
+                'local' => $placement->overrides,
+                'shared' => $shared,
+                'call' => [],
+                'theme' => $themeDefaults,
+                'schema' => ['limit' => $limitSpec['default']],
+            ];
+            $resolved = $this->resolveField->handle('limit', array_intersect_key(
+                $layers, array_fill_keys($limitSpec['allowedLayers'], true),
+            ), static fn (mixed $v): bool => FieldSchemaValidator::accepts($limitSpec, $v));
+            $view->limit = $resolved['value'];
+            $view->items = [];
+
+            return $view;
+        }
+
+        foreach ($effective as $k => $v) {
             $view->{$k} = $v;
         }
 
@@ -436,21 +517,25 @@ final class IssuePreview
             $shared = is_array($sec['values'] ?? null) ? $sec['values'] : $sec;
         }
 
-        $primaryField = $placement->type === 'studio.pickup-points' ? 'limit' : 'heading';
+        $primaryField = array_key_exists('limit', $spec->fields) ? 'limit' : array_key_first($spec->fields);
         $fieldTokens = [];
         $primaryToken = '';
 
         foreach ($spec->fields as $fieldId => $fieldSpec) {
+            $layers = [
+                'locked' => $lockedValues,
+                'local' => $placement->overrides,
+                'shared' => $shared,
+                'call' => [],
+                'theme' => $themeDefaults,
+                'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
+            ];
+            if ($placement->type === 'store.offer-grid') {
+                $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'], true));
+            }
             $resolved = $this->resolveField->handle(
                 $fieldId,
-                [
-                    'locked' => $lockedValues,
-                    'local' => $placement->overrides,
-                    'shared' => $shared,
-                    'call' => [],
-                    'theme' => $themeDefaults,
-                    'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
-                ],
+                $layers,
                 static fn (mixed $v): bool => FieldSchemaValidator::accepts($fieldSpec, $v),
             );
             $layer = $resolved['present'] ? $resolved['source'] : 'schema';

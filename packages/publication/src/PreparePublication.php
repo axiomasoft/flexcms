@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\Revision;
@@ -27,6 +28,7 @@ use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Publication\Data\RouteContributions;
+use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
@@ -39,11 +41,11 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ThemeSelection;
 use FlexCMS\Render\Themes\BuildLayers;
+use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Prepares a deterministic, verified PublicationCandidate outside any write transaction (C4).
@@ -112,7 +114,21 @@ final class PreparePublication
                 $afterNodeMap[$nodeId][$locale] = $revNum;
             }
         }
-        if ($afterNodeMap === []) {
+        // Explicit removals participate in the same graph, route and grant checks as replacements.
+        foreach ($changeSet->withdrawals as $nodeId => $locales) {
+            foreach ($locales as $locale => $expected) {
+                if (!is_int($expected) || ($beforeNodeMap[$nodeId][$locale] ?? null) !== $expected
+                    || isset($explicitRevisionsMap[$nodeId][$locale])
+                    || !in_array($changeSet->purpose, ['publish', 'rollback'], true)) {
+                    throw new PublicationException('invalid_withdrawal', 409);
+                }
+                unset($afterNodeMap[$nodeId][$locale]);
+                if ($afterNodeMap[$nodeId] === []) {
+                    unset($afterNodeMap[$nodeId]);
+                }
+            }
+        }
+        if ($afterNodeMap === [] && $beforeNodeMap === []) {
             throw new PublicationException('empty_candidate', 422, 'Publication candidate has no revisions.');
         }
 
@@ -122,6 +138,11 @@ final class PreparePublication
 
         // 4b. Per-document authorization on every explicitly targeted document BEFORE impact/routes (T11-R1-03).
         $explicitRevisionObjects = [];
+        foreach ($changeSet->withdrawals as $nodeId => $locales) {
+            foreach ($locales as $locale => $_expected) {
+                $explicitRevisionObjects[] = $beforeRevs[$nodeId][$locale];
+            }
+        }
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
             foreach ($locales as $locale => $_revNum) {
                 if (isset($afterRevs[$nodeId][$locale])) {
@@ -195,6 +216,10 @@ final class PreparePublication
                 throw new PublicationException('invalid_snapshot_shape', 422, "Snapshot '{$collectionName}' must be an object.");
             }
             $mergedSnapshots[(string) $collectionName] = $snapshotData;
+        }
+        if ($changeSet->purpose === 'rollback') {
+            // A partial rollback may still need active snapshots. Only the resulting pages determine which ones.
+            $mergedSnapshots = array_intersect_key($mergedSnapshots, array_fill_keys($requiredCollections, true));
         }
         ksort($mergedSnapshots, SORT_STRING);
 
@@ -307,6 +332,7 @@ final class PreparePublication
                 releaseReservedSubtrees: $changeSet->releaseReservedSubtrees,
             ),
         );
+        $this->validateMenuUrls($afterRevs, $routeMap);
 
         // Capture verified catalog entity metadata for re-verification inside Publish before CAS (T11-R1-10).
         $catalogVerifications = [];
@@ -843,30 +869,7 @@ final class PreparePublication
 
     private function resolvePageConsumerId(SiteScope $scope, string $nodeId, string $slug): ?string
     {
-        if (Str::isUuid($nodeId)) {
-            $id = DB::table('sit_nodes')
-                ->where($scope->key()->columns())
-                ->where('id', $nodeId)
-                ->value('id');
-            if (is_string($id)) {
-                return $id;
-            }
-        }
-
-        $bySlug = DB::table('sit_nodes')
-            ->where($scope->key()->columns())
-            ->where('slug', $slug)
-            ->value('id');
-        if (is_string($bySlug)) {
-            return $bySlug;
-        }
-
-        $byNodeId = DB::table('sit_nodes')
-            ->where($scope->key()->columns())
-            ->where('slug', $nodeId)
-            ->value('id');
-
-        return is_string($byNodeId) ? $byNodeId : null;
+        return app(PageConsumers::class)->resolve($scope, $nodeId, $slug)?->id;
     }
 
     /**
@@ -918,6 +921,43 @@ final class PreparePublication
                 }
                 if ($placement->slots !== []) {
                     $this->collectPickupCollectionsFromSlots($placement->slots, $required);
+                }
+            }
+        }
+    }
+
+    /** @param array<string, array<string, Revision>> $revisions */
+    private function validateMenuUrls(array $revisions, RouteMap $routes): void
+    {
+        $hosts = array_fill_keys([$routes->canonicalDomain, ...$routes->domainAliases], true);
+        $paths = [];
+        foreach ($routes->entries as $entry) {
+            // CompileRoutes has already checked that every redirect reaches a canonical route.
+            if ($entry->kind === 'canonical' || $entry->kind === 'redirect') {
+                $paths[$entry->normalizedPath] = true;
+            }
+        }
+        foreach ($revisions as $locales) {
+            foreach ($locales as $revision) {
+                if (!$revision->body instanceof MenuBody) {
+                    continue;
+                }
+                foreach ($revision->body->items as $item) {
+                    if ($item->href === null) {
+                        continue;
+                    }
+                    $url = parse_url($item->href);
+                    if (!isset($hosts[rtrim(strtolower($url['host']), '.')])) {
+                        continue;
+                    }
+                    try {
+                        $path = CompileRoutes::normalizeRequestPath($url['path'] ?? '/')['normalized'];
+                    } catch (PublicationException $e) {
+                        throw new PublicationException('dangling_menu_target', 422, previous: $e);
+                    }
+                    if (!isset($paths[$path])) {
+                        throw new PublicationException('dangling_menu_target', 422);
+                    }
                 }
             }
         }

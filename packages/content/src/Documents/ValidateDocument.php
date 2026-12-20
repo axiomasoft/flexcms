@@ -227,6 +227,7 @@ final class ValidateDocument
                         'theme' => $themeDefaults,
                         'schema' => $schemaDefault,
                     ];
+                    $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
                     $resolved = $this->resolveField->handle(
                         $fieldId,
                         $layers,
@@ -356,6 +357,7 @@ final class ValidateDocument
     private function validateMenuBody(MenuBody $body): void
     {
         foreach ($body->items as $idx => $item) {
+            $item->validateHref();
             if (FieldSchemaValidator::containsForbiddenCode($item->label)) {
                 throw new ContentException(
                     'forbidden_code',

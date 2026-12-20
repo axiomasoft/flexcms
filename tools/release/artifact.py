@@ -39,15 +39,25 @@ entry = 'theme-' + digest(css) + '.css'
 (root / 'public/LICENSE.themeply').write_bytes((theme / 'LICENSE').read_bytes())
 files = {}
 inventory = {k: [] for k in ('migrations', 'Models', 'Jobs', 'Events')}
-for name in ['config','bootstrap','vendor','public','packages','profiles','artisan','composer.json','composer.lock']:
+paths = ['config','bootstrap','vendor','public','packages','profiles','artisan','composer.json','composer.lock']
+current = bool(plan.get('release'))
+if current:
+    paths.extend(['installer/src', 'app/Providers/PublicationBindings.php', 'app/Publication',
+                  'themes/agency', 'themes/showcase', 'database/migrations', 'pnpm-lock.yaml'])
+for name in paths:
     path = root / name
+    if path.is_symlink() or not path.exists():
+        raise ValueError(path)
     for f in (sorted(path.rglob('*')) if path.is_dir() else [path]):
         if f.is_symlink():
             raise ValueError(f)
         if not f.is_file():
             continue
         key = str(f.relative_to(root))
-        if profile != 'store' and key.startswith('vendor/axiomasoft/commerz'):
+        if current and key.startswith('bootstrap/cache/') and key not in (
+                'bootstrap/cache/modules.php', 'bootstrap/cache/flex-blocks.php'):
+            continue
+        if profile != 'store' and key.startswith(('vendor/axiomasoft/commerz', 'packages/storefront/', 'bootstrap/Storefront')):
             raise ValueError(key)
         files[key] = {'sha256': digest(f.read_bytes()), 'bytes': f.stat().st_size}
         for kind in inventory:
@@ -87,6 +97,6 @@ with zipfile.ZipFile(archive, 'x') as z:
         info = zipfile.ZipInfo(key)
         info.external_attr = (0o100755 if (key == 'artisan' or key.startswith('vendor/bin/')) else 0o100644) << 16
         z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
-save(out/'manifest.json', dict(profile=profile, tree=tree, lock=plan['lock'],
+save(out/('artifact.json' if current else 'manifest.json'), dict(profile=profile, tree=tree, lock=plan['lock'],
      files=len(files), artifacts={p.name:digest(p.read_bytes()) for p in out.iterdir()}))
 print(profile, tree, len(files), len(sbom))

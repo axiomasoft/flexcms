@@ -1,0 +1,9 @@
+<figure class="content-image">
+    @if (is_object($view->image ?? null))
+        <img src="{{ $view->image->src }}" alt="{{ $view->image->alt }}"
+             width="{{ $view->image->width }}" height="{{ $view->image->height }}">
+    @elseif (is_array($view->image ?? null))
+        {{-- The admitted draft preview shows a reference, never unverified bytes. --}}
+        <span data-image-ref="{{ $view->image['fileRef'] }}">{{ $view->image['alt'] }}</span>
+    @endif
+</figure>

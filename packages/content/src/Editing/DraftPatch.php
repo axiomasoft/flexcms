@@ -15,6 +15,7 @@ final readonly class DraftPatch
 {
     /**
      * @param list<array<string, mixed>> $operations
+     * @param bool $externalInput Set only by the HTTP adapter; creation IDs are request aliases.
      */
     public function __construct(
         public string $nodeId,
@@ -25,6 +26,7 @@ final readonly class DraftPatch
         public array $operations,
         public ?int $baseRevision = null,
         public ?string $inputHash = null,
+        public bool $externalInput = false,
     ) {
         if ($nodeId === '' || strlen($nodeId) > 96) {
             throw new ContentException('invalid_node_id', 422, 'DraftPatch requires valid nodeId.');
@@ -73,6 +75,9 @@ final readonly class DraftPatch
             'schemaRef' => $this->schemaRef,
             'operations' => $this->operations,
         ];
+        if ($this->externalInput) {
+            $payload['externalInput'] = true;
+        }
         if ($initialDocument !== null) {
             $payload['initialDocument'] = [
                 'kind' => $initialDocument->kind->value,

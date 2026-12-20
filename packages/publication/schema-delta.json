@@ -1,0 +1,476 @@
+{
+    "tablePrefix": "pub",
+    "deltaDigest": "1d2e84d9ca588f6cbdc97e73f6e293f6eda6b4a561e0e9159ec9021c3039473f",
+    "catalogDelta": {
+        "relations": {
+            "pub_generations": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            },
+            "pub_heads": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            },
+            "pub_routes": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            }
+        },
+        "columns": {
+            "pub_generations": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "generation",
+                    "data_type": "bigint",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "base_generation",
+                    "data_type": "bigint",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "operation_key",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "input_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "subject_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "impact_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "manifest",
+                    "data_type": "jsonb",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "manifest_hash",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "event_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "created_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ],
+            "pub_heads": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "generation",
+                    "data_type": "bigint",
+                    "attnotnull": false,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ],
+            "pub_routes": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "locale",
+                    "data_type": "character varying(16)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "generation",
+                    "data_type": "bigint",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "normalized_path",
+                    "data_type": "text",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "owner",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "target",
+                    "data_type": "character varying(191)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "kind",
+                    "data_type": "character varying(16)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                },
+                {
+                    "attname": "indexable",
+                    "data_type": "boolean",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ]
+        },
+        "constraints": {
+            "pub_generations": {
+                "pub_generations_base_fk": {
+                    "contype": "f",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "FOREIGN KEY (installation_id, site_id, base_generation) REFERENCES pub_generations(installation_id, site_id, generation) ON DELETE RESTRICT"
+                },
+                "pub_generations_chain_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK (((generation > 0) AND ((operation_key)::text <> ''::text) AND (((generation = 1) AND (base_generation IS NULL)) OR ((base_generation IS NOT NULL) AND (base_generation = (generation - 1))))))"
+                },
+                "pub_generations_command_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, operation_key)"
+                },
+                "pub_generations_event_id_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (event_id)"
+                },
+                "pub_generations_hashes_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((input_hash)::text ~ '^[0-9a-f]{64}$'::text) AND ((manifest_hash)::text ~ '^[0-9a-f]{64}$'::text) AND ((impact_hash)::text ~ '^[0-9a-f]{64}$'::text)))"
+                },
+                "pub_generations_manifest_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((jsonb_typeof(manifest) = 'object'::text) AND (jsonb_typeof((manifest -> 'nodes'::text)) = 'object'::text) AND (jsonb_typeof((manifest -> 'routes'::text)) = 'array'::text) AND (jsonb_typeof((manifest -> 'grants'::text)) = 'array'::text)) IS TRUE))"
+                },
+                "pub_generations_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, generation)"
+                }
+            },
+            "pub_heads": {
+                "pub_heads_generation_fk": {
+                    "contype": "f",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "FOREIGN KEY (installation_id, site_id, generation) REFERENCES pub_generations(installation_id, site_id, generation) ON DELETE RESTRICT"
+                },
+                "pub_heads_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id)"
+                }
+            },
+            "pub_routes": {
+                "pub_routes_external_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, generation, normalized_path)"
+                },
+                "pub_routes_generation_fk": {
+                    "contype": "f",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "FOREIGN KEY (installation_id, site_id, generation) REFERENCES pub_generations(installation_id, site_id, generation) ON DELETE RESTRICT"
+                },
+                "pub_routes_kind_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((kind)::text = ANY ((ARRAY['canonical'::character varying, 'redirect'::character varying, 'gone'::character varying])::text[])) AND ((NOT indexable) OR ((kind)::text = 'canonical'::text)) AND ((owner)::text <> ''::text) AND ((target)::text <> ''::text) AND ((locale)::text <> ''::text)))"
+                },
+                "pub_routes_path_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK ((((octet_length(normalized_path) >= 1) AND (octet_length(normalized_path) <= 1536)) AND (normalized_path IS NFC NORMALIZED) AND (\"left\"(normalized_path, 1) = '/'::text) AND (POSITION(('//'::text) IN (normalized_path)) = 0) AND ((normalized_path = '/'::text) OR (\"right\"(normalized_path, 1) <> '/'::text))))"
+                },
+                "pub_routes_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, locale, generation, normalized_path)"
+                },
+                "pub_routes_redirect_ck": {
+                    "contype": "t",
+                    "convalidated": true,
+                    "condeferrable": true,
+                    "condeferred": true,
+                    "definition": "TRIGGER DEFERRABLE INITIALLY DEFERRED"
+                }
+            }
+        },
+        "indexes": {
+            "pub_generations": {
+                "pub_generations_command_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_generations_command_uq ON public.pub_generations USING btree (installation_id, site_id, operation_key)",
+                    "predicate": null
+                },
+                "pub_generations_event_id_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_generations_event_id_uq ON public.pub_generations USING btree (event_id)",
+                    "predicate": null
+                },
+                "pub_generations_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_generations_pk ON public.pub_generations USING btree (installation_id, site_id, generation)",
+                    "predicate": null
+                }
+            },
+            "pub_heads": {
+                "pub_heads_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_heads_pk ON public.pub_heads USING btree (installation_id, site_id)",
+                    "predicate": null
+                }
+            },
+            "pub_routes": {
+                "pub_routes_canonical_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_routes_canonical_uq ON public.pub_routes USING btree (installation_id, site_id, locale, generation, owner, target) WHERE ((kind)::text = 'canonical'::text)",
+                    "predicate": "((kind)::text = 'canonical'::text)"
+                },
+                "pub_routes_external_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_routes_external_uq ON public.pub_routes USING btree (installation_id, site_id, generation, normalized_path)",
+                    "predicate": null
+                },
+                "pub_routes_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX pub_routes_pk ON public.pub_routes USING btree (installation_id, site_id, locale, generation, normalized_path)",
+                    "predicate": null
+                }
+            }
+        },
+        "triggers": {
+            "pub_routes": {
+                "pub_routes_redirect_ck": {
+                    "tgenabled": "O",
+                    "definition": "CREATE CONSTRAINT TRIGGER pub_routes_redirect_ck AFTER INSERT ON public.pub_routes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.kind)::text = 'redirect'::text)) EXECUTE FUNCTION pub_check_redirect()"
+                }
+            }
+        },
+        "functions": {
+            "pub_check_redirect()": {
+                "role_name": "postgres",
+                "prosecdef": false,
+                "proconfig": null,
+                "bodySha256": "272f6c91c4342a1e394671c3d986a1a1ccf4e3cd9cf6ed78a17f05a1bba251a5"
+            }
+        },
+        "moduleRecords": [
+            {
+                "module_name": "flexcms/publication",
+                "record_type": "table",
+                "reference": "pub_generations"
+            },
+            {
+                "module_name": "flexcms/publication",
+                "record_type": "table",
+                "reference": "pub_heads"
+            },
+            {
+                "module_name": "flexcms/publication",
+                "record_type": "table",
+                "reference": "pub_routes"
+            }
+        ]
+    }
+}

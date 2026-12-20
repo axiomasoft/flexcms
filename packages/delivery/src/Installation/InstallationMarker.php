@@ -33,11 +33,34 @@ final class InstallationMarker
         DB::table('dlv_receipts')->insert($this->receipt($plan) + ['verified_at'=>now()]);
     }
 
+    public function activate(InstallPlan $plan): void
+    {
+        InstallFailure::check(DB::table('dlv_installations')->where($this->marker($plan))
+            ->update($this->active($plan)) === 1, 'foreign_marker');
+    }
+
+    private function active(InstallPlan $plan): array
+    {
+        return ['stage'=>'ready', 'active_release'=>$plan->intent->state->desiredRelease];
+    }
+
+    public function readiness(InstallPlan $plan): array
+    {
+        $active = $this->active($plan);
+        InstallFailure::check(DB::table('dlv_installations')->where('installation_id', $plan->installation)
+            ->where($active)->exists(), 'foreign_marker');
+        return $active + ['plan'=>$plan->intent->planHash, 'tree'=>$plan->intent->state->verifiedTreeDigest];
+    }
+
     public function verify(InstallPlan $plan): array
     {
         $rows = DB::table('dlv_installations')->useWritePdo()->limit(2)->get();
         $receipt = $this->receipt($plan);
-        InstallFailure::check($rows->count() === 1 && (array)$rows->first() === $this->marker($plan)
+        $expected = $this->marker($plan);
+        if (DB::table('dlv_steps')->where(Step::Ready->key($plan))->where('stage', 'done')->exists()) {
+            $expected = array_replace($expected, $this->active($plan));
+        }
+        InstallFailure::check($rows->count() === 1 && (array)$rows->first() === $expected
             && DB::table('dlv_receipts')->count() === 1 && DB::table('dlv_receipts')->where($receipt)->exists(), 'foreign_marker');
         return ['installation'=>$plan->intent->state->installationId, 'activation'=>$plan->intent->state->activationId,
             'account'=>$plan->account, 'receipt'=>$receipt, 'plans'=>array_column($plan->schemas, 'planDigest')];

@@ -26,7 +26,14 @@ final class ContentModule extends ModuleDefinition implements WithSchema
             ->title('Содержимое страниц')
             ->description('Документы, черновики, неизменяемые редакции, ссылки и авторизованное превью')
             ->tablePrefix($this->tablePrefix())
-            ->components([TextMediaDefinition::class]);
+            ->components([
+                TextMediaDefinition::class,
+                Blocks\Group\Definition::class,
+                Blocks\Heading\Definition::class,
+                Blocks\Text\Definition::class,
+                Blocks\Image\Definition::class,
+                Blocks\Link\Definition::class,
+            ]);
     }
 
     public function tablePrefix(): string

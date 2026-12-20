@@ -38,6 +38,7 @@ final readonly class BlockSpec
         public int $assetVersion = 1,
         public array $baseJs = [],
         public array $requiredSlotsByVariant = [],
+        public array $childSlots = [],
     ) {}
 
     public function assertSlotAllowed(string $slot): void
@@ -74,6 +75,7 @@ final readonly class BlockSpec
             'schemaRef' => $this->schemaRef,
             'viewContract' => $this->viewContract,
             'allowedSlots' => $this->allowedSlots,
+            'childSlots' => $this->childSlots,
             'allowedVariants' => $allowedVariants,
             'fallbackVariants' => array_keys(array_filter($this->allowFallback)),
             'fields' => $this->fields,
@@ -94,6 +96,7 @@ final readonly class BlockSpec
             'schemaRef' => $this->schemaRef,
             'viewContract' => $this->viewContract,
             'allowedSlots' => $this->allowedSlots,
+            'childSlots' => $this->childSlots,
             'fields' => $this->fields,
             'variants' => $this->variants,
             'allowFallback' => $this->allowFallback,
@@ -127,6 +130,7 @@ final readonly class BlockSpec
             assetVersion: (int) ($data['assetVersion'] ?? 1),
             baseJs: $data['baseJs'] ?? [],
             requiredSlotsByVariant: $data['requiredSlotsByVariant'] ?? [],
+            childSlots: $data['childSlots'] ?? [],
         );
     }
 }

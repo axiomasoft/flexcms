@@ -36,6 +36,47 @@ try {
     sort($configKeys);
     $deferred = $app->getDeferredServices();
     ksort($deferred);
+    $plan = $app->make(App\Bridge\Boot\ProfileBootPlan::class);
+    if ($plan->release !== [] || getenv('T43_LOCAL_ONLY') === '1') {
+        // Inspect the effective configuration on both cold and cached boots. Never log secrets.
+        $config = $app['config'];
+        $mailer = $config->get('mail.default');
+        if (!$app->environment('testing') || !in_array($mailer, ['log', 'array'], true)
+            || $config->get("mail.mailers.$mailer.transport") !== $mailer
+            || $config->get('app.url') !== 'http://localhost'
+            || $config->get('logging.channels.slack.url') || $config->get('services.slack.notifications.channel')
+            || $config->get('mail.mailers.smtp.url') || $config->get('mail.mailers.smtp.host') !== '127.0.0.1'
+            || class_exists(Symfony\Component\Yaml\Yaml::class) !== ($plan->profile === 'studio')) {
+            throw new RuntimeException('local test profile required');
+        }
+        if ($plan->profile === 'store') {
+            $receiver = $config->get('storefront.receiver');
+            if ($config->get('storefront.testMode') !== true || $config->get('storefront.pickup.provider') !== 'local'
+                || $config->get('commerz-sales.orders.payment_due_minutes') !== null
+                || ($receiver['testMode'] ?? null) !== true || ($receiver['enabled'] ?? null) !== false
+                || ($receiver['baseUrl'] ?? null) !== '' || ($receiver['sendSecret'] ?? null) !== ''
+                || ($receiver['replySecret'] ?? null) !== '') {
+                throw new RuntimeException('local test store required');
+            }
+        }
+    }
+    if ($plan->release !== []) {
+        $registry = $app->make(FlexCMS\Render\Data\BlockRegistry::class);
+        foreach (['core.text-media', 'studio.pickup-points', 'extension.notice'] as $block) {
+            $registry->require($block);
+        }
+        $store = $plan->profile === 'store';
+        if ($store !== isset($registry->blocks['store.offer-grid'])
+            || $store !== interface_exists(Commerz\Sales\Checkout\Contracts\Checkout::class)
+            || $store !== class_exists(FlexStore\Storefront\Queries\ListOffers::class)
+            || !$app->make(FlexCMS\Publication\Contracts\SnapshotVerifier::class) instanceof App\Publication\StudioPoints
+            || !$app->make(FlexCMS\MediaPublication\Contracts\ActiveGrantUses::class) instanceof App\Publication\ActiveImageUses) {
+            throw new RuntimeException('release bindings');
+        }
+        $app->make(FlexCMS\Publication\PreparePublication::class);
+        $app->make(FlexCMS\Publication\Publish::class);
+        $app->make(FlexCMS\Publication\Queries\ReadPublishedPage::class);
+    }
     echo json_encode([
         'profile'=>getenv('PROFILE'), 'cached'=>$app->configurationIsCached(),
         'configKeys'=>$configKeys,

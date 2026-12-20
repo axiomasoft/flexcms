@@ -10,6 +10,7 @@ use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Laravel\DatabaseScopeControl;
 use CoreX\Media\Data\MediaAction;
+use FlexCMS\Content\Blocks\Heading\Definition as HeadingDefinition;
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\ContentServiceProvider;
@@ -143,12 +144,9 @@ abstract class PublicationTestCase extends TestCase
         /** @var Application $app */
         $app = require getcwd().'/bootstrap/app.php';
         $this->traitsUsedByTest = class_uses_recursive(static::class);
-        $app->booting(static function () use ($app): void {
-            $app->register(MediaPublicationServiceProvider::class);
-            $app->register(ContentServiceProvider::class);
-            $app->register(PickupServiceProvider::class);
-            $app->register(PublicationServiceProvider::class);
-            $app->register(PublicationBindings::class);
+        $providers = $this->publicationProviders();
+        $app->booting(static function () use ($app, $providers): void {
+            foreach ($providers as $provider) { $app->register($provider); }
         });
         $app->make(Kernel::class)->bootstrap();
         if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
@@ -156,6 +154,12 @@ abstract class PublicationTestCase extends TestCase
         }
 
         return $app;
+    }
+
+    protected function publicationProviders(): array
+    {
+        return [MediaPublicationServiceProvider::class, ContentServiceProvider::class,
+            PickupServiceProvider::class, PublicationServiceProvider::class, PublicationBindings::class];
     }
 
     protected function setUp(): void
@@ -180,6 +184,25 @@ abstract class PublicationTestCase extends TestCase
         $this->bootstrapAllSchemas();
         $this->provisionSitesAndRoles();
 
+        $this->configureRestrictionJournal();
+
+        $this->registry = $this->compileBlockRegistry('b1', $this->workDir.'/release-b1');
+        $this->app->instance(BlockRegistry::class, $this->registry);
+        $this->app->make(ReleaseStore::class)->register($this->registry);
+    }
+
+    protected function configureRestrictionJournal(): void
+    {
+        $directory = $this->workDir.'/operator-c10';
+        mkdir($directory, 0700);
+        $secret = bin2hex(random_bytes(32));
+        // Provision the synthetic host journal before any scoped service is resolved.
+        (new \FlexCMS\Delivery\Recovery\RestrictionJournal($directory, $secret))->seedBase(
+            self::INSTALL, $this->siteA->physical->restoreEpoch, 0, str_repeat('0', 64));
+        config(['media_restrictions' => ['installation_id' => self::INSTALL, 'directory' => $directory, 'secret' => $secret]]);
+        self::assertInstanceOf(\FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter::class,
+            app(RestrictionJournal::class));
+
         DB::connection('control')->statement('CREATE TABLE IF NOT EXISTS test_t11_restrictions (
             position bigserial PRIMARY KEY,
             installation_id uuid NOT NULL,
@@ -190,11 +213,9 @@ abstract class PublicationTestCase extends TestCase
             UNIQUE (installation_id, change_id, stage)
         )');
         $this->journal = new PublicationTestJournal($this->siteA->physical->restoreEpoch);
-        $this->app->instance(RestrictionJournal::class, $this->journal);
-
-        $this->registry = $this->compileBlockRegistry('b1', $this->workDir.'/release-b1');
-        $this->app->instance(BlockRegistry::class, $this->registry);
-        $this->app->make(ReleaseStore::class)->register($this->registry);
+        // SiteExecution clears scoped instances; keep the same fault-injection journal per test.
+        $journal = $this->journal;
+        $this->app->scoped(RestrictionJournal::class, static fn () => $journal);
     }
 
     protected function tearDown(): void
@@ -531,11 +552,19 @@ abstract class PublicationTestCase extends TestCase
         });
     }
 
+    protected function contentManifest(): ModuleManifest
+    {
+        return ModuleManifest::make('flexcms/content')->components([
+            TextMediaDefinition::class,
+            HeadingDefinition::class,
+        ]);
+    }
+
     protected function compileBlockRegistry(string $releaseId, string $outDir): BlockRegistry
     {
         $sources = [
             new BlockPackageSource(
-                ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]),
+                $this->contentManifest(),
                 $this->repoRoot.'/packages/content',
                 'FlexCMS\\Content\\Blocks\\',
             ),

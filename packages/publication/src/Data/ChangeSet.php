@@ -25,6 +25,7 @@ final readonly class ChangeSet
      * @param list<string> $domainAliases
      * @param array<string, mixed> $assets
      * @param list<string> $supportedLocales
+     * @param array<string, array<string, int>> $withdrawals node => locale => expected active revision
      * @param list<string> $replacedRouteOwners
      */
     public function __construct(
@@ -50,6 +51,7 @@ final readonly class ChangeSet
         public array $supportedLocales = ['ru', 'en'],
         public array $replacedRouteOwners = [],
         public bool $releaseReservedSubtrees = false,
+        public array $withdrawals = [],
     ) {
         if (!in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
@@ -129,6 +131,7 @@ final readonly class ChangeSet
             'supportedLocales' => $this->supportedLocales,
             'replacedRouteOwners' => $this->replacedRouteOwners,
             'releaseReservedSubtrees' => $this->releaseReservedSubtrees,
+            'withdrawals' => $this->withdrawals,
         ];
     }
 
@@ -194,6 +197,7 @@ final readonly class ChangeSet
             supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
             replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
             releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
+            withdrawals: $data['withdrawals'] ?? [],
         );
     }
 }

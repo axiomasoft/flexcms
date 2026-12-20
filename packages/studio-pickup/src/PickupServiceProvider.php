@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Studio\Pickup;
 
 use Illuminate\Support\ServiceProvider;
-use Packman\Schema\Contracts\Migration\SchemaSetProvider;
+use Packman\Schema\Laravel\SchemaExtensions;
 
 /**
  * Registers Studio Pickup's SchemaSetProvider only.
@@ -15,6 +15,6 @@ final class PickupServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->tag((new PickupModule())->schemaSetProviders(), SchemaSetProvider::class);
+        SchemaExtensions::registerProviders($this->app, ...(new PickupModule())->schemaSetProviders());
     }
 }

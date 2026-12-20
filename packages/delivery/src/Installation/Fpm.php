@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
+use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use Symfony\Component\Process\Process;
 
 /** Dedicated, non-public FPM pool. Only the local installer can open this socket. */
@@ -15,12 +16,35 @@ final class Fpm
 
     public static function run(InstallPlan $plan, string $root, \Closure $probe): mixed
     {
-        $dir = $plan->intent->location->privateDir;
+        return self::pool($plan->intent->location->privateDir, $root, $plan->intent->receipt->domain, $probe);
+    }
+
+    public static function current(InstallLocation $location, \Closure $probe): mixed
+    {
+        $dir = $location->privateDir;
+        $host = json_decode(InstallIntent::file($dir.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
+        InstallFailure::check(realpath($location->currentLink) === $host['tree']
+            && str_starts_with($host['tree'], $location->stagingDir.'/'), 'current_mismatch');
+        return self::pool($dir, $location->currentLink, $host['domain'], $probe);
+    }
+
+    /** Observe the serving pool without starting or reloading a process. */
+    public static function live(string $private, array $host): self
+    {
+        $socket = $private.'/fpm.sock';
+        InstallFailure::check(realpath($socket) === $socket && filetype($socket) === 'socket'
+            && (fileperms($socket) & 0777) === 0600 && fileowner($socket) === posix_geteuid(), 'live_socket');
+
+        return new self($socket, $host['tree'], $host['domain']);
+    }
+
+    private static function pool(string $dir, string $root, string $domain, \Closure $probe): mixed
+    {
         $socket = $dir.'/probe.sock';
         $config = "$dir/probe.conf";
         InstallFailure::check(strlen($socket) < 104 && !strpbrk($dir, "\n\r;[]\"$") && !is_link($config), 'probe_path');
         $pool = "[global]\nerror_log = /proc/self/fd/2\n[closed]\nlisten = \"$socket\"\nlisten.mode = 0600\n"
-            ."pm = static\npm.max_children = 1\nclear_env = no\n";
+            ."pm = static\npm.max_children = 1\nclear_env = yes\nenv[FLEXCMS_CLOSED_POOL] = \$FLEXCMS_CLOSED_POOL\nphp_admin_value[memory_limit] = 512M\n";
         (new \FlexCMS\Delivery\Bootstrap\PrivateState())->atomicWriteAndVerify($config, $pool, 0600);
         $process = new Process(['php-fpm','-F','-y',$config], $root,
             ['FLEXCMS_CLOSED_POOL'=>$dir,'FLEXCMS_LOCK_TOKEN'=>false,'SITES_INSTALLER_ID'=>false]);
@@ -28,7 +52,7 @@ final class Fpm
         try {
             for ($i=0; $i<100 && $process->isRunning(); ++$i) {
                 if (file_exists($socket)) {
-                    return $probe(new self($socket, $root, $plan->intent->receipt->domain));
+                    return $probe(new self($socket, $root, $domain));
                 }
                 usleep(20000);
             }
@@ -52,10 +76,13 @@ final class Fpm
     {
         $body = http_build_query($fields);
         $params = ['SCRIPT_FILENAME'=>$this->root.'/public/index.php', 'DOCUMENT_ROOT'=>$this->root.'/public',
-            'SCRIPT_NAME'=>'/index.php', 'REQUEST_URI'=>$path, 'SERVER_PROTOCOL'=>'HTTP/1.1', 'HTTPS'=>'on',
+            'SCRIPT_NAME'=>'/index.php', 'REQUEST_URI'=>$path, 'QUERY_STRING'=>(string)parse_url($path, PHP_URL_QUERY), 'SERVER_PROTOCOL'=>'HTTP/1.1', 'HTTPS'=>'on',
             'REQUEST_METHOD'=>$fields ? 'POST' : 'GET', 'SERVER_PORT'=>'443', 'SERVER_NAME'=>$this->domain,
             'REMOTE_ADDR'=>'127.0.0.1','HTTP_HOST'=>$host ?? $this->domain,'CONTENT_LENGTH'=>(string)strlen($body),
             'CONTENT_TYPE'=>'application/x-www-form-urlencoded', 'HTTP_COOKIE'=>implode('; ', $this->cookies)];
+        if ($path === '/_deployment') {
+            $params['FLEXCMS_LOCAL_PROBE'] = '1';
+        }
         $input = '';
         foreach ($params as $key=>$value) {
             $input .= $this->length($key).$this->length($value).$key.$value;
@@ -91,7 +118,9 @@ final class Fpm
             }
         }
         $status = (int)($headers['status'] ?? 200);
-        event('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
+        if (app()->bound('events')) {
+            event('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
+        }
         return [$status, $html, $headers];
     }
 }
