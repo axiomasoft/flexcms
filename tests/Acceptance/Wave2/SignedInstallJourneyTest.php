@@ -37,7 +37,8 @@ final class SignedInstallJourneyTest extends TestCase
         $tree = $first['verifiedTreePath'];
         $digest = hash_file('sha256', '/release/application.zip');
         self::assertSame($digest, $this->state['verified']['artifactDigest']);
-        self::assertSame(hash_file('sha256', '/release/plan.json'), hash_file('sha256', "$tree/bootstrap/plan.json"));
+        $planDigest = hash_file('sha256', '/release/plan.json');
+        self::assertSame($planDigest, hash_file('sha256', "$tree/bootstrap/plan.json"));
         $map = json_decode(file_get_contents("$tree/profiles/schema-map.json"), true, flags: JSON_THROW_ON_ERROR);
         $modules = $map['profiles'][$this->profile]['schemaModules'];
         self::assertSame(SchemaComposition::CURRENT, array_map(fn ($module) => $module['version'], $modules));
@@ -109,8 +110,12 @@ final class SignedInstallJourneyTest extends TestCase
         }
         $node = $app->table('cms_revisions')->sole()->node_id;
         $location = new InstallLocation($root);
-        Fpm::current($location, function (Fpm $fpm) use ($store, $node) {
-            $this->http($fpm->request('/'))->assertStatus(200)->assertSee('Добро пожаловать');
+        Fpm::current($location, function (Fpm $fpm) use ($store, $node, $tree, $planDigest) {
+            $this->http($fpm->request('/_environment'))->assertStatus(200)
+                ->assertJsonPath('sapi', 'fpm-fcgi')->assertJsonPath('public', "$tree/public")
+                ->assertJsonPath('plan', $planDigest);
+            $this->http($fpm->request('/'))->assertStatus(200)->assertHeader('X-Release', $this->input['desiredRelease'])
+                ->assertSee('Добро пожаловать');
             $this->http($fpm->request('/api/v1/page?path=%2F'))->assertStatus(200)
                 ->assertJsonPath('generation', 'g1')->assertJsonPath('revision', 'r1')->assertJsonPath('pageId', $node);
             $this->http($fpm->request('/', [], 'foreign.invalid'))->assertStatus(404);
