@@ -60,13 +60,13 @@ final class SiteExecution
             app()->setLocale($locale);
             app()->forgetInstance(SiteScope::class);
             app()->forgetInstance(Viewer::class);
+            $db->setDefaultConnection($name);
             // Livewire and Filament own the HTTP scope until response dehydration.
             if (!request()->attributes->get('sites.http')) {
                 app()->forgetScopedInstances();
-            }
-            $db->setDefaultConnection($name);
-            if ($db->connection()->transactionLevel() === 0) {
-                $db->purge($name);
+                if ($db->connection()->transactionLevel() === 0) {
+                    $db->purge($name);
+                }
             }
         }
     }

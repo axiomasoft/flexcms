@@ -296,6 +296,69 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
+    public function testLivewireUploadAndRenderAcrossHttpFramesKeepImageSelectable(): void
+    {
+        // HTTP uploads use Livewire's test disk before its storage() helper initializes it.
+        config(['filesystems.disks.tmp-for-tests' => [
+            'driver' => 'local', 'root' => $this->workDir.'/livewire-temporary',
+        ]]);
+        // The PHPUnit host registers routes without the release host's withRouting() lookup refresh.
+        $this->app['router']->getRoutes()->refreshNameLookups();
+        $this->seedPage('delivery', 'delivery');
+        $this->sessionAs($this->editorA);
+        $html = $this->get('https://a.test/admin/content/editor/delivery')->assertStatus(200)->getContent();
+        $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $url = $dom->querySelector('script[data-update-uri]')->getAttribute('data-update-uri');
+        $snapshot = $dom->querySelector('section.cms-editor')->getAttribute('wire:snapshot');
+        $send = function (array $calls, array $updates = []) use ($url, &$snapshot): TestResponse {
+            $this->sessionAs($this->editorA);
+            $response = $this->postJson($url, ['components' => [[
+                'snapshot' => $snapshot, 'updates' => $updates, 'calls' => $calls,
+            ]]], ['X-Livewire' => 'true'])->assertStatus(200);
+            $snapshot = $response->json('components.0.snapshot');
+            return $response;
+        };
+        $send([['path' => '', 'method' => 'openImagePicker', 'params' => ['photo', 'image']]]);
+
+        // Use Livewire's signed local upload protocol, including its signed temporary reference.
+        $file = UploadedFile::fake()->createWithContent('http-photo.jpg', $this->generateRealJpeg());
+        $start = $send([['path' => '', 'method' => '_startUpload', 'params' => [
+            'mediaFile', [['name' => 'http-photo.jpg', 'size' => $file->getSize(), 'type' => 'image/jpeg']], false,
+        ]]]);
+        $dispatches = array_values(array_filter($start->json('components.0.effects.dispatches'),
+            static fn (array $event): bool => $event['name'] === 'upload:generatedSignedUrl'));
+        self::assertCount(1, $dispatches);
+        $this->sessionAs($this->editorA);
+        $upload = $this->post($dispatches[0]['params']['url'], ['files' => [$file]], ['Accept' => 'application/json'])
+            ->assertStatus(200);
+        self::assertCount(1, $upload->json('paths'));
+        $send([['path' => '', 'method' => '_finishUpload', 'params' => ['mediaFile', $upload->json('paths'), false]]]);
+
+        // uploadImage() exits its SiteExecution frame before the same request renders imageSourcePage().
+        $response = $send([['path' => '', 'method' => 'uploadImage', 'params' => []]]);
+        // The HTTP owner releases the connection only after response dehydration.
+        self::assertArrayNotHasKey('pgsql', app('db')->getConnections());
+        self::assertFalse(request()->attributes->has('sites.http'));
+        $state = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
+        $source = $state['data']['uploadedImage'];
+        self::assertIsString($source);
+        $library = \Dom\HTMLDocument::createFromString($response->json('components.0.effects.html'), LIBXML_NOERROR);
+        self::assertCount(1, $library->querySelectorAll('[data-media-source="'.$source.'"]'));
+        self::assertStringContainsString('Выбрать загруженное изображение', $response->json('components.0.effects.html'));
+        $send([
+            ['path' => '', 'method' => 'chooseImage', 'params' => [$source]],
+            ['path' => '', 'method' => 'save', 'params' => ['http-image-save']],
+        ], ['imageAlt' => 'HTTP контекст']);
+        $this->asEditorA(function () use ($source): void {
+            $draft = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
+            $image = $draft->body->slots['main']->placements[0]->overrides['image'];
+            self::assertSame($source, $image['fileRef']);
+            self::assertSame('HTTP контекст', $image['alt']);
+            self::assertFalse($image['decorative']);
+        });
+        $this->assertCleanScopeTickets();
+    }
+
     public function testUploadReuseIndependentAltReplaceRevokeAndRollbackThroughHttp(): void
     {
         $this->seedPage('delivery', 'delivery');
