@@ -30,6 +30,7 @@ require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 final class ReleasePairTest extends TestCase
 {
     private const string PIN = 'f29f9fdecae70edb51129806df8e60106b707f67';
+    private const string CONTENT_DELTA_DIGEST = 'f268b9e244969cec3badde06426d48754bc14d51697cee496173924ba3d372fb';
     private const array CONNECTIONS = ['control' => 'test_control', 'pgsql' => 'test_pgsql'];
 
     private string $profile;
@@ -177,6 +178,10 @@ final class ReleasePairTest extends TestCase
         $spec = readJson("$root/profiles/schema-map.json")['profiles'][$this->profile];
         SchemaComposition::verifyFiles($spec['schemaModules'], $root);
         self::assertSame(SchemaComposition::CURRENT, array_map(static fn ($m) => $m['version'], $spec['schemaModules']));
+        $contentMap = readJson("$root/packages/content/schema-map.json");
+        self::assertSame(self::CONTENT_DELTA_DIGEST, $contentMap['releases']['v1']['deltaDigest']);
+        self::assertSame(hash_file('sha256', '/repo/packages/content/schema-map.json'),
+            $tree->fileDigests['packages/content/schema-map.json']);
         $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
         $compiled = (new CompileProfile)->handle(new ProfileInput($this->profile, $root, $workspace));
         self::assertFalse(readJson("$root/vendor/composer/installed.json")['dev']);
