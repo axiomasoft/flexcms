@@ -10,6 +10,7 @@ use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Laravel\DatabaseScopeControl;
 use CoreX\Media\Data\MediaAction;
+use FlexCMS\Content\Blocks\Heading\Definition as HeadingDefinition;
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\ContentServiceProvider;
@@ -553,7 +554,10 @@ abstract class PublicationTestCase extends TestCase
 
     protected function contentManifest(): ModuleManifest
     {
-        return ModuleManifest::make('flexcms/content')->components([TextMediaDefinition::class]);
+        return ModuleManifest::make('flexcms/content')->components([
+            TextMediaDefinition::class,
+            HeadingDefinition::class,
+        ]);
     }
 
     protected function compileBlockRegistry(string $releaseId, string $outDir): BlockRegistry

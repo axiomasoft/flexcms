@@ -165,8 +165,9 @@ final class EffectiveValuesResolver
         array $lockedValues,
         array $themeDefaults,
         ?callable $accepts = null,
+        array $schemaDefaults = [],
     ): array {
-        $schema = self::SCHEMA_DEFAULTS[$blockType] ?? [];
+        $schema = array_replace(self::SCHEMA_DEFAULTS[$blockType] ?? [], $schemaDefaults);
         $validator = $accepts ?? static fn (mixed $v): bool => true;
 
         return $resolveField->handle(
