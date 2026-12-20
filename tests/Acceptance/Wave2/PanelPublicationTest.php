@@ -109,6 +109,9 @@ final class PanelPublicationTest extends PublicationTestCase
         $this->assertActiveGeneration(null);
         $this->post(self::PANEL, ['confirm' => substr($tab, 5)])->assertStatus(409);
         $this->confirm($other, 1);
+        $history = $this->get(self::PANEL)->assertStatus(200)
+            ->assertSee('g1 · agency')->assertSee('Автор '.self::PUBLISHER);
+        self::assertMatchesRegularExpression('/g1 · agency.*\d{4}-\d{2}-\d{2}/s', $history->getContent());
         $this->post(self::PANEL, ['confirm' => $tab])->assertStatus(409)->assertSee('Пересчитать изменения');
         $input['base'] = 'g1';
         $this->confirm($this->token($this->post(self::PANEL, $input)->assertStatus(200)->assertSee('Основа g1')), 2);
