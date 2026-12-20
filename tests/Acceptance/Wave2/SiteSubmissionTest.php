@@ -257,8 +257,9 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         } catch (RuntimeException $e) { self::assertSame('t39 response lost after commit', $e->getMessage()); }
         self::assertFalse($armed);
         $receipt = DB::table('frm_submissions')->sole()->receipt;
-        $this->submit($url, $input)->assertStatus(200)->assertSee($receipt)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
-        $this->submit($url, $input)->assertStatus(200)->assertSee($receipt);
+        $this->submit($url, $input)->assertStatus(200)->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee($receipt)->assertDontSee('synthetic-39')->assertDontSee($input['reply']);
+        $this->submit($url, $input)->assertStatus(200)->assertHeader('Cache-Control', 'no-store, private')->assertSee($receipt);
         self::assertSame(1, count($this->readInFreshConnection('frm_submissions')['rows']));
         self::assertSame($beforeOutbox, DB::table('sys_outbox_messages')->count());
         Http::assertNothingSent();
