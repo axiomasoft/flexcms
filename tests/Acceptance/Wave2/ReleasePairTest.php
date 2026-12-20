@@ -167,6 +167,9 @@ final class ReleasePairTest extends TestCase
         $tree = (new StagingTree)->prepare($this->verifyArchive($manifest, "$dir/application.zip"),
             $manifest, $this->location, $id, array_map(static fn ($f) => $f['sha256'], readJson("$dir/tree.json")));
         $root = $tree->treeDir;
+        // prepare.php copies the release host outside app/. Pin it on both sides of rollback.
+        self::assertSame(hash_file('sha256', '/repo/app/Bridge/Boot/ProfileServiceProvider.php'),
+            $tree->fileDigests['bootstrap/ProfileServiceProvider.php'], "Release host drift in $id");
         $plan = readJson("$root/bootstrap/plan.json");
         self::assertSame($id, $plan['release']['id']);
         self::assertSame($this->profile, $plan['profile']);
