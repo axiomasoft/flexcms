@@ -219,6 +219,12 @@ final class DeploymentHealthTest extends DeploymentFixture
         self::assertSame($tickets, DB::connection('control')->table('corex_scope_tickets')->count());
         self::assertSame('', $process->getErrorOutput());
         $raw = trim($process->getOutput());
+        foreach ([$this->workDir, $this->host['connections']['pgsql']['password'] ?? '',
+            $this->host['connections']['control']['password'] ?? ''] as $secret) {
+            if ($secret !== '') {
+                self::assertStringNotContainsString($secret, $raw);
+            }
+        }
         self::assertMatchesRegularExpression('/^[a-zA-Z0-9_":,{}\\[\\]]+$/D', $raw);
         $result = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], array_diff(array_keys($result), ['state','errors','profile','blocked','php','freeMiB',
