@@ -189,6 +189,7 @@ final class OfferVariantsTest extends PublicationTestCase
         $this->send('orders', $body, $key)->assertStatus(403)->assertJsonPath('error', 'store_restricted');
         self::assertTrue($reserved);
         self::assertSame([...$before, 'rolled-back'], $this->assertCleanScopeTickets());
+        self::assertSame([], $this->readInFreshConnection('cmz_stock_reservation_lines')['rows']);
         self::assertSame([[4, 0], [1, 0]], $this->stock());
         self::assertSame(0, DB::table('cmz_orders')->count());
         config(['storefront.salesOpen' => true]);
@@ -204,6 +205,11 @@ final class OfferVariantsTest extends PublicationTestCase
         self::assertSame('tea-b', $snapshot['alias']);
         self::assertSame($line->sku, $snapshot['sku']);
         self::assertSame($line->quantity, $snapshot['quantity']);
+        $committed = $this->readInFreshConnection('cmz_stock_reservation_lines')['rows'];
+        self::assertCount(1, $committed);
+        self::assertSame((string) $line->sellable, $committed[0]['sellable_ref']);
+        self::assertSame(Inventory::items()->findBySku('TEA-02')->id->value, $committed[0]['stock_item_id']);
+        self::assertSame($line->quantity, $committed[0]['units']);
         self::assertSame([[4, 0], [0, 1]], $this->stock());
         $this->get(self::API.'offers?ids=tea-b')->assertStatus(200)->assertJsonPath('items.0.available', false);
         $this->catalog(['action' => 'withdraw', 'alias' => 'tea-b']);
@@ -224,6 +230,7 @@ final class OfferVariantsTest extends PublicationTestCase
             ->assertJsonPath('terms.lines.0.unitPriceMinor', '19000');
         self::assertEquals($accepted, Sales::confirmedCheckout()->acceptedForOrder($id));
         self::assertSame([], $recalculated);
+        self::assertSame($committed, $this->readInFreshConnection('cmz_stock_reservation_lines')['rows']);
         self::assertSame(1, DB::table('cmz_orders')->count());
         self::assertSame([[4, 0], [0, 1]], $this->stock());
         $this->assertCleanScopeTickets();
