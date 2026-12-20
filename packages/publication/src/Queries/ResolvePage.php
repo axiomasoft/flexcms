@@ -363,12 +363,17 @@ final class ResolvePage
                     $formData = ['heading' => $heading['value']];
                 }
 
+                $kind = in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic';
+
                 $orderedEntries[] = [
-                    'kind' => in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic',
+                    'kind' => $kind,
                     'slot' => $slotName,
                     'placement' => $placement,
                     'required' => $isRequired,
                     'formData' => $formData,
+                    'resolvedData' => $kind === 'generic'
+                        ? $this->resolveRegisteredBlockData($placement, $pinnedRegistry, $shared, $locked, $theme)
+                        : null,
                 ];
             }
         }
@@ -571,6 +576,7 @@ final class ResolvePage
             if ($entry['required']) {
                 throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");
             }
+            $data = $entry['resolvedData'] ?? ($entry['formData'] ?? $placement->overrides);
             $resolvedBlocks[] = [
                 'instance' => $placement->instance,
                 'type' => $placement->type,
@@ -579,14 +585,14 @@ final class ResolvePage
                 'status' => 'ok',
                 'fallbackActive' => false,
                 'fallbackHref' => $canonicalPath,
-                'data' => $entry['formData'] ?? $placement->overrides,
+                'data' => $data,
             ];
             $presentations[] = new BlockPresentation(
                 instanceId: $placement->instance,
                 blockKey: $placement->type,
                 slot: $slotName,
                 variant: $variant,
-                viewData: (object) ($entry['formData'] ?? $placement->overrides),
+                viewData: (object) $data,
             );
         }
 
@@ -658,6 +664,51 @@ final class ResolvePage
         }
 
         return $out;
+    }
+
+    /**
+     * Resolves all fields declared by a registered block through the canonical layer ladder.
+     * Missing fields remain absent so required-field failures are not hidden by a fallback value.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function resolveRegisteredBlockData(
+        Placement $placement,
+        BlockRegistry $registry,
+        array $shared,
+        array $locked,
+        array $theme,
+    ): ?array {
+        $spec = $registry->blocks[$placement->type] ?? null;
+        if ($spec === null) {
+            return null;
+        }
+
+        $schemaDefaults = [];
+        foreach ($spec->fields as $field => $definition) {
+            if (is_array($definition) && array_key_exists('default', $definition)) {
+                $schemaDefaults[(string) $field] = $definition['default'];
+            }
+        }
+
+        $resolved = [];
+        foreach (array_keys($spec->fields) as $field) {
+            $result = EffectiveValuesResolver::resolveFieldValue(
+                resolveField: $this->resolveField,
+                blockType: $placement->type,
+                field: (string) $field,
+                localOverrides: $placement->overrides,
+                sharedValues: $shared,
+                lockedValues: $locked,
+                themeDefaults: $theme,
+                schemaDefaults: $schemaDefaults,
+            );
+            if ($result['present']) {
+                $resolved[(string) $field] = $result['value'];
+            }
+        }
+
+        return $resolved;
     }
 
     /**

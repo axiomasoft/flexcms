@@ -2678,6 +2678,58 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertCount(4, $read['blocks'][2]['data']['items']);
     }
 
+    public function testR2PublicReadResolvesRegisteredBlockFieldsFromSharedSection(): void
+    {
+        $shared = $this->sealDocument(
+            'shared-heading',
+            NodeKind::Section,
+            new SectionBody(['heading' => 'Shared heading']),
+        );
+        $page = $this->sealDocument(
+            'shared-heading-page',
+            NodeKind::Page,
+            new PageBody(
+                null,
+                'shared-heading-page',
+                ['title' => 'Shared heading page', 'index' => true],
+                ['main' => new Slot('main', [
+                    new Placement('heading', 'core.heading', 1, 'default', 'shared-heading'),
+                ])],
+            ),
+        );
+
+        $candidate = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            new ChangeSet(
+                baseGeneration: null,
+                revisions: [
+                    'shared-heading' => ['ru' => $shared->revision],
+                    'shared-heading-page' => ['ru' => $page->revision],
+                ],
+                theme: 'agency',
+                release: 'b1',
+            ),
+            'sess-shared-heading',
+        ));
+        $this->asPublisherA(fn () => app(Publish::class)->handle(
+            $this->siteA,
+            Viewer::authenticated($this->siteA),
+            PublishInput::fromCandidate($candidate, 'shared-heading-publish'),
+        ));
+
+        $read = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle(
+            $this->siteA,
+            Viewer::guest(),
+            '/shared-heading-page',
+            'a.test',
+        ));
+
+        self::assertSame(200, $read['status']);
+        self::assertSame('Shared heading', $read['blocks'][0]['data']['heading']);
+        self::assertStringContainsString('<h2>Shared heading</h2>', $read['html']);
+    }
+
     /**
      * T11-R1-10, T11-R1-11, T11-R1-12, T11-R1-13, T11-R1-14:
      * - T11-R1-10: Spoofed RouteContribution::target with valid entityId -> 409 catalog_target_mismatch;
