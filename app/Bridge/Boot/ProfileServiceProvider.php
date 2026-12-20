@@ -56,7 +56,14 @@ final class ProfileServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (PHP_SAPI === 'cli' && $this->app->make(ProfileBootPlan::class)->release !== []) {
+        $isRelease = $this->app->make(ProfileBootPlan::class)->release !== [];
+        if ($isRelease) {
+            // The release host boots without withRouting(). Providers can name routes after adding them.
+            $this->app->booted(static function ($app): void {
+                $app['router']->getRoutes()->refreshNameLookups();
+            });
+        }
+        if (PHP_SAPI === 'cli' && $isRelease) {
             $this->app['events']->listen(\Illuminate\Queue\Events\WorkerStarting::class, static function () {
                 $file = (new \FlexCMS\Delivery\Release\WriteBarrier())->resolveBarrierFile();
                 if ($file !== null && function_exists('cli_set_process_title')) {

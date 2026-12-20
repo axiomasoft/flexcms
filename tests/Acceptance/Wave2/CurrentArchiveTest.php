@@ -130,6 +130,7 @@ final class CurrentArchiveTest extends TestCase
         self::assertSame($active->treeDigest, $stage->treeDigest);
         $dir = $stage->treeDir;
         $vars = ['PROFILE_PLAN_SHA256' => $manifest->packageSetDigest, 'APP_CONFIG_CACHE' => "$this->work/config.php",
+            'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)),
             'APP_PACKAGES_CACHE' => "$this->work/packages.php", 'APP_SERVICES_CACHE' => "$this->work/services.php",
             'LARAVEL_STORAGE_PATH' => "$this->work/storage"];
         mkdir("$this->work/storage/framework/views", 0700, true);
@@ -164,6 +165,17 @@ final class CurrentArchiveTest extends TestCase
             self::assertContains('api/media/sources', $facts['routes']);
             self::assertContains('admin/extensions', $facts['routes']);
             self::assertSame($store, in_array('flexcms/storefront:tenant', $facts['schema'], true));
+
+            // Listing route URIs does not exercise the name lookup used by Livewire's _startUpload.
+            $upload = new Process([...self::PHP, '-r', <<<'PHP'
+                require 'vendor/autoload.php';
+                $app = require 'bootstrap/app.php';
+                $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+                $url = Livewire\Facades\GenerateSignedUploadUrlFacade::forLocal();
+                $request = Illuminate\Http\Request::create($url, 'POST');
+                echo $app['router']->getRoutes()->match($request)->getName();
+                PHP], $dir, $vars);
+            self::assertSame('livewire.upload-file', $upload->mustRun()->getOutput());
         }
         $staging->verifyExistingTree($stage->attemptDir, $dir, $manifest, $active->fileDigests, true, $active->treeDigest);
         self::assertSame($root, readlink($target->currentLink));
