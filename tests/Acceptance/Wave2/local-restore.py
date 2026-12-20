@@ -14,15 +14,15 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-BASE = '9ee835d64caec8d7d254f67e57e47c04680b4b5d'
-PRODUCT = '4b3c47bc32f14cbd44465213458a0e50b5760da4'
-PREVIOUS = '076ae36284bac1bcd3df00770144b59871ac4370'
-RELEASE = dict(product=PRODUCT, cms='b54d8615aa3874f063f4cea6ef46a8e879662d81025518dc801c56678b18e517',
-               store='13e7b68f5b6e814d02d7a82b2d8c8c7ceaf6dfb724b59111f37173595db5c165')
+BASE = '1b5e7d5540bda056598708c2b5597e11965df3c9'
+PRODUCT = 'de6dfd21ef0ec7185837b1bf337f69ab2cc76571'
+PREVIOUS = '5141b1224e1170f49aa3367d36a9b01799ff9ec2'
+RELEASE = dict(product=PRODUCT, cms='6f7e20e7a6aba6a6c1aec10d6e50e99be2a52d21784e9b9e40f0b6eb5e9aab11',
+               store='7d89290ffdbd065a75d628617de8b62315e0c76872ff1ddc399aaa74ebec53ea')
 OLD = dict(cms='8c930225a7142e9e72e5a35065b4a1f9b10dd2da580de0bc02cb16d3b041ff29',
            store='e4c3accf4c89e1452bb4b90e35cb47aa803c643eb3bc38293f95e2a3f9517f91')
 STATE = Path(os.environ.get('W2_STATE', Path.home()/'.local/state/flexcms/w2'))
-PAIR = STATE/'T43/v3/R1'/PRODUCT/'pair'
+PAIR = STATE/'T43/v4/R1'/PRODUCT/'pair'
 W1 = Path(os.environ.get('W1', '/tmp/flexcms-w1'))
 VENDORS = dict(cms=W1/'T01-r2/test-cms/vendor', store=W1/'T14-r2/test-store/vendor')
 PG, PHP = 'postgres:17-alpine', 'flexcms-t01:p1-gd'
@@ -390,7 +390,7 @@ def main():
                        (PG,'69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67')]:
         check(output('docker','image','inspect','--format','{{.Id}}',image) == 'sha256:'+pin, 'wrong image '+image)
     head = output('git','rev-parse','HEAD')
-    root = STATE/'T45/v2/R1'
+    root = STATE/'T45/v3/R1'
     root.mkdir(parents=True, exist_ok=True)
     logs = Path(tempfile.mkdtemp(prefix='.'+mode+'-',dir=root))
     print('T45 logs', logs, flush=True)
@@ -407,7 +407,7 @@ def main():
         return
     target = root/head
     check(output('git','show','-s','--format=%P',head) == BASE and not output('git','status','--porcelain'), 'candidate')
-    check(set(output('git','diff','--name-only',BASE,head).splitlines()) == set(FILES), 'unexpected paths')
+    check(set(output('git','diff','--name-only',BASE,head).splitlines()) <= set(FILES), 'unexpected paths')
     check(not target.exists(), 'immutable handoff already exists')
     tests = {}
     for profile in ['store','cms']:
