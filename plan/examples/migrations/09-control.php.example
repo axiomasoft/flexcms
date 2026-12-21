@@ -1,0 +1,41 @@
+<?php
+// Эскиз провайдера и единственной миграции отдельного каталога на control.
+use CoreX\Context\Laravel\ScopeControlSchema;
+use Illuminate\Database\DatabaseManager;
+use Packman\Schema\Data\Migration\SchemaSet;
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
+use Packman\Schema\Laravel\PackmanMigration;
+
+// Выписка из sets() пакета хоста. Имя пакета предстоит закрепить в lock.
+$set = new SchemaSet(
+    package: 'flexcms/delivery', name: 'scope-control',
+    scope: SchemaScope::Dedicated, path: $root.'/database/migrations/control',
+    version: 1, drivers: ['pgsql'], lifecycle: SchemaLifecycle::Platform,
+    connection: 'control',
+);
+
+// Отдельный файл, возвращаемый Laravel Migrator.
+$migration = new class extends PackmanMigration {
+    protected function hasTables(): bool { return false; }
+    public function getConnection(): ?string { return 'control'; }
+
+    public function up(): void
+    {
+        $control = $this->db();
+        if ($control->getDriverName() !== 'pgsql' || $control->getName() !== 'control') {
+            throw new LogicException('invalid_control_connection');
+        }
+        ScopeControlSchema::install($control);
+    }
+};
+
+// Только в исполнителе выпуска, после проверки независимости реального кластера.
+// Транзакция хоста охватывает также отметку Laravel в migrations на control.
+// $migrator имеет тип Packman\Schema\Contracts\Migration\SchemaMigrator.
+$control = app(DatabaseManager::class)->connection('control');
+$applied = $control->transaction(function () use ($migrator, $set, $control): array {
+    $control->selectOne('SELECT pg_advisory_xact_lock(?, ?)', [64021, 1], false);
+    return $migrator->migrateSets([$set->id()], connection: null);
+});
+// Значения ключей условны до проверки реестра. Повторно install() не вызывается.

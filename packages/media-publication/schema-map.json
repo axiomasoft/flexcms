@@ -1,0 +1,18 @@
+{
+    "id": "flexcms/media-publication:tenant",
+    "package": "flexcms/media-publication",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": ["pgsql"],
+    "requires": [],
+    "prerequisiteSets": ["flexcms/sites:tenant", "axiomasoft/corex-media:tenant"],
+    "migrations": [
+        {
+            "migration": "2026_12_16_000200_create_media_publication",
+            "sha256": "595211f99ffe090ae57a0919c0de2c65f84d535dc097b33cd303c2014ac76328"
+        }
+    ]
+}

@@ -1,0 +1,14 @@
+{
+  "source": "themeon",
+  "package": "@themeply/css",
+  "entry": "packages/css/dist/reset.css",
+  "sha256": "df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de",
+  "lock": "bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a",
+  "node": "24.24.0",
+  "pnpm": "11.10.0",
+  "variants": {
+    "cms": "#195354",
+    "store": "#653925",
+    "studio": "#3642aa"
+  }
+}

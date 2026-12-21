@@ -1,0 +1,36 @@
+{
+  "testOnly": true,
+  "initialTrust": {
+    "version": 1,
+    "kid": "fixture-root-1",
+    "publicKeyB64": "OF3+E+gmNj8rEvIUO6N0ni75JjchnH09lyxnkgovzjM="
+  },
+  "candidate": {
+    "format": "trust-root.v1",
+    "version": 2,
+    "previous": 1,
+    "kid": "fixture-root-2",
+    "publicKeyB64": "z8hCM5XmpDlmmLv9YcmaNNZMqx9vtPQOwF1ppR5uh6M=",
+    "trustSetDigest": "7f49cd12e6dcb7416d63386f6f614a4a763882fe25f5e46fedcf45821315c99b",
+    "validFrom": "2026-12-15T05:30:00Z",
+    "validUntil": "2027-01-31T23:59:59Z"
+  },
+  "payloadB64": "eyJmb3JtYXQiOiJ0cnVzdC1yb290LnYxIiwia2lkIjoiZml4dHVyZS1yb290LTIiLCJwcmV2aW91cyI6MSwicHVibGljS2V5QjY0IjoiejhoQ001WG1wRGxtbUx2OVljbWFOTlpNcXg5dnRQUU93RjFwcFI1dWg2TT0iLCJ0cnVzdFNldERpZ2VzdCI6IjdmNDljZDEyZTZkY2I3NDE2ZDYzMzg2ZjZmNjE0YTRhNzYzODgyZmUyNWY1ZTQ2ZmVkY2Y0NTgyMTMxNWM5OWIiLCJ2YWxpZEZyb20iOiIyMDI2LTEyLTE1VDA1OjMwOjAwWiIsInZhbGlkVW50aWwiOiIyMDI3LTAxLTMxVDIzOjU5OjU5WiIsInZlcnNpb24iOjJ9",
+  "signatures": [
+    {
+      "kid": "fixture-root-1",
+      "signatureB64": "sVj+wWR4/kPQcLntIpcV7i/wOndSTW/QpwosPY15V+qE4wVPVenYim3ST50NuNm1k/2rBrddIPA8Ov2mMbAjBw=="
+    },
+    {
+      "kid": "fixture-root-2",
+      "signatureB64": "ap7JqkubROxK5IXrrNCpbcDAddd7TV9OasjDjZZMsaGNfnEfZCJE66fepsBUjj/2SPqEj/xiMAIkiCHXT0dIDA=="
+    }
+  ],
+  "decisions": [
+    "accept_exact_successor",
+    "reject_missing_previous_signature",
+    "reject_missing_next_signature",
+    "reject_changed_trust_set",
+    "reject_replayed_version"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "block": "store.offer-grid",
+  "variant": "compact",
+  "owner": "studio",
+  "baseRelease": "b1",
+  "basePath": "blocks/OfferGrid/views/compact.blade.php",
+  "baseHash": "sha256-of-base-file",
+  "viewContract": 1,
+  "assets": "inherit"
+}

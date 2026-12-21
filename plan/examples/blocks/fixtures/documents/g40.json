@@ -1,0 +1,62 @@
+{
+  "siteId": "s1",
+  "generation": "g40",
+  "release": "b1",
+  "theme": "agency",
+  "nodes": {
+    "delivery": {
+      "ru": "r7"
+    },
+    "promo": {
+      "ru": "r2"
+    },
+    "weekly": {
+      "ru": "w1"
+    },
+    "main-menu": {
+      "ru": "m1"
+    }
+  },
+  "routes": [
+    {
+      "siteId": "s1",
+      "locale": "ru",
+      "generation": "g40",
+      "normalized_path": "/delivery",
+      "target": "delivery"
+    },
+    {
+      "siteId": "s1",
+      "locale": "ru",
+      "generation": "g40",
+      "normalized_path": "/promo",
+      "target": "promo"
+    }
+  ],
+  "menu": {
+    "format": 1,
+    "schemaVersion": 1,
+    "nodeId": "main-menu",
+    "locale": "ru",
+    "revision": "m1",
+    "items": [
+      {
+        "label": "Выдача",
+        "nodeId": "delivery"
+      }
+    ]
+  },
+  "presets": {
+    "weekly": {
+      "format": 1,
+      "schemaVersion": 1,
+      "nodeId": "weekly",
+      "locale": "ru",
+      "revision": "w1",
+      "values": {
+        "limit": 6
+      }
+    }
+  },
+  "grants": []
+}

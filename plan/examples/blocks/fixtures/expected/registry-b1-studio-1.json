@@ -1,0 +1,36 @@
+{
+  "siteId": "s1",
+  "release": "b1-studio-1",
+  "baseRelease": "b1",
+  "theme": "agency",
+  "block": "studio.pickup-points",
+  "viewContract": 1,
+  "layers": [
+    "project",
+    "theme",
+    "package"
+  ],
+  "selected": {
+    "compact": {
+      "layer": "project",
+      "path": "projects/s1/blocks/studio.pickup-points/compact.blade.php",
+      "sourceHash": "556e10312ab70d8de28063a16c56bce0984414be6fcd4072c9ed21cd8501d58f",
+      "styles": [
+        "12c8b7c950590fb547292203ad6c6a03364657015a6a3a9d1f223b350578c5b3",
+        "bcfa924634fba5eaa3cf86ce69fd9e746e634dba29471f0512f6dae67ac4558d"
+      ]
+    },
+    "default": {
+      "layer": "theme",
+      "path": "themes/agency/blocks/studio.pickup-points/default.blade.php",
+      "sourceHash": "56d7c8264c7d75e2956d73913468af33a82ac0c2731e26c268c090d7cba1cb3d",
+      "styles": [
+        "12c8b7c950590fb547292203ad6c6a03364657015a6a3a9d1f223b350578c5b3"
+      ]
+    }
+  },
+  "sources": {
+    "12c8b7c950590fb547292203ad6c6a03364657015a6a3a9d1f223b350578c5b3": "packages/studio-pickup/blocks/PickupPoints/assets/list.css",
+    "bcfa924634fba5eaa3cf86ce69fd9e746e634dba29471f0512f6dae67ac4558d": "packages/studio-pickup/blocks/PickupPoints/assets/compact.css"
+  }
+}

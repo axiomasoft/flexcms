@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+namespace App\Bridge\Boot;
+
+use Filament\Facades\Filament;
+use Filament\Panel;
+use Packman\Filament\PackmanFilamentPlugin;
+use Illuminate\Support\ServiceProvider;
+use Packman\Modules\Contracts\Lifecycle\{ModuleActivationGate, ModuleLifecycle};
+use RuntimeException;
+
+final class ProfileServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $plan = $this->app->make(ProfileBootPlan::class);
+        if ($plan->profile !== 'store') {
+            foreach (array_keys($this->app['config']->all()) as $key) {
+                if ($key === 'storefront' || preg_match('/^commerz\b/i', (string)$key)) {
+                    throw new RuntimeException("foreign Store config cache: $key");
+                }
+            }
+        }
+        foreach (['corex','corex-access','packman','modules'] as $key) {
+            if (!$this->app['config']->has($key)) {
+                throw new RuntimeException("missing config $key");
+            }
+        }
+        if (!$this->app['config']->has('packman.schema.auto_load_migrations')) {
+            $this->app['config']->set('packman.schema.auto_load_migrations', false);
+        }
+        foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
+            if ($this->app->resolved($contract)) {
+                throw new RuntimeException("early resolve $contract");
+            }
+        }
+        require_once $this->app->basePath('packages/sites/src/autoload.php');
+        $this->app->register(\FlexCMS\Sites\SitesServiceProvider::class);
+        foreach ($plan->providers() as $class) {
+            $this->app->register($class);
+        }
+        $this->app->getProvider(\FlexCMS\Sites\SitesServiceProvider::class)->bindContext();
+        $deliveryAutoload = $this->app->basePath('packages/delivery/src/Schema/autoload.php');
+        if (is_file($deliveryAutoload)) {
+            require_once $deliveryAutoload;
+            $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
+        }
+        if ($plan->release !== []) {
+            require_once __DIR__.'/CurrentHost.php';
+            CurrentHost::register($this->app, $plan);
+        }
+        $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
+        Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->id('admin')->path('admin')
+            ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce())));
+    }
+
+    public function boot(): void
+    {
+        $isRelease = $this->app->make(ProfileBootPlan::class)->release !== [];
+        if ($isRelease) {
+            // The release host boots without withRouting(). Providers can name routes after adding them.
+            $this->app->booted(static function ($app): void {
+                $app['router']->getRoutes()->refreshNameLookups();
+            });
+        }
+        if (PHP_SAPI === 'cli' && $isRelease) {
+            $this->app['events']->listen(\Illuminate\Queue\Events\WorkerStarting::class, static function () {
+                $file = (new \FlexCMS\Delivery\Release\WriteBarrier())->resolveBarrierFile();
+                if ($file !== null && function_exists('cli_set_process_title')) {
+                    cli_set_process_title(\FlexCMS\Delivery\Release\DeploymentHealth::workerTitle(
+                        (string)getenv('PROFILE_PLAN_SHA256'), $file));
+                }
+            });
+        }
+        \App\Bridge\Admin\SiteRoutes::register();
+        foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
+            if (!$this->app->bound($contract)) {
+                throw new RuntimeException("missing binding $contract");
+            }
+        }
+    }
+}

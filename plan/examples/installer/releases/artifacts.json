@@ -1,0 +1,80 @@
+{
+  "b1": {
+    "preimages": {
+      "source": "source:b1",
+      "packageSetDigest": "packages:b1",
+      "composerLockDigest": "composer:b1",
+      "pnpmLockDigest": "pnpm:b1",
+      "assetsDigest": "assets:b1",
+      "registryDigest": "registry:b1",
+      "schemaPlanDigest": "schema:1"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj10hZ9TbEAAAABAAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMQpQSwECFAMUAAAAAAAAMI9dIWfU2xAAAAAQAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAAA4AAAAAAA=",
+    "marker": "fixture-only b1\n"
+  },
+  "b1-studio-1": {
+    "preimages": {
+      "source": "source:b1-studio-1",
+      "packageSetDigest": "packages:b1-studio-1",
+      "composerLockDigest": "composer:b1-studio-1",
+      "pnpmLockDigest": "pnpm:b1-studio-1",
+      "assetsDigest": "assets:b1-studio-1",
+      "registryDigest": "registry:b1-studio-1",
+      "schemaPlanDigest": "schema:1"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj10z4yIOGQAAABkAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMS1zdHVkaW8tMQpQSwECFAMUAAAAAAAAMI9dM+MiDhkAAAAZAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAABBAAAAAAA=",
+    "marker": "fixture-only b1-studio-1\n"
+  },
+  "b2": {
+    "preimages": {
+      "source": "source:b2",
+      "packageSetDigest": "packages:b2",
+      "composerLockDigest": "composer:b2",
+      "pnpmLockDigest": "pnpm:b2",
+      "assetsDigest": "assets:b2",
+      "registryDigest": "registry:b2",
+      "schemaPlanDigest": "schema:2"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj13iNPnwEAAAABAAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMgpQSwECFAMUAAAAAAAAMI9d4jT58BAAAAAQAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAAA4AAAAAAA=",
+    "marker": "fixture-only b2\n"
+  },
+  "b2-studio-1": {
+    "preimages": {
+      "source": "source:b2-studio-1",
+      "packageSetDigest": "packages:b2-studio-1",
+      "composerLockDigest": "composer:b2-studio-1",
+      "pnpmLockDigest": "pnpm:b2-studio-1",
+      "assetsDigest": "assets:b2-studio-1",
+      "registryDigest": "registry:b2-studio-1",
+      "schemaPlanDigest": "schema:2"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj10yhcCXGQAAABkAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMi1zdHVkaW8tMQpQSwECFAMUAAAAAAAAMI9dMoXAlxkAAAAZAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAABBAAAAAAA=",
+    "marker": "fixture-only b2-studio-1\n"
+  },
+  "b3": {
+    "preimages": {
+      "source": "source:b3",
+      "packageSetDigest": "packages:b3",
+      "composerLockDigest": "composer:b3",
+      "pnpmLockDigest": "pnpm:b3",
+      "assetsDigest": "assets:b3",
+      "registryDigest": "registry:b3",
+      "schemaPlanDigest": "schema:2"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj12jBeLpEAAAABAAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMwpQSwECFAMUAAAAAAAAMI9dowXi6RAAAAAQAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAAA4AAAAAAA=",
+    "marker": "fixture-only b3\n"
+  },
+  "b3-studio-1": {
+    "preimages": {
+      "source": "source:b3-studio-1",
+      "packageSetDigest": "packages:b3-studio-1",
+      "composerLockDigest": "composer:b3-studio-1",
+      "pnpmLockDigest": "pnpm:b3-studio-1",
+      "assetsDigest": "assets:b3-studio-1",
+      "registryDigest": "registry:b3-studio-1",
+      "schemaPlanDigest": "schema:2"
+    },
+    "zipB64": "UEsDBBQAAAAAAAAwj13yWk5WGQAAABkAAAAKAAAAbWFya2VyLnR4dGZpeHR1cmUtb25seSBiMy1zdHVkaW8tMQpQSwECFAMUAAAAAAAAMI9d8lpOVhkAAAAZAAAACgAAAAAAAAAAAAAAgAEAAAAAbWFya2VyLnR4dFBLBQYAAAAAAQABADgAAABBAAAAAAA=",
+    "marker": "fixture-only b3-studio-1\n"
+  }
+}

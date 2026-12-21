@@ -1,0 +1,74 @@
+-- Снятие каталога для P4. Одна и та же последовательность отдельно на app и control.
+-- Передавать :schema_name как параметр. Установить фиксированный search_path в сеансе чтения.
+SELECT current_database(), current_schema(), current_user, pg_backend_pid(),
+       current_setting('server_version_num'), current_setting('block_size'),
+       pg_is_in_recovery(), current_setting('transaction_isolation');
+
+-- Инвентаризировать все объекты, в том числе не охваченные литеральным create().
+SELECT n.nspname, c.relname, c.relkind, pg_get_userbyid(c.relowner) AS role_name,
+       c.relpersistence, c.relrowsecurity, c.relforcerowsecurity, c.relacl
+  FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname=:schema_name
+ ORDER BY n.nspname,c.relkind,c.relname;
+
+SELECT c.relname, a.attnum, a.attname,
+       pg_catalog.format_type(a.atttypid,a.atttypmod) AS data_type,
+       a.attnotnull, a.attidentity, a.attgenerated, coll.collname,
+       pg_get_expr(d.adbin,d.adrelid) AS default_expression
+  FROM pg_catalog.pg_attribute a
+  JOIN pg_catalog.pg_class c ON c.oid=a.attrelid
+  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+  LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
+  LEFT JOIN pg_catalog.pg_collation coll ON coll.oid=a.attcollation
+ WHERE n.nspname=:schema_name AND c.relkind IN ('r','p','v','m')
+   AND a.attnum>0 AND NOT a.attisdropped
+ ORDER BY c.relname,a.attnum;
+
+SELECT c.relname,k.conname,k.contype,k.convalidated,k.condeferrable,k.condeferred,
+       pg_get_constraintdef(k.oid,false) AS definition
+  FROM pg_catalog.pg_constraint k
+  JOIN pg_catalog.pg_class c ON c.oid=k.conrelid
+  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname=:schema_name
+ ORDER BY c.relname,k.conname;
+
+SELECT c.relname, i.relname AS index_name,
+       x.indisprimary,x.indisunique,x.indnullsnotdistinct,x.indisready,x.indisvalid,
+       pg_get_indexdef(i.oid) AS definition, pg_get_expr(x.indpred,x.indrelid) AS predicate
+  FROM pg_catalog.pg_index x
+  JOIN pg_catalog.pg_class c ON c.oid=x.indrelid
+  JOIN pg_catalog.pg_class i ON i.oid=x.indexrelid
+  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname=:schema_name
+ ORDER BY c.relname,i.relname;
+
+SELECT c.relname,t.tgname,t.tgenabled,pg_get_triggerdef(t.oid,false) AS definition
+  FROM pg_catalog.pg_trigger t
+  JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname=:schema_name AND NOT t.tgisinternal
+ ORDER BY c.relname,t.tgname;
+
+-- Тела функций сравниваются в закрытом процессе. В отчёт идут только хеши.
+SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS arguments,
+       pg_get_userbyid(p.proowner) AS role_name, p.prosecdef, p.proconfig,
+       pg_get_functiondef(p.oid) AS definition
+  FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname=:schema_name AND p.prokind IN ('f','p')
+ ORDER BY p.proname,arguments;
+
+-- После первого успешного up(). До него проверить наличие журнала в каталоге.
+SELECT migration,batch FROM migrations ORDER BY batch,id;
+SELECT migration,count(*) FROM migrations GROUP BY migration HAVING count(*)<>1;
+
+-- Только app, после применения набора модулей.
+SELECT module_name,record_type,reference
+  FROM mod_records
+ WHERE record_type IN ('table','column','index')
+ ORDER BY record_type,reference,module_name;
+
+-- Только Store. Требуется готовое уникальное ограничение на пару id,cart_id.
+SELECT conname,condeferrable,convalidated,pg_get_constraintdef(oid,false)
+  FROM pg_constraint
+ WHERE conrelid='cmz_orders'::regclass AND contype='u'
+   AND conname='cmz_orders_id_cart_uq';

@@ -1,0 +1,23 @@
+[
+  {
+    "siteId": "s1",
+    "id": "info1",
+    "locale": "ru",
+    "cityId": "c1",
+    "title": "Пункт на площади",
+    "address": "Тестовая площадь, 1",
+    "district": "Северный"
+  },
+  {
+    "siteId": "s1",
+    "id": "info2",
+    "locale": "ru",
+    "cityId": "c1",
+    "title": "Вход со двора",
+    "pickupRef": {
+      "provider": "local",
+      "code": "p1"
+    },
+    "district": "Северный"
+  }
+]

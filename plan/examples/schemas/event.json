@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Разрешённое сообщение отдельному получателю J6",
+  "type": "object",
+  "required": [
+    "source",
+    "eventId",
+    "type",
+    "version",
+    "testMode",
+    "scopeRef",
+    "orderId"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^[^\\s/]+/[^\\s/]+/[^\\s/]+$"
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "type": {
+      "const": "sales.order_placed"
+    },
+    "version": {
+      "const": 1
+    },
+    "testMode": {
+      "const": true
+    },
+    "scopeRef": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "orderId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,9 @@
+{
+  "source": "i1/s1/retail",
+  "eventId": "01a2792e-30c0-7000-8000-000000000002",
+  "type": "sales.order_placed",
+  "version": 1,
+  "testMode": true,
+  "scopeRef": "s1",
+  "orderId": "01a2792e-30c0-7000-8000-000000000001"
+}

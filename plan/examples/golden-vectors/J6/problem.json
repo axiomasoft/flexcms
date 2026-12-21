@@ -1,0 +1,13 @@
+{
+  "type": "urn:flex:problem:quote-changed",
+  "title": "Условия получения изменились. Проверьте адрес пункта.",
+  "status": 409,
+  "code": "quote_changed",
+  "requestId": "req1",
+  "errors": [
+    {
+      "field": "pickup.address",
+      "code": "changed"
+    }
+  ]
+}

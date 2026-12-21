@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php"
+         cacheResult="false"
+         failOnEmptyTestSuite="true"
+         failOnRisky="true"
+         failOnWarning="true">
+  <testsuites>
+    <testsuite name="T01">
+      <directory>tools/release/tests</directory>
+    </testsuite>
+    <testsuite name="T02">
+      <directory>tests/Feature/Schema</directory>
+    </testsuite>
+    <testsuite name="T03">
+      <directory>tests/Feature/Sites</directory>
+      <directory>tests/Arch</directory>
+    </testsuite>
+    <testsuite name="T05">
+      <directory>tests/Acceptance/Bootstrap</directory>
+      <directory>tests/Issuer</directory>
+    </testsuite>
+    <testsuite name="T06">
+      <file>tests/Feature/Delivery/InstallResumeTest.php</file>
+    </testsuite>
+    <testsuite name="T18">
+      <file>tests/Feature/Delivery/ReleaseRecoveryTest.php</file>
+    </testsuite>
+    <testsuite name="T07">
+      <file>tests/Feature/PickupBackfillTest.php</file>
+      <file>tests/Feature/DistrictUpgradeTest.php</file>
+      <directory>packages/studio-pickup/tests/Feature</directory>
+    </testsuite>
+    <testsuite name="T08">
+      <file>tests/Feature/BlockResolutionTest.php</file>
+    </testsuite>
+    <testsuite name="T09">
+      <file>tests/Feature/EditTargetTest.php</file>
+      <file>tests/Feature/DraftRoundTripTest.php</file>
+    </testsuite>
+    <testsuite name="T10">
+      <file>tests/Feature/GrantedDerivativeTest.php</file>
+    </testsuite>
+    <testsuite name="T11">
+      <file>tests/Feature/PublishGenerationTest.php</file>
+      <file>tests/Feature/PublicationRaceTest.php</file>
+    </testsuite>
+    <testsuite name="T12">
+      <file>tests/Feature/OperationParityTest.php</file>
+    </testsuite>
+    <testsuite name="T13">
+      <directory>tests/PreviousClient</directory>
+    </testsuite>
+    <testsuite name="T17">
+      <directory>tests/Feature/Extensions</directory>
+    </testsuite>
+    <testsuite name="T15">
+      <directory>packages/storefront/tests/Feature</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>

@@ -1,0 +1,6 @@
+<ul class="pickup pickup__list pickup--compact" aria-label="Пункты выдачи">
+    <li class="pickup__row">
+        <span>Тестовая площадь, 1</span>
+        <strong>Пункт на площади</strong>
+    </li>
+</ul>

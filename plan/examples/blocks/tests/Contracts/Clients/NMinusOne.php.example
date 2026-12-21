@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Fixtures\Clients;
+
+use UnexpectedValueException;
+
+final class NMinusOne
+{
+    /** @return list<array<string,string|bool>> */
+    public function read(array $page, array $requiredInstances = []): array
+    {
+        $cards = [];
+        foreach ($page['blocks'] as $block) {
+            $type = $block['type'];
+            $known = in_array($type, ['core.text-media', 'studio.pickup-points', 'store.offer-grid'], true);
+            if (!$known || $block['status'] !== 'ok' || $block['schemaVersion'] !== 1) {
+                if (in_array($block['instance'], $requiredInstances, true)) {
+                    $href = $block['fallback']['href'] ?? null;
+                    if ($href !== '/delivery') {
+                        throw new UnexpectedValueException('missing_action_fallback');
+                    }
+                    $cards[] = ['kind' => 'link', 'href' => $href];
+                }
+                continue;
+            }
+
+            $data = $block['data'];
+            if ($type === 'core.text-media') {
+                $cards[] = ['kind' => 'text', 'heading' => $data['heading'], 'text' => $data['text']];
+                continue;
+            }
+
+            foreach ($data['refs'] as $ref) {
+                $row = $page['entities'][$ref] ?? throw new UnexpectedValueException('unresolved_reference');
+                if ($type === 'studio.pickup-points') {
+                    if ($ref !== 'point:'.$row['id']) {
+                        throw new UnexpectedValueException('wrong_point');
+                    }
+                    $cards[] = ['kind' => 'point', 'title' => $row['title'], 'address' => $row['address']];
+                    continue;
+                }
+
+                $money = $row['price'];
+                if ($ref !== 'offer:'.$row['variantId']
+                    || !is_string($money['minor'] ?? null)
+                    || preg_match('/\A(?:0|[1-9][0-9]*)\z/', $money['minor']) !== 1
+                    || ($money['currency'] ?? null) !== 'RUB'
+                    || !is_bool($row['available'] ?? null)) {
+                    throw new UnexpectedValueException('invalid_offer');
+                }
+                $cards[] = [
+                    'kind' => 'offer', 'variantId' => $row['variantId'], 'title' => $row['title'],
+                    'minor' => $money['minor'], 'currency' => $money['currency'], 'available' => $row['available'],
+                ];
+            }
+        }
+        return $cards;
+    }
+}

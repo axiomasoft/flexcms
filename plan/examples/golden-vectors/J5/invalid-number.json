@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "variantId": "v1",
+      "title": "Кружка",
+      "price": {
+        "minor": 129900,
+        "currency": "RUB"
+      },
+      "available": true
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "scope": {
+    "installationId": "i1",
+    "accountId": "a1",
+    "workspaceId": null,
+    "siteId": "s1",
+    "locale": "ru",
+    "channel": "retail",
+    "sellerId": "seller1",
+    "storeId": "shop1",
+    "restoreEpoch": "e1"
+  },
+  "viewer": {
+    "kind": "guest"
+  }
+}

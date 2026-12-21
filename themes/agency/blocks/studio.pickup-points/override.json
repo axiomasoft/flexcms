@@ -1,0 +1,10 @@
+{
+  "block": "studio.pickup-points",
+  "variant": "default",
+  "owner": "agency",
+  "baseRelease": "b1",
+  "basePath": "blocks/PickupPoints/views/default.blade.php",
+  "baseHash": "4930d3b0351fa932579389a7ec6a7e86a36551cadbecb3496c66f09298d20001",
+  "viewContract": 1,
+  "assets": "inherit"
+}

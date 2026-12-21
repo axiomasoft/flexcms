@@ -1,0 +1,161 @@
+{
+  "profile": {
+    "name": "thumbnail",
+    "version": "gd-v1",
+    "maxInputBytes": 5242880,
+    "maxInputPixels": 8000000,
+    "maxOutputBytes": 2097152,
+    "bound": [
+      960,
+      960
+    ],
+    "mimeTypes": [
+      "image/jpeg",
+      "image/png"
+    ]
+  },
+  "base": {
+    "scope": {
+      "installationId": "i1",
+      "siteId": "s1",
+      "locale": "ru"
+    },
+    "generation": "g41",
+    "fileRef": "f7",
+    "consumer": "delivery",
+    "useId": "use-8",
+    "grantId": "gnt7",
+    "version": 1,
+    "inputPixels": [
+      1920,
+      1280
+    ],
+    "outputPixels": [
+      960,
+      640
+    ],
+    "mimeType": "image/jpeg",
+    "grantState": "active"
+  },
+  "cases": [
+    {
+      "name": "Allowed",
+      "change": {},
+      "status": 200,
+      "imageBytes": "approved"
+    },
+    {
+      "name": "BeforeSwitch",
+      "change": {
+        "grantState": "prepared"
+      },
+      "status": 404,
+      "imageBytes": "none"
+    },
+    {
+      "name": "WrongSite",
+      "change": {
+        "requestSite": "s2"
+      },
+      "status": 404,
+      "imageBytes": "none"
+    },
+    {
+      "name": "WrongVersion",
+      "change": {
+        "requestVersion": 2
+      },
+      "status": 404,
+      "imageBytes": "none"
+    },
+    {
+      "name": "Inactive",
+      "change": {
+        "inCurrentManifest": false
+      },
+      "status": 404,
+      "imageBytes": "none"
+    },
+    {
+      "name": "Revoked",
+      "change": {
+        "revokeUse": true,
+        "conditional": true
+      },
+      "status": 410,
+      "imageBytes": "none"
+    },
+    {
+      "name": "OtherUse",
+      "change": {
+        "revokeUse": "gnt8"
+      },
+      "status": 200,
+      "imageBytes": "approved"
+    },
+    {
+      "name": "RevokedSource",
+      "change": {
+        "revokeSource": true
+      },
+      "status": 410,
+      "imageBytes": "none"
+    },
+    {
+      "name": "Corrupt",
+      "change": {
+        "stream": "sameLengthOtherHash"
+      },
+      "status": 503,
+      "imageBytes": "none"
+    },
+    {
+      "name": "Metadata",
+      "change": {
+        "stream": "hasExif"
+      },
+      "status": 503,
+      "imageBytes": "none"
+    },
+    {
+      "name": "OverLimit",
+      "change": {
+        "stream": "2097153bytes"
+      },
+      "status": 503,
+      "imageBytes": "none"
+    },
+    {
+      "name": "Interrupted",
+      "change": {
+        "stream": "shortByOne"
+      },
+      "status": 503,
+      "imageBytes": "none"
+    },
+    {
+      "name": "DuringBuffer",
+      "change": {
+        "betweenChecks": "revokeUse"
+      },
+      "status": 410,
+      "imageBytes": "none"
+    },
+    {
+      "name": "StorageUnavailable",
+      "change": {
+        "stream": "absent"
+      },
+      "status": 503,
+      "imageBytes": "none"
+    },
+    {
+      "name": "NewGeneration",
+      "change": {
+        "betweenChecks": "dropGrant"
+      },
+      "status": 404,
+      "imageBytes": "none"
+    }
+  ]
+}

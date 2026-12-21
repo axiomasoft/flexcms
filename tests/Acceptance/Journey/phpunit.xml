@@ -1,0 +1,7 @@
+<phpunit cacheResult="false" failOnEmptyTestSuite="true" failOnRisky="true" failOnWarning="true">
+  <testsuites>
+    <testsuite name="T19">
+      <file>/repo/tests/Acceptance/Journey/WholeJourneyTest.php</file>
+    </testsuite>
+  </testsuites>
+</phpunit>

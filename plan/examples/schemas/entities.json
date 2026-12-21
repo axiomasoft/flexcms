@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Разрешённые факты, индексированные публичными ссылками",
+  "type": "object",
+  "propertyNames": {
+    "pattern": "^[^\\s:/]+:[^\\s/]+$"
+  },
+  "patternProperties": {
+    "^offer:": {
+      "$ref": "offer-item.json"
+    },
+    "^point:": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "address"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1
+        },
+        "execution_refs": false,
+        "executionRefs": false,
+        "subjectId": false,
+        "customer_ref": false
+      }
+    }
+  },
+  "additionalProperties": {
+    "type": "object"
+  }
+}

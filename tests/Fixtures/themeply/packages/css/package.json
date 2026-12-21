@@ -1,0 +1,67 @@
+{
+  "name": "@themeply/css",
+  "version": "0.0.0",
+  "description": "CSS foundation for Themeply: @layer cascade, reset, base typography, layout composition, site blueprints and component skeletons on CSS custom properties.",
+  "keywords": [
+    "design-tokens",
+    "css",
+    "css-layer",
+    "layout",
+    "design-system"
+  ],
+  "homepage": "https://github.com/axiomasoft/themeply#readme",
+  "bugs": {
+    "url": "https://github.com/axiomasoft/themeply/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiomasoft/themeply.git",
+    "directory": "packages/css"
+  },
+  "type": "module",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "sideEffects": ["**/*.css"],
+  "files": [
+    "dist/contract.js",
+    "dist/contract.d.ts",
+    "dist/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/contract.d.ts",
+      "import": "./dist/contract.js"
+    },
+    "./index.css": "./dist/index.css",
+    "./layers.css": "./dist/layers.css",
+    "./layers-tailwind.css": "./dist/layers-tailwind.css",
+    "./reset.css": "./dist/reset.css",
+    "./base.css": "./dist/base.css",
+    "./composition.css": "./dist/composition.css",
+    "./blueprints.css": "./dist/blueprints.css",
+    "./components.css": "./dist/components.css",
+    "./utilities.css": "./dist/utilities.css",
+    "./tokens.css": "./dist/tokens.css"
+  },
+  "scripts": {
+    "build": "tsdown && node scripts/build.mjs && node scripts/gen-tokens.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --root ../.. --project @themeply/css"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@themeply/colors": "workspace:*",
+    "@themeply/core": "workspace:*",
+    "@types/node": "catalog:",
+    "lightningcss": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

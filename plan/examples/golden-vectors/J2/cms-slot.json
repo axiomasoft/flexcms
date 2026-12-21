@@ -1,0 +1,11 @@
+{
+  "instance": "front-7",
+  "type": "studio.pickup-points",
+  "schemaVersion": 1,
+  "variant": "compact",
+  "preset": "weekly",
+  "overrides": {
+    "collection": "city",
+    "limit": 4
+  }
+}

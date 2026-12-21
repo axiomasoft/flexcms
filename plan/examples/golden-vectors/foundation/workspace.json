@@ -1,0 +1,37 @@
+{
+  "packman": {
+    "commit": "87c028a1e462b9c2aa41159a119f53264547c950",
+    "path": "extra/vendors/packman",
+    "ecosystem": "composer"
+  },
+  "tenant": {
+    "commit": "565af8b6ec2c90f618506b5ad9aac2ca81d0a551",
+    "path": "extra/vendors/tenant",
+    "ecosystem": "composer"
+  },
+  "azguard": {
+    "commit": "6afbf29735a2c423dd8a7d8617a47eca73460352",
+    "path": "extra/vendors/azguard",
+    "ecosystem": "composer"
+  },
+  "vaulter": {
+    "commit": "c773cd10b03888b5bfb1a1b7dca3353f79e9dab7",
+    "path": "extra/vendors/vaulter",
+    "ecosystem": "composer"
+  },
+  "chatom": {
+    "commit": "8904fad0576a2a1224b6b579cbef78520d5fa389",
+    "path": "extra/vendors/chatom",
+    "ecosystem": "composer"
+  },
+  "themeply": {
+    "commit": "372e439983ee38db8832487272224a8c33db995c",
+    "path": "extra/vendors/themeply",
+    "ecosystem": "pnpm"
+  },
+  "commerz": {
+    "commit": "949a8bd7e8e561fb13c15ef90a65c52df29b1f7a",
+    "path": "extra/vendors/commerz",
+    "ecosystem": "composer"
+  }
+}

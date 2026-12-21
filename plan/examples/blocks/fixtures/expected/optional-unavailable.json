@@ -1,0 +1,41 @@
+{
+  "pageId": "delivery",
+  "revision": "r9",
+  "generation": "g43",
+  "canonical": "https://shop.example.test/delivery",
+  "blocks": [
+    {
+      "instance": "intro-2",
+      "type": "core.text-media",
+      "schemaVersion": 1,
+      "variant": "default",
+      "status": "ok",
+      "data": {
+        "heading": "Как получить заказ",
+        "text": "Вход со двора.",
+        "image": {
+          "src": "/media/gnt7/v1",
+          "alt": "Вывеска над входом",
+          "width": 960,
+          "height": 640
+        }
+      }
+    },
+    {
+      "instance": "front-7",
+      "type": "studio.pickup-points",
+      "schemaVersion": 1,
+      "variant": "compact",
+      "status": "unavailable",
+      "data": {
+        "limit": 8,
+        "refs": []
+      },
+      "fallback": {
+        "variant": "default",
+        "href": "/delivery"
+      }
+    }
+  ],
+  "entities": {}
+}

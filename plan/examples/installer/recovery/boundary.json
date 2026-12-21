@@ -1,0 +1,59 @@
+{
+  "installationId": "i1",
+  "siteId": "s1",
+  "profile": "store",
+  "testMode": true,
+  "generation": "g46",
+  "draft": {
+    "nodeId": "promo",
+    "version": "d8"
+  },
+  "receiptDigest": "c11adbdfeefc99c72d1ad5f0c42fe701d463a4b41b13fb3515e432e09a7411ff",
+  "entitlementSequence": 7,
+  "packageDigest": "acc1311103ff96afd02849baaccd231cf1a8c04e6d86c018761c1899374f698c",
+  "grantVersion": 3,
+  "grantId": "gnt7",
+  "objectRef": "use-8",
+  "base": {
+    "backupId": "B0",
+    "at": "2026-12-16T10:00:00Z",
+    "releaseId": "b1-studio-1",
+    "manifestDigest": "eaa65a26d9b08df144d706a63c598b303a31bb905d21d4d959e4da033068b8c4",
+    "appTimeline": 1,
+    "startLSN": "0/1500100",
+    "versionSet": "V0",
+    "restrictionPosition": 56,
+    "restrictionDigest": "63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db",
+    "restoreEpoch": "e1",
+    "orders": [
+      "01a2792e-30c0-7000-8000-000000000001"
+    ]
+  },
+  "target": {
+    "at": "2026-12-16T10:07:00Z",
+    "releaseId": "b2-studio-1",
+    "manifestDigest": "39c8934fa928f5b529090d6e1920255db5ec65e557de335a2f05826fdecb9227",
+    "baseManifestDigest": "3d10f2a20a3f401ad2ae4b04520f6b2ac9723a02e50de47b68d67752a3ff6116",
+    "appTimeline": 1,
+    "secondOrderCommitLSN": "0/18000A8",
+    "targetLSN": "0/18000D0",
+    "archivedThroughLSN": "0/1800100",
+    "versionSet": "V1",
+    "restrictionPosition": 56,
+    "orders": [
+      "01a2792e-30c0-7000-8000-000000000001",
+      "01a2792f-30c0-7000-8000-000000000001"
+    ]
+  },
+  "externalCheckpoint": {
+    "installationId": "i1",
+    "restoreEpoch": "e1",
+    "position": 58,
+    "digest": "19fc92ba9889026f737cf03152d7260db22b7dbf4f1e2257de4434d89bb75a87"
+  },
+  "lateRestriction": {
+    "changeId": "change-57",
+    "intentDigest": "4fc3a5f19a78f2fe340335e4dbf4d8832ea5959a35dcd89526726c5bac82e18c",
+    "confirmedDigest": "19fc92ba9889026f737cf03152d7260db22b7dbf4f1e2257de4434d89bb75a87"
+  }
+}

@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Sites\Installation;
+
+use AzGuard\Kernel\Identity\SubjectRef;
+use CoreX\Access\Enums\Scope;
+use CoreX\Access\Roles\RoleAdministration;
+use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\Laravel\WorkAuthentication;
+use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SitesModule, Viewer};
+use Illuminate\Support\Facades\{DB, Hash};
+use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
+
+final class CreateFirstAdmin
+{
+    public function handle(VerifiedInstall $install, #[\SensitiveParameter] FirstAdminInput $input): SubjectRef
+    {
+        $this->subject($install, $input);
+        $scope = app(ResolveSite::class)->handle(SiteInput::registered($input->key));
+        // CoreX requires lifecycle activation outside a caller transaction. Runtime stays closed until ready.
+        $user = app(SiteUserProvider::class)->member($scope, $install->subjectId, 1);
+        return app(WorkAuthentication::class)->run($user, fn () =>
+            app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function ($data) use ($user, $install) {
+                $this->activate($install);
+                // RunStep owns this transaction and admission on the Delivery path.
+                return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
+                    fn () => $this->assignRights($install, $user, self::rights())));
+            })
+        );
+    }
+
+    public function subject(VerifiedInstall $install, #[\SensitiveParameter] FirstAdminInput $input): void
+    {
+        $install->account();
+        app(ResolveSite::class)->handle(SiteInput::registered($input->key));
+        if (trim($input->login) === '' || mb_strlen($input->login) > 191 || $input->password === '') {
+            throw new Denied('credentials');
+        }
+
+        DB::transaction(function () use ($install, $input) {
+            $key = $input->key->columns();
+            DB::table('sit_sites')->where($key)->lockForUpdate()->first();
+            $install->account();
+            $users = DB::table('sit_users')->where('installation_id', $install->installationId);
+            if (!$users->exists()) {
+                DB::table('sit_users')->insert($key + ['subject_id' => $install->subjectId, 'login_key' => $input->login,
+                    'password_hash' => Hash::make($input->password)]);
+                return;
+            }
+            $row = $users->count() === 1 ? $users->where($key)->where('subject_id', $install->subjectId)
+                ->where('login_key', $input->login)->whereNull('revoked_at')->where('version', 1)->first() : null;
+            if (!$row || !Hash::check($input->password, $row->password_hash)) {
+                throw new Denied('admin_conflict', 409);
+            }
+        });
+    }
+
+    public function activate(VerifiedInstall $install): void
+    {
+        $install->account();
+        $tenant = app(\CoreX\Context\Contracts\TenantContextResolver::class)->current();
+        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), $tenant)) {
+            app(ModuleLifecycle::class)->enable(SitesModule::owner());
+        }
+    }
+
+    public const array RIGHTS = ['panel', 'install', 'disable'];
+
+    public const array EDITOR = ['panel', 'read', 'field.title.read', 'write', 'field.title.write', 'preview'];
+
+    /** Matrix recorded by the one-shot W1 installer. */
+    public static function rights(): array
+    {
+        return ResolveSite::isStore() ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
+    }
+
+    public static function editorialRights(): array
+    {
+        $rights = self::rights();
+        $rights = [...$rights, ...array_diff(self::EDITOR, $rights), 'publish', 'inbox'];
+        return ResolveSite::isStore() ? [...$rights, 'catalog'] : $rights;
+    }
+
+    public static function matchesRights(string $role, array $rights): bool
+    {
+        $matrix = DB::table('aut_role_matrix')->where('role_id', $role);
+        return $matrix->count() === count($rights)
+            && $matrix->where('scope', 'account')->where('entity_key', SitesModule::NODE)
+                ->whereNull('context_type')->whereNull('context_id')->whereIn('action', $rights)
+                ->distinct()->count('action') === count($rights);
+    }
+
+    /** Delivery calls this step under RunStep's transaction and admission. */
+    public function assign(VerifiedInstall $install, SiteUser $user): SubjectRef
+    {
+        return $this->assignRights($install, $user, self::editorialRights());
+    }
+
+    private function assignRights(VerifiedInstall $install, SiteUser $user, array $rights): SubjectRef
+    {
+        $install->account();
+        if ($user->principalId() !== $install->subjectId || auth()->user() != $user) {
+            throw new Denied('principal');
+        }
+        app(ResolveSite::class)->assertCurrent($user->scope);
+        return DB::transaction(function () use ($user, $rights) {
+            $roles = app(RoleAdministration::class);
+            $role = $roles->create('administrator', 'Administrator');
+            DB::table('aut_roles')->where('id', $role)->lockForUpdate()->first();
+            $assignments = DB::table('aut_role_assignments')->where('role_id', $role);
+            $existing = (clone $assignments)->where('principal_id', $user->principalId())
+                ->where('principal_type', 'user')->whereNull('workspace_id')->whereNull('expires_at')->exists();
+            if ($assignments->count() !== (int) $existing) {
+                throw new Denied('role_unavailable');
+            }
+            if (!$existing) {
+                foreach ($rights as $right) {
+                    $roles->setScope($role, SitesModule::NODE, $right, Scope::Account);
+                }
+            }
+            if (!self::matchesRights($role, $rights)) {
+                throw new Denied('role_unavailable');
+            }
+            if (!$existing) {
+                $roles->assign($role, $user);
+            }
+            return SubjectRef::of('user', $user->principalId());
+        });
+    }
+}

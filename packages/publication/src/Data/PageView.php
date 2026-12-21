@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Publication\Data;
+
+use FlexCMS\Render\Data\BlockPresentation;
+use FlexCMS\Render\Data\BlockRegistry;
+
+/**
+ * Typed public page resolution DTO produced by ResolvePage and consumed by
+ * ReadPublishedPage (Blade HTML) and PageMapper (HTTP v1 JSON).
+ */
+final readonly class PageView
+{
+    /**
+     * @param array<string, string> $headers
+     * @param array<string, mixed> $seo
+     * @param list<array{menuId: string, label: string, href: string, targetNodeId: ?string}> $menu
+     * @param list<array<string, mixed>> $blocks
+     * @param array<string, array<string, mixed>> $entities
+     * @param list<BlockPresentation> $presentations
+     * @param list<string> $closedFields
+     * @param array<string, mixed> $pinnedManifestAssets
+     */
+    public function __construct(
+        public int $status,
+        public string $code,
+        public array $headers,
+        public ?int $generation = null,
+        public ?string $generationLabel = null,
+        public ?string $manifestHash = null,
+        public ?string $nodeId = null,
+        public ?string $locale = null,
+        public ?int $revision = null,
+        public ?string $revisionLabel = null,
+        public ?string $owner = null,
+        public ?string $target = null,
+        public ?string $location = null,
+        public string $canonical = '',
+        public string $canonicalPath = '',
+        public array $seo = [],
+        public array $menu = [],
+        public string $release = '',
+        public string $theme = '',
+        public array $blocks = [],
+        public array $entities = [],
+        public array $presentations = [],
+        public ?BlockRegistry $pinnedRegistry = null,
+        public ?string $cacheKey = null,
+        public bool $cacheHit = false,
+        public array $closedFields = [],
+        public array $pinnedManifestAssets = [],
+    ) {}
+}

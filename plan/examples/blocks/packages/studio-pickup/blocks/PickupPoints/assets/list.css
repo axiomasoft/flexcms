@@ -1,0 +1,18 @@
+@layer blocks {
+    [data-site] .pickup {
+        color: var(--site-ink, #14293b);
+        background-color: var(--site-paper, #fff);
+        font: inherit;
+    }
+
+    [data-site] .pickup__list {
+        margin-block: 0;
+        padding-inline-start: 1.5rem;
+    }
+
+    [data-site] .pickup__row {
+        padding-block: .75rem;
+        border-block-end: 1px solid currentColor;
+        overflow-wrap: anywhere;
+    }
+}

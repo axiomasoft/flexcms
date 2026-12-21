@@ -1,0 +1,13 @@
+{
+  "type": "urn:flex:problem:stale-draft",
+  "status": 409,
+  "code": "stale_draft",
+  "title": "Страница изменена в другой вкладке. Сравните с последней версией.",
+  "requestId": "req1",
+  "errors": [
+    {
+      "field": "front-7.limit",
+      "code": "version_mismatch"
+    }
+  ]
+}

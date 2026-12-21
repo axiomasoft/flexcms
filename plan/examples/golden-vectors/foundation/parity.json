@@ -1,0 +1,21 @@
+{
+  "case": "read-price-v1",
+  "input": {
+    "siteId": "s1",
+    "variantId": "v1",
+    "audience": "authorized",
+    "currency": "RUB"
+  },
+  "expected": {
+    "variantId": "v1",
+    "price": {
+      "minor": "129900",
+      "currency": "RUB"
+    }
+  },
+  "neverExpose": [
+    "cost",
+    "supplier",
+    "internalNote"
+  ]
+}

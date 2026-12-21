@@ -1,0 +1,9 @@
+{
+  "nodeId": "delivery",
+  "instance": "front-7",
+  "fieldId": "limit",
+  "operation": "reset",
+  "expectedVersion": "d6",
+  "baseGeneration": "g42",
+  "schemaRef": "pickup-points-v1"
+}

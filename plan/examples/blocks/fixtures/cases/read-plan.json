@@ -1,0 +1,85 @@
+{
+  "scope": {
+    "installationId": "i1",
+    "siteId": "s1",
+    "locale": "ru",
+    "restoreEpoch": "e1"
+  },
+  "generation": "g43",
+  "reader": "guest",
+  "policyVersion": 7,
+  "source": "city",
+  "sourceVersion": "points-3",
+  "fields": [
+    "id",
+    "title",
+    "address"
+  ],
+  "placements": [
+    {
+      "instance": "front-7",
+      "limit": 2,
+      "requests": [
+        "info2",
+        "info1"
+      ]
+    },
+    {
+      "instance": "side-1",
+      "limit": 2,
+      "requests": [
+        "info3",
+        "info2"
+      ]
+    },
+    {
+      "instance": "side-2",
+      "limit": 2,
+      "requests": [
+        "info1",
+        "info2"
+      ]
+    },
+    {
+      "instance": "private-1",
+      "visible": false,
+      "limit": 1,
+      "requests": [
+        "staff"
+      ]
+    }
+  ],
+  "responseOrder": [
+    "info1",
+    "info2",
+    "info3"
+  ],
+  "expected": {
+    "groupCount": 1,
+    "requestedIds": [
+      "info2",
+      "info1",
+      "info3"
+    ],
+    "entities": [
+      "point:info1",
+      "point:info2",
+      "point:info3"
+    ],
+    "placements": {
+      "front-7": [
+        "point:info2",
+        "point:info1"
+      ],
+      "side-1": [
+        "point:info3",
+        "point:info2"
+      ],
+      "side-2": [
+        "point:info1",
+        "point:info2"
+      ]
+    },
+    "internalHttp": 0
+  }
+}

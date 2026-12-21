@@ -1,0 +1,32 @@
+{
+  "format": "entitlement.v1",
+  "issuer": "issuer-test",
+  "kid": "test-a",
+  "sequence": 7,
+  "receiptId": "r-i1-7",
+  "installationId": "i1",
+  "licenseRef": "lic-test-1",
+  "product": "flexstore",
+  "profile": "store",
+  "domain": "shop.example.test",
+  "issuedAt": "2026-12-15T06:00:00Z",
+  "runGrant": "perpetual",
+  "updatesUntil": "2026-12-31T20:59:59Z",
+  "grantedReleases": [
+    "b1",
+    "b2",
+    "b3"
+  ],
+  "addons": [
+    {
+      "grantId": "g-term",
+      "packageId": "pickup.terms",
+      "versions": [
+        "1.0.0"
+      ],
+      "site": "s1",
+      "reenable": true
+    }
+  ],
+  "mode": "active"
+}

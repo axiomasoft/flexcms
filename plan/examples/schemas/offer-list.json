@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Упорядоченная выдача предложений",
+  "type": "object",
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "offer-item.json"
+      },
+      "maxItems": 24
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false
+  }
+}

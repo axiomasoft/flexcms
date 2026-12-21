@@ -1,0 +1,7 @@
+[
+    ["media", "axiomasoft/corex-media", ["cms", "store", "studio"]],
+    ["access", "axiomasoft/corex-access", ["cms", "store", "studio"]],
+    ["price", "axiomasoft/commerz-pricing", ["store"]],
+    ["stock", "axiomasoft/commerz-inventory", ["store"]],
+    ["checkout", "axiomasoft/commerz-sales", ["store"]]
+]

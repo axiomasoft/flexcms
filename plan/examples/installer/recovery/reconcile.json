@@ -1,0 +1,64 @@
+{
+  "case": "B",
+  "installationId": "i1",
+  "releaseId": "b2-studio-1",
+  "baseReleaseId": "b2",
+  "schemaPlanDigest": "39ef1722ffaf8525437a27bd91f5292bd136ebf2f993c8279bb8d0fc49f38586",
+  "releaseDigest": "39c8934fa928f5b529090d6e1920255db5ec65e557de335a2f05826fdecb9227",
+  "receiptDigest": "c11adbdfeefc99c72d1ad5f0c42fe701d463a4b41b13fb3515e432e09a7411ff",
+  "restoreEpochFrom": "e1",
+  "target": "e2",
+  "baseRestrictionPosition": 56,
+  "requiredPosition": 58,
+  "requiredDigest": "19fc92ba9889026f737cf03152d7260db22b7dbf4f1e2257de4434d89bb75a87",
+  "replayed": [
+    "change-57"
+  ],
+  "expectedOwnStatus": 410,
+  "expectedOtherStatus": 404,
+  "controlTransitions": [
+    {
+      "action": "close",
+      "expectedRevision": 1,
+      "returnedRevision": 2,
+      "mode": "closing"
+    },
+    {
+      "action": "drain",
+      "expectedRevision": 2,
+      "returnedRevision": 3,
+      "mode": "closed",
+      "unresolvedTickets": 0
+    },
+    {
+      "action": "reopen",
+      "expectedRevision": 3,
+      "returnedRevision": 4,
+      "mode": "open",
+      "usedEpochs": [
+        "846f1e1b020cc2eade8807dc4cbd35638fc1887375de47fafc77f7fb0fb54297",
+        "2492c061c40de92b9d07beb6ca95e75707242c62aa6dd4114535a2529df5e527"
+      ]
+    }
+  ],
+  "verifiedMarker": {
+    "installation_id": "019bf6ad-1656-7a8a-838b-5caf55918001",
+    "account_id": "acct-01",
+    "deployment_id": "deployment-demo",
+    "binding_id": "app-demo-01",
+    "binding_generation": 1,
+    "account_incarnation": "incarnation-demo",
+    "restore_epoch": "2492c061c40de92b9d07beb6ca95e75707242c62aa6dd4114535a2529df5e527"
+  },
+  "businessChecks": {
+    "orders": 2,
+    "externalEffects": 2,
+    "missingOrders": 0,
+    "replayedPosts": 0,
+    "oldSessionAccepted": false
+  },
+  "versionSet": "V1",
+  "maxRecoverySeconds": 1800,
+  "decision": "CONTINUE_RECONCILIATION",
+  "trafficAllowed": false
+}

@@ -1,0 +1,60 @@
+{
+  "installationId": "i1",
+  "testMode": true,
+  "recipientId": "demo-receiver",
+  "events": [
+    {
+      "orderId": "01a2792e-30c0-7000-8000-000000000001",
+      "eventId": "01a2792e-30c0-7000-8000-000000000002",
+      "source": "i1/s1/retail",
+      "demand": "order:01a2792e-30c0-7000-8000-000000000001",
+      "receiptId": "receiver-r1",
+      "effectCount": 1,
+      "eventBody": "{\"source\":\"i1/s1/retail\",\"eventId\":\"01a2792e-30c0-7000-8000-000000000002\",\"type\":\"sales.order_placed\",\"version\":1,\"testMode\":true,\"scopeRef\":\"s1\",\"orderId\":\"01a2792e-30c0-7000-8000-000000000001\"}",
+      "eventDigest": "326e1485761cea779fef5f4d35cb4e3f9fe68e0b8ef59c41028017fc313cd2aa",
+      "deliveryId": "d8ab2bcc5d669e8bc40c3a05d3110311b1a5597da02d5759f1e60b91afaf6a1b"
+    },
+    {
+      "orderId": "01a2792f-30c0-7000-8000-000000000001",
+      "eventId": "01a2792f-30c0-7000-8000-000000000002",
+      "source": "i1/s1/retail",
+      "demand": "order:01a2792f-30c0-7000-8000-000000000001",
+      "receiptId": "receiver-r2",
+      "effectCount": 1,
+      "eventBody": "{\"source\":\"i1/s1/retail\",\"eventId\":\"01a2792f-30c0-7000-8000-000000000002\",\"type\":\"sales.order_placed\",\"version\":1,\"testMode\":true,\"scopeRef\":\"s1\",\"orderId\":\"01a2792f-30c0-7000-8000-000000000001\"}",
+      "eventDigest": "df747d44afdcd6653b0ff4ed54742a913f7021318ecc8927a0c740addc73543c",
+      "deliveryId": "36512e88d6dae12b182b0d76c8f91a917ce1673dc8b4b6c2e73c3796f42bb24f"
+    }
+  ],
+  "disputedEvent": "01a2792f-30c0-7000-8000-000000000002",
+  "outcomeBeforeReconciliation": "unknown",
+  "lateResponse": {
+    "attemptId": "A1",
+    "afterSeconds": 40,
+    "restoreEpoch": "e1",
+    "decision": "stale_epoch_response"
+  },
+  "reconciliation": {
+    "attemptId": "A2",
+    "method": "GET",
+    "restoreEpoch": "e2",
+    "receiptId": "receiver-r2",
+    "eventDigest": "df747d44afdcd6653b0ff4ed54742a913f7021318ecc8927a0c740addc73543c",
+    "expectedAttemptsToPost": 0,
+    "result": "delivered"
+  },
+  "negativeCases": [
+    {
+      "probe": "signed_404",
+      "result": "receipt_mismatch"
+    },
+    {
+      "probe": "mismatched_hash",
+      "result": "receipt_mismatch"
+    },
+    {
+      "probe": "missing_local_order",
+      "result": "blocked_missing_order"
+    }
+  ]
+}

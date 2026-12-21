@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Доступный покупателю результат и текущее состояние",
+  "type": "object",
+  "required": [
+    "orderId",
+    "testMode",
+    "current",
+    "accepted"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
+      "minLength": 36,
+      "maxLength": 36
+    },
+    "testMode": {
+      "const": true
+    },
+    "current": {
+      "type": "object",
+      "required": [
+        "order",
+        "payment",
+        "fulfillment"
+      ],
+      "properties": {
+        "order": {
+          "enum": [
+            "placed",
+            "cancelled",
+            "completed"
+          ]
+        },
+        "payment": {
+          "enum": [
+            "unpaid",
+            "authorized",
+            "partially_paid",
+            "paid",
+            "partially_refunded",
+            "refunded"
+          ]
+        },
+        "fulfillment": {
+          "enum": [
+            "unfulfilled",
+            "partially_fulfilled",
+            "fulfilled",
+            "partially_returned",
+            "returned"
+          ]
+        }
+      }
+    },
+    "accepted": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "placement",
+            "terms"
+          ],
+          "properties": {
+            "placement": {
+              "$ref": "placement.json"
+            },
+            "terms": {
+              "$ref": "terms.json"
+            },
+            "execution_refs": false,
+            "executionRefs": false,
+            "subjectId": false,
+            "customer_ref": false
+          }
+        },
+        {
+          "type": "null",
+          "description": "Только для исторической записи, у которой доказано отсутствие старого предложения."
+        }
+      ]
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false
+  }
+}

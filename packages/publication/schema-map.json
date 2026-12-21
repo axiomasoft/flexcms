@@ -1,0 +1,38 @@
+{
+    "id": "flexcms/publication:tenant",
+    "package": "flexcms/publication",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": ["pgsql"],
+    "requires": [],
+    "prerequisiteSets": [
+        "axiomasoft/packman-modules:tenant",
+        "flexcms/sites:tenant",
+        "flexcms/content:tenant",
+        "flexcms/media-publication:tenant"
+    ],
+    "migrations": [
+        {
+            "migration": "2026_12_16_000300_create_pub_tables",
+            "sha256": "a13cd1a2cf3516df9c93d3a4fdedb3445ad46bdf78e7ef89e53a3a187a70b681",
+            "tables": [
+                "pub_generations",
+                "pub_heads",
+                "pub_routes"
+            ],
+            "alteredTables": [],
+            "hasTablesFalse": true,
+            "extendsClass": "PackmanMigration",
+            "indexes": [
+                {
+                    "name": "pub_routes_canonical_uq",
+                    "table": "pub_routes",
+                    "owner": "flexcms/publication"
+                }
+            ]
+        }
+    ]
+}

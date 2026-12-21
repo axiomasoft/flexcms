@@ -1,0 +1,13 @@
+@layer blocks {
+    [data-site] .pickup--compact .pickup__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: .25rem .75rem;
+        padding-block: .375rem;
+    }
+
+    [data-site] .pickup--compact .pickup__row strong {
+        color: var(--site-accent, #124d42);
+    }
+}

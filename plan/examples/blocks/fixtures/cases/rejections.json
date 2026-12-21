@@ -1,0 +1,53 @@
+[
+  {
+    "source": "fixtures/documents/delivery-r8.json",
+    "path": "/slots/main/1/instance",
+    "replace": "intro-2",
+    "expect": "duplicate_instance"
+  },
+  {
+    "source": "fixtures/documents/delivery-r8.json",
+    "path": "/slots/main/1/overrides/limit",
+    "replace": 0,
+    "expect": "field_out_of_range"
+  },
+  {
+    "source": "fixtures/documents/delivery-r8.json",
+    "path": "/slots/main/1/overrides/limit",
+    "replace": "8",
+    "expect": "field_out_of_range"
+  },
+  {
+    "source": "fixtures/documents/delivery-r8.json",
+    "path": "/slots/main/1/variant",
+    "replace": "ghost",
+    "expect": "unknown_variant"
+  },
+  {
+    "source": "fixtures/expected/page-g43.json",
+    "path": "/blocks/1/data/refs/0",
+    "replace": "point:deleted",
+    "expect": "unresolved_reference"
+  },
+  {
+    "source": "fixtures/expected/older-client-input.json",
+    "path": "/blocks/2/fallback/href",
+    "replace": "/outside",
+    "required": [
+      "promo-3"
+    ],
+    "expect": "missing_action_fallback"
+  },
+  {
+    "source": "fixtures/expected/store-g43.json",
+    "path": "/entities/offer:v1/price/minor",
+    "replace": 129900,
+    "expect": "invalid_offer"
+  },
+  {
+    "source": "fixtures/expected/store-g43.json",
+    "path": "/entities/offer:v1/available",
+    "replace": "false",
+    "expect": "invalid_offer"
+  }
+]

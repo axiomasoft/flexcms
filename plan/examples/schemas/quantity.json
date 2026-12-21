@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Абсолютное количество варианта",
+  "type": "object",
+  "required": [
+    "variantId",
+    "quantity",
+    "expectedVersion"
+  ],
+  "properties": {
+    "variantId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

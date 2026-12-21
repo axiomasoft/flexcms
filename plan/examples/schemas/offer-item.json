@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Публичный вариант товара",
+  "type": "object",
+  "required": [
+    "variantId",
+    "title",
+    "price",
+    "available"
+  ],
+  "properties": {
+    "variantId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^,\\s/]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "price": {
+      "$ref": "money.json"
+    },
+    "available": {
+      "type": "boolean"
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false,
+    "cost": false,
+    "stockLevel": false
+  }
+}

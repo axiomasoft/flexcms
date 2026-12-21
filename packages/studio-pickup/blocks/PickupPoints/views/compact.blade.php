@@ -1,0 +1,16 @@
+<ul class="pickup pickup__list pickup--compact" aria-label="{{ $view->label }}">
+    @forelse ($view->items as $point)
+        <li class="pickup__row">
+            <strong>{{ $point->title }}</strong>
+            <span>{{ $point->address }}</span>
+            @if (isset($point->district))
+                <span>{{ $point->district }}</span>
+            @endif
+            @if (isset($point->message))
+                <span class="pickup__message">{{ $point->message }}</span>
+            @endif
+        </li>
+    @empty
+        <li>{{ $view->emptyText }}</li>
+    @endforelse
+</ul>

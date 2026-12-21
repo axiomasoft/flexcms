@@ -1,0 +1,13 @@
+{
+  "baseRestrictionPosition": 56,
+  "requiredPosition": 58,
+  "restoreEpochFrom": "e1",
+  "target": "e2",
+  "versionSet": "V1",
+  "releaseId": "b2-studio-1",
+  "deniedUses": [
+    "use-8"
+  ],
+  "expectedOwnStatus": 410,
+  "expectedOtherStatus": 404
+}

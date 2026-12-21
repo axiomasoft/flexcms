@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Безопасная ошибка публичных операций C6 и C7",
+  "type": "object",
+  "required": [
+    "type",
+    "title",
+    "status",
+    "code",
+    "requestId"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^urn:flex:problem:[a-z0-9-]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "integer"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "field",
+          "code"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "execution_refs": false,
+    "executionRefs": false,
+    "subjectId": false,
+    "customer_ref": false
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "const": 400
+        },
+        "code": {
+          "enum": [
+            "missing_idempotency_key"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": 403
+        },
+        "code": {
+          "enum": [
+            "forbidden",
+            "store_restricted"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": 404
+        },
+        "code": {
+          "enum": [
+            "not_found"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": 409
+        },
+        "code": {
+          "enum": [
+            "idempotency_conflict",
+            "cart_changed",
+            "quote_changed",
+            "offer_expired",
+            "pickup_unavailable",
+            "insufficient_stock",
+            "cart_already_placed"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": 422
+        },
+        "code": {
+          "enum": [
+            "invalid_input"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "const": 503
+        },
+        "code": {
+          "enum": [
+            "retry_later"
+          ]
+        }
+      }
+    }
+  ]
+}

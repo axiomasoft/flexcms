@@ -1,0 +1,158 @@
+[
+  {
+    "name": "all",
+    "requested": "compact",
+    "available": [
+      "project:compact",
+      "theme:compact",
+      "parent:compact",
+      "package:compact"
+    ],
+    "expect": "project:compact"
+  },
+  {
+    "name": "no-project",
+    "requested": "compact",
+    "available": [
+      "theme:compact",
+      "parent:compact"
+    ],
+    "expect": "theme:compact"
+  },
+  {
+    "name": "parent",
+    "requested": "compact",
+    "available": [
+      "parent:compact",
+      "package:compact"
+    ],
+    "expect": "parent:compact"
+  },
+  {
+    "name": "exact-vs-local",
+    "requested": "compact",
+    "available": [
+      "project:default",
+      "package:compact"
+    ],
+    "expect": "package:compact"
+  },
+  {
+    "name": "exact-vs-theme",
+    "requested": "compact",
+    "available": [
+      "theme:default",
+      "parent:compact"
+    ],
+    "expect": "parent:compact"
+  },
+  {
+    "name": "implicit",
+    "requested": null,
+    "available": [
+      "project:compact",
+      "theme:default"
+    ],
+    "expect": "theme:default"
+  },
+  {
+    "name": "allowed-fallback",
+    "requested": "legacy",
+    "available": [
+      "theme:default"
+    ],
+    "expect": "theme:default",
+    "fallback": true
+  },
+  {
+    "name": "unknown",
+    "requested": "ghost",
+    "available": [
+      "package:default"
+    ],
+    "expect": "unknown_variant"
+  },
+  {
+    "name": "contract",
+    "requested": "compact",
+    "available": [
+      "project:compact",
+      "package:compact"
+    ],
+    "expect": "view_contract_mismatch",
+    "badContract": "project:compact"
+  },
+  {
+    "name": "missing-style",
+    "requested": "compact",
+    "available": [
+      "project:compact",
+      "package:compact"
+    ],
+    "expect": "assets_unavailable",
+    "missingAsset": "project:compact"
+  },
+  {
+    "name": "cycle",
+    "requested": "compact",
+    "available": [
+      "theme:compact"
+    ],
+    "expect": "cycle",
+    "parents": {
+      "agency": "agency"
+    }
+  },
+  {
+    "name": "second-site",
+    "requested": "compact",
+    "available": [
+      "package:compact"
+    ],
+    "expect": "package:compact",
+    "afterSite": "s1",
+    "site": "s2"
+  },
+  {
+    "name": "inherit",
+    "requested": "compact",
+    "available": [
+      "project:compact",
+      "package:compact"
+    ],
+    "expect": "project:compact",
+    "css": [
+      "list",
+      "compact"
+    ],
+    "copies": 3
+  },
+  {
+    "name": "replace",
+    "requested": "compact",
+    "available": [
+      "project:compact",
+      "package:compact"
+    ],
+    "expect": "project:compact",
+    "css": [
+      "list",
+      "project-compact"
+    ],
+    "replace": "compact",
+    "assetVersion": 1
+  },
+  {
+    "name": "old-tab",
+    "requested": "compact",
+    "available": [
+      "package:compact"
+    ],
+    "expect": "package:compact",
+    "releases": [
+      "b1",
+      "b2"
+    ],
+    "oldAssetsRequired": true
+  }
+]

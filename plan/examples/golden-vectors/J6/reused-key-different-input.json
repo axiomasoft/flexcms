@@ -1,0 +1,10 @@
+{
+  "cartId": "01a2792a-8740-7000-8000-000000000001",
+  "cartVersion": 3,
+  "offerId": "01a2792d-4660-7000-8000-000000000001",
+  "termsHash": "7a51a2718169c60349f94944f6e22e06356f77aabbee20f4b959e902bb0a1eaa",
+  "expectedTotal": {
+    "minor": "129901",
+    "currency": "RUB"
+  }
+}

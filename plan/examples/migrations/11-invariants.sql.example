@@ -1,0 +1,64 @@
+-- Технические выборки приёмки. Не применять как реализацию пользовательского чтения.
+-- На одноразовой БД стенда оператора, в проверенной S. Каждый блок независим.
+
+-- J1. Основной домен должен принадлежать сайту, ожидание ноль нарушений.
+SELECT s.site_id FROM sit_sites s
+ LEFT JOIN sit_domains d ON (s.installation_id,s.site_id,s.canonical_domain) =
+                            (d.installation_id,d.site_id,d.host)
+ WHERE s.installation_id=:i AND s.site_id=:s AND d.host IS NULL;
+
+-- J2/J3. Выдача старой редакции после общей правки допустима лишь с новым поколением.
+SELECT g.generation,g.manifest#>>'{nodes,delivery,ru}' AS delivery_revision,
+       g.manifest#>>'{nodes,weekly,ru}' AS section_revision,
+       (SELECT count(*) FROM sys_outbox_messages o
+         WHERE o.message_id=g.event_id::text AND o.source=:publication_source
+           AND o.name='publication.changed' AND o.account_id=:account) AS messages
+  FROM pub_generations g
+ WHERE g.installation_id=:i AND g.site_id=:s AND g.generation BETWEEN 41 AND 43
+ ORDER BY g.generation;
+-- До обычной очистки ожидаются 41/r8/w1/1, 42/r8/w2/1, 43/r9/w2/1.
+-- Отдельно проверить соответствие incarnation, workspace, S и эпохи в конверте.
+
+-- J4. Сдвиг курсора не заменяет проверку с начала. Сравнить 100000/2 и 100000/0.
+SELECT count(*) AS total,
+       count(*) FILTER (WHERE district IS NULL OR btrim(district)='') AS unresolved
+  FROM cst_pickup_points WHERE installation_id=:i AND site_id=:s;
+
+-- J6. Только в стенде Sales. Для A после T3 ожидаются converted/4, single,
+-- версия снимка 3, total_minor 129900, одна строка, один резерв и одно событие.
+SELECT c.state,c.version,p.mode,q.cart_version,o.total_minor,
+       (SELECT count(*) FROM cmz_order_lines l WHERE l.order_id=o.id) AS line_count,
+       (SELECT count(*) FROM cmz_stock_reservations r
+         WHERE r.demand='order:'||o.id::text AND r.state='active') AS active_claims,
+       (SELECT count(*) FROM cmz_outbox_messages m
+         WHERE m.type='sales.order_placed' AND m.event_id=:event_id) AS matching_event
+  FROM cmz_carts c
+  LEFT JOIN cmz_cart_placements p ON p.cart_id=c.id
+  LEFT JOIN cmz_orders o ON o.id=p.order_id AND o.cart_id=c.id
+  LEFT JOIN cmz_checkout_offers q ON q.accepted_order_id=o.id AND q.cart_id=c.id
+       AND q.scope_ref=:scope_ref AND q.subject_ref=:subject_ref
+ WHERE c.id=:cart AND c.channel_id=:channel_id;
+-- Независимо сверить число всех фактов агрегата, включая возможный второй eventId.
+SELECT count(*) AS order_events FROM cmz_outbox_messages
+ WHERE type='sales.order_placed' AND aggregate_ref=:order_ref;
+SELECT on_hand,reserved,safety_stock FROM cmz_stock_levels
+ WHERE stock_item_id=:stock_item AND location_id=:location;
+SELECT count(*) AS receipts FROM cmz_operation_receipts
+ WHERE scope='sales.confirm_offer.v1' AND key=:derived_key AND result IS NOT NULL;
+
+-- J7. Исполнитель A возвращается после захвата B. UPDATE с номером 11 должен
+-- затронуть ноль строк, здесь остаются 12 и ожидаемая стадия B.
+SELECT lease_no,stage FROM ext_requests
+ WHERE installation_id=:i AND site_id=:s AND action='install' AND operation_key=:op;
+
+-- J8. Исходная область не заменяет новое подтверждение C2.
+SELECT h.generation,d.version,g.first_published_at IS NOT NULL AS was_public,
+       g.revoked_at IS NOT NULL AS revoked
+  FROM pub_heads h
+  JOIN cms_drafts d USING (installation_id,site_id)
+  JOIN mga_grants g USING (installation_id,site_id)
+ WHERE h.installation_id=:i AND h.site_id=:s AND d.node_id='promo'
+   AND d.locale='ru' AND g.grant_id=:grant;
+-- Ожидание 46/8/true/true. Затем HTML и API без d8, на своей области 410.
+-- Обеим продажам повторить сверку J6 с их собственными идентификаторами.
+-- Остаток после второго прихода сверять отдельно, не применять исходный итог J6 к J8.

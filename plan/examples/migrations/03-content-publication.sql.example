@@ -1,0 +1,179 @@
+-- Content. Вид узла стабилен. Значения документа версионируются.
+CREATE TABLE cms_nodes (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    node_id varchar(96) COLLATE "C" NOT NULL,
+    kind varchar(16) NOT NULL,
+    CONSTRAINT cms_nodes_pk PRIMARY KEY (installation_id, site_id, node_id),
+    CONSTRAINT cms_nodes_kind_ck CHECK (node_id <> '' AND kind IN ('page','section','menu'))
+);
+
+CREATE TABLE cms_revisions (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    node_id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    revision bigint NOT NULL,
+    format smallint NOT NULL,
+    schema_version integer NOT NULL,
+    document jsonb NOT NULL,
+    author_id uuid NOT NULL,
+    source varchar(96) NOT NULL,
+    document_hash varchar(64) NOT NULL,
+    created_at timestamptz(6) NOT NULL,
+    CONSTRAINT cms_revisions_pk PRIMARY KEY
+        (installation_id, site_id, node_id, locale, revision),
+    CONSTRAINT cms_revisions_node_fk FOREIGN KEY (installation_id, site_id, node_id)
+        REFERENCES cms_nodes (installation_id, site_id, node_id) ON DELETE RESTRICT,
+    CONSTRAINT cms_revisions_metadata_ck CHECK (locale <> '' AND revision > 0
+        AND format > 0 AND schema_version > 0 AND source <> ''
+        AND document_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT cms_revisions_envelope_ck CHECK (jsonb_typeof(document) = 'object'
+        AND document @> jsonb_build_object('nodeId',node_id,'locale',locale,
+                                          'format',format,'schemaVersion',schema_version))
+);
+
+CREATE TABLE cms_drafts (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    node_id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    base_revision bigint,
+    version bigint NOT NULL,
+    document jsonb NOT NULL,
+    author_id uuid NOT NULL,
+    operation_key varchar(128) NOT NULL,
+    input_hash varchar(64) NOT NULL,
+    updated_at timestamptz(6) NOT NULL,
+    CONSTRAINT cms_drafts_pk PRIMARY KEY (installation_id, site_id, node_id, locale),
+    CONSTRAINT cms_drafts_node_fk FOREIGN KEY (installation_id, site_id, node_id)
+        REFERENCES cms_nodes (installation_id, site_id, node_id) ON DELETE RESTRICT,
+    CONSTRAINT cms_drafts_base_fk FOREIGN KEY
+        (installation_id, site_id, node_id, locale, base_revision)
+        REFERENCES cms_revisions (installation_id, site_id, node_id, locale, revision)
+        MATCH SIMPLE ON DELETE RESTRICT,
+    CONSTRAINT cms_drafts_content_ck CHECK (version > 0 AND locale <> ''
+        AND operation_key <> '' AND input_hash ~ '^[0-9a-f]{64}$'
+        AND jsonb_typeof(document) = 'object'
+        AND document @> jsonb_build_object('nodeId',node_id,'locale',locale))
+);
+
+CREATE TABLE cms_references (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    node_id varchar(96) COLLATE "C" NOT NULL,
+    locale varchar(16) NOT NULL,
+    revision bigint NOT NULL,
+    ordinal integer NOT NULL,
+    kind varchar(32) NOT NULL,
+    target varchar(191) COLLATE "C" NOT NULL,
+    location jsonb NOT NULL,
+    field_id varchar(128) NOT NULL,
+    CONSTRAINT cms_references_pk PRIMARY KEY
+        (installation_id, site_id, node_id, locale, revision, ordinal),
+    CONSTRAINT cms_references_revision_fk FOREIGN KEY
+        (installation_id, site_id, node_id, locale, revision)
+        REFERENCES cms_revisions (installation_id, site_id, node_id, locale, revision)
+        ON DELETE RESTRICT,
+    CONSTRAINT cms_references_location_ck CHECK (ordinal > 0 AND kind <> ''
+        AND target <> '' AND jsonb_typeof(location) = 'object' AND field_id <> '')
+);
+CREATE INDEX cms_references_incoming_ix ON cms_references
+    (installation_id, site_id, kind, target, locale, node_id, revision);
+
+-- Publication. Только принятые переходы попадают в историю.
+CREATE TABLE pub_generations (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    generation bigint NOT NULL,
+    base_generation bigint,
+    operation_key varchar(128) NOT NULL,
+    input_hash varchar(64) NOT NULL,
+    subject_id uuid NOT NULL,
+    impact_hash varchar(64) NOT NULL,
+    manifest jsonb NOT NULL,
+    manifest_hash varchar(64) NOT NULL,
+    event_id uuid NOT NULL,
+    created_at timestamptz(6) NOT NULL,
+    CONSTRAINT pub_generations_pk PRIMARY KEY (installation_id, site_id, generation),
+    CONSTRAINT pub_generations_command_uq UNIQUE (installation_id, site_id, operation_key),
+    CONSTRAINT pub_generations_event_id_uq UNIQUE (event_id),
+    CONSTRAINT pub_generations_base_fk FOREIGN KEY (installation_id, site_id, base_generation)
+        REFERENCES pub_generations (installation_id, site_id, generation)
+        MATCH SIMPLE ON DELETE RESTRICT,
+    CONSTRAINT pub_generations_chain_ck CHECK (generation > 0 AND operation_key <> ''
+        AND ((generation = 1 AND base_generation IS NULL)
+            OR (base_generation IS NOT NULL AND base_generation = generation - 1))),
+    CONSTRAINT pub_generations_hashes_ck CHECK (input_hash ~ '^[0-9a-f]{64}$'
+        AND manifest_hash ~ '^[0-9a-f]{64}$' AND impact_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT pub_generations_manifest_ck CHECK (
+        (jsonb_typeof(manifest) = 'object' AND jsonb_typeof(manifest->'nodes') = 'object'
+         AND jsonb_typeof(manifest->'routes') = 'array'
+         AND jsonb_typeof(manifest->'grants') = 'array') IS TRUE)
+);
+
+CREATE TABLE pub_heads (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    generation bigint,
+    CONSTRAINT pub_heads_pk PRIMARY KEY (installation_id, site_id),
+    CONSTRAINT pub_heads_generation_fk FOREIGN KEY (installation_id, site_id, generation)
+        REFERENCES pub_generations (installation_id, site_id, generation)
+        MATCH SIMPLE ON DELETE RESTRICT
+);
+
+CREATE TABLE pub_routes (
+    installation_id uuid NOT NULL,
+    site_id uuid NOT NULL,
+    locale varchar(16) NOT NULL,
+    generation bigint NOT NULL,
+    normalized_path text COLLATE "C" NOT NULL,
+    owner varchar(64) NOT NULL,
+    target varchar(191) COLLATE "C" NOT NULL,
+    kind varchar(16) NOT NULL,
+    indexable boolean NOT NULL,
+    CONSTRAINT pub_routes_pk PRIMARY KEY
+        (installation_id, site_id, locale, generation, normalized_path),
+    CONSTRAINT pub_routes_external_uq UNIQUE
+        (installation_id, site_id, generation, normalized_path),
+    CONSTRAINT pub_routes_generation_fk FOREIGN KEY (installation_id, site_id, generation)
+        REFERENCES pub_generations (installation_id, site_id, generation) ON DELETE RESTRICT,
+    CONSTRAINT pub_routes_kind_ck CHECK (
+        kind IN ('canonical','redirect','gone') AND (NOT indexable OR kind = 'canonical')
+        AND owner <> '' AND target <> '' AND locale <> ''),
+    CONSTRAINT pub_routes_path_ck CHECK (
+        octet_length(normalized_path) BETWEEN 1 AND 1536
+        AND normalized_path IS NFC NORMALIZED
+        AND left(normalized_path,1) = '/' AND position('//' IN normalized_path) = 0
+        AND (normalized_path = '/' OR right(normalized_path,1) <> '/'))
+);
+CREATE UNIQUE INDEX pub_routes_canonical_uq ON pub_routes
+    (installation_id, site_id, locale, generation, owner, target)
+    WHERE kind = 'canonical';
+
+-- Пример для Publication. Ссылку redirect разрешаем сразу в canonical.
+-- Предварительный полный обход также обязателен. Строки W1 только добавляются.
+CREATE FUNCTION pub_check_redirect() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pub_routes r
+         WHERE (r.installation_id,r.site_id,r.locale,r.generation,r.owner,r.target) =
+               (NEW.installation_id,NEW.site_id,NEW.locale,NEW.generation,NEW.owner,NEW.target)
+           AND r.kind = 'canonical'
+    ) THEN
+        RAISE EXCEPTION 'missing_canonical' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+CREATE CONSTRAINT TRIGGER pub_routes_redirect_ck
+    AFTER INSERT ON pub_routes DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW WHEN (NEW.kind = 'redirect') EXECUTE FUNCTION pub_check_redirect();
+
+-- Дополнительное ограничение прикладной роли из присвоений при выпуске.
+-- Владелец последовательно выполняет только свою строку. Имена ролей условны.
+GRANT SELECT, INSERT ON cms_nodes, cms_revisions TO flex_app;
+GRANT SELECT, INSERT, UPDATE ON cms_drafts TO flex_app;
+GRANT SELECT, INSERT, DELETE ON cms_references TO flex_app;
+GRANT SELECT, INSERT ON pub_generations, pub_routes TO flex_app;
+GRANT SELECT, INSERT, UPDATE (generation) ON pub_heads TO flex_app;

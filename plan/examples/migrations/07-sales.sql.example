@@ -1,0 +1,90 @@
+-- Только Commerz Sales, новый up() после 2026_12_02_000001_create_commerz_order_groups.
+-- Физические имена при штатном префиксе cmz_ и пустом префиксе соединения.
+CREATE TABLE cmz_checkout_offers (
+    offer_id uuid NOT NULL,
+    cart_id uuid NOT NULL,
+    cart_version integer NOT NULL,
+    scope_ref varchar(191) NOT NULL,
+    subject_ref varchar(191) NOT NULL,
+    terms_version varchar(32) NOT NULL,
+    terms jsonb NOT NULL,
+    terms_hash varchar(64) NOT NULL,
+    execution_refs jsonb NOT NULL,
+    issued_at timestamptz(6) NOT NULL,
+    expires_at timestamptz(6) NOT NULL,
+    accepted_order_id uuid,
+    accepted_at timestamptz(6),
+    CONSTRAINT cmz_checkout_offers_pk PRIMARY KEY (offer_id),
+    CONSTRAINT cmz_checkout_offers_cart_id_fk FOREIGN KEY (cart_id)
+        REFERENCES cmz_carts (id) ON DELETE RESTRICT,
+    CONSTRAINT cmz_checkout_offers_accepted_order_id_cart_id_fk
+        FOREIGN KEY (accepted_order_id, cart_id)
+        REFERENCES cmz_orders (id, cart_id) MATCH SIMPLE ON DELETE RESTRICT,
+    CONSTRAINT cmz_checkout_offers_window_ck CHECK (
+        cart_version > 0 AND isfinite(issued_at) AND isfinite(expires_at)
+        AND issued_at < expires_at AND scope_ref <> '' AND subject_ref <> ''),
+    CONSTRAINT cmz_checkout_offers_acceptance_ck CHECK (
+        (accepted_order_id IS NULL) = (accepted_at IS NULL)
+        AND (accepted_at IS NULL OR (accepted_at >= issued_at AND accepted_at < expires_at))),
+    CONSTRAINT cmz_checkout_offers_terms_ck CHECK (
+        terms_hash ~ '^[0-9a-f]{64}$' AND terms_version <> ''
+        AND (jsonb_typeof(terms) = 'object'
+         AND terms @> jsonb_build_object('schema', terms_version)
+         AND jsonb_typeof(terms->'testMode') = 'boolean'
+         AND jsonb_typeof(terms->'lines') = 'array'
+         AND terms->'lines' <> '[]'::jsonb
+         AND jsonb_typeof(terms->'totals') = 'object') IS TRUE),
+    CONSTRAINT cmz_checkout_offers_execution_refs_ck CHECK (
+        (jsonb_typeof(execution_refs) = 'object'
+         AND jsonb_typeof(execution_refs->'storeId') = 'string'
+         AND jsonb_typeof(execution_refs->'channelId') = 'string'
+         AND jsonb_typeof(execution_refs->'sellerRef') = 'string'
+         AND jsonb_typeof(execution_refs->'lines') = 'array'
+         AND execution_refs->'lines' <> '[]'::jsonb
+         AND (NOT jsonb_exists(terms,'pickup') OR
+             jsonb_typeof(execution_refs->'pickupPointId') = 'string')) IS TRUE)
+);
+CREATE UNIQUE INDEX cmz_checkout_offers_accepted_order_id_uq
+    ON cmz_checkout_offers (accepted_order_id) WHERE accepted_order_id IS NOT NULL;
+CREATE UNIQUE INDEX cmz_checkout_offers_cart_id_uq
+    ON cmz_checkout_offers (cart_id) WHERE accepted_order_id IS NOT NULL;
+CREATE INDEX cmz_checkout_offers_cart_id_issued_at_ix
+    ON cmz_checkout_offers (cart_id, issued_at);
+CREATE INDEX cmz_checkout_offers_expires_at_offer_id_ix
+    ON cmz_checkout_offers (expires_at, offer_id) WHERE accepted_order_id IS NULL;
+
+-- Дополнительная защита у владельца, без проверки часов сервера для T2 в триггере.
+CREATE FUNCTION cmz_guard_checkout_offer() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.accepted_order_id IS NOT NULL THEN
+            RAISE EXCEPTION 'already_accepted_on_insert' USING ERRCODE = '23514';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.accepted_order_id IS NOT NULL THEN
+        RAISE EXCEPTION 'accepted_offer_immutable' USING ERRCODE = '23514';
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        IF clock_timestamp() < OLD.expires_at THEN
+            RAISE EXCEPTION 'offer_not_expired' USING ERRCODE = '23514';
+        END IF;
+        RETURN OLD;
+    END IF;
+    IF NEW.accepted_order_id IS NULL OR NEW.accepted_at IS NULL OR
+       (to_jsonb(OLD) - 'accepted_at' - 'accepted_order_id') IS DISTINCT FROM
+       (to_jsonb(NEW) - 'accepted_at' - 'accepted_order_id') THEN
+        RAISE EXCEPTION 'offer_snapshot_immutable' USING ERRCODE = '23514';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM cmz_cart_placements
+         WHERE cart_id = NEW.cart_id AND mode = 'single' AND order_id = NEW.accepted_order_id
+    ) THEN
+        RAISE EXCEPTION 'missing_single_placement' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$fn$;
+CREATE TRIGGER cmz_checkout_offers_guard
+    BEFORE INSERT OR UPDATE OR DELETE ON cmz_checkout_offers
+    FOR EACH ROW EXECUTE FUNCTION cmz_guard_checkout_offer();
