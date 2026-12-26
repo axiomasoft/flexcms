@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Studio\Pickup\Types;
 
 use InvalidArgumentException;
+use Studio\Pickup\Queries\ListPickupPoints;
+use Studio\Pickup\Queries\PreparePointSnapshot;
 
 /**
  * Single source of truth in Git for the `studio.pickup-point` editorial structured type.
@@ -167,14 +169,14 @@ final class PickupPointType
                     'optionalFields' => ['district', 'hoursText', 'pickupRef', 'photos', 'cityId'],
                 ],
                 [
-                    'view' => 'Studio\\Pickup\\Queries\\ListPickupPoints',
+                    'view' => ListPickupPoints::class,
                     'kind' => 'query',
                     'variants' => ['public', 'editorial'],
                     'requiredFields' => ['id', 'title', 'cityId'],
                     'optionalFields' => ['address', 'pickupRef', 'hoursText', 'photos', 'district'],
                 ],
                 [
-                    'view' => 'Studio\\Pickup\\Queries\\PreparePointSnapshot',
+                    'view' => PreparePointSnapshot::class,
                     'kind' => 'snapshot',
                     'variants' => ['v1', 'v2'],
                     'requiredFields' => ['id', 'version', 'title', 'cityId'],

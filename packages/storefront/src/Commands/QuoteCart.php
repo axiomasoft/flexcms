@@ -12,12 +12,22 @@ use FlexStore\Storefront\Data\DemoRefs;
 
 final readonly class QuoteCart extends CartCommand
 {
-    protected const OPERATION = 'storefront.quote.v1';
+    protected const string OPERATION = 'storefront.quote.v1';
 
-    protected const FIELDS = 2;
+    protected const int FIELDS = 2;
 
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     protected function apply(SiteScope $site, Viewer $viewer, DemoRefs $refs, array $input): array
     {
-        return app(CheckoutAdapter::class)->quote($site, $viewer, $refs, new CartId($input['cartId']), $input['expectedVersion']);
+        $cartId = $input['cartId'] ?? null;
+        $expectedVersion = $input['expectedVersion'] ?? null;
+        if (! is_string($cartId) || ! is_int($expectedVersion)) {
+            throw new \InvalidArgumentException;
+        }
+
+        return app(CheckoutAdapter::class)->quote($site, $viewer, $refs, new CartId($cartId), $expectedVersion);
     }
 }

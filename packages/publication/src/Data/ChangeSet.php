@@ -78,7 +78,7 @@ final readonly class ChangeSet
             $locales = $this->revisions[$nodeId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[(string) $nodeId][(string) $locale] = (int) $rev;
+                $out[$nodeId][$locale] = $rev;
             }
         }
 
@@ -174,16 +174,42 @@ final readonly class ChangeSet
             );
         }
 
+        $rawRevisions = is_array($data['revisions'] ?? null) ? $data['revisions'] : [];
+        $revisions = [];
+        foreach ($rawRevisions as $nodeId => $locales) {
+            if (! is_array($locales)) {
+                continue;
+            }
+            foreach ($locales as $locale => $rev) {
+                if (is_int($rev)) {
+                    $revisions[(string) $nodeId][(string) $locale] = $rev;
+                }
+            }
+        }
+
+        $rawWithdrawals = is_array($data['withdrawals'] ?? null) ? $data['withdrawals'] : [];
+        $withdrawals = [];
+        foreach ($rawWithdrawals as $nodeId => $locales) {
+            if (! is_array($locales)) {
+                continue;
+            }
+            foreach ($locales as $locale => $rev) {
+                if (is_int($rev)) {
+                    $withdrawals[(string) $nodeId][(string) $locale] = $rev;
+                }
+            }
+        }
+
         return new self(
             baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
-            revisions: is_array($data['revisions'] ?? null) ? $data['revisions'] : [],
-            snapshots: is_array($data['snapshots'] ?? null) ? $data['snapshots'] : [],
+            revisions: $revisions,
+            snapshots: self::nestedMap($data['snapshots'] ?? null),
             grants: $grants,
             theme: (string) ($data['theme'] ?? 'agency'),
             release: (string) ($data['release'] ?? 'b1'),
             purpose: (string) ($data['purpose'] ?? 'publish'),
-            lockedValuesByInstance: is_array($data['lockedValuesByInstance'] ?? null) ? $data['lockedValuesByInstance'] : [],
-            themeDefaultsByBlock: is_array($data['themeDefaultsByBlock'] ?? null) ? $data['themeDefaultsByBlock'] : [],
+            lockedValuesByInstance: self::nestedMap($data['lockedValuesByInstance'] ?? null),
+            themeDefaultsByBlock: self::nestedMap($data['themeDefaultsByBlock'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
             routeContributions: $contribs,
             reservedPrefixes: is_array($data['reservedPrefixes'] ?? null) ? array_values($data['reservedPrefixes']) : [],
@@ -192,12 +218,42 @@ final readonly class ChangeSet
             canonicalDomain: isset($data['canonicalDomain']) ? (string) $data['canonicalDomain'] : null,
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             catalogAdapter: $catalogAdapter,
-            assets: is_array($data['assets'] ?? null) ? $data['assets'] : [],
+            assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
             preservePreviousRoutes: (bool) ($data['preservePreviousRoutes'] ?? true),
             supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
             replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
             releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
-            withdrawals: $data['withdrawals'] ?? [],
+            withdrawals: $withdrawals,
         );
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function nestedMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_array($value)) {
+                $out[(string) $key] = self::stringKeyedArray($value);
+            }
+        }
+
+        return $out;
     }
 }

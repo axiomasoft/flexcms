@@ -7,6 +7,9 @@ namespace Studio\Pickup\Schema;
 use FlexCMS\SchemaTool\CompileType;
 use PhpParser\Error as PhpParserError;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use Studio\Pickup\Exceptions\SchemaCompileException;
@@ -95,8 +98,8 @@ final readonly class ProposalPhpAstVerifier
         }
 
         $finder = new NodeFinder;
-        foreach ([Node\Expr\Eval_::class, Node\Expr\Include_::class, Node\Expr\ShellExec::class] as $forbidden) {
-            if ($finder->findFirstInstanceOf($ast, $forbidden) !== null) {
+        foreach ([Expr\Eval_::class, Expr\Include_::class, Expr\ShellExec::class] as $forbidden) {
+            if ($finder->findFirstInstanceOf($ast, $forbidden) instanceof Node) {
                 throw new SchemaCompileException(
                     'proposal_patch_roundtrip_mismatch',
                     'Patched PHP source contains forbidden dynamic execution node.',
@@ -114,23 +117,20 @@ final readonly class ProposalPhpAstVerifier
 
         $constants = $this->extractClassStringConstants($classNode);
         $describeMethod = $classNode->getMethod('describe');
-        if ($describeMethod === null || ! $describeMethod->isStatic() || $describeMethod->stmts === null) {
+        if (! $describeMethod instanceof ClassMethod || ! $describeMethod->isStatic() || $describeMethod->stmts === null) {
             throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Patched PHP source did not define static PickupPointType::describe().');
         }
 
-        $this->assertDescribeAllowsVersion($describeMethod->stmts, $targetVersion);
+        $this->assertDescribeAllowsVersion(array_values($describeMethod->stmts), $targetVersion);
 
         $fields = [];
         $typeDefArgs = null;
 
         foreach ($describeMethod->stmts as $stmt) {
-            if ($stmt instanceof Node\Stmt\Expression && $stmt->expr instanceof Node\Expr\Assign) {
-                if ($stmt->expr->var instanceof Node\Expr\Variable && $stmt->expr->var->name === 'fields'
-                    && $stmt->expr->expr instanceof Node\Expr\Array_) {
+            if ($stmt instanceof Node\Stmt\Expression && $stmt->expr instanceof Expr\Assign) {
+                if ($stmt->expr->var instanceof Expr\Variable && $stmt->expr->var->name === 'fields'
+                    && $stmt->expr->expr instanceof Expr\Array_) {
                     foreach ($stmt->expr->expr->items as $item) {
-                        if ($item === null) {
-                            continue;
-                        }
                         $fields[] = $this->evaluateFieldExpr($item->value);
                     }
 
@@ -145,11 +145,11 @@ final readonly class ProposalPhpAstVerifier
                 if ($this->evaluateVersionCondition($stmt->cond, $targetVersion)) {
                     foreach ($stmt->stmts as $inner) {
                         if ($inner instanceof Node\Stmt\Expression
-                            && $inner->expr instanceof Node\Expr\Assign
-                            && $inner->expr->var instanceof Node\Expr\ArrayDimFetch
-                            && $inner->expr->var->var instanceof Node\Expr\Variable
+                            && $inner->expr instanceof Expr\Assign
+                            && $inner->expr->var instanceof Expr\ArrayDimFetch
+                            && $inner->expr->var->var instanceof Expr\Variable
                             && $inner->expr->var->var->name === 'fields'
-                            && $inner->expr->var->dim === null) {
+                            && ! $inner->expr->var->dim instanceof Expr) {
                             $fields[] = $this->evaluateFieldExpr($inner->expr->expr);
                         } else {
                             throw new SchemaCompileException(
@@ -163,10 +163,10 @@ final readonly class ProposalPhpAstVerifier
                 continue;
             }
 
-            if ($stmt instanceof Node\Stmt\Return_ && $stmt->expr instanceof Node\Expr\New_
+            if ($stmt instanceof Node\Stmt\Return_ && $stmt->expr instanceof Expr\New_
                 && $stmt->expr->class instanceof Node\Name
                 && $stmt->expr->class->getLast() === 'TypeDefinition') {
-                $typeDefArgs = $this->evaluateArgs($stmt->expr->args, $constants, $targetVersion, $fields);
+                $typeDefArgs = $this->evaluateArgs(array_values($stmt->expr->args), $constants, $targetVersion, $fields);
             }
         }
 
@@ -174,7 +174,6 @@ final readonly class ProposalPhpAstVerifier
             throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'describe() did not return new TypeDefinition(...).');
         }
 
-        /** @var array<string, mixed> $args */
         $args = $typeDefArgs;
 
         return new TypeDefinition(
@@ -215,8 +214,8 @@ final readonly class ProposalPhpAstVerifier
             if (! $stmt instanceof Node\Stmt\If_) {
                 continue;
             }
-            if ($stmt->cond instanceof Node\Expr\BooleanNot
-                && $stmt->cond->expr instanceof Node\Expr\FuncCall
+            if ($stmt->cond instanceof Expr\BooleanNot
+                && $stmt->cond->expr instanceof Expr\FuncCall
                 && $stmt->cond->expr->name instanceof Node\Name
                 && $stmt->cond->expr->name->toString() === 'in_array') {
                 $callArgs = $stmt->cond->expr->args;
@@ -242,16 +241,16 @@ final readonly class ProposalPhpAstVerifier
 
     private function isVersionGuardIf(Node\Stmt\If_ $stmt): bool
     {
-        return $stmt->cond instanceof Node\Expr\BooleanNot
-            && $stmt->cond->expr instanceof Node\Expr\FuncCall
+        return $stmt->cond instanceof Expr\BooleanNot
+            && $stmt->cond->expr instanceof Expr\FuncCall
             && $stmt->cond->expr->name instanceof Node\Name
             && $stmt->cond->expr->name->toString() === 'in_array';
     }
 
-    private function evaluateVersionCondition(Node\Expr $cond, int $targetVersion): bool
+    private function evaluateVersionCondition(Expr $cond, int $targetVersion): bool
     {
-        if ($cond instanceof Node\Expr\BinaryOp\GreaterOrEqual
-            && $cond->left instanceof Node\Expr\Variable
+        if ($cond instanceof Expr\BinaryOp\GreaterOrEqual
+            && $cond->left instanceof Expr\Variable
             && $cond->left->name === 'version') {
             return $targetVersion >= (int) $this->evaluateConstantExpr($cond->right);
         }
@@ -259,26 +258,26 @@ final readonly class ProposalPhpAstVerifier
         throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Unsupported condition in describe().');
     }
 
-    private function evaluateFieldExpr(Node\Expr $expr): Field
+    private function evaluateFieldExpr(Expr $expr): Field
     {
         $chain = [];
         $current = $expr;
-        while ($current instanceof Node\Expr\MethodCall) {
-            if (! $current->name instanceof Node\Identifier) {
+        while ($current instanceof Expr\MethodCall) {
+            if (! $current->name instanceof Identifier) {
                 throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Dynamic method call forbidden in Field definition.');
             }
             $method = $current->name->toString();
             if (! in_array($method, self::ALLOWED_FIELD_METHODS, true)) {
                 throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', "Disallowed Field method '{$method}' in patched PHP.");
             }
-            $chain[] = ['method' => $method, 'args' => $this->evaluateArgs($current->args, [], 0, [])];
+            $chain[] = ['method' => $method, 'args' => $this->evaluateArgs(array_values($current->args), [], 0, [])];
             $current = $current->var;
         }
 
-        if (! $current instanceof Node\Expr\StaticCall
+        if (! $current instanceof Expr\StaticCall
             || ! $current->class instanceof Node\Name
             || $current->class->getLast() !== 'Field'
-            || ! $current->name instanceof Node\Identifier) {
+            || ! $current->name instanceof Identifier) {
             throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Field entry must be a Field::* static factory chain.');
         }
 
@@ -287,21 +286,40 @@ final readonly class ProposalPhpAstVerifier
             throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', "Disallowed Field factory '{$factory}' in patched PHP.");
         }
 
-        $factoryArgs = $this->evaluateArgs($current->args, [], 0, []);
-        /** @var Field $field */
-        $field = Field::$factory(...$factoryArgs);
+        $factoryArgs = $this->evaluateArgs(array_values($current->args), [], 0, []);
+        $field = match ($factory) {
+            'text' => Field::text(...$factoryArgs),
+            'integer' => Field::integer(...$factoryArgs),
+            'reference' => Field::reference(...$factoryArgs),
+            'compositeRef' => Field::compositeRef(...$factoryArgs),
+            'orderedList' => Field::orderedList(...$factoryArgs),
+        };
 
         foreach (array_reverse($chain) as $call) {
             $method = $call['method'];
-            /** @var Field $field */
-            $field = $field->$method(...$call['args']);
+            $callArgs = $call['args'];
+            $field = match ($method) {
+                'label' => $field->label(...$callArgs),
+                'requiredOnCreate' => $field->requiredOnCreate(...$callArgs),
+                'notNull' => $field->notNull(),
+                'nullable' => $field->nullable(...$callArgs),
+                'nullableDuringTransition' => $field->nullableDuringTransition(...$callArgs),
+                'exposeAs' => $field->exposeAs(...$callArgs),
+                'hidden' => $field->hidden(),
+                'withImplicitExposure' => $field->withImplicitExposure(...$callArgs),
+                'collation' => $field->collation(...$callArgs),
+                'check' => $field->check(...$callArgs),
+                'sinceVersion' => $field->sinceVersion(...$callArgs),
+                'unit' => $field->unit(...$callArgs),
+                'range' => $field->range(...$callArgs),
+            };
         }
 
         return $field;
     }
 
     /**
-     * @param  list<Node\Arg|Node\VariadicPlaceholder>  $rawArgs
+     * @param  list<Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder>  $rawArgs
      * @param  array<string, string>  $constants
      * @param  list<Field>  $fields
      * @return array<int|string, mixed>
@@ -314,7 +332,7 @@ final readonly class ProposalPhpAstVerifier
                 throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Unsupported variadic/placeholder argument in patched PHP.');
             }
             $value = $this->evaluateValueExpr($arg->value, $constants, $version, $fields);
-            if ($arg->name !== null) {
+            if ($arg->name instanceof Identifier) {
                 $args[$arg->name->toString()] = $value;
             } else {
                 $args[] = $value;
@@ -328,9 +346,9 @@ final readonly class ProposalPhpAstVerifier
      * @param  array<string, string>  $constants
      * @param  list<Field>  $fields
      */
-    private function evaluateValueExpr(Node\Expr $expr, array $constants, int $version, array $fields): mixed
+    private function evaluateValueExpr(Expr $expr, array $constants, int $version, array $fields): mixed
     {
-        if ($expr instanceof Node\Expr\Variable) {
+        if ($expr instanceof Expr\Variable) {
             if ($expr->name === 'version') {
                 return $version;
             }
@@ -339,10 +357,10 @@ final readonly class ProposalPhpAstVerifier
             }
         }
 
-        if ($expr instanceof Node\Expr\ClassConstFetch
+        if ($expr instanceof Expr\ClassConstFetch
             && $expr->class instanceof Node\Name
             && $expr->class->toString() === 'self'
-            && $expr->name instanceof Node\Identifier) {
+            && $expr->name instanceof Identifier) {
             $constName = $expr->name->toString();
             if (array_key_exists($constName, $constants)) {
                 return $constants[$constName];
@@ -352,7 +370,7 @@ final readonly class ProposalPhpAstVerifier
         return $this->evaluateConstantExpr($expr);
     }
 
-    private function evaluateConstantExpr(Node\Expr $expr): mixed
+    private function evaluateConstantExpr(Expr $expr): mixed
     {
         if ($expr instanceof Node\Scalar\String_) {
             return $expr->value;
@@ -363,7 +381,7 @@ final readonly class ProposalPhpAstVerifier
         if ($expr instanceof Node\Scalar\Float_) {
             return $expr->value;
         }
-        if ($expr instanceof Node\Expr\ConstFetch) {
+        if ($expr instanceof Expr\ConstFetch) {
             return match (strtolower($expr->name->toString())) {
                 'true' => true,
                 'false' => false,
@@ -374,19 +392,19 @@ final readonly class ProposalPhpAstVerifier
                 ),
             };
         }
-        if ($expr instanceof Node\Expr\UnaryMinus) {
+        if ($expr instanceof Expr\UnaryMinus) {
             $inner = $this->evaluateConstantExpr($expr->expr);
             if (is_int($inner) || is_float($inner)) {
                 return -$inner;
             }
         }
-        if ($expr instanceof Node\Expr\BinaryOp\Concat) {
-            return (string) $this->evaluateConstantExpr($expr->left).(string) $this->evaluateConstantExpr($expr->right);
+        if ($expr instanceof Expr\BinaryOp\Concat) {
+            return $this->evaluateConstantExpr($expr->left).$this->evaluateConstantExpr($expr->right);
         }
-        if ($expr instanceof Node\Expr\Array_) {
+        if ($expr instanceof Expr\Array_) {
             $result = [];
             foreach ($expr->items as $item) {
-                if ($item === null || $item->unpack) {
+                if ($item->unpack) {
                     throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Unsupported array item in patched PHP.');
                 }
                 $val = $this->evaluateConstantExpr($item->value);

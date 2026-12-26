@@ -24,7 +24,7 @@ final class EffectiveValuesResolver
     /** @return array<string, mixed> */
     public static function schemaDefaultsFor(string $blockType): array
     {
-        $defaults = self::SCHEMA_DEFAULTS[$blockType] ?? [];
+        $defaults = [];
         if (function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
             $provider = app(BlockSnapshotRegistry::class)->forBlock($blockType);
             if ($provider !== null) {
@@ -71,11 +71,8 @@ final class EffectiveValuesResolver
         }
 
         foreach ($explicitOverrides as $blockType => $fields) {
-            if (! is_array($fields)) {
-                continue;
-            }
             foreach ($fields as $field => $value) {
-                $resolved[(string) $blockType][(string) $field] = $value;
+                $resolved[$blockType][$field] = $value;
             }
         }
 
@@ -101,7 +98,7 @@ final class EffectiveValuesResolver
         foreach ($revs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 if ($rev->body instanceof SectionBody) {
-                    $rawByLocale[(string) $locale][(string) $nodeId] = $rev->body->values;
+                    $rawByLocale[$locale][$nodeId] = $rev->body->values;
                 }
             }
         }
@@ -127,7 +124,7 @@ final class EffectiveValuesResolver
             $chainValues = [];
             $ancestors = [];
             $visited = [];
-            $cursor = (string) $sectionId;
+            $cursor = $sectionId;
 
             while ($cursor !== '' && isset($rawSections[$cursor]) && ! isset($visited[$cursor])) {
                 $visited[$cursor] = true;
@@ -141,13 +138,13 @@ final class EffectiveValuesResolver
             foreach (array_reverse($chainValues) as $layer) {
                 foreach ($layer as $k => $v) {
                     if ($k !== 'preset') {
-                        $merged[(string) $k] = $v;
+                        $merged[$k] = $v;
                     }
                 }
             }
             ksort($merged, SORT_STRING);
 
-            $resolved[(string) $sectionId] = [
+            $resolved[$sectionId] = [
                 'values' => $merged,
                 'ancestors' => $ancestors,
             ];
@@ -165,6 +162,8 @@ final class EffectiveValuesResolver
      * @param  array<string, mixed>  $sharedValues
      * @param  array<string, mixed>  $lockedValues
      * @param  array<string, mixed>  $themeDefaults
+     * @param  (callable(mixed): bool)|null  $accepts
+     * @param  array<string, mixed>  $schemaDefaults
      * @return array{present: true, value: mixed, source: string, locked: bool}|array{present: false}
      */
     public static function resolveFieldValue(
@@ -205,11 +204,8 @@ final class EffectiveValuesResolver
         sort($keys, SORT_STRING);
         foreach ($keys as $k) {
             $fields = $lockedValuesByInstance[$k];
-            if (! is_array($fields)) {
-                continue;
-            }
             ksort($fields, SORT_STRING);
-            $out[(string) $k] = $fields;
+            $out[$k] = $fields;
         }
 
         return $out;

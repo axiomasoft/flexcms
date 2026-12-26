@@ -75,9 +75,13 @@ final class StrictJsonDecoder
     public static function normalizeMap(mixed $value, string $errorCode, string $message): array
     {
         if ($value instanceof stdClass) {
-            return get_object_vars($value);
+            /** @var array<string, mixed> $vars */
+            $vars = get_object_vars($value);
+
+            return $vars;
         }
         if (is_array($value) && ($value === [] || ! array_is_list($value))) {
+            /** @var array<string, mixed> $value */
             return $value;
         }
 
@@ -109,6 +113,7 @@ final class StrictJsonDecoder
         };
     }
 
+    /** @return stdClass|array<string, mixed> */
     private function parseObject(int $depth, bool $objectsAsStdClass): stdClass|array
     {
         $this->pos++; // consume '{'
@@ -315,7 +320,7 @@ final class StrictJsonDecoder
     {
         while ($this->pos < $this->len) {
             $ch = $this->src[$this->pos];
-            if ($ch === ' ' || $ch === "\t" || $ch === "\n" || $ch === "\r") {
+            if (in_array($ch, [' ', "\t", "\n", "\r"], true)) {
                 $this->pos++;
 
                 continue;
@@ -327,9 +332,10 @@ final class StrictJsonDecoder
     /** @return array<string, mixed> */
     private function rootObjectToArray(stdClass $obj): array
     {
+        /** @var array<string, mixed> $out */
         $out = [];
         foreach (get_object_vars($obj) as $k => $v) {
-            $out[$k] = $this->convertValue($v);
+            $out[(string) $k] = $this->convertValue($v);
         }
 
         return $out;

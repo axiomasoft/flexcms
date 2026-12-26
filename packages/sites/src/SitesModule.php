@@ -38,7 +38,7 @@ final class SitesModule extends ModuleDefinition implements SchemaSetProvider, W
                 foreach (app()->tagged(ModulePermissionContributor::class) as $contributor) {
                     if ($contributor instanceof ModulePermissionContributor) {
                         foreach ($contributor->modulePermissions() as $permission) {
-                            if (is_string($permission) && $permission !== '' && ! in_array($permission, $rights, true)) {
+                            if ($permission !== '' && ! in_array($permission, $rights, true)) {
                                 $rights[] = $permission;
                             }
                         }
@@ -77,7 +77,7 @@ final class SitesModule extends ModuleDefinition implements SchemaSetProvider, W
 
     public function sets(): array
     {
-        return [new SchemaSet(self::NAME, 'tenant', SchemaScope::Tenant, dirname(__DIR__).'/database/migrations',
+        return [new SchemaSet(self::NAME, 'tenant', SchemaScope::Tenant, __DIR__.'/../database/migrations',
             1, ['pgsql'], SchemaLifecycle::Module)];
     }
 }

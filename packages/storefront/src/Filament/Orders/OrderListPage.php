@@ -8,19 +8,23 @@ use Commerz\Sales\Checkout\Contracts\ConfirmedCheckout;
 use Commerz\Sales\Checkout\Data\AcceptedOffer;
 use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\ListOrders;
+use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Data\OrderView;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\Principal;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 final class OrderListPage
 {
     public function __invoke(StoreBinding $binding, AccessChecker $access): Response
     {
-        if (! $access->allowed(auth()->user(), SitesModule::NODE, 'orders')) {
+        $user = Auth::user();
+        if (! $user instanceof Principal || ! $access->allowed($user, SitesModule::NODE, 'orders')) {
             throw new Denied;
         }
         $refs = $binding->resolve(app(SiteScope::class));
@@ -49,7 +53,7 @@ final class OrderListPage
             ];
         }
 
-        return response()->view('storefront::orders', compact('orders'), 200, ['Cache-Control' => 'private, no-store']);
+        return response()->view('storefront::orders', ['orders' => $orders], 200, ['Cache-Control' => 'private, no-store']);
     }
 
     /**
@@ -65,7 +69,7 @@ final class OrderListPage
             return [];
         }
 
-        $ids = array_map(static fn (OrderView $o) => $o->id, array_values($ordersById));
+        $ids = array_map(static fn (OrderView $o): OrderId => $o->id, array_values($ordersById));
         if (method_exists($checkout, 'acceptedForOrders')) {
             /** @var array<string, ?AcceptedOffer> $batched */
             $batched = $checkout->acceptedForOrders($ids);

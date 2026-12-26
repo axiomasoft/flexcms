@@ -41,17 +41,20 @@ final readonly class ContentSchemaManifest
             throw new SchemaPlanException('content_schema_map_corrupt', "Content schema map '{$path}' missing releases block.");
         }
 
+        /** @var array<string, mixed> $decoded */
         return new self($decoded, rtrim($repoRoot, '/'));
     }
 
     /** @return class-string */
     public function providerClass(): string
     {
-        /** @var class-string $cls */
-        $cls = (string) ($this->data['provider'] ?? '');
-        if ($cls === '') {
+        $raw = $this->data['provider'] ?? '';
+        if (! is_string($raw) || $raw === '') {
             throw new SchemaPlanException('content_schema_map_corrupt', 'Content schema map missing provider class.');
         }
+
+        /** @var class-string $cls */
+        $cls = $raw;
 
         return $cls;
     }

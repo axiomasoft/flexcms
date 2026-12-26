@@ -79,7 +79,7 @@ final readonly class PlanIndexValidator
                 );
             }
             $expectedPrereqs = is_array($spec['prerequisiteSets'] ?? null) ? array_values($spec['prerequisiteSets']) : [];
-            $actualPrereqs = array_values($set->prerequisiteSets);
+            $actualPrereqs = $set->prerequisiteSets;
             sort($expectedPrereqs, SORT_STRING);
             sort($actualPrereqs, SORT_STRING);
 
@@ -198,7 +198,7 @@ final readonly class PlanIndexValidator
     ): void {
         foreach ($migrations as $migIdx => $mig) {
             foreach ($mig['alteredTables'] as $table) {
-                $existsInPrev = $previousCatalog !== null && isset($previousCatalog->relations[$table]);
+                $existsInPrev = $previousCatalog instanceof SchemaCatalogSnapshot && isset($previousCatalog->relations[$table]);
                 if (! isset($tableOwners[$table])) {
                     if (! $existsInPrev) {
                         throw new SchemaPlanException(
@@ -218,7 +218,7 @@ final readonly class PlanIndexValidator
             foreach ($mig['indexes'] as $idxSpec) {
                 $idxName = $idxSpec['name'];
                 $table = $idxSpec['table'];
-                $existsInPrev = $previousCatalog !== null && isset($previousCatalog->relations[$table]);
+                $existsInPrev = $previousCatalog instanceof SchemaCatalogSnapshot && isset($previousCatalog->relations[$table]);
                 if (! isset($tableOwners[$table])) {
                     if (! $existsInPrev) {
                         throw new SchemaPlanException(

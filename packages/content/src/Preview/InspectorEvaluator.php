@@ -214,7 +214,7 @@ final class InspectorEvaluator
             $index = 0;
             if ($allItems !== false) {
                 foreach ($allItems as $idx => $li) {
-                    if ($li->isSameNode($node)) {
+                    if ($li instanceof \DOMNode && $li->isSameNode($node)) {
                         $index = $idx;
                         break;
                     }

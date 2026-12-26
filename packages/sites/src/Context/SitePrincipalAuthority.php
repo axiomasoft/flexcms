@@ -8,6 +8,7 @@ use Closure;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use CoreX\Context\Data\ScopePrincipal;
 use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Context\Laravel\WorkAuthentication;
 use CoreX\Data\Data\DataScope;
 use FlexCMS\Sites\Auth\SiteUser;
@@ -30,8 +31,8 @@ final readonly class SitePrincipalAuthority implements WorkPrincipalAuthority
 
     private function verified(TenantContext $context): SiteUser
     {
-        $user = auth()->user();
-        if (! $user instanceof SiteUser || $context->id() !== $user->scope->accountId || $context->workspace !== null) {
+        $user = SiteUser::fromGuard();
+        if (! $user instanceof SiteUser || $context->id() !== $user->scope->accountId || $context->workspace instanceof WorkspaceRef) {
             throw new Denied('principal');
         }
 
@@ -40,7 +41,7 @@ final readonly class SitePrincipalAuthority implements WorkPrincipalAuthority
 
     public function current(TenantContext $context): ScopePrincipal
     {
-        if (($guest = $this->activeGuest()) !== null) {
+        if (($guest = $this->activeGuest()) instanceof WorkPrincipalAuthority) {
             return $guest->current($context);
         }
 
@@ -49,7 +50,7 @@ final readonly class SitePrincipalAuthority implements WorkPrincipalAuthority
 
     public function run(DataScope $scope, TenantContext $context, bool $durable, Closure $work): mixed
     {
-        if (($guest = $this->activeGuest()) !== null) {
+        if (($guest = $this->activeGuest()) instanceof WorkPrincipalAuthority) {
             return $guest->run($scope, $context, $durable, $work);
         }
         if ($durable !== app()->bound(SiteJobPayload::class)) {

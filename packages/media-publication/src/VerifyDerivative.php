@@ -30,6 +30,7 @@ final class VerifyDerivative
         }
     }
 
+    /** @return array{string, int, int} */
     public static function image(string $bytes, bool $output): array
     {
         $status = $output ? 503 : 422;
@@ -37,7 +38,7 @@ final class VerifyDerivative
             throw new Denied('image_size', $status);
         }
         $info = @getimagesizefromstring($bytes);
-        if (! $info || ! in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
+        if ($info === false || ! in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
             throw new Denied('image_type', $status);
         }
         [$w, $h] = $info;
@@ -51,7 +52,7 @@ final class VerifyDerivative
             throw new Denied('image_metadata', $status);
         }
         $image = @imagecreatefromstring($bytes);
-        if (! $image || imagesx($image) !== $w || imagesy($image) !== $h) {
+        if ($image === false || imagesx($image) !== $w || imagesy($image) !== $h) {
             throw new Denied('image_decode', $status);
         }
 

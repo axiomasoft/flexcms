@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Bootstrap\Data\PointerResult;
 use FlexCMS\Delivery\Bootstrap\Data\VerifiedFallback;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
+use FlexCMS\Delivery\Trust\Data\TrustKey;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\EnvelopeVerifier;
@@ -62,8 +63,8 @@ final readonly class EmergencySwitch
         $manifestDigest = CanonicalJson::sha256($manifestRaw);
         $compatDigest = CanonicalJson::sha256($proofRaw);
 
-        $releaseId = (string) $proofData['targetRelease'];
-        $treeDigest = (string) $proofData['treeDigest'];
+        $releaseId = $proofData['targetRelease'];
+        $treeDigest = $proofData['treeDigest'];
 
         // Pre-verify signed manifest + compatibility proof + real tree before returning VerifiedFallback
         $fallback = new VerifiedFallback(
@@ -73,7 +74,7 @@ final readonly class EmergencySwitch
             previousManifestDigest: $manifestDigest,
             expectedCurrentTarget: $expectedCurrentTarget,
             schemaCompatibilityDigest: $compatDigest,
-            writeBarrierVerified: (bool) $proofData['writeBarrierVerified'],
+            writeBarrierVerified: $proofData['writeBarrierVerified'],
             previousManifestPath: $previousManifestPath,
             compatibilityProofPath: $compatibilityProofPath,
             previousTreeDigest: $treeDigest,
@@ -131,8 +132,10 @@ final readonly class EmergencySwitch
             throw new BootstrapException('emergency_switch', 'current_pointer_unreadable', 'Unable to read current symlink.', 'inspect_current_pointer');
         }
 
-        $expectedTarget = realpath($fallback->expectedCurrentTarget) ?: $fallback->expectedCurrentTarget;
-        $actualResolved = realpath($actualCurrent) ?: $actualCurrent;
+        $expectedReal = realpath($fallback->expectedCurrentTarget);
+        $expectedTarget = $expectedReal !== false ? $expectedReal : $fallback->expectedCurrentTarget;
+        $actualReal = realpath($actualCurrent);
+        $actualResolved = $actualReal !== false ? $actualReal : $actualCurrent;
         if ($actualResolved !== $expectedTarget) {
             throw new BootstrapException(
                 'emergency_switch',
@@ -146,11 +149,12 @@ final readonly class EmergencySwitch
         $linkParent = dirname($fallback->currentLink);
         $stParent = @stat($linkParent);
         $stPrev = @stat($prevDir);
-        if (! is_array($stParent) || ! is_array($stPrev) || ($stParent['dev'] ?? -1) !== ($stPrev['dev'] ?? -2)) {
+        if (! is_array($stParent) || ! is_array($stPrev) || $stParent['dev'] !== $stPrev['dev']) {
             throw new BootstrapException('emergency_switch', 'cross_filesystem_paths', 'Fallback release and current link must be on the same filesystem.', 'align_mount_points');
         }
 
-        $tmpLink = $linkParent.'/.current.switch.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(6));
+        $pid = getmypid();
+        $tmpLink = $linkParent.'/.current.switch.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(6));
         if (! @symlink($prevDir, $tmpLink)) {
             throw new BootstrapException('emergency_switch', 'symlink_create_failed', 'Unable to create temporary switch symlink.', 'check_permissions');
         }
@@ -237,7 +241,7 @@ final readonly class EmergencySwitch
         }
 
         // Verify signed manifest envelope & real previous release tree when TrustRoots are provided
-        if ($this->trustRoots === null) {
+        if (! $this->trustRoots instanceof TrustRoots) {
             throw new BootstrapException(
                 'emergency_switch',
                 'fallback_trust_roots_missing',
@@ -251,7 +255,7 @@ final readonly class EmergencySwitch
         $meta = CanonicalJson::decodeStrict($manifestRaw);
         $kid = is_array($meta) && is_string($meta['kid'] ?? null) ? $meta['kid'] : '';
         $key = $this->trustRoots->findKey($kid);
-        $purpose = ($key !== null && $key->role === 'studio_release')
+        $purpose = ($key instanceof TrustKey && $key->role === 'studio_release')
             ? VerificationPurpose::StudioRelease
             : VerificationPurpose::Release;
 
@@ -269,7 +273,7 @@ final readonly class EmergencySwitch
                     'laravel' => 13,
                     'postgresql' => 17,
                     'os' => 'linux',
-                    'architecture' => php_uname('m') === 'x86_64' ? 'x86_64' : php_uname('m'),
+                    'architecture' => php_uname('m'),
                 ],
                 now: $now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')),
                 allowStudio: $purpose === VerificationPurpose::StudioRelease,

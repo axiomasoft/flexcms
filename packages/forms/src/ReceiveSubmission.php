@@ -26,6 +26,10 @@ use Illuminate\Support\Str;
 /** The only writer of form messages and replay keys. No transport, audit payload, outbox or notification. */
 final class ReceiveSubmission
 {
+    /**
+     * @param  Closure(int): (string|false)  $readBody
+     * @return array{receipt: string}
+     */
     public function handle(SiteScope $site, string $token, int $bytes, Closure $readBody): array
     {
         app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
@@ -51,7 +55,7 @@ final class ReceiveSubmission
             try {
                 $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
 
-                return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($data, function () use ($site, $permit, $body, $data, $db) {
+                return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($data, function () use ($site, $permit, $body, $data, $db): array {
                     app(CurrentWorkScope::class)->assert($data, $db);
                     // Same lock order as Publish. The site lock also serializes duplicate clicks and deletion.
                     app(SiteDirectory::class)->lockSiteExclusive($site, $db);
@@ -71,7 +75,7 @@ final class ReceiveSubmission
                     if (! is_string($input['text']) || trim($input['text']) === '' || strlen($input['text']) > 4000
                         || ! mb_check_encoding($input['text'], 'UTF-8') || str_contains($input['text'], "\0")
                         || ! is_string($input['reply']) || strlen($input['reply']) > 254
-                        || ! filter_var($input['reply'], FILTER_VALIDATE_EMAIL)
+                        || filter_var($input['reply'], FILTER_VALIDATE_EMAIL) === false
                         || ! $this->isAllowedReplyDomain($input['reply'])) {
                         throw new Denied('input', 422);
                     }
@@ -79,15 +83,15 @@ final class ReceiveSubmission
                     $key = $site->key()->columns() + ['page_id' => $permit['page'], 'form_id' => $permit['form'],
                         'sender_hash' => $permit['sender'], 'operation_key' => $permit['key']];
                     $prior = DB::table('frm_submissions')->where($key)->first();
-                    if ($prior) {
-                        if (! hash_equals($prior->input_hash, $hash)) {
+                    if ($prior !== null) {
+                        if (! is_string($prior->input_hash ?? null) || ! hash_equals($prior->input_hash, $hash)) {
                             throw new Denied('replay_conflict', 409);
                         }
                         if ($prior->body === null) {
                             throw new Denied('deleted', 410);
                         }
 
-                        return ['receipt' => $prior->receipt];
+                        return ['receipt' => is_string($prior->receipt ?? null) ? $prior->receipt : ''];
                     }
                     $receipt = (string) Str::uuid();
                     DB::table('frm_submissions')->insert($key + ['input_hash' => $hash, 'receipt' => $receipt,
@@ -121,6 +125,7 @@ final class ReceiveSubmission
         return false;
     }
 
+    /** @return array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string} */
     private function permit(SiteScope $site, string $token): array
     {
         if (strlen($token) > 4096) {
@@ -136,10 +141,24 @@ final class ReceiveSubmission
         if (! is_array($permit) || ($permit['installation'] ?? null) !== $site->installationId
             || ($permit['site'] ?? null) !== $site->siteId || ($permit['epoch'] ?? null) !== $site->physical->restoreEpoch
             || ! is_string($sender) || ($permit['sender'] ?? null) !== hash('sha256', $sender)
-            || ! is_int($permit['expires'] ?? null) || $permit['expires'] < time()) {
+            || ! is_int($permit['expires'] ?? null) || $permit['expires'] < time()
+            || ! is_int($permit['generation'] ?? null)
+            || ! is_string($permit['page'] ?? null)
+            || ! is_string($permit['locale'] ?? null)
+            || ! is_int($permit['revision'] ?? null)
+            || ! is_string($permit['form'] ?? null)
+            || ! is_string($permit['key'] ?? null)) {
             throw new Denied('hidden', 404);
         }
 
-        return $permit;
+        return [
+            'generation' => $permit['generation'],
+            'page' => $permit['page'],
+            'locale' => $permit['locale'],
+            'revision' => $permit['revision'],
+            'form' => $permit['form'],
+            'sender' => $permit['sender'],
+            'key' => $permit['key'],
+        ];
     }
 }

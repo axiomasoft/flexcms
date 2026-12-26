@@ -12,7 +12,7 @@ interface SiteChannelValidator
 {
     /**
      * @param  array<string, mixed>  $topology
-     * @return ?array<string, mixed>
+     * @return array<string, mixed>
      */
-    public function validate(object $site, array $topology): ?array;
+    public function validate(object $site, array $topology): array;
 }

@@ -44,7 +44,8 @@ final readonly class WriteBarrier
             'pausedAt' => $now->format('Y-m-d\TH:i:s.u\Z'),
         ])."\n";
 
-        $tmp = $intent->barrierFile.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $pid = getmypid();
+        $tmp = $intent->barrierFile.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         $fp = fopen($tmp, 'wb');
         if ($fp === false) {
             throw new ReleaseException('write_barrier', 'barrier_write_failed', 'Unable to open write barrier temp file.');
@@ -102,14 +103,14 @@ final readonly class WriteBarrier
             );
         }
 
-        if (! is_int($activeTx) || $activeTx < 0 || ! is_int($activeWorkers) || $activeWorkers < 0) {
+        if ($activeTx < 0 || $activeWorkers < 0) {
             return new PauseEvidence(
                 paused: false,
                 barrierFile: $intent->barrierFile,
                 operationId: $intent->operationId,
                 pausedAt: $now,
-                activeTransactions: is_int($activeTx) ? $activeTx : -1,
-                activeWorkers: is_int($activeWorkers) ? $activeWorkers : -1,
+                activeTransactions: $activeTx,
+                activeWorkers: $activeWorkers,
                 reasonCode: 'writer_probe_invalid',
             );
         }
@@ -216,6 +217,7 @@ final readonly class WriteBarrier
         }
     }
 
+    /** @phpstan-impure */
     public function isPaused(string $barrierFile): bool
     {
         clearstatcache(true, $barrierFile);

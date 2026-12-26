@@ -6,6 +6,7 @@ namespace FlexCMS\Content\Editing;
 
 use FlexCMS\Content\CreateMenu;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
@@ -20,9 +21,10 @@ use FlexCMS\Sites\Viewer;
  */
 final class PageMetadataController
 {
+    /** @return ?array<string, mixed> */
     public function setPageMetadata(EditPage $page, string $field, mixed $value): ?array
     {
-        if ($page->form === null || $page->form->kind !== NodeKind::Page || ! in_array($field, ['slug', 'title', 'description', 'index', 'parentId'], true)) {
+        if (! $page->form instanceof FormState || $page->form->kind !== NodeKind::Page || ! in_array($field, ['slug', 'title', 'description', 'index', 'parentId'], true)) {
             throw new ContentException('invalid_input', 422, 'Unknown page metadata.');
         }
         if ($page->status === 'submitting' || $page->status === 'unknown') {
@@ -39,6 +41,9 @@ final class PageMetadataController
 
     public function applyPageMetadataToForm(EditPage $page, string $field, mixed $value): void
     {
+        if (! $page->form instanceof FormState) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
+        }
         $state = $page->form->toLivewire();
         if ($field === 'parentId') {
             if ($value !== null && ! is_string($value)) {
@@ -51,7 +56,10 @@ final class PageMetadataController
             }
             $state['slug'] = $value;
         } else {
-            $state['seo'][$field] = $value;
+            /** @var array<string, mixed> $seo */
+            $seo = is_array($state['seo'] ?? null) ? $state['seo'] : [];
+            $seo[$field] = $value;
+            $state['seo'] = $seo;
         }
         $page->form = FormState::fromLivewire($state);
     }
@@ -82,7 +90,7 @@ final class PageMetadataController
         if (($rows->findNode($scope, $page->nodeId)['kind'] ?? null) !== NodeKind::Menu) {
             throw new ContentException('hidden', 404, 'Menu not found.');
         }
-        if ($rows->readDraft($scope, $key) !== null) {
+        if ($rows->readDraft($scope, $key) instanceof DraftDocument) {
             throw new ContentException('stale_draft', 409, 'An active draft already exists.');
         }
         $initial = $rows->read($scope, new RevisionKey($key, $revision))->toDraftDocument();

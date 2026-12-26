@@ -105,7 +105,6 @@ final readonly class PlanSchema
             $batches = [];
             $orderedSetIds = [];
             $firstSet = reset($bucketSets);
-            assert($firstSet instanceof SchemaSet);
 
             foreach ($byLevel as $levelSets) {
                 ksort($levelSets, SORT_STRING);
@@ -140,15 +139,15 @@ final readonly class PlanSchema
 
         $indexValidator->assertOwnership($migrations, $tableOwners);
 
-        if ($this->policy->previousCatalog !== null) {
+        if ($this->policy->previousCatalog instanceof SchemaCatalogSnapshot) {
             $deltaValidator->assertPreviousMigrationsExist($this->policy->previousCatalog, $seenMigrationNames);
         }
 
-        if ($this->policy->expectedCatalog !== null) {
+        if ($this->policy->expectedCatalog instanceof SchemaCatalogSnapshot) {
             $deltaValidator->assertMapCompleteness($this->policy->expectedCatalog, $tableOwners, $migrations);
         }
 
-        if ($this->policy->previousCatalog !== null && $this->policy->expectedCatalog !== null) {
+        if ($this->policy->previousCatalog instanceof SchemaCatalogSnapshot && $this->policy->expectedCatalog instanceof SchemaCatalogSnapshot) {
             $deltaValidator->validateCompatibility(
                 $this->policy->previousCatalog,
                 $this->policy->expectedCatalog,
@@ -182,6 +181,22 @@ final readonly class PlanSchema
         ];
         $planDigest = hash('sha256', json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
+        /** @var list<array{
+         *     connection: string,
+         *     scope: string,
+         *     lifecycle: string,
+         *     setId: string,
+         *     setVersion: int,
+         *     owner: string,
+         *     requiresSets: list<string>,
+         *     migration: string,
+         *     path: string,
+         *     sha256: string,
+         *     tables: list<string>,
+         *     alteredTables: list<string>,
+         *     indexes: list<array{name: string, table: string, owner: string}>,
+         *     hasTablesFalse: bool
+         * }> $migrations */
         return new SchemaPlan(
             releaseId: $this->policy->releaseId,
             profile: $this->policy->profile,

@@ -15,10 +15,11 @@ use Illuminate\Support\Facades\Queue;
 
 final class ProbeInstall
 {
+    /** @return array<string, mixed> */
     public static function environment(string $root): array
     {
         $extensions = [...Preflight::BASE_EXTENSIONS, ...Preflight::PROFILE_EXTENSIONS];
-        Guard::check(array_all($extensions, static fn ($name) => extension_loaded($name)), 'missing_extensions');
+        Guard::check(array_all($extensions, static fn (string $name): bool => extension_loaded($name)), 'missing_extensions');
 
         return ['php' => PHP_VERSION, 'plan' => hash_file('sha256', $root.'/bootstrap/plan.json'),
             'public' => realpath($root.'/public'), 'extensions' => $extensions, 'sapi' => PHP_SAPI];
@@ -29,12 +30,16 @@ final class ProbeInstall
         $root = base_path();
         $cli = self::environment($root);
         $cli['sapi'] = 'fpm-fcgi';
-        Fpm::run($plan, $root, function (Fpm $fpm) use ($cli) {
+        Fpm::run($plan, $root, function (Fpm $fpm) use ($cli): void {
             [$status, $json] = $fpm->request('/_environment');
             Guard::check($status === 200 && json_decode($json, true) === $cli, 'fpm_environment');
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $publication
+     * @return array<string, mixed>
+     */
     public function check(InstallPlan $plan, array $publication): array
     {
         $intent = $plan->intent;
@@ -47,19 +52,22 @@ final class ProbeInstall
         $plan->boundary('after.current');
         $plan->boundary('before.probe');
         $seen = false;
-        $task = app(Schedule::class)->call(function () use (&$seen) {
+        $task = app(Schedule::class)->call(function () use (&$seen): void {
             $seen = DB::scalar('select 1') === 1;
         })->everyMinute();
         $task->run(app());
         Guard::check($seen && Queue::size() === 0, 'scheduler');
-        $result = Fpm::current($intent->location, function (Fpm $fpm) use ($intent, $publication) {
+        $result = Fpm::current($intent->location, function (Fpm $fpm) use ($intent, $publication): array {
             [$status, $html, $headers] = $fpm->request('/');
             Guard::check($status === 200 && ($headers['x-release'] ?? '') === $intent->state->desiredRelease
                 && str_contains($html, '<title>Главная</title>') && str_contains($html, 'Добро пожаловать'), 'public_http_'.$status);
             [$status, $json] = $fpm->request('/api/v1/page?path=%2F');
             $page = json_decode($json, true);
-            Guard::check($status === 200 && ($page['generation'] ?? null) === 'g'.$publication['generation']
-                && $page['pageId'] === $publication['node'] && $page['revision'] === 'r'.$publication['revision']
+            $nodeId = is_string($publication['node'] ?? null) || is_int($publication['node'] ?? null) ? (string) $publication['node'] : '';
+            $generation = is_string($publication['generation'] ?? null) || is_int($publication['generation'] ?? null) ? (string) $publication['generation'] : '';
+            $revision = is_string($publication['revision'] ?? null) || is_int($publication['revision'] ?? null) ? (string) $publication['revision'] : '';
+            Guard::check($status === 200 && is_array($page) && ($page['generation'] ?? null) === 'g'.$generation
+                && $page['pageId'] === $publication['node'] && $page['revision'] === 'r'.$revision
                 && $page['canonical'] === 'https://'.$intent->receipt->domain.'/', 'page_http_'.$status);
             foreach (app()->tagged(InstallStepContributor::class) as $contributor) {
                 if ($contributor instanceof InstallStepContributor && ($probe = $contributor->probeExpectation()) !== null) {
@@ -72,14 +80,14 @@ final class ProbeInstall
                 && str_contains($login, 'type="password"'), 'login_http_'.$status);
             $doc = HTMLDocument::createFromString($login, LIBXML_NOERROR);
             $token = $doc->querySelector('form[action="/admin/login"] input[name="_token"]')?->getAttribute('value');
-            Guard::check((bool) $token, 'login_form');
+            Guard::check(is_string($token) && $token !== '', 'login_form');
             [$status,, $headers] = $fpm->request('/admin/login', ['_token' => $token,
-                'login_key' => $intent->config['adminEmail'], 'password' => $intent->password]);
+                'login_key' => is_string($intent->config['adminEmail'] ?? null) ? $intent->config['adminEmail'] : '', 'password' => $intent->password]);
             Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
             [$status, $panel] = $fpm->request('/admin');
             $hasCommerce = app()->bound(SiteCapabilities::class) && app(SiteCapabilities::class)->has('commerce');
             Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>')
-                && str_contains($panel, 'data-page="'.$publication['node'].'"')
+                && str_contains($panel, 'data-page="'.$nodeId.'"')
                 && str_contains($panel, 'data-active-path')
                 && str_contains($panel, 'href="/admin/orders"') === $hasCommerce, 'panel_http_'.$status);
             [$status, $closed] = $fpm->request('/install');

@@ -30,12 +30,11 @@ final class CanonicalJson
         }
 
         $normalized = self::sortRecursive($value);
-        $encoded = json_encode(
+
+        return json_encode(
             $normalized,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
         );
-
-        return $encoded;
     }
 
     public static function digest(mixed $value): string
@@ -106,6 +105,8 @@ final class CanonicalJson
 
     /**
      * @param  array<string, 'object'|'array'>  $types
+     *
+     * @phpstan-assert-if-true array<string, mixed> $value
      */
     public static function isJsonObject(mixed $value, array $types, string $path): bool
     {
@@ -121,6 +122,8 @@ final class CanonicalJson
 
     /**
      * @param  array<string, 'object'|'array'>  $types
+     *
+     * @phpstan-assert-if-true list<mixed> $value
      */
     public static function isJsonList(mixed $value, array $types, string $path): bool
     {
@@ -244,7 +247,7 @@ final class CanonicalJson
     {
         while ($pos < $len) {
             $ch = $bytes[$pos];
-            if ($ch === ' ' || $ch === "\t" || $ch === "\n" || $ch === "\r") {
+            if (in_array($ch, [' ', "\t", "\n", "\r"], true)) {
                 $pos++;
             } else {
                 break;
@@ -505,6 +508,9 @@ final class CanonicalJson
 
     private static function codePointToUtf8(int $cp): string
     {
+        if ($cp < 0 || $cp > 0x10FFFF) {
+            throw new TrustException('invalid_json', 'parse', 'Unicode code point out of range.', 400);
+        }
         if ($cp <= 0x7F) {
             return chr($cp);
         }

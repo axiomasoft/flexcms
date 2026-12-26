@@ -36,7 +36,7 @@ final class PrepareSiteWork
             'action' => 'pages.edit', 'node_id' => $node, 'expected_version' => $version, 'title' => $title,
         ];
 
-        return DB::transaction(function () use ($data, $job, $scope) {
+        return DB::transaction(function () use ($data, $job, $scope): SiteJobPayload {
             // The issuer asserts the scope and pins admission until the intent commits.
             $proof = app(StoredWorkIssuer::class)->issue($data, self::OWNER, self::digest($job));
             DB::table('sit_work')->insert($job);
@@ -45,6 +45,7 @@ final class PrepareSiteWork
         });
     }
 
+    /** @param array<string, mixed> $job */
     public static function digest(array $job): string
     {
         ksort($job);

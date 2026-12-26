@@ -18,16 +18,21 @@ final readonly class CurlExchangeTransport implements ExchangeTransport
             $headerLines[] = $name.': '.$value;
         }
 
+        $upperMethod = strtoupper($method);
+        if ($upperMethod === '') {
+            throw DeliveryException::permanent('invalid_method');
+        }
+
         $responseHeaders = [];
         curl_setopt_array($ch, [
-            CURLOPT_CUSTOMREQUEST => strtoupper($method),
+            CURLOPT_CUSTOMREQUEST => $upperMethod,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
             CURLOPT_CONNECTTIMEOUT => max(1, $timeoutSeconds),
             CURLOPT_TIMEOUT => max(1, $timeoutSeconds),
             CURLOPT_HTTPHEADER => $headerLines,
-            CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use (&$responseHeaders): int {
+            CURLOPT_HEADERFUNCTION => static function (\CurlHandle $curl, string $line) use (&$responseHeaders): int {
                 $len = strlen($line);
                 $pos = strpos($line, ':');
                 if ($pos !== false) {
@@ -49,7 +54,7 @@ final readonly class CurlExchangeTransport implements ExchangeTransport
         try {
             $raw = curl_exec($ch);
             $errno = curl_errno($ch);
-            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             if ($raw === false || $errno !== 0 || $status < 100) {
                 throw DeliveryException::transient('transport_error');
             }

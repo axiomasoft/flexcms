@@ -13,7 +13,12 @@ require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';
 
 $workspace = (new ReadWorkspace)->read(__DIR__.'/../../profiles/workspace.json');
-$plan = (new CompileProfile)->handle(new ProfileInput($argv[1], getcwd(), $workspace));
+$cwd = getcwd();
+if ($cwd === false) {
+    throw new \RuntimeException('missing cwd');
+}
+$cliArgs = is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : [];
+$plan = (new CompileProfile)->handle(new ProfileInput(asString($cliArgs[1] ?? null, 'missing profile arg'), $cwd, $workspace));
 foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache', 'storage/logs', 'config', 'public'] as $dir) {
     if (! is_dir($dir)) {
         mkdir($dir, 0755, true);
@@ -32,6 +37,7 @@ $copyTree = static function (string $source, string $dest) use (&$copyTree): voi
         mkdir($dest, 0755, true);
     }
     foreach (new \FilesystemIterator($source, \FilesystemIterator::SKIP_DOTS) as $item) {
+        assert($item instanceof \SplFileInfo);
         $target = $dest.'/'.$item->getFilename();
         check(! $item->isLink(), "symlink $target");
         if ($item->isDir()) {
@@ -57,18 +63,31 @@ foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
         $copyTree($source, $dir);
     }
 }
-LocalAutoload::write(getcwd());
-LocalAutoload::register(getcwd());
+LocalAutoload::write($cwd);
+LocalAutoload::register($cwd);
 if (! is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
 if ($plan->profile === 'store') {
-    $map = SchemaSets::extend(readJson('profiles/schema-map.json'),
-        readJson(__DIR__.'/../../packages/storefront/schema-delta.json'));
+    /** @var array<string, mixed> $baseSchemaMap */
+    $baseSchemaMap = readJson('profiles/schema-map.json');
+    /** @var array<string, mixed> $storeDelta */
+    $storeDelta = readJson(__DIR__.'/../../packages/storefront/schema-delta.json');
+    $map = SchemaSets::extend($baseSchemaMap, $storeDelta);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
-    $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes)]);
+    $plan = new ProfileBootPlan(
+        profile: $plan->profile,
+        providers: $plan->providers,
+        modules: $plan->modules,
+        permissions: $plan->permissions,
+        writers: $plan->writers,
+        lock: $plan->lock,
+        schemaMap: hash('sha256', $bytes),
+        schemaModules: $plan->schemaModules,
+        release: $plan->release,
+    );
 }
 $current = ($argv[2] ?? null) === '--current';
 if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
@@ -86,21 +105,37 @@ if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
             }
         }
     }
-    LocalAutoload::write(getcwd());
-    LocalAutoload::register(getcwd());
+    LocalAutoload::write($cwd);
+    LocalAutoload::register($cwd);
     // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
     $name = (new DeclarativeBlockModule)->manifest()->composerName;
     check(! array_key_exists($name, $modules), "duplicate module $name");
     $modules[$name] = DeclarativeBlockModule::class;
-    $map = SchemaComposition::build(readJson('profiles/schema-map.json'), $plan->profile, getcwd(), SchemaComposition::CURRENT);
+    /** @var array<string, mixed> $currentSchemaMap */
+    $currentSchemaMap = readJson('profiles/schema-map.json');
+    $map = SchemaComposition::build($currentSchemaMap, $plan->profile, $cwd, SchemaComposition::CURRENT);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
-    $plan = new ProfileBootPlan(...[...get_object_vars($plan), 'schemaMap' => hash('sha256', $bytes),
-        'schemaModules' => SchemaComposition::CURRENT, 'modules' => $modules]);
+    $plan = new ProfileBootPlan(
+        profile: $plan->profile,
+        providers: $plan->providers,
+        modules: $modules,
+        permissions: $plan->permissions,
+        writers: $plan->writers,
+        lock: $plan->lock,
+        schemaMap: hash('sha256', $bytes),
+        schemaModules: SchemaComposition::CURRENT,
+        release: $plan->release,
+    );
 }
 if ($current) {
     require __DIR__.'/current.php';
-    $plan = prepareCurrent($plan, $copyTree, $argv[3], $argv[4]);
+    $plan = prepareCurrent(
+        $plan,
+        $copyTree,
+        asString($cliArgs[3] ?? null, 'missing theme arg'),
+        asString($cliArgs[4] ?? null, 'missing release id arg'),
+    );
 }
 $fields = get_object_vars($plan);
 if (! $current) {

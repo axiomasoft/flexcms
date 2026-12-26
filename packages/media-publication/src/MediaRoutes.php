@@ -11,10 +11,12 @@ use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -24,7 +26,7 @@ final class MediaRoutes
 
     public function sources(Request $request): Response
     {
-        return $this->editorial($request, function ($site, $viewer) use ($request) {
+        return $this->editorial($request, function (SiteScope $site, Viewer $viewer) use ($request): Response {
             $after = $request->input('after');
             if ($after !== null && ! is_string($after)) {
                 throw new Denied('cursor', 422);
@@ -41,7 +43,7 @@ final class MediaRoutes
 
     public function thumbnail(Request $request, string $source): Response
     {
-        return $this->editorial($request, function ($site, $viewer) use ($source) {
+        return $this->editorial($request, function (SiteScope $site, Viewer $viewer) use ($source): Response {
             $bytes = app(SourceLibrary::class)->thumbnail($site, $viewer, $source);
             $mime = str_starts_with($bytes, "\x89PNG\r\n\x1a\n") ? 'image/png' : 'image/jpeg';
 
@@ -53,16 +55,20 @@ final class MediaRoutes
         });
     }
 
+    /**
+     * @param  \Closure(SiteScope, Viewer): Response  $work
+     * @param  list<string>  $allowedInput
+     */
     private function editorial(Request $request, \Closure $work, array $allowedInput = []): Response
     {
         try {
             $site = app(ResolveSite::class)->handle(SiteInput::http($request));
-            if (auth()->guest()) {
+            if (Auth::guest()) {
                 throw new Denied('guest', 401);
             }
             $viewer = Viewer::authenticated($site);
 
-            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request, $work, $allowedInput) {
+            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request, $work, $allowedInput): Response {
                 Access::staff($site, $viewer, 'write');
                 if (array_diff(array_keys($request->all()), $allowedInput) !== []) {
                     throw new Denied('input', 422);
@@ -77,14 +83,15 @@ final class MediaRoutes
 
     public function store(Request $request): Response
     {
+        $site = null;
         try {
             $site = app(ResolveSite::class)->handle(SiteInput::http($request));
-            if (auth()->guest()) {
+            if (Auth::guest()) {
                 throw new Denied('guest', 401);
             }
             $viewer = Viewer::authenticated($site);
 
-            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request) {
+            return app(SiteExecution::class)->run($site, $viewer, function () use ($site, $viewer, $request): Response {
                 Access::staff($site, $viewer, 'write');
                 $input = $request->all();
                 ksort($input);
@@ -96,14 +103,18 @@ final class MediaRoutes
                 if (! $file instanceof UploadedFile || ! $file->isValid() || $file->getSize() > 5242880) {
                     throw new Denied('upload', 422);
                 }
+                $bytes = $file->get();
+                if (! is_string($bytes)) {
+                    throw new Denied('upload', 422);
+                }
                 $source = app(StoreSource::class)->handle($site, $viewer, new SourceUpload(
-                    $input['uploadId'], $input['purpose'], $file->getClientOriginalName(), $file->get(),
+                    $input['uploadId'], $input['purpose'], $file->getClientOriginalName(), $bytes,
                 ));
 
                 return response()->json($source, 201, ['Cache-Control' => 'private, no-store']);
             });
         } catch (Denied $failure) {
-            logger()->notice('media.store.denied', ['site' => $site->siteId ?? null, 'reason' => $failure->getMessage()]);
+            logger()->notice('media.store.denied', ['site' => $site->siteId, 'reason' => $failure->getMessage()]);
 
             return response()->json(['error' => $failure->getMessage()], $failure->getCode(), ['Cache-Control' => 'private, no-store']);
         }
@@ -116,7 +127,7 @@ final class MediaRoutes
             $viewer = Viewer::guest();
 
             return app(PublicExecution::class)->run($site, $viewer, PublicAction::Read,
-                function () use ($request, $site, $viewer, $grant, $version) {
+                function () use ($request, $site, $viewer, $grant, $version): StreamedResponse {
                     if ($request->all() !== []) {
                         throw new Denied('hidden', 404);
                     }

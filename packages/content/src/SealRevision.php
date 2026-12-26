@@ -128,7 +128,7 @@ final class SealRevision
                 createdAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
             );
 
-            if ($beforeReferencesHook !== null) {
+            if ($beforeReferencesHook instanceof Closure) {
                 // Insert revision first then trigger hook so rollback atomicity is genuinely testable!
                 $this->rows->append($scope, $revision, new ReferenceSet);
                 $beforeReferencesHook();

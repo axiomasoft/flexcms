@@ -10,6 +10,7 @@ use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockApiProjector;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 use Studio\Pickup\Publication\PickupPointsApiProjector;
@@ -32,7 +33,7 @@ final class PickupServiceProvider extends ServiceProvider
             });
         }
         if (interface_exists(BlockSnapshotProvider::class) && class_exists(BlockSnapshotRegistry::class)) {
-            $this->app->afterResolving(BlockSnapshotRegistry::class, static function (BlockSnapshotRegistry $registry, $app): void {
+            $this->app->afterResolving(BlockSnapshotRegistry::class, static function (BlockSnapshotRegistry $registry, Application $app): void {
                 $reader = $app->bound(Queries\ListPickupPoints::class) ? $app->make(Queries\ListPickupPoints::class) : null;
                 $registry->register(new PickupPointsSnapshotProvider($reader));
             });

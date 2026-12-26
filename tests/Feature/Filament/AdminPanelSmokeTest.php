@@ -108,7 +108,7 @@ final class AdminPanelSmokeTest extends TestCase
         Facade::setFacadeApplication($app);
 
         try {
-            $app->singleton('config', static fn () => new Repository([
+            $app->singleton('config', static fn (): Repository => new Repository([
                 'app' => [
                     'locale' => 'en',
                     'fallback_locale' => 'en',
@@ -140,7 +140,7 @@ final class AdminPanelSmokeTest extends TestCase
             $router = new Router($events, $app);
             $app->instance('router', $router);
             $app->instance(Registrar::class, $router);
-            $app->singleton('files', static fn () => new Filesystem);
+            $app->singleton('files', static fn (): Filesystem => new Filesystem);
 
             $app->register(ViewServiceProvider::class);
             $app->register(LivewireServiceProvider::class);

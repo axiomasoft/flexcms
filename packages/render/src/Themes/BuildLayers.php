@@ -15,9 +15,6 @@ use FlexCMS\Render\SiteContext;
  */
 final class BuildLayers
 {
-    /**
-     * @param  SiteContext|object  $scope
-     */
     public function handle(object $scope, ThemeSelection $selection, BlockRegistry $registry): ViewLayers
     {
         $siteId = SiteContext::siteIdOf($scope);

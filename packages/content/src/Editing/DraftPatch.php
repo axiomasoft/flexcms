@@ -78,7 +78,7 @@ final readonly class DraftPatch
         if ($this->externalInput) {
             $payload['externalInput'] = true;
         }
-        if ($initialDocument !== null) {
+        if ($initialDocument instanceof DraftDocument) {
             $payload['initialDocument'] = [
                 'kind' => $initialDocument->kind->value,
                 'nodeId' => $initialDocument->key->nodeId,

@@ -6,6 +6,7 @@ namespace FlexCMS\Sites\Installation;
 
 use CoreX\Context\Data\ScopePrincipal;
 use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Data\Data\DataScope;
 use CoreX\Foundation\Data\ModuleRef;
 use FlexCMS\Sites\SitesModule;
@@ -17,7 +18,7 @@ final class SitesActivation implements ModuleActivationGate
 {
     public function check(ContextScopeInterface $ctx, string $module, string $edition): ModuleActivationDecision
     {
-        return $ctx instanceof TenantContext && $ctx->isBoxed() && $ctx->workspace === null
+        return $ctx instanceof TenantContext && $ctx->isBoxed() && ! $ctx->workspace instanceof WorkspaceRef
             && $module === SitesModule::owner() && $edition === 'standard'
             ? ModuleActivationDecision::allow() : ModuleActivationDecision::deny('sites.activation');
     }

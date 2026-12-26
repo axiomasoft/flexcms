@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use AzGuard\Kernel\Identity\SubjectRef;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
@@ -42,24 +43,7 @@ final class CollectPageReferences
      * Plans deduplicated read groups from visible placements in document order.
      * Hidden or extension-disabled placements MUST be excluded before calling plan().
      *
-     * @param list<array{
-     *     instance: string,
-     *     type: string,
-     *     source: string,
-     *     sourceVersion: string,
-     *     entityPrefix: string,
-     *     collection: string,
-     *     limit: int,
-     *     afterId?: ?string,
-     *     requestedIds?: ?list<string>,
-     *     visible?: bool,
-     *     fallbackActive?: bool,
-     *     required?: bool,
-     *     policyVersion?: string|int,
-     *     allowedFields: list<string>,
-     *     closedFields?: list<string>,
-     *     requiredFields?: list<string>
-     * }> $placements
+     * @param  list<array<string, mixed>>  $placements
      * @return array{
      *     groupCount: int,
      *     groups: array<string, array{
@@ -87,8 +71,11 @@ final class CollectPageReferences
             $scope->physical->bindingGeneration,
             $scope->physical->accountIncarnation,
         );
-        $channel = is_array($scope->channel) ? (string) ($scope->channel['channel'] ?? 'cms') : 'cms';
-        $viewerKey = $viewer->kind()->value.':'.($viewer->subject() ?? 'guest').':'.$viewer->version;
+        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
+        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
+        $subject = $viewer->subject();
+        $subjectKey = $subject instanceof SubjectRef ? $subject->key() : 'guest';
+        $viewerKey = $viewer->kind()->value.':'.$subjectKey.':'.($viewer->version ?? '');
 
         $groups = [];
         foreach ($placements as $placement) {
@@ -96,18 +83,21 @@ final class CollectPageReferences
                 continue;
             }
 
-            $allowedFields = array_values(array_unique(array_map('strval', $placement['allowedFields'])));
+            $allowedFields = self::stringList($placement['allowedFields'] ?? null);
             sort($allowedFields, SORT_STRING);
 
-            $closedFields = array_values(array_unique(array_map('strval', $placement['closedFields'] ?? [])));
+            $closedFields = self::stringList($placement['closedFields'] ?? null);
             sort($closedFields, SORT_STRING);
 
-            $requiredFields = array_values(array_unique(array_map('strval', $placement['requiredFields'] ?? [])));
+            $requiredFields = self::stringList($placement['requiredFields'] ?? null);
             sort($requiredFields, SORT_STRING);
 
-            $policyVersion = (string) ($placement['policyVersion'] ?? 'v1');
-            $source = (string) $placement['source'];
-            $sourceVersion = (string) $placement['sourceVersion'];
+            $rawPolicyVersion = $placement['policyVersion'] ?? null;
+            $policyVersion = is_string($rawPolicyVersion) || is_int($rawPolicyVersion) ? (string) $rawPolicyVersion : 'v1';
+            $source = is_string($placement['source'] ?? null) ? $placement['source'] : '';
+            $sourceVersion = is_string($placement['sourceVersion'] ?? null) ? $placement['sourceVersion'] : '';
+            $collection = is_string($placement['collection'] ?? null) ? $placement['collection'] : '';
+            $entityPrefix = is_string($placement['entityPrefix'] ?? null) ? $placement['entityPrefix'] : '';
 
             $groupKey = CanonicalJson::hash([
                 $physicalScope,
@@ -130,8 +120,8 @@ final class CollectPageReferences
                     'groupKey' => $groupKey,
                     'source' => $source,
                     'sourceVersion' => $sourceVersion,
-                    'collection' => (string) $placement['collection'],
-                    'entityPrefix' => (string) $placement['entityPrefix'],
+                    'collection' => $collection,
+                    'entityPrefix' => $entityPrefix,
                     'policyVersion' => $policyVersion,
                     'allowedFields' => $allowedFields,
                     'closedFields' => $closedFields,
@@ -142,12 +132,13 @@ final class CollectPageReferences
                 ];
             }
 
-            $limit = max(1, (int) $placement['limit']);
+            $rawLimit = $placement['limit'] ?? null;
+            $limit = max(1, is_int($rawLimit) ? $rawLimit : (is_string($rawLimit) ? (int) $rawLimit : 1));
             $groups[$groupKey]['maxLimit'] = max($groups[$groupKey]['maxLimit'], $limit);
 
             if (is_array($placement['requestedIds'] ?? null)) {
                 foreach ($placement['requestedIds'] as $reqId) {
-                    $idStr = (string) $reqId;
+                    $idStr = is_string($reqId) ? $reqId : '';
                     if ($idStr !== '' && ! in_array($idStr, $groups[$groupKey]['requestedIds'], true)) {
                         $groups[$groupKey]['requestedIds'][] = $idStr;
                     }
@@ -212,7 +203,7 @@ final class CollectPageReferences
                     $loadedItems = $customLoader($group);
                 } else {
                     $registry = $this->snapshotRegistry;
-                    if ($registry === null && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+                    if (! $registry instanceof BlockSnapshotRegistry && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
                         $registry = app(BlockSnapshotRegistry::class);
                     }
                     $provider = $registry?->forSource($group['source']);
@@ -243,7 +234,8 @@ final class CollectPageReferences
                     throw new PublicationException('retry_later', 503, 'Required block source unavailable.');
                 }
                 foreach ($group['placements'] as $p) {
-                    $placementResults[$p['instance']] = [
+                    $instKey = is_string($p['instance'] ?? null) ? $p['instance'] : '';
+                    $placementResults[$instKey] = [
                         'status' => 'unavailable',
                         'refs' => [],
                         'items' => [],
@@ -309,7 +301,7 @@ final class CollectPageReferences
 
                     $projected = [];
                     foreach ($row as $field => $val) {
-                        $fieldName = (string) $field;
+                        $fieldName = $field;
                         if (isset($closedLookup[$fieldName]) || ! isset($allowedLookup[$fieldName]) || in_array($fieldName, self::FORBIDDEN_KEYS, true)) {
                             continue;
                         }
@@ -396,6 +388,22 @@ final class CollectPageReferences
             'placements' => $placementResults,
             'entities' => $prunedEntities,
         ];
+    }
+
+    /** @return list<string> */
+    private static function stringList(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $item) {
+            if (is_string($item)) {
+                $out[] = $item;
+            }
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**

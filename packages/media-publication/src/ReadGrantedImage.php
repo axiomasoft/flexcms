@@ -12,8 +12,10 @@ use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
+use stdClass;
 use Vaulter\Media\Contracts\Cas\BlobStore;
 
 /**
@@ -59,25 +61,25 @@ final class ReadGrantedImage
     {
         if (
             ! app()->bound(SiteScope::class)
-            || app(SiteScope::class) != $site
-            || $viewer != Viewer::guest()
-            || app(Viewer::class) != $viewer
-            || ! auth()->guest()
-            || DB::transactionLevel()
+            || ! app(SiteScope::class)->equals($site)
+            || ! $viewer->equals(Viewer::guest())
+            || ! app(Viewer::class)->equals($viewer)
+            || ! Auth::guest()
+            || DB::transactionLevel() !== 0
         ) {
             throw new Denied('hidden', 404);
         }
 
         $grant = $this->check($site, $ref, null);
-        $this->assertValidMetadata($grant);
+        $meta = $this->assertValidMetadata($grant);
 
-        $stream = $this->blobs->read((string) $grant->blob_ref);
+        $stream = $this->blobs->read($meta['blobRef']);
         if (! is_resource($stream)) {
             throw new Denied('storage', 503);
         }
 
         $stat = @fstat($stream);
-        if (is_array($stat) && isset($stat['size']) && (int) $stat['size'] !== (int) $grant->size_bytes) {
+        if (is_array($stat) && $stat['size'] !== $meta['sizeBytes']) {
             fclose($stream);
             throw new Denied('integrity', 503);
         }
@@ -96,17 +98,14 @@ final class ReadGrantedImage
 
         self::$streamedReadCount++;
 
-        $sha256 = (string) $grant->sha256;
-        $version = (int) $grant->version;
-
         return [
             'stream' => $stream,
-            'mimeType' => (string) $grant->mime_type,
-            'sizeBytes' => (int) $grant->size_bytes,
-            'sha256' => $sha256,
-            'etag' => sprintf('W/"v%d-%s"', $version, substr($sha256, 0, 16)),
-            'version' => $version,
-            'grantId' => (string) $grant->grant_id,
+            'mimeType' => $meta['mimeType'],
+            'sizeBytes' => $meta['sizeBytes'],
+            'sha256' => $meta['sha256'],
+            'etag' => sprintf('W/"v%d-%s"', $meta['version'], substr($meta['sha256'], 0, 16)),
+            'version' => $meta['version'],
+            'grantId' => $meta['grantId'],
         ];
     }
 
@@ -136,16 +135,25 @@ final class ReadGrantedImage
         }
     }
 
-    private function assertValidMetadata(object $grant): void
+    /**
+     * @return array{blobRef: string, sha256: string, sizeBytes: int, mimeType: string, version: int, grantId: string}
+     */
+    private function assertValidMetadata(stdClass $grant): array
     {
-        $blobRef = (string) ($grant->blob_ref ?? '');
-        $sha256 = (string) ($grant->sha256 ?? '');
-        $sizeBytes = (int) ($grant->size_bytes ?? 0);
-        $mimeType = (string) ($grant->mime_type ?? '');
-        $width = (int) ($grant->width ?? 0);
-        $height = (int) ($grant->height ?? 0);
+        $blobRef = is_string($grant->blob_ref ?? null) ? $grant->blob_ref : '';
+        $sha256 = is_string($grant->sha256 ?? null) ? $grant->sha256 : '';
+        $rawSize = $grant->size_bytes ?? null;
+        $sizeBytes = is_int($rawSize) || is_string($rawSize) ? (int) $rawSize : 0;
+        $mimeType = is_string($grant->mime_type ?? null) ? $grant->mime_type : '';
+        $rawWidth = $grant->width ?? null;
+        $width = is_int($rawWidth) || is_string($rawWidth) ? (int) $rawWidth : 0;
+        $rawHeight = $grant->height ?? null;
+        $height = is_int($rawHeight) || is_string($rawHeight) ? (int) $rawHeight : 0;
+        $rawVersion = $grant->version ?? null;
+        $version = is_int($rawVersion) || is_string($rawVersion) ? (int) $rawVersion : 0;
+        $grantId = is_string($grant->grant_id ?? null) ? $grant->grant_id : '';
 
-        if ($blobRef === '' || preg_match('/\A[a-f0-9]{64}\z/', $sha256) !== 1) {
+        if ($blobRef === '' || $grantId === '' || $version < 1 || preg_match('/\A[a-f0-9]{64}\z/', $sha256) !== 1) {
             throw new Denied('integrity', 503);
         }
         if ($sizeBytes < 1 || $sizeBytes > self::MAX_BYTES) {
@@ -157,9 +165,18 @@ final class ReadGrantedImage
         if ($width < 1 || $height < 1 || max($width, $height) > 960 || $width > intdiv(8000000, $height)) {
             throw new Denied('dimensions', 503);
         }
+
+        return [
+            'blobRef' => $blobRef,
+            'sha256' => $sha256,
+            'sizeBytes' => $sizeBytes,
+            'mimeType' => $mimeType,
+            'version' => $version,
+            'grantId' => $grantId,
+        ];
     }
 
-    private function check(SiteScope $site, GrantRef $ref, ?bool $exclusive): object
+    private function check(SiteScope $site, GrantRef $ref, ?bool $exclusive): stdClass
     {
         app(ResolveSite::class)->assertCurrent($site);
         if (! app(ModuleRegistry::class)->isActive(
@@ -169,7 +186,7 @@ final class ReadGrantedImage
             throw new Denied('hidden', 404);
         }
         [$source, $grant] = $this->grants->pair($site, $ref, $exclusive);
-        if (! $grant->first_published_at) {
+        if ($grant->first_published_at === null) {
             throw new Denied('hidden', 404);
         }
         $this->grants->allowed($site, $source, $grant);

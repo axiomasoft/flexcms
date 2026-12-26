@@ -10,11 +10,13 @@ use FlexCMS\Delivery\Bootstrap\Data\ActivationRequest;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use FlexCMS\Delivery\Bootstrap\Data\LocalState;
 use FlexCMS\Delivery\Bootstrap\Data\SetupInput;
+use FlexCMS\Delivery\Bootstrap\Data\SignedEnvelope;
 use FlexCMS\Delivery\Trust\ApplyReceipt;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\InstallationIdentity;
 use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
 use FlexCMS\Delivery\Trust\Data\SequenceFloor;
+use FlexCMS\Delivery\Trust\Data\TrustKey;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
@@ -42,7 +44,7 @@ final readonly class SetupActivationFlow
     public function resolveActiveTrustRoots(InstallLocation $location, ?LocalState $existing): TrustRoots
     {
         $persisted = $this->privateState->loadTrustRoots($location);
-        if ($persisted !== null) {
+        if ($persisted instanceof TrustRoots) {
             if ($persisted->version < $this->trustRoots->version) {
                 throw new TrustException(
                     'trust_version_rollback',
@@ -56,8 +58,8 @@ final readonly class SetupActivationFlow
             $active = $this->trustRoots;
         }
 
-        if ($existing !== null) {
-            if ($existing->trustVersion > $this->trustRoots->version && $persisted === null) {
+        if ($existing instanceof LocalState) {
+            if ($existing->trustVersion > $this->trustRoots->version && ! $persisted instanceof TrustRoots) {
                 throw new TrustException(
                     'trust_history_gap',
                     'trust_roots',
@@ -110,7 +112,7 @@ final readonly class SetupActivationFlow
             ? $this->privateState->loadVerifiedArtifact($location, 'receipt.json')
             : null;
 
-        if ($cachedReceiptBytes !== null && hash_equals((string) $state->receiptDigest, CanonicalJson::sha256($cachedReceiptBytes))) {
+        if ($cachedReceiptBytes !== null && hash_equals($state->receiptDigest, CanonicalJson::sha256($cachedReceiptBytes))) {
             $payload = $envelopeVerifier->verify($cachedReceiptBytes, VerificationPurpose::Entitlement);
             $verifiedReceipt = $receiptVerifier->verify($payload, $identity);
 
@@ -121,7 +123,7 @@ final readonly class SetupActivationFlow
             if ($state->stage1CommitToken !== null) {
                 $diagnostics['lookupCalls']++;
                 $lookup = $activationClient->lookup($state->activationId, $proof, $resolvedInput->domain);
-                if (! $lookup->found || $lookup->envelope === null) {
+                if (! $lookup->found || ! $lookup->envelope instanceof SignedEnvelope) {
                     throw new BootstrapException(
                         'activation',
                         'activation_reconcile_missing',
@@ -155,7 +157,7 @@ final readonly class SetupActivationFlow
         if ($state->activationAttempted) {
             $diagnostics['lookupCalls']++;
             $lookup = $activationClient->lookup($state->activationId, $proof, $resolvedInput->domain);
-            if ($lookup->found && $lookup->envelope !== null) {
+            if ($lookup->found && $lookup->envelope instanceof SignedEnvelope) {
                 $receiptEnvelopeBytes = $lookup->envelope->rawBytes;
             }
         }
@@ -201,9 +203,9 @@ final readonly class SetupActivationFlow
         $state = $state->with(
             receiptDigest: $verifiedReceipt->envelopeDigest,
             maxSequence: $maxSeq,
-            sequenceDigests: $seqDig,
             stage: 'activated',
             activationAttempted: true,
+            sequenceDigests: $seqDig,
         );
         $this->privateState->persist($location, $state);
         $this->privateState->appendDiagnosticLog($location, [
@@ -260,7 +262,7 @@ final readonly class SetupActivationFlow
         $maxSeq = $state->maxSequence;
         $seqDig = $state->sequenceDigests;
 
-        if ($manifest->isStudio && $manifest->baseManifest !== null) {
+        if ($manifest->isStudio && $manifest->baseManifest instanceof VerifiedManifest) {
             $base = $manifest->baseManifest;
             $baseStream = 'release:'.$base->issuer.':'.$base->profile;
             $baseFloor = $this->resolveSequenceFloor($state, $baseStream);
@@ -321,7 +323,7 @@ final readonly class SetupActivationFlow
         $manifestMeta = CanonicalJson::decodeStrict($manifestRaw);
         $manifestKid = is_array($manifestMeta) && is_string($manifestMeta['kid'] ?? null) ? $manifestMeta['kid'] : '';
         $manifestKey = $activeRoots->findKey($manifestKid);
-        $manifestPurpose = ($manifestKey !== null && $manifestKey->role === 'studio_release')
+        $manifestPurpose = ($manifestKey instanceof TrustKey && $manifestKey->role === 'studio_release')
             ? VerificationPurpose::StudioRelease
             : VerificationPurpose::Release;
 

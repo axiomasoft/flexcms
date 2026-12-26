@@ -10,6 +10,7 @@ use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -27,9 +28,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class BlockTreeController
 {
+    /** @return ?array<string, mixed> */
     public function setLocalField(EditPage $page, string $instance, string $fieldId, mixed $value, string $mode = 'local'): ?array
     {
-        if ($page->form === null) {
+        if (! $page->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
         }
 
@@ -60,27 +62,40 @@ final class BlockTreeController
 
     public function applyLocalFieldToForm(EditPage $page, string $instance, string $fieldId, mixed $value, string $mode): void
     {
-        if ($page->form === null) {
+        if (! $page->form instanceof FormState) {
             return;
         }
         $slots = $page->form->slots;
         $found = false;
         $edit = function (array &$current) use (&$edit, &$found, $instance, $fieldId, $value, $mode): void {
             foreach ($current as &$items) {
+                if (! is_array($items)) {
+                    continue;
+                }
                 foreach ($items as &$item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
                     if (($item['instance'] ?? null) === $instance) {
-                        $item['fields'][$fieldId] = array_replace($item['fields'][$fieldId] ?? [], [
+                        /** @var array<string, mixed> $fields */
+                        $fields = is_array($item['fields'] ?? null) ? $item['fields'] : [];
+                        $existingField = is_array($fields[$fieldId] ?? null) ? $fields[$fieldId] : [];
+                        $existingOrigin = is_array($existingField['origin'] ?? null) ? $existingField['origin'] : [];
+                        $fields[$fieldId] = array_replace($existingField, [
                             'mode' => $mode,
                             'value' => in_array($mode, ['explicit_null', 'reset'], true) ? null : $value,
                             'dirty' => true,
-                            'origin' => $item['fields'][$fieldId]['origin'] ?? [],
+                            'origin' => $existingOrigin,
                         ]);
+                        $item['fields'] = $fields;
                         $found = true;
 
                         return;
                     }
-                    if (isset($item['slots'])) {
-                        $edit($item['slots']);
+                    if (isset($item['slots']) && is_array($item['slots'])) {
+                        $childSlots = $item['slots'];
+                        $edit($childSlots);
+                        $item['slots'] = $childSlots;
                         if ($found) {
                             return;
                         }
@@ -93,12 +108,13 @@ final class BlockTreeController
         if (! $found) {
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in form.");
         }
+        /** @var array<string, list<array<string, mixed>>> $slots */
         $page->form = $page->form->withSlots($slots);
     }
 
     public function setVariant(EditPage $page, string $slotName, string $instance, ?string $variant): void
     {
-        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
+        if (! $page->form instanceof FormState || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -135,7 +151,7 @@ final class BlockTreeController
         ?string $sectionId = null,
     ): void {
         $this->assertStructuralEdit($page);
-        if (! $base->body instanceof PageBody || ! isset($base->body->slots[$slotName])) {
+        if (! $page->form instanceof FormState || ! $base->body instanceof PageBody || ! isset($base->body->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, 'Slot is not declared on this page.');
         }
         $palette = app(BlockPalette::class);
@@ -168,7 +184,7 @@ final class BlockTreeController
 
     public function setLinkField(EditPage $page, string $instance, string $fieldId, string $part, string $value): void
     {
-        foreach ($page->form?->slots ?? [] as $items) {
+        foreach ($page->form->slots ?? [] as $items) {
             foreach ($items as $item) {
                 if ($item['instance'] === $instance) {
                     $schema = app(BlockRegistry::class)->require($item['type']);
@@ -195,6 +211,9 @@ final class BlockTreeController
     public function detachBlock(EditPage $page, string $slotName, string $instance): void
     {
         $this->assertStructuralEdit($page);
+        if (! $page->form instanceof FormState) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
+        }
         $slots = $page->form->slots;
         foreach ($slots[$slotName] ?? [] as $index => $item) {
             if ($item['instance'] === $instance && $item['preset'] !== null) {
@@ -236,12 +255,13 @@ final class BlockTreeController
                     if ($item['instance'] !== $instance) {
                         continue;
                     }
+                    /** @var array<string, mixed> $values */
                     $values = [];
                     $schema = app(BlockPalette::class)->schema($item['type'], $slotName);
                     foreach ($item['fields'] as $field => $data) {
                         $spec = $schema['fields'][$field];
                         if (in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) && FieldSchemaValidator::accepts($spec, $data['value'])) {
-                            $values[$field] = $data['value'];
+                            $values[(string) $field] = $data['value'];
                         }
                     }
                     if ($values === []) {
@@ -267,7 +287,7 @@ final class BlockTreeController
 
     public function copyBlock(EditPage $page, DraftDocument $draft, string $slotName, string $instance): void
     {
-        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
+        if (! $page->form instanceof FormState || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -277,18 +297,7 @@ final class BlockTreeController
             throw new ContentException('unsaved_source', 422, 'Сохраните блок перед копированием.');
         }
 
-        $find = function (array $slots) use (&$find, $instance): bool {
-            foreach ($slots as $slot) {
-                foreach ($slot->placements as $placement) {
-                    if ($placement->instance === $instance || $find($placement->slots)) {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        };
-        if (! $draft->body instanceof PageBody || ! $find($draft->body->slots)) {
+        if (! $draft->body instanceof PageBody || ! self::slotsContainInstance($draft->body->slots, $instance)) {
             throw new ContentException('unsaved_source', 422, 'Сохраните блок перед копированием.');
         }
 
@@ -302,7 +311,7 @@ final class BlockTreeController
         ]]);
 
         $slots = $page->form->slots;
-        $slots[$slotName] = array_values($items);
+        $slots[$slotName] = $items;
         $page->form = $page->form->withSlots($slots);
         $page->focusInstance = $instance;
         $page->focusFieldId = null;
@@ -314,7 +323,7 @@ final class BlockTreeController
 
     public function moveBlock(EditPage $page, string $slotName, string $instance, int $delta): void
     {
-        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
+        if (! $page->form instanceof FormState || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -330,7 +339,7 @@ final class BlockTreeController
         array_splice($items, $targetIdx, 0, [$moved]);
 
         $slots = $page->form->slots;
-        $slots[$slotName] = array_values($items);
+        $slots[$slotName] = $items;
         $page->form = $page->form->withSlots($slots);
         $page->focusInstance = $instance;
         $page->focusFieldId = null;
@@ -342,7 +351,7 @@ final class BlockTreeController
 
     public function removeBlock(EditPage $page, string $slotName, string $instance): void
     {
-        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
+        if (! $page->form instanceof FormState || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -379,13 +388,19 @@ final class BlockTreeController
 
     public function formContainsInstance(EditPage $page, string $instance): bool
     {
-        if ($page->form === null) {
+        if (! $page->form instanceof FormState) {
             return false;
         }
-        $contains = function (array $slots) use (&$contains, $instance): bool {
+        $contains = static function (array $slots) use (&$contains, $instance): bool {
             foreach ($slots as $items) {
+                if (! is_array($items)) {
+                    continue;
+                }
                 foreach ($items as $item) {
-                    if (($item['instance'] ?? null) === $instance || $contains($item['slots'] ?? [])) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    if (($item['instance'] ?? null) === $instance || (is_array($item['slots'] ?? null) && $contains($item['slots']))) {
                         return true;
                     }
                 }
@@ -399,11 +414,11 @@ final class BlockTreeController
 
     public function setInitialFocus(EditPage $page): void
     {
-        if ($page->form === null) {
+        if (! $page->form instanceof FormState) {
             return;
         }
         if ($page->form->kind === NodeKind::Section && $page->form->sectionValues !== []) {
-            $firstField = (string) array_key_first($page->form->sectionValues);
+            $firstField = array_key_first($page->form->sectionValues);
             $page->focusInstance = null;
             $page->focusFieldId = $firstField;
             $page->focusControl = "section:{$page->nodeId}:{$firstField}";
@@ -424,9 +439,23 @@ final class BlockTreeController
         $page->focusControl = 'add-block';
     }
 
+    /** @param array<string, Slot> $slots */
+    private static function slotsContainInstance(array $slots, string $instance): bool
+    {
+        foreach ($slots as $slot) {
+            foreach ($slot->placements as $placement) {
+                if ($placement->instance === $instance || self::slotsContainInstance($placement->slots, $instance)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     private function assertStructuralEdit(EditPage $page): void
     {
-        if ($page->form === null || in_array($page->status, ['submitting', 'unknown'], true)) {
+        if (! $page->form instanceof FormState || in_array($page->status, ['submitting', 'unknown'], true)) {
             throw new ContentException('save_in_progress', 409, 'Wait for the current save.');
         }
     }

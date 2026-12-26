@@ -67,7 +67,7 @@ final readonly class ReleaseVerifier
         $allowed = array_merge(self::REQUIRED_FIELDS, self::OPTIONAL_STUDIO_FIELDS);
         foreach (array_keys($data) as $field) {
             if (! in_array($field, $allowed, true)) {
-                throw new TrustException('unknown_field', 'verify_release', "Unexpected release manifest field: {$field}.", 400, ['field' => (string) $field]);
+                throw new TrustException('unknown_field', 'verify_release', "Unexpected release manifest field: {$field}.", 400, ['field' => $field]);
             }
         }
         foreach (self::REQUIRED_FIELDS as $field) {

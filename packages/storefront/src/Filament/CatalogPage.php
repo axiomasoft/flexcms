@@ -30,7 +30,9 @@ final readonly class CatalogPage
     {
         $site = app(SiteScope::class);
         try {
-            [$change, $replayed] = $this->catalog->submit($site, static fn () => array_diff_key($request->post(), ['_token' => true]));
+            /** @var array<string, mixed> $post */
+            $post = $request->post();
+            [$change, $replayed] = $this->catalog->submit($site, static fn (): array => array_diff_key($post, ['_token' => true]));
         } catch (CommerzException) {
             return $this->problem('Не удалось сохранить товар. Проверьте, свободны ли адрес и оба SKU.', 409);
         } catch (Denied $error) {
@@ -47,6 +49,7 @@ final readonly class CatalogPage
             'create' => "Созданы варианты {$data['handle']}-a и {$data['handle']}-b. Цены и приход сохранены.",
             'save' => "{$data['alias']} · Цена {$data['price']} коп. · Приход {$data['stock']} шт.",
             'withdraw' => "{$data['alias']} · Предложение снято.",
+            default => throw new Denied('catalog_input', 422),
         };
 
         if ($replayed) {
@@ -59,15 +62,21 @@ final readonly class CatalogPage
 
     private function problem(string $message, int $status): Response
     {
-        return response()->view('storefront::catalog', compact('message'), $status, ['Cache-Control' => 'private, no-store']);
+        return response()->view('storefront::catalog', ['message' => $message], $status, ['Cache-Control' => 'private, no-store']);
     }
 
+    /**
+     * @param  list<array{alias: string, name: string, sku: string, price: int, onHand: int, available: int, active: bool}>  $rows
+     */
     private function page(array $rows, string $search, string $notice = ''): Response
     {
         if ($search !== '') {
-            $rows = array_filter($rows, fn ($row) => mb_stripos(implode(' ', [$row['sku'], $row['name'], $row['alias']]), $search) !== false);
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => mb_stripos(implode(' ', [$row['sku'], $row['name'], $row['alias']]), $search) !== false,
+            ));
         }
 
-        return response()->view('storefront::catalog', compact('rows', 'search', 'notice'), 200, ['Cache-Control' => 'private, no-store']);
+        return response()->view('storefront::catalog', ['rows' => $rows, 'search' => $search, 'notice' => $notice], 200, ['Cache-Control' => 'private, no-store']);
     }
 }

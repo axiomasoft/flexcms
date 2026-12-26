@@ -62,16 +62,22 @@ final readonly class StoredInstallationMarkerReader implements InstallationMarke
             ->first();
     }
 
+    /** @param array<string, mixed> $key */
     public function findStepByKey(ConnectionInterface $db, array $key): int
     {
         return $db->table('dlv_steps')->where($key)->count();
     }
 
+    /** @param array<string, mixed> $row */
     public function insertDoneStep(ConnectionInterface $db, array $row): void
     {
         $db->table('dlv_steps')->insert($row);
     }
 
+    /**
+     * @param  list<string>  $siteIds
+     * @return list<object>
+     */
     public function findCompletedStepsForSites(
         ConnectionInterface $db,
         string $installationId,
@@ -93,6 +99,6 @@ final readonly class StoredInstallationMarkerReader implements InstallationMarke
             $query->sharedLock();
         }
 
-        return $query->get(['result_refs', 'postcondition_digest'])->all();
+        return array_values($query->get(['result_refs', 'postcondition_digest'])->all());
     }
 }

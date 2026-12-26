@@ -8,6 +8,7 @@ use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 /**
@@ -55,7 +56,7 @@ final class PreviewTicketStore
     {
         $ttl = max(1, $ttlSeconds ?? $this->defaultTtlSeconds);
         $repo = $this->resolveCache();
-        if ($repo !== null) {
+        if ($repo instanceof Repository) {
             $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $ttl);
 
             return;
@@ -67,7 +68,7 @@ final class PreviewTicketStore
     public function get(string $token): ?array
     {
         $repo = $this->resolveCache();
-        if ($repo !== null) {
+        if ($repo instanceof Repository) {
             $val = $repo->get(self::KEY_PREFIX.'ticket:'.$token);
 
             return is_array($val) ? $val : null;
@@ -83,7 +84,7 @@ final class PreviewTicketStore
     public function consumeOnce(string $token): bool
     {
         $repo = $this->resolveCache();
-        if ($repo !== null) {
+        if ($repo instanceof Repository) {
             $store = $repo->getStore();
             if ($store instanceof LockProvider) {
                 return (bool) $store->lock(self::KEY_PREFIX.'lock:'.$token, 5)->block(5, function () use ($token, $repo): bool {
@@ -127,7 +128,7 @@ final class PreviewTicketStore
     public function revoke(string $token): void
     {
         $repo = $this->resolveCache();
-        if ($repo !== null) {
+        if ($repo instanceof Repository) {
             $repo->forget(self::KEY_PREFIX.'ticket:'.$token);
             $repo->forget(self::KEY_PREFIX.'redeemed:'.$token);
 
@@ -143,7 +144,7 @@ final class PreviewTicketStore
 
     private function resolveCache(): ?CacheRepository
     {
-        if ($this->cache !== null) {
+        if ($this->cache instanceof Repository) {
             return $this->cache;
         }
         if (! function_exists('app') || ! app()->bound('cache')) {

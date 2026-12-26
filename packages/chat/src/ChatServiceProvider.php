@@ -62,9 +62,9 @@ final class ChatServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadViewsFrom(dirname(__DIR__).'/blocks/ChatWidget/views', 'chat');
+        $this->loadViewsFrom(__DIR__.'/../blocks/ChatWidget/views', 'chat');
         if ($this->app->bound('view')) {
-            $this->app['view']->addNamespace('chat-admin', dirname(__DIR__).'/resources/views');
+            $this->app->make('view')->addNamespace('chat-admin', __DIR__.'/../resources/views');
         }
     }
 }

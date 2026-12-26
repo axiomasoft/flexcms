@@ -53,9 +53,18 @@ final readonly class RouteMap
             }
         }
 
+        $externalPathToLocale = [];
+        if (is_array($data['externalPathToLocale'] ?? null)) {
+            foreach ($data['externalPathToLocale'] as $path => $locale) {
+                if (is_string($locale)) {
+                    $externalPathToLocale[(string) $path] = $locale;
+                }
+            }
+        }
+
         return new self(
             entries: $entries,
-            externalPathToLocale: is_array($data['externalPathToLocale'] ?? null) ? $data['externalPathToLocale'] : [],
+            externalPathToLocale: $externalPathToLocale,
             canonicalDomain: (string) ($data['canonicalDomain'] ?? ''),
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],

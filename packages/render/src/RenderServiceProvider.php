@@ -7,6 +7,7 @@ namespace FlexCMS\Render;
 use FlexCMS\Render\Assets\CollectAssets;
 use FlexCMS\Render\Themes\BuildLayers;
 use FlexCMS\Render\Themes\CheckOverride;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -18,7 +19,7 @@ final class RenderServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BlockDataSourceRegistry::class);
         $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy);
-        $this->app->bind(CompileBlocks::class, static fn ($app): CompileBlocks => new CompileBlocks(
+        $this->app->bind(CompileBlocks::class, static fn (Application $app): CompileBlocks => new CompileBlocks(
             checkOverride: $app->make(CheckOverride::class),
             policy: $app->make(BlockCompilePolicy::class),
         ));

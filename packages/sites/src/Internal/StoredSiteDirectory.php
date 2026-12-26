@@ -8,6 +8,7 @@ use FlexCMS\Sites\Contracts\SiteDirectory;
 use FlexCMS\Sites\SiteKey;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 final readonly class StoredSiteDirectory implements SiteDirectory
@@ -41,7 +42,7 @@ final readonly class StoredSiteDirectory implements SiteDirectory
     {
         $db = $connection ?? DB::connection();
         $row = $db->table('sit_domains as d')
-            ->join('sit_sites as s', static function ($join): void {
+            ->join('sit_sites as s', static function (JoinClause $join): void {
                 $join->on('s.installation_id', '=', 'd.installation_id')
                     ->on('s.site_id', '=', 'd.site_id');
             })
@@ -50,11 +51,11 @@ final readonly class StoredSiteDirectory implements SiteDirectory
             ->where('s.active', true)
             ->first(['d.installation_id', 'd.site_id']);
 
-        if ($row === null) {
+        if ($row === null || ! is_string($row->installation_id) || ! is_string($row->site_id)) {
             return null;
         }
 
-        return new SiteKey((string) $row->installation_id, (string) $row->site_id);
+        return new SiteKey($row->installation_id, $row->site_id);
     }
 
     public function lockSiteShared(SiteScope $scope, ?ConnectionInterface $connection = null): void

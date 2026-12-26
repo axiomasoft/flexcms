@@ -237,7 +237,7 @@ final class SnapshotNormalizer
                 'id' => $rawItem['id'],
                 'version' => $rawItem['version'],
                 'title' => $rawItem['title'],
-                'address' => array_key_exists('address', $rawItem) && $rawItem['address'] !== null ? (string) $rawItem['address'] : null,
+                'address' => array_key_exists('address', $rawItem) && is_string($rawItem['address']) ? $rawItem['address'] : null,
                 'cityId' => $rawItem['cityId'],
                 'cityTitle' => $rawItem['cityTitle'],
             ];
@@ -247,11 +247,11 @@ final class SnapshotNormalizer
                 }
                 $normItem['cityVersion'] = $rawItem['cityVersion'];
             }
-            $normItem['hoursText'] = array_key_exists('hoursText', $rawItem) && $rawItem['hoursText'] !== null ? (string) $rawItem['hoursText'] : null;
+            $normItem['hoursText'] = array_key_exists('hoursText', $rawItem) && is_string($rawItem['hoursText']) ? $rawItem['hoursText'] : null;
             $normItem['pickupRef'] = $pickupRef;
             $normItem['photos'] = $photos;
             if ($schemaVersion >= 2 || array_key_exists('district', $rawItem)) {
-                $normItem['district'] = array_key_exists('district', $rawItem) && $rawItem['district'] !== null ? (string) $rawItem['district'] : null;
+                $normItem['district'] = array_key_exists('district', $rawItem) && is_string($rawItem['district']) ? $rawItem['district'] : null;
             }
 
             $items[] = $normItem;

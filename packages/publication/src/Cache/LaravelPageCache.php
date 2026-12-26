@@ -7,6 +7,7 @@ namespace FlexCMS\Publication\Cache;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Internal\CanonicalJson;
 use FlexCMS\Sites\SiteScope;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 
@@ -50,7 +51,8 @@ final class LaravelPageCache implements PageCache
             $scope->physical->bindingGeneration,
             $scope->physical->accountIncarnation,
         );
-        $channel = is_array($scope->channel) ? (string) ($scope->channel['channel'] ?? 'cms') : 'cms';
+        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
+        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
 
         return 'pub:page:'.CanonicalJson::hash([
             $physicalScope,
@@ -138,7 +140,7 @@ final class LaravelPageCache implements PageCache
 
     private function store(): CacheRepository
     {
-        if ($this->cache !== null) {
+        if ($this->cache instanceof Repository) {
             return $this->cache;
         }
         $configured = $this->storeName ?? (function_exists('config') ? config('publication.page_cache_store') : null);

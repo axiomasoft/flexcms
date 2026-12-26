@@ -27,11 +27,11 @@ final readonly class Editors
             $query->lockForUpdate();
         }
         $current = $query->first(['id', 'is_system', 'assignable_to']);
-        if ($current && ($current->is_system || json_decode($current->assignable_to, true) !== ['user'])) {
+        if ($current !== null && ((bool) $current->is_system || ! is_string($current->assignable_to) || json_decode($current->assignable_to, true) !== ['user'])) {
             throw new Denied('role_unavailable');
         }
-        $role = $current?->id;
-        if (! $role && $create) {
+        $role = $current !== null && is_string($current->id) ? $current->id : null;
+        if ($role === null && $create) {
             $role = $this->roles->create($slug, 'Site editor');
             if (DB::table('aut_role_assignments')->where('role_id', $role)->exists()) {
                 throw new Denied('role_unavailable');
@@ -40,7 +40,7 @@ final readonly class Editors
                 $this->roles->setScope($role, SitesModule::NODE, $action, Scope::Account);
             }
         }
-        if ($role && ! CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::EDITOR)) {
+        if ($role !== null && ! CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::EDITOR)) {
             throw new Denied('role_unavailable');
         }
 
@@ -54,6 +54,7 @@ final readonly class Editors
                 ->where('role_id', $role)->where('principal_type', 'user')->whereNull('workspace_id')->whereNull('expires_at'));
     }
 
+    /** @return list<\stdClass> */
     public function index(): array
     {
         $actor = $this->access->administrator();
@@ -62,19 +63,23 @@ final readonly class Editors
         }
         $role = $this->role($actor->scope);
 
-        return $role ? $this->members($actor->scope, $role)->orderBy('login_key')->get(['subject_id', 'login_key'])->all() : [];
+        return $role !== null ? array_values($this->members($actor->scope, $role)->orderBy('login_key')->get(['subject_id', 'login_key'])->all()) : [];
     }
 
-    /** Delay reading even malformed credentials until the scoped decision under lock. */
+    /**
+     * Delay reading even malformed credentials until the scoped decision under lock.
+     *
+     * @param  Closure(): array<string, mixed>  $credentials
+     */
     public function add(Closure $credentials): void
     {
-        $this->access->write(function (SiteUser $actor) use ($credentials) {
+        $this->access->write(function (SiteUser $actor) use ($credentials): void {
             $input = $credentials();
             $login = $input['login_key'] ?? null;
             $password = $input['password'] ?? null;
-            if (! is_array($input) || count($input) !== 2 || ! is_string($login) || ! mb_check_encoding($login, 'UTF-8')
+            if (count($input) !== 2 || ! is_string($login) || ! mb_check_encoding($login, 'UTF-8')
                 || trim($login) === '' || $login !== trim($login)
-                || mb_strlen($login) > 191 || preg_match('/[\x00-\x1f\x7f]/', $login)
+                || mb_strlen($login) > 191 || preg_match('/[\x00-\x1f\x7f]/', $login) === 1
                 || ! is_string($password) || mb_strlen($password) < 12 || strlen($password) > 72
                 || trim($password) === '' || str_contains($password, "\0")) {
                 throw new Denied('credentials', 422);
@@ -85,6 +90,9 @@ final readonly class Editors
                 throw new Denied('conflict', 409);
             }
             $role = $this->role($site, true);
+            if ($role === null) {
+                throw new Denied('role_unavailable');
+            }
             $id = (string) Str::uuid();
             DB::table('sit_users')->insert($key + ['subject_id' => $id, 'login_key' => $login,
                 'password_hash' => Hash::make($password)]);
@@ -94,14 +102,14 @@ final readonly class Editors
 
     public function revoke(string $subject): void
     {
-        $this->access->write(function (SiteUser $actor) use ($subject) {
+        $this->access->write(function (SiteUser $actor) use ($subject): void {
             $site = $actor->scope;
             $role = $this->role($site);
-            if (! $role || ! Str::isUuid($subject) || strtolower($subject) === $actor->principalId()) {
+            if ($role === null || ! Str::isUuid($subject) || strtolower($subject) === $actor->principalId()) {
                 throw new Denied('hidden', 404);
             }
             $row = $this->members($site, $role)->where('subject_id', $subject)->lockForUpdate()->first(['subject_id', 'version']);
-            if (! $row) {
+            if ($row === null || ! is_string($row->subject_id) || ! is_int($row->version)) {
                 throw new Denied('hidden', 404);
             }
             $user = app(SiteUserProvider::class)->member($site, $row->subject_id, $row->version);

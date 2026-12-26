@@ -56,6 +56,7 @@ final class FieldValueNormalizer
                 if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && ! in_array('shared', $fieldSpec['allowedLayers'], true)) {
                     continue;
                 }
+                /** @var array<string, mixed> $fieldSpec */
                 $fields[$fieldId][] = $fieldSpec;
             }
         }
@@ -121,11 +122,12 @@ final class FieldValueNormalizer
         $allowed = (array) ($schema['fields'] ?? []);
         $overrides = [];
         foreach ($formFields as $fieldId => $entry) {
-            if (! is_string($fieldId) || ! array_key_exists($fieldId, $allowed)) {
+            if (! array_key_exists($fieldId, $allowed)) {
                 throw new ContentException('unknown_field', 422, "Unknown field '{$fieldId}' on '{$instance}'.");
             }
             if (is_array($entry) && array_key_exists('mode', $entry)) {
-                $mode = (string) $entry['mode'];
+                $rawMode = $entry['mode'];
+                $mode = is_string($rawMode) ? $rawMode : '';
                 if ($mode === 'inherit' || $mode === 'reset') {
                     continue;
                 }
@@ -149,7 +151,8 @@ final class FieldValueNormalizer
     public function allocateInstanceId(string $blockType, array &$usedIds): string
     {
         $prefix = str_replace('.', '-', $blockType);
-        $prefix = preg_replace('/[^a-zA-Z0-9_-]/', '', $prefix) ?: 'blk';
+        $prefix = preg_replace('/[^a-zA-Z0-9_-]/', '', $prefix);
+        $prefix = is_string($prefix) && $prefix !== '' ? $prefix : 'blk';
         $prefix = substr($prefix, 0, 24);
         do {
             $candidate = $prefix.'-'.bin2hex(random_bytes(4));

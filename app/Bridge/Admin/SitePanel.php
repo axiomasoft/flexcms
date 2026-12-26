@@ -30,12 +30,12 @@ final class SitePanel
 
         if (class_exists(PageMetadataInput::class)
             && class_exists(CompileRoutes::class)) {
-            app()->bind(PageMetadataInput::class, static function () {
+            app()->bind(PageMetadataInput::class, static function (): PageMetadataInput {
                 return new PageMetadataInput(static function (string $slug): string {
                     try {
                         return CompileRoutes::normalizeCmsSegment($slug);
                     } catch (PublicationException $error) {
-                        throw new ContentException('invalid_slug', 422, $error->getMessage());
+                        throw new ContentException('invalid_slug', 422, $error->getMessage(), previous: $error);
                     }
                 });
             });

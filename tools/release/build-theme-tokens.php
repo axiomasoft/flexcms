@@ -10,12 +10,13 @@ if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
     require_once getcwd().'/bootstrap/local-autoload.php';
 }
 if (! class_exists(BuildTokens::class)) {
-    require_once dirname(__DIR__).'/release/LocalAutoload.php';
+    require_once __DIR__.'/../release/LocalAutoload.php';
     LocalAutoload::register(dirname(__DIR__, 2));
 }
 
 $options = getopt('', ['source-root:', 'write']);
-$root = rtrim($options['source-root'] ?? dirname(__DIR__, 2), '/');
+$sourceRootOpt = $options['source-root'] ?? null;
+$root = rtrim(is_string($sourceRootOpt) ? $sourceRootOpt : dirname(__DIR__, 2), '/');
 $directories = [$root.'/themes/agency', $root.'/themes/showcase'];
 try {
     $builder = new BuildTokens;

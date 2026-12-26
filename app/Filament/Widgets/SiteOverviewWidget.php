@@ -31,20 +31,20 @@ final class SiteOverviewWidget extends StatsOverviewWidget implements RequiresSi
         $generation = '—';
         $pagesCount = 0;
 
-        if ($scope !== null && app()->bound(GenerationRepository::class)) {
+        if ($scope instanceof SiteScope && app()->bound(GenerationRepository::class)) {
             try {
                 $head = app(GenerationRepository::class)->head($scope);
                 if ($head->generation !== null) {
                     $generation = 'g'.$head->generation;
                     $manifest = app(GenerationRepository::class)->load($scope, $head);
-                    $pagesCount = count($manifest?->nodes ?? []);
+                    $pagesCount = count($manifest->nodes ?? []);
                 }
             } catch (Throwable) {
                 $generation = '—';
             }
         }
 
-        if ($pagesCount === 0 && $scope !== null && app()->bound(DocumentRepository::class)) {
+        if ($pagesCount === 0 && $scope instanceof SiteScope && app()->bound(DocumentRepository::class)) {
             try {
                 $pagesCount = count(app(DocumentRepository::class)->pageKeys($scope));
             } catch (Throwable) {
@@ -57,15 +57,15 @@ final class SiteOverviewWidget extends StatsOverviewWidget implements RequiresSi
             : 0;
 
         return [
-            Stat::make(__('admin.nav.site'), $scope?->siteId ?? '—')
-                ->description($scope !== null ? __('admin.common.labels.locale').': '.$scope->locale : null)
+            Stat::make(self::trans('admin.nav.site'), $scope instanceof SiteScope ? $scope->siteId : '—')
+                ->description($scope instanceof SiteScope ? self::trans('admin.common.labels.locale').': '.$scope->locale : null)
                 ->icon(Heroicon::OutlinedGlobeAlt),
-            Stat::make(__('admin.publication.generation'), $generation)
-                ->description(__('admin.publication.current'))
+            Stat::make(self::trans('admin.publication.generation'), $generation)
+                ->description(self::trans('admin.publication.current'))
                 ->icon(Heroicon::OutlinedRocketLaunch),
-            Stat::make(__('admin.dashboard.stats.published_pages'), (string) $pagesCount)
+            Stat::make(self::trans('admin.dashboard.stats.published_pages'), (string) $pagesCount)
                 ->icon(Heroicon::OutlinedDocumentText),
-            Stat::make(__('admin.extensions.plural_label'), (string) $modulesCount)
+            Stat::make(self::trans('admin.extensions.plural_label'), (string) $modulesCount)
                 ->icon(Heroicon::OutlinedPuzzlePiece),
         ];
     }
@@ -77,11 +77,16 @@ final class SiteOverviewWidget extends StatsOverviewWidget implements RequiresSi
         }
 
         try {
-            $scope = app(SiteScope::class);
-
-            return $scope instanceof SiteScope ? $scope : null;
+            return app(SiteScope::class);
         } catch (Throwable) {
             return null;
         }
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

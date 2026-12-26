@@ -32,7 +32,11 @@ final readonly class CreatePage
         private PageConsumers $consumers,
     ) {}
 
-    /** Payload is read only after scope, principal and write authorization. */
+    /**
+     * Payload is read only after scope, principal and write authorization.
+     *
+     * @param  Closure(): array<string, mixed>  $input
+     */
     public function handle(SiteScope $scope, Viewer $viewer, Closure $input): string
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');

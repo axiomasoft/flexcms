@@ -42,9 +42,20 @@ final readonly class ActiveImageUses implements ActiveGrantUses, ActiveImageLoca
         }
         $manifest = $this->generations->load($site, $this->generations->head($site));
         $result = [];
-        foreach ($manifest?->grants ?? [] as $grant) {
+        foreach ($manifest->grants ?? [] as $grant) {
             if ($grant['grantId'] === $ref->id && $grant['version'] === $ref->version) {
-                $result[] = array_intersect_key($grant, array_flip(['nodeId', 'locale', 'instance', 'slot']));
+                $nodeId = $grant['nodeId'] ?? null;
+                $locale = $grant['locale'] ?? null;
+                $instance = $grant['instance'] ?? null;
+                $slot = $grant['slot'] ?? null;
+                if (is_string($nodeId) && is_string($locale) && is_string($instance) && is_string($slot)) {
+                    $result[] = [
+                        'nodeId' => $nodeId,
+                        'locale' => $locale,
+                        'instance' => $instance,
+                        'slot' => $slot,
+                    ];
+                }
             }
         }
 

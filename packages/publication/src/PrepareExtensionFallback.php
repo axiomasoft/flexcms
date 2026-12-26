@@ -67,7 +67,7 @@ final class PrepareExtensionFallback
         }
 
         $active = $this->generations->load($scope, $head);
-        if ($active === null) {
+        if (! $active instanceof Manifest) {
             throw new PublicationException('generation_not_found', 404, 'Active manifest missing.');
         }
 
@@ -78,7 +78,7 @@ final class PrepareExtensionFallback
             foreach ($locales as $locale => $revNum) {
                 $rev = $this->documentRows->read(
                     $scope,
-                    new RevisionKey(new DocumentKey($scope, (string) $nodeId, (string) $locale), (int) $revNum),
+                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
                 );
                 $revs[$nodeId][$locale] = $rev;
                 $revHashes[$nodeId][$locale] = $rev->documentHash;

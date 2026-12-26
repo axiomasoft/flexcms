@@ -9,6 +9,7 @@ use Commerz\Sales\Checkout\Contracts\ConfirmedCheckout;
 use Commerz\Sales\Checkout\Data\AcceptedOffer;
 use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\ListOrders;
+use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Data\OrderView;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -22,7 +23,6 @@ use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -42,19 +42,19 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
         return 'orders';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.commerce');
+        return self::trans('admin.nav.commerce');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.commerce.orders');
+        return self::trans('admin.commerce.orders');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.commerce.orders');
+        return self::trans('admin.commerce.orders');
     }
 
     public function table(Table $table): Table
@@ -63,15 +63,15 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('id')
-                    ->label(__('admin.commerce.columns.order_number'))
+                    ->label(self::trans('admin.commerce.columns.order_number'))
                     ->copyable()
                     ->searchable(),
                 TextColumn::make('total')
-                    ->label(__('admin.commerce.columns.total')),
+                    ->label(self::trans('admin.commerce.columns.total')),
                 TextColumn::make('pickup')
-                    ->label(__('admin.commerce.shipping')),
+                    ->label(self::trans('admin.commerce.shipping')),
                 TextColumn::make('status')
-                    ->label(__('admin.commerce.columns.status'))
+                    ->label(self::trans('admin.commerce.columns.status'))
                     ->badge()
                     ->color(static fn (string $state): string => match ($state) {
                         'paid', 'fulfilled' => 'success',
@@ -79,19 +79,22 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
                         default => 'warning',
                     }),
                 TextColumn::make('date')
-                    ->label(__('admin.commerce.columns.created_at')),
+                    ->label(self::trans('admin.commerce.columns.created_at')),
             ])
             ->recordActions([
                 Action::make('view')
-                    ->label(__('admin.commerce.actions.view_order'))
+                    ->label(self::trans('admin.commerce.actions.view_order'))
                     ->icon(Heroicon::OutlinedEye)
-                    ->modalHeading(__('admin.commerce.orders'))
-                    ->modalContent(static fn (array $record): Htmlable => view('storefront::filament.order-modal', [
-                        'record' => $record,
-                    ]))
+                    ->modalHeading(self::trans('admin.commerce.orders'))
+                    ->modalContent(static function (array $record): Htmlable {
+                        /** @var view-string $view */
+                        $view = 'storefront::filament.order-modal';
+
+                        return view($view, ['record' => $record]);
+                    })
                     ->modalSubmitAction(false),
             ])
-            ->emptyStateHeading(__('admin.commerce.orders'));
+            ->emptyStateHeading(self::trans('admin.commerce.orders'));
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -116,16 +119,25 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
             }
             $rows[$orderId] = [
                 'id' => $orderId,
-                'total' => (string) ($accepted->terms['total'] ?? '—'),
-                'pickup' => (string) ($accepted->terms['pickup'] ?? ($accepted->terms['delivery'] ?? '—')),
+                'total' => is_scalar($accepted->terms['total'] ?? null) ? (string) $accepted->terms['total'] : '—',
+                'pickup' => is_scalar($accepted->terms['pickup'] ?? ($accepted->terms['delivery'] ?? null))
+                    ? (string) ($accepted->terms['pickup'] ?? $accepted->terms['delivery'])
+                    : '—',
                 'status' => $order->state->value,
                 'payment' => $order->paymentState->value,
                 'fulfillment' => $order->fulfillmentState->value,
-                'date' => (string) $accepted->acceptedAt,
+                'date' => $accepted->acceptedAt->format(DATE_ATOM),
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 
     /**
@@ -138,7 +150,7 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
             return [];
         }
 
-        $ids = array_map(static fn (OrderView $o) => $o->id, array_values($ordersById));
+        $ids = array_map(static fn (OrderView $o): OrderId => $o->id, array_values($ordersById));
         if (method_exists($checkout, 'acceptedForOrders')) {
             /** @var array<string, ?AcceptedOffer> $batched */
             $batched = $checkout->acceptedForOrders($ids);

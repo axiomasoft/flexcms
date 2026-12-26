@@ -1,4 +1,5 @@
 includes:
+    - tools/qa/phpstan-env.neon
     - vendor/axiomasoft/packman-devtools/config/phpstan-base.neon
     - vendor/larastan/larastan/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon

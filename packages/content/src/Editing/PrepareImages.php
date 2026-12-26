@@ -11,5 +11,6 @@ use FlexCMS\Sites\Viewer;
 /** Host supplies W1 grant receipts for the immutable revision selected for publication. */
 interface PrepareImages
 {
+    /** @return list<object> */
     public function handle(SiteScope $site, Viewer $viewer, RevisionKey $key): array;
 }

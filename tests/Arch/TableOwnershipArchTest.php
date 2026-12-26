@@ -62,7 +62,8 @@ final class TableOwnershipArchTest extends TestCase
         $finder = new NodeFinder;
         $violations = [];
 
-        foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
+        foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
             if (! is_dir($src)) {
@@ -77,7 +78,7 @@ final class TableOwnershipArchTest extends TestCase
                 $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
 
                 foreach ($finder->findInstanceOf($nodes, Node\Expr\CallLike::class) as $call) {
-                    if (! ($call instanceof Node\Expr\StaticCall || $call instanceof Node\Expr\MethodCall)) {
+                    if (! $call instanceof Node\Expr\StaticCall && ! $call instanceof Node\Expr\MethodCall) {
                         continue;
                     }
                     if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {

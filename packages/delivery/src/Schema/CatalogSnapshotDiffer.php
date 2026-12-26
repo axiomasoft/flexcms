@@ -44,11 +44,11 @@ final readonly class CatalogSnapshotDiffer
         sort($plannedTables, SORT_STRING);
 
         if ($journalApplied === []) {
-            if ($plan->previousCatalog !== null) {
+            if ($plan->previousCatalog instanceof SchemaCatalogSnapshot) {
                 if (hash_equals($plan->previousCatalog->catalogDigest, $snapshot->catalogDigest)) {
                     return SchemaDiff::STATE_BEFORE_CLEAN;
                 }
-                if ($plan->expectedCatalog !== null && hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
+                if ($plan->expectedCatalog instanceof SchemaCatalogSnapshot && hash_equals($plan->expectedCatalog->catalogDigest, $snapshot->catalogDigest)) {
                     return SchemaDiff::STATE_SCHEMA_WITHOUT_JOURNAL;
                 }
                 $this->diffCatalogs($snapshot, $plan->previousCatalog, $plan->tableOwners, $missing, $extra, $changed, $ownerMismatch);
@@ -79,7 +79,7 @@ final readonly class CatalogSnapshotDiffer
         }
 
         if ($journalPending === []) {
-            if ($plan->expectedCatalog === null) {
+            if (! $plan->expectedCatalog instanceof SchemaCatalogSnapshot) {
                 foreach ($plannedTables as $tbl) {
                     if (! isset($actualTableSet[$tbl])) {
                         $missing[] = [
@@ -121,7 +121,7 @@ final readonly class CatalogSnapshotDiffer
         sort($sortedApplied, SORT_STRING);
         $prefixKey = hash('sha256', json_encode($sortedApplied, JSON_THROW_ON_ERROR));
         $prevMatchesPrefix = false;
-        if ($plan->previousCatalog !== null) {
+        if ($plan->previousCatalog instanceof SchemaCatalogSnapshot) {
             $prevNames = $plan->previousCatalog->appliedMigrationNames();
             sort($prevNames, SORT_STRING);
             $prevMatchesPrefix = $prevNames === $sortedApplied;

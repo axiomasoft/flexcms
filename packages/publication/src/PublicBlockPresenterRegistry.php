@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
-use FlexCMS\Content\Documents\Placement;
+use Closure;
 use FlexCMS\Publication\Contracts\PublicBlockPresenter;
+use FlexCMS\Publication\Data\PageView;
+use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Sites\SiteScope;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Composable registry of PublicBlockPresenter implementations keyed by block
@@ -41,19 +44,85 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
         return isset($this->byType[$blockType]);
     }
 
-    public function render(SiteScope $scope, string $pageId, Placement $placement, array $values): ?string
+    public function respond(SiteScope $site, PageView $page, Closure $next): Response
     {
-        if (isset($this->byType[$placement->type])) {
-            return $this->byType[$placement->type]->render($scope, $pageId, $placement, $values);
+        $pipeline = $next;
+        foreach (array_reverse($this->activePresenters($page)) as $presenter) {
+            $inner = $pipeline;
+            $pipeline = static fn (): Response => $presenter->respond($site, $page, $inner);
         }
 
-        foreach ($this->fallbacks as $presenter) {
-            $rendered = $presenter->render($scope, $pageId, $placement, $values);
-            if ($rendered !== null) {
-                return $rendered;
+        return $pipeline();
+    }
+
+    /** @return list<BlockPresentation> */
+    public function present(SiteScope $site, PageView $page): array
+    {
+        $current = $page;
+        $presentations = $page->presentations;
+
+        foreach ($this->activePresenters($page) as $presenter) {
+            $presentations = $presenter->present($site, $current);
+            $current = new PageView(
+                status: $current->status,
+                code: $current->code,
+                headers: $current->headers,
+                generation: $current->generation,
+                generationLabel: $current->generationLabel,
+                manifestHash: $current->manifestHash,
+                nodeId: $current->nodeId,
+                locale: $current->locale,
+                revision: $current->revision,
+                revisionLabel: $current->revisionLabel,
+                owner: $current->owner,
+                target: $current->target,
+                location: $current->location,
+                canonical: $current->canonical,
+                canonicalPath: $current->canonicalPath,
+                seo: $current->seo,
+                menu: $current->menu,
+                release: $current->release,
+                theme: $current->theme,
+                blocks: $current->blocks,
+                entities: $current->entities,
+                presentations: $presentations,
+                pinnedRegistry: $current->pinnedRegistry,
+                cacheKey: $current->cacheKey,
+                cacheHit: $current->cacheHit,
+                closedFields: $current->closedFields,
+                pinnedManifestAssets: $current->pinnedManifestAssets,
+            );
+        }
+
+        return $presentations;
+    }
+
+    /** @return list<PublicBlockPresenter> */
+    private function activePresenters(PageView $page): array
+    {
+        $presenters = [];
+        $seen = [];
+
+        foreach ($page->presentations as $block) {
+            $presenter = $this->byType[$block->blockKey] ?? null;
+            if ($presenter === null) {
+                continue;
+            }
+            $id = spl_object_id($presenter);
+            if (! isset($seen[$id])) {
+                $seen[$id] = true;
+                $presenters[] = $presenter;
             }
         }
 
-        return null;
+        foreach ($this->fallbacks as $presenter) {
+            $id = spl_object_id($presenter);
+            if (! isset($seen[$id])) {
+                $seen[$id] = true;
+                $presenters[] = $presenter;
+            }
+        }
+
+        return $presenters;
     }
 }

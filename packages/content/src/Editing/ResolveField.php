@@ -16,15 +16,16 @@ final class ResolveField
      * Preserves explicit null, false, 0, and [] while continuing search only on missing keys.
      *
      * @param  array<string, array<string, mixed>>  $layers
+     * @param  callable(mixed): bool  $accepts
      * @return array{present: true, value: mixed, source: string, locked: bool}|array{present: false}
      */
     public function handle(string $field, array $layers, callable $accepts): array
     {
         foreach (self::LAYER_ORDER as $source) {
-            $values = $layers[$source] ?? [];
-            if (! is_array($values) || ! array_key_exists($field, $values)) {
+            if (! array_key_exists($source, $layers) || ! array_key_exists($field, $layers[$source])) {
                 continue;
             }
+            $values = $layers[$source];
 
             $value = $values[$field];
             if (! $accepts($value)) {
@@ -52,6 +53,7 @@ final class ResolveField
      * preview comparison (e.g. w1=6 vs w2=8), and diagnostics for shadowed out-of-range values.
      *
      * @param  array<string, array<string, mixed>>  $layers
+     * @param  callable(mixed): bool  $accepts
      * @param  array<string, mixed>  $previewShared
      */
     public function explain(
@@ -65,10 +67,9 @@ final class ResolveField
         $ladder = [];
         $shadowedViolations = [];
         foreach (self::LAYER_ORDER as $source) {
-            $values = $layers[$source] ?? [];
-            $has = is_array($values) && array_key_exists($field, $values);
-            $val = $has ? $values[$field] : null;
-            $valid = ! $has || (bool) $accepts($val);
+            $has = array_key_exists($source, $layers) && array_key_exists($field, $layers[$source]);
+            $val = $has ? $layers[$source][$field] : null;
+            $valid = ! $has || $accepts($val);
             $ladder[$source] = [
                 'present' => $has,
                 'value' => $val,
@@ -86,7 +87,7 @@ final class ResolveField
 
         // Compute value after resetting ONLY the local key (for active layers).
         $withoutLocal = $layers;
-        if (isset($withoutLocal['local']) && is_array($withoutLocal['local'])) {
+        if (isset($withoutLocal['local'])) {
             unset($withoutLocal['local'][$field]);
         }
         $afterReset = $this->tryResolve($field, $withoutLocal, $accepts);
@@ -115,6 +116,7 @@ final class ResolveField
 
     /**
      * @param  array<string, array<string, mixed>>  $layers
+     * @param  callable(mixed): bool  $accepts
      * @return array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string}
      */
     private function tryResolve(string $field, array $layers, callable $accepts): array

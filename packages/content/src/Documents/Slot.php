@@ -13,7 +13,7 @@ final readonly class Slot
         public string $name,
         public array $placements = [],
     ) {
-        if ($name === '' || ! preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $name)) {
+        if ($name === '' || preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $name) !== 1) {
             throw new ContentException('invalid_slot', 422, "Invalid slot name '{$name}'.");
         }
     }

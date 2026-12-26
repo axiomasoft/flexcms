@@ -20,10 +20,8 @@ use FlexCMS\Content\PageWorkspace;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class PagesPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -43,19 +41,19 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
         return 'read';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.content');
+        return self::t('admin.nav.content');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.pages.navigation');
+        return self::t('admin.pages.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.pages.plural_label');
+        return self::t('admin.pages.plural_label');
     }
 
     /** @return list<Action> */
@@ -63,20 +61,20 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('create')
-                ->label(__('admin.pages.actions.create'))
+                ->label(self::t('admin.pages.actions.create'))
                 ->icon(Heroicon::OutlinedPlus)
-                ->modalHeading(__('admin.pages.actions.create'))
+                ->modalHeading(self::t('admin.pages.actions.create'))
                 ->schema([
                     TextInput::make('title')
-                        ->label(__('admin.pages.editor.title'))
+                        ->label(self::t('admin.pages.editor.title'))
                         ->required()
                         ->maxLength(200),
                     TextInput::make('slug')
-                        ->label(__('admin.pages.editor.slug'))
+                        ->label(self::t('admin.pages.editor.slug'))
                         ->required()
                         ->maxLength(120),
                     TextInput::make('description')
-                        ->label(__('admin.pages.editor.seo_description'))
+                        ->label(self::t('admin.pages.editor.seo_description'))
                         ->maxLength(320),
                 ])
                 ->action(function (array $data): void {
@@ -86,15 +84,15 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
                     $nodeId = app(CreatePage::class)->handle($scope, $viewer, static fn (): array => [
                         'operationKey' => (string) Str::uuid(),
                         'locale' => $scope->locale,
-                        'title' => (string) ($data['title'] ?? ''),
-                        'slug' => (string) ($data['slug'] ?? ''),
-                        'description' => (string) ($data['description'] ?? ''),
+                        'title' => is_string($data['title'] ?? null) ? $data['title'] : '',
+                        'slug' => is_string($data['slug'] ?? null) ? $data['slug'] : '',
+                        'description' => is_string($data['description'] ?? null) ? $data['description'] : '',
                         'index' => true,
                     ]);
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.pages.messages.saved'))
+                        ->title(self::t('admin.pages.messages.saved'))
                         ->send();
 
                     $this->redirect(PageEditorPage::getUrl(['nodeId' => $nodeId, 'locale' => $scope->locale]));
@@ -108,43 +106,43 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('title')
-                    ->label(__('admin.pages.columns.title'))
+                    ->label(self::t('admin.pages.columns.title'))
                     ->searchable()
                     ->weight('medium'),
                 TextColumn::make('path')
-                    ->label(__('admin.pages.columns.path'))
+                    ->label(self::t('admin.pages.columns.path'))
                     ->searchable(),
                 TextColumn::make('locale')
-                    ->label(__('admin.pages.columns.locale'))
+                    ->label(self::t('admin.pages.columns.locale'))
                     ->badge(),
                 TextColumn::make('status')
-                    ->label(__('admin.pages.columns.status'))
+                    ->label(self::t('admin.pages.columns.status'))
                     ->badge()
                     ->color(static fn (string $state): string => $state === 'draft' ? 'warning' : 'success')
                     ->formatStateUsing(static fn (string $state): string => $state === 'draft'
-                        ? __('admin.pages.statuses.draft')
-                        : __('admin.pages.statuses.published')),
+                        ? self::t('admin.pages.statuses.draft')
+                        : self::t('admin.pages.statuses.published')),
                 TextColumn::make('revision')
-                    ->label(__('admin.pages.columns.version')),
+                    ->label(self::t('admin.pages.columns.version')),
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label(__('admin.pages.filters.status'))
+                    ->label(self::t('admin.pages.filters.status'))
                     ->options([
-                        'draft' => __('admin.pages.statuses.draft'),
-                        'revision' => __('admin.pages.statuses.published'),
+                        'draft' => self::t('admin.pages.statuses.draft'),
+                        'revision' => self::t('admin.pages.statuses.published'),
                     ]),
             ])
             ->recordActions([
                 Action::make('edit')
-                    ->label(__('admin.pages.actions.edit'))
+                    ->label(self::t('admin.pages.actions.edit'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->url(static fn (array $record): string => PageEditorPage::getUrl([
-                        'nodeId' => (string) ($record['nodeId'] ?? ''),
-                        'locale' => (string) ($record['locale'] ?? ''),
+                        'nodeId' => is_string($record['nodeId'] ?? null) ? $record['nodeId'] : '',
+                        'locale' => is_string($record['locale'] ?? null) ? $record['locale'] : '',
                     ])),
             ])
-            ->emptyStateHeading(__('admin.pages.plural_label'));
+            ->emptyStateHeading(self::t('admin.pages.plural_label'));
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -155,17 +153,28 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
         $rows = [];
 
         foreach (app(PageWorkspace::class)->index($scope, $viewer) as $page) {
-            $key = $page['nodeId'].':'.$page['locale'];
+            $nodeId = is_string($page['nodeId'] ?? null) ? $page['nodeId'] : '';
+            $locale = is_string($page['locale'] ?? null) ? $page['locale'] : '';
+            $revision = is_int($page['revision'] ?? null) ? $page['revision'] : null;
+            $draftVersion = is_int($page['draftVersion'] ?? null) ? $page['draftVersion'] : null;
+            $key = $nodeId.':'.$locale;
             $rows[$key] = [
-                'nodeId' => (string) $page['nodeId'],
-                'title' => (string) $page['title'],
-                'path' => (string) ($page['path'] ?? '—'),
-                'locale' => (string) $page['locale'],
-                'status' => (string) $page['status'],
-                'revision' => $page['revision'] !== null ? 'r'.$page['revision'] : ($page['draftVersion'] !== null ? 'd'.$page['draftVersion'] : '—'),
+                'nodeId' => $nodeId,
+                'title' => is_string($page['title'] ?? null) ? $page['title'] : '',
+                'path' => is_string($page['path'] ?? null) ? $page['path'] : '—',
+                'locale' => $locale,
+                'status' => is_string($page['status'] ?? null) ? $page['status'] : '',
+                'revision' => $revision !== null ? 'r'.$revision : ($draftVersion !== null ? 'd'.$draftVersion : '—'),
             ];
         }
 
         return $rows;
+    }
+
+    private static function t(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

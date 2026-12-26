@@ -83,7 +83,7 @@ final class BlockDefinitionCompiler
         /** @var array<string, mixed> $raw */
         $raw = $componentClass::describe();
         $key = $raw['key'] ?? '';
-        if (! is_string($key) || ! preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key)) {
+        if (! is_string($key) || preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key) !== 1) {
             throw new DomainException("invalid_block_key:{$key}");
         }
 
@@ -297,7 +297,7 @@ final class BlockDefinitionCompiler
     private function validatePublicData(array $raw, string $profile, string $key): array
     {
         $publicData = $raw['publicData'] ?? [];
-        if (! is_array($publicData) || empty($publicData['required'])) {
+        if (! is_array($publicData) || ! isset($publicData['required']) || ! is_array($publicData['required']) || $publicData['required'] === []) {
             throw new DomainException("invalid_public_data:{$key}");
         }
         $reader = $publicData['reader'] ?? null;
@@ -311,6 +311,7 @@ final class BlockDefinitionCompiler
             }
         }
 
+        /** @var array<string, mixed> $publicData */
         return $publicData;
     }
 
@@ -373,9 +374,9 @@ final class BlockDefinitionCompiler
         }
 
         foreach ($raw['fallbackVariants'] as $fallbackKey => $fallbackFlag) {
-            $name = is_int($fallbackKey) ? (string) $fallbackFlag : (string) $fallbackKey;
+            $name = is_int($fallbackKey) ? (string) $fallbackFlag : $fallbackKey;
             $enabled = is_int($fallbackKey) ? true : (bool) $fallbackFlag;
-            if (! preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name)) {
+            if (preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name) !== 1) {
                 throw new DomainException("invalid_fallback_variant:{$key}:{$name}");
             }
             if (! isset($allowFallback[$name])) {

@@ -38,6 +38,7 @@ use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -52,10 +53,12 @@ final class EditPage extends Component
 {
     use WithFileUploads;
 
+    /** @var ?array{0: string, 1: string} */
     #[Locked]
     public ?array $imageTarget = null;
 
-    public $mediaFile = null;
+    /** @var UploadedFile|null */
+    public $mediaFile;
 
     public string $imageAlt = '';
 
@@ -104,6 +107,7 @@ final class EditPage extends Component
     #[Locked]
     public array $selectionChoices = [];
 
+    /** @var ?array<string, mixed> */
     #[Locked]
     public ?array $selectedEdit = null;
 
@@ -115,9 +119,11 @@ final class EditPage extends Component
     #[Locked]
     public string $editorBinding = '';
 
+    /** @var ?array<string, mixed> */
     #[Locked]
     public ?array $conflictDetails = null;
 
+    /** @var ?list<array<string, mixed>> */
     public ?array $fieldErrors = null;
 
     /** @var array<string, mixed> */
@@ -125,10 +131,12 @@ final class EditPage extends Component
 
     public ?string $activeSectionField = null;
 
+    /** @var ?array<string, mixed> */
     public ?array $impactSummary = null;
 
     public bool $scopeConfirmed = false;
 
+    /** @var ?array<string, mixed> */
     public ?array $confirmedScopePayload = null;
 
     public ?string $focusInstance = null;
@@ -163,17 +171,23 @@ final class EditPage extends Component
 
     private ?object $pickupSnapshot = null;
 
+    /** @var ?array<string, mixed> */
     private ?array $impactBeforeValues = null;
 
+    /** @var ?array<string, mixed> */
     private ?array $impactAfterValues = null;
 
+    /** @var ?list<DraftDocument> */
     private ?array $impactPagesOverride = null;
 
     // Per-render-cycle memo caches (reset on render/hydrate/mutations).
+    /** @var array<string, array<string, array<string, mixed>>> */
     private array $memoBlockPalettes = [];
 
+    /** @var array<string, array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string}> */
     private array $memoImageSourcePages = [];
 
+    /** @var ?array<string, array<string, mixed>> */
     private ?array $memoAvailableSections = null;
 
     private ?bool $memoCanManageImages = null;
@@ -188,6 +202,11 @@ final class EditPage extends Component
         private ?InspectorSelectionController $inspector = null, private ?DraftSaveCoordinator $saver = null,
     ) {}
 
+    /**
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     */
     public function configureContext(
         string $sessionId, string $theme = 'agency', ?string $siteAlias = null,
         array $sharedSections = [], array $lockedValuesByInstance = [], array $themeDefaultsByBlock = [], ?object $pickupSnapshot = null,
@@ -217,7 +236,7 @@ final class EditPage extends Component
         $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
             $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
             $this->editorBinding = $this->binding($scope, $principal);
-            if ($this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale)) === null
+            if (! $this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale)) instanceof DraftDocument
                 && ($this->rows()->findNode($scope, $this->nodeId)['kind'] ?? null) === NodeKind::Menu) {
                 $this->authorizer()->assertAllowed($scope, $viewer, 'write', $this->nodeId);
                 $this->form = null;
@@ -226,15 +245,16 @@ final class EditPage extends Component
             }
             $draft = $this->loadServerDraft($scope);
             $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
-            $this->form = $this->mapper()->toForm($scope, $viewer, $draft, sharedSectionsOverride: $this->sharedSections, lockedOverride: $this->lockedValuesByInstance, pickupSnapshot: $this->pickupSnapshot);
+            $form = $this->mapper()->toForm($scope, $viewer, $draft, sharedSectionsOverride: $this->sharedSections, lockedOverride: $this->lockedValuesByInstance, pickupSnapshot: $this->pickupSnapshot);
+            $this->form = $form;
             $this->draftBase = Crypt::encryptString($draft->canonicalJson());
             $this->status = 'loaded';
             $this->hasUnsavedChanges = false;
             $this->conflictDetails = null;
             $this->fieldErrors = null;
             $this->resetImpactState();
-            $this->baselineSectionValues = $this->form->kind === NodeKind::Section ? $this->form->sectionValues : [];
-            $firstKey = $this->form->kind === NodeKind::Section ? array_key_first($this->form->sectionValues) : null;
+            $this->baselineSectionValues = $form->kind === NodeKind::Section ? $form->sectionValues : [];
+            $firstKey = $form->kind === NodeKind::Section ? array_key_first($form->sectionValues) : null;
             $this->activeSectionField = is_string($firstKey) ? $firstKey : null;
             $this->blocks()->setInitialFocus($this);
         });
@@ -260,18 +280,20 @@ final class EditPage extends Component
         $this->withAllowed('write', fn () => $this->media()->openImagePicker($this, $instance, $fieldId));
     }
 
+    /** @return list<array{fileId: string, version: int, thumbnail: ?string}> */
     public function imageSources(): array
     {
         return $this->imageSourcePage()['items'];
     }
 
+    /** @return array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string} */
     public function imageSourcePage(): array
     {
         $key = $this->imageAfter ?? '__first__';
         if (array_key_exists($key, $this->memoImageSourcePages)) {
             return $this->memoImageSourcePages[$key];
         }
-        $out = [];
+        $out = ['items' => [], 'next' => null];
         $this->withAllowed('write', function (SiteScope $s, Viewer $v) use (&$out): void {
             $out = $this->media()->imageSourcePage($this, $s, $v);
         });
@@ -306,6 +328,7 @@ final class EditPage extends Component
         return $this->memoCanManageImages = $ok;
     }
 
+    /** @return list<object> */
     public function prepareImages(int $revision): array
     {
         $grants = [];
@@ -338,6 +361,7 @@ final class EditPage extends Component
         $this->withAllowed('publish', fn (SiteScope $s, Viewer $v) => $this->media()->revokeImageUse($this, $s, $v, $grantId, $sourceWide));
     }
 
+    /** @return list<array<string, mixed>> */
     public function reviewedImageUses(): array
     {
         if ($this->reviewedImage === null) {
@@ -447,6 +471,12 @@ final class EditPage extends Component
         });
     }
 
+    /**
+     * @param  ?array<string, mixed>  $beforeSectionValues
+     * @param  ?array<string, mixed>  $afterSectionValues
+     * @param  ?list<DraftDocument>  $pagesOverride
+     * @return array<string, mixed>
+     */
     public function computeSectionImpact(?string $sectionId = null, ?string $field = null, ?array $beforeSectionValues = null, ?array $afterSectionValues = null, ?array $pagesOverride = null): array
     {
         [$targetSectionId, $targetField] = $this->impact()->resolveTarget($this, $sectionId, $field);
@@ -539,7 +569,7 @@ final class EditPage extends Component
     public function discardDraft(): void
     {
         $this->withAllowed('write', function (SiteScope $s, Viewer $v): void {
-            if ($this->form === null || $this->form->expectedVersion < 1) {
+            if (! $this->form instanceof FormState || $this->form->expectedVersion < 1) {
                 throw new ContentException('stale_draft', 409, 'No active draft.');
             }
             $this->saveDraft()->discardDraft($s, $v, new DocumentKey($s, $this->nodeId, $this->locale), $this->form->expectedVersion);
@@ -556,7 +586,7 @@ final class EditPage extends Component
     /** Saves a sparse DraftPatch, retaining the exact in-flight command for network retries. */
     public function save(?string $operationKey = null): void
     {
-        if ($this->form === null) {
+        if (! $this->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before save.');
         }
         $this->resetRenderMemo();
@@ -596,7 +626,7 @@ final class EditPage extends Component
 
     public function preview(): void
     {
-        if ($this->form === null) {
+        if (! $this->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before preview.');
         }
         $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->preview($this, $s, $v, $this->loadServerDraft($s), $this->issuePreview(), $this->resolveSelection(), $this->pickupSnapshot));
@@ -604,7 +634,7 @@ final class EditPage extends Component
 
     public function selectField(string $ref, ?string $origin = null): void
     {
-        if ($this->activePreview === null) {
+        if (! $this->activePreview instanceof PreviewTicket) {
             throw new ContentException('preview_required', 409, 'Preview must be issued before selecting a field.');
         }
         $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->selectField($this, $s, $v, $this->resolveSelection(), $ref, $origin));
@@ -618,7 +648,7 @@ final class EditPage extends Component
         }
         $menuRevisions = $navigationTargets = [];
         $this->withSite(function (SiteScope $s, Viewer $v) use (&$menuRevisions, &$navigationTargets): void {
-            if ($this->form === null) {
+            if (! $this->form instanceof FormState) {
                 $this->authorizer()->assertAllowed($s, $v, 'write', $this->nodeId);
                 $menuRevisions = $this->metadata()->menuRevisions($s, $this->rows(), $this->nodeId, $this->locale);
             } else {
@@ -626,7 +656,10 @@ final class EditPage extends Component
             }
         });
 
-        return view('content::filament.edit-page', [
+        /** @var view-string $viewName */
+        $viewName = 'content::filament.edit-page';
+
+        return view($viewName, [
             'page' => $this, 'menuRevisions' => $menuRevisions, 'navigationTargets' => $navigationTargets,
             'form' => $this->form, 'status' => $this->status, 'focusControl' => $this->focusControl,
             'focusInstance' => $this->focusInstance, 'activePane' => $this->activePane, 'activePreview' => $this->activePreview,
@@ -739,6 +772,10 @@ final class EditPage extends Component
 
     private function originalDraft(SiteScope $scope): DraftDocument
     {
+        if (! $this->form instanceof FormState) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted before loading original draft.');
+        }
+
         return DraftDocument::fromEnvelopeArray($scope, $this->form->kind, json_decode(Crypt::decryptString($this->draftBase), true, flags: JSON_THROW_ON_ERROR), $this->form->expectedVersion, $this->form->baseRevision);
     }
 
@@ -768,17 +805,20 @@ final class EditPage extends Component
             $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
             $resolvedSiteId = $scope->siteId;
             request()->attributes->set('content.resolved_site', $resolvedSiteId);
-            if (! auth()->user() instanceof SiteUser) {
+            $principal = SiteUser::fromGuard();
+            if (! $principal instanceof SiteUser) {
                 throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $resolvedSiteId]);
             }
             $viewer = Viewer::authenticated($scope);
             app(SiteExecution::class)->run($scope, $viewer, static fn () => $work($scope, $viewer));
         } catch (Denied $e) {
-            $status = $e->getCode() ?: 403;
+            $rawStatus = $e->getCode();
+            $status = $rawStatus !== 0 ? $rawStatus : 403;
             $code = match ($status) {
                 401 => 'authentication_required', 404 => 'hidden', 409 => 'conflict', 422 => 'invalid_input', 503 => 'service_unavailable', default => 'forbidden'
             };
-            throw new ContentException($code, $status, $e->getMessage() ?: $code, meta: ['site' => $resolvedSiteId], previous: $e);
+            $msg = $e->getMessage();
+            throw new ContentException($code, $status, $msg !== '' ? $msg : $code, meta: ['site' => $resolvedSiteId], previous: $e);
         }
     }
 }

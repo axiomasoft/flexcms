@@ -17,10 +17,8 @@ use Filament\Tables\Table;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\ManageCatalog;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -40,19 +38,19 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
         return 'catalog';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.commerce');
+        return self::trans('admin.nav.commerce');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.commerce.catalog');
+        return self::trans('admin.commerce.catalog');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.commerce.products');
+        return self::trans('admin.commerce.products');
     }
 
     /** @return list<Action> */
@@ -60,11 +58,11 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('create')
-                ->label(__('admin.commerce.actions.create_product'))
+                ->label(self::trans('admin.commerce.actions.create_product'))
                 ->icon(Heroicon::OutlinedPlus)
-                ->modalHeading(__('admin.commerce.actions.create_product'))
+                ->modalHeading(self::trans('admin.commerce.actions.create_product'))
                 ->schema([
-                    TextInput::make('name')->label(__('admin.commerce.columns.name'))->required()->maxLength(120),
+                    TextInput::make('name')->label(self::trans('admin.commerce.columns.name'))->required()->maxLength(120),
                     TextInput::make('handle')->label('Handle')->required()->maxLength(48),
                     TextInput::make('sku_a')->label('SKU A')->required()->maxLength(64),
                     TextInput::make('price_a')->label('Price A (minor)')->numeric()->required(),
@@ -77,20 +75,20 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
                     $payload = [
                         'key' => (string) Str::uuid(),
                         'action' => 'create',
-                        'name' => (string) ($data['name'] ?? ''),
-                        'handle' => (string) ($data['handle'] ?? ''),
-                        'sku_a' => (string) ($data['sku_a'] ?? ''),
-                        'price_a' => (string) ($data['price_a'] ?? ''),
-                        'stock_a' => (string) ($data['stock_a'] ?? '0'),
-                        'sku_b' => (string) ($data['sku_b'] ?? ''),
-                        'price_b' => (string) ($data['price_b'] ?? ''),
-                        'stock_b' => (string) ($data['stock_b'] ?? '0'),
+                        'name' => self::str($data['name'] ?? null),
+                        'handle' => self::str($data['handle'] ?? null),
+                        'sku_a' => self::str($data['sku_a'] ?? null),
+                        'price_a' => self::str($data['price_a'] ?? null),
+                        'stock_a' => self::str($data['stock_a'] ?? '0'),
+                        'sku_b' => self::str($data['sku_b'] ?? null),
+                        'price_b' => self::str($data['price_b'] ?? null),
+                        'stock_b' => self::str($data['stock_b'] ?? '0'),
                     ];
                     app(ManageCatalog::class)->submit(app(SiteScope::class), static fn (): array => $payload);
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.commerce.messages.product_saved'))
+                        ->title(self::trans('admin.commerce.messages.product_saved'))
                         ->send();
                 }),
         ];
@@ -106,35 +104,35 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
                     ->searchable()
                     ->badge(),
                 TextColumn::make('sku')
-                    ->label(__('admin.commerce.columns.sku'))
+                    ->label(self::trans('admin.commerce.columns.sku'))
                     ->searchable()
                     ->copyable(),
                 TextColumn::make('name')
-                    ->label(__('admin.commerce.columns.name'))
+                    ->label(self::trans('admin.commerce.columns.name'))
                     ->searchable()
                     ->weight('medium'),
                 TextColumn::make('price')
-                    ->label(__('admin.commerce.columns.price')),
+                    ->label(self::trans('admin.commerce.columns.price')),
                 TextColumn::make('stock')
-                    ->label(__('admin.commerce.columns.stock')),
+                    ->label(self::trans('admin.commerce.columns.stock')),
                 TextColumn::make('status')
-                    ->label(__('admin.commerce.columns.status'))
+                    ->label(self::trans('admin.commerce.columns.status'))
                     ->badge()
                     ->color(static fn (string $state): string => $state === 'in_stock' ? 'success' : 'gray')
-                    ->formatStateUsing(static fn (string $state): string => __('admin.commerce.statuses.'.$state)),
+                    ->formatStateUsing(static fn (string $state): string => self::trans('admin.commerce.statuses.'.$state)),
             ])
             ->recordActions([
                 Action::make('update_stock_price')
-                    ->label(__('admin.commerce.actions.adjust_stock'))
+                    ->label(self::trans('admin.commerce.actions.adjust_stock'))
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->schema([
                         TextInput::make('price')
-                            ->label(__('admin.commerce.columns.price'))
+                            ->label(self::trans('admin.commerce.columns.price'))
                             ->numeric()
                             ->required()
-                            ->default(static fn (array $record): int => (int) ($record['priceMinor'] ?? 0)),
+                            ->default(static fn (array $record): int => self::int($record['priceMinor'] ?? null)),
                         TextInput::make('stock')
-                            ->label(__('admin.commerce.columns.stock'))
+                            ->label(self::trans('admin.commerce.columns.stock'))
                             ->numeric()
                             ->required()
                             ->default(0),
@@ -143,19 +141,19 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
                         $payload = [
                             'key' => (string) Str::uuid(),
                             'action' => 'save',
-                            'alias' => (string) ($record['alias'] ?? ''),
-                            'price' => (string) ($data['price'] ?? ''),
-                            'stock' => (string) ($data['stock'] ?? '0'),
+                            'alias' => self::str($record['alias'] ?? null),
+                            'price' => self::str($data['price'] ?? null),
+                            'stock' => self::str($data['stock'] ?? '0'),
                         ];
                         app(ManageCatalog::class)->submit(app(SiteScope::class), static fn (): array => $payload);
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.commerce.messages.stock_updated'))
+                            ->title(self::trans('admin.commerce.messages.stock_updated'))
                             ->send();
                     }),
                 Action::make('withdraw')
-                    ->label(__('admin.pages.actions.unpublish'))
+                    ->label(self::trans('admin.pages.actions.unpublish'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
@@ -164,17 +162,17 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
                         $payload = [
                             'key' => (string) Str::uuid(),
                             'action' => 'withdraw',
-                            'alias' => (string) ($record['alias'] ?? ''),
+                            'alias' => self::str($record['alias'] ?? null),
                         ];
                         app(ManageCatalog::class)->submit(app(SiteScope::class), static fn (): array => $payload);
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.commerce.messages.product_saved'))
+                            ->title(self::trans('admin.commerce.messages.product_saved'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.commerce.products'));
+            ->emptyStateHeading(self::trans('admin.commerce.products'));
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -182,20 +180,37 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
     {
         $rows = [];
         foreach (app(ManageCatalog::class)->rows(app(SiteScope::class)) as $item) {
-            $alias = (string) $item['alias'];
-            $available = (int) ($item['available'] ?? 0);
+            $alias = $item['alias'];
+            $available = $item['available'];
             $rows[$alias] = [
                 'alias' => $alias,
-                'sku' => (string) $item['sku'],
-                'name' => (string) $item['name'],
-                'priceMinor' => (int) $item['price'],
-                'price' => number_format(((int) $item['price']) / 100, 2, '.', ' '),
-                'stock' => $available.' / '.((int) ($item['onHand'] ?? 0)),
-                'active' => (bool) ($item['active'] ?? false),
-                'status' => ($item['active'] ?? false) && $available > 0 ? 'in_stock' : 'out_of_stock',
+                'sku' => $item['sku'],
+                'name' => $item['name'],
+                'priceMinor' => $item['price'],
+                'price' => number_format($item['price'] / 100, 2, '.', ' '),
+                'stock' => $available.' / '.$item['onHand'],
+                'active' => $item['active'],
+                'status' => $item['active'] && $available > 0 ? 'in_stock' : 'out_of_stock',
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) || is_float($value) ? (int) $value : 0;
     }
 }

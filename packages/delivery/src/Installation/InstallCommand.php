@@ -29,7 +29,7 @@ final class InstallCommand extends Command
                 $e instanceof BootstrapException => $e->errorCode,
                 $e instanceof \PDOException => 'database_unavailable',
                 default => 'binding_conflict',
-            }]));
+            }], JSON_THROW_ON_ERROR));
 
             return self::FAILURE;
         } finally {

@@ -188,6 +188,7 @@ final readonly class MigrationInspector
                 );
             }
 
+            /** @var array<string, mixed>|null $manifestEntry */
             $physicalCreated = $this->resolveCreatedTables(
                 $analysis,
                 $manifestHashVerified,

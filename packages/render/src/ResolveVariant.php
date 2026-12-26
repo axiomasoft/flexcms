@@ -12,7 +12,7 @@ use DomainException;
 final class ResolveVariant
 {
     /**
-     * @param  array<string,array<string,array>>  $layers  Layers already bound to site and release.
+     * @param  array<string, array<string, array<string, mixed>>>  $layers  Layers already bound to site and release.
      * @param  array<string,bool>  $allowFallback  Declared variants, indexed by name.
      * @return array{layer:string,variant:string,view:string,fallback:bool}
      */
@@ -50,7 +50,7 @@ final class ResolveVariant
                 return [
                     'layer' => $layer,
                     'variant' => $variant,
-                    'view' => $candidate['path'],
+                    'view' => (string) $candidate['path'],
                     'fallback' => $first !== $variant,
                 ];
             }

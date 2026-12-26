@@ -115,9 +115,11 @@ final readonly class FieldTarget implements Wireable
         ];
     }
 
-    /** @param array<string, mixed> $value */
+    /** @param mixed $value */
     public static function fromLivewire($value): self
     {
+        $value = is_array($value) ? $value : [];
+
         return new self(
             matched: (bool) ($value['matched'] ?? false),
             siteId: isset($value['siteId']) && is_string($value['siteId']) ? $value['siteId'] : null,

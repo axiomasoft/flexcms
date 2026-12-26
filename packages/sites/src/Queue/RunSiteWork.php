@@ -45,18 +45,30 @@ final class RunSiteWork
         $data = app(DataScopeCodec::class)->decode($payload->scope);
         $site->physical->assertScope($data);
         $job = DB::table('sit_work')->where($site->key()->columns())->where('id', $payload->reference)->first();
-        if (! $job || $job->action !== 'pages.edit' || $job->site_version !== $site->version
-            || $data->principalKind !== 'user' || $job->subject_id !== $data->principalId) {
+        if ($job === null || $job->action !== 'pages.edit' || $job->site_version !== $site->version
+            || $data->principalKind !== 'user' || $job->subject_id !== $data->principalId
+            || ! is_int($job->subject_version) || ! is_string($job->node_id) || ! is_int($job->expected_version)) {
             throw new Denied('job');
         }
-        $proof = new StoredWorkProof(PrepareSiteWork::OWNER, PrepareSiteWork::digest((array) $job), $payload->seal);
-        $user = app(SiteUserProvider::class)->member($site, $job->subject_id, $job->subject_version);
+        $subjectId = $job->subject_id;
+        $subjectVersion = $job->subject_version;
+        $nodeId = $job->node_id;
+        $expectedVersion = $job->expected_version;
+        $title = $job->title;
+        $jobArray = [];
+        foreach (get_object_vars($job) as $column => $value) {
+            if (is_string($column)) {
+                $jobArray[$column] = $value;
+            }
+        }
+        $proof = new StoredWorkProof(PrepareSiteWork::OWNER, PrepareSiteWork::digest($jobArray), $payload->seal);
+        $user = app(SiteUserProvider::class)->member($site, $subjectId, $subjectVersion);
         app()->instance(SiteJobPayload::class, $payload);
         try {
-            return app(WorkAuthentication::class)->run($user, fn () => app(SiteExecution::class)->frame($site, Viewer::authenticated($site), fn () =>
+            return app(WorkAuthentication::class)->run($user, static fn (): int => app(SiteExecution::class)->frame($site, Viewer::authenticated($site), static fn (): int =>
                     // Include the runner's final physical verification in the same transaction.
-                    DB::transaction(fn () => app(StoredWorkRunner::class)->runStored($data, $proof, fn () => app(NodeOperation::class)->edit($site, Viewer::authenticated($site),
-                        $job->node_id, $job->expected_version, ['title' => $job->title])
+                    DB::transaction(static fn (): int => app(StoredWorkRunner::class)->runStored($data, $proof, static fn (): int => app(NodeOperation::class)->edit($site, Viewer::authenticated($site),
+                        $nodeId, $expectedVersion, ['title' => $title])
                     ))
             )
             );

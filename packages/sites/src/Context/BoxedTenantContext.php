@@ -15,8 +15,11 @@ final readonly class BoxedTenantContext implements TenantContextResolver
 
     public function current(): TenantContext
     {
-        $account = $this->marker->on($this->db->connection())->account_id;
+        $row = $this->marker->on($this->db->connection());
+        if (! property_exists($row, 'account_id') || ! is_string($row->account_id)) {
+            throw new \RuntimeException('sites.installation');
+        }
 
-        return new TenantContext(new AccountRef($account, 'boxed', 'active', [], []), boxed: true);
+        return new TenantContext(new AccountRef($row->account_id, 'boxed', 'active', [], []), boxed: true);
     }
 }

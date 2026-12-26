@@ -10,6 +10,7 @@ use FlexCMS\Delivery\Installation\InstallFailure;
 use FlexCMS\Delivery\Installation\InstallIntent;
 use FlexCMS\Delivery\Trust\TrustException;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 
@@ -33,6 +34,9 @@ if (($argv[1] ?? '') === 'flexcms:install-stage1') {
         require_once __DIR__.'/bootstrap/local-autoload.php';
     }
     $app = require __DIR__.'/bootstrap/app.php';
+    if (! $app instanceof Application) {
+        exit(1);
+    }
 }
 $kernel = $app->make(Kernel::class);
 $status = $kernel->handle($input = new ArgvInput, new ConsoleOutput);

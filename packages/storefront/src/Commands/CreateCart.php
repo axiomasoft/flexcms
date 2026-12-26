@@ -12,10 +12,14 @@ use FlexStore\Storefront\Data\DemoRefs;
 
 final readonly class CreateCart extends CartCommand
 {
-    protected const OPERATION = 'storefront.create_cart.v1';
+    protected const string OPERATION = 'storefront.create_cart.v1';
 
-    protected const FIELDS = 0;
+    protected const int FIELDS = 0;
 
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     protected function apply(SiteScope $site, Viewer $viewer, DemoRefs $refs, array $input): array
     {
         $cart = Sales::carts()->create(new Create($refs->context()));

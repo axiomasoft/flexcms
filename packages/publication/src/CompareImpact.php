@@ -179,19 +179,42 @@ final class CompareImpact
 
         // Sort exceptions deterministically so impactHash is independent of UI disclosure order.
         usort($exceptions, static function (array $a, array $b): int {
-            return strcmp((string) $a['nodeId'], (string) $b['nodeId'])
-                ?: strcmp((string) $a['locale'], (string) $b['locale'])
-                ?: strcmp(implode('/', $a['instanceChain']), implode('/', $b['instanceChain']))
-                ?: strcmp((string) $a['field'], (string) $b['field'])
-                ?: strcmp((string) $a['reason'], (string) $b['reason']);
+            $cmp = strcmp((string) $a['nodeId'], (string) $b['nodeId']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp((string) $a['locale'], (string) $b['locale']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp(implode('/', $a['instanceChain']), implode('/', $b['instanceChain']));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp((string) $a['field'], (string) $b['field']);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcmp((string) $a['reason'], (string) $b['reason']);
         });
 
         ksort($sectionAccumulator, SORT_STRING);
         $sectionImpacts = [];
         foreach ($sectionAccumulator as $sectionKey => $acc) {
             $pageList = array_values($acc['pages']);
-            usort($pageList, static fn (array $a, array $b): int => strcmp((string) $a['nodeId'], (string) $b['nodeId'])
-                ?: strcmp((string) $a['locale'], (string) $b['locale']));
+            usort($pageList, static function (array $a, array $b): int {
+                $aNode = is_string($a['nodeId'] ?? null) ? $a['nodeId'] : '';
+                $bNode = is_string($b['nodeId'] ?? null) ? $b['nodeId'] : '';
+                $cmp = strcmp($aNode, $bNode);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                $aLocale = is_string($a['locale'] ?? null) ? $a['locale'] : '';
+                $bLocale = is_string($b['locale'] ?? null) ? $b['locale'] : '';
+
+                return strcmp($aLocale, $bLocale);
+            });
 
             $linkedPages = count($pageList);
             $changedPages = 0;
@@ -416,47 +439,6 @@ final class CompareImpact
     }
 
     /**
-     * @param  array<string, array<string, Revision>>  $revs
-     * @return array<string, array<string, array<string, mixed>>> locale => sectionId => resolved values
-     */
-    private function extractSections(array $revs): array
-    {
-        $raw = [];
-        foreach ($revs as $nodeId => $locales) {
-            foreach ($locales as $locale => $rev) {
-                if ($rev->body instanceof SectionBody) {
-                    $raw[$locale][$nodeId] = $rev->body->values;
-                }
-            }
-        }
-
-        // Resolve inherited section presets (already cycle-free).
-        $resolved = [];
-        foreach ($raw as $locale => $sections) {
-            foreach ($sections as $sectionId => $values) {
-                $chain = [];
-                $cursor = $sectionId;
-                while ($cursor !== null && isset($sections[$cursor])) {
-                    $chain[] = $sections[$cursor];
-                    $next = $sections[$cursor]['preset'] ?? null;
-                    $cursor = is_string($next) ? $next : null;
-                }
-                $merged = [];
-                foreach (array_reverse($chain) as $layer) {
-                    foreach ($layer as $k => $v) {
-                        if ($k !== 'preset') {
-                            $merged[$k] = $v;
-                        }
-                    }
-                }
-                $resolved[$locale][$sectionId] = $merged;
-            }
-        }
-
-        return $resolved;
-    }
-
-    /**
      * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $beforeSections
      * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $afterSections
      * @param  array<string, array<string, mixed>>  $lockedByInstance
@@ -479,7 +461,7 @@ final class CompareImpact
         array &$sectionAccumulator,
         array &$exceptions,
     ): ?array {
-        $beforePlacements = $beforePage !== null ? $this->flattenPlacements($beforePage->slots) : [];
+        $beforePlacements = $beforePage instanceof PageBody ? $this->flattenPlacements($beforePage->slots) : [];
         $afterPlacements = $this->flattenPlacements($afterPage->slots);
 
         $beforeByChain = [];
@@ -491,8 +473,8 @@ final class CompareImpact
         $pageOccurrences = 0;
         $pageChangedOccurrences = 0;
 
-        $revisionChanged = $beforeRev === null || $beforeRev->key->revision !== $afterRev->key->revision;
-        if ($beforePage !== null && ($beforePage->slug !== $afterPage->slug || $beforePage->seo !== $afterPage->seo || $beforePage->parentId !== $afterPage->parentId)) {
+        $revisionChanged = ! $beforeRev instanceof Revision || $beforeRev->key->revision !== $afterRev->key->revision;
+        if ($beforePage instanceof PageBody && ($beforePage->slug !== $afterPage->slug || $beforePage->seo !== $afterPage->seo || $beforePage->parentId !== $afterPage->parentId)) {
             $effectiveChanges[] = [
                 'scope' => 'page_meta',
                 'beforeSlug' => $beforePage->slug,
@@ -500,7 +482,7 @@ final class CompareImpact
                 'beforeSeo' => $beforePage->seo,
                 'afterSeo' => $afterPage->seo,
             ];
-        } elseif ($beforePage === null) {
+        } elseif (! $beforePage instanceof PageBody) {
             $effectiveChanges[] = [
                 'scope' => 'page_added',
                 'afterSlug' => $afterPage->slug,

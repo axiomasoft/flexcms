@@ -8,6 +8,7 @@ use CoreX\Messaging\Data\MessageEnvelope;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Data\GenerationRef;
+use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\WarmResult;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
@@ -40,13 +41,13 @@ final readonly class WarmPublishedPage
         }
 
         $payload = $envelope->payload->toArray();
-        $eventInstall = (string) ($payload['installationId'] ?? '');
-        $eventSite = (string) ($payload['siteId'] ?? '');
-        $eventEpoch = (string) ($payload['restoreEpoch'] ?? '');
-        $eventGenStr = (string) ($payload['generation'] ?? '');
-        $eventHash = (string) ($payload['manifestHash'] ?? '');
+        $eventInstall = is_string($payload['installationId'] ?? null) ? $payload['installationId'] : '';
+        $eventSite = is_string($payload['siteId'] ?? null) ? $payload['siteId'] : '';
+        $eventEpoch = is_string($payload['restoreEpoch'] ?? null) ? $payload['restoreEpoch'] : '';
+        $eventGenStr = is_string($payload['generation'] ?? null) ? $payload['generation'] : '';
+        $eventHash = is_string($payload['manifestHash'] ?? null) ? $payload['manifestHash'] : '';
 
-        if (! preg_match('/^g([1-9][0-9]*)$/', $eventGenStr, $m)) {
+        if (preg_match('/^g([1-9][0-9]*)$/', $eventGenStr, $m) !== 1) {
             throw new PublicationException('invalid_event_generation', 422, "Invalid generation label '{$eventGenStr}'.");
         }
         $eventGen = (int) $m[1];
@@ -84,7 +85,7 @@ final readonly class WarmPublishedPage
 
         // 4. Load confirmed manifest & verify manifestHash.
         $manifest = $this->generations->load($scope, new GenerationRef($scope->installationId, $scope->siteId, $eventGen));
-        if ($manifest === null || ! hash_equals($manifest->manifestHash, $eventHash)) {
+        if (! $manifest instanceof Manifest || ! hash_equals($manifest->manifestHash, $eventHash)) {
             return new WarmResult('skipped_hash_mismatch', $eventGen, 0, []);
         }
 

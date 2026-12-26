@@ -25,14 +25,19 @@ final class MediaPublicationServiceProvider extends ServiceProvider
                 $registry->register('admin', MediaFilamentPlugin::make());
             });
         }
-        $this->app->extend(WorkPrincipalAuthority::class,
-            static fn ($sites) => new Internal\ConversionAuthority($sites));
+        $this->app->extend(WorkPrincipalAuthority::class, static function (mixed $sites): Internal\ConversionAuthority {
+            if (! $sites instanceof WorkPrincipalAuthority) {
+                throw new \LogicException('Expected WorkPrincipalAuthority.');
+            }
+
+            return new Internal\ConversionAuthority($sites);
+        });
         SchemaExtensions::registerProviders($this->app, Internal\SchemaSets::class);
         $this->app->scoped(Internal\UploadAttempt::class);
         $this->app->scoped(MediaPolicy::class, SiteMediaPolicy::class);
         $this->app->scoped(Contracts\MediaGrantRepository::class, Internal\Grants::class);
         $this->app->scoped('flexcms.recovery.media_grants', Internal\Grants::class);
-        $this->app['config']->set('corex-media.conversion.thumbnail', [
+        $this->app->make('config')->set('corex-media.conversion.thumbnail', [
             'max_width' => 960, 'max_height' => 960, 'max_pixels' => 8000000, 'max_output_bytes' => 2097152,
         ]);
     }
@@ -40,7 +45,7 @@ final class MediaPublicationServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->bound('view')) {
-            $this->app['view']->addNamespace('media-admin', dirname(__DIR__).'/resources/views');
+            $this->app->make('view')->addNamespace('media-admin', __DIR__.'/../resources/views');
         }
         Route::middleware('web')->post('api/media/sources', [MediaRoutes::class, 'store']);
         Route::middleware('web')->get('api/media/sources', [MediaRoutes::class, 'sources']);

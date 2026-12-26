@@ -22,6 +22,7 @@ use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\MediaPublication\ConfirmGrantUses;
 use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\GrantRef;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\GenerationRepository;
@@ -32,7 +33,6 @@ use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Events\PublicationChanged;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
@@ -153,7 +153,7 @@ final class Publish
             // 4. Resolve and validate server-side PublicationCandidate by composite (scope, principal, session, candidateId) (T11-R1-06).
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
             $candidate = $this->candidates->getScoped($scope, $principal->principalId(), $input->sessionId, $input->manifestRef);
-            if ($candidate === null) {
+            if (! $candidate instanceof PublicationCandidate) {
                 $this->throwMissingCandidateReason($scope, $principal->principalId(), $input->sessionId, $input->manifestRef, $now);
             }
 
@@ -161,7 +161,7 @@ final class Publish
                 $this->candidates->forgetScoped($scope, $principal->principalId(), $input->sessionId, $candidate->candidateId);
                 throw new PublicationException('candidate_expired', 409, 'Prepared candidate expired; prepare again.');
             }
-            if ($candidate->scope != $scope) {
+            if (! $candidate->scope->equals($scope)) {
                 throw new PublicationException('hidden', 404, 'Candidate belongs to a different site scope.');
             }
             if ($candidate->ownerId !== $principal->principalId()) {
@@ -192,7 +192,7 @@ final class Publish
             }
 
             // 6. Re-verify pinned release & theme integrity inside transaction (T11-R1-08).
-            if ($this->preparer !== null) {
+            if ($this->preparer instanceof PreparePublication) {
                 $releaseInfo = $this->preparer->verifyReleaseAndTheme($scope, $candidate->release, $candidate->theme);
                 $expectedChecksum = $candidate->manifest->assets['registryChecksum'] ?? null;
                 if (is_string($expectedChecksum) && $expectedChecksum !== '' && ! hash_equals($expectedChecksum, $releaseInfo['registryChecksum'])) {
@@ -207,7 +207,7 @@ final class Publish
             // 7. Re-verify documents, per-document authorization (T11-R1-03), & CompareImpact (N09) inside transaction.
             $activeManifest = $head->generation !== null ? $this->generations->load($scope, $head) : null;
             if ($input->purpose === 'extension_fallback') {
-                if ($candidate->fallbackPackage === null || $activeManifest === null || $candidate->manifest->nodes !== $activeManifest->nodes) {
+                if ($candidate->fallbackPackage === null || ! $activeManifest instanceof Manifest || $candidate->manifest->nodes !== $activeManifest->nodes) {
                     throw new PublicationException(
                         'invalid_fallback_diff',
                         403,
@@ -219,7 +219,7 @@ final class Publish
 
             // 8. Re-verify external collection snapshots (T11-R1-07) inside transaction.
             if ($candidate->manifest->snapshots !== []) {
-                if ($this->snapshotVerifier === null) {
+                if (! $this->snapshotVerifier instanceof SnapshotVerifier) {
                     throw new PublicationException(
                         'snapshot_verifier_unavailable',
                         503,
@@ -227,8 +227,8 @@ final class Publish
                     );
                 }
                 foreach ($candidate->manifest->snapshots as $colName => $snap) {
-                    $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, (string) $colName);
-                    $check = $this->snapshotVerifier->confirm($scope, $viewer, (string) $colName, $normSnap['canonical']);
+                    $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, $colName);
+                    $check = $this->snapshotVerifier->confirm($scope, $viewer, $colName, $normSnap['canonical']);
                     if ($check['status'] !== 'unchanged') {
                         throw new PublicationException(
                             $check['status'] === 'denied' ? 'forbidden' : 'source_changed',
@@ -244,7 +244,7 @@ final class Publish
             $hasCatalogEntityRoutes = $candidate->catalogVerifications !== [];
             if (! $hasCatalogEntityRoutes) {
                 foreach ($candidate->routeMap->entries as $entry) {
-                    if ($entry instanceof RouteEntry && $entry->owner === 'store.catalog' && $entry->kind !== 'gone' && Str::isUuid($entry->target)) {
+                    if ($entry->owner === 'store.catalog' && $entry->kind !== 'gone' && Str::isUuid($entry->target)) {
                         $hasCatalogEntityRoutes = true;
                         break;
                     }
@@ -295,7 +295,7 @@ final class Publish
                     } catch (Denied $e) {
                         throw new PublicationException(
                             $e->getMessage(),
-                            $e->getCode() ?: 409,
+                            $e->getCode() !== 0 ? $e->getCode() : 409,
                             "Grant confirmation failed: {$e->getMessage()}.",
                             previous: $e,
                         );
@@ -319,7 +319,7 @@ final class Publish
             );
 
             $this->generations->insertRoutes($scope, $nextGen, $candidate->routeMap);
-            if ($afterRoutesHook !== null) {
+            if ($afterRoutesHook instanceof Closure) {
                 $afterRoutesHook($nextGen);
             }
 
@@ -329,7 +329,7 @@ final class Publish
                 throw new PublicationException('head_cas_failed', 409, 'Failed to advance pub_heads via CAS.');
             }
 
-            if ($afterHeadSwitchHook !== null) {
+            if ($afterHeadSwitchHook instanceof Closure) {
                 $afterHeadSwitchHook($nextGen);
             }
 
@@ -375,7 +375,7 @@ final class Publish
             );
             $this->outbox->append($connection, $envelope);
 
-            if ($afterOutboxHook !== null) {
+            if ($afterOutboxHook instanceof Closure) {
                 $afterOutboxHook($nextGen);
             }
 
@@ -467,7 +467,7 @@ final class Publish
         ?Manifest $activeManifest,
         string $requiredRight,
     ): void {
-        $beforeRevs = $activeManifest !== null ? $this->loadRevisions($scope, $activeManifest->nodes) : [];
+        $beforeRevs = $activeManifest instanceof Manifest ? $this->loadRevisions($scope, $activeManifest->nodes) : [];
         $afterRevs = $this->loadRevisions($scope, $candidate->manifest->nodes);
 
         // Ensure every candidate revision's document_hash still matches what was prepared.
@@ -567,18 +567,26 @@ final class Publish
             } catch (Denied $e) {
                 throw new PublicationException(
                     $e->getMessage(),
-                    $e->getCode() ?: 410,
+                    $e->getCode() !== 0 ? $e->getCode() : 410,
                     "Manifest grant '{$grantId}' failed re-verification before commit: {$e->getMessage()}.",
                     ['grantId' => $grantId],
                     $e,
                 );
             }
+            if (! $row instanceof \stdClass) {
+                throw new PublicationException('grant_changed', 409, "Manifest grant '{$grantId}' row invalid.", ['grantId' => $grantId]);
+            }
+            $rowConsumer = is_string($row->consumer) ? $row->consumer : '';
+            $rowLocHash = is_string($row->location_hash) ? $row->location_hash : '';
+            $rowFileRef = is_string($row->file_ref) ? $row->file_ref : '';
+            $rowLocale = is_string($row->locale) ? $row->locale : '';
+            $rowSha = is_string($row->sha256) ? $row->sha256 : '';
             if (
-                (string) $row->consumer !== $expectedConsumer
-                || (string) $row->location_hash !== $expectedLocHash
-                || (string) $row->file_ref !== $expectedFileRef
-                || (string) $row->locale !== $expectedLocale
-                || ! hash_equals((string) $row->sha256, $expectedSha)
+                $rowConsumer !== $expectedConsumer
+                || $rowLocHash !== $expectedLocHash
+                || $rowFileRef !== $expectedFileRef
+                || $rowLocale !== $expectedLocale
+                || ! hash_equals($rowSha, $expectedSha)
             ) {
                 throw new PublicationException(
                     'grant_changed',
@@ -601,7 +609,7 @@ final class Publish
             foreach ($locales as $locale => $revNum) {
                 $out[$nodeId][$locale] = $this->documentRows->read(
                     $scope,
-                    new RevisionKey(new DocumentKey($scope, (string) $nodeId, (string) $locale), (int) $revNum),
+                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
                 );
             }
         }

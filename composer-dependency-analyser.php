@@ -44,6 +44,40 @@ return $config
         'ext-pdo_pgsql',
         'ext-bcmath',
     ], [ErrorType::UNUSED_DEPENDENCY])
+    // Standard PHP extensions bundled in the runtime / base image.
+    ->ignoreErrorsOnExtensions([
+        'ext-ctype',
+        'ext-dom',
+        'ext-filter',
+        'ext-libxml',
+        'ext-pdo',
+        'ext-posix',
+        'ext-simplexml',
+        'ext-tokenizer',
+    ], [ErrorType::SHADOW_DEPENDENCY])
+    // Sub-packages bundled by meta-packages filament/filament and laravel/framework.
     ->ignoreErrorsOnPackages([
-        'axiomasoft/packman-testkit',
-    ], [ErrorType::UNUSED_DEPENDENCY]);
+        'filament/actions',
+        'filament/forms',
+        'filament/notifications',
+        'filament/support',
+        'filament/tables',
+        'filament/widgets',
+        'nikic/php-parser',
+        'ramsey/uuid',
+        'symfony/console',
+        'symfony/http-foundation',
+        'symfony/http-kernel',
+        'symfony/process',
+    ], [ErrorType::SHADOW_DEPENDENCY])
+    // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
+    ->ignoreErrorsOnPaths([
+        __DIR__.'/tests',
+    ], [ErrorType::UNKNOWN_CLASS, ErrorType::UNKNOWN_FUNCTION])
+    ->ignoreErrorsOnPaths([
+        __DIR__.'/tools/release/build-theme-tokens.php',
+        __DIR__.'/tools/release/compile-blocks.php',
+        __DIR__.'/tools/release/module.php',
+        __DIR__.'/tools/release/preflight.php',
+        __DIR__.'/tools/schema/studio/usage.php',
+    ], [ErrorType::UNKNOWN_CLASS]);

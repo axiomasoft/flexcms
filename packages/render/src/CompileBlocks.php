@@ -32,7 +32,7 @@ final class CompileBlocks
         $writer->assertReleaseNotExists($inputs);
 
         if ($inputs->oldAssetsRequired) {
-            if ($inputs->previousRegistry === null) {
+            if (! $inputs->previousRegistry instanceof BlockRegistry) {
                 throw new DomainException('previous_release_assets_missing:previous_registry_required');
             }
             $writer->verifyPreviousReleaseAssets($inputs->previousRegistry);
@@ -62,7 +62,7 @@ final class CompileBlocks
 
     private function validateInputs(ReleaseInputs $inputs): void
     {
-        if (! preg_match('/^[a-z0-9][a-z0-9._-]*$/i', $inputs->releaseId)) {
+        if (preg_match('/^[a-z0-9][a-z0-9._-]*$/i', $inputs->releaseId) !== 1) {
             throw new DomainException("invalid_release_id:{$inputs->releaseId}");
         }
         if (! in_array($inputs->profile, ['cms', 'store', 'studio'], true)) {

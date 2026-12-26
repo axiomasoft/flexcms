@@ -10,10 +10,8 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
-use Illuminate\Contracts\Support\Htmlable;
 use Livewire\Attributes\Locked;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class PageEditorPage extends Page implements RequiresSiteRight
 {
@@ -38,14 +36,14 @@ final class PageEditorPage extends Page implements RequiresSiteRight
         return 'preview';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.content');
+        return self::t('admin.nav.content');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.pages.actions.edit');
+        return self::t('admin.pages.actions.edit');
     }
 
     public function mount(string $nodeId): void
@@ -64,20 +62,27 @@ final class PageEditorPage extends Page implements RequiresSiteRight
     {
         return [
             Action::make('back')
-                ->label(__('admin.common.actions.back'))
+                ->label(self::t('admin.common.actions.back'))
                 ->icon(Heroicon::OutlinedDocumentText)
                 ->color('gray')
                 ->url(PagesPage::getUrl()),
             Action::make('preview')
-                ->label(__('admin.pages.actions.preview'))
+                ->label(self::t('admin.pages.actions.preview'))
                 ->icon(Heroicon::OutlinedEye)
                 ->color('info')
                 ->action(fn () => $this->dispatch('content-editor-preview', nodeId: $this->nodeId, locale: $this->locale)),
             Action::make('save')
-                ->label(__('admin.common.actions.save'))
+                ->label(self::t('admin.common.actions.save'))
                 ->icon(Heroicon::OutlinedCheckCircle)
                 ->color('primary')
                 ->action(fn () => $this->dispatch('content-editor-save', nodeId: $this->nodeId, locale: $this->locale)),
         ];
+    }
+
+    private static function t(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

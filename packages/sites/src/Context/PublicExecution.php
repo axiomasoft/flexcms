@@ -15,6 +15,12 @@ final readonly class PublicExecution
 {
     public function __construct(private WorkAuthentication $auth, private SiteExecution $execution) {}
 
+    /**
+     * @template T
+     *
+     * @param  Closure(): T  $work
+     * @return T
+     */
     public function run(SiteScope $scope, Viewer $viewer, PublicAction $action, Closure $work): mixed
     {
         if ($viewer->kind() !== ViewerKind::Guest) {
@@ -25,7 +31,7 @@ final readonly class PublicExecution
         }
         app()->instance(PublicAction::class, $action);
         try {
-            return $this->auth->run(null, fn () => $this->execution->frame($scope, $viewer, $work));
+            return $this->auth->run(null, fn (): mixed => $this->execution->frame($scope, $viewer, $work));
         } finally {
             app()->forgetInstance(PublicAction::class);
         }

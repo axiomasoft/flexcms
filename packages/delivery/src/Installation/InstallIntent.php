@@ -27,6 +27,11 @@ use FlexCMS\Delivery\Trust\ReleaseVerifier;
 
 final readonly class InstallIntent
 {
+    /**
+     * @param  array<string, mixed>  $config
+     * @param  array<string, array<string, mixed>>  $ddl
+     * @param  array<string, array<string, mixed>>  $runtime
+     */
     private function __construct(
         public InstallLocation $location,
         public LocalState $state,
@@ -45,14 +50,24 @@ final readonly class InstallIntent
         Guard::check(realpath($path) === $path && is_file($path) && is_readable($path)
             && (fileperms($path) & 0777) === 0600 && fileowner($path) === posix_geteuid(), 'private_file');
 
-        return file_get_contents($path);
+        $contents = file_get_contents($path);
+        if (! is_string($contents)) {
+            throw new Guard('private_file');
+        }
+
+        return $contents;
     }
 
+    /**
+     * @param  list<string>  $keys
+     * @return array<string, mixed>
+     */
     public static function document(string $path, array $keys): array
     {
         $data = Json::decodeStrict(self::file($path));
         Guard::check(is_array($data) && count($data) === count($keys)
-            && array_all($keys, fn ($key) => isset($data[$key])), 'document_shape');
+            && array_all($keys, fn (string $key): bool => isset($data[$key])), 'document_shape');
+        /** @var array<string, mixed> $data */
 
         return $data;
     }
@@ -61,8 +76,11 @@ final readonly class InstallIntent
     {
         $meta = self::document($location->lockPath(), ['operationId', 'token', 'pid', 'acquiredAt']);
         $handle = fopen($location->lockPath(), 'r');
+        if ($handle === false) {
+            throw new Guard('lock_required');
+        }
         try {
-            Guard::check(is_string($meta['operationId']) && is_string($meta['token']) && $meta['pid'] === posix_getppid() && Json::isLowerHex((string) $meta['token'], 32)
+            Guard::check(is_string($meta['operationId']) && is_string($meta['token']) && $meta['pid'] === posix_getppid() && Json::isLowerHex($meta['token'], 32)
                 && hash_equals($meta['token'], (string) getenv('FLEXCMS_LOCK_TOKEN'))
                 && ($meta['operationId'] === getenv('FLEXCMS_OPERATION_ID') || str_starts_with($meta['operationId'], 'pending-'))
                 && ! flock($handle, LOCK_SH | LOCK_NB, $blocked) && $blocked === 1, 'lock_required');
@@ -111,37 +129,65 @@ final readonly class InstallIntent
         $admin = self::document($loc->adminBootstrapPath(), ['format', 'installationId', 'operationId', 'adminEmail', 'adminPassword']);
         Guard::check($admin['format'] === 'admin-bootstrap.v1' && $admin['installationId'] === $s->installationId
             && $admin['operationId'] === $s->operationId && $admin['adminEmail'] === $config['adminEmail']
-            && filter_var($admin['adminEmail'], FILTER_VALIDATE_EMAIL) && is_string($admin['adminPassword'])
+            && filter_var($admin['adminEmail'], FILTER_VALIDATE_EMAIL) !== false && is_string($admin['adminPassword'])
             && strlen($admin['adminPassword']) >= 8 && strlen($admin['adminPassword']) <= 72, 'admin_input');
+        /** @var array{format: string, app: array<string, mixed>, control: array<string, mixed>} $ddl */
         $ddl = self::document($loc->dbCredentialsPath(), ['format', 'app', 'control']);
+        /** @var array{format: string, app: array<string, mixed>, control: array<string, mixed>} $runtime */
         $runtime = self::document($private.'/runtime.json', ['format', 'app', 'control']);
         Guard::check($ddl['format'] === 'db-credentials.v1' && $runtime['format'] === 'runtime.v1', 'credentials');
         foreach (PlanInstall::CONNECTIONS as $name) {
             $binding = $config[$name.'Db'];
             $login = $runtime[$name];
-            Guard::check(is_array($login) && count($login) === 2 && is_string($login['username'] ?? null)
-                && is_string($login['password'] ?? null) && $login['password'] !== '' && is_array($ddl[$name])
+            Guard::check(count($login) === 2 && is_string($login['username'] ?? null)
+                && is_string($login['password'] ?? null) && $login['password'] !== ''
                 && isset($ddl[$name]['username'], $ddl[$name]['password']) && $ddl[$name]['username'] !== $login['username']
                 && is_string($ddl[$name]['username']) && is_string($ddl[$name]['password'])
                 && is_array($binding) && is_string($binding['marker'] ?? null) && $binding['marker'] !== ''
                 && count($ddl[$name]) === 6 && count($binding) === 5
-                && array_all(['host', 'port', 'database', 'sslMode'], fn ($k) => isset($binding[$k]) && $binding[$k] === ($ddl[$name][$k] ?? null)),
+                && array_all(['host', 'port', 'database', 'sslMode'], fn (string $k): bool => isset($binding[$k]) && $binding[$k] === ($ddl[$name][$k] ?? null)),
                 'database_credentials');
         }
 
-        $roots = TrustRoots::fromArray(Json::decodeStrict(file_get_contents($tree.'/bootstrap/trust.json')));
+        $trustRaw = file_get_contents($tree.'/bootstrap/trust.json');
+        if (! is_string($trustRaw)) {
+            throw new Guard('trust_floor');
+        }
+        $rootsData = Json::decodeStrict($trustRaw);
+        Guard::check(is_array($rootsData), 'trust_floor');
+        /** @var array<string, mixed> $rootsData */
+        $roots = TrustRoots::fromArray($rootsData);
         Guard::check($roots->version === $s->trustVersion && $roots->trustSetDigest === $s->trustSetDigest, 'trust_floor');
-        Guard::check($config['profile'] !== 'store' || $roots->testOnly, 'store_test_mode');
+        $profile = $config['profile'];
+        $product = is_string($config['product'] ?? null) ? $config['product'] : '';
+        $domain = is_string($config['domain'] ?? null) ? $config['domain'] : '';
+        $adminEmail = is_string($admin['adminEmail'] ?? null) ? $admin['adminEmail'] : '';
+        $adminPassword = $admin['adminPassword'];
+        Guard::check($profile !== 'store' || $roots->testOnly, 'store_test_mode');
+        $makeSpec = static function (string $name) use ($config, $ddl): DatabaseConnectionSpec {
+            $b = is_array($config[$name.'Db'] ?? null) ? $config[$name.'Db'] : [];
+            $d = $ddl[$name];
+            $merged = $b + $d;
+
+            return new DatabaseConnectionSpec(
+                host: is_string($merged['host'] ?? null) ? $merged['host'] : '',
+                port: is_int($merged['port'] ?? null) ? $merged['port'] : 5432,
+                database: is_string($merged['database'] ?? null) ? $merged['database'] : '',
+                username: is_string($merged['username'] ?? null) ? $merged['username'] : '',
+                password: is_string($merged['password'] ?? null) ? $merged['password'] : '',
+                marker: is_string($merged['marker'] ?? null) ? $merged['marker'] : '',
+                sslMode: is_string($merged['sslMode'] ?? null) ? $merged['sslMode'] : 'prefer',
+            );
+        };
         $source = new SetupInput(
-            $s->installationId, $s->activationId, $s->operationId, $config['profile'], $config['product'], $config['domain'],
+            $s->installationId, $s->activationId, $s->operationId, $profile, $product, $domain,
             $s->desiredRelease, $roots->testOnly, $loc,
-            ...array_map(static fn ($name) => new DatabaseConnectionSpec(
-                ...($config[$name.'Db'] + $ddl[$name])), ['app', 'control']),
-            activationKey: '', adminEmail: $admin['adminEmail'], adminPassword: $admin['adminPassword'],
+            $makeSpec('app'), $makeSpec('control'),
+            activationKey: '', adminEmail: $adminEmail, adminPassword: $adminPassword,
             issuerBaseUrl: '', catalogBaseUrl: ''
         );
         Guard::check(hash_equals($s->intentHash, $source->intentHash()), 'intent_hash');
-        $identity = new InstallationIdentity($s->installationId, $config['product'], $config['profile'], $config['domain']);
+        $identity = new InstallationIdentity($s->installationId, $product, $profile, $domain);
         $env = new EnvelopeVerifier($roots);
         $receipt = (new ReceiptVerifier)->verify($env->verify(self::file($loc->verifiedDir().'/receipt.json'), VerificationPurpose::Entitlement), $identity);
         $now = new \DateTimeImmutable;
@@ -166,6 +212,6 @@ final readonly class InstallIntent
         Guard::check(is_array($inventory) && Json::digest($inventory) === $s->verifiedTreeDigest, 'inventory');
         (new StagingTree)->verifyExistingTree(dirname($tree), $tree, $manifest, $inventory, true, $s->verifiedTreeDigest);
 
-        return new self($loc, $s, $receipt, $manifest->packageSetDigest, $config, $ddl, $runtime, $key, $admin['adminPassword']);
+        return new self($loc, $s, $receipt, $manifest->packageSetDigest, $config, ['app' => $ddl['app'], 'control' => $ddl['control']], ['app' => $runtime['app'], 'control' => $runtime['control']], $key, $adminPassword);
     }
 }

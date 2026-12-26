@@ -23,11 +23,9 @@ final class RunRequests extends Command
         try {
             $until = microtime(true) + 20;
             do {
-                if (class_exists(WriteBarrier::class)) {
-                    (new WriteBarrier)->assertWritable();
-                }
+                (new WriteBarrier)->assertWritable();
                 $claim = $leases->next();
-                if (! $claim) {
+                if (! $claim instanceof \stdClass) {
                     $this->line('idle');
                     break;
                 }

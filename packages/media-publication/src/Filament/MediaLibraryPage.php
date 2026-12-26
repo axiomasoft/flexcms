@@ -24,9 +24,9 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -46,19 +46,19 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
         return 'read';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.content');
+        return self::trans('admin.nav.content');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.media.navigation');
+        return self::trans('admin.media.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.media.plural_label');
+        return self::trans('admin.media.plural_label');
     }
 
     /** @return list<Action> */
@@ -66,12 +66,12 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('upload')
-                ->label(__('admin.media.actions.upload'))
+                ->label(self::trans('admin.media.actions.upload'))
                 ->icon(Heroicon::OutlinedArrowUpTray)
-                ->modalHeading(__('admin.media.actions.upload'))
+                ->modalHeading(self::trans('admin.media.actions.upload'))
                 ->schema([
                     FileUpload::make('file')
-                        ->label(__('admin.media.fields.file'))
+                        ->label(self::trans('admin.media.fields.file'))
                         ->image()
                         ->maxSize(5120)
                         ->storeFiles(false)
@@ -83,8 +83,10 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
                         $bytes = Storage::disk('local')->get($file) ?? '';
                         $name = basename($file);
                     } elseif (is_object($file) && method_exists($file, 'get') && method_exists($file, 'getClientOriginalName')) {
-                        $bytes = (string) $file->get();
-                        $name = (string) $file->getClientOriginalName();
+                        $rawBytes = $file->get();
+                        $rawName = $file->getClientOriginalName();
+                        $bytes = is_string($rawBytes) ? $rawBytes : '';
+                        $name = is_string($rawName) ? $rawName : '';
                     } else {
                         return;
                     }
@@ -97,7 +99,7 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.media.messages.uploaded'))
+                        ->title(self::trans('admin.media.messages.uploaded'))
                         ->send();
                 }),
         ];
@@ -109,48 +111,53 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('fileId')
-                    ->label(__('admin.media.columns.filename'))
+                    ->label(self::trans('admin.media.columns.filename'))
                     ->copyable()
                     ->searchable(),
                 TextColumn::make('version')
-                    ->label(__('admin.pages.columns.version'))
+                    ->label(self::trans('admin.pages.columns.version'))
                     ->badge(),
                 TextColumn::make('visibility')
-                    ->label(__('admin.media.columns.visibility'))
+                    ->label(self::trans('admin.media.columns.visibility'))
                     ->badge()
                     ->color(static fn (string $state): string => $state === 'granted' ? 'success' : 'gray')
-                    ->formatStateUsing(static fn (string $state): string => __('admin.media.statuses.'.$state)),
+                    ->formatStateUsing(static fn (string $state): string => self::trans('admin.media.statuses.'.$state)),
             ])
             ->recordActions([
                 Action::make('uses')
-                    ->label(__('admin.media.grants'))
+                    ->label(self::trans('admin.media.grants'))
                     ->icon(Heroicon::OutlinedEye)
-                    ->modalHeading(__('admin.media.grants'))
+                    ->modalHeading(self::trans('admin.media.grants'))
                     ->modalContent(function (array $record): Htmlable {
+                        $fileId = is_string($record['fileId'] ?? null) ? $record['fileId'] : '';
                         $uses = app(SourceLibrary::class)->uses(
                             app(SiteScope::class),
                             app(Viewer::class),
-                            (string) ($record['fileId'] ?? ''),
+                            $fileId,
                         );
+                        $content = View::file(__DIR__.'/../../resources/views/filament/media-uses-modal.blade.php', ['uses' => $uses]);
+                        if (! $content instanceof Htmlable) {
+                            throw new \LogicException('Expected Htmlable view.');
+                        }
 
-                        return view('media-admin::filament.media-uses-modal', ['uses' => $uses]);
+                        return $content;
                     })
                     ->modalSubmitAction(false),
                 Action::make('revoke')
-                    ->label(__('admin.media.actions.revoke_grant'))
+                    ->label(self::trans('admin.media.actions.revoke_grant'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (array $record): void {
                         $scope = app(SiteScope::class);
                         $viewer = app(Viewer::class);
-                        $fileId = (string) ($record['fileId'] ?? '');
+                        $fileId = is_string($record['fileId'] ?? null) ? $record['fileId'] : '';
                         $uses = app(SourceLibrary::class)->uses($scope, $viewer, $fileId);
                         $grant = $uses[0]['grant'] ?? null;
-                        if (! is_array($grant) || ! isset($grant['id'], $grant['version'])) {
+                        if ($grant === null) {
                             Notification::make()
                                 ->warning()
-                                ->title(__('admin.common.labels.none'))
+                                ->title(self::trans('admin.common.labels.none'))
                                 ->send();
 
                             return;
@@ -159,35 +166,42 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
                         app(RevokeGrant::class)->handle(
                             $scope,
                             $viewer,
-                            new GrantRef((string) $grant['id'], (int) $grant['version']),
+                            new GrantRef($grant['id'], $grant['version']),
                             'admin-revoke-'.Str::uuid(),
                             true,
                         );
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.media.messages.grant_revoked'))
+                            ->title(self::trans('admin.media.messages.grant_revoked'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.media.plural_label'));
+            ->emptyStateHeading(self::trans('admin.media.plural_label'));
     }
 
-    /** @return array<string, array<string, mixed>> */
+    /** @return array<string, array{fileId: string, version: string, visibility: string}> */
     private function loadRecords(): array
     {
         $page = app(SourceLibrary::class)->page(app(SiteScope::class), app(Viewer::class));
         $rows = [];
 
         foreach ($page['items'] as $item) {
-            $id = (string) $item['fileId'];
+            $id = $item['fileId'];
             $rows[$id] = [
                 'fileId' => $id,
-                'version' => 'v'.(string) $item['version'],
+                'version' => 'v'.$item['version'],
                 'visibility' => $item['thumbnail'] !== null ? 'granted' : 'private',
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $translated = __($key);
+
+        return is_string($translated) ? $translated : $key;
     }
 }

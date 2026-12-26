@@ -68,11 +68,11 @@ final class PublicationPanel
     {
         try {
             $input = SiteInput::http($request);
-            if (! self::hostAllowed($input->domain)) {
+            if ($input->domain === null || ! self::hostAllowed($input->domain)) {
                 throw new Denied('domain', 404);
             }
             $site = app(ResolveSite::class)->handle($input);
-            if (! auth()->user() instanceof SiteUser) {
+            if (! SiteUser::fromGuard() instanceof SiteUser) {
                 throw new Denied('authentication_required', 401);
             }
             $viewer = Viewer::authenticated($site);
@@ -109,21 +109,35 @@ final class PublicationPanel
                     $command = new PublishInput(...$sealed['command']);
                     $receipt = app(Publish::class)->handle($site, $viewer, $command);
 
-                    return $this->screen(compact('receipt'));
+                    return $this->screen(['receipt' => $receipt]);
                 }
 
                 $base = $rows->load($site, $rows->head($site));
-                if (($data['base'] ?? null) !== 'g'.($base?->generation ?? 0)) {
+                if (($data['base'] ?? null) !== 'g'.($base->generation ?? 0)) {
                     throw new PublicationException('stale_base_generation', 409);
                 }
                 $adapter = app(PanelChanges::class);
-                if (isset($data['restore']) && count($data) === 2 && $base && is_string($data['restore'])
-                    && preg_match('/^[1-9][0-9]*$/D', $data['restore'])) {
+                if (isset($data['restore']) && count($data) === 2 && $base !== null && is_string($data['restore'])
+                    && preg_match('/^[1-9][0-9]*$/D', $data['restore']) === 1) {
                     $source = $this->generation($site, $rows, (int) $data['restore']);
                     $changes = $adapter->restore($base, $source);
-                } elseif (! array_diff(array_keys($data), ['base', 'theme', 'drafts', 'withdraw'])
+                } elseif (array_diff(array_keys($data), ['base', 'theme', 'drafts', 'withdraw']) === []
                     && is_string($data['theme'] ?? null) && is_array($data['drafts'] ?? []) && is_array($data['withdraw'] ?? [])) {
-                    $changes = $adapter->drafts($site, $viewer, $base, $data['theme'], $data['drafts'] ?? [], $data['withdraw'] ?? []);
+                    $draftChoices = [];
+                    foreach ($data['drafts'] ?? [] as $item) {
+                        if (! is_string($item)) {
+                            throw new PublicationException('invalid_selection');
+                        }
+                        $draftChoices[] = $item;
+                    }
+                    $withdrawChoices = [];
+                    foreach ($data['withdraw'] ?? [] as $item) {
+                        if (! is_string($item)) {
+                            throw new PublicationException('invalid_selection');
+                        }
+                        $withdrawChoices[] = $item;
+                    }
+                    $changes = $adapter->drafts($site, $viewer, $base, $data['theme'], $draftChoices, $withdrawChoices);
                 } else {
                     throw new PublicationException('invalid_selection');
                 }
@@ -134,18 +148,25 @@ final class PublicationPanel
                     'command' => PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))),
                 ], JSON_THROW_ON_ERROR));
 
-                return $this->screen(compact('candidate', 'review', 'token') + ['restore' => $data['restore'] ?? null]);
+                return $this->screen(['candidate' => $candidate, 'review' => $review, 'token' => $token] + ['restore' => $data['restore'] ?? null]);
             });
         } catch (PublicationException|ContentException $e) {
             return $this->screen(['error' => $e->errorCode], $e->httpStatus);
         } catch (Denied $e) {
-            return $this->screen(['error' => 'denied'], $e->getCode() ?: 403);
+            $code = $e->getCode();
+
+            return $this->screen(['error' => 'denied'], $code !== 0 ? $code : 403);
         }
     }
 
     private function generation(SiteScope $site, GenerationRepository $rows, int $number): Manifest
     {
-        return $rows->load($site, new GenerationRef($site->installationId, $site->siteId, $number));
+        $manifest = $rows->load($site, new GenerationRef($site->installationId, $site->siteId, $number));
+        if (! $manifest instanceof Manifest) {
+            throw new PublicationException('generation_not_found', 404);
+        }
+
+        return $manifest;
     }
 
     private function index(SiteScope $site, Viewer $viewer, GenerationRepository $rows): Response
@@ -154,7 +175,7 @@ final class PublicationPanel
         $history = [];
         $previous = null;
         foreach ($rows->listGenerations($site) as $item) {
-            if ($item['generation'] > ($base?->generation ?? 0)) {
+            if ($item['generation'] > ($base->generation ?? 0)) {
                 break;
             }
             $current = $this->generation($site, $rows, $item['generation']);
@@ -164,36 +185,39 @@ final class PublicationPanel
         $documents = app(DocumentRepository::class);
         $locales = PanelChanges::locales($site, $base);
         $drafts = $paths = [];
-        foreach ($base?->routes ?? [] as $route) {
-            if ($route->owner === 'cms.content' && $route->kind === 'canonical') {
-                $paths[] = [$route->target, $route->locale, $base->nodes[$route->target][$route->locale], $route->normalizedPath];
+        if ($base instanceof Manifest) {
+            foreach ($base->routes as $route) {
+                if ($route->owner === 'cms.content' && $route->kind === 'canonical') {
+                    $paths[] = [$route->target, $route->locale, $base->nodes[$route->target][$route->locale], $route->normalizedPath];
+                }
             }
         }
-        foreach (app(PageWorkspace::class)->index($site, $viewer, published: $base?->nodes ?? []) as $page) {
-            if ($page['draftVersion'] !== null && in_array($page['locale'], $locales, true)) {
+        foreach (app(PageWorkspace::class)->index($site, $viewer, published: $base->nodes ?? []) as $page) {
+            if (($page['draftVersion'] ?? null) !== null && in_array($page['locale'] ?? null, $locales, true)) {
                 $drafts[] = [$page['nodeId'], $page['locale'], $page['draftVersion'], $page['title'], $page['path']];
             }
         }
         foreach (['main-menu', ...$documents->sectionIds($site)] as $id) {
             foreach ($locales as $locale) {
                 $draft = $documents->readDraft($site, new DocumentKey($site, $id, $locale));
-                if ($draft) {
+                if ($draft !== null) {
                     $drafts[] = [$id, $locale, $draft->version, $draft->body instanceof MenuBody ? 'Меню сайта' : 'Секция '.$id, null];
                 }
             }
         }
         $themes = array_keys(app(BlockRegistry::class)->themes);
 
-        return $this->screen(compact('base', 'themes', 'drafts', 'paths', 'history'));
+        return $this->screen(['base' => $base, 'themes' => $themes, 'drafts' => $drafts, 'paths' => $paths, 'history' => $history]);
     }
 
+    /** @return list<string> */
     private function diff(?Manifest $before, Manifest $after): array
     {
-        $old = $before?->nodes ?? [];
+        $old = $before->nodes ?? [];
         $changes = [];
         $paths = [];
         foreach ([$before, $after] as $version => $manifest) {
-            foreach ($manifest?->routes ?? [] as $route) {
+            foreach ($manifest->routes ?? [] as $route) {
                 if ($route->kind === 'canonical' && $route->owner === 'cms.content') {
                     $paths[$route->target][$route->locale][$version] = $route->normalizedPath;
                 }
@@ -207,20 +231,21 @@ final class PublicationPanel
                 $newPath = $paths[$id][$locale][1] ?? null;
                 if ($from !== $to || $oldPath !== $newPath) {
                     $label = $oldPath ?? $newPath ?? $id;
-                    if ($oldPath && $newPath && $oldPath !== $newPath) {
+                    if ($oldPath !== null && $newPath !== null && $oldPath !== $newPath) {
                         $label .= ' → '.$newPath;
                     }
                     $changes[] = "$label ($locale) ".($from ?? '—').' → '.($to ?? 'снято');
                 }
             }
         }
-        if ($before?->theme !== $after->theme) {
-            $changes[] = 'Тема '.($before?->theme ?? '—').' → '.$after->theme;
+        if (($before->theme ?? null) !== $after->theme) {
+            $changes[] = 'Тема '.($before->theme ?? '—').' → '.$after->theme;
         }
 
         return $changes;
     }
 
+    /** @return array{pages: list<array{0: mixed, 1: string, 2: bool}>, links: list<array{0: string, 1: string}>, changes: list<string>} */
     private function review(SiteScope $site, PublicationCandidate $candidate, ?Manifest $base): array
     {
         $manifest = $candidate->manifest;
@@ -241,15 +266,17 @@ final class PublicationPanel
                     $pages[] = [$body->seo['title'] ?? $body->slug, $paths[$locale][$id], isset($affected[$id][$locale])];
                 } elseif ($body instanceof MenuBody) {
                     foreach ($body->items as $item) {
-                        $links[] = [$item->label, $item->href ?? $paths[$locale][$item->targetNodeId]];
+                        $target = $item->href ?? ($item->targetNodeId !== null ? $paths[$locale][$item->targetNodeId] : '');
+                        $links[] = [$item->label, $target];
                     }
                 }
             }
         }
 
-        return compact('pages', 'links') + ['changes' => $this->diff($base, $manifest)];
+        return ['pages' => $pages, 'links' => $links, 'changes' => $this->diff($base, $manifest)];
     }
 
+    /** @param array<string, mixed> $data */
     private function screen(array $data, int $status = 200): Response
     {
         return response()->view('release-panel::publication', $data + ['status' => $status], $status, PublicationRoutes::SECURITY_HEADERS);

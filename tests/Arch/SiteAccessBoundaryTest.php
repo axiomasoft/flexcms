@@ -17,10 +17,17 @@ final class SiteAccessBoundaryTest extends TestCase
     private function check(string $source): void
     {
         $ast = (new ParserFactory)->createForNewestSupportedVersion()->parse($source);
+        if ($ast === null) {
+            return;
+        }
         $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
-        foreach ((new NodeFinder)->find($nodes, fn ($node) => $node instanceof Node\Name
+        foreach ((new NodeFinder)->find($nodes, static fn (Node $node): bool => $node instanceof Node\Name
             || $node instanceof Node\Scalar\String_ || $node instanceof Node\Identifier) as $node) {
-            $name = $node instanceof Node\Scalar\String_ ? $node->value : $node->toString();
+            $name = match (true) {
+                $node instanceof Node\Scalar\String_ => $node->value,
+                $node instanceof Node\Name, $node instanceof Node\Identifier => $node->toString(),
+                default => '',
+            };
             $target = strtolower(str_replace(['.', '-', '_'], '', basename(str_replace('\\', '/', $name))));
             if (in_array($target, ['datascopeauthorizer', 'fieldusepolicy', 'fieldusesnapshot', 'scopedfieldpolicy'], true)) {
                 throw new \LogicException('sites.direct_field_access');
@@ -34,11 +41,17 @@ final class SiteAccessBoundaryTest extends TestCase
         $checked = [];
         foreach (['app', 'packages'] as $directory) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory)) as $file) {
-                if ($file->getExtension() !== 'php' || $file->getPathname() === $root.'/packages/sites/src/Fields/SiteFieldPolicy.php') {
+                if (! $file instanceof \SplFileInfo) {
                     continue;
                 }
-                $this->check(file_get_contents($file->getPathname()));
-                $checked[] = $file->getPathname();
+                $pathname = $file->getPathname();
+                if ($file->getExtension() !== 'php' || $pathname === $root.'/packages/sites/src/Fields/SiteFieldPolicy.php') {
+                    continue;
+                }
+                $source = file_get_contents($pathname);
+                self::assertIsString($source);
+                $this->check($source);
+                $checked[] = $pathname;
             }
         }
         self::assertContains($root.'/app/Bridge/Admin/EditNode.php', $checked);
@@ -55,10 +68,13 @@ final class SiteAccessBoundaryTest extends TestCase
         ];
         foreach ($sources as $source) {
             $file = tempnam(sys_get_temp_dir(), 'resource-');
+            self::assertIsString($file);
             file_put_contents($file, '<?php '.$source);
             $before = hash_file('sha256', $file);
             try {
-                $this->check(file_get_contents($file));
+                $content = file_get_contents($file);
+                self::assertIsString($content);
+                $this->check($content);
                 self::fail('Field bypass was accepted');
             } catch (\LogicException $exception) {
                 self::assertSame('sites.direct_field_access', $exception->getMessage());

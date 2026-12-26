@@ -44,23 +44,23 @@ final class SchemaLockGuard
     public function acquire(Connection $db, SchemaPlan $plan, int $lockKey, int $lockMs): array
     {
         $db->statement("SET lock_timeout = '{$lockMs}ms'");
-        $waitStartNs = hrtime(true);
+        $waitStartNs = (int) hrtime(true);
         try {
             $lockRow = $db->selectOne(
                 'SELECT pg_advisory_lock(?, ?), pg_backend_pid() AS pid',
                 [$plan->advisoryLockNamespace, $lockKey],
                 false,
             );
-            $acquiredNs = hrtime(true);
+            $acquiredNs = (int) hrtime(true);
 
             return [
-                'pid' => is_object($lockRow) && isset($lockRow->pid) ? (int) $lockRow->pid : null,
+                'pid' => is_object($lockRow) && is_numeric($lockRow->pid ?? null) ? (int) $lockRow->pid : null,
                 'waitMs' => ($acquiredNs - $waitStartNs) / 1_000_000.0,
                 'acquiredNs' => $acquiredNs,
             ];
         } catch (QueryException $e) {
             $this->resetSessionLockTimeout($db);
-            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            $sqlState = is_scalar($e->errorInfo[0] ?? $e->getCode()) ? (string) ($e->errorInfo[0] ?? $e->getCode()) : '';
             if ($sqlState === '55P03') {
                 throw new SchemaLockTimeoutException(
                     'lock_timeout',
@@ -141,7 +141,7 @@ final class SchemaLockGuard
             [$plan->advisoryLockNamespace, $lockKey],
             false,
         );
-        $actualPid = is_object($row) && isset($row->pid) ? (int) $row->pid : -1;
+        $actualPid = is_object($row) && is_numeric($row->pid ?? null) ? (int) $row->pid : -1;
         $lockHeld = is_object($row) && isset($row->lock_held) && (bool) $row->lock_held;
 
         if ($actualPid !== $lockOwnerPid || ! $lockHeld) {
@@ -170,11 +170,11 @@ final class SchemaLockGuard
         assert($row instanceof stdClass);
 
         return [
-            'database' => (string) $row->db,
-            'schema' => (string) $row->schema_name,
-            'role' => (string) $row->role_name,
-            'pid' => (int) $row->pid,
-            'xactId' => (string) $row->xid,
+            'database' => is_string($row->db ?? null) ? $row->db : '',
+            'schema' => is_string($row->schema_name ?? null) ? $row->schema_name : '',
+            'role' => is_string($row->role_name ?? null) ? $row->role_name : '',
+            'pid' => is_numeric($row->pid ?? null) ? (int) $row->pid : 0,
+            'xactId' => is_scalar($row->xid ?? null) ? (string) $row->xid : '',
         ];
     }
 
@@ -195,15 +195,12 @@ final class SchemaLockGuard
      */
     public function armBeforeExecutingGuards(stdClass $guardState, ?array &$firstSplitMismatch): array
     {
-        if (self::$connectionGuards === null) {
+        if (! self::$connectionGuards instanceof WeakMap) {
             self::$connectionGuards = new WeakMap;
         }
 
         $armed = [];
         foreach ($this->db->getConnections() as $conn) {
-            if (! $conn instanceof Connection) {
-                continue;
-            }
             $this->armSingleConnectionGuard($conn, $guardState, $firstSplitMismatch);
             $armed[] = $conn;
         }
@@ -214,7 +211,7 @@ final class SchemaLockGuard
     /** @param ?array<string, mixed> $firstSplitMismatch */
     public function armSingleConnectionGuard(Connection $conn, stdClass $guardState, ?array &$firstSplitMismatch): void
     {
-        if (self::$connectionGuards === null) {
+        if (! self::$connectionGuards instanceof WeakMap) {
             self::$connectionGuards = new WeakMap;
         }
         if (! isset(self::$connectionGuards[$conn])) {
@@ -224,10 +221,11 @@ final class SchemaLockGuard
             self::$connectionGuards[$conn] = $slot;
             $conn->beforeExecuting(static function (string $query, array $bindings, Connection $connection) use ($slot): void {
                 $st = $slot->state;
-                if ($st === null || ! $st->active) {
+                if (! $st instanceof stdClass || ($st->active ?? false) !== true) {
                     return;
                 }
-                if ($connection !== $st->allowedConnection) {
+                $allowed = $st->allowedConnection ?? null;
+                if ($allowed instanceof Connection && $connection !== $allowed) {
                     if (is_callable($slot->onMismatch)) {
                         ($slot->onMismatch)([
                             'stage' => 'before_executing_foreign',
@@ -240,7 +238,7 @@ final class SchemaLockGuard
                         "Blocked SQL execution on foreign database connection '{$connection->getName()}' before reaching PostgreSQL.",
                         [
                             'foreignConnection' => $connection->getName(),
-                            'allowedConnection' => $st->allowedConnection->getName(),
+                            'allowedConnection' => $allowed->getName(),
                         ],
                     );
                 }
@@ -257,7 +255,7 @@ final class SchemaLockGuard
     /** @param list<Connection> $connections */
     public function disarmBeforeExecutingGuards(array $connections): void
     {
-        if (self::$connectionGuards === null) {
+        if (! self::$connectionGuards instanceof WeakMap) {
             return;
         }
         foreach ($connections as $conn) {
@@ -268,6 +266,12 @@ final class SchemaLockGuard
         }
     }
 
+    /**
+     * @param  callable(ConnectionEstablished): void  $connectionListener
+     * @param  callable(QueryExecuted): void  $queryListener
+     * @param  callable(MigrationStarted): void  $startedListener
+     * @param  callable(MigrationEnded): void  $endedListener
+     */
     public function attachListeners(
         mixed $events,
         callable $connectionListener,
@@ -284,6 +288,12 @@ final class SchemaLockGuard
         $events->listen(MigrationEnded::class, $endedListener);
     }
 
+    /**
+     * @param  callable(ConnectionEstablished): void  $connectionListener
+     * @param  callable(QueryExecuted): void  $queryListener
+     * @param  callable(MigrationStarted): void  $startedListener
+     * @param  callable(MigrationEnded): void  $endedListener
+     */
     public function detachListeners(
         mixed $events,
         callable $connectionListener,
@@ -302,8 +312,11 @@ final class SchemaLockGuard
         ] as $eventName => $owned) {
             $raw = $events->getRawListeners()[$eventName] ?? [];
             $events->forget($eventName);
+            if (! is_array($raw)) {
+                continue;
+            }
             foreach ($raw as $listener) {
-                if ($listener !== $owned) {
+                if ($listener !== $owned && (is_callable($listener) || (is_string($listener) && class_exists($listener)))) {
                     $events->listen($eventName, $listener);
                 }
             }

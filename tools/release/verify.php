@@ -8,17 +8,23 @@ use App\Bridge\Boot\ProfileBootPlan;
 
 require __DIR__.'/InspectBoot.php';
 $plan = ProfileBootPlan::fromVerifiedFile('bootstrap/plan.json');
-$plan->assertProfile(getenv('PROFILE'));
+$profile = getenv('PROFILE');
+if ($profile === false) {
+    throw new \RuntimeException('missing PROFILE');
+}
+$plan->assertProfile($profile);
 foreach (['cold' => false, 'warm' => true] as $run => $cached) {
+    /** @var array<string, mixed> $data */
     $data = readJson("reports/$run.json");
     $diff = (new InspectBoot)->handle($plan, new BootCapture($data));
-    check(! $diff->errors, implode(', ', $diff->errors));
-    check($data['cached'] === $cached, "cache $run");
+    check($diff->errors === [], implode(', ', $diff->errors));
+    check(($data['cached'] ?? null) === $cached, "cache $run");
     unset($data['cached']);
     if (isset($first)) {
         check($first === $data, 'cold/warm boot drift');
     }
     $first = $data;
     printf("%s %s loaded=%d deferred=%d modules=%d schema=%d\n", $plan->profile, $run,
-        count($data['loaded']), count($data['bootDeferred']), count($data['modules']), count($data['schema']));
+        count(asArray($data['loaded'] ?? [])), count(asArray($data['bootDeferred'] ?? [])),
+        count(asArray($data['modules'] ?? [])), count(asArray($data['schema'] ?? [])));
 }

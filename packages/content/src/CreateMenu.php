@@ -44,7 +44,7 @@ final readonly class CreateMenu
             if ($node === null) {
                 $this->rows->createNode($scope, 'main-menu', NodeKind::Menu);
             }
-            if ($this->rows->readDraft($scope, $key) === null) {
+            if (! $this->rows->readDraft($scope, $key) instanceof DraftDocument) {
                 if ($this->rows->latestRevisionNumber($scope, $key) > 0) {
                     throw new ContentException('revision_exists', 409, 'Resume the menu revision explicitly.');
                 }

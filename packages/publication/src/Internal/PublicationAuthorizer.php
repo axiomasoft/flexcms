@@ -22,6 +22,7 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
+use Illuminate\Contracts\Auth\Guard;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 /**
@@ -37,14 +38,14 @@ final class PublicationAuthorizer
         Viewer $viewer,
         string $right = 'publish',
     ): SiteUser {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope) || ! app()->bound(Viewer::class) || ! app(Viewer::class)->equals($viewer)) {
             throw new PublicationException('hidden', 404, 'SiteScope binding mismatch.');
         }
 
         try {
             app(ResolveSite::class)->assertCurrent($scope);
         } catch (Denied $e) {
-            throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Site scope is no longer current.', previous: $e);
+            throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Site scope is no longer current.', previous: $e);
         }
 
         if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
@@ -56,15 +57,15 @@ final class PublicationAuthorizer
         }
 
         try {
-            if ($viewer != Viewer::authenticated($scope)) {
+            if (! $viewer->equals(Viewer::authenticated($scope))) {
                 throw new PublicationException('forbidden', 403, 'Viewer principal does not match authenticated site member.');
             }
         } catch (Denied $e) {
-            throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Membership verification failed.', previous: $e);
+            throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Membership verification failed.', previous: $e);
         }
 
-        $principal = auth()->user();
-        if (! $principal instanceof SiteUser || $principal->scope != $scope) {
+        $principal = app(Guard::class)->user();
+        if (! $principal instanceof SiteUser || ! $principal->scope->equals($scope)) {
             throw new PublicationException('forbidden', 403, 'Authenticated principal does not belong to current site.');
         }
 
@@ -118,10 +119,10 @@ final class PublicationAuthorizer
 
             // Check CoreX record-level decision on sit_nodes when mapped.
             $siteNode = $this->findSiteNode($scope, $nodeId, $rev->body instanceof PageBody ? $rev->body->slug : null);
-            if ($siteNode === null && preg_match('/^page-[a-f0-9]{64}$/D', $nodeId)) {
+            if (! $siteNode instanceof Node && preg_match('/^page-[a-f0-9]{64}$/D', $nodeId) === 1) {
                 throw new PublicationException('media_consumer_unbound', 409, 'Content page has no Sites consumer binding.');
             }
-            if ($siteNode !== null && ! $checker->canOnRecord($principal, $right, $siteNode)) {
+            if ($siteNode instanceof Node && ! $checker->canOnRecord($principal, $right, $siteNode)) {
                 throw new PublicationException(
                     'forbidden',
                     403,
@@ -151,14 +152,14 @@ final class PublicationAuthorizer
      */
     public function assertPublicReadContext(SiteScope $scope, Viewer $viewer): void
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope) || ! app()->bound(Viewer::class) || ! app(Viewer::class)->equals($viewer)) {
             throw new PublicationException('hidden', 404, 'SiteScope or Viewer binding mismatch.');
         }
 
         try {
             app(ResolveSite::class)->assertCurrent($scope);
         } catch (Denied $e) {
-            throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Site scope is no longer current.', previous: $e);
+            throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Site scope is no longer current.', previous: $e);
         }
 
         if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
@@ -173,7 +174,7 @@ final class PublicationAuthorizer
             );
             if (! $decision->allowed) {
                 throw new PublicationException(
-                    $decision->reason ?: 'hidden',
+                    $decision->reason !== '' ? $decision->reason : 'hidden',
                     $decision->reason === 'hidden' ? 404 : 403,
                     'Public read operation denied for guest viewer.',
                 );
@@ -187,11 +188,11 @@ final class PublicationAuthorizer
         }
 
         try {
-            if ($viewer != Viewer::authenticated($scope)) {
+            if (! $viewer->equals(Viewer::authenticated($scope))) {
                 throw new PublicationException('forbidden', 403, 'Authenticated viewer does not match current site.');
             }
         } catch (Denied $e) {
-            throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Membership verification failed.', previous: $e);
+            throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Membership verification failed.', previous: $e);
         }
     }
 
@@ -200,14 +201,14 @@ final class PublicationAuthorizer
      */
     public function assertWorkerContext(SiteScope $scope, Viewer $viewer): void
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope) || ! app()->bound(Viewer::class) || ! app(Viewer::class)->equals($viewer)) {
             throw new PublicationException('hidden', 404, 'Worker SiteScope or Viewer binding mismatch.');
         }
 
         try {
             app(ResolveSite::class)->assertCurrent($scope);
         } catch (Denied $e) {
-            throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Worker site scope is no longer current.', previous: $e);
+            throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Worker site scope is no longer current.', previous: $e);
         }
 
         if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
@@ -220,11 +221,11 @@ final class PublicationAuthorizer
 
         if ($viewer->kind() !== ViewerKind::Job) {
             try {
-                if ($viewer != Viewer::authenticated($scope)) {
+                if (! $viewer->equals(Viewer::authenticated($scope))) {
                     throw new PublicationException('forbidden', 403, 'Worker viewer does not match authenticated principal.');
                 }
             } catch (Denied $e) {
-                throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Worker membership verification failed.', previous: $e);
+                throw new PublicationException($e->getMessage(), $e->getCode() !== 0 ? $e->getCode() : 403, 'Worker membership verification failed.', previous: $e);
             }
         }
     }
@@ -240,6 +241,9 @@ final class PublicationAuthorizer
         $principal = $this->assertAllowed($scope, $viewer, $right);
         $subjectId = $principal->principalId();
 
+        if ($viewer->version === null) {
+            throw new PublicationException('membership', 403, 'Viewer member version is required.');
+        }
         $snapshot = app(SiteAccessGuard::class)->lockAndSnapshot($scope, $subjectId, $viewer->version);
         if ($snapshot === null) {
             throw new PublicationException('membership', 403, 'Membership revoked or version changed.');
@@ -264,6 +268,9 @@ final class PublicationAuthorizer
         $principal = $this->assertAllowed($scope, $viewer, $right);
         $subjectId = $principal->principalId();
 
+        if ($viewer->version === null) {
+            throw new PublicationException('membership', 403, 'Viewer member version is required.');
+        }
         $snapshot = app(SiteAccessGuard::class)->snapshotPermissions($scope, $subjectId, $viewer->version);
         if ($snapshot === null) {
             throw new PublicationException('membership', 403, 'Membership revoked or version changed.');

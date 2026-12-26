@@ -51,8 +51,8 @@ final class FilamentViewsCompileTest extends TestCase
             $fs = new Filesystem;
             $compiler = new BladeCompiler($fs, $tmp);
             $resolver = new EngineResolver;
-            $resolver->register('blade', static fn () => new CompilerEngine($compiler, $fs));
-            $resolver->register('php', static fn () => new PhpEngine($fs));
+            $resolver->register('blade', static fn (): CompilerEngine => new CompilerEngine($compiler, $fs));
+            $resolver->register('php', static fn (): PhpEngine => new PhpEngine($fs));
             $finder = new FileViewFinder($fs, []);
             $finder->addNamespace('filament-panels', $root.'/vendor/filament/filament/resources/views');
             $finder->addNamespace('filament', $root.'/vendor/filament/support/resources/views');
@@ -81,7 +81,8 @@ final class FilamentViewsCompileTest extends TestCase
             Facade::setFacadeApplication(null);
             Facade::clearResolvedInstances();
             Container::setInstance(null);
-            foreach (glob($tmp.'/*') ?: [] as $file) {
+            $tmpFiles = glob($tmp.'/*');
+            foreach ($tmpFiles !== false ? $tmpFiles : [] as $file) {
                 unlink($file);
             }
             rmdir($tmp);

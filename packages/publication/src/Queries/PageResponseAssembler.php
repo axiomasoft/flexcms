@@ -11,6 +11,7 @@ use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Publication\BlockSnapshotRegistry;
+use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Routes\CompileRoutes;
@@ -159,12 +160,12 @@ final readonly class PageResponseAssembler
 
                 $viewItems = array_map(
                     static fn (array $row): object => (object) [
-                        'id' => (string) ($row['id'] ?? ''),
-                        'title' => (string) ($row['title'] ?? ''),
-                        'address' => isset($row['address']) ? (string) $row['address'] : null,
-                        'district' => isset($row['district']) ? (string) $row['district'] : null,
-                        'hoursText' => isset($row['hoursText']) ? (string) $row['hoursText'] : null,
-                        'status' => (string) ($row['status'] ?? 'informational'),
+                        'id' => is_string($row['id'] ?? null) ? $row['id'] : '',
+                        'title' => is_string($row['title'] ?? null) ? $row['title'] : '',
+                        'address' => is_string($row['address'] ?? null) ? $row['address'] : null,
+                        'district' => is_string($row['district'] ?? null) ? $row['district'] : null,
+                        'hoursText' => is_string($row['hoursText'] ?? null) ? $row['hoursText'] : null,
+                        'status' => is_string($row['status'] ?? null) ? $row['status'] : 'informational',
                     ],
                     $items,
                 );
@@ -206,7 +207,7 @@ final readonly class PageResponseAssembler
             }
 
             $liveProvider = $snapshotRegistry?->forBlock($placement->type);
-            if ($liveProvider !== null && $liveProvider->isLive($placement->type)) {
+            if ($liveProvider instanceof BlockSnapshotProvider && $liveProvider->isLive($placement->type)) {
                 $liveResult = $liveProvider->resolveLive($scope, $viewer, $placement, [
                     'slot' => $slotName,
                     'variant' => $variant,
@@ -231,7 +232,7 @@ final readonly class PageResponseAssembler
                 }
             }
 
-            if ($entry['required']) {
+            if ($entry['required'] === true) {
                 throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");
             }
             $data = $entry['resolvedData'] ?? ($entry['formData'] ?? $placement->overrides);
@@ -273,20 +274,21 @@ final readonly class PageResponseAssembler
             }
         }
 
+        $nonMenuIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
+        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
+            $nonMenuIds[$pageKey->nodeId] = true;
+        }
+
         $links = [];
         $nodeIds = array_keys($manifest->nodes);
         sort($nodeIds, SORT_STRING);
         foreach ($nodeIds as $nodeId) {
-            if (! isset($manifest->nodes[$nodeId][$locale])) {
-                continue;
-            }
-            $node = $this->documentRows->findNode($scope, (string) $nodeId);
-            if ($node === null || $node['kind']->value !== 'menu') {
+            if (! isset($manifest->nodes[$nodeId][$locale]) || isset($nonMenuIds[$nodeId])) {
                 continue;
             }
             $rev = $this->documentRows->read(
                 $scope,
-                new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $manifest->nodes[$nodeId][$locale]),
+                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->nodes[$nodeId][$locale]),
             );
             if (! $rev->body instanceof MenuBody) {
                 continue;
@@ -302,7 +304,7 @@ final readonly class PageResponseAssembler
                     continue;
                 }
                 $links[] = [
-                    'menuId' => (string) $nodeId,
+                    'menuId' => $nodeId,
                     'label' => $item->label,
                     'href' => $href,
                     'targetNodeId' => $item->targetNodeId,

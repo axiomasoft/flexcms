@@ -9,6 +9,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 
 final readonly class TrustKey
 {
+    /** @var non-empty-string */
     public string $rawPublicKey;
 
     public function __construct(
@@ -22,7 +23,7 @@ final readonly class TrustKey
             throw new TrustException('invalid_trust_key', 'trust_roots', 'Trust key fields must be non-empty.', 400);
         }
         $decoded = CanonicalJson::decodeBase64Strict($publicKeyB64, 'publicKeyB64');
-        if (strlen($decoded) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        if ($decoded === '' || strlen($decoded) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
             throw new TrustException(
                 'invalid_public_key_length',
                 'trust_roots',
@@ -42,7 +43,7 @@ final readonly class TrustKey
         $allowed = ['kid', 'issuer', 'format', 'publicKeyB64', 'role'];
         foreach (array_keys($data) as $key) {
             if (! in_array($key, $allowed, true)) {
-                throw new TrustException('unknown_field', 'trust_roots', "Unknown trust key field: {$key}.", 400, ['field' => (string) $key]);
+                throw new TrustException('unknown_field', 'trust_roots', "Unknown trust key field: {$key}.", 400, ['field' => $key]);
             }
         }
         foreach (['kid', 'issuer', 'format', 'publicKeyB64'] as $req) {

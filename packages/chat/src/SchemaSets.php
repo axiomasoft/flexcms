@@ -20,7 +20,7 @@ final class SchemaSets implements SchemaSetProvider
                 package: ChatModule::NAME,
                 name: 'tenant',
                 scope: SchemaScope::Tenant,
-                path: dirname(__DIR__).'/database/migrations',
+                path: __DIR__.'/../database/migrations',
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,

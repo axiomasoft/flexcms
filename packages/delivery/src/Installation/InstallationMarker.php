@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 final class InstallationMarker
 {
+    /** @return array<string, mixed> */
     private function marker(InstallPlan $plan): array
     {
         $binding = $plan->binding;
@@ -21,6 +22,7 @@ final class InstallationMarker
             'restriction_position' => 0, 'restriction_digest' => null];
     }
 
+    /** @return array<string, mixed> */
     private function receipt(InstallPlan $plan): array
     {
         $receipt = $plan->intent->receipt;
@@ -41,11 +43,13 @@ final class InstallationMarker
             ->update($this->active($plan)) === 1, 'foreign_marker');
     }
 
+    /** @return array<string, string> */
     private function active(InstallPlan $plan): array
     {
         return ['stage' => 'ready', 'active_release' => $plan->intent->state->desiredRelease];
     }
 
+    /** @return array<string, string|null> */
     public function readiness(InstallPlan $plan): array
     {
         $active = $this->active($plan);
@@ -55,6 +59,7 @@ final class InstallationMarker
         return $active + ['plan' => $plan->intent->planHash, 'tree' => $plan->intent->state->verifiedTreeDigest];
     }
 
+    /** @return array<string, mixed> */
     public function verify(InstallPlan $plan): array
     {
         $rows = DB::table('dlv_installations')->useWritePdo()->limit(2)->get();

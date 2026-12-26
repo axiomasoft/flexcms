@@ -15,7 +15,8 @@ final readonly class SelectedViews
      *     blockKey: string,
      *     layer: string,
      *     variant: string,
-     *     assetKeys: list<string>
+     *     assetKeys: list<string>,
+     *     jsKeys?: list<string>
      * }> $entries
      */
     public function __construct(

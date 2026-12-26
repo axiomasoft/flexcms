@@ -79,7 +79,7 @@ final class PageDraftMapper
         array $previewSharedOverride = [],
         ?object $pickupSnapshot = null,
     ): FormState {
-        if ($document->key->scope != $scope) {
+        if (! $document->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
         }
 
@@ -161,7 +161,7 @@ final class PageDraftMapper
         array $sharedSectionsOverride = [],
         array $lockedOverride = [],
     ): DraftPatch {
-        if ($base->key->scope != $scope) {
+        if (! $base->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'Base DraftDocument scope mismatch.');
         }
         if ($form->nodeId !== $base->key->nodeId || $form->locale !== $base->key->locale) {
@@ -256,7 +256,6 @@ final class PageDraftMapper
             return $base->withBody(new MenuBody($items));
         }
 
-        /** @var PageBody $pageBody */
         $pageBody = $base->body;
         $slots = $pageBody->slots;
         foreach ($patch->operations as $op) {
@@ -293,7 +292,7 @@ final class PageDraftMapper
     {
         $allowed = $this->normalizer->collectAllowedSectionFields();
         foreach ($submittedValues as $fieldId => $submitted) {
-            if (! is_string($fieldId) || ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed))) {
+            if ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed)) {
                 throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => $fieldId, 'code' => 'unknown_field']]);
             }
             if (is_array($submitted) && ($submitted['mode'] ?? null) === 'reset') {

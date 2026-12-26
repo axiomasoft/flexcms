@@ -82,7 +82,6 @@ final class RegistryCacheWriter
 
         $movedBlade = false;
         $movedAssets = false;
-        $movedCache = false;
         $lockHandle = null;
 
         try {
@@ -160,11 +159,7 @@ final class RegistryCacheWriter
             $movedAssets = true;
 
             $this->publishCacheFileNonOverwriting($cacheStaging, $inputs->cacheFile);
-            $movedCache = true;
         } catch (Throwable $e) {
-            if ($movedCache && is_file($inputs->cacheFile)) {
-                @unlink($inputs->cacheFile);
-            }
             if ($movedAssets && is_dir($assetsTarget)) {
                 $this->removeDirectory($assetsTarget);
             }
@@ -419,7 +414,8 @@ final class RegistryCacheWriter
     {
         $cacheDir = dirname($inputs->cacheFile);
         $this->ensureDirectory($cacheDir);
-        $realCacheDir = realpath($cacheDir) ?: $cacheDir;
+        $realCacheDir = realpath($cacheDir);
+        $realCacheDir = $realCacheDir !== false ? $realCacheDir : $cacheDir;
         $lockKey = hash('sha256', $realCacheDir.'|'.basename($inputs->cacheFile));
         $lockPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'flexcms-publish-'.$lockKey.'.lock';
         $handle = @fopen($lockPath, 'c+');
@@ -510,11 +506,13 @@ final class RegistryCacheWriter
         if (! is_dir($dir)) {
             return;
         }
+        /** @var RecursiveIteratorIterator<RecursiveDirectoryIterator> $iterator */
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($iterator as $item) {
+            /** @var \SplFileInfo $item */
             if ($item->isLink() || ! $item->isDir()) {
                 @unlink($item->getPathname());
             } else {

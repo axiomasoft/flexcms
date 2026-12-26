@@ -12,6 +12,7 @@ use FlexCMS\Sites\Context\IndependentControlStore;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\Contracts\SiteChannelValidator;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Str;
 
 final readonly class ResolveSite
@@ -43,12 +44,12 @@ final readonly class ResolveSite
         }
         $this->verifier->verify($binding, $tenant, $this->db->connection());
         $topology = $this->topology->topology();
-        $query = $this->db->table('sit_sites as s')->join('sit_domains as d', function ($join) {
+        $query = $this->db->connection()->table('sit_sites as s')->join('sit_domains as d', static function (JoinClause $join): void {
             $join->on('d.installation_id', 's.installation_id')->on('d.site_id', 's.site_id')->on('d.host', 's.canonical_domain');
         })->where('s.installation_id', $topology['installation'])->where('s.account_id', $tenant->id())
             ->whereNull('s.workspace_id')->where('s.active', true);
 
-        if ($input->key !== null) {
+        if ($input->key instanceof SiteKey) {
             if ($input->key->installationId !== $topology['installation'] || ! Str::isUuid($input->key->siteId)) {
                 throw new Denied('hidden', 404);
             }
@@ -57,21 +58,23 @@ final readonly class ResolveSite
             $query->where('d.host', $input->domain);
         }
         $rows = $query->limit(2)->get(['s.*']);
-        if ($rows->count() !== 1) {
+        $site = $rows->first();
+        if ($rows->count() !== 1 || $site === null) {
             throw new Denied('domain', 404);
         }
-        $site = $rows->first();
         $channel = null;
         $attributes = [];
         if (self::isStore() && app()->bound(SiteChannelValidator::class)) {
             $channel = app(SiteChannelValidator::class)->validate($site, $topology);
-            if ($channel !== null) {
-                $attributes['commerce.channel'] = $channel;
-            }
+            $attributes['commerce.channel'] = $channel;
         } elseif (self::isStore()) {
             throw new Denied('channel');
         } elseif ($topology['channels'] !== []) {
             throw new Denied('channel');
+        }
+        if (! is_string($site->installation_id) || ! is_string($site->account_id)
+            || ! is_string($site->site_id) || ! is_string($site->locale) || ! is_int($site->version)) {
+            throw new Denied('domain', 404);
         }
 
         return new SiteScope($site->installation_id, $site->account_id, null, $site->site_id,
@@ -80,7 +83,7 @@ final readonly class ResolveSite
 
     public function assertCurrent(SiteScope $scope): void
     {
-        if ($this->handle(SiteInput::registered($scope->key())) != $scope) {
+        if (! $this->handle(SiteInput::registered($scope->key()))->equals($scope)) {
             throw new Denied('stale');
         }
     }

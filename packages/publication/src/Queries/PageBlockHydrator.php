@@ -12,6 +12,7 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Publication\BlockSnapshotRegistry;
+use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Data\Manifest;
@@ -42,21 +43,18 @@ final readonly class PageBlockHydrator
      */
     public function loadPinnedResolvedSections(SiteScope $scope, Manifest $manifest, string $locale): array
     {
+        $sectionIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
         $rawSections = [];
         foreach ($manifest->nodes as $nodeId => $locales) {
-            if (! isset($locales[$locale])) {
-                continue;
-            }
-            $node = $this->documentRows->findNode($scope, (string) $nodeId);
-            if ($node === null || $node['kind']->value !== 'section') {
+            if (! isset($locales[$locale]) || ! isset($sectionIds[$nodeId])) {
                 continue;
             }
             $rev = $this->documentRows->read(
                 $scope,
-                new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $locales[$locale]),
+                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $locales[$locale]),
             );
             if ($rev->body instanceof SectionBody) {
-                $rawSections[(string) $nodeId] = $rev->body->values;
+                $rawSections[$nodeId] = $rev->body->values;
             }
         }
 
@@ -119,7 +117,7 @@ final readonly class PageBlockHydrator
                 }
 
                 $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
-                if ($snapshotProvider !== null && ! $snapshotProvider->isLive($placement->type)) {
+                if ($snapshotProvider instanceof BlockSnapshotProvider && ! $snapshotProvider->isLive($placement->type)) {
                     $limitRes = EffectiveValuesResolver::resolveFieldValue(
                         resolveField: $this->resolveField,
                         blockType: $placement->type,
@@ -170,7 +168,7 @@ final readonly class PageBlockHydrator
                         $locked,
                         $theme,
                     );
-                    $formData = ['heading' => $heading['value']];
+                    $formData = ['heading' => $heading['present'] ? $heading['value'] : null];
                 }
 
                 $kind = in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic';
@@ -248,8 +246,8 @@ final readonly class PageBlockHydrator
 
         $schemaDefaults = [];
         foreach ($spec->fields as $field => $definition) {
-            if (is_array($definition) && array_key_exists('default', $definition)) {
-                $schemaDefaults[(string) $field] = $definition['default'];
+            if (array_key_exists('default', $definition)) {
+                $schemaDefaults[$field] = $definition['default'];
             }
         }
 
@@ -258,7 +256,7 @@ final readonly class PageBlockHydrator
             $result = EffectiveValuesResolver::resolveFieldValue(
                 resolveField: $this->resolveField,
                 blockType: $placement->type,
-                field: (string) $field,
+                field: $field,
                 localOverrides: $placement->overrides,
                 sharedValues: $shared,
                 lockedValues: $locked,
@@ -266,7 +264,7 @@ final readonly class PageBlockHydrator
                 schemaDefaults: $schemaDefaults,
             );
             if ($result['present']) {
-                $resolved[(string) $field] = $result['value'];
+                $resolved[$field] = $result['value'];
             }
         }
 
@@ -285,10 +283,10 @@ final readonly class PageBlockHydrator
                     return [
                         'active' => true,
                         'package' => $pkg,
-                        'variant' => (string) $manifest->fallbackPackages[$pkg],
+                        'variant' => $manifest->fallbackPackages[$pkg],
                     ];
                 }
-                if ($this->extensionGate !== null) {
+                if ($this->extensionGate instanceof ExtensionGate) {
                     $decision = $this->extensionGate->forRender($scope, $pkg, (int) ($ext['grantVersion'] ?? 1));
                     if (! $decision['allowed'] || $decision['fallback']) {
                         return [

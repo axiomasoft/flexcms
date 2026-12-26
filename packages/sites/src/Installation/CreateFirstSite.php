@@ -20,7 +20,7 @@ final class CreateFirstSite
         $key = new SiteKey($install->installationId, $seed->siteId);
         $host = SiteInput::normalize($seed->domain);
 
-        return DB::transaction(function () use ($key, $host, $install) {
+        return DB::transaction(function () use ($key, $host, $install): SiteReceipt {
             DB::table('dlv_installations')->where('installation_id', $key->installationId)->lockForUpdate()->first();
             $account = $install->account();
             $sites = DB::table('sit_sites')->where('installation_id', $key->installationId);

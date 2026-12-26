@@ -50,7 +50,7 @@ final class PageMapper
     public function map(PageView $page): array
     {
         if ($page->status !== 200) {
-            throw new PublicationException('invalid_page_state', $page->status ?: 500, 'Cannot map non-200 PageView to v1 JSON.');
+            throw new PublicationException('invalid_page_state', $page->status !== 0 ? $page->status : 500, 'Cannot map non-200 PageView to v1 JSON.');
         }
 
         $safeFallbackHref = $this->sanitizeFallbackHref($page->canonicalPath !== '' ? $page->canonicalPath : '/');
@@ -126,7 +126,7 @@ final class PageMapper
             }
 
             $registry = $this->projectorRegistry;
-            if ($registry === null && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+            if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
                 $registry = app(BlockApiProjectorRegistry::class);
             }
             $projector = $registry?->forBlock($type);
@@ -137,7 +137,7 @@ final class PageMapper
             }
 
             // Generic block: strip any forbidden keys, normalize empty map to stdClass.
-            $cleanData = $this->stripForbiddenRecursive($rawData);
+            $cleanData = $this->stripForbiddenRecursive(self::stringKeyedArray($rawData));
             $blockEntry = [
                 'instance' => $instance,
                 'type' => $type,
@@ -155,7 +155,7 @@ final class PageMapper
         // Build closed entity map strictly from referenced keys, enforcing allowlists & stripping closed/forbidden keys.
         $entities = [];
         foreach (array_keys($usedRefs) as $ref) {
-            if (! isset($page->entities[$ref]) || ! is_array($page->entities[$ref])) {
+            if (! isset($page->entities[$ref])) {
                 throw new PublicationException('unresolved_reference', 503, "Referenced entity '{$ref}' is missing.");
             }
             $rawEntity = $page->entities[$ref];
@@ -164,13 +164,13 @@ final class PageMapper
         }
 
         return [
-            'pageId' => (string) ($page->nodeId ?? ''),
+            'pageId' => $page->nodeId ?? '',
             'revision' => $page->revisionLabel !== null && $page->revisionLabel !== ''
                 ? $page->revisionLabel
-                : ('r'.(int) ($page->revision ?? 1)),
+                : ('r'.($page->revision ?? 1)),
             'generation' => $page->generationLabel !== null && $page->generationLabel !== ''
                 ? $page->generationLabel
-                : ('g'.(int) ($page->generation ?? 1)),
+                : ('g'.($page->generation ?? 1)),
             'canonical' => $page->canonical,
             'blocks' => $blocks,
             'entities' => $entities === [] ? new stdClass : $entities,
@@ -185,7 +185,7 @@ final class PageMapper
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
     {
         $registry = $this->projectorRegistry;
-        if ($registry === null && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+        if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
             $registry = app(BlockApiProjectorRegistry::class);
         }
         $projector = $registry?->forEntityRef($ref);
@@ -205,13 +205,26 @@ final class PageMapper
     {
         $out = [];
         foreach ($data as $k => $v) {
-            $key = (string) $k;
-            if (isset($closedLookup[$key]) || in_array($key, self::FORBIDDEN_KEYS, true)) {
+            if (isset($closedLookup[$k]) || in_array($k, self::FORBIDDEN_KEYS, true)) {
                 continue;
             }
-            $out[$key] = is_array($v) && ! array_is_list($v)
-                ? $this->stripForbiddenRecursive($v, $closedLookup)
+            $out[$k] = is_array($v) && ! array_is_list($v)
+                ? $this->stripForbiddenRecursive(self::stringKeyedArray($v), $closedLookup)
                 : $v;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
         }
 
         return $out;

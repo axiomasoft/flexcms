@@ -9,6 +9,7 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Access\Enums\Scope;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
+use CoreX\Context\Contracts\Principal;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Data\Data\DataScope;
@@ -17,6 +18,7 @@ use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -159,7 +161,7 @@ final class SiteAccessGuard
             ->whereNull('revoked_at')
             ->first(['subject_id', 'version']);
 
-        if ($member === null || (int) $member->version !== $expectedMemberVersion) {
+        if ($member === null || ! is_int($member->version ?? null) || $member->version !== $expectedMemberVersion) {
             return null;
         }
 
@@ -169,7 +171,7 @@ final class SiteAccessGuard
     /**
      * @return array{memberVersion: int, roles: list<string>, matrix: list<array{role_id: string, action: string, scope: string}>, direct: list<string>}
      */
-    private function collectPermissionSnapshot(object $member, string $subjectId, string $entityKey, bool $lock): array
+    private function collectPermissionSnapshot(\stdClass $member, string $subjectId, string $entityKey, bool $lock): array
     {
         $subject = ['principal_type' => 'user', 'principal_id' => $subjectId];
 
@@ -187,14 +189,15 @@ final class SiteAccessGuard
         if ($lock) {
             $matrixQuery->sharedLock();
         }
-        $matrix = $matrixQuery
+        /** @var list<array{role_id: string, action: string, scope: string}> $matrix */
+        $matrix = array_values($matrixQuery
             ->get(['role_id', 'action', 'scope'])
-            ->map(static fn ($r): array => [
-                'role_id' => (string) $r->role_id,
-                'action' => (string) $r->action,
-                'scope' => (string) $r->scope,
+            ->map(static fn (\stdClass $r): array => [
+                'role_id' => is_string($r->role_id) ? $r->role_id : '',
+                'action' => is_string($r->action) ? $r->action : '',
+                'scope' => is_string($r->scope) ? $r->scope : '',
             ])
-            ->all();
+            ->all());
 
         $directQuery = DB::table('aut_direct_grants')->where($subject)->orderBy('permission_key');
         if ($lock) {
@@ -203,7 +206,7 @@ final class SiteAccessGuard
         $direct = array_values(array_map(strval(...), $directQuery->pluck('permission_key')->all()));
 
         return [
-            'memberVersion' => (int) $member->version,
+            'memberVersion' => is_int($member->version ?? null) ? $member->version : 0,
             'roles' => $roleIds,
             'matrix' => $matrix,
             'direct' => $direct,
@@ -218,7 +221,7 @@ final class SiteAccessGuard
         $keys = DB::table('aut_direct_grants')
             ->where('principal_type', 'user')
             ->where('principal_id', $subjectId)
-            ->where(static function ($q) use ($now): void {
+            ->where(static function (Builder $q) use ($now): void {
                 $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
             })
             ->pluck('permission_key')
@@ -240,7 +243,7 @@ final class SiteAccessGuard
             ->whereIn('role_id', DB::table('aut_roles')->select('id')->whereNull('deleted_at'))
             ->where('principal_type', 'user')
             ->where('principal_id', $subjectId)
-            ->where(static function ($q) use ($now): void {
+            ->where(static function (Builder $q) use ($now): void {
                 $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
             })
             ->pluck('role_id')
@@ -280,7 +283,7 @@ final class SiteAccessGuard
         }
     }
 
-    public function allowed(object $principal, string $right, string $entityKey = SitesModule::NODE): bool
+    public function allowed(Principal $principal, string $right, string $entityKey = SitesModule::NODE): bool
     {
         return app(AccessChecker::class)->allowed($principal, $entityKey, $right);
     }
@@ -298,7 +301,7 @@ final class SiteAccessGuard
         $db = $connection ?? DB::connection();
         $data = $this->activeDataScope();
 
-        return $db->transaction(static fn (): mixed => $data !== null
+        return $db->transaction(static fn (): mixed => $data instanceof DataScope
             ? app(WorkScopeRunner::class)->run($data, $work)
             : $work());
     }

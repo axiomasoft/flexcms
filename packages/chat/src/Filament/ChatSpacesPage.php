@@ -19,9 +19,7 @@ use FlexCMS\Chat\SiteChatChannelService;
 use FlexCMS\Chat\SiteChatContext;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
-use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -41,19 +39,19 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
         return 'chat.read';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.communication');
+        return self::trans('admin.nav.communication');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.chat.navigation');
+        return self::trans('admin.chat.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.chat.plural_label');
+        return self::trans('admin.chat.plural_label');
     }
 
     /** @return list<Action> */
@@ -61,36 +59,39 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('open_thread')
-                ->label(__('admin.chat.actions.open_thread'))
+                ->label(self::trans('admin.chat.actions.open_thread'))
                 ->icon(Heroicon::OutlinedPlus)
-                ->modalHeading(__('admin.chat.actions.open_thread'))
+                ->modalHeading(self::trans('admin.chat.actions.open_thread'))
                 ->schema([
                     TextInput::make('subject_type')
-                        ->label(__('admin.chat.fields.subject_type'))
+                        ->label(self::trans('admin.chat.fields.subject_type'))
                         ->default('support_ticket')
                         ->required()
                         ->maxLength(64),
                     TextInput::make('subject_id')
-                        ->label(__('admin.chat.fields.subject_id'))
+                        ->label(self::trans('admin.chat.fields.subject_id'))
                         ->required()
                         ->maxLength(128),
                     TextInput::make('title')
-                        ->label(__('admin.chat.fields.title'))
+                        ->label(self::trans('admin.chat.fields.title'))
                         ->required()
                         ->maxLength(200),
                 ])
                 ->action(function (array $data): void {
                     $ctx = SiteChatContext::fromSiteScope(app(SiteScope::class));
+                    $subjectType = $data['subject_type'] ?? 'support_ticket';
+                    $subjectId = $data['subject_id'] ?? '';
+                    $title = $data['title'] ?? '';
                     app(SiteChatChannelService::class)->openSupportThread(
                         ctx: $ctx,
-                        subjectType: (string) ($data['subject_type'] ?? 'support_ticket'),
-                        subjectId: (string) ($data['subject_id'] ?? ''),
-                        title: (string) ($data['title'] ?? ''),
+                        subjectType: is_string($subjectType) ? $subjectType : 'support_ticket',
+                        subjectId: is_string($subjectId) ? $subjectId : '',
+                        title: is_string($title) ? $title : '',
                     );
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.chat.messages.thread_opened'))
+                        ->title(self::trans('admin.chat.messages.thread_opened'))
                         ->send();
                 }),
         ];
@@ -102,23 +103,23 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('title')
-                    ->label(__('admin.chat.fields.title'))
+                    ->label(self::trans('admin.chat.fields.title'))
                     ->searchable()
                     ->weight('medium'),
                 TextColumn::make('space_key')
-                    ->label(__('admin.chat.columns.space_key'))
+                    ->label(self::trans('admin.chat.columns.space_key'))
                     ->copyable(),
                 TextColumn::make('subject_type')
-                    ->label(__('admin.chat.columns.subject_type'))
+                    ->label(self::trans('admin.chat.columns.subject_type'))
                     ->badge(),
                 TextColumn::make('subject_id')
-                    ->label(__('admin.chat.columns.subject_id'))
+                    ->label(self::trans('admin.chat.columns.subject_id'))
                     ->searchable(),
                 TextColumn::make('locale')
-                    ->label(__('admin.chat.columns.locale'))
+                    ->label(self::trans('admin.chat.columns.locale'))
                     ->badge(),
             ])
-            ->emptyStateHeading(__('admin.chat.plural_label'));
+            ->emptyStateHeading(self::trans('admin.chat.plural_label'));
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -136,7 +137,7 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
             $id = $channel->id->value;
             $extra = $channel->extraData;
             $rows[$id] = [
-                'title' => (string) ($channel->title ?? $channel->name ?? $id),
+                'title' => $channel->title ?? $channel->name ?? $id,
                 'space_key' => $ctx->spaceKey(),
                 'subject_type' => (string) ($extra['subject_type'] ?? 'support'),
                 'subject_id' => (string) ($extra['subject_id'] ?? $id),
@@ -145,5 +146,12 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

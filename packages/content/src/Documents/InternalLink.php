@@ -22,7 +22,7 @@ final readonly class InternalLink
         if ($targetNodeId !== null && $href !== null) {
             throw new ContentException('invalid_link_target', 422, 'Link cannot specify both targetNodeId and href.');
         }
-        if ($targetNodeId !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $targetNodeId)) {
+        if ($targetNodeId !== null && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $targetNodeId) !== 1) {
             throw new ContentException('invalid_link_target', 422, "Invalid targetNodeId '{$targetNodeId}'.");
         }
         // Preserve the stored BASE format; enforce new URL policy at validation boundaries.

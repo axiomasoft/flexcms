@@ -14,6 +14,7 @@ use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 
 final readonly class SiteUser implements Authenticatable, FilamentUser, Principal
 {
@@ -23,6 +24,18 @@ final readonly class SiteUser implements Authenticatable, FilamentUser, Principa
         public int $version,
         private string $hash,
     ) {}
+
+    public static function fromAuthenticatable(?Authenticatable $user): ?self
+    {
+        return $user instanceof self ? $user : null;
+    }
+
+    public static function fromGuard(): ?self
+    {
+        $guard = app(AuthFactory::class)->guard();
+
+        return self::fromAuthenticatable($guard->user());
+    }
 
     public function principalType(): PrincipalType
     {
@@ -72,7 +85,7 @@ final readonly class SiteUser implements Authenticatable, FilamentUser, Principa
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'admin' && auth()->user() === $this
+        return $panel->getId() === 'admin' && self::fromGuard() === $this
             && app(Authorize::class)->handle($this->scope, Viewer::authenticated($this->scope),
                 new ActionRequest('panel', 'enter', []))->allowed;
     }

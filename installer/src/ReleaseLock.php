@@ -46,7 +46,8 @@ final readonly class ReleaseLock
             );
         }
 
-        $pid = getmypid() ?: 0;
+        $pidRaw = getmypid();
+        $pid = $pidRaw !== false ? $pidRaw : 0;
         $token = bin2hex(random_bytes(16));
         $meta = CanonicalJson::encode([
             'operationId' => $operationId,

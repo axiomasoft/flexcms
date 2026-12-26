@@ -18,7 +18,7 @@ final readonly class Viewer
 
     public static function authenticated(SiteScope $scope): self
     {
-        $user = auth()->user();
+        $user = SiteUser::fromGuard();
         if (! $user instanceof SiteUser || ! $user->scope->equals($scope)) {
             throw new Denied('membership');
         }

@@ -23,7 +23,7 @@ final readonly class AssetList
      */
     public function styleIds(): array
     {
-        return array_values(array_map(static fn (array $entry): string => $entry['id'], $this->styles));
+        return array_map(static fn (array $entry): string => $entry['id'], $this->styles);
     }
 
     /**
@@ -31,7 +31,7 @@ final readonly class AssetList
      */
     public function styleHashes(): array
     {
-        return array_values(array_map(static fn (array $entry): string => $entry['sha256'], $this->styles));
+        return array_map(static fn (array $entry): string => $entry['sha256'], $this->styles);
     }
 
     /**
@@ -39,6 +39,6 @@ final readonly class AssetList
      */
     public function scriptIds(): array
     {
-        return array_values(array_map(static fn (array $entry): string => $entry['id'], $this->scripts));
+        return array_map(static fn (array $entry): string => $entry['id'], $this->scripts);
     }
 }

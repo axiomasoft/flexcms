@@ -52,13 +52,7 @@ final readonly class BlockRegistry
     public function compiledViewMeta(RenderMode $mode, string $logicalKey): array
     {
         $meta = $this->compiledViews[$mode->value][$logicalKey] ?? null;
-        if (
-            ! is_array($meta)
-            || ! is_string($meta['path'] ?? null)
-            || $meta['path'] === ''
-            || ! is_string($meta['sha256'] ?? null)
-            || ! is_int($meta['bytes'] ?? null)
-        ) {
+        if ($meta === null || $meta['path'] === '') {
             throw new DomainException("missing_compiled_view:{$logicalKey}");
         }
 
@@ -171,15 +165,47 @@ final readonly class BlockRegistry
             throw new DomainException('registry_checksum_mismatch');
         }
 
+        /** @var array<string, BlockSpec> $blocks */
         $blocks = [];
         foreach ($data['blocks'] as $key => $blockData) {
-            $blocks[$key] = BlockSpec::fromArray($blockData);
+            $blocks[(string) $key] = BlockSpec::fromArray($blockData);
         }
 
+        /** @var list<array<string, mixed>> $rawCompat */
+        $rawCompat = $data['compatibility'];
         $compat = array_map(
             static fn (array $entry): CompatibilityEntry => CompatibilityEntry::fromArray($entry),
-            $data['compatibility'],
+            $rawCompat,
         );
+
+        $rawCompiledViews = $data['compiledViews'] ?? null;
+        if (! is_array($rawCompiledViews)) {
+            throw new DomainException('compiled_view_mismatch:root');
+        }
+        $compiledViews = [];
+        foreach ($rawCompiledViews as $modeKey => $entries) {
+            if (! is_string($modeKey) || ! is_array($entries)) {
+                throw new DomainException("compiled_view_mismatch:{$modeKey}");
+            }
+            $compiledViews[$modeKey] = [];
+            foreach ($entries as $logicalKey => $meta) {
+                if (
+                    ! is_string($logicalKey)
+                    || ! is_array($meta)
+                    || ! isset($meta['path'], $meta['sha256'], $meta['bytes'])
+                    || ! is_string($meta['path'])
+                    || ! is_string($meta['sha256'])
+                    || ! is_int($meta['bytes'])
+                ) {
+                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
+                }
+                $compiledViews[$modeKey][$logicalKey] = [
+                    'path' => $meta['path'],
+                    'sha256' => $meta['sha256'],
+                    'bytes' => $meta['bytes'],
+                ];
+            }
+        }
 
         $registry = new self(
             releaseId: $data['releaseId'],
@@ -189,7 +215,7 @@ final readonly class BlockRegistry
             themes: $data['themes'],
             projects: $data['projects'],
             assets: ReleaseAssets::fromArray($data['assets'], $publicAssetsDir),
-            compiledViews: $data['compiledViews'],
+            compiledViews: $compiledViews,
             compatibility: $compat,
             rootMap: $rootMap,
             bladeCacheDir: $bladeCacheDir,
@@ -293,7 +319,7 @@ final readonly class BlockRegistry
             ) {
                 throw new DomainException("release_asset_mismatch:{$this->releaseId}:{$asset['id']}");
             }
-            $diskIndex[(string) $asset['id'].'@'.(string) $asset['version']] = $asset;
+            $diskIndex[$asset['id'].'@'.$asset['version']] = $asset;
         }
 
         foreach ([...array_values($this->assets->themeAssets), ...array_values($this->assets->entries), ...array_values($this->assets->jsEntries)] as $entry) {
@@ -309,14 +335,6 @@ final readonly class BlockRegistry
     {
         foreach ([RenderMode::Public, RenderMode::Preview] as $mode) {
             foreach ($this->compiledViews[$mode->value] ?? [] as $logicalKey => $meta) {
-                if (
-                    ! is_array($meta)
-                    || ! is_string($meta['path'] ?? null)
-                    || ! is_string($meta['sha256'] ?? null)
-                    || ! is_int($meta['bytes'] ?? null)
-                ) {
-                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
-                }
                 try {
                     $resolved = PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta['path']);
                 } catch (DomainException) {

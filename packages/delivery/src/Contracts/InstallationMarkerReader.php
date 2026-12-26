@@ -28,11 +28,16 @@ interface InstallationMarkerReader
 
     public function findCompletedStep(SiteScope $site, string $step): ?object;
 
+    /** @param array<string, mixed> $key */
     public function findStepByKey(ConnectionInterface $db, array $key): int;
 
+    /** @param array<string, mixed> $row */
     public function insertDoneStep(ConnectionInterface $db, array $row): void;
 
-    /** @return list<object> */
+    /**
+     * @param  list<string>  $siteIds
+     * @return list<object>
+     */
     public function findCompletedStepsForSites(
         ConnectionInterface $db,
         string $installationId,

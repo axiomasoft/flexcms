@@ -120,6 +120,38 @@ final readonly class PublicationCandidate
             channel: is_array($s['channel'] ?? null) ? $s['channel'] : null,
         );
 
+        $revisionHashes = [];
+        if (is_array($data['revisionHashes'] ?? null)) {
+            foreach ($data['revisionHashes'] as $nodeId => $locales) {
+                if (! is_array($locales)) {
+                    continue;
+                }
+                foreach ($locales as $locale => $hash) {
+                    if (is_string($hash)) {
+                        $revisionHashes[(string) $nodeId][(string) $locale] = $hash;
+                    }
+                }
+            }
+        }
+
+        $catalogVerifications = [];
+        if (is_array($data['catalogVerifications'] ?? null)) {
+            foreach ($data['catalogVerifications'] as $key => $entry) {
+                if (is_array($entry)
+                    && is_string($entry['entityType'] ?? null)
+                    && is_string($entry['entityId'] ?? null)
+                    && is_string($entry['locale'] ?? null)
+                    && is_string($entry['canonicalSlug'] ?? null)) {
+                    $catalogVerifications[(string) $key] = [
+                        'entityType' => $entry['entityType'],
+                        'entityId' => $entry['entityId'],
+                        'locale' => $entry['locale'],
+                        'canonicalSlug' => $entry['canonicalSlug'],
+                    ];
+                }
+            }
+        }
+
         return new self(
             candidateId: (string) $data['candidateId'],
             impactRef: (string) $data['impactRef'],
@@ -138,9 +170,9 @@ final readonly class PublicationCandidate
             preparedAt: new DateTimeImmutable((string) $data['preparedAt'], new DateTimeZone('UTC')),
             expiresAt: new DateTimeImmutable((string) $data['expiresAt'], new DateTimeZone('UTC')),
             sessionId: (string) $data['sessionId'],
-            revisionHashes: is_array($data['revisionHashes'] ?? null) ? $data['revisionHashes'] : [],
+            revisionHashes: $revisionHashes,
             fallbackPackage: isset($data['fallbackPackage']) ? (string) $data['fallbackPackage'] : null,
-            catalogVerifications: is_array($data['catalogVerifications'] ?? null) ? $data['catalogVerifications'] : [],
+            catalogVerifications: $catalogVerifications,
         );
     }
 }

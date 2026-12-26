@@ -45,7 +45,7 @@ final class ValidateDocument
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
     ): ValidatedDocument {
-        if ($document->key->scope != $scope) {
+        if (! $document->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
         }
 
@@ -190,7 +190,7 @@ final class ValidateDocument
 
                 $fields = (array) ($schema['fields'] ?? []);
                 foreach ($placement->overrides as $fieldId => $value) {
-                    if (! is_string($fieldId) || ! array_key_exists($fieldId, $fields)) {
+                    if (! array_key_exists($fieldId, $fields)) {
                         throw new ContentException(
                             'unknown_field',
                             422,
@@ -219,7 +219,10 @@ final class ValidateDocument
                 $lockedValues = $lockedValuesByInstance[$placement->instance] ?? [];
 
                 foreach ($fields as $fieldId => $fieldSpec) {
+                    $fieldId = (string) $fieldId;
+                    /** @var array<string, mixed> $fieldSpec */
                     $schemaDefault = array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [];
+                    /** @var array<string, array<string, mixed>> $layers */
                     $layers = [
                         'locked' => $lockedValues,
                         'local' => $placement->overrides,
@@ -228,7 +231,8 @@ final class ValidateDocument
                         'theme' => $themeDefaults,
                         'schema' => $schemaDefault,
                     ];
-                    $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+                    $allowedLayers = is_array($fieldSpec['allowedLayers'] ?? null) ? $fieldSpec['allowedLayers'] : array_keys($layers);
+                    $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
                     $resolved = $this->resolveField->handle(
                         $fieldId,
                         $layers,
@@ -252,7 +256,8 @@ final class ValidateDocument
                 ];
 
                 if ($placement->slots !== []) {
-                    $nestedAllowed = (array) ($schema['childSlots'] ?? []);
+                    /** @var list<string> $nestedAllowed */
+                    $nestedAllowed = array_values(array_map('strval', (array) ($schema['childSlots'] ?? [])));
                     if ($nestedAllowed === []) {
                         throw new ContentException(
                             'forbidden_slot',
@@ -288,7 +293,7 @@ final class ValidateDocument
         $allowedSectionFields = $this->collectAllowedSectionFields();
 
         foreach ($body->values as $fieldId => $value) {
-            if (! is_string($fieldId) || $fieldId === '') {
+            if ($fieldId === '') {
                 throw new ContentException('unknown_field', 422, 'Section field name must be non-empty string.');
             }
             if ($fieldId === 'preset') {
@@ -349,6 +354,7 @@ final class ValidateDocument
                 if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && ! in_array('shared', $fieldSpec['allowedLayers'], true)) {
                     continue;
                 }
+                /** @var array<string, mixed> $fieldSpec */
                 $fields[$fieldId][] = $fieldSpec;
             }
         }

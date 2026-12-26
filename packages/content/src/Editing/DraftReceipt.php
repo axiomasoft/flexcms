@@ -60,15 +60,18 @@ final readonly class DraftReceipt implements Wireable
         ];
     }
 
-    /** @param array<string, mixed> $value */
+    /** @param mixed $value */
     public static function fromLivewire($value): self
     {
+        $value = is_array($value) ? $value : [];
         $entries = [];
         foreach ((array) ($value['references'] ?? []) as $row) {
             if (is_array($row)) {
+                /** @var array<string, mixed> $location */
+                $location = is_array($row['location'] ?? null) ? $row['location'] : [];
                 $entries[] = new ReferenceEntry(
                     sourceKey: (string) ($row['sourceKey'] ?? ''),
-                    location: is_array($row['location'] ?? null) ? $row['location'] : [],
+                    location: $location,
                     fieldId: (string) ($row['fieldId'] ?? ''),
                     kind: (string) ($row['kind'] ?? ''),
                     target: (string) ($row['target'] ?? ''),

@@ -50,8 +50,8 @@ final class RouteCatalogVerifier
 
         $knownSlugs = self::loadKnownSlugs($scope, $adapter, $entityType, $entityId, $locale);
 
-        $canonicalSlug = (string) $adapterCanonical['slug'];
-        if (! array_key_exists($canonicalSlug, $knownSlugs) || $knownSlugs[$canonicalSlug] !== true) {
+        $canonicalSlug = $adapterCanonical['slug'];
+        if (! array_key_exists($canonicalSlug, $knownSlugs) || ! $knownSlugs[$canonicalSlug]) {
             throw new PublicationException(
                 'catalog_canonical_mismatch',
                 409,
@@ -111,7 +111,7 @@ final class RouteCatalogVerifier
                 );
             }
             if ($c->kind === 'canonical') {
-                if ($resolved['kind'] !== 'canonical' || $matchedSlug !== $canonicalSlug || $knownSlugs[$matchedSlug] !== true) {
+                if ($resolved['kind'] !== 'canonical' || $matchedSlug !== $canonicalSlug || ! $knownSlugs[$matchedSlug]) {
                     throw new PublicationException(
                         'catalog_canonical_mismatch',
                         409,
@@ -120,7 +120,7 @@ final class RouteCatalogVerifier
                 }
                 $sawCanonical = true;
             } elseif ($c->kind === 'redirect') {
-                if ($resolved['kind'] !== 'redirect' || $knownSlugs[$matchedSlug] !== false) {
+                if ($resolved['kind'] !== 'redirect' || $knownSlugs[$matchedSlug]) {
                     throw new PublicationException(
                         'catalog_redirect_mismatch',
                         409,
@@ -138,7 +138,7 @@ final class RouteCatalogVerifier
             );
         }
 
-        return (string) $adapterCanonical['entityId'];
+        return $adapterCanonical['entityId'];
     }
 
     /**
@@ -243,7 +243,7 @@ final class RouteCatalogVerifier
                     "Catalog forEntity returned mismatched entityId '{$row['entityId']}' for '{$entityId}'.",
                 );
             }
-            $knownSlugs[(string) $row['slug']] = (bool) $row['isCanonical'];
+            $knownSlugs[$row['slug']] = $row['isCanonical'];
         }
 
         return $knownSlugs;
@@ -271,7 +271,7 @@ final class RouteCatalogVerifier
 
         $parts = explode('/', $fullNoSlash);
         if (count($parts) > 1) {
-            $candidates[] = (string) end($parts);
+            $candidates[] = end($parts);
         }
 
         return array_values(array_unique(array_filter($candidates, static fn (string $s): bool => $s !== '')));

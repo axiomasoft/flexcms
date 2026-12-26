@@ -60,7 +60,8 @@ final class PackageDependencyArchTest extends TestCase
         $coreIsolationViolations = [];
         $extensionsToPublicationViolations = [];
 
-        foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
+        foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
             if (! is_dir($src)) {

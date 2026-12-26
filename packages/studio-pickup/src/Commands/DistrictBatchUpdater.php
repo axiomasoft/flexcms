@@ -48,15 +48,22 @@ final readonly class DistrictBatchUpdater
             false,
         );
 
-        return array_map(static fn (object $r): array => [
-            'id' => (string) $r->id,
-            'locale' => (string) $r->locale,
-            'version' => (int) $r->version,
-            'city_id' => (string) $r->city_id,
-            'address' => $r->address !== null ? (string) $r->address : null,
-            'provider' => $r->provider !== null ? (string) $r->provider : null,
-            'point_code' => $r->point_code !== null ? (string) $r->point_code : null,
-        ], $rows);
+        return array_values(array_map(static function (mixed $r): array {
+            assert(is_object($r) && property_exists($r, 'id') && property_exists($r, 'locale')
+                && property_exists($r, 'version') && property_exists($r, 'city_id')
+                && property_exists($r, 'address') && property_exists($r, 'provider')
+                && property_exists($r, 'point_code'));
+
+            return [
+                'id' => self::str($r->id),
+                'locale' => self::str($r->locale),
+                'version' => self::int($r->version),
+                'city_id' => self::str($r->city_id),
+                'address' => $r->address !== null ? self::str($r->address) : null,
+                'provider' => $r->provider !== null ? self::str($r->provider) : null,
+                'point_code' => $r->point_code !== null ? self::str($r->point_code) : null,
+            ];
+        }, $rows));
     }
 
     /**
@@ -111,11 +118,13 @@ final readonly class DistrictBatchUpdater
 
         $applied = [];
         foreach ($returned as $row) {
-            $key = ((string) $row->id).'|'.((string) $row->locale);
-            $applied[$key] = [
-                'id' => (string) $row->id,
-                'locale' => (string) $row->locale,
-                'version' => (int) $row->version,
+            assert(is_object($row) && property_exists($row, 'id') && property_exists($row, 'locale') && property_exists($row, 'version'));
+            $id = self::str($row->id);
+            $locale = self::str($row->locale);
+            $applied[$id.'|'.$locale] = [
+                'id' => $id,
+                'locale' => $locale,
+                'version' => self::int($row->version),
             ];
         }
 
@@ -202,19 +211,19 @@ final readonly class DistrictBatchUpdater
                 continue;
             }
 
-            $curDistrict = $current->district !== null ? (string) $current->district : null;
+            $curDistrict = $current->district !== null ? self::str($current->district) : null;
             $curDigest = PointRows::sourceDigest(
-                (string) $current->city_id,
-                $current->address !== null ? (string) $current->address : null,
-                $current->provider !== null ? (string) $current->provider : null,
-                $current->point_code !== null ? (string) $current->point_code : null,
+                self::str($current->city_id),
+                $current->address !== null ? self::str($current->address) : null,
+                $current->provider !== null ? self::str($current->provider) : null,
+                $current->point_code !== null ? self::str($current->point_code) : null,
             );
 
             $details[] = [
                 'id' => $item['id'],
                 'locale' => $item['locale'],
                 'seenVersion' => $item['seen_version'],
-                'currentVersion' => (int) $current->version,
+                'currentVersion' => self::int($current->version),
                 'outcome' => $curDistrict !== null ? 'manual_correction_preserved' : 'concurrent_version_conflict',
                 'district' => $curDistrict,
                 'sourceDigest' => $curDigest,
@@ -246,7 +255,7 @@ final readonly class DistrictBatchUpdater
         while (true) {
             $params = [$scope->installationId, $scope->siteId, $scope->locale];
             $cursorSql = '';
-            if ($cursorId !== null && $cursorLocale !== null) {
+            if ($cursorId !== null) {
                 $cursorSql = ' AND (id, locale) > (?, ?)';
                 $params[] = $cursorId;
                 $params[] = $cursorLocale;
@@ -266,26 +275,30 @@ final readonly class DistrictBatchUpdater
                 break;
             }
             foreach ($batch as $row) {
-                $cursorId = (string) $row->id;
-                $cursorLocale = (string) $row->locale;
+                assert(is_object($row) && property_exists($row, 'id') && property_exists($row, 'locale')
+                    && property_exists($row, 'city_id') && property_exists($row, 'title')
+                    && property_exists($row, 'address') && property_exists($row, 'provider')
+                    && property_exists($row, 'point_code') && property_exists($row, 'district'));
+                $cursorId = self::str($row->id);
+                $cursorLocale = self::str($row->locale);
                 hash_update($ctx, json_encode([
                     $cursorId,
                     $cursorLocale,
-                    (string) $row->city_id,
-                    (string) $row->title,
-                    $row->address !== null ? (string) $row->address : null,
-                    $row->provider !== null ? (string) $row->provider : null,
-                    $row->point_code !== null ? (string) $row->point_code : null,
-                    $row->district !== null ? (string) $row->district : null,
+                    self::str($row->city_id),
+                    self::str($row->title),
+                    $row->address !== null ? self::str($row->address) : null,
+                    $row->provider !== null ? self::str($row->provider) : null,
+                    $row->point_code !== null ? self::str($row->point_code) : null,
+                    $row->district !== null ? self::str($row->district) : null,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
             }
             unset($batch);
         }
 
         return [
-            'totalRows' => (int) ($counts->total_rows ?? 0),
-            'nullCount' => (int) ($counts->null_count ?? 0),
-            'blankCount' => (int) ($counts->blank_count ?? 0),
+            'totalRows' => self::int($counts->total_rows ?? 0),
+            'nullCount' => self::int($counts->null_count ?? 0),
+            'blankCount' => self::int($counts->blank_count ?? 0),
             'valuesDigest' => hash_final($ctx),
         ];
     }
@@ -299,7 +312,7 @@ final readonly class DistrictBatchUpdater
             false,
         );
 
-        return (int) ($row->cnt ?? 0);
+        return self::int($row->cnt ?? 0);
     }
 
     /**
@@ -392,5 +405,15 @@ final readonly class DistrictBatchUpdater
         );
 
         return '{'.implode(',', $escaped).'}';
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) || is_float($value) ? (int) $value : 0;
     }
 }

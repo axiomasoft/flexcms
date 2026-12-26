@@ -20,7 +20,7 @@ final class SqlTokenLexer
         while ($i < $len) {
             $ch = $sql[$i];
 
-            if ($ch === ' ' || $ch === "\t" || $ch === "\n" || $ch === "\r") {
+            if (in_array($ch, [' ', "\t", "\n", "\r"], true)) {
                 $i++;
 
                 continue;
@@ -37,7 +37,7 @@ final class SqlTokenLexer
 
             if ($ch === '/' && $i + 1 < $len && $sql[$i + 1] === '*') {
                 $i += 2;
-                while ($i + 1 < $len && ! ($sql[$i] === '*' && $sql[$i + 1] === '/')) {
+                while ($i + 1 < $len && ($sql[$i] !== '*' || $sql[$i + 1] !== '/')) {
                     $i++;
                 }
                 $i += 2;

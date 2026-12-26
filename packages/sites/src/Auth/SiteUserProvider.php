@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 
 final readonly class SiteUserProvider implements UserProvider
@@ -23,17 +24,20 @@ final readonly class SiteUserProvider implements UserProvider
         return $this->sites->handle(SiteInput::http(request()));
     }
 
-    private function users(SiteScope $scope)
+    private function users(SiteScope $scope): Builder
     {
-        return $this->db->table('sit_users')->where($scope->key()->columns())->whereNull('revoked_at');
+        return $this->db->connection()->table('sit_users')->where($scope->key()->columns())->whereNull('revoked_at');
     }
 
     public function member(SiteScope $scope, string $subject, int $version): SiteUser
     {
         $this->sites->assertCurrent($scope);
         $row = Str::isUuid($subject) ? $this->users($scope)->where('subject_id', $subject)->where('version', $version)->first() : null;
+        if ($row === null || ! is_string($row->subject_id) || ! is_int($row->version) || ! is_string($row->password_hash)) {
+            throw new Denied('membership');
+        }
 
-        return $row ? new SiteUser($scope, $row->subject_id, $row->version, $row->password_hash) : throw new Denied('membership');
+        return new SiteUser($scope, $row->subject_id, $row->version, $row->password_hash);
     }
 
     public function retrieveById($identifier): ?SiteUser
@@ -51,6 +55,7 @@ final readonly class SiteUserProvider implements UserProvider
         }
     }
 
+    /** @param array<array-key, mixed> $credentials */
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials): ?SiteUser
     {
         $scope = $this->scope();
@@ -58,25 +63,41 @@ final readonly class SiteUserProvider implements UserProvider
             return null;
         }
         $user = $this->users($scope)->where('login_key', $credentials['login_key'])->first();
+        if ($user === null || ! is_string($user->subject_id) || ! is_int($user->version) || ! is_string($user->password_hash)) {
+            return null;
+        }
 
-        return $user ? new SiteUser($scope, $user->subject_id, $user->version, $user->password_hash) : null;
+        return new SiteUser($scope, $user->subject_id, $user->version, $user->password_hash);
     }
 
+    /** @param array<array-key, mixed> $credentials */
     public function validateCredentials(Authenticatable $user, #[\SensitiveParameter] array $credentials): bool
     {
-        return $user instanceof SiteUser && $this->retrieveByCredentials($credentials) == $user
-            && $this->hasher->check($credentials['password'], $user->getAuthPassword());
+        $found = $this->retrieveByCredentials($credentials);
+        $password = $credentials['password'] ?? null;
+
+        return $user instanceof SiteUser && $found instanceof SiteUser && is_string($password)
+            && $found->principalId() === $user->principalId()
+            && $found->version === $user->version
+            && $found->scope->equals($user->scope)
+            && $found->getAuthPassword() === $user->getAuthPassword()
+            && $this->hasher->check($password, $user->getAuthPassword());
     }
 
+    /** @param array<array-key, mixed> $credentials */
     public function rehashPasswordIfRequired(Authenticatable $user, #[\SensitiveParameter] array $credentials, bool $force = false): void
     {
-        if (! $this->validateCredentials($user, $credentials)) {
+        if (! $user instanceof SiteUser || ! $this->validateCredentials($user, $credentials)) {
+            throw new Denied('credentials');
+        }
+        $password = $credentials['password'] ?? null;
+        if (! is_string($password)) {
             throw new Denied('credentials');
         }
         if ($force || $this->hasher->needsRehash($user->getAuthPassword())) {
             $changed = $this->users($user->scope)->where('subject_id', $user->principalId())
                 ->where('version', $user->version)->where('password_hash', $user->getAuthPassword())
-                ->update(['password_hash' => $this->hasher->make($credentials['password'])]);
+                ->update(['password_hash' => $this->hasher->make($password)]);
             if ($changed !== 1) {
                 throw new Denied('credentials');
             }

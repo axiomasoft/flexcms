@@ -65,7 +65,8 @@ final readonly class PrivateState
             }
         }
         if (is_dir($location->stagingDir)) {
-            $entries = array_diff(scandir($location->stagingDir) ?: [], ['.', '..']);
+            $scan = scandir($location->stagingDir);
+            $entries = array_diff($scan !== false ? $scan : [], ['.', '..']);
             if ($entries !== []) {
                 return true;
             }
@@ -200,7 +201,8 @@ final readonly class PrivateState
         $dir = dirname($targetPath);
         $this->ensurePrivateDir($dir);
 
-        $tmpPath = $dir.'/.'.basename($targetPath).'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(6));
+        $pid = getmypid();
+        $tmpPath = $dir.'/.'.basename($targetPath).'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(6));
         $fp = @fopen($tmpPath, 'wb');
         if ($fp === false) {
             throw new BootstrapException('private_state', 'state_write_failed', "Unable to create temp file in {$dir}.", 'check_disk_and_permissions');

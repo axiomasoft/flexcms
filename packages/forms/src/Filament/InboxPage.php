@@ -17,7 +17,6 @@ use FlexCMS\Forms\Inbox;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class InboxPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -37,19 +36,19 @@ final class InboxPage extends Page implements HasTable, RequiresSiteRight
         return 'inbox';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.communication');
+        return self::trans('admin.nav.communication');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.forms.navigation');
+        return self::trans('admin.forms.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.forms.plural_label');
+        return self::trans('admin.forms.plural_label');
     }
 
     public function table(Table $table): Table
@@ -58,57 +57,69 @@ final class InboxPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('receipt')
-                    ->label(__('admin.forms.columns.receipt'))
+                    ->label(self::trans('admin.forms.columns.receipt'))
                     ->copyable()
                     ->searchable(),
                 TextColumn::make('reply')
-                    ->label(__('admin.forms.columns.reply'))
+                    ->label(self::trans('admin.forms.columns.reply'))
                     ->searchable(),
                 TextColumn::make('preview')
-                    ->label(__('admin.forms.fields.body'))
+                    ->label(self::trans('admin.forms.fields.body'))
                     ->limit(80),
             ])
             ->recordActions([
                 Action::make('view')
-                    ->label(__('admin.forms.actions.view'))
+                    ->label(self::trans('admin.forms.actions.view'))
                     ->icon(Heroicon::OutlinedEye)
-                    ->modalHeading(__('admin.forms.label'))
-                    ->modalContent(static fn (array $record): Htmlable => view('forms::filament.submission-modal', [
-                        'record' => $record,
-                    ]))
+                    ->modalHeading(self::trans('admin.forms.label'))
+                    ->modalContent(static function (array $record): Htmlable {
+                        /** @var view-string $viewName */
+                        $viewName = 'forms::filament.submission-modal';
+
+                        return view($viewName, ['record' => $record]);
+                    })
                     ->modalSubmitAction(false),
                 Action::make('delete')
-                    ->label(__('admin.forms.actions.delete'))
+                    ->label(self::trans('admin.forms.actions.delete'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (array $record): void {
-                        app(Inbox::class)->delete((string) ($record['receipt'] ?? ''));
+                        $receipt = $record['receipt'] ?? '';
+                        app(Inbox::class)->delete(is_string($receipt) ? $receipt : '');
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.forms.messages.deleted'))
+                            ->title(self::trans('admin.forms.messages.deleted'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.forms.messages.empty'));
+            ->emptyStateHeading(self::trans('admin.forms.messages.empty'));
     }
 
-    /** @return array<string, array<string, mixed>> */
+    /** @return array<string, array<string, string>> */
     private function loadRecords(): array
     {
         $rows = [];
         foreach (app(Inbox::class)->index() as $message) {
-            $receipt = (string) $message->receipt;
-            $body = (string) ($message->body ?? '');
+            $receipt = is_string($message->receipt ?? null) ? $message->receipt : '';
+            $body = is_string($message->body ?? null) ? $message->body : '';
+            $reply = is_string($message->reply ?? null) ? $message->reply : '—';
             $rows[$receipt] = [
                 'receipt' => $receipt,
-                'reply' => (string) ($message->reply ?? '—'),
+                'reply' => $reply,
                 'body' => $body,
                 'preview' => $body,
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

@@ -18,7 +18,6 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Widgets\StatsOverviewWidget;
-use Filament\Widgets\Widget;
 use FlexCMS\Chat\Filament\ChatFilamentPlugin;
 use FlexCMS\Chat\Filament\ChatSpacesPage;
 use FlexCMS\Content\Filament\ContentFilamentPlugin;
@@ -45,7 +44,9 @@ use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
 use FlexStore\Storefront\Filament\StoreOrdersPage;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Factory;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
@@ -57,22 +58,32 @@ use PHPUnit\Framework\TestCase;
 
 final class AdminPanelPluginArchitectureTest extends TestCase
 {
-    private Application $app;
+    private ?Application $app = null;
+
+    private function app(): Application
+    {
+        if (! $this->app instanceof Application) {
+            throw new \LogicException('Application not initialized.');
+        }
+
+        return $this->app;
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app = new Application(dirname(__DIR__, 3));
-        Container::setInstance($this->app);
+        $app = new Application(dirname(__DIR__, 3));
+        $this->app = $app;
+        Container::setInstance($app);
         Facade::clearResolvedInstances();
-        Facade::setFacadeApplication($this->app);
+        Facade::setFacadeApplication($app);
 
-        $this->app->singleton('config', static fn () => new Repository([
+        $app->singleton('config', static fn (): Repository => new Repository([
             'app' => ['locale' => 'en', 'fallback_locale' => 'en'],
             'flexcms' => ['brand_name' => 'FlexCMS'],
             'packman-filament' => [],
         ]));
-        $this->app->singleton(PackmanFilamentPlugin::class, static function (): PackmanFilamentPlugin {
+        $app->singleton(PackmanFilamentPlugin::class, static function (): PackmanFilamentPlugin {
             $ref = new \ReflectionClass(FilamentOptions::class);
             $options = $ref->newInstanceWithoutConstructor();
             foreach ([
@@ -129,6 +140,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
     public function test_every_plugin_registers_real_authorized_filament5_pages_and_widgets(): void
     {
+        /** @var list<class-string> $pages */
         $pages = [
             Dashboard::class,
             EditorsPage::class,
@@ -149,7 +161,6 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             $traits = class_uses_recursive($pageClass);
             self::assertArrayHasKey(AuthorizesPage::class, $traits, "{$pageClass} must use AuthorizesPage.");
             $method = new \ReflectionMethod($pageClass, 'canAccess');
-            self::assertSame(AuthorizesPage::class, $method->getDeclaringClass()->getName() === $pageClass ? AuthorizesPage::class : AuthorizesPage::class);
             self::assertNotSame(
                 (new \ReflectionClass($pageClass))->getFileName(),
                 $method->getFileName(),
@@ -157,10 +168,11 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             );
         }
 
-        self::assertTrue(is_subclass_of(SiteOverviewWidget::class, StatsOverviewWidget::class));
-        self::assertTrue(is_subclass_of(SiteOverviewWidget::class, Widget::class));
-        self::assertArrayHasKey(AuthorizesWidget::class, class_uses_recursive(SiteOverviewWidget::class));
-        self::assertTrue(is_a(SiteOverviewWidget::class, RequiresSiteRight::class, true));
+        /** @var class-string $widgetClass */
+        $widgetClass = SiteOverviewWidget::class;
+        self::assertTrue(is_subclass_of($widgetClass, StatsOverviewWidget::class));
+        self::assertArrayHasKey(AuthorizesWidget::class, class_uses_recursive($widgetClass));
+        self::assertTrue(is_a($widgetClass, RequiresSiteRight::class, true));
 
         $panel = Panel::make()->id('admin')->path('admin');
         foreach ([
@@ -196,7 +208,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $gate = new CmsFilamentSurfaceGate;
         self::assertInstanceOf(FilamentSurfaceGate::class, $gate);
 
-        $plugin = $this->app->make(PackmanFilamentPlugin::class)->guardPanel('admin')->enforce();
+        $plugin = $this->app()->make(PackmanFilamentPlugin::class)->guardPanel('admin')->enforce();
 
         // Missing SiteScope -> denied
         self::assertFalse($gate->authorizePage(PagesPage::class, $plugin)->allowed());
@@ -207,25 +219,58 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         // Bound SiteScope but missing authenticated SiteUser -> denied
         $physical = new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64));
         $scope = new SiteScope('inst-1', 'acc-1', null, 'site-a', 'en', $physical, 1);
-        $this->app->instance(SiteScope::class, $scope);
-        $authFactory = new class implements Factory
+        $this->app()->instance(SiteScope::class, $scope);
+        $authFactory = new class implements Factory, Guard
         {
-            public ?object $user = null;
+            public ?Authenticatable $user = null;
 
-            public function guard($name = null)
+            public function guard($name = null): Guard
             {
                 return $this;
             }
 
             public function shouldUse($name): void {}
 
-            public function user(): ?object
+            public function check(): bool
+            {
+                return $this->user instanceof Authenticatable;
+            }
+
+            public function guest(): bool
+            {
+                return ! $this->user instanceof Authenticatable;
+            }
+
+            public function user(): ?Authenticatable
             {
                 return $this->user;
             }
+
+            public function id(): int|string|null
+            {
+                return $this->user?->getAuthIdentifier();
+            }
+
+            /** @param  array<array-key, mixed>  $credentials */
+            public function validate(array $credentials = []): bool
+            {
+                return false;
+            }
+
+            public function hasUser(): bool
+            {
+                return $this->user instanceof Authenticatable;
+            }
+
+            public function setUser(Authenticatable $user): static
+            {
+                $this->user = $user;
+
+                return $this;
+            }
         };
-        $this->app->instance('auth', $authFactory);
-        $this->app->instance(Factory::class, $authFactory);
+        $this->app()->instance('auth', $authFactory);
+        $this->app()->instance(Factory::class, $authFactory);
 
         $guestResponse = $gate->authorizePage(PagesPage::class, $plugin);
         self::assertFalse($guestResponse->allowed());
@@ -241,7 +286,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         // Same-site SiteUser with denied right -> denied
         $siteUser = new SiteUser($scope, 'u-1', 1, 'hash');
         $authFactory->user = $siteUser;
-        $this->app->instance(AccessChecker::class, new class implements AccessChecker
+        $this->app()->instance(AccessChecker::class, new class implements AccessChecker
         {
             public function allowed(Principal $p, string $entityKey, string $action): bool
             {
@@ -254,7 +299,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             }
         });
 
-        $this->app->singleton(SiteAccessGuard::class);
+        $this->app()->singleton(SiteAccessGuard::class);
         $response = $gate->authorizePage(PagesPage::class, $plugin);
         self::assertTrue($response->allowed(), 'Expected read access allowed, got: '.($response->message() ?? '').' ('.$response->code().')');
         self::assertFalse($gate->authorizePage(PublicationPage::class, $plugin)->allowed());
@@ -264,7 +309,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
     {
         $registry = new AdminPanelPluginRegistry;
         $registry->register('admin', SitesFilamentPlugin::make());
-        $this->app->instance(AdminPanelPluginRegistry::class, $registry);
+        $this->app()->instance(AdminPanelPluginRegistry::class, $registry);
 
         $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
 
@@ -279,7 +324,15 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertTrue($packman->isEnforced());
 
         $groups = array_map(
-            static fn (NavigationGroup $group): string => (string) $group->getLabel(),
+            static function (NavigationGroup|string $group): string {
+                if ($group instanceof NavigationGroup) {
+                    $label = $group->getLabel();
+
+                    return is_string($label) ? $label : '';
+                }
+
+                return $group;
+            },
             $panel->getNavigationGroups(),
         );
         self::assertSame(['Content', 'Site', 'Commerce', 'Communication', 'Extensions', 'Access'], $groups);
@@ -288,7 +341,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
         // When AzGuard's PanelRegistry is frozen with an 'admin' panel, both plugins coexist cleanly on guardPanel('admin').
         $azPanel = (new \ReflectionClass(AzGuardPanel::class))->newInstanceWithoutConstructor();
-        $this->app->instance(AzGuardPanelRegistry::class, new class($azPanel) implements AzGuardPanelRegistry
+        $this->app()->instance(AzGuardPanelRegistry::class, new class($azPanel) implements AzGuardPanelRegistry
         {
             public function __construct(private AzGuardPanel $panel) {}
 
@@ -330,7 +383,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
                 return true;
             }
         });
-        $this->app->singleton(AzGuardPlugin::class, fn (): AzGuardPlugin => new AzGuardPlugin($this->app['config']));
+        $this->app()->singleton(AzGuardPlugin::class, fn (): AzGuardPlugin => new AzGuardPlugin($this->app()['config']));
 
         $panelWithAz = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
         self::assertTrue($panelWithAz->hasPlugin(PackmanFilamentPlugin::ID));

@@ -36,8 +36,8 @@ final readonly class PgCatalogIntrospector
         );
         assert($row instanceof stdClass);
 
-        $actualDb = (string) $row->db;
-        $actualSchema = (string) ($row->schema_name ?? '');
+        $actualDb = is_string($row->db ?? null) ? $row->db : '';
+        $actualSchema = is_string($row->schema_name ?? null) ? $row->schema_name : '';
 
         if ($actualDb !== $plan->database) {
             throw new SchemaSplitConnectionException(
@@ -58,8 +58,8 @@ final readonly class PgCatalogIntrospector
         return [
             'database' => $actualDb,
             'schema' => $actualSchema,
-            'role' => (string) $row->role_name,
-            'pid' => (int) $row->pid,
+            'role' => is_string($row->role_name ?? null) ? $row->role_name : '',
+            'pid' => is_numeric($row->pid ?? null) ? (int) $row->pid : 0,
         ];
     }
 
@@ -77,19 +77,21 @@ final readonly class PgCatalogIntrospector
                 null,
                 DatabaseManager::class,
             );
-            if ($reader !== null) {
-                /** @var array<string, mixed> $cfg */
-                $cfg = $reader($this->db, $connectionName);
+            /** @var array<string, mixed> $cfg */
+            $cfg = $reader($this->db, $connectionName);
 
-                return $cfg;
-            }
+            return $cfg;
         } catch (InvalidArgumentException) {
             // Fall through to connection's own config array for connectUsing()-only connections.
         }
 
         $fallback = $this->db->connection($connectionName)->getConfig();
+        if (! is_array($fallback)) {
+            return [];
+        }
+        /** @var array<string, mixed> $fallback */
 
-        return is_array($fallback) ? $fallback : [];
+        return $fallback;
     }
 
     /**
@@ -110,14 +112,14 @@ final readonly class PgCatalogIntrospector
         assert($sessRow instanceof stdClass);
 
         $session = [
-            'database' => (string) $sessRow->db,
-            'schema' => (string) ($sessRow->schema_name ?? $schema),
-            'role' => (string) $sessRow->role_name,
-            'pid' => (int) $sessRow->pid,
-            'server_version_num' => (string) $sessRow->server_version_num,
-            'block_size' => (string) $sessRow->block_size,
-            'in_recovery' => (bool) $sessRow->in_recovery,
-            'transaction_isolation' => (string) $sessRow->transaction_isolation,
+            'database' => is_string($sessRow->db ?? null) ? $sessRow->db : '',
+            'schema' => is_string($sessRow->schema_name ?? null) ? $sessRow->schema_name : $schema,
+            'role' => is_string($sessRow->role_name ?? null) ? $sessRow->role_name : '',
+            'pid' => is_numeric($sessRow->pid ?? null) ? (int) $sessRow->pid : 0,
+            'server_version_num' => is_scalar($sessRow->server_version_num ?? null) ? (string) $sessRow->server_version_num : '',
+            'block_size' => is_scalar($sessRow->block_size ?? null) ? (string) $sessRow->block_size : '',
+            'in_recovery' => (bool) ($sessRow->in_recovery ?? false),
+            'transaction_isolation' => is_string($sessRow->transaction_isolation ?? null) ? $sessRow->transaction_isolation : '',
         ];
 
         $relations = [];
@@ -132,17 +134,18 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
+            assert($row instanceof stdClass);
             if ($row->relkind === 'i' || $row->relkind === 'I') {
                 continue;
             }
-            $relations[(string) $row->relname] = [
-                'nspname' => (string) $row->nspname,
-                'relkind' => (string) $row->relkind,
-                'role_name' => (string) $row->role_name,
-                'relpersistence' => (string) $row->relpersistence,
-                'relrowsecurity' => (bool) $row->relrowsecurity,
-                'relforcerowsecurity' => (bool) $row->relforcerowsecurity,
-                'relacl' => (string) ($row->acl_sorted ?? '{}'),
+            $relations[self::str($row->relname ?? null)] = [
+                'nspname' => self::str($row->nspname ?? null),
+                'relkind' => self::str($row->relkind ?? null),
+                'role_name' => self::str($row->role_name ?? null),
+                'relpersistence' => self::str($row->relpersistence ?? null),
+                'relrowsecurity' => (bool) ($row->relrowsecurity ?? false),
+                'relforcerowsecurity' => (bool) ($row->relforcerowsecurity ?? false),
+                'relacl' => self::str($row->acl_sorted ?? '{}'),
             ];
         }
         ksort($relations, SORT_STRING);
@@ -164,14 +167,15 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
-            $columns[(string) $row->relname][] = [
-                'attname' => (string) $row->attname,
-                'data_type' => (string) $row->data_type,
-                'attnotnull' => (bool) $row->attnotnull,
-                'attidentity' => (string) ($row->attidentity ?? ''),
-                'attgenerated' => (string) ($row->attgenerated ?? ''),
-                'collname' => $row->collname !== null ? (string) $row->collname : null,
-                'default_expression' => $row->default_expression !== null ? (string) $row->default_expression : null,
+            assert($row instanceof stdClass);
+            $columns[self::str($row->relname ?? null)][] = [
+                'attname' => self::str($row->attname ?? null),
+                'data_type' => self::str($row->data_type ?? null),
+                'attnotnull' => (bool) ($row->attnotnull ?? false),
+                'attidentity' => self::str($row->attidentity ?? ''),
+                'attgenerated' => self::str($row->attgenerated ?? ''),
+                'collname' => self::nullableStr($row->collname ?? null),
+                'default_expression' => self::nullableStr($row->default_expression ?? null),
             ];
         }
         ksort($columns, SORT_STRING);
@@ -188,12 +192,13 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
-            $constraints[(string) $row->relname][(string) $row->conname] = [
-                'contype' => (string) $row->contype,
-                'convalidated' => (bool) $row->convalidated,
-                'condeferrable' => (bool) $row->condeferrable,
-                'condeferred' => (bool) $row->condeferred,
-                'definition' => (string) $row->definition,
+            assert($row instanceof stdClass);
+            $constraints[self::str($row->relname ?? null)][self::str($row->conname ?? null)] = [
+                'contype' => self::str($row->contype ?? null),
+                'convalidated' => (bool) ($row->convalidated ?? false),
+                'condeferrable' => (bool) ($row->condeferrable ?? false),
+                'condeferred' => (bool) ($row->condeferred ?? false),
+                'definition' => self::str($row->definition ?? null),
             ];
         }
         ksort($constraints, SORT_STRING);
@@ -212,14 +217,15 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
-            $indexes[(string) $row->relname][(string) $row->index_name] = [
-                'indisprimary' => (bool) $row->indisprimary,
-                'indisunique' => (bool) $row->indisunique,
-                'indnullsnotdistinct' => (bool) $row->indnullsnotdistinct,
-                'indisready' => (bool) $row->indisready,
-                'indisvalid' => (bool) $row->indisvalid,
-                'definition' => (string) $row->definition,
-                'predicate' => $row->predicate !== null ? (string) $row->predicate : null,
+            assert($row instanceof stdClass);
+            $indexes[self::str($row->relname ?? null)][self::str($row->index_name ?? null)] = [
+                'indisprimary' => (bool) ($row->indisprimary ?? false),
+                'indisunique' => (bool) ($row->indisunique ?? false),
+                'indnullsnotdistinct' => (bool) ($row->indnullsnotdistinct ?? false),
+                'indisready' => (bool) ($row->indisready ?? false),
+                'indisvalid' => (bool) ($row->indisvalid ?? false),
+                'definition' => self::str($row->definition ?? null),
+                'predicate' => self::nullableStr($row->predicate ?? null),
             ];
         }
         ksort($indexes, SORT_STRING);
@@ -235,9 +241,10 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
-            $triggers[(string) $row->relname][(string) $row->tgname] = [
-                'tgenabled' => (string) $row->tgenabled,
-                'definition' => (string) $row->definition,
+            assert($row instanceof stdClass);
+            $triggers[self::str($row->relname ?? null)][self::str($row->tgname ?? null)] = [
+                'tgenabled' => self::str($row->tgenabled ?? null),
+                'definition' => self::str($row->definition ?? null),
             ];
         }
         ksort($triggers, SORT_STRING);
@@ -254,12 +261,13 @@ final readonly class PgCatalogIntrospector
             [$schema],
             false,
         ) as $row) {
-            $sig = ((string) $row->proname).'('.((string) $row->arguments).')';
+            assert($row instanceof stdClass);
+            $sig = self::str($row->proname ?? null).'('.self::str($row->arguments ?? null).')';
             $functions[$sig] = [
-                'role_name' => (string) $row->role_name,
-                'prosecdef' => (bool) $row->prosecdef,
-                'proconfig' => $row->proconfig !== null ? (string) $row->proconfig : null,
-                'bodySha256' => hash('sha256', (string) $row->definition),
+                'role_name' => self::str($row->role_name ?? null),
+                'prosecdef' => (bool) ($row->prosecdef ?? false),
+                'proconfig' => self::nullableStr($row->proconfig ?? null),
+                'bodySha256' => hash('sha256', self::str($row->definition ?? null)),
             ];
         }
         ksort($functions, SORT_STRING);
@@ -271,10 +279,12 @@ final readonly class PgCatalogIntrospector
         $journalDuplicates = [];
         if ($hasJournalTable) {
             foreach ($db->select("SELECT migration, batch FROM {$quotedSchema}.\"migrations\" ORDER BY batch, id", [], false) as $row) {
-                $journal[] = ['migration' => (string) $row->migration, 'batch' => (int) $row->batch];
+                assert($row instanceof stdClass);
+                $journal[] = ['migration' => self::str($row->migration ?? null), 'batch' => self::intVal($row->batch ?? null)];
             }
             foreach ($db->select("SELECT migration FROM {$quotedSchema}.\"migrations\" GROUP BY migration HAVING count(*) <> 1 ORDER BY migration", [], false) as $row) {
-                $journalDuplicates[] = (string) $row->migration;
+                assert($row instanceof stdClass);
+                $journalDuplicates[] = self::str($row->migration ?? null);
             }
         }
 
@@ -289,10 +299,11 @@ final readonly class PgCatalogIntrospector
                 [],
                 false,
             ) as $row) {
+                assert($row instanceof stdClass);
                 $moduleRecords[] = [
-                    'module_name' => (string) $row->module_name,
-                    'record_type' => (string) $row->record_type,
-                    'reference' => (string) $row->reference,
+                    'module_name' => self::str($row->module_name ?? null),
+                    'record_type' => self::str($row->record_type ?? null),
+                    'reference' => self::str($row->reference ?? null),
                 ];
             }
         }
@@ -325,5 +336,20 @@ final readonly class PgCatalogIntrospector
             moduleRecords: $moduleRecords,
             catalogDigest: SchemaCatalogSnapshot::computeDigest($normalized),
         );
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function nullableStr(mixed $value): ?string
+    {
+        return is_scalar($value) ? (string) $value : null;
+    }
+
+    private static function intVal(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 }

@@ -54,7 +54,7 @@ final readonly class PublishInput
             $locales = $this->revisions[$nodeId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[(string) $nodeId][(string) $locale] = (int) $rev;
+                $out[$nodeId][$locale] = $rev;
             }
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Render\Compiler;
 
 use DomainException;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\BlockSpec;
 use FlexCMS\Render\Data\CompatibilityEntry;
 use FlexCMS\Render\Data\OverrideDescriptor;
@@ -95,12 +96,12 @@ final class OverrideAssetResolver
         $actualSha = hash_file('sha256', $entryFile);
         $expectedSha = $cfg['sourceSha256'] ?? null;
 
-        if (! is_string($expectedSha) || ! hash_equals($expectedSha, $actualSha)) {
+        if (! is_string($expectedSha) || $actualSha === false || ! hash_equals($expectedSha, $actualSha)) {
             throw new DomainException('themeply_source_mismatch');
         }
 
         $accent = $cfg['variants'][$inputs->profile] ?? null;
-        if (! is_string($accent) || ! preg_match('/^#[0-9a-f]{3,8}$/i', $accent)) {
+        if (! is_string($accent) || preg_match('/^#[0-9a-f]{3,8}$/i', $accent) !== 1) {
             throw new DomainException("themeply_profile_missing:{$inputs->profile}");
         }
 
@@ -146,13 +147,16 @@ final class OverrideAssetResolver
 
         $result = [];
         foreach ($assetList as $assetRel) {
-            $cleanRel = PathGuard::assertSafeRelativePath((string) $assetRel);
+            $cleanRel = PathGuard::assertSafeRelativePath($assetRel);
             if (! str_ends_with(strtolower($cleanRel), '.'.$expectedExt)) {
                 throw new DomainException("incompatible_asset_type:{$blockKey}:{$cleanRel}");
             }
             $pkgRel = $blockSubPath.'/'.$cleanRel;
             $resolved = PathGuard::resolveWithinRoot($realRoot, $pkgRel, $allowedRoots);
             $sha = hash_file('sha256', $resolved);
+            if ($sha === false) {
+                throw new DomainException("asset_hash_failed:{$pkgRel}");
+            }
             $logicalId = $blockKey.':'.pathinfo($cleanRel, PATHINFO_FILENAME);
             $key = $logicalId.'@'.$assetVersion;
 
@@ -393,7 +397,7 @@ final class OverrideAssetResolver
         }
         $clean = [];
         foreach ($tokens as $name => $value) {
-            if (! is_string($name) || ! preg_match('/^--site-[a-z0-9-]+$/', $name)) {
+            if (! is_string($name) || preg_match('/^--site-[a-z0-9-]+$/', $name) !== 1) {
                 throw new DomainException("invalid_theme_token_name:{$name}");
             }
             if (! is_string($value) || preg_match('/[{};<>]|url\s*\(/i', $value) === 1 || trim($value) === '') {
@@ -453,6 +457,9 @@ final class OverrideAssetResolver
             $this->validateOverrideJson($overrideJson, $blockKey, $expectedOwner, $spec);
 
             $variant = $overrideJson['variant'];
+            if (! is_string($variant)) {
+                throw new DomainException("invalid_override_manifest:variant:{$blockKey}");
+            }
             $templateFile = "{$variant}.blade.php";
             $templateRel = "blocks/{$blockKey}/{$templateFile}";
             $templateAbs = PathGuard::resolveWithinRoot($realRoot, $templateRel, $inputs->allowedRoots);
@@ -537,7 +544,7 @@ final class OverrideAssetResolver
         if (! is_string($json['variant']) || ! array_key_exists($json['variant'], $spec->allowFallback)) {
             throw new DomainException("unknown_variant:{$json['variant']}");
         }
-        if (! is_string($json['baseHash']) || ! preg_match('/^[a-f0-9]{64}$/', $json['baseHash'])) {
+        if (! is_string($json['baseHash']) || preg_match('/^[a-f0-9]{64}$/', $json['baseHash']) !== 1) {
             throw new DomainException("invalid_override_manifest:base_hash:{$blockKey}");
         }
         if (! is_int($json['viewContract'])) {
@@ -622,6 +629,9 @@ final class OverrideAssetResolver
             $cssRel = "blocks/{$blockKey}/{$cleanFile}";
             $resolved = PathGuard::resolveWithinRoot($realRoot, $cssRel, $inputs->allowedRoots);
             $sha = hash_file('sha256', $resolved);
+            if ($sha === false) {
+                throw new DomainException("asset_hash_failed:{$cssRel}");
+            }
             $logicalId = "{$blockKey}:{$scopeOwner}-{$targetName}";
             $key = "{$logicalId}@{$assetVersion}";
 
@@ -724,7 +734,7 @@ final class OverrideAssetResolver
             ) {
                 throw new DomainException("base_snapshot_digest_mismatch:{$spec->key}:{$variant}");
             }
-        } elseif ($inputs->previousRegistry !== null && $inputs->previousRegistry->releaseId === $baseRelease) {
+        } elseif ($inputs->previousRegistry instanceof BlockRegistry && $inputs->previousRegistry->releaseId === $baseRelease) {
             $prevBlock = $inputs->previousRegistry->blocks[$spec->key] ?? null;
             $prevVariant = $prevBlock?->variants[$variant] ?? null;
             if (is_array($prevVariant)) {

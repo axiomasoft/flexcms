@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Trust;
 
+use FlexCMS\Delivery\Trust\Data\TrustKey;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\Data\VerifiedPayload;
@@ -39,7 +40,7 @@ final readonly class EnvelopeVerifier
                     'verify_envelope',
                     "Unexpected envelope field: {$key}.",
                     400,
-                    ['field' => (string) $key],
+                    ['field' => $key],
                 );
             }
         }
@@ -68,7 +69,7 @@ final readonly class EnvelopeVerifier
         }
 
         $key = $this->trustRoots->findKey($kid);
-        if ($key === null) {
+        if (! $key instanceof TrustKey) {
             throw new TrustException(
                 'unknown_kid',
                 'verify_envelope',

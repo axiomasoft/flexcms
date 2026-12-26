@@ -47,10 +47,16 @@ use Commerz\Shipping\Zones\Data\ZoneMember;
 use Commerz\Stores\Data\CreateChannel;
 use Commerz\Stores\Data\CreateStore;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 
-require 'vendor/autoload.php';
-$app = require 'bootstrap/app.php';
+$cwd = getcwd();
+if ($cwd === false) {
+    throw new RuntimeException('missing cwd');
+}
+require $cwd.'/vendor/autoload.php';
+$app = require $cwd.'/bootstrap/app.php';
+assert($app instanceof Application);
 $app->make(Kernel::class)->bootstrap();
 echo "Diagnostic P6 only. J6 not executed.\n";
 foreach ([PromotionUsage::class, Checkout::class] as $contract) {
@@ -102,7 +108,7 @@ try {
         $quote = $carts->quote($cart->id);
         echo json_encode([$code, $chosen->pickupPoint?->pointId, $chosen->shippingAddress, $quote->total->amountMinor]), "\n";
         if ($chosen->pickupPoint?->pointId !== $code || $chosen->shippingAddress !== null
-            || (int) $quote->total->amountMinor !== 129900) {
+            || $quote->total->amountMinor !== 129900) {
             throw new RuntimeException('unexpected pickup quote');
         }
         try {
@@ -110,7 +116,7 @@ try {
             throw new RuntimeException('placement changed, re-evaluate J6');
         } catch (ShippingAddressRequired $e) {
             if (DB::table('cmz_orders')->exists()) {
-                throw new RuntimeException('order persisted after refusal');
+                throw new RuntimeException('order persisted after refusal', $e->getCode(), $e);
             }
             echo $e::class, ' ', $e->getMessage(), ' orders=', DB::table('cmz_orders')->count(), "\n";
         }

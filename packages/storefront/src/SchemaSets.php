@@ -15,29 +15,54 @@ final class SchemaSets implements SchemaSetProvider
 {
     private const int VERSION = 2;
 
-    /** Storefront is already in the W1 base. Extend its existing set before composing the other modules. */
+    /**
+     * Storefront is already in the W1 base. Extend its existing set before composing the other modules.
+     *
+     * @param  array<string, mixed>  $map
+     * @param  array<string, mixed>  $card
+     * @return array<string, mixed>
+     */
     public static function extend(array $map, array $card): array
     {
         $catalog = SchemaCatalogSnapshot::core($map, 'store');
-        $delta = SchemaCatalogSnapshot::pinned($card['catalogDelta'] ?? [], $card['deltaDigest'] ?? null);
+        $rawDelta = is_array($card['catalogDelta'] ?? null) ? $card['catalogDelta'] : [];
+        /** @var array<string, mixed> $catalogDelta */
+        $catalogDelta = $rawDelta;
+        $deltaDigest = is_string($card['deltaDigest'] ?? null) ? $card['deltaDigest'] : null;
+        $delta = SchemaCatalogSnapshot::pinned($catalogDelta, $deltaDigest);
+        $migration = is_array($card['migration'] ?? null) ? $card['migration'] : [];
+        $name = '2026_12_18_000400_create_str_catalog_links';
+        $fileHash = hash_file('sha256', __DIR__.'/../database/migrations/'.$name.'.php');
+        if (! is_array($map['profiles'] ?? null)
+            || ! is_array($map['profiles']['store'] ?? null)
+            || ! is_array($map['profiles']['store']['connections'] ?? null)
+            || ! is_array($map['profiles']['store']['connections']['app'] ?? null)
+            || ! is_array($map['profiles']['store']['sets'] ?? null)
+            || ! is_array($map['profiles']['store']['sets']['flexcms/storefront:tenant'] ?? null)) {
+            throw new SchemaPlanException('set_metadata_mismatch', 'Invalid Storefront expansion.');
+        }
         $app = &$map['profiles']['store']['connections']['app'];
         $set = &$map['profiles']['store']['sets']['flexcms/storefront:tenant'];
-        $migration = $card['migration'] ?? [];
-        $name = '2026_12_18_000400_create_str_catalog_links';
-        if ($set['version'] !== 1 || $set['package'] !== 'flexcms/storefront'
+        $migrationHashes = is_array($app['migrationHashes'] ?? null) ? $app['migrationHashes'] : [];
+        $migrations = is_array($set['migrations'] ?? null) ? $set['migrations'] : [];
+        if (($set['version'] ?? null) !== 1 || ($set['package'] ?? null) !== 'flexcms/storefront'
             || $delta->schemaTables() !== ['str_catalog_links', 'str_catalog_requests']
             || ($migration['migration'] ?? null) !== $name || ($migration['tables'] ?? null) !== $delta->schemaTables()
-            || isset($app['migrationHashes'][$name]) || ! is_string($migration['sha256'] ?? null)
-            || ! hash_equals($migration['sha256'], hash_file('sha256', dirname(__DIR__).'/database/migrations/'.$name.'.php'))) {
+            || isset($migrationHashes[$name]) || ! is_string($migration['sha256'] ?? null)
+            || ! is_string($fileHash) || ! hash_equals($migration['sha256'], $fileHash)) {
             throw new SchemaPlanException('set_metadata_mismatch', 'Invalid Storefront expansion.');
         }
         $merged = $catalog->compose(['flexcms/storefront' => $delta]);
         $set['version'] = self::VERSION;
         $set['deltaDigest'] = $delta->catalogDigest;
-        $set['migrations'][] = $migration;
-        $app['migrationHashes'][$name] = $migration['sha256'];
+        $migrations[] = $migration;
+        $set['migrations'] = $migrations;
+        $migrationHashes[$name] = $migration['sha256'];
+        $app['migrationHashes'] = $migrationHashes;
         $app['expectedCatalog'] = $merged->catalogDigest;
-        $map['catalogBaselines'][$merged->catalogDigest] = $merged->normalizedStructure();
+        $baselines = is_array($map['catalogBaselines'] ?? null) ? $map['catalogBaselines'] : [];
+        $baselines[$merged->catalogDigest] = $merged->normalizedStructure();
+        $map['catalogBaselines'] = $baselines;
 
         return $map;
     }
@@ -45,6 +70,6 @@ final class SchemaSets implements SchemaSetProvider
     public function sets(): array
     {
         return [new SchemaSet('flexcms/storefront', 'tenant', SchemaScope::Tenant,
-            dirname(__DIR__).'/database/migrations', self::VERSION, ['pgsql'], SchemaLifecycle::Module)];
+            __DIR__.'/../database/migrations', self::VERSION, ['pgsql'], SchemaLifecycle::Module)];
     }
 }

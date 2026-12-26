@@ -58,10 +58,6 @@ final class AdminPanelPluginRegistry
 
         foreach ($this->entries[$panelId] ?? [] as $item) {
             $plugin = $item['entry'] instanceof Closure ? ($item['entry'])() : $item['entry'];
-            if (! $plugin instanceof Plugin) {
-                throw new InvalidArgumentException('Admin panel plugin factory must return an instance of '.Plugin::class.'.');
-            }
-
             $id = $plugin->getId();
             if (isset($seen[$id])) {
                 continue;

@@ -6,6 +6,7 @@ namespace FlexCMS\Sites;
 
 final readonly class Decision
 {
+    /** @param list<string> $permittedFields */
     public function __construct(
         public bool $allowed,
         public string $reason,

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Facade;
 
 final class ResetAuthentication
 {
+    /** @param  Closure(Request): mixed  $next */
     public function handle(Request $request, Closure $next): mixed
     {
         $request->attributes->set('sites.http', true);

@@ -109,8 +109,9 @@ final readonly class ReconcileRelease
             }
 
             // Prepare fallback BEFORE switching current (or reconstruct against previous tree on resume).
+            $prevReal = realpath($intent->previousTreeDir);
             $previousPointer = $progress->switched
-                ? new PointerState($intent->currentLink, realpath($intent->previousTreeDir) ?: $intent->previousTreeDir, $intent->previousReleaseId, true)
+                ? new PointerState($intent->currentLink, $prevReal !== false ? $prevReal : $intent->previousTreeDir, $intent->previousReleaseId, true)
                 : $actualPointer;
 
             $fallback = $this->planFallback->prepare(

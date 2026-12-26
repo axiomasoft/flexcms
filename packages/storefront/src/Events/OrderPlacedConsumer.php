@@ -140,7 +140,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         $this->assertDeliveryAllowed($claimedEpoch);
         $lookup = $this->sendGetWithTrace($attempt);
 
-        if ($lookup->found && $lookup->receipt !== null) {
+        if ($lookup->found && $lookup->receipt instanceof ReceiverReceipt) {
             $this->context->recordReceipt($event->eventId, $lookup->receipt);
 
             return;
@@ -173,7 +173,9 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     public function currentRestoreEpoch(): ?string
     {
-        return $this->installation($this->connection())?->restore_epoch;
+        $row = $this->installation($this->connection());
+
+        return $row !== null ? $row->restore_epoch : null;
     }
 
     private function connection(): ConnectionInterface
@@ -181,28 +183,45 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         return $this->connections->connection($this->tables->connection());
     }
 
-    /** The app schema enforces one installation. Pin its identity across the exchange. */
+    /**
+     * The app schema enforces one installation. Pin its identity across the exchange.
+     *
+     * @return object{installation_id: string, restore_epoch: string}|null
+     */
     public function installation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
     {
-        return app(InstallationMarkerReader::class)->findInstallation(
+        $row = app(InstallationMarkerReader::class)->findInstallation(
             db: $db,
             profile: 'store',
             installationId: $installationId,
             lock: $lock,
         );
+        if ($row === null
+            || ! property_exists($row, 'installation_id') || ! is_string($row->installation_id)
+            || ! property_exists($row, 'restore_epoch') || ! is_string($row->restore_epoch)) {
+            return null;
+        }
+
+        return (object) [
+            'installation_id' => $row->installation_id,
+            'restore_epoch' => $row->restore_epoch,
+        ];
     }
 
     public function assertLocalOrderMatchesStore(string $orderId, ?string $installationId = null): void
     {
         $db = $this->connection();
-        $installationId ??= $this->installation($db)?->installation_id;
+        if ($installationId === null) {
+            $row = $this->installation($db);
+            $installationId = $row !== null ? $row->installation_id : null;
+        }
         if ($installationId === null || ! Str::isUuid($orderId)) {
             throw DeliveryException::permanent('missing_order');
         }
 
         $id = new OrderId($orderId);
         $accepted = Sales::confirmedCheckout()->acceptedForOrder($id);
-        if (! $accepted || ($accepted->terms['testMode'] ?? null) !== true) {
+        if ($accepted === null || ($accepted->terms['testMode'] ?? null) !== true) {
             throw DeliveryException::permanent('missing_order');
         }
         try {
@@ -237,6 +256,10 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
             throw DeliveryException::permanent('missing_order');
         }
         $step = $steps[0];
+        if (! property_exists($step, 'result_refs') || ! property_exists($step, 'postcondition_digest')
+            || ! is_string($step->result_refs) || ! is_string($step->postcondition_digest)) {
+            throw DeliveryException::permanent('missing_order');
+        }
         $refs = CanonicalJson::decodeStrict($step->result_refs);
         if (! hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
             || ($refs['testMode'] ?? null) !== true
@@ -322,7 +345,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
                 'status' => $lookup->httpStatus,
                 'code' => $lookup->found ? 'found' : 'not_found_signed',
                 'eventSha256' => $attempt->eventSha256,
-                'receiptId' => $lookup->receipt?->receiptId ?? '',
+                'receiptId' => $lookup->receipt instanceof ReceiverReceipt ? $lookup->receipt->receiptId : '',
             ]);
 
             return $lookup;

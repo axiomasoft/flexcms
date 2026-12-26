@@ -8,6 +8,7 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Authorize;
 use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Contracts\PageConsumers;
@@ -26,10 +27,11 @@ final readonly class StoredPageConsumers implements PageConsumers
     public function register(SiteScope $scope, Viewer $viewer, string $nodeId): string
     {
         app(Authorize::class)->handle($scope, $viewer, new ActionRequest('panel', 'enter', []))->enforce();
-        if (! app(AccessChecker::class)->allowed(auth()->user(), SitesModule::NODE, 'write')) {
+        $user = SiteUser::fromGuard();
+        if (! $user instanceof SiteUser || ! app(AccessChecker::class)->allowed($user, SitesModule::NODE, 'write')) {
             throw new Denied;
         }
-        if (! preg_match('/^page-[a-f0-9]{64}$/D', $nodeId)) {
+        if (preg_match('/^page-[a-f0-9]{64}$/D', $nodeId) !== 1) {
             throw new Denied('consumer_identity', 422);
         }
         $dataContext = app(SiteDataContext::class);
@@ -50,7 +52,9 @@ final readonly class StoredPageConsumers implements PageConsumers
             DB::table('sit_nodes')->insertOrIgnore($key + [
                 'id' => $id, 'slug' => $nodeId, 'title' => 'Content '.$nodeId, 'version' => 1,
             ]);
-            $node = Node::query()->where($key)->where('id', $id)->lockForUpdate()->first();
+            $nodeQuery = Node::query()->where($key)->where('id', $id);
+            $nodeQuery->getQuery()->lockForUpdate();
+            $node = $nodeQuery->first();
             if ($node === null || $node->slug !== $nodeId) {
                 throw new Denied('consumer_identity_conflict', 409);
             }
@@ -62,12 +66,12 @@ final readonly class StoredPageConsumers implements PageConsumers
 
     public function resolve(SiteScope $scope, string $nodeId, ?string $legacySlug = null): ?Node
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new Denied('hidden', 404);
         }
         app(ResolveSite::class)->assertCurrent($scope);
         $nodes = Node::query()->where($scope->key()->columns());
-        if (preg_match('/^page-[a-f0-9]{64}$/D', $nodeId)) {
+        if (preg_match('/^page-[a-f0-9]{64}$/D', $nodeId) === 1) {
             return (clone $nodes)->where('id', $this->identity($scope, $nodeId))->where('slug', $nodeId)->first();
         }
         // Explicit W1 compatibility: UUID, then the historic slug-based identities.

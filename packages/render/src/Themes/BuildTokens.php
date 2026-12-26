@@ -27,7 +27,7 @@ final class BuildTokens
                 throw new DomainException("invalid_theme_parent:{$path}");
             }
             $key = $manifest['key'] ?? null;
-            if (! is_string($key) || ! preg_match('/^[a-z0-9][a-z0-9_-]*$/D', $key) || isset($themes[$key])) {
+            if (! is_string($key) || preg_match('/^[a-z0-9][a-z0-9_-]*$/D', $key) !== 1 || isset($themes[$key])) {
                 throw new DomainException("invalid_or_duplicate_theme:{$path}");
             }
             $tokensPath = PathGuard::resolveWithinRoot($directory, 'tokens.json', $allowedRoots);
@@ -37,11 +37,12 @@ final class BuildTokens
             }
             foreach ($local as $name => $value) {
                 // Local portable palette deliberately accepts only opaque RGB colours.
-                if (! preg_match('/^--site-[a-z0-9-]+$/D', (string) $name)
-                    || ! is_string($value) || ! preg_match('/^#[0-9a-fA-F]{6}$/D', $value)) {
+                if (preg_match('/^--site-[a-z0-9-]+$/D', (string) $name) !== 1
+                    || ! is_string($value) || preg_match('/^#[0-9a-fA-F]{6}$/D', $value) !== 1) {
                     throw new DomainException("invalid_theme_token:{$tokensPath}:{$name}");
                 }
             }
+            /** @var array<string, mixed> $manifest */
             $themes[$key] = $manifest;
             $locals[$key] = $local;
             $paths[$key] = $path;

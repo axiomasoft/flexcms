@@ -238,7 +238,8 @@ final readonly class LocalState
                 }
             }
             foreach (['manifestDigest', 'artifactDigest', 'receiptDigest'] as $vDig) {
-                if (! CanonicalJson::isLowerHex($v[$vDig], 64)) {
+                $vDigVal = $v[$vDig];
+                if (! is_string($vDigVal) || ! CanonicalJson::isLowerHex($vDigVal, 64)) {
                     throw new TrustException('invalid_local_state', 'private_state', "Field verified.{$vDig} must be 64 lowercase hex chars.", 400);
                 }
             }
@@ -374,6 +375,9 @@ final readonly class LocalState
         );
     }
 
+    /**
+     * @param  array{releaseId: string, manifestDigest: string, artifactDigest: string, receiptDigest: string}  $verified
+     */
     public static function computePostconditionDigest(array $verified): string
     {
         return CanonicalJson::digest($verified);

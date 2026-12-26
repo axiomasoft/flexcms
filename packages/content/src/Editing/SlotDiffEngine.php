@@ -47,9 +47,6 @@ final class SlotDiffEngine
             if ($allowedSlotNames !== null && ! in_array($slotName, $allowedSlotNames, true)) {
                 throw new ContentException('forbidden_slot', 422, "Slot '{$slotName}' is not declared on parent placement.");
             }
-            if (! is_array($formItems)) {
-                throw new ContentException('invalid_slots', 422, "Slot '{$slotName}' must be a list.");
-            }
 
             $baseSlot = $baseSlots[$slotName] ?? new Slot($slotName, []);
             $baseVisibleOrder = [];
@@ -174,11 +171,13 @@ final class SlotDiffEngine
 
                 $childFormSlots = $item['slots'] ?? [];
                 if (is_array($childFormSlots) && $childFormSlots !== []) {
+                    /** @var list<string> $allowedChildren */
+                    $allowedChildren = array_values(array_map('strval', (array) ($schema['childSlots'] ?? [])));
                     $this->diffSlots(
                         formSlots: $childFormSlots,
                         baseSlots: $basePlacement->slots,
                         parentInstance: $instance,
-                        allowedSlotNames: (array) ($schema['childSlots'] ?? []),
+                        allowedSlotNames: $allowedChildren,
                         baseIndex: $baseIndex,
                         usedIds: $usedIds,
                         hiddenSet: $hiddenSet,
@@ -265,9 +264,6 @@ final class SlotDiffEngine
         };
         $working = $base;
         foreach ($patch->operations as $op) {
-            if (! is_array($op)) {
-                throw new ContentException('invalid_operation', 422, 'Operation must be an object.');
-            }
             $kind = $op['op'] ?? '';
             foreach (['instance', 'sourceInstance', 'parentInstance', 'afterInstance'] as $field) {
                 if ($field === 'instance' && $kind === 'add') {
@@ -278,7 +274,7 @@ final class SlotDiffEngine
                 }
             }
             if (isset($op['order']) && is_array($op['order'])) {
-                $op['order'] = array_map(static fn ($id) => is_string($id) ? ($aliases[$id] ?? $id) : $id, $op['order']);
+                $op['order'] = array_map(static fn ($id): mixed => is_string($id) ? ($aliases[$id] ?? $id) : $id, $op['order']);
             }
             if ($kind === 'add') {
                 $type = is_string($op['type'] ?? null) ? $op['type'] : '';
@@ -287,6 +283,9 @@ final class SlotDiffEngine
                 $bind($op['instance'] ?? null, $id);
                 $op['instance'] = $id;
             } elseif ($kind === 'copy') {
+                if (! $working->body instanceof PageBody) {
+                    throw new ContentException('invalid_operation', 422, 'Copy requires a page document.');
+                }
                 $index = $this->indexPlacements($working->body->slots);
                 $source = is_string($op['sourceInstance'] ?? null) ? ($index[$op['sourceInstance']]['placement'] ?? null) : null;
                 if ($source === null) {
@@ -507,10 +506,17 @@ final class SlotDiffEngine
         }
         $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
 
+        $parentId = array_key_exists('parentId', $changes)
+            ? (is_string($changes['parentId']) ? $changes['parentId'] : null)
+            : $body->parentId;
+        $slug = is_string($changes['slug'] ?? null) ? $changes['slug'] : $body->slug;
+        /** @var array<string, mixed> $seoChanges */
+        $seoChanges = is_array($changes['seo'] ?? null) ? $changes['seo'] : [];
+
         return new PageBody(
-            array_key_exists('parentId', $changes) ? $changes['parentId'] : $body->parentId,
-            $changes['slug'] ?? $body->slug,
-            array_replace($body->seo, $changes['seo'] ?? []),
+            $parentId,
+            $slug,
+            array_replace($body->seo, $seoChanges),
             $body->slots,
         );
     }

@@ -56,7 +56,7 @@ final readonly class SetupStepRunner
         callable $uuidFactory,
     ): array {
         $existing = $this->privateState->load($location);
-        if ($existing === null && $this->privateState->hasEvidenceWithoutState($location)) {
+        if (! $existing instanceof LocalState && $this->privateState->hasEvidenceWithoutState($location)) {
             throw new BootstrapException(
                 'intent',
                 'state_missing_with_existing_evidence',
@@ -67,7 +67,7 @@ final readonly class SetupStepRunner
 
         $activeRoots = $this->activationFlow->resolveActiveTrustRoots($location, $existing);
 
-        if ($existing !== null) {
+        if ($existing instanceof LocalState) {
             if (($input->installationId !== null && $input->installationId !== $existing->installationId)
                 || ($input->activationId !== null && $input->activationId !== $existing->activationId)
                 || ($input->operationId !== null && $input->operationId !== $existing->operationId)) {
@@ -193,7 +193,7 @@ final readonly class SetupStepRunner
             'laravel' => 13,
             'postgresql' => 17,
             'os' => 'linux',
-            'architecture' => php_uname('m') === 'x86_64' ? 'x86_64' : php_uname('m'),
+            'architecture' => php_uname('m'),
         ];
         $allowedStudioIssuers = $resolvedInput->allowedStudioIssuers !== []
             ? $resolvedInput->allowedStudioIssuers
@@ -244,8 +244,8 @@ final readonly class SetupStepRunner
             $currentStage = 'verify_tree';
             try {
                 $verifiedTree = $this->stagingTree->verifyExistingTree(
-                    attemptDir: dirname((string) $state->verifiedTreePath),
-                    treeDir: (string) $state->verifiedTreePath,
+                    attemptDir: dirname($state->verifiedTreePath),
+                    treeDir: $state->verifiedTreePath,
                     manifest: $verifiedManifest,
                     expectedInventory: $savedInventory,
                     requireRunnableProduct: $this->requireRunnableProduct,
@@ -281,8 +281,8 @@ final readonly class SetupStepRunner
         [$maxSeq, $seqDig] = $this->activationFlow->advanceReleaseFloors($state, $verifiedManifest);
         $state = $state->with(
             maxSequence: $maxSeq,
-            sequenceDigests: $seqDig,
             stage: 'manifest_verified',
+            sequenceDigests: $seqDig,
         );
         $this->privateState->persist($location, $state);
 
@@ -368,12 +368,12 @@ final readonly class SetupStepRunner
 
         $state = $state->with(
             maxSequence: $maxSeq,
-            sequenceDigests: $seqDig,
             verified: $verifiedBlock,
             stage: 'verified',
             postconditionDigest: $postDigest,
             verifiedTreePath: $verifiedTree->treeDir,
             verifiedTreeDigest: $verifiedTree->treeDigest,
+            sequenceDigests: $seqDig,
         );
         $this->privateState->persist($location, $state);
         $this->privateState->appendDiagnosticLog($location, [

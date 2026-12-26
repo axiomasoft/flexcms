@@ -12,6 +12,7 @@ use FlexCMS\Delivery\Schema\Console\SchemaCommand;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Queue\Events\JobProcessing;
@@ -32,9 +33,9 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
             throw new RuntimeException('DeliverySchemaServiceProvider must register before SchemaSets is resolved.');
         }
 
-        $config = $this->app['config'];
-        if (! $config->has('database.connections.control') && is_array($config->get('database.connections.pgsql'))) {
-            $pgsql = $config->get('database.connections.pgsql');
+        $config = $this->app->make(Repository::class);
+        $pgsql = $config->get('database.connections.pgsql');
+        if (! $config->has('database.connections.control') && is_array($pgsql)) {
             $config->set('database.connections.control', array_merge($pgsql, [
                 'host' => getenv('DB_CONTROL_HOST') !== false ? (string) getenv('DB_CONTROL_HOST') : ($pgsql['host'] ?? '127.0.0.1'),
                 'port' => getenv('DB_CONTROL_PORT') !== false ? (string) getenv('DB_CONTROL_PORT') : ($pgsql['port'] ?? '5432'),
@@ -59,10 +60,7 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
     {
         if (class_exists(WriteBarrier::class)) {
             if ($this->app->bound(Kernel::class)) {
-                $kernel = $this->app->make(Kernel::class);
-                if (method_exists($kernel, 'prependMiddleware')) {
-                    $kernel->prependMiddleware(WriteBarrierMiddleware::class);
-                }
+                $this->prependWriteBarrier($this->app->make(Kernel::class));
             }
             if (class_exists(JobProcessing::class)) {
                 $this->app->make(Dispatcher::class)->listen(JobProcessing::class, static function (): void {
@@ -71,7 +69,7 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
             }
             if (class_exists(CommandStarting::class)) {
                 $this->app->make(Dispatcher::class)->listen(CommandStarting::class, static function (CommandStarting $event): void {
-                    $command = (string) ($event->command ?? '');
+                    $command = $event->command ?? '';
                     if (in_array($command, ['flex:extensions:run', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
                         (new WriteBarrier)->assertWritable();
                     }
@@ -83,6 +81,13 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
             $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static function (ArtisanStarting $event): void {
                 $event->artisan->resolveCommands([SchemaCommand::class]);
             });
+        }
+    }
+
+    private function prependWriteBarrier(Kernel $kernel): void
+    {
+        if ($kernel instanceof \Illuminate\Foundation\Http\Kernel) {
+            $kernel->prependMiddleware(WriteBarrierMiddleware::class);
         }
     }
 }

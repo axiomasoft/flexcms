@@ -15,7 +15,9 @@ use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
 
@@ -25,7 +27,7 @@ final class SiteRoutes
     {
         app('view')->addNamespace('sites', __DIR__.'/views');
         Livewire::component('sites.edit', EditNode::class);
-        app(ExceptionHandler::class)->dontReport([Denied::class, ScopeContextMismatch::class, ScopeAuthorityUnavailable::class, ScopeStale::class]);
+        app(ExceptionHandler::class)->reportable(static fn (Denied|ScopeContextMismatch|ScopeAuthorityUnavailable|ScopeStale $error): bool => false);
         app(ExceptionHandler::class)->renderable(static function (Denied|ScopeContextMismatch|ScopeAuthorityUnavailable|ScopeStale $error) {
             logger()->notice('sites.http.denied');
             $code = $error instanceof Denied ? $error->getCode() : 403;
@@ -37,7 +39,7 @@ final class SiteRoutes
         Route::middleware('web')->get('api/preview/{id}', [self::class, 'preview']);
     }
 
-    public function published(Request $request, string $slug)
+    public function published(Request $request, string $slug): Response|JsonResponse
     {
         $site = app(ResolveSite::class)->handle(SiteInput::http($request));
         if ($request->all() !== []) {
@@ -50,7 +52,7 @@ final class SiteRoutes
         return $request->is('api/*') ? response()->json($dto) : response()->view('sites::page', $dto);
     }
 
-    public function preview(Request $request, string $id)
+    public function preview(Request $request, string $id): JsonResponse
     {
         $site = app(ResolveSite::class)->handle(SiteInput::http($request));
         if ($request->all() !== []) {

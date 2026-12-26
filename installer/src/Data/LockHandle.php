@@ -7,7 +7,7 @@ namespace FlexCMS\Delivery\Bootstrap\Data;
 final class LockHandle
 {
     /**
-     * @param  resource  $stream
+     * @param  resource|null  $stream
      */
     public function __construct(
         public readonly string $lockPath,

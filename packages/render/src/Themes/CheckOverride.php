@@ -28,15 +28,15 @@ final class CheckOverride
         $originHashAvailable = $contract->previousBaseHash !== null;
         $originSourceMatchesDigest = $originHashAvailable
             && $contract->previousBaseSource !== null
-            && hash_equals((string) $contract->previousBaseHash, hash('sha256', $contract->previousBaseSource));
+            && hash_equals($contract->previousBaseHash, hash('sha256', $contract->previousBaseSource));
         $originSnapshotDigestMismatch = $originHashAvailable
             && $contract->previousBaseSource !== null
             && ! $originSourceMatchesDigest;
         $currentBaseAvailable = $contract->currentBaseHash !== null;
         $baseAvailable = $originSourceMatchesDigest && $currentBaseAvailable;
-        $baseChanged = $baseAvailable && ! hash_equals($override->baseHash, (string) $contract->currentBaseHash);
+        $baseChanged = $baseAvailable && ! hash_equals($override->baseHash, $contract->currentBaseHash);
         $originMismatch = $originHashAvailable
-            && ! hash_equals($override->baseHash, (string) $contract->previousBaseHash);
+            && ! hash_equals($override->baseHash, $contract->previousBaseHash);
         $basePathMismatch = $contract->expectedBasePath !== null
             && $override->basePath !== $contract->expectedBasePath;
 

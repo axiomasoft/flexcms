@@ -14,6 +14,7 @@ use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Data\BeforeAfter;
@@ -87,7 +88,7 @@ final class PreparePublication
         $activeManifest = $head->generation !== null ? $this->generations->load($scope, $head) : null;
         $nextGeneration = ($head->generation ?? 0) + 1;
 
-        $beforeNodeMap = $activeManifest !== null ? $activeManifest->nodes : [];
+        $beforeNodeMap = $activeManifest instanceof Manifest ? $activeManifest->nodes : [];
         $afterNodeMap = $beforeNodeMap;
         $explicitRevisionsMap = $changeSet->normalizedRevisions();
         foreach ($explicitRevisionsMap as $nodeId => $locales) {
@@ -97,7 +98,7 @@ final class PreparePublication
         }
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
             foreach ($locales as $locale => $expected) {
-                if (! is_int($expected) || ($beforeNodeMap[$nodeId][$locale] ?? null) !== $expected || isset($explicitRevisionsMap[$nodeId][$locale]) || ! in_array($changeSet->purpose, ['publish', 'rollback'], true)) {
+                if (($beforeNodeMap[$nodeId][$locale] ?? null) !== $expected || isset($explicitRevisionsMap[$nodeId][$locale]) || ! in_array($changeSet->purpose, ['publish', 'rollback'], true)) {
                     throw new PublicationException('invalid_withdrawal', 409);
                 }
                 unset($afterNodeMap[$nodeId][$locale]);
@@ -140,7 +141,7 @@ final class PreparePublication
         $effectiveThemeDefaults = EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $changeSet->theme, $changeSet->themeDefaultsByBlock);
         $effectiveLocked = $changeSet->lockedValuesByInstance !== []
             ? EffectiveValuesResolver::normalizeNestedMap($changeSet->lockedValuesByInstance)
-            : ($activeManifest !== null ? $activeManifest->lockedValues : []);
+            : ($activeManifest instanceof Manifest ? $activeManifest->lockedValues : []);
 
         $sharedValuesByLocale = [];
         foreach (EffectiveValuesResolver::resolveSectionsFromRevisions($afterRevs) as $locale => $secMap) {
@@ -187,17 +188,17 @@ final class PreparePublication
         }
 
         $canonicalDomain = $changeSet->canonicalDomain
-            ?? ($activeManifest !== null && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : $this->resolveCanonicalDomain($scope));
-        $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest !== null) ? $activeManifest->routes : [];
-        $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest !== null) ? $activeManifest->reservedSubtrees : [];
+            ?? ($activeManifest instanceof Manifest && $activeManifest->canonicalDomain !== '' ? $activeManifest->canonicalDomain : $this->resolveCanonicalDomain($scope));
+        $previousRoutes = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->routes : [];
+        $previousReservedSubtrees = ($changeSet->preservePreviousRoutes && $activeManifest instanceof Manifest) ? $activeManifest->reservedSubtrees : [];
         $mergedAliases = array_values(array_unique(array_map('strtolower', [
-            ...($activeManifest !== null ? $activeManifest->domainAliases : []),
+            ...($activeManifest instanceof Manifest ? $activeManifest->domainAliases : []),
             ...$this->resolveSiteDomainAliases($scope, $canonicalDomain),
             ...$changeSet->domainAliases,
         ])));
         $supportedLocales = $changeSet->supportedLocales !== []
             ? $changeSet->supportedLocales
-            : ($activeManifest !== null && $activeManifest->supportedLocales !== [] ? $activeManifest->supportedLocales : ['ru', 'en']);
+            : ($activeManifest instanceof Manifest && $activeManifest->supportedLocales !== [] ? $activeManifest->supportedLocales : ['ru', 'en']);
 
         $routeMap = $this->compileRoutes->handle($scope, $afterRevs, new RouteContributions(
             generation: $nextGeneration,
@@ -217,7 +218,7 @@ final class PreparePublication
         $this->validateMenuUrls($afterRevs, $routeMap);
 
         $catalogVerifications = [];
-        if ($changeSet->catalogAdapter !== null) {
+        if ($changeSet->catalogAdapter instanceof CatalogRouteAdapter) {
             foreach ($changeSet->routeContributions as $contrib) {
                 if ($contrib->owner === 'store.catalog' && $contrib->entityId !== null && $contrib->entityType !== null) {
                     $adapterCanonical = $changeSet->catalogAdapter->findCanonical($scope, $contrib->entityType, $contrib->entityId, $contrib->locale);
@@ -226,7 +227,7 @@ final class PreparePublication
                             'entityType' => $contrib->entityType,
                             'entityId' => $contrib->entityId,
                             'locale' => $contrib->locale,
-                            'canonicalSlug' => (string) $adapterCanonical['slug'],
+                            'canonicalSlug' => $adapterCanonical['slug'],
                         ];
                     }
                 }
@@ -253,10 +254,10 @@ final class PreparePublication
             nodes: $afterNodeMap,
             routes: $routeMap->entries,
             snapshots: $builtSnapshots['snapshots'],
-            activeExtensions: $changeSet->activeExtensions !== [] ? $changeSet->activeExtensions : ($activeManifest !== null ? $activeManifest->activeExtensions : []),
+            activeExtensions: $changeSet->activeExtensions !== [] ? $changeSet->activeExtensions : ($activeManifest instanceof Manifest ? $activeManifest->activeExtensions : []),
             grants: $manifestGrants,
             assets: $assets,
-            fallbackPackages: $activeManifest !== null ? $activeManifest->fallbackPackages : [],
+            fallbackPackages: $activeManifest instanceof Manifest ? $activeManifest->fallbackPackages : [],
             lockedValues: $effectiveLocked,
             themeDefaults: $effectiveThemeDefaults,
             reservedSubtrees: $routeMap->reservedSubtrees,
@@ -320,7 +321,7 @@ final class PreparePublication
         }
 
         $registry = $this->resolveRelease($release);
-        if ($registry === null) {
+        if (! $registry instanceof BlockRegistry) {
             throw new PublicationException('release_not_available', 422, "Release '{$release}' is not registered or unavailable.", ['release' => $release, 'activeRelease' => $this->registry->releaseId]);
         }
 
@@ -378,7 +379,7 @@ final class PreparePublication
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $revNum) {
                 try {
-                    $out[$nodeId][$locale] = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, (string) $locale), (int) $revNum));
+                    $out[$nodeId][$locale] = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum));
                 } catch (ContentException $e) {
                     throw new PublicationException($e->errorCode === 'hidden' ? 'missing_revision' : $e->errorCode, $e->errorCode === 'hidden' ? 404 : $e->httpStatus, "Unable to load revision {$nodeId}/{$locale}#{$revNum}: {$e->getMessage()}", ['nodeId' => $nodeId, 'locale' => $locale, 'revision' => $revNum], $e);
                 }
@@ -404,7 +405,7 @@ final class PreparePublication
                     continue;
                 }
                 foreach ($revision->body->items as $item) {
-                    if ($item->href === null || ! isset($hosts[rtrim(strtolower((string) (parse_url($item->href)['host'] ?? '')), '.')])) {
+                    if ($item->href === null || ! isset($hosts[rtrim(strtolower(parse_url($item->href)['host'] ?? ''), '.')])) {
                         continue;
                     }
                     try {
@@ -431,7 +432,7 @@ final class PreparePublication
         $canonicalLower = strtolower($canonicalDomain);
         $aliases = [];
         foreach (app(SiteDirectory::class)->domainHosts($scope) as $h) {
-            if (is_string($h) && strtolower($h) !== $canonicalLower) {
+            if (strtolower($h) !== $canonicalLower) {
                 $aliases[] = strtolower($h);
             }
         }

@@ -16,9 +16,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\Editors;
-use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class EditorsPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -38,19 +36,19 @@ final class EditorsPage extends Page implements HasTable, RequiresSiteRight
         return 'panel';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.access');
+        return self::trans('admin.nav.access');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.editors.navigation');
+        return self::trans('admin.editors.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.editors.plural_label');
+        return self::trans('admin.editors.plural_label');
     }
 
     /** @return list<Action> */
@@ -58,12 +56,12 @@ final class EditorsPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('invite')
-                ->label(__('admin.editors.actions.invite'))
+                ->label(self::trans('admin.editors.actions.invite'))
                 ->icon(Heroicon::OutlinedPlus)
-                ->modalHeading(__('admin.editors.actions.invite'))
+                ->modalHeading(self::trans('admin.editors.actions.invite'))
                 ->schema([
                     TextInput::make('login_key')
-                        ->label(__('admin.editors.columns.email'))
+                        ->label(self::trans('admin.editors.columns.email'))
                         ->required()
                         ->maxLength(191),
                     TextInput::make('password')
@@ -74,14 +72,16 @@ final class EditorsPage extends Page implements HasTable, RequiresSiteRight
                         ->maxLength(72),
                 ])
                 ->action(function (array $data): void {
+                    $loginKey = $data['login_key'] ?? '';
+                    $password = $data['password'] ?? '';
                     app(Editors::class)->add(static fn (): array => [
-                        'login_key' => (string) ($data['login_key'] ?? ''),
-                        'password' => (string) ($data['password'] ?? ''),
+                        'login_key' => is_string($loginKey) ? $loginKey : '',
+                        'password' => is_string($password) ? $password : '',
                     ]);
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.editors.messages.invited'))
+                        ->title(self::trans('admin.editors.messages.invited'))
                         ->send();
                 }),
         ];
@@ -93,47 +93,56 @@ final class EditorsPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('login_key')
-                    ->label(__('admin.editors.columns.email'))
+                    ->label(self::trans('admin.editors.columns.email'))
                     ->searchable(),
                 TextColumn::make('subject_id')
-                    ->label(__('admin.common.labels.id'))
+                    ->label(self::trans('admin.common.labels.id'))
                     ->copyable(),
                 TextColumn::make('role')
-                    ->label(__('admin.editors.columns.role'))
+                    ->label(self::trans('admin.editors.columns.role'))
                     ->badge()
                     ->color('primary'),
             ])
             ->recordActions([
                 Action::make('revoke')
-                    ->label(__('admin.editors.actions.revoke'))
+                    ->label(self::trans('admin.editors.actions.revoke'))
                     ->icon(Heroicon::OutlinedTrash)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (array $record): void {
-                        app(Editors::class)->revoke((string) ($record['subject_id'] ?? ''));
+                        $subjectId = $record['subject_id'] ?? '';
+                        app(Editors::class)->revoke(is_string($subjectId) ? $subjectId : '');
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.editors.messages.suspended'))
+                            ->title(self::trans('admin.editors.messages.suspended'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.editors.plural_label'));
+            ->emptyStateHeading(self::trans('admin.editors.plural_label'));
     }
 
-    /** @return array<string, array<string, mixed>> */
+    /** @return array<string, array<string, string>> */
     private function loadRecords(): array
     {
         $rows = [];
         foreach (app(Editors::class)->index() as $member) {
-            $id = (string) $member->subject_id;
+            $id = is_string($member->subject_id ?? null) ? $member->subject_id : '';
+            $loginKey = is_string($member->login_key ?? null) ? $member->login_key : '';
             $rows[$id] = [
                 'subject_id' => $id,
-                'login_key' => (string) $member->login_key,
-                'role' => __('admin.editors.label'),
+                'login_key' => $loginKey,
+                'role' => self::trans('admin.editors.label'),
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

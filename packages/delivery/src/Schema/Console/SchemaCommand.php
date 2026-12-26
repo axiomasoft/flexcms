@@ -50,7 +50,8 @@ final class SchemaCommand extends Command
         DatabaseManager $db,
         Repository $config,
     ): int {
-        $mode = (string) $this->option('mode');
+        $modeOpt = $this->option('mode');
+        $mode = is_string($modeOpt) ? $modeOpt : '';
         if (! in_array($mode, ['plan', 'compare', 'apply'], true)) {
             return $this->emitError('invalid_mode', "Invalid mode '{$mode}'. Expected plan, compare, or apply.");
         }
@@ -61,7 +62,8 @@ final class SchemaCommand extends Command
 
         $bootPlan = $this->laravel->make(ProfileRuntimeContext::class);
 
-        $requestedProfile = trim((string) $this->option('profile'));
+        $profileOpt = $this->option('profile');
+        $requestedProfile = is_string($profileOpt) ? trim($profileOpt) : '';
         $profile = $requestedProfile !== '' ? $requestedProfile : $bootPlan->profile();
         if ($profile !== $bootPlan->profile()) {
             return $this->emitError(
@@ -71,10 +73,14 @@ final class SchemaCommand extends Command
             );
         }
 
-        $connection = (string) $this->option('connection');
-        $database = (string) ($this->option('database') ?: $db->connection($connection)->getDatabaseName());
-        $schemaName = (string) ($this->option('schema') ?: 'public');
-        $mapPath = (string) ($this->option('map') ?: $this->laravel->basePath('profiles/schema-map.json'));
+        $connOpt = $this->option('connection');
+        $connection = is_string($connOpt) && $connOpt !== '' ? $connOpt : 'pgsql';
+        $dbOpt = $this->option('database');
+        $database = is_string($dbOpt) && $dbOpt !== '' ? $dbOpt : $db->connection($connection)->getDatabaseName();
+        $schemaOpt = $this->option('schema');
+        $schemaName = is_string($schemaOpt) && $schemaOpt !== '' ? $schemaOpt : 'public';
+        $mapOpt = $this->option('map');
+        $mapPath = is_string($mapOpt) && $mapOpt !== '' ? $mapOpt : $this->laravel->basePath('profiles/schema-map.json');
 
         if (! is_file($mapPath)) {
             return $this->emitError('missing_schema_map', "Schema map file not found: {$mapPath}", ['map' => $mapPath]);
@@ -89,8 +95,11 @@ final class SchemaCommand extends Command
             );
         }
         $mapBytes = file_get_contents($mapPath);
-        $diskMapSha = $mapBytes === false ? false : hash('sha256', $mapBytes);
-        if ($diskMapSha === false || ! hash_equals($bootPlan->schemaMap(), $diskMapSha)) {
+        if ($mapBytes === false) {
+            return $this->emitError('missing_schema_map', "Unable to read schema map file: {$mapPath}", ['map' => $mapPath]);
+        }
+        $diskMapSha = hash('sha256', $mapBytes);
+        if (! hash_equals($bootPlan->schemaMap(), $diskMapSha)) {
             return $this->emitError(
                 'schema_map_mismatch',
                 "Schema map '{$mapPath}' SHA-256 does not match verified ProfileRuntimeContext schemaMap digest.",
@@ -134,7 +143,8 @@ final class SchemaCommand extends Command
 
         /** @var list<string> $allowedSetIds */
         $allowedSetIds = $connSpec['allowedSetIds'] ?? [];
-        $rawSets = trim((string) $this->option('sets'));
+        $setsOpt = $this->option('sets');
+        $rawSets = is_string($setsOpt) ? trim($setsOpt) : '';
         $selectedSetIds = $rawSets === ''
             ? $allowedSetIds
             : array_values(array_filter(array_map('trim', explode(',', $rawSets)), static fn (string $v): bool => $v !== ''));
@@ -154,7 +164,7 @@ final class SchemaCommand extends Command
             'flexcms/delivery' => $basePath.'/packages/delivery',
         ];
         foreach ($expectedSets as $setSpec) {
-            if (is_array($setSpec) && isset($setSpec['package']) && is_string($setSpec['package'])) {
+            if (isset($setSpec['package']) && is_string($setSpec['package'])) {
                 $pkg = $setSpec['package'];
                 if (isset($bootPlan->schemaModules()[$pkg])) {
                     $trustedRoots[$pkg] = $basePath.'/'.SchemaComposition::directory($pkg);
@@ -168,7 +178,8 @@ final class SchemaCommand extends Command
 
         try {
             if ($connKey === 'app') {
-                $modules = $profileSpec['schemaModules'] ?? [];
+                /** @var array<string, array{version: int, deltaDigest: string, files: array<string, string>}> $modules */
+                $modules = is_array($profileSpec['schemaModules'] ?? null) ? $profileSpec['schemaModules'] : [];
                 if (array_map(static fn (array $module): int => $module['version'], $modules) !== $bootPlan->schemaModules()) {
                     throw new SchemaPlanException('set_metadata_mismatch', 'Release modules differ from the verified boot plan.');
                 }
@@ -180,8 +191,10 @@ final class SchemaCommand extends Command
 
             // Optionally bind verified previous-release migration SHA-256 hashes & catalog baseline for upgrades (T02-R1-04 / T02-R1-07).
             $previousCatalog = null;
-            $prevMapPath = trim((string) $this->option('previous-map'));
-            $prevMapExpectedSha = trim((string) $this->option('previous-map-sha256'));
+            $prevMapOpt = $this->option('previous-map');
+            $prevMapPath = is_string($prevMapOpt) ? trim($prevMapOpt) : '';
+            $prevMapShaOpt = $this->option('previous-map-sha256');
+            $prevMapExpectedSha = is_string($prevMapShaOpt) ? trim($prevMapShaOpt) : '';
             if ($prevMapPath !== '' || $prevMapExpectedSha !== '') {
                 if ($prevMapPath === '' || $prevMapExpectedSha === '') {
                     return $this->emitError(
@@ -222,9 +235,7 @@ final class SchemaCommand extends Command
                 /** @var array<string, string> $prevHashes */
                 $prevHashes = is_array($prevConnSpec['migrationHashes'] ?? null) ? $prevConnSpec['migrationHashes'] : [];
                 foreach ($prevHashes as $prevMigName => $prevMigSha) {
-                    if (is_string($prevMigName) && is_string($prevMigSha)) {
-                        $frozenHashes[$prevMigName] = $prevMigSha;
-                    }
+                    $frozenHashes[$prevMigName] = $prevMigSha;
                 }
 
                 $prevBaselines = is_array($prevMap['catalogBaselines'] ?? null) ? $prevMap['catalogBaselines'] : [];
@@ -247,9 +258,13 @@ final class SchemaCommand extends Command
                         $prevNames,
                     );
                 }
-                $previousCatalog = is_string($prevExpectedRef)
-                    ? SchemaCatalogSnapshot::pinned($rawPrev, $prevExpectedRef, $connection, $database, $schemaName)
-                    : SchemaCatalogSnapshot::fromNormalizedArray($rawPrev, $connection, $database, $schemaName);
+                /** @var array<string, mixed> $prevRaw */
+                $prevRaw = $rawPrev;
+                if (! is_string($prevExpectedRef)) {
+                    $previousCatalog = SchemaCatalogSnapshot::fromNormalizedArray($prevRaw, $connection, $database, $schemaName);
+                } else {
+                    $previousCatalog = SchemaCatalogSnapshot::pinned($prevRaw, $prevExpectedRef, $connection, $database, $schemaName);
+                }
             }
 
             // Load verified expectedCatalog and intermediate group catalogs from schema-map.json (T02-R1-01).
@@ -259,6 +274,7 @@ final class SchemaCommand extends Command
             $catalogBaselines = is_array($map['catalogBaselines'] ?? null) ? $map['catalogBaselines'] : [];
             $resolveCatalog = static function (mixed $entry) use ($catalogBaselines, $connection, $database, $schemaName): ?SchemaCatalogSnapshot {
                 if (is_array($entry)) {
+                    /** @var array<string, mixed> $entry */
                     return SchemaCatalogSnapshot::fromNormalizedArray($entry, $connection, $database, $schemaName);
                 }
                 if (is_string($entry) && is_array($catalogBaselines[$entry] ?? null)) {
@@ -270,7 +286,7 @@ final class SchemaCommand extends Command
 
             foreach ($connSpec['intermediateCatalogs'] ?? [] as $prefixKey => $rawRef) {
                 $snapshot = $resolveCatalog($rawRef);
-                if (is_string($prefixKey) && $snapshot !== null) {
+                if (is_string($prefixKey) && $snapshot instanceof SchemaCatalogSnapshot) {
                     $intermediateCatalogs[$prefixKey] = $snapshot;
                 }
             }
@@ -308,8 +324,10 @@ final class SchemaCommand extends Command
                 }
             }
 
+            $releaseOpt = $this->option('release');
+            $releaseId = is_string($releaseOpt) && $releaseOpt !== '' ? $releaseOpt : 't02';
             $policy = new SchemaPolicy(
-                releaseId: (string) $this->option('release'),
+                releaseId: $releaseId,
                 profile: $profile,
                 expectedDatabase: $database,
                 allowedSetIds: $allowedSetIds,
@@ -334,14 +352,15 @@ final class SchemaCommand extends Command
             $comparer = new CompareSchema($db, $migrator);
 
             $plan = $planner->handle($selectedSetIds, $connection);
-            if ($mode === 'plan' && $plan->expectedCatalog === null) {
+            if ($mode === 'plan' && ! $plan->expectedCatalog instanceof SchemaCatalogSnapshot) {
                 return $this->emitError(
                     'baseline_missing',
                     "Selected SchemaSet subset for '{$profile}/{$connKey}' has no verified catalog baseline in approved schema map.",
                     ['profile' => $profile, 'connection' => $connection, 'selectedSets' => $selectedSetIds],
                 );
             }
-            if ($this->option('json')) {
+            $asJson = $this->option('json');
+            if ($asJson) {
                 $this->laravel->make('migrator')->setOutput(new NullOutput);
             }
             $output = match ($mode) {
@@ -353,7 +372,7 @@ final class SchemaCommand extends Command
             return $this->emitError($e->errorCode, $e->getMessage(), $e->context);
         }
 
-        if ($this->option('json')) {
+        if ($asJson) {
             $this->output->writeln(
                 json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 OutputInterface::OUTPUT_RAW,

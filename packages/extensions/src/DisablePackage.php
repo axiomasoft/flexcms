@@ -16,26 +16,34 @@ use Illuminate\Support\Facades\DB;
  */
 final class DisablePackage implements DisablePackageAction
 {
+    /** @param array<string, mixed> $input */
     public function handle(SiteScope $site, Viewer $viewer, array $input): string
     {
-        Access::write($site, $viewer, 'extensions_disable', function ($release) use ($site, $input) {
+        $expected = $input['expected'] ?? null;
+        $package = $input['package'] ?? null;
+        $digest = $input['digest'] ?? null;
+        $operation = $input['operation'] ?? null;
+        if (! is_int($expected) || ! is_string($package) || ! is_string($digest) || ! is_string($operation)) {
+            throw new Denied('invalid', 422);
+        }
+        Access::write($site, $viewer, 'extensions_disable', function (string $release) use ($site, $input, $expected, $package, $digest): void {
             $row = RequestInstall::intent($site, $input, 'disable', $release);
             $inserted = DB::table('ext_requests')->insertOrIgnore($row + [
                 'stage' => 'disabled', 'history' => '["disabled"]',
-                'result_refs' => json_encode(['version' => $input['expected'] + 1], JSON_THROW_ON_ERROR),
+                'result_refs' => json_encode(['version' => $expected + 1], JSON_THROW_ON_ERROR),
             ]);
-            if (! $inserted) {
+            if ($inserted === 0) {
                 RequestInstall::replay($row);
 
                 return;
             }
-            if (Catalog::grant($site, $input['package'])->where('digest', $input['digest'])
-                ->where('version', $input['expected'])->whereNull('disabled_at')
-                ->update(['disabled_at' => DB::raw('clock_timestamp()'), 'version' => $input['expected'] + 1]) !== 1) {
+            if (Catalog::grant($site, $package)->where('digest', $digest)
+                ->where('version', $expected)->whereNull('disabled_at')
+                ->update(['disabled_at' => DB::raw('clock_timestamp()'), 'version' => $expected + 1]) !== 1) {
                 throw new Denied('stale', 409);
             }
         });
 
-        return $input['operation'];
+        return $operation;
     }
 }

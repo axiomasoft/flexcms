@@ -17,7 +17,7 @@ final class SnapshotNormalizer
      * @param  array<string, mixed>  $snapshot
      * @return array<string, mixed>
      */
-    public static function verifyAndNormalize(SiteScope $scope, array $snapshot, ?string $expectedCollection = null): array
+    public static function verifyAndNormalize(SiteScope $scope, array $snapshot, string $expectedCollection = ''): array
     {
         return InternalSnapshotNormalizer::verifyAndNormalize($scope, $snapshot, $expectedCollection);
     }

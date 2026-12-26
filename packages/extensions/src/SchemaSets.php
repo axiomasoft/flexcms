@@ -14,7 +14,7 @@ final class SchemaSets implements SchemaSetProvider
     public function sets(): array
     {
         return [new SchemaSet('flexcms/extensions', 'tenant', SchemaScope::Tenant,
-            dirname(__DIR__).'/database/migrations', 1, ['pgsql'], SchemaLifecycle::Module,
+            __DIR__.'/../database/migrations', 1, ['pgsql'], SchemaLifecycle::Module,
             prerequisiteSets: ['flexcms/sites:tenant'])];
     }
 }

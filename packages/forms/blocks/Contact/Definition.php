@@ -6,6 +6,7 @@ namespace FlexCMS\Forms\Blocks\Contact;
 
 final class Definition
 {
+    /** @return array<string, mixed> */
     public static function describe(): array
     {
         return [

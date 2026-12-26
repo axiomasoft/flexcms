@@ -82,7 +82,7 @@ final readonly class DistrictReconciler
                             'locale' => $row['locale'],
                             'version' => $row['version'],
                             'manualDistrict' => $row['district'],
-                            'oldSourceDigest' => (string) ($entryDigest ?? ''),
+                            'oldSourceDigest' => $entryDigest ?? '',
                             'newSourceDigest' => $currentDigest,
                             'reason' => 'manual_district_source_changed',
                         ];
@@ -97,7 +97,7 @@ final readonly class DistrictReconciler
                         'locale' => $row['locale'],
                         'version' => $row['version'],
                         'manualDistrict' => $row['district'],
-                        'oldSourceDigest' => (string) ($entryDigest ?? ''),
+                        'oldSourceDigest' => $entryDigest ?? '',
                         'newSourceDigest' => $currentDigest,
                         'reason' => 'unverified_district_origin',
                     ];
@@ -189,7 +189,7 @@ final readonly class DistrictReconciler
     /**
      * @param  list<array{id: string, locale: string, seen_version: int, old_district: string, new_district: string, source_digest: string}>  $staleUpdates
      * @param  list<array{id: string, locale: string, seen_version: int, old_district: string, reason: string}>  $staleNullResets
-     * @return array{updates: array<string, array<string, mixed>>, nulls: list<array<string, mixed>>}
+     * @return array{updates: array<string, array<string, mixed>>, nulls: list<array{id: string, locale: string, version: int, reason: string}>}
      */
     private function applyRemediations(SiteScope $scope, array $staleUpdates, array $staleNullResets): array
     {
@@ -214,7 +214,7 @@ final readonly class DistrictReconciler
                     false,
                 );
                 if ($ret !== null) {
-                    $newVer = (int) $ret->version;
+                    $newVer = self::int($ret->version);
                     $this->rows->upsertDistrictStateInTx(
                         db: $txDb,
                         scope: $scope,
@@ -256,7 +256,7 @@ final readonly class DistrictReconciler
                     $appliedNulls[] = [
                         'id' => $rst['id'],
                         'locale' => $rst['locale'],
-                        'version' => (int) $ret->version,
+                        'version' => self::int($ret->version),
                         'reason' => $rst['reason'],
                     ];
                 }
@@ -294,19 +294,38 @@ final readonly class DistrictReconciler
             false,
         );
 
-        return array_map(static fn (object $r): array => [
-            'id' => (string) $r->id,
-            'locale' => (string) $r->locale,
-            'version' => (int) $r->version,
-            'city_id' => (string) $r->city_id,
-            'title' => (string) $r->title,
-            'address' => $r->address !== null ? (string) $r->address : null,
-            'provider' => $r->provider !== null ? (string) $r->provider : null,
-            'point_code' => $r->point_code !== null ? (string) $r->point_code : null,
-            'district' => $r->district !== null ? (string) $r->district : null,
-            'state_origin' => $r->state_origin !== null ? (string) $r->state_origin : null,
-            'state_source_digest' => $r->state_source_digest !== null ? (string) $r->state_source_digest : null,
-            'state_recorded_version' => $r->state_recorded_version !== null ? (int) $r->state_recorded_version : null,
-        ], $rows);
+        return array_values(array_map(static function (mixed $r): array {
+            assert(is_object($r) && property_exists($r, 'id') && property_exists($r, 'locale')
+                && property_exists($r, 'version') && property_exists($r, 'city_id')
+                && property_exists($r, 'title') && property_exists($r, 'address')
+                && property_exists($r, 'provider') && property_exists($r, 'point_code')
+                && property_exists($r, 'district') && property_exists($r, 'state_origin')
+                && property_exists($r, 'state_source_digest') && property_exists($r, 'state_recorded_version'));
+
+            return [
+                'id' => self::str($r->id),
+                'locale' => self::str($r->locale),
+                'version' => self::int($r->version),
+                'city_id' => self::str($r->city_id),
+                'title' => self::str($r->title),
+                'address' => $r->address !== null ? self::str($r->address) : null,
+                'provider' => $r->provider !== null ? self::str($r->provider) : null,
+                'point_code' => $r->point_code !== null ? self::str($r->point_code) : null,
+                'district' => $r->district !== null ? self::str($r->district) : null,
+                'state_origin' => $r->state_origin !== null ? self::str($r->state_origin) : null,
+                'state_source_digest' => $r->state_source_digest !== null ? self::str($r->state_source_digest) : null,
+                'state_recorded_version' => $r->state_recorded_version !== null ? self::int($r->state_recorded_version) : null,
+            ];
+        }, $rows));
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) || is_float($value) ? (int) $value : 0;
     }
 }

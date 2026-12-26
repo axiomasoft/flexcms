@@ -21,6 +21,7 @@ final readonly class BlockSpec
      * @param  array<string, array<string, string>>  $lang
      * @param  list<array<string, mixed>>  $baseJs
      * @param  array<string, list<string>>  $requiredSlotsByVariant
+     * @param  list<string>  $childSlots
      */
     public function __construct(
         public string $key,

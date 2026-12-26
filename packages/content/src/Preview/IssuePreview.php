@@ -76,7 +76,7 @@ final class IssuePreview
 
         $docKey = new DocumentKey($scope, $draftVersion->nodeId, $draftVersion->locale);
         $draft = $this->rows->readDraft($scope, $docKey);
-        if ($draft === null) {
+        if (! $draft instanceof DraftDocument) {
             throw new ContentException('hidden', 404, "Draft '{$draftVersion->nodeId}' not found.");
         }
         if ($draft->version !== $draftVersion->version) {
@@ -111,7 +111,7 @@ final class IssuePreview
                     }
 
                     $previewProvider = $this->resolvePreviewProvider($placement->type);
-                    $effectiveSnapshot = $pickupSnapshot ?? ($this->snapshotProvider !== null
+                    $effectiveSnapshot = $pickupSnapshot ?? ($this->snapshotProvider instanceof Closure
                         ? ($this->snapshotProvider)($scope, $viewer, $placement)
                         : null);
 
@@ -145,7 +145,7 @@ final class IssuePreview
                     );
 
                     // Attach unified opaque `previewRef` directly onto each rendered row item so overrides emit `data-flex-ref`!
-                    if ($previewProvider !== null && $blockMarkers['items'] !== []) {
+                    if ($previewProvider instanceof BlockPreviewProvider && $blockMarkers['items'] !== []) {
                         $previewProvider->attachItemMarkers($viewData, $blockMarkers['items']);
                     }
 
@@ -173,7 +173,7 @@ final class IssuePreview
                     $blockHtml = $this->disableLiveActions($rendered->html);
                     $layerTrace[] = $rendered->trace[0] ?? [];
 
-                    $primaryRef = $blockMarkers['primary'] ?? '';
+                    $primaryRef = $blockMarkers['primary'];
                     $renderedFragments[] = sprintf(
                         '<div data-flex-ref="%s">%s</div>',
                         htmlspecialchars($primaryRef, ENT_QUOTES, 'UTF-8'),
@@ -283,7 +283,7 @@ final class IssuePreview
 
         $docKey = new DocumentKey($scope, (string) $record['nodeId'], (string) $record['locale']);
         $liveDraft = $this->rows->readDraft($scope, $docKey);
-        if ($liveDraft === null || $liveDraft->version !== $record['draftVersion']) {
+        if (! $liveDraft instanceof DraftDocument || $liveDraft->version !== $record['draftVersion']) {
             throw new ContentException('preview_stale', 409, 'Draft version changed; issue a new preview.');
         }
 
@@ -339,7 +339,7 @@ final class IssuePreview
     private function resolvePreviewProvider(string $blockType): ?BlockPreviewProvider
     {
         $registry = $this->previewRegistry;
-        if ($registry === null && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
+        if (! $registry instanceof BlockPreviewRegistry && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
             $registry = app(BlockPreviewRegistry::class);
         }
 
@@ -374,10 +374,12 @@ final class IssuePreview
 
         $effective = [];
         foreach ($spec->fields as $field => $fieldSpec) {
+            /** @var array<string, array<string, mixed>> $layers */
             $layers = ['locked' => $lockedValues, 'local' => $placement->overrides,
                 'shared' => $shared, 'call' => [], 'theme' => $themeDefaults,
                 'schema' => array_key_exists('default', $fieldSpec) ? [$field => $fieldSpec['default']] : []];
-            $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+            $allowedLayers = is_array($fieldSpec['allowedLayers'] ?? null) ? $fieldSpec['allowedLayers'] : array_keys($layers);
+            $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
             $resolved = $this->resolveField->handle($field, $layers,
                 static fn (mixed $value): bool => FieldSchemaValidator::accepts($fieldSpec, $value));
             $effective[$field] = $resolved['present'] ? $resolved['value'] : null;
@@ -399,7 +401,7 @@ final class IssuePreview
             return $view;
         }
 
-        if ($previewProvider !== null) {
+        if ($previewProvider instanceof BlockPreviewProvider) {
             $renderedItemKeys = $previewProvider->hydratePreview(
                 scope: $scope,
                 viewer: $viewer,
@@ -459,6 +461,7 @@ final class IssuePreview
         $sourceLink = $previewProvider?->sourceLink($placement->type);
 
         foreach ($spec->fields as $fieldId => $fieldSpec) {
+            /** @var array<string, array<string, mixed>> $layers */
             $layers = [
                 'locked' => $lockedValues,
                 'local' => $placement->overrides,
@@ -467,7 +470,7 @@ final class IssuePreview
                 'theme' => $themeDefaults,
                 'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
             ];
-            if ($strictLayers && isset($fieldSpec['allowedLayers'])) {
+            if ($strictLayers && isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers'])) {
                 $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'], true));
             }
             $resolved = $this->resolveField->handle(

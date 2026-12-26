@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use FlexCMS\Forms\Filament\FormsFilamentPlugin;
+use FlexCMS\Forms\Internal\ActiveFormSubmissionGate;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
@@ -16,6 +17,7 @@ use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\Viewer;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,16 +35,10 @@ final class FormsServiceProvider extends ServiceProvider
             });
         }
         $this->app->singleton(PresentForm::class);
-        $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, $app): void {
+        $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, Application $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
         });
-        $this->app->singleton(PublicFormSubmissionGate::class, static fn (): PublicFormSubmissionGate => new class implements PublicFormSubmissionGate
-        {
-            public function allowsSubmissions(): bool
-            {
-                return true;
-            }
-        });
+        $this->app->singleton(PublicFormSubmissionGate::class, ActiveFormSubmissionGate::class);
         if (class_exists(SiteCapabilities::class)) {
             $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {
                 $capabilities->enable('forms');
@@ -62,7 +58,7 @@ final class FormsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadViewsFrom(dirname(__DIR__).'/resources/views', 'forms');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'forms');
         // ReceiveSubmission verifies the session CSRF token after domain/action/version/size/rate checks.
         // Keep the same protection in console HTTP tests, where Laravel normally skips CSRF validation.
         Route::post('forms/contact/{permit}', static function (Request $request, string $permit) {
@@ -71,9 +67,9 @@ final class FormsServiceProvider extends ServiceProvider
 
                 return app(PublicExecution::class)->run($site, Viewer::guest(), PublicAction::SubmitForm, function () use ($request, $site, $permit) {
                     // Admission precedes bounded body access. Never materialize an unbounded request body.
-                    $bytes = (int) $request->header('Content-Length', 0);
+                    $bytes = (int) ($request->header('Content-Length') ?? '0');
                     $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes,
-                        static fn (int $limit) => stream_get_contents($request->getContent(true), $limit));
+                        static fn (int $limit): string|false => stream_get_contents($request->getContent(true), $limit));
 
                     return response()->view('forms::receipt', $receipt, 200, ['Cache-Control' => 'private, no-store']);
                 });

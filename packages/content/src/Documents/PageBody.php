@@ -21,7 +21,7 @@ final readonly class PageBody
         if ($slug === '' || mb_strlen($slug) > 120 || strpbrk($slug, "/\\\0<>") !== false) {
             throw new ContentException('invalid_slug', 422, "Invalid page slug '{$slug}'.");
         }
-        if ($parentId !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $parentId)) {
+        if ($parentId !== null && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $parentId) !== 1) {
             throw new ContentException('invalid_parent_id', 422, "Invalid parentId '{$parentId}'.");
         }
     }
@@ -47,7 +47,7 @@ final readonly class PageBody
         $slotsData = StrictJsonDecoder::normalizeMap($data['slots'] ?? null, 'invalid_slots', 'Page slots must be an object.');
         $slots = [];
         foreach ($slotsData as $slotName => $placementsData) {
-            if (! is_string($slotName) || ! is_array($placementsData)) {
+            if (! is_array($placementsData)) {
                 throw new ContentException('invalid_slots', 422, 'Invalid page slot entry.');
             }
             $slots[$slotName] = Slot::fromArray($slotName, $placementsData);

@@ -25,9 +25,8 @@ use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Session;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class PublicationPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -47,19 +46,19 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
         return 'publish';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.site');
+        return self::trans('admin.nav.site');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.publication.navigation');
+        return self::trans('admin.publication.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.publication.plural_label');
+        return self::trans('admin.publication.plural_label');
     }
 
     /** @return array{generation: ?int, theme: ?string, release: ?string, pagesCount: int} */
@@ -78,7 +77,7 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
             'generation' => $manifest?->generation,
             'theme' => $manifest?->theme,
             'release' => $manifest?->release,
-            'pagesCount' => count($manifest?->nodes ?? []),
+            'pagesCount' => $manifest instanceof Manifest ? count($manifest->nodes) : 0,
         ];
     }
 
@@ -87,11 +86,11 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
     {
         return [
             Action::make('publish')
-                ->label(__('admin.publication.actions.publish_now'))
+                ->label(self::trans('admin.publication.actions.publish_now'))
                 ->icon(Heroicon::OutlinedRocketLaunch)
                 ->color('primary')
                 ->requiresConfirmation()
-                ->modalHeading(__('admin.publication.actions.publish_now'))
+                ->modalHeading(self::trans('admin.publication.actions.publish_now'))
                 ->schema([
                     TextInput::make('theme')
                         ->label('Theme')
@@ -103,23 +102,25 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                     $viewer = app(Viewer::class);
                     $rows = app(GenerationRepository::class);
                     $base = $rows->load($scope, $rows->head($scope));
-                    $theme = trim((string) ($data['theme'] ?? ($base?->theme ?? 'agency')));
 
-                    if ($base === null) {
+                    if (! $base instanceof Manifest) {
                         Notification::make()
                             ->warning()
-                            ->title(__('admin.publication.messages.no_changes'))
+                            ->title(self::trans('admin.publication.messages.no_changes'))
                             ->send();
 
                         return;
                     }
+
+                    $rawTheme = $data['theme'] ?? null;
+                    $theme = trim(is_string($rawTheme) ? $rawTheme : $base->theme);
 
                     $reserved = app()->bound(ReservedSubtreeRegistry::class)
                         ? app(ReservedSubtreeRegistry::class)->all()
                         : [];
                     $changes = new ChangeSet(
                         baseGeneration: $base->generation,
-                        nodes: $base->nodes,
+                        revisions: $base->nodes,
                         snapshots: $base->snapshots,
                         grants: [],
                         theme: $theme,
@@ -127,12 +128,12 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                         reservedSubtrees: $reserved,
                         supportedLocales: $base->supportedLocales,
                     );
-                    $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, session()->getId());
+                    $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, Session::getId());
                     app(Publish::class)->handle($scope, $viewer, PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))));
 
                     Notification::make()
                         ->success()
-                        ->title(__('admin.publication.messages.published'))
+                        ->title(self::trans('admin.publication.messages.published'))
                         ->send();
                 }),
         ];
@@ -144,25 +145,25 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadGenerations())
             ->columns([
                 TextColumn::make('generation')
-                    ->label(__('admin.publication.columns.generation'))
+                    ->label(self::trans('admin.publication.columns.generation'))
                     ->badge()
                     ->color('primary'),
                 TextColumn::make('release_id')
-                    ->label(__('admin.publication.columns.release_id'))
+                    ->label(self::trans('admin.publication.columns.release_id'))
                     ->copyable(),
                 TextColumn::make('status')
-                    ->label(__('admin.publication.columns.status'))
+                    ->label(self::trans('admin.publication.columns.status'))
                     ->badge()
                     ->color(static fn (string $state): string => $state === 'active' ? 'success' : 'gray')
-                    ->formatStateUsing(static fn (string $state): string => __('admin.publication.statuses.'.$state)),
+                    ->formatStateUsing(static fn (string $state): string => self::trans('admin.publication.statuses.'.$state)),
                 TextColumn::make('pages_count')
-                    ->label(__('admin.publication.columns.pages_count')),
+                    ->label(self::trans('admin.publication.columns.pages_count')),
                 TextColumn::make('published_at')
-                    ->label(__('admin.publication.columns.published_at')),
+                    ->label(self::trans('admin.publication.columns.published_at')),
             ])
             ->recordActions([
                 Action::make('rollback')
-                    ->label(__('admin.publication.actions.rollback'))
+                    ->label(self::trans('admin.publication.actions.rollback'))
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->color('warning')
                     ->requiresConfirmation()
@@ -172,10 +173,11 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                         $viewer = app(Viewer::class);
                         $rows = app(GenerationRepository::class);
                         $base = $rows->load($scope, $rows->head($scope));
-                        $targetNum = (int) ($record['generationNumber'] ?? 0);
+                        $rawTarget = $record['generationNumber'] ?? null;
+                        $targetNum = is_int($rawTarget) ? $rawTarget : (is_string($rawTarget) ? (int) $rawTarget : 0);
                         $source = $rows->load($scope, new GenerationRef($scope->installationId, $scope->siteId, $targetNum));
 
-                        if ($base === null || $source === null || $source->generation >= $base->generation) {
+                        if (! $base instanceof Manifest || ! $source instanceof Manifest || $source->generation >= $base->generation) {
                             return;
                         }
 
@@ -183,11 +185,11 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.publication.messages.rolled_back'))
+                            ->title(self::trans('admin.publication.messages.rolled_back'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.publication.history'));
+            ->emptyStateHeading(self::trans('admin.publication.history'));
     }
 
     private function rollbackTo(SiteScope $scope, Viewer $viewer, Manifest $base, Manifest $source): void
@@ -203,7 +205,7 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
             : [];
         $changes = new ChangeSet(
             baseGeneration: $base->generation,
-            nodes: $source->nodes,
+            revisions: $source->nodes,
             snapshots: $source->snapshots,
             grants: [],
             theme: $source->theme,
@@ -213,11 +215,11 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
             supportedLocales: $base->supportedLocales,
             withdrawals: $removed,
         );
-        $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, session()->getId());
+        $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, Session::getId());
         app(Publish::class)->handle($scope, $viewer, PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))));
     }
 
-    /** @return array<string, array<string, mixed>> */
+    /** @return array<string, array{generationNumber: int, generation: string, release_id: string, status: string, pages_count: int, published_at: string}> */
     private function loadGenerations(): array
     {
         $scope = app(SiteScope::class);
@@ -226,18 +228,28 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
         $out = [];
 
         foreach ($rows->listGenerations($scope) as $item) {
-            $gen = (int) ($item['generation'] ?? 0);
+            $rawGen = $item['generation'] ?? null;
+            $gen = is_int($rawGen) ? $rawGen : (is_string($rawGen) ? (int) $rawGen : 0);
             $manifest = $rows->load($scope, new GenerationRef($scope->installationId, $scope->siteId, $gen));
+            $fallbackRelease = is_string($item['release'] ?? null) ? $item['release'] : '—';
+            $publishedAt = is_string($item['created_at'] ?? null) ? $item['created_at'] : '—';
             $out['g'.$gen] = [
                 'generationNumber' => $gen,
                 'generation' => 'g'.$gen,
-                'release_id' => (string) ($manifest?->release ?? ($item['release'] ?? '—')),
+                'release_id' => $manifest instanceof Manifest ? $manifest->release : $fallbackRelease,
                 'status' => $gen === $head->generation ? 'active' : 'superseded',
-                'pages_count' => count($manifest?->nodes ?? []),
-                'published_at' => (string) ($item['created_at'] ?? '—'),
+                'pages_count' => $manifest instanceof Manifest ? count($manifest->nodes) : 0,
+                'published_at' => $publishedAt,
             ];
         }
 
         return $out;
+    }
+
+    private static function trans(string $key): string
+    {
+        $translated = __($key);
+
+        return is_string($translated) ? $translated : $key;
     }
 }

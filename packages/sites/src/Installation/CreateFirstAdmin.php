@@ -10,6 +10,7 @@ use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Context\Laravel\WorkAuthentication;
+use CoreX\Data\Data\DataScope;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
@@ -32,12 +33,12 @@ final class CreateFirstAdmin
         // CoreX requires lifecycle activation outside a caller transaction. Runtime stays closed until ready.
         $user = app(SiteUserProvider::class)->member($scope, $install->subjectId, 1);
 
-        return app(WorkAuthentication::class)->run($user, fn () => app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function ($data) use ($user, $install) {
+        return app(WorkAuthentication::class)->run($user, fn (): SubjectRef => app(SiteExecution::class)->run($scope, Viewer::authenticated($scope), function (DataScope $data) use ($user, $install): SubjectRef {
             $this->activate($install);
 
             // RunStep owns this transaction and admission on the Delivery path.
-            return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
-                fn () => $this->assignRights($install, $user, self::rights())));
+            return DB::transaction(fn (): SubjectRef => app(WorkScopeRunner::class)->run($data,
+                fn (): SubjectRef => $this->assignRights($install, $user, self::rights())));
         })
         );
     }
@@ -50,7 +51,7 @@ final class CreateFirstAdmin
             throw new Denied('credentials');
         }
 
-        DB::transaction(function () use ($install, $input) {
+        DB::transaction(function () use ($install, $input): void {
             $key = $input->key->columns();
             DB::table('sit_sites')->where($key)->lockForUpdate()->first();
             $install->account();
@@ -63,7 +64,7 @@ final class CreateFirstAdmin
             }
             $row = $users->count() === 1 ? $users->where($key)->where('subject_id', $install->subjectId)
                 ->where('login_key', $input->login)->whereNull('revoked_at')->where('version', 1)->first() : null;
-            if (! $row || ! Hash::check($input->password, $row->password_hash)) {
+            if ($row === null || ! is_string($row->password_hash) || ! Hash::check($input->password, $row->password_hash)) {
                 throw new Denied('admin_conflict', 409);
             }
         });
@@ -82,20 +83,26 @@ final class CreateFirstAdmin
 
     public const array EDITOR = ['panel', 'read', 'field.title.read', 'write', 'field.title.write', 'preview'];
 
-    /** Matrix recorded by the one-shot W1 installer. */
+    /**
+     * Matrix recorded by the one-shot W1 installer.
+     *
+     * @return list<string>
+     */
     public static function rights(): array
     {
         return ResolveSite::isStore() ? [...self::RIGHTS, 'orders'] : self::RIGHTS;
     }
 
+    /** @return list<string> */
     public static function editorialRights(): array
     {
         $rights = self::rights();
-        $rights = [...$rights, ...array_diff(self::EDITOR, $rights), 'publish', 'inbox'];
+        $rights = [...$rights, ...array_values(array_diff(self::EDITOR, $rights)), 'publish', 'inbox'];
 
         return ResolveSite::isStore() ? [...$rights, 'catalog'] : $rights;
     }
 
+    /** @param list<string> $rights */
     public static function matchesRights(string $role, array $rights): bool
     {
         $matrix = DB::table('aut_role_matrix')->where('role_id', $role);
@@ -112,15 +119,20 @@ final class CreateFirstAdmin
         return $this->assignRights($install, $user, self::editorialRights());
     }
 
+    /** @param list<string> $rights */
     private function assignRights(VerifiedInstall $install, SiteUser $user, array $rights): SubjectRef
     {
         $install->account();
-        if ($user->principalId() !== $install->subjectId || auth()->user() != $user) {
+        $current = SiteUser::fromGuard();
+        if ($user->principalId() !== $install->subjectId || ! $current instanceof SiteUser
+            || $current->principalId() !== $user->principalId()
+            || $current->version !== $user->version
+            || ! $current->scope->equals($user->scope)) {
             throw new Denied('principal');
         }
         app(ResolveSite::class)->assertCurrent($user->scope);
 
-        return DB::transaction(function () use ($user, $rights) {
+        return DB::transaction(function () use ($user, $rights): SubjectRef {
             $roles = app(RoleAdministration::class);
             $role = $roles->create('administrator', 'Administrator');
             DB::table('aut_roles')->where('id', $role)->lockForUpdate()->first();

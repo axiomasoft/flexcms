@@ -13,6 +13,7 @@ final readonly class CompatibilityEntry
      * @param  array<string, mixed>  $sourceDiff
      * @param  array<string, mixed>  $expectedInputs
      * @param  array<string, mixed>  $assets
+     * @param  array<string, mixed>  $comparisons
      */
     public function __construct(
         public string $block,

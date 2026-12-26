@@ -45,7 +45,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
 
         $renderedItemKeys = [];
         $items = [];
-        $rawItems = $resolvedSnapshot !== null ? array_slice($resolvedSnapshot->items, 0, $limit) : [];
+        $rawItems = $resolvedSnapshot instanceof RecordSnapshot ? array_slice($resolvedSnapshot->items, 0, $limit) : [];
         foreach ($rawItems as $row) {
             $item = new stdClass;
             $item->id = (string) ($row['id'] ?? '');
@@ -86,7 +86,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
         return [
             'revision' => $snapshot->revision,
             'sourceDigest' => $snapshot->sourceDigest,
-            'itemKeys' => array_values(array_map(static fn (array $r): string => (string) ($r['id'] ?? ''), $snapshot->items)),
+            'itemKeys' => array_map(static fn (array $r): string => is_scalar($r['id'] ?? null) ? (string) $r['id'] : '', $snapshot->items),
             'count' => count($snapshot->items),
         ];
     }
@@ -97,8 +97,13 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
             return;
         }
         foreach ($viewData->items as $rowObj) {
-            $itemId = (string) ($rowObj->id ?? '');
+            if (! is_object($rowObj)) {
+                continue;
+            }
+            $rawId = property_exists($rowObj, 'id') ? $rowObj->id : null;
+            $itemId = is_scalar($rawId) ? (string) $rawId : '';
             if ($itemId !== '' && isset($itemTokens[$itemId])) {
+                /** @var stdClass $rowObj */
                 $rowObj->previewRef = $itemTokens[$itemId];
             }
         }
@@ -108,7 +113,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
     {
         if (function_exists('app') && app()->bound(RecordSnapshot::class)) {
             $bound = app(RecordSnapshot::class);
-            if ($bound instanceof RecordSnapshot && $bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
+            if ($bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
                 return $bound;
             }
         }

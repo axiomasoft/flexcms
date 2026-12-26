@@ -75,7 +75,7 @@ final class PathGuard
 
         $segments = explode('/', $relativePath);
         foreach ($segments as $segment) {
-            if ($segment === '' || $segment === '.' || $segment === '..') {
+            if (in_array($segment, ['', '.', '..'], true)) {
                 throw new DomainException("path_traversal:{$relativePath}");
             }
         }
@@ -127,7 +127,7 @@ final class PathGuard
             $entries = scandir($current);
             if ($entries === false || ! in_array($segment, $entries, true)) {
                 $lower = strtolower($segment);
-                foreach ($entries ?: [] as $candidate) {
+                foreach ($entries === false ? [] : $entries as $candidate) {
                     if ($candidate !== '.' && $candidate !== '..' && strtolower($candidate) === $lower) {
                         throw new DomainException("case_mismatch:{$relativePath}");
                     }
@@ -177,12 +177,14 @@ final class PathGuard
         $files = [];
         $seenLower = [];
         self::$directoryScans++;
+        /** @var RecursiveIteratorIterator<RecursiveDirectoryIterator> $iterator */
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($realDir, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST,
         );
 
         foreach ($iterator as $entry) {
+            /** @var \SplFileInfo $entry */
             $pathname = $entry->getPathname();
             if ($entry->isLink() || is_link($pathname)) {
                 throw new DomainException('symlink_forbidden:'.substr($pathname, strlen($realDir) + 1));

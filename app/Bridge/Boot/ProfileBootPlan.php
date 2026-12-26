@@ -8,6 +8,14 @@ use RuntimeException;
 
 final readonly class ProfileBootPlan
 {
+    /**
+     * @param  list<string>  $providers
+     * @param  array<string, class-string>  $modules
+     * @param  array<string, mixed>  $permissions
+     * @param  array<string, string>  $writers
+     * @param  array<string, int>  $schemaModules
+     * @param  array<string, mixed>  $release
+     */
     public function __construct(
         public string $profile,
         public array $providers,
@@ -23,23 +31,31 @@ final readonly class ProfileBootPlan
     public static function fromVerifiedFile(string $path): self
     {
         $bytes = file_get_contents($path);
-        if (! hash_equals((string) getenv('PROFILE_PLAN_SHA256'), hash('sha256', $bytes))) {
+        if ($bytes === false || ! hash_equals((string) getenv('PROFILE_PLAN_SHA256'), hash('sha256', $bytes))) {
             throw new RuntimeException('boot plan digest');
         }
 
-        return new self(...json_decode($bytes, true, flags: JSON_THROW_ON_ERROR));
+        $decoded = json_decode($bytes, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($decoded)) {
+            throw new RuntimeException('boot plan payload');
+        }
+
+        return new self(...$decoded);
     }
 
+    /** @return list<string> */
     public function providers(): array
     {
         return $this->providers;
     }
 
+    /** @return array<string, class-string> */
     public function modules(): array
     {
         return $this->modules;
     }
 
+    /** @return array<string, mixed> */
     public function permissions(): array
     {
         return $this->permissions;

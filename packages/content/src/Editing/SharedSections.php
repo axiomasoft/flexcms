@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Editing;
 
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
@@ -26,7 +27,7 @@ final readonly class SharedSections
         $sections = [];
         foreach ($this->rows->sectionIds($scope) as $id) {
             $key = new DocumentKey($scope, $id, $locale);
-            if ($this->rows->latestRevisionNumber($scope, $key) === 0 && $this->rows->readDraft($scope, $key) === null) {
+            if ($this->rows->latestRevisionNumber($scope, $key) === 0 && ! $this->rows->readDraft($scope, $key) instanceof DraftDocument) {
                 continue;
             }
             $this->load($scope, $viewer, $locale, $id, $sections, []);
@@ -45,7 +46,10 @@ final readonly class SharedSections
         return $sections;
     }
 
-    /** @param array<string, array<string, mixed>> $sections @param list<string> $stack */
+    /**
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  list<string>  $stack
+     */
     private function load(SiteScope $scope, Viewer $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false, bool $activeDrafts = false): void
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);

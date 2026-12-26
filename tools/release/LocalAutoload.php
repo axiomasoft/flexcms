@@ -49,7 +49,11 @@ final class LocalAutoload
             }
         }
         // Longest prefixes first so sub-namespaces (Blocks\, Bootstrap\) win over parent namespaces.
-        uksort($map, static fn (string $a, string $b): int => strlen($b) <=> strlen($a) ?: strcmp($a, $b));
+        uksort($map, static function (string $a, string $b): int {
+            $cmp = strlen($b) <=> strlen($a);
+
+            return $cmp !== 0 ? $cmp : strcmp($a, $b);
+        });
 
         return $map;
     }

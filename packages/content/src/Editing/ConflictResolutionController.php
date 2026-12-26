@@ -13,6 +13,7 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
@@ -28,7 +29,11 @@ final class ConflictResolutionController
         private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
     ) {}
 
-    /** @param array<string, array<string, mixed>> $originalSections */
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  array<string, array<string, mixed>>  $originalSections
+     */
     public function openConflict(
         EditPage $page,
         SiteScope $scope,
@@ -43,6 +48,9 @@ final class ConflictResolutionController
         DraftPatch $intent,
     ): void {
         $authorizer->assertAllowed($scope, $viewer, 'preview', $page->nodeId);
+        if (! $page->form instanceof FormState) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
+        }
         $base = $mapper->toForm(
             $scope,
             $viewer,
@@ -72,6 +80,7 @@ final class ConflictResolutionController
         $this->refreshComparison($page, $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf));
     }
 
+    /** @param callable(SiteScope, SiteUser): string $bindingOf */
     public function assertConflictAccess(
         EditPage $page,
         SiteScope $scope,
@@ -85,16 +94,24 @@ final class ConflictResolutionController
         if ($page->editorBinding !== $bindingOf($scope, $principal)) {
             throw new ContentException('hidden', 404, 'Editor is unavailable.');
         }
-        if (! isset($page->conflictDetails['fields'])) {
+        if (! isset($page->conflictDetails['fields']) || ! is_array($page->conflictDetails['fields'])) {
             throw new ContentException('confirmation_required', 409, 'Сначала сравните версии.');
         }
         foreach ($page->conflictDetails['fields'] as $row) {
-            $action = $row['op']['op'] === 'set_section_field' ? 'section_write' : 'write';
-            $authorizer->assertAllowed($scope, $viewer, 'read', $page->nodeId, $row['fieldId']);
-            $authorizer->assertAllowed($scope, $viewer, $action, $page->nodeId, $row['fieldId']);
+            if (! is_array($row) || ! is_array($row['op'] ?? null)) {
+                continue;
+            }
+            $action = ($row['op']['op'] ?? '') === 'set_section_field' ? 'section_write' : 'write';
+            $fieldId = is_string($row['fieldId'] ?? null) ? $row['fieldId'] : null;
+            $authorizer->assertAllowed($scope, $viewer, 'read', $page->nodeId, $fieldId);
+            $authorizer->assertAllowed($scope, $viewer, $action, $page->nodeId, $fieldId);
         }
     }
 
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     */
     public function chooseConflict(
         EditPage $page,
         SiteScope $scope,
@@ -111,21 +128,31 @@ final class ConflictResolutionController
         if ($this->refreshComparison($page, $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf))) {
             return;
         }
-        if (! isset($page->conflictDetails['fields'][$index]) || ! in_array($choice, ['mine', 'current'], true)) {
+        if ($page->conflictDetails === null || ! is_array($page->conflictDetails['fields'] ?? null) || ! isset($page->conflictDetails['fields'][$index]) || ! in_array($choice, ['mine', 'current'], true)) {
             throw new ContentException('invalid_input', 422, 'Выберите один из вариантов поля.');
         }
-        $page->conflictDetails['choices'][$index] = $choice;
-        $page->conflictDetails['plan'] = null;
-        if (count($page->conflictDetails['choices']) === count($page->conflictDetails['fields'])) {
+        $details = $page->conflictDetails;
+        /** @var array<int, string> $choices */
+        $choices = is_array($details['choices'] ?? null) ? $details['choices'] : [];
+        $choices[$index] = $choice;
+        $details['choices'] = $choices;
+        $details['plan'] = null;
+        $page->conflictDetails = $details;
+        if (count($choices) === count($details['fields'])) {
             $key = 'resolve-'.bin2hex(random_bytes(16));
             $patch = $this->chosenPatch($page, $key);
-            $page->conflictDetails['plan'] = [
+            $details['plan'] = [
                 'key' => $key,
                 'impact' => $this->conflictImpact($page, $scope, $viewer, $authorizer, $rows, $mapper, $impactPreview, $loadDraft, $patch),
             ];
+            $page->conflictDetails = $details;
         }
     }
 
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     */
     public function confirmConflict(
         EditPage $page,
         SiteScope $scope,
@@ -140,8 +167,8 @@ final class ConflictResolutionController
         string $reviewKey,
     ): void {
         $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
-        $plan = $page->conflictDetails['plan'];
-        if ($plan === null || ! hash_equals($plan['key'], $reviewKey)) {
+        $plan = is_array($page->conflictDetails['plan'] ?? null) ? $page->conflictDetails['plan'] : null;
+        if ($plan === null || ! is_string($plan['key'] ?? null) || ! hash_equals($plan['key'], $reviewKey)) {
             throw new ContentException('confirmation_required', 409, 'Сначала выберите варианты полей.');
         }
         $patch = $this->chosenPatch($page, $plan['key']);
@@ -155,10 +182,12 @@ final class ConflictResolutionController
                     }
                     $rows->lockNode($scope, $page->nodeId);
                     $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
-                    $sections = array_keys($page->conflictDetails['dependencies']);
+                    /** @var array<string, mixed> $deps */
+                    $deps = is_array($page->conflictDetails['dependencies'] ?? null) ? $page->conflictDetails['dependencies'] : [];
+                    $sections = array_keys($deps);
                     sort($sections, SORT_STRING);
                     foreach ($sections as $id) {
-                        $rows->lockNode($scope, (string) $id);
+                        $rows->lockNode($scope, $id);
                     }
                     $fresh = $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf);
                     if (($row['operation_key'] ?? null) !== $patch->operationKey) {
@@ -208,6 +237,10 @@ final class ConflictResolutionController
         $page->status = $receipt === null ? 'loaded' : 'accepted';
     }
 
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     */
     public function refreshBeforeRender(
         EditPage $page,
         SiteScope $scope,
@@ -220,13 +253,17 @@ final class ConflictResolutionController
         callable $bindingOf,
     ): void {
         $this->refreshComparison($page, $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf));
-        $plan = $page->conflictDetails['plan'];
-        if ($plan !== null && $plan['impact'] !== $this->conflictImpact($page, $scope, $viewer, $authorizer, $rows, $mapper, $impactPreview, $loadDraft, $this->chosenPatch($page, $plan['key']))) {
+        $plan = is_array($page->conflictDetails['plan'] ?? null) ? $page->conflictDetails['plan'] : null;
+        if ($plan !== null && is_string($plan['key'] ?? null) && $plan['impact'] !== $this->conflictImpact($page, $scope, $viewer, $authorizer, $rows, $mapper, $impactPreview, $loadDraft, $this->chosenPatch($page, $plan['key']))) {
             $this->invalidateChoices($page);
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @return array<string, mixed>
+     */
     private function comparison(
         EditPage $page,
         SiteScope $scope,
@@ -241,25 +278,31 @@ final class ConflictResolutionController
         $draft = $loadDraft($scope);
         $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
         $current = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections, lockedOverride: $page->lockedValuesByInstance);
-        if ($current->schemaRef !== $page->conflictDetails['schema']) {
+        $details = $page->conflictDetails ?? [];
+        if ($current->schemaRef !== ($details['schema'] ?? null)) {
             throw new ContentException('field_unavailable', 409, 'Схема полей изменилась.');
         }
-        $fields = $page->conflictDetails['fields'];
+        $fields = is_array($page->conflictDetails['fields'] ?? null) ? $page->conflictDetails['fields'] : [];
         $dependencies = [];
         foreach ($fields as &$row) {
+            if (! is_array($row)) {
+                continue;
+            }
             $now = DraftConflict::read($current, $row);
-            if (($now['binding'] ?? null) !== ($row['base']['binding'] ?? null)) {
+            $baseRow = is_array($row['base'] ?? null) ? $row['base'] : [];
+            if (($now['binding'] ?? null) !== ($baseRow['binding'] ?? null)) {
                 throw new ContentException('field_unavailable', 409, 'Привязка поля изменилась.');
             }
             $row['current'] = $now;
-            $row['overlap'] = $row['base'] !== $now;
-            $id = $now['binding'][2] ?? null;
+            $row['overlap'] = $baseRow !== $now;
+            $id = is_string($now['binding'][2] ?? null) ? $now['binding'][2] : null;
             while ($id !== null && ! isset($dependencies[$id])) {
                 $authorizer->assertAllowed($scope, $viewer, 'read', $id);
                 $key = new DocumentKey($scope, $id, $page->locale);
                 $active = $rows->readDraft($scope, $key);
                 $dependencies[$id] = [$sections[$id]['version'] ?? null, $active?->version];
-                $id = $sections[$id]['values']['preset'] ?? null;
+                $nextId = $sections[$id]['values']['preset'] ?? null;
+                $id = is_string($nextId) ? $nextId : null;
             }
         }
         unset($row);
@@ -270,14 +313,15 @@ final class ConflictResolutionController
     /** @param array<string, mixed> $fresh */
     private function refreshComparison(EditPage $page, array $fresh): bool
     {
-        if ($page->conflictDetails['fields'] === $fresh['fields']
-            && ($page->conflictDetails['version'] ?? null) === $fresh['version']
-            && $page->conflictDetails['revision'] === $fresh['revision']
-            && $page->conflictDetails['dependencies'] === $fresh['dependencies']) {
+        $details = $page->conflictDetails ?? [];
+        if (($details['fields'] ?? null) === $fresh['fields']
+            && ($details['version'] ?? null) === $fresh['version']
+            && ($details['revision'] ?? null) === $fresh['revision']
+            && ($details['dependencies'] ?? null) === $fresh['dependencies']) {
             return false;
         }
-        $changed = isset($page->conflictDetails['version']);
-        $page->conflictDetails = array_replace($page->conflictDetails, $fresh);
+        $changed = isset($details['version']);
+        $page->conflictDetails = array_replace($details, $fresh);
         if ($changed) {
             $this->invalidateChoices($page);
         }
@@ -287,27 +331,42 @@ final class ConflictResolutionController
 
     private function invalidateChoices(EditPage $page): void
     {
-        $page->conflictDetails['code'] = 'impact_changed';
-        $page->conflictDetails['choices'] = [];
-        $page->conflictDetails['plan'] = null;
+        $details = $page->conflictDetails ?? [];
+        $details['code'] = 'impact_changed';
+        $details['choices'] = [];
+        $details['plan'] = null;
+        $page->conflictDetails = $details;
     }
 
     private function chosenPatch(EditPage $page, string $key): DraftPatch
     {
-        $review = $page->conflictDetails;
+        $review = $page->conflictDetails ?? [];
+        /** @var list<array<string, mixed>> $fields */
+        $fields = is_array($review['fields'] ?? null) ? $review['fields'] : [];
+        $choices = is_array($review['choices'] ?? null) ? $review['choices'] : [];
+        /** @var list<array<string, mixed>> $operations */
         $operations = [];
-        foreach ($review['fields'] as $index => $row) {
-            if (($review['choices'][$index] ?? null) === 'mine') {
-                $operations[] = $row['op'];
-            } elseif (($review['choices'][$index] ?? null) !== 'current') {
+        foreach ($fields as $index => $row) {
+            $choice = $choices[$index] ?? null;
+            if ($choice === 'mine') {
+                /** @var array<string, mixed> $op */
+                $op = is_array($row['op'] ?? null) ? $row['op'] : [];
+                $operations[] = $op;
+            } elseif ($choice !== 'current') {
                 throw new ContentException('confirmation_required', 409, 'Выберите вариант каждого поля.');
             }
         }
+        $version = is_int($review['version'] ?? null) ? $review['version'] : 0;
+        $schema = is_string($review['schema'] ?? null) ? $review['schema'] : '';
+        $revision = is_int($review['revision'] ?? null) ? $review['revision'] : null;
 
-        return new DraftPatch($page->nodeId, $page->locale, $review['version'], $review['schema'], $key, $operations, $review['revision']);
+        return new DraftPatch($page->nodeId, $page->locale, $version, $schema, $key, $operations, $revision);
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @return list<array<string, mixed>>
+     */
     private function conflictImpact(
         EditPage $page,
         SiteScope $scope,
@@ -326,8 +385,8 @@ final class ConflictResolutionController
         $after = $mapper->applyPatch($draft, $patch, $page->lockedValuesByInstance);
         $impact = [];
         foreach ($patch->operations as $op) {
-            if ($draft->body instanceof SectionBody) {
-                $field = $op['fieldId'];
+            if ($draft->body instanceof SectionBody && $after->body instanceof SectionBody) {
+                $field = is_string($op['fieldId'] ?? null) ? $op['fieldId'] : '';
                 $summary = $this->impactController->sharedImpact(
                     $page,
                     $scope,

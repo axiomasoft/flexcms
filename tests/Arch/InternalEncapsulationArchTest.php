@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Publication\Internal\EffectiveValuesResolver;
+use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
@@ -36,12 +39,12 @@ final class InternalEncapsulationArchTest extends TestCase
      */
     private const array APP_ALLOWLIST = [
         // Host publication panel/authorizer wiring inside app/ (non-package composition root).
-        'app/Bridge/Admin/SitePanel.php' => ['FlexCMS\\Content\\Internal\\ContentAuthorizer'],
-        'app/Providers/PublicationBindings.php' => ['FlexCMS\\Publication\\Internal\\PublicationAuthorizer'],
-        'app/Publication/HideExtension.php' => ['FlexCMS\\Publication\\Internal\\PublicationAuthorizer'],
-        'app/Publication/PanelChanges.php' => ['FlexCMS\\Publication\\Internal\\EffectiveValuesResolver'],
-        'app/Publication/PreparePageImages.php' => ['FlexCMS\\Content\\Internal\\ContentAuthorizer'],
-        'app/Publication/PublicationPanel.php' => ['FlexCMS\\Publication\\Internal\\PublicationAuthorizer'],
+        'app/Bridge/Admin/SitePanel.php' => [ContentAuthorizer::class],
+        'app/Providers/PublicationBindings.php' => [PublicationAuthorizer::class],
+        'app/Publication/HideExtension.php' => [PublicationAuthorizer::class],
+        'app/Publication/PanelChanges.php' => [EffectiveValuesResolver::class],
+        'app/Publication/PreparePageImages.php' => [ContentAuthorizer::class],
+        'app/Publication/PublicationPanel.php' => [PublicationAuthorizer::class],
     ];
 
     public function test_zero_cross_package_and_vendor_internal_imports(): void
@@ -51,7 +54,8 @@ final class InternalEncapsulationArchTest extends TestCase
         $finder = new NodeFinder;
         $violations = [];
 
-        foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
+        $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
+        foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
             if (! is_dir($src)) {

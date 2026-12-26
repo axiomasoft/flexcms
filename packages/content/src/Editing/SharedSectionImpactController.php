@@ -24,7 +24,7 @@ final class SharedSectionImpactController
 {
     public function setSectionField(EditPage $page, string $fieldId, mixed $value): void
     {
-        if ($page->form === null) {
+        if (! $page->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted first.');
         }
         if ($page->form->kind !== NodeKind::Section) {
@@ -57,14 +57,14 @@ final class SharedSectionImpactController
      */
     public function resolveTarget(EditPage $page, ?string $sectionId, ?string $field): array
     {
-        if ($sectionId === null && $page->form !== null && $page->form->kind !== NodeKind::Section) {
+        if ($sectionId === null && $page->form instanceof FormState && $page->form->kind !== NodeKind::Section) {
             throw new ContentException('section_required', 422, 'Compute section impact requires a loaded section document.');
         }
         $targetSectionId = $sectionId ?? $page->nodeId;
         if ($targetSectionId === '') {
             throw new ContentException('section_required', 422, 'Section ID is required to compute impact.');
         }
-        $firstKey = $page->form !== null ? array_key_first($page->form->sectionValues) : null;
+        $firstKey = $page->form instanceof FormState ? array_key_first($page->form->sectionValues) : null;
         $targetField = $field ?? $page->activeSectionField ?? (is_string($firstKey) ? $firstKey : null);
         if (! is_string($targetField) || $targetField === '') {
             throw new ContentException('unknown_field', 422, 'Section field is required to compute impact.');
@@ -100,12 +100,12 @@ final class SharedSectionImpactController
                 $resolvedBefore = $page->baselineSectionValues;
             } else {
                 $serverSection = $rows->readDraft($scope, new DocumentKey($scope, $targetSectionId, $page->locale));
-                $resolvedBefore = ($serverSection !== null && $serverSection->body instanceof SectionBody)
+                $resolvedBefore = ($serverSection instanceof DraftDocument && $serverSection->body instanceof SectionBody)
                     ? $serverSection->body->values
                     : [];
             }
         }
-        $resolvedAfter = $afterSectionValues ?? ($page->form !== null && $page->form->kind === NodeKind::Section
+        $resolvedAfter = $afterSectionValues ?? ($page->form instanceof FormState && $page->form->kind === NodeKind::Section
             ? $page->form->sectionValues
             : $resolvedBefore);
 
@@ -150,24 +150,27 @@ final class SharedSectionImpactController
         ?array $afterValues,
         ?array $pagesOverride,
     ): array {
-        $sectionId = (string) ($page->impactSummary['section'] ?? $page->nodeId);
+        $summary = $page->impactSummary;
+        $rawSection = $summary['section'] ?? $page->nodeId;
+        $sectionId = is_string($rawSection) ? $rawSection : $page->nodeId;
         $principal = $authorizer->assertAllowed($scope, $viewer, 'section_write', $sectionId);
 
-        if ($page->impactSummary === null) {
+        if ($summary === null) {
             throw new ContentException('impact_preview_required', 422, 'Compute section impact before confirming scope.', meta: ['site' => $scope->siteId]);
         }
 
-        $field = (string) ($page->impactSummary['field'] ?? $page->activeSectionField ?? '');
+        $rawField = $summary['field'] ?? $page->activeSectionField ?? '';
+        $field = is_string($rawField) ? $rawField : '';
         if ($field === '') {
             throw new ContentException('unknown_field', 422, 'Section field is required to confirm scope.', meta: ['site' => $scope->siteId]);
         }
 
         if ($pagesOverride === null) {
             $serverSection = $rows->readDraft($scope, new DocumentKey($scope, $sectionId, $page->locale));
-            $freshBefore = ($serverSection !== null && $serverSection->body instanceof SectionBody)
+            $freshBefore = ($serverSection instanceof DraftDocument && $serverSection->body instanceof SectionBody)
                 ? $serverSection->body->values
                 : ($beforeValues ?? $page->baselineSectionValues);
-            $freshAfter = ($page->form !== null && $page->form->kind === NodeKind::Section)
+            $freshAfter = ($page->form instanceof FormState && $page->form->kind === NodeKind::Section)
                 ? $page->form->sectionValues
                 : ($afterValues ?? $freshBefore);
         } else {
@@ -187,7 +190,7 @@ final class SharedSectionImpactController
             $pagesOverride,
         );
 
-        if ($this->comparableImpact($page->impactSummary) !== $this->comparableImpact($freshImpact)) {
+        if ($this->comparableImpact($summary) !== $this->comparableImpact($freshImpact)) {
             $page->scopeConfirmed = false;
             $page->confirmedScopePayload = null;
             $page->impactSummary = $freshImpact;
@@ -286,12 +289,16 @@ final class SharedSectionImpactController
             if (! $depends($id)) {
                 continue;
             }
+            /** @var array<string, mixed> $beforeResolved */
+            $beforeResolved = $resolve($id, false);
+            /** @var array<string, mixed> $afterResolved */
+            $afterResolved = $resolve($id, true);
             $impact = $impactPreview->compareSharedSection(
                 $id,
                 $field,
                 $pages,
-                $resolve($id, false),
-                $resolve($id, true),
+                $beforeResolved,
+                $afterResolved,
                 lockedValuesByInstance: $page->lockedValuesByInstance,
                 registry: $registry,
                 themeDefaultsByBlock: $page->themeDefaultsByBlock,
@@ -305,6 +312,9 @@ final class SharedSectionImpactController
                 $result[$key] = [...$result[$key], ...$impact[$key]];
             }
             $result['effectiveByPlacement'] += $impact['effectiveByPlacement'];
+        }
+        if ($result === null) {
+            throw new ContentException('section_not_found', 404, 'Section dependency graph is empty.');
         }
         ksort($dependencies, SORT_STRING);
         $result['dependencyDigest'] = hash('sha256', json_encode($dependencies, JSON_THROW_ON_ERROR));

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Cache;
 
-use DomainException;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\BlockSpec;
 use FlexCMS\Render\Data\CompatibilityEntry;
 use FlexCMS\Render\Data\ReleaseAssets;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 use JsonException;
@@ -109,8 +109,8 @@ final class PersistentReleaseStore
             return null;
         }
 
-        $registry = $this->hydrateAndVerify($envelope);
-        if ($registry === null || $registry->releaseId !== $releaseId) {
+        $registry = $this->hydrateAndVerify(self::stringKeyedArray($envelope));
+        if (! $registry instanceof BlockRegistry || $registry->releaseId !== $releaseId) {
             return null;
         }
 
@@ -198,7 +198,7 @@ final class PersistentReleaseStore
             return null;
         }
 
-        $payload = $data;
+        $payload = self::stringKeyedArray($data);
         unset($payload['checksum']);
         try {
             $actualChecksum = BlockRegistry::computeChecksum($payload);
@@ -212,31 +212,35 @@ final class PersistentReleaseStore
         try {
             $blocks = [];
             foreach ($data['blocks'] ?? [] as $key => $blockData) {
-                $blocks[(string) $key] = BlockSpec::fromArray($blockData);
+                if (is_array($blockData)) {
+                    $blocks[(string) $key] = BlockSpec::fromArray(self::stringKeyedArray($blockData));
+                }
             }
-            $compat = array_map(
-                static fn (array $entry): CompatibilityEntry => CompatibilityEntry::fromArray($entry),
-                $data['compatibility'] ?? [],
-            );
+            $compat = [];
+            foreach ($data['compatibility'] ?? [] as $entry) {
+                if (is_array($entry)) {
+                    $compat[] = CompatibilityEntry::fromArray(self::stringKeyedArray($entry));
+                }
+            }
 
             $registry = new BlockRegistry(
-                releaseId: (string) $data['releaseId'],
-                baseRelease: (string) $data['baseRelease'],
-                profile: (string) $data['profile'],
+                releaseId: is_string($data['releaseId'] ?? null) ? $data['releaseId'] : '',
+                baseRelease: is_string($data['baseRelease'] ?? null) ? $data['baseRelease'] : '',
+                profile: is_string($data['profile'] ?? null) ? $data['profile'] : '',
                 blocks: $blocks,
-                themes: is_array($data['themes'] ?? null) ? $data['themes'] : [],
-                projects: is_array($data['projects'] ?? null) ? $data['projects'] : [],
-                assets: ReleaseAssets::fromArray($data['assets'], $publicAssetsDir),
-                compiledViews: is_array($data['compiledViews'] ?? null) ? $data['compiledViews'] : [],
+                themes: self::nestedMap($data['themes'] ?? null),
+                projects: self::nestedMap($data['projects'] ?? null),
+                assets: ReleaseAssets::fromArray(is_array($data['assets'] ?? null) ? self::stringKeyedArray($data['assets']) : [], $publicAssetsDir),
+                compiledViews: self::compiledViewsMap($data['compiledViews'] ?? null),
                 compatibility: $compat,
-                rootMap: $rootMap,
+                rootMap: self::stringMap($rootMap),
                 bladeCacheDir: $bladeCacheDir,
                 checksum: $expectedChecksum,
             );
             $registry->verifyIntegrity();
 
             return $registry;
-        } catch (DomainException|\Throwable) {
+        } catch (\Throwable) {
             return null;
         }
     }
@@ -312,7 +316,7 @@ final class PersistentReleaseStore
 
     private function cacheStore(): ?CacheRepository
     {
-        if ($this->cache !== null) {
+        if ($this->cache instanceof Repository) {
             return $this->cache;
         }
         if (! function_exists('app') || ! app()->bound('cache')) {
@@ -328,9 +332,86 @@ final class PersistentReleaseStore
     private static function defaultStorageDir(): string
     {
         if (function_exists('app') && app()->bound('path.storage')) {
-            return app('path.storage').DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'flex-releases';
+            $storage = app('path.storage');
+            if (is_string($storage) && $storage !== '') {
+                return $storage.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'flex-releases';
+            }
         }
 
         return sys_get_temp_dir().DIRECTORY_SEPARATOR.'flex-releases';
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, string>
+     */
+    private static function stringMap(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_string($value)) {
+                $out[(string) $key] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function nestedMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_array($value)) {
+                $out[(string) $key] = self::stringKeyedArray($value);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, array{path: string, sha256: string, bytes: int}>> */
+    private static function compiledViewsMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $block => $variants) {
+            if (! is_array($variants)) {
+                continue;
+            }
+            foreach ($variants as $variant => $meta) {
+                if (is_array($meta)
+                    && is_string($meta['path'] ?? null)
+                    && is_string($meta['sha256'] ?? null)
+                    && is_int($meta['bytes'] ?? null)) {
+                    $out[(string) $block][(string) $variant] = [
+                        'path' => $meta['path'],
+                        'sha256' => $meta['sha256'],
+                        'bytes' => $meta['bytes'],
+                    ];
+                }
+            }
+        }
+
+        return $out;
     }
 }

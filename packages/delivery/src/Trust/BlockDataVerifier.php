@@ -45,7 +45,7 @@ final readonly class BlockDataVerifier
                     'verify_block_data',
                     "Unexpected or forbidden block-data field: {$field}.",
                     400,
-                    ['field' => (string) $field],
+                    ['field' => $field],
                 );
             }
         }

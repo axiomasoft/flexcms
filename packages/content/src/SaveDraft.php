@@ -167,7 +167,7 @@ final class SaveDraft
                         [['field' => $this->conflictField($patch), 'code' => 'version_mismatch']],
                     );
                 }
-                if ($initialDocument === null) {
+                if (! $initialDocument instanceof DraftDocument) {
                     throw new ContentException('missing_initial_document', 422, 'Initial draft document is required when version is 0.');
                 }
                 $this->assertInitialDocumentMatchesTarget($scope, $docKey, $node['kind'], $initialDocument);
@@ -229,7 +229,8 @@ final class SaveDraft
             $nextDoc = $patched->withBody($patched->body, $nextVersion);
             // UI choices are advisory; verify ID targets again at the write boundary.
             $targets = [];
-            if ($nextDoc->body instanceof PageBody && $nextDoc->body->parentId !== $baseDoc->body->parentId
+            if ($nextDoc->body instanceof PageBody && $baseDoc->body instanceof PageBody
+                && $nextDoc->body->parentId !== $baseDoc->body->parentId
                 && $nextDoc->body->parentId !== null) {
                 $targets[] = $nextDoc->body->parentId;
             }
@@ -247,7 +248,7 @@ final class SaveDraft
                 if (($this->rows->findNode($scope, $target)['kind'] ?? null) !== NodeKind::Page) {
                     throw new ContentException('hidden', 404, 'Navigation target is not an available page.');
                 }
-                if ($this->rows->readDraft($scope, $targetKey) === null && $this->rows->latestRevisionNumber($scope, $targetKey) === 0) {
+                if (! $this->rows->readDraft($scope, $targetKey) instanceof DraftDocument && $this->rows->latestRevisionNumber($scope, $targetKey) === 0) {
                     throw new ContentException('hidden', 404, 'Navigation target is not available in this language.');
                 }
             }
@@ -343,7 +344,7 @@ final class SaveDraft
         int $expectedVersion,
         ?string $operationKey = null,
     ): int {
-        if ($key->scope != $scope) {
+        if (! $key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DocumentKey scope does not match SiteScope.');
         }
         if ($expectedVersion < 1) {
@@ -422,7 +423,7 @@ final class SaveDraft
         NodeKind $expectedKind,
         DraftDocument $initialDocument,
     ): void {
-        if ($initialDocument->key->scope != $scope) {
+        if (! $initialDocument->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'Initial document scope does not match SiteScope.');
         }
         if ($initialDocument->key->nodeId !== $expectedKey->nodeId || $initialDocument->key->locale !== $expectedKey->locale) {
@@ -559,7 +560,7 @@ final class SaveDraft
                     throw new ContentException('unknown_section', 422, 'Section is unavailable in this site.');
                 }
                 $key = new DocumentKey($scope, $id, $baseDoc->key->locale);
-                if ($this->rows->latestRevisionNumber($scope, $key) === 0 && $this->rows->readDraft($scope, $key) === null) {
+                if ($this->rows->latestRevisionNumber($scope, $key) === 0 && ! $this->rows->readDraft($scope, $key) instanceof DraftDocument) {
                     continue;
                 }
             }

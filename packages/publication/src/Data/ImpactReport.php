@@ -59,6 +59,41 @@ final readonly class ImpactReport
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
+        $sectionImpacts = [];
+        if (is_array($data['sectionImpacts'] ?? null)) {
+            foreach ($data['sectionImpacts'] as $key => $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+                $pages = [];
+                if (is_array($entry['pages'] ?? null)) {
+                    foreach ($entry['pages'] as $page) {
+                        if (is_array($page)) {
+                            $pages[] = $page;
+                        }
+                    }
+                }
+                $sectionImpacts[(string) $key] = [
+                    'target' => is_string($entry['target'] ?? null) ? $entry['target'] : (string) $key,
+                    'linkedPages' => is_int($entry['linkedPages'] ?? null) ? $entry['linkedPages'] : 0,
+                    'linkedOccurrences' => is_int($entry['linkedOccurrences'] ?? null) ? $entry['linkedOccurrences'] : 0,
+                    'changedPages' => is_int($entry['changedPages'] ?? null) ? $entry['changedPages'] : 0,
+                    'changedOccurrences' => is_int($entry['changedOccurrences'] ?? null) ? $entry['changedOccurrences'] : 0,
+                    'overriddenPages' => is_int($entry['overriddenPages'] ?? null) ? $entry['overriddenPages'] : 0,
+                    'pages' => $pages,
+                ];
+            }
+        }
+
+        $sourceVersions = [];
+        if (is_array($data['sourceVersions'] ?? null)) {
+            foreach ($data['sourceVersions'] as $key => $version) {
+                if (is_string($version)) {
+                    $sourceVersions[(string) $key] = $version;
+                }
+            }
+        }
+
         return new self(
             baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
             graphPin: (string) $data['graphPin'],
@@ -68,10 +103,10 @@ final readonly class ImpactReport
             idxDigest: (string) $data['idxDigest'],
             srcDigest: (string) $data['srcDigest'],
             parity: (string) $data['parity'],
-            sectionImpacts: is_array($data['sectionImpacts'] ?? null) ? $data['sectionImpacts'] : [],
+            sectionImpacts: $sectionImpacts,
             affectedPages: is_array($data['affectedPages'] ?? null) ? array_values($data['affectedPages']) : [],
             exceptions: is_array($data['exceptions'] ?? null) ? array_values($data['exceptions']) : [],
-            sourceVersions: is_array($data['sourceVersions'] ?? null) ? $data['sourceVersions'] : [],
+            sourceVersions: $sourceVersions,
             impactHash: (string) $data['impactHash'],
         );
     }

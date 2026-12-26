@@ -8,6 +8,7 @@ use Closure;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use CoreX\Context\Data\ScopePrincipal;
 use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Data\Data\DataScope;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Denied;
@@ -21,8 +22,8 @@ final readonly class GuestPrincipal implements WorkPrincipalAuthority
 
     public function current(TenantContext $context): ScopePrincipal
     {
-        if (! $context->isBoxed() || $context->workspace !== null || $context->id() !== $this->site->accountId
-            || app(SiteScope::class) != $this->site || app(Viewer::class) != Viewer::guest() || ! auth()->guest()
+        if (! $context->isBoxed() || $context->workspace instanceof WorkspaceRef || $context->id() !== $this->site->accountId
+            || ! app(SiteScope::class)->equals($this->site) || ! app(Viewer::class)->equals(Viewer::guest()) || ! auth()->guard()->guest()
             || ! app()->bound(PublicAction::class) || app(PublicAction::class) !== PublicAction::SubmitForm) {
             throw new Denied;
         }

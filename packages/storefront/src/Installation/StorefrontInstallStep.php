@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
 use FlexCMS\Delivery\Installation\InstallFailure;
 use FlexCMS\Delivery\Installation\InstallPlan;
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\SiteScope;
@@ -18,6 +19,7 @@ use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
 use Illuminate\Database\RecordsNotFoundException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /** Store-only tail of the verified installation. Delivery owns the journal. */
@@ -52,14 +54,17 @@ final readonly class StorefrontInstallStep implements InstallStepContributor
 
     public function handle(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): DemoRefs
     {
+        $user = self::siteUser(Auth::guard()->user());
         InstallFailure::check($plan->installation === $site->installationId && $plan->intent->receipt->profile === 'store'
             && $install->account() === $site->accountId && $install->installationId === $site->installationId
-            && app(SiteScope::class) == $site && app(Viewer::class) == Viewer::authenticated($site)
-            && auth()->user()->principalId() === $install->subjectId && DB::transactionLevel() === 0, 'installer');
+            && app(SiteScope::class)->equals($site)
+            && app(Viewer::class)->equals(Viewer::authenticated($site))
+            && $user instanceof SiteUser && $user->principalId() === $install->subjectId
+            && DB::transactionLevel() === 0, 'installer');
         $scope = app(SiteDataContext::class)->current();
         $markers = app(InstallationMarkerReader::class);
 
-        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $plan, $scope, $markers) {
+        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $plan, $scope, $markers): DemoRefs {
             app(CurrentWorkScope::class)->assert($scope, $db);
             $this->binding->assertSite($site);
             $this->binding->assertTransaction();
@@ -85,7 +90,12 @@ final readonly class StorefrontInstallStep implements InstallStepContributor
         }));
     }
 
-    public function probeExpectation(): ?array
+    private static function siteUser(?object $user): ?SiteUser
+    {
+        return $user instanceof SiteUser ? $user : null;
+    }
+
+    public function probeExpectation(): array
     {
         return [
             'path' => '/shop',

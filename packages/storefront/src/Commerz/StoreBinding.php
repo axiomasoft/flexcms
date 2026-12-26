@@ -33,7 +33,7 @@ final class StoreBinding
         $channel = StoreChannel::fromScope($site);
         $sandboxMode = (bool) config('storefront.sandbox_mode', config('storefront.testMode', true));
         $defaultLocale = (string) config('storefront.default_locale', config('storefront.locale', 'ru'));
-        if ($sandboxMode !== true && config('storefront.testMode') === false) {
+        if (! $sandboxMode && config('storefront.testMode') === false) {
             // Production non-sandbox mode allowed when explicitly configured.
         }
         if ($site->locale !== $defaultLocale
@@ -72,7 +72,8 @@ final class StoreBinding
         $this->assertSite($site);
         $row = app(InstallationMarkerReader::class)->findCompletedStep($site, 'storefront.v1');
         $requireSandbox = (bool) config('storefront.sandbox_mode', true);
-        if ($row) {
+        if ($row !== null && property_exists($row, 'result_refs') && property_exists($row, 'postcondition_digest')
+            && is_string($row->result_refs) && is_string($row->postcondition_digest)) {
             $refs = CanonicalJson::decodeStrict($row->result_refs);
             if (! hash_equals($row->postcondition_digest, CanonicalJson::digest($refs))
                 || ($requireSandbox && ($refs['testMode'] ?? null) !== true)) {
@@ -103,14 +104,15 @@ final class StoreBinding
     /** @return array{DemoRefs, array<string, SellableRef>} Site and source visibility, before Commerz sale checks. */
     public function offered(SiteScope $site, Viewer $viewer): array
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $site
-            || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || ! app()->bound(Viewer::class)
+            || ! app(SiteScope::class)->equals($site)
+            || ! app(Viewer::class)->equals($viewer)) {
             throw new Denied('hidden', 404);
         }
         $refs = $this->resolve($site);
         app(SaleTermsGuard::class)->shared();
         $links = $this->links($site, $refs);
-        $ids = app(OfferSource::class)->select($site, $viewer, new OfferSelection(array_keys($links)));
+        $ids = app(OfferSource::class)->select($site, $viewer, new OfferSelection(array_map(strval(...), array_keys($links))));
         $allowed = [];
         foreach ($ids as $id) {
             if (isset($links[$id])) {
@@ -121,16 +123,20 @@ final class StoreBinding
         return [$refs, $allowed];
     }
 
+    /**
+     * @return array<string, SellableRef>
+     */
     private function links(SiteScope $site, DemoRefs $refs): array
     {
         $aliases = ['v1' => $refs->sellable()];
         $links = DB::table('str_catalog_links')->where($site->key()->columns() + ['channel_id' => $refs->channel])
             ->orderBy('alias')->pluck('sellable', 'alias');
         foreach ($links as $alias => $ref) {
-            if (isset($aliases[$alias])) {
+            $aliasKey = (string) $alias;
+            if (isset($aliases[$aliasKey])) {
                 throw new Denied('binding_conflict', 409);
             }
-            $aliases[$alias] = SellableRef::fromString($ref);
+            $aliases[$aliasKey] = SellableRef::fromString((string) $ref);
         }
         if (count(array_unique($aliases, SORT_STRING)) !== count($aliases)) {
             throw new Denied('binding_conflict', 409);

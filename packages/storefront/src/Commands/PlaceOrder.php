@@ -20,7 +20,7 @@ final readonly class PlaceOrder
 
     public function handle(SiteScope $site, Viewer $viewer, PlaceOrderInput $input): PlacementReceipt
     {
-        return $this->access->write($site, $viewer, function () use ($site, $viewer, $input) {
+        return $this->access->write($site, $viewer, function () use ($site, $viewer, $input): PlacementReceipt {
             $refs = $this->binding->resolve($site);
             $cart = new CartId($input->cartId);
             $this->access->assertOwned($site, $viewer, $cart);

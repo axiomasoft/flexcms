@@ -98,7 +98,7 @@ final readonly class ProposalImporter
         $newExposeAs = null;
 
         if ($proposal->operation === 'add_field') {
-            if ($baseType->fieldById($proposal->fieldId) !== null) {
+            if ($baseType->fieldById($proposal->fieldId) instanceof Field) {
                 throw new SchemaCompileException(
                     'duplicate_field_id',
                     "Field ID '{$proposal->fieldId}' already exists in type '{$baseType->typeKey}'.",
@@ -180,7 +180,7 @@ final readonly class ProposalImporter
                     ['fieldId' => $proposal->fieldId],
                 );
             }
-        } elseif ($proposal->operation === 'expose_field' || $proposal->operation === 'hide_field') {
+        } else {
             $newExposeAs = $proposal->operation === 'expose_field'
                 ? (isset($proposal->payload['exposeAs']) ? (string) $proposal->payload['exposeAs'] : null)
                 : null;

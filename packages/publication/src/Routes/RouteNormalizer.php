@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Routes;
 
 use FlexCMS\Publication\Exceptions\PublicationException;
-use Illuminate\Routing\Router;
 use Normalizer;
 
 /**
@@ -42,19 +41,17 @@ final class RouteNormalizer
 
         if (function_exists('app') && app()->bound('router')) {
             $router = app('router');
-            if ($router instanceof Router) {
-                foreach ($router->getRoutes()->getRoutes() as $route) {
-                    if ($route->isFallback) {
-                        continue;
-                    }
-                    $uri = trim($route->uri(), '/');
-                    if ($uri === '' || str_starts_with($uri, '{')) {
-                        continue;
-                    }
-                    $first = strtolower(explode('/', $uri, 2)[0]);
-                    if ($first !== '' && ! str_contains($first, '{')) {
-                        $prefixes[] = $first;
-                    }
+            foreach ($router->getRoutes()->getRoutes() as $route) {
+                if ($route->isFallback) {
+                    continue;
+                }
+                $uri = trim($route->uri(), '/');
+                if ($uri === '' || str_starts_with($uri, '{')) {
+                    continue;
+                }
+                $first = strtolower(explode('/', $uri, 2)[0]);
+                if ($first !== '' && ! str_contains($first, '{')) {
+                    $prefixes[] = $first;
                 }
             }
         }
@@ -200,7 +197,7 @@ final class RouteNormalizer
         if ($normalizedPath === '/') {
             return $defaultLocale;
         }
-        $first = explode('/', ltrim($normalizedPath, '/'))[0] ?? '';
+        $first = explode('/', ltrim($normalizedPath, '/'))[0];
         if ($first !== '' && $first !== $defaultLocale && in_array($first, $supportedLocales, true)) {
             return $first;
         }
@@ -242,7 +239,7 @@ final class RouteNormalizer
         if ($normalizedPath === '/') {
             return;
         }
-        $first = strtolower(explode('/', ltrim($normalizedPath, '/'))[0] ?? '');
+        $first = strtolower(explode('/', ltrim($normalizedPath, '/'))[0]);
         if (in_array($first, $reservedPrefixes, true)) {
             throw new PublicationException(
                 'reserved_prefix_conflict',

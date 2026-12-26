@@ -69,7 +69,7 @@ final class MigrationStaticAnalyzer
         $raw = PhpToken::tokenize($source);
         $tokens = [];
         foreach ($raw as $tok) {
-            if ($tok->id === T_WHITESPACE || $tok->id === T_COMMENT || $tok->id === T_DOC_COMMENT) {
+            if (in_array($tok->id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                 continue;
             }
             $tokens[] = $tok;
@@ -96,7 +96,8 @@ final class MigrationStaticAnalyzer
 
             if ($tok->id === T_EXTENDS && $extendsClass === null && isset($tokens[$i + 1])) {
                 $parts = explode('\\', $tokens[$i + 1]->text);
-                $extendsClass = end($parts) ?: null;
+                $lastPart = end($parts);
+                $extendsClass = $lastPart !== '' ? $lastPart : null;
             }
 
             if ($tok->id === T_VARIABLE && $tok->text === '$withinTransaction') {
@@ -148,10 +149,10 @@ final class MigrationStaticAnalyzer
             'extendsClass' => $extendsClass,
             'declaredConnection' => $declaredConnection,
             // Preserve CREATE multiplicity so PlanSchema detects duplicate physical table/index creation within one file (T02-R1-03 / T02v2-R1-02).
-            'createdTables' => array_values($createdTables),
+            'createdTables' => $createdTables,
             'alteredTables' => array_values(array_unique($alteredTables)),
             'droppedTables' => array_values(array_unique($droppedTables)),
-            'createdIndexes' => array_values($createdIndexes),
+            'createdIndexes' => $createdIndexes,
             'unrecognizedEffects' => array_values(array_unique($unrecognizedEffects)),
             'issues' => $issues,
         ];
@@ -547,7 +548,7 @@ final class MigrationStaticAnalyzer
                 continue;
             }
             $first = $stmt[0]['upper'];
-            $words = array_values(array_map(static fn (array $t): string => $t['upper'], $stmt));
+            $words = array_map(static fn (array $t): string => $t['upper'], $stmt);
 
             if (in_array($first, ['BEGIN', 'COMMIT', 'ROLLBACK'], true)
                 || ($first === 'START' && ($words[1] ?? '') === 'TRANSACTION')) {
@@ -673,13 +674,13 @@ final class MigrationStaticAnalyzer
                     if ($clause === []) {
                         continue;
                     }
-                    $cw = array_values(array_map(static fn (array $t): string => $t['upper'], $clause));
-                    $verb = $cw[0] ?? '';
+                    $cw = array_map(static fn (array $t): string => $t['upper'], $clause);
+                    $verb = $cw[0];
 
                     // DROP [COLUMN] [IF EXISTS] <col> (exclude DROP CONSTRAINT / DROP INDEX)
                     if ($verb === 'DROP') {
                         $next = $cw[1] ?? '';
-                        if ($next !== 'CONSTRAINT' && $next !== 'INDEX' && $next !== '') {
+                        if (! in_array($next, ['CONSTRAINT', 'INDEX', ''], true)) {
                             $issues[] = [
                                 'code' => 'incompatible_drop',
                                 'message' => "SQL ALTER TABLE {$tbl} DROP COLUMN is forbidden in compatible expansion phase.",
@@ -809,12 +810,12 @@ final class MigrationStaticAnalyzer
 
         for ($i = $parenIndex, $n = count($tokens); $i < $n; $i++) {
             $t = $tokens[$i];
-            if ($t->text === '(' || $t->text === '[' || $t->text === '{') {
+            if (in_array($t->text, ['(', '[', '{'], true)) {
                 $depth++;
                 if ($depth === 1 && $t->text === '(') {
                     continue;
                 }
-            } elseif ($t->text === ')' || $t->text === ']' || $t->text === '}') {
+            } elseif (in_array($t->text, [')', ']', '}'], true)) {
                 $depth--;
                 if ($depth === 0) {
                     if ($current !== []) {
@@ -845,9 +846,9 @@ final class MigrationStaticAnalyzer
         $depth = 0;
         for ($i = $start, $n = count($body); $i < $n; $i++) {
             $text = $body[$i]->text;
-            if ($text === '(' || $text === '[' || $text === '{') {
+            if (in_array($text, ['(', '[', '{'], true)) {
                 $depth++;
-            } elseif ($text === ')' || $text === ']' || $text === '}') {
+            } elseif (in_array($text, [')', ']', '}'], true)) {
                 if ($depth === 0) {
                     break;
                 }
@@ -965,9 +966,9 @@ final class MigrationStaticAnalyzer
                     if ($t->text === '.' && $depth === 0) {
                         break;
                     }
-                    if ($t->text === '(' || $t->text === '[' || $t->text === '{') {
+                    if (in_array($t->text, ['(', '[', '{'], true)) {
                         $depth++;
-                    } elseif ($t->text === ')' || $t->text === ']' || $t->text === '}') {
+                    } elseif (in_array($t->text, [')', ']', '}'], true)) {
                         $depth = max(0, $depth - 1);
                     }
                     $expr[] = $t;

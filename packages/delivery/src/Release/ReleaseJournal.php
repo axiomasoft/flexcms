@@ -40,7 +40,8 @@ final readonly class ReleaseJournal
             'phases' => $phases,
         ];
 
-        $tmp = $file.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $pid = getmypid();
+        $tmp = $file.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         $fp = fopen($tmp, 'wb');
         if ($fp === false) {
             throw new ReleaseException('journal', 'journal_write_failed', 'Unable to open release journal temp file.');
@@ -74,9 +75,21 @@ final readonly class ReleaseJournal
         }
 
         $doc = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
-        $phases = is_array($doc['phases'] ?? null) ? $doc['phases'] : [];
-        $lastPhase = $phases !== [] ? (string) $phases[array_key_last($phases)]['phase'] : null;
-        $targetReleaseId = (string) ($doc['targetReleaseId'] ?? '');
+        $rawPhases = is_array($doc) && is_array($doc['phases'] ?? null) ? $doc['phases'] : [];
+        $phases = [];
+        foreach ($rawPhases as $entry) {
+            if (is_array($entry) && is_string($entry['phase'] ?? null) && is_string($entry['at'] ?? null)) {
+                /** @var array<string, mixed> $meta */
+                $meta = is_array($entry['meta'] ?? null) ? $entry['meta'] : [];
+                $phases[] = [
+                    'phase' => $entry['phase'],
+                    'at' => $entry['at'],
+                    'meta' => $meta,
+                ];
+            }
+        }
+        $lastPhase = $phases !== [] ? $phases[array_key_last($phases)]['phase'] : null;
+        $targetReleaseId = is_array($doc) && is_string($doc['targetReleaseId'] ?? null) ? $doc['targetReleaseId'] : '';
 
         return new ReleaseProgress(
             operationId: $operationId,
@@ -92,7 +105,8 @@ final readonly class ReleaseJournal
 
     private function filePath(string $journalDir, string $operationId): string
     {
-        $safe = preg_replace('/[^A-Za-z0-9._-]/', '_', $operationId) ?: 'op';
+        $sanitized = preg_replace('/[^A-Za-z0-9._-]/', '_', $operationId);
+        $safe = is_string($sanitized) && $sanitized !== '' ? $sanitized : 'op';
 
         return rtrim($journalDir, '/').'/'.$safe.'.json';
     }

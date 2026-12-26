@@ -15,6 +15,7 @@ use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Data\DeliveryAttempt;
+use FlexStore\Storefront\Data\ReceiverReceipt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
@@ -91,7 +92,15 @@ final readonly class OutboxDispatcher
         }
 
         $table = $this->tables->table('outbox_messages');
-        [$marker, $nowUtc, $reaped, $rows] = $this->write($connection, function () use ($connection, $table, $batch, $now) {
+        /**
+         * @var array{
+         *     object{installation_id: string, restore_epoch: string},
+         *     DateTimeImmutable,
+         *     list<array{id: int, eventId: string, attempts: int}>,
+         *     list<object{id: int|string, event_id: string, type: string, version: int|string, aggregate_ref: string, payload: string, occurred_at: string, attempts: int|string, available_at: string, lease_until: string}>
+         * }
+         */
+        $claimed = $this->write($connection, function () use ($connection, $table, $batch, $now): array {
             $marker = $this->consumer->installation($connection, lock: true) ?? throw DeliveryException::permanent('stale_epoch');
             $nowUtc = $now ?? $this->databaseNow($connection);
             $nowSql = $nowUtc->format('Y-m-d H:i:s.uP');
@@ -129,6 +138,7 @@ final readonly class OutboxDispatcher
 
             return [$marker, $nowUtc, $reaped, $rows];
         });
+        [$marker, $nowUtc, $reaped, $rows] = $claimed;
 
         usort($rows, static fn (object $a, object $b): int => (int) $a->id <=> (int) $b->id);
 
@@ -143,7 +153,7 @@ final readonly class OutboxDispatcher
         foreach ($rows as $row) {
             $id = (int) $row->id;
             $attempt = (int) $row->attempts;
-            $eventId = (string) $row->event_id;
+            $eventId = $row->event_id;
 
             if ($simulateCrashAfterClaim !== null && $simulateCrashAfterClaim($row) === true) {
                 $crashed++;
@@ -189,6 +199,7 @@ final readonly class OutboxDispatcher
                 $ownershipLost++;
                 $outcomes[] = $outcome + ['result' => 'ownership_lost', 'code' => $code];
             } elseif ($code === 'delivered') {
+                assert($receipt !== null);
                 $delivered++;
                 $outcomes[] = $outcome + ['result' => $code, 'receiptId' => $receipt->receiptId];
             } elseif ($code === 'deferred') {
@@ -265,13 +276,13 @@ final readonly class OutboxDispatcher
 
             return $result + ['status' => 'needs_review', 'code' => $code];
         }
-        if (! $lookup->found || $lookup->receipt === null) {
+        if (! $lookup->found || ! $lookup->receipt instanceof ReceiverReceipt) {
             return $result + ['status' => 'needs_review', 'code' => 'receipt_mismatch'];
         }
 
         $result['receiptId'] = $lookup->receipt->receiptId;
         $code = $this->complete($connection, $marker, $snapshot, $eventId, $orderId, $now, 'reconciled');
-        $result['casUpdated'] = (int) ($code === 'reconciled');
+        $result['casUpdated'] = $code === 'reconciled' ? 1 : 0;
         $status = match ($code) {
             'reconciled', 'already_delivered' => 'delivered',
             'blocked_missing_order' => 'blocked',
@@ -316,14 +327,22 @@ final readonly class OutboxDispatcher
             returning id, event_id, attempts
             SQL, [OrderPlacedConsumer::EVENT_TYPE, self::MAX_ATTEMPTS, $nowSql], useReadPdo: false);
 
-        return array_map(static fn (object $r): array => [
-            'id' => (int) $r->id,
-            'eventId' => (string) $r->event_id,
-            'attempts' => (int) $r->attempts,
-        ], $rows);
+        return array_values(array_map(static function (mixed $r): array {
+            assert(is_object($r) && property_exists($r, 'id') && property_exists($r, 'event_id') && property_exists($r, 'attempts'));
+
+            return [
+                'id' => is_int($r->id) || is_string($r->id) ? (int) $r->id : 0,
+                'eventId' => is_string($r->event_id) ? $r->event_id : '',
+                'attempts' => is_int($r->attempts) || is_string($r->attempts) ? (int) $r->attempts : 0,
+            ];
+        }, $rows));
     }
 
-    /** Host relay and isolated recovery have no site principal. Keep any admitted site write inside its transaction. */
+    /**
+     * Host relay and isolated recovery have no site principal. Keep any admitted site write inside its transaction.
+     *
+     * @param  Closure(): mixed  $work
+     */
     private function write(ConnectionInterface $connection, Closure $work): mixed
     {
         return $connection->transaction(function () use ($connection, $work) {
@@ -344,11 +363,17 @@ final readonly class OutboxDispatcher
     private function databaseNow(ConnectionInterface $connection): DateTimeImmutable
     {
         $row = $connection->selectOne('select clock_timestamp() as instant', [], false);
+        assert(is_object($row) && property_exists($row, 'instant') && is_string($row->instant));
 
         return (new DateTimeImmutable($row->instant))->setTimezone(new DateTimeZone('UTC'));
     }
 
-    /** All response paths serialize with RotateRestoreEpoch in marker -> event order. */
+    /**
+     * All response paths serialize with RotateRestoreEpoch in marker -> event order.
+     *
+     * @param  object{installation_id: string, restore_epoch: string}  $marker
+     * @param  'delivered'|'deferred'|'needs_review'|'reconciled'  $action
+     */
     private function complete(
         ConnectionInterface $connection,
         object $marker,
@@ -359,23 +384,27 @@ final readonly class OutboxDispatcher
         string $action,
         ?string $errorCode = null,
     ): string {
-        return $this->write($connection, function () use ($connection, $marker, $snapshot, $eventId, $orderId, $now, $action, $errorCode) {
+        $result = $this->write($connection, function () use ($connection, $marker, $snapshot, $eventId, $orderId, $now, $action, $errorCode): string {
             $locked = $this->consumer->installation($connection, $marker->installation_id, lock: true);
-            if (! $locked || ! hash_equals($marker->restore_epoch, $locked->restore_epoch)) {
+            if ($locked === null || ! hash_equals($marker->restore_epoch, $locked->restore_epoch)) {
                 return 'stale_epoch';
             }
 
             $table = $this->tables->table('outbox_messages');
             $row = $connection->table($table)->where('event_id', $eventId)->lockForUpdate()->first();
-            if (! $row) {
+            if ($row === null) {
                 return 'blocked_missing_order';
             }
-            if (! $snapshot || $row->id !== $snapshot->id) {
+            if ($snapshot === null || ! property_exists($snapshot, 'id') || ! property_exists($snapshot, 'attempts') || ! property_exists($snapshot, 'available_at') || $row->id !== $snapshot->id) {
                 return 'ownership_lost';
             }
             $manual = $action === 'reconciled';
-            if (! $manual && ($row->type !== $snapshot->type || $row->version !== $snapshot->version
-                || $row->aggregate_ref !== $snapshot->aggregate_ref || $row->payload !== $snapshot->payload)) {
+            if (! $manual && (
+                ! property_exists($snapshot, 'type') || ! property_exists($snapshot, 'version')
+                || ! property_exists($snapshot, 'aggregate_ref') || ! property_exists($snapshot, 'payload')
+                || $row->type !== $snapshot->type || $row->version !== $snapshot->version
+                || $row->aggregate_ref !== $snapshot->aggregate_ref || $row->payload !== $snapshot->payload
+            )) {
                 return 'ownership_lost';
             }
             // A preflight rejection may park only the unchanged, invalid event it claimed.
@@ -383,9 +412,11 @@ final readonly class OutboxDispatcher
                 'unsupported_event_version', 'invalid_event_payload', 'missing_order',
             ], true);
             if (! $rejected) {
-                if ($row->type !== OrderPlacedConsumer::EVENT_TYPE || (int) $row->version !== OrderPlacedConsumer::EVENT_VERSION
+                $rowPayload = is_string($row->payload) ? json_decode($row->payload, true, 512, JSON_THROW_ON_ERROR) : null;
+                $rowVersion = is_int($row->version) || is_string($row->version) ? (int) $row->version : 0;
+                if ($row->type !== OrderPlacedConsumer::EVENT_TYPE || $rowVersion !== OrderPlacedConsumer::EVENT_VERSION
                     || $row->aggregate_ref !== 'order:'.$orderId
-                    || (json_decode($row->payload, true, 512, JSON_THROW_ON_ERROR)['order_id'] ?? null) !== $orderId) {
+                    || ! is_array($rowPayload) || ($rowPayload['order_id'] ?? null) !== $orderId) {
                     return 'receipt_mismatch';
                 }
                 try {
@@ -409,30 +440,39 @@ final readonly class OutboxDispatcher
             } else {
                 $cas->whereRaw('available_at > greatest(?::timestamptz, clock_timestamp())', [$instant]);
             }
+            $snapshotAttempts = is_int($snapshot->attempts) || is_string($snapshot->attempts) ? (int) $snapshot->attempts : 0;
             $changes = match ($action) {
                 'reconciled', 'delivered' => ['delivered_at' => $instant, 'last_error' => null],
                 'needs_review' => ['available_at' => 'infinity', 'last_error' => $errorCode],
                 'deferred' => [
-                    'available_at' => ($now ?? $clock)->modify('+'.self::backoffSeconds((int) $snapshot->attempts).' seconds')->format('Y-m-d H:i:s.uP'),
+                    'available_at' => ($now ?? $clock)->modify('+'.self::backoffSeconds($snapshotAttempts).' seconds')->format('Y-m-d H:i:s.uP'),
                     'last_error' => $errorCode,
                 ],
             };
 
             return $cas->update($changes) === 1 ? $action : 'ownership_lost';
         });
+        assert(is_string($result));
+
+        return $result;
     }
 
+    /**
+     * @param  object{event_id: string, type: string, version: int|string, aggregate_ref: string, payload: string, occurred_at: string}  $row
+     */
     private function hydrateEvent(object $row): IntegrationEvent
     {
-        $payload = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = json_decode($row->payload, true, 512, JSON_THROW_ON_ERROR);
+        /** @var array<string, mixed> $payload */
+        $payload = is_array($decoded) ? $decoded : [];
 
         return new IntegrationEvent(
-            (string) $row->event_id,
-            (string) $row->type,
+            $row->event_id,
+            $row->type,
             (int) $row->version,
-            (string) $row->aggregate_ref,
-            is_array($payload) ? $payload : [],
-            new DateTimeImmutable((string) $row->occurred_at),
+            $row->aggregate_ref,
+            $payload,
+            new DateTimeImmutable($row->occurred_at),
         );
     }
 }

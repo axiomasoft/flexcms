@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
@@ -25,15 +26,20 @@ final class Catalog
         return DB::table('ext_site_grants')->where($site->key()->columns())->where('package_id', $package);
     }
 
-    public static function confirm(SiteScope $site, object $request, string $release): object
+    public static function confirm(SiteScope $site, \stdClass $request, string $release): \stdClass
     {
+        $packageId = $request->package_id;
+        if (! is_string($packageId)) {
+            throw new Denied('grant');
+        }
         $purchase = self::purchases($site)->where([
-            'grant_id' => $request->grant_id, 'package_id' => $request->package_id,
+            'grant_id' => $request->grant_id, 'package_id' => $packageId,
             'version' => $request->desired_version, 'digest' => $request->digest,
         ])->sharedLock()->first();
-        $grant = self::grant($site, $request->package_id)->lockForUpdate()->first();
-        if (! $purchase || $request->release_id !== $release || ($grant->version ?? 0) !== $request->expected_version
-            || $grant?->revoked_at !== null || $request->subject_id !== auth()->user()->principalId()) {
+        $grant = self::grant($site, $packageId)->lockForUpdate()->first();
+        $user = SiteUser::fromGuard();
+        if ($purchase === null || $request->release_id !== $release || ($grant->version ?? 0) !== $request->expected_version
+            || $grant?->revoked_at !== null || ! $user instanceof SiteUser || $request->subject_id !== $user->principalId()) {
             throw new Denied('grant');
         }
 

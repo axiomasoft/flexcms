@@ -24,12 +24,13 @@ final class Inbox
         return $actor->scope;
     }
 
+    /** @return list<\stdClass> */
     public function index(): array
     {
         $site = $this->allowed();
 
-        return DB::table('frm_submissions')->where($site->key()->columns())->whereNotNull('body')
-            ->orderByDesc('created_at')->limit(100)->get(['receipt', 'body', 'reply'])->all();
+        return array_values(DB::table('frm_submissions')->where($site->key()->columns())->whereNotNull('body')
+            ->orderByDesc('created_at')->limit(100)->get(['receipt', 'body', 'reply'])->all());
     }
 
     public function delete(string $receipt): void
@@ -38,7 +39,7 @@ final class Inbox
         if (! Str::isUuid($receipt)) {
             throw new Denied('hidden', 404);
         }
-        app(EditorialAccess::class)->write(function () use ($receipt) {
+        app(EditorialAccess::class)->write(function () use ($receipt): void {
             $site = $this->allowed();
             $changed = DB::table('frm_submissions')->where($site->key()->columns())->where('receipt', $receipt)
                 ->update(['body' => null, 'reply' => null]);

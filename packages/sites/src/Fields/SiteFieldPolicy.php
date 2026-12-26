@@ -21,9 +21,10 @@ use FlexCMS\Sites\Viewer;
 
 final class SiteFieldPolicy
 {
+    /** @param list<string> $fields */
     public function allow(SiteScope $scope, Viewer $viewer, Node $record, FieldUse $use, array $fields): bool
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || $viewer != Viewer::authenticated($scope)
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope) || ! $viewer->equals(Viewer::authenticated($scope))
             || $record->installation_id !== $scope->installationId || $record->site_id !== $scope->siteId
             || $fields !== ['title'] || ! in_array($use, [FieldUse::Read, FieldUse::Write], true)) {
             return false;

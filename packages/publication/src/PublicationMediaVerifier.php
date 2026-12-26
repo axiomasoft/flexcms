@@ -16,6 +16,7 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
+use stdClass;
 
 /**
  * Verifies every image usage in candidate pages has a placement-bound,
@@ -46,14 +47,14 @@ final class PublicationMediaVerifier
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
-                $consumer = $this->resolvePageConsumerId($scope, (string) $nodeId, $rev->body->slug);
+                $consumer = $this->resolvePageConsumerId($scope, $nodeId, $rev->body->slug);
                 $pageUsages = [];
                 $this->collectImageUsagesFromSlots($rev->body->slots, $pageUsages);
                 foreach ($pageUsages as $u) {
                     $locHash = hash('sha256', json_encode([$u['instance'], $u['slot']], JSON_THROW_ON_ERROR));
                     $entry = [
-                        'nodeId' => (string) $nodeId,
-                        'locale' => (string) $locale,
+                        'nodeId' => $nodeId,
+                        'locale' => $locale,
                         'consumer' => $consumer,
                         'instance' => $u['instance'],
                         'slot' => $u['slot'],
@@ -89,7 +90,7 @@ final class PublicationMediaVerifier
             $matchedByNodeLoc[$matched['nodeKey']] = $matched['record'];
         }
 
-        if ($activeManifest !== null) {
+        if ($activeManifest instanceof Manifest) {
             foreach ($activeManifest->grants as $existing) {
                 $matched = $this->verifyRetainedGrant($scope, $grantsRepo, $existing, $usagesByConsumerLoc, $matchedByNodeLoc);
                 if ($matched !== null) {
@@ -136,14 +137,18 @@ final class PublicationMediaVerifier
         } catch (Denied $e) {
             throw new PublicationException(
                 $e->getMessage(),
-                $e->getCode() ?: 409,
+                $e->getCode() !== 0 ? $e->getCode() : 409,
                 "Media grant '{$prepared->ref->id}' rejected: {$e->getMessage()}.",
                 ['grantId' => $prepared->ref->id],
                 $e,
             );
         }
 
-        if ($prepared != PreparedGrant::fromRow($row) || ! hash_equals((string) $row->sha256, $prepared->sha256)) {
+        if (! $row instanceof stdClass) {
+            throw new PublicationException('grant_changed', 409, "Media grant '{$prepared->ref->id}' row invalid.", ['grantId' => $prepared->ref->id]);
+        }
+        $currentGrant = PreparedGrant::fromRow($row);
+        if (! $prepared->equals($currentGrant) || ! hash_equals($currentGrant->sha256, $prepared->sha256)) {
             throw new PublicationException(
                 'grant_changed',
                 409,
@@ -152,10 +157,10 @@ final class PublicationMediaVerifier
             );
         }
 
-        $rowLocale = (string) $row->locale;
-        $rowConsumer = (string) $row->consumer;
-        $rowLocHash = (string) $row->location_hash;
-        $rowFileRef = (string) $row->file_ref;
+        $rowLocale = self::str($row->locale);
+        $rowConsumer = self::str($row->consumer);
+        $rowLocHash = self::str($row->location_hash);
+        $rowFileRef = self::str($row->file_ref);
         $consumerKey = "{$rowLocale}|{$rowConsumer}|{$rowLocHash}";
 
         $usage = $usagesByConsumerLoc[$consumerKey] ?? null;
@@ -203,7 +208,7 @@ final class PublicationMediaVerifier
                 'slot' => $usage['slot'],
                 'locationHash' => $rowLocHash,
                 'fileRef' => $rowFileRef,
-                'sourceVersion' => (int) $row->source_version,
+                'sourceVersion' => self::int($row->source_version),
                 'useId' => $prepared->useId,
                 'profile' => $prepared->profile,
                 'sha256' => $prepared->sha256,
@@ -255,18 +260,22 @@ final class PublicationMediaVerifier
         } catch (Denied $e) {
             throw new PublicationException(
                 $e->getMessage(),
-                $e->getCode() ?: 410,
+                $e->getCode() !== 0 ? $e->getCode() : 410,
                 "Retained media grant '{$grantId}' is no longer permitted: {$e->getMessage()}.",
                 ['grantId' => $grantId, 'fileRef' => $exFileRef],
                 $e,
             );
         }
 
+        if (! $row instanceof stdClass) {
+            throw new PublicationException('grant_use_mismatch', 409, "Retained media grant '{$grantId}' row invalid.", ['grantId' => $grantId]);
+        }
+
         if (
-            (string) $row->consumer !== $exConsumer
-            || (string) $row->location_hash !== $exLocHash
-            || (string) $row->file_ref !== $exFileRef
-            || (string) $row->locale !== $exLocale
+            self::str($row->consumer) !== $exConsumer
+            || self::str($row->location_hash) !== $exLocHash
+            || self::str($row->file_ref) !== $exFileRef
+            || self::str($row->locale) !== $exLocale
         ) {
             throw new PublicationException(
                 'grant_use_mismatch',
@@ -288,14 +297,14 @@ final class PublicationMediaVerifier
                 'slot' => $usage['slot'],
                 'locationHash' => $exLocHash,
                 'fileRef' => $exFileRef,
-                'sourceVersion' => (int) $row->source_version,
-                'useId' => (string) $row->use_id,
-                'profile' => (string) $row->profile,
-                'sha256' => (string) $row->sha256,
-                'mimeType' => (string) $row->mime_type,
-                'sizeBytes' => (int) $row->size_bytes,
-                'width' => (int) $row->width,
-                'height' => (int) $row->height,
+                'sourceVersion' => self::int($row->source_version),
+                'useId' => self::str($row->use_id),
+                'profile' => self::str($row->profile),
+                'sha256' => self::str($row->sha256),
+                'mimeType' => self::str($row->mime_type),
+                'sizeBytes' => self::int($row->size_bytes),
+                'width' => self::int($row->width),
+                'height' => self::int($row->height),
             ],
         ];
     }
@@ -315,7 +324,7 @@ final class PublicationMediaVerifier
                     if (is_array($val) && is_string($val['fileRef'] ?? null) && $val['fileRef'] !== '') {
                         $out[] = [
                             'instance' => $placement->instance,
-                            'slot' => (string) $fieldId,
+                            'slot' => $fieldId,
                             'fileRef' => $val['fileRef'],
                         ];
                     }
@@ -330,5 +339,15 @@ final class PublicationMediaVerifier
     private function resolvePageConsumerId(SiteScope $scope, string $nodeId, string $slug): ?string
     {
         return app(PageConsumers::class)->resolve($scope, $nodeId, $slug)?->id;
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) ? (int) $value : 0;
     }
 }

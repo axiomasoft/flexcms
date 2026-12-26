@@ -46,7 +46,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         return false;
     }
 
-    public function planReference(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): ?array
+    public function planReference(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): array
     {
         /** @var Manifest $manifest */
         $manifest = $context['manifest'];
@@ -93,7 +93,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         $collection = (string) ($group['collection'] ?? 'city');
         $snapData = $manifest->snapshots[$collection] ?? null;
         $reader = $this->listPickupPoints;
-        if ($reader === null && function_exists('app') && app()->bound(ListPickupPoints::class)) {
+        if (! $reader instanceof ListPickupPoints && function_exists('app') && app()->bound(ListPickupPoints::class)) {
             $reader = app(ListPickupPoints::class);
         }
         if (! is_array($snapData) || $reader === null) {
@@ -135,7 +135,10 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
                 limit: max(1, count($confirmed->items), (int) ($group['maxLimit'] ?? 1)),
                 readerVersion: 2,
                 snapshot: $confirmed,
-                closedFields: (array) ($group['closedFields'] ?? []),
+                closedFields: array_values(array_map(
+                    static fn (mixed $field): string => is_scalar($field) ? (string) $field : '',
+                    is_array($group['closedFields'] ?? null) ? $group['closedFields'] : [],
+                )),
             ),
         );
 

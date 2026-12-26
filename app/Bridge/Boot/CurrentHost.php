@@ -38,12 +38,31 @@ final class CurrentHost
             'bootstrap/cache/flex-blocks.php' => $release['blocks'],
             'public/build/manifest.json' => $release['assets'],
         ]);
-        $schema = json_decode(file_get_contents("$root/bootstrap/schema-plan.json"), true, flags: JSON_THROW_ON_ERROR);
+        $schemaJson = file_get_contents("$root/bootstrap/schema-plan.json");
+        if ($schemaJson === false) {
+            throw new RuntimeException('release schema plan');
+        }
+        $schema = json_decode($schemaJson, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($schema) || ! is_array($schema['migrations'] ?? null)) {
+            throw new RuntimeException('release schema plan');
+        }
         self::verify($root, $schema['migrations']);
 
+        $roots = $release['roots'] ?? null;
+        if (! is_array($roots)) {
+            throw new RuntimeException('release block roots');
+        }
+        /** @var array<string, string> $rootMap */
+        $rootMap = [];
+        foreach ($roots as $key => $path) {
+            if (! is_string($key) || ! is_string($path)) {
+                throw new RuntimeException('release block roots');
+            }
+            $rootMap[$key] = "$root/$path";
+        }
         $registry = BlockRegistry::fromCacheFile(
             "$root/bootstrap/cache/flex-blocks.php",
-            array_map(static fn ($path) => "$root/$path", $release['roots']),
+            $rootMap,
             "$root/bootstrap/views", "$root/public/assets",
         );
         if ($registry->profile !== $plan->profile || $registry->releaseId !== $release['id']) {
@@ -58,11 +77,16 @@ final class CurrentHost
         }
     }
 
+    /** @param  array<array-key, mixed>  $pins */
     private static function verify(string $root, array $pins): void
     {
         foreach ($pins as $path => $digest) {
+            if (! is_string($path) || ! is_string($digest)) {
+                throw new RuntimeException('release digest');
+            }
             $file = "$root/$path";
-            if (realpath($file) !== $file || ! is_file($file) || ! hash_equals($digest, hash_file('sha256', $file))) {
+            $actual = is_file($file) ? hash_file('sha256', $file) : false;
+            if (realpath($file) !== $file || $actual === false || ! hash_equals($digest, $actual)) {
                 throw new RuntimeException("release digest $path");
             }
         }

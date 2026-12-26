@@ -34,7 +34,14 @@ final readonly class ReconcileRecovery
      * NEVER opens external traffic (`trafficAllowed` is ALWAYS `false`; opening requires `RecoveryReadiness::assess`).
      *
      * @param  array<string, callable(ConnectionInterface, Data\RecordedRestriction): int>  $ownerHandlers
-     * @param  ?callable(RecoveryIntent, Data\RouteEvidence): array<string, mixed>  $storeVerifier
+     * @param  ?callable(RecoveryIntent, Data\RouteEvidence): array{
+     *     localOrderIds: list<string>,
+     *     externalOrderIds: list<string>,
+     *     externalEffects: int,
+     *     replayedPosts: int,
+     *     reconciliations: list<array<string, mixed>>
+     * }  $storeVerifier
+     * @param  ?callable(Data\InstallationMarkerData): void  $invalidateRuntimeState
      * @param  ?string  $interruptAt  Optional fault injection: 'before_reopen'
      */
     public function handle(

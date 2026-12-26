@@ -38,8 +38,11 @@ final readonly class ApplyRestriction
                 throw new RecoveryException('apply_restriction', 'installation_not_found', 'Installation marker not found.');
             }
 
-            $curPos = (int) $marker->restriction_position;
+            $curPos = is_int($marker->restriction_position ?? null) || is_numeric($marker->restriction_position ?? null)
+                ? (int) $marker->restriction_position
+                : 0;
             $curDigest = is_string($marker->restriction_digest ?? null) ? $marker->restriction_digest : null;
+            $restoreEpoch = is_string($marker->restore_epoch ?? null) ? $marker->restore_epoch : '';
 
             // Idempotent replay: already at or beyond this position.
             if ($curPos >= $record->position) {
@@ -57,7 +60,7 @@ final readonly class ApplyRestriction
                 return [
                     'receipt' => new RestrictionReceipt(
                         installationId: $record->installationId,
-                        restoreEpoch: (string) $marker->restore_epoch,
+                        restoreEpoch: $restoreEpoch,
                         changeId: $record->changeId,
                         siteId: $record->siteId,
                         owner: $record->owner,
@@ -124,7 +127,7 @@ final readonly class ApplyRestriction
             return [
                 'receipt' => new RestrictionReceipt(
                     installationId: $record->installationId,
-                    restoreEpoch: (string) $marker->restore_epoch,
+                    restoreEpoch: $restoreEpoch,
                     changeId: $record->changeId,
                     siteId: $record->siteId,
                     owner: $record->owner,

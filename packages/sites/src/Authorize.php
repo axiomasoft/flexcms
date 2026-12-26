@@ -8,6 +8,7 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Data\Enums\FieldUse;
 use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
 use FlexCMS\Sites\Fields\SiteFieldPolicy;
@@ -34,7 +35,7 @@ final class Authorize
     {
         $deny = new Decision(false, 'forbidden', [], 'sites.v1');
         $hidden = new Decision(false, 'hidden', [], 'sites.v1');
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope) || ! app(Viewer::class)->equals($viewer)) {
             return $hidden;
         }
         app(ResolveSite::class)->assertCurrent($scope);
@@ -44,7 +45,7 @@ final class Authorize
         $allow = new Decision(true, 'allowed', $request->fields, 'sites.v1');
         if ($viewer->kind() === ViewerKind::Guest) {
             if ($request->resource === 'forms' && $request->action === 'submit'
-                && $request->fields === [] && $request->record === null && auth()->guest()
+                && $request->fields === [] && $request->record === null && auth()->guard()->guest()
                 && app()->bound(PublicAction::class)
                 && app(PublicAction::class) === PublicAction::SubmitForm
                 && app()->bound(PublicFormSubmissionGate::class)
@@ -53,15 +54,18 @@ final class Authorize
             }
 
             return $request->resource === 'pages' && $request->action === 'read_public'
-                && $request->fields === ['slug', 'title'] && $request->record === null && auth()->guest() ? $allow : $hidden;
+                && $request->fields === ['slug', 'title'] && $request->record === null && auth()->guard()->guest() ? $allow : $hidden;
         }
         if ($viewer->kind() === ViewerKind::Job && ($request->resource !== 'pages' || $request->action !== 'edit')) {
             return $deny;
         }
-        if ($viewer != Viewer::authenticated($scope)) {
+        if (! $viewer->equals(Viewer::authenticated($scope))) {
             return $deny;
         }
-        $principal = auth()->user();
+        $principal = SiteUser::fromGuard();
+        if (! $principal instanceof SiteUser) {
+            return $deny;
+        }
         $checker = app(AccessChecker::class);
         if ($request->resource === 'panel' && $request->action === 'enter' && $request->record === null && $request->fields === []) {
             return $checker->allowed($principal, SitesModule::NODE, 'panel') ? $allow : $deny;
@@ -77,7 +81,7 @@ final class Authorize
             return $checker->allowed($principal, SitesModule::NODE, 'panel')
                 && $checker->allowed($principal, SitesModule::NODE, 'catalog') ? $allow : $deny;
         }
-        if ($request->resource !== 'pages' || $request->fields !== ['title'] || ! Str::isUuid($request->record)) {
+        if ($request->resource !== 'pages' || $request->fields !== ['title'] || $request->record === null || ! Str::isUuid($request->record)) {
             return $deny;
         }
         $action = match ($request->action) {
@@ -85,7 +89,7 @@ final class Authorize
             'edit' => 'write',
             default => null,
         };
-        if (! $action) {
+        if ($action === null) {
             return $deny;
         }
         $node = $this->authorizedRecord($scope, $request->record, $action);
@@ -114,14 +118,18 @@ final class Authorize
 
     private function authorizedRecord(SiteScope $scope, string $record, string $action): Node|Decision
     {
-        $principal = auth()->user();
+        $principal = SiteUser::fromGuard();
+        if (! $principal instanceof SiteUser) {
+            return new Decision(false, 'forbidden', [], 'sites.v1');
+        }
         $checker = app(AccessChecker::class);
         if (! $checker->allowed($principal, SitesModule::NODE, $action)) {
             return new Decision(false, 'forbidden', [], 'sites.v1');
         }
-        $node = app(VisibleRecords::class)->apply($scope, $principal, Node::query(), $action)
-            ->select(['id', 'installation_id', 'site_id'])->find($record);
-        if (! $node || ! $checker->canOnRecord($principal, $action, $node)) {
+        $query = app(VisibleRecords::class)->apply($scope, $principal, Node::query(), $action);
+        $query->getQuery()->select(['id', 'installation_id', 'site_id']);
+        $node = $query->find($record);
+        if (! $node instanceof Node || ! $checker->canOnRecord($principal, $action, $node)) {
             return new Decision(false, 'hidden', [], 'sites.v1');
         }
 

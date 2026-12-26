@@ -18,9 +18,9 @@ final class EditorialAccess
 {
     public function administrator(): SiteUser
     {
-        $actor = auth()->user();
+        $actor = SiteUser::fromGuard();
         if (! $actor instanceof SiteUser || ! app(SiteDataContext::class)->has() || ! app()->bound(SiteScope::class)
-            || app(SiteScope::class) != $actor->scope || app(Viewer::class)->kind() !== ViewerKind::Staff) {
+            || ! app(SiteScope::class)->equals($actor->scope) || app(Viewer::class)->kind() !== ViewerKind::Staff) {
             throw new Denied;
         }
         app(Authorize::class)->handle($actor->scope, app(Viewer::class), new ActionRequest('panel', 'enter', []))->enforce();
@@ -45,6 +45,12 @@ final class EditorialAccess
         return app(AccessChecker::class)->allowed($actor, SitesModule::NODE, 'publish');
     }
 
+    /**
+     * @template T
+     *
+     * @param  Closure(SiteUser): T  $work
+     * @return T
+     */
     public function write(Closure $work, bool $upgrade = false): mixed
     {
         $actor = $this->administrator();
@@ -53,9 +59,13 @@ final class EditorialAccess
         }
         $data = app(SiteDataContext::class)->current();
 
-        return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data, function () use ($actor, $upgrade, $work) {
+        return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data, function () use ($actor, $upgrade, $work): mixed {
             app(SiteAccessGuard::class)->lockForWrite($actor->scope, $actor->principalId(), lockSiteExclusive: true);
-            if ($this->administrator() != $actor || (! $upgrade && ! $this->canDelegate($actor))) {
+            $current = $this->administrator();
+            if ($current->principalId() !== $actor->principalId()
+                || $current->version !== $actor->version
+                || ! $current->scope->equals($actor->scope)
+                || (! $upgrade && ! $this->canDelegate($actor))) {
                 throw new Denied;
             }
 

@@ -18,7 +18,7 @@ final class CollectReferences
     public function handle(SiteScope $scope, ValidatedDocument $validated, ?RevisionKey $revisionKey = null): ReferenceSet
     {
         $doc = $validated->document;
-        $sourceKey = $revisionKey !== null
+        $sourceKey = $revisionKey instanceof RevisionKey
             ? $revisionKey->sourceKey($doc->kind)
             : "{$doc->key->nodeId}/d{$doc->version}";
 

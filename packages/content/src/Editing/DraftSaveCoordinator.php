@@ -55,13 +55,16 @@ final class DraftSaveCoordinator
         if ($page->editorBinding !== $bindingOf($scope, $principal)) {
             throw new ContentException('hidden', 404, 'Editor is unavailable.');
         }
+        if (! $page->form instanceof FormState) {
+            throw new ContentException('not_mounted', 422, 'EditPage must be mounted before save.');
+        }
 
         $originalSections = $page->sharedSections;
         $page->sharedSections = array_replace($originalSections, app(SharedSections::class)->all($scope, $viewer, $page->locale));
         $patch = null;
 
         try {
-            if ($page->status === 'unknown' && $inFlightPatch !== null) {
+            if ($page->status === 'unknown' && $inFlightPatch instanceof DraftPatch) {
                 $patch = $inFlightPatch;
             } else {
                 $base = $loadDraft($scope);
@@ -154,8 +157,8 @@ final class DraftSaveCoordinator
             $inFlightPatch = null;
             if ($e->httpStatus === 409) {
                 $page->status = 'stale';
-                if ($e->errorCode === 'stale_draft' && $operationKey === null && $patch !== null
-                    && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
+                if ($e->errorCode === 'stale_draft' && $operationKey === null && $patch instanceof DraftPatch
+                    && $page->form instanceof FormState && $page->form->kind !== NodeKind::Menu && $page->draftBase !== '') {
                     $conflicts->openConflict(
                         $page,
                         $scope,
@@ -181,8 +184,8 @@ final class DraftSaveCoordinator
                 $page->status = 'field_error';
                 $page->fieldErrors = $e->errors;
                 if (isset($e->errors[0]['field'])) {
-                    $parts = explode('.', (string) $e->errors[0]['field'], 2);
-                    $page->focusInstance = $parts[0] ?? $page->focusInstance;
+                    $parts = explode('.', $e->errors[0]['field'], 2);
+                    $page->focusInstance = $parts[0];
                     $page->focusFieldId = $parts[1] ?? $page->focusFieldId;
                 }
             } elseif ($e->httpStatus === 403 || $e->httpStatus === 401) {

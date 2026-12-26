@@ -264,7 +264,7 @@ final class ReadPublishedPage
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $cacheable = $this->publicBlocks === null && self::isPubliclyCacheable($view, $rendered->html);
+        $cacheable = ! $this->publicBlocks instanceof PublicBlockPresenter && self::isPubliclyCacheable($view, $rendered->html);
         $headers = $view->headers;
         if ($cacheable) {
             $headers['Cache-Control'] = self::PUBLIC_CACHE_CONTROL;
@@ -354,21 +354,22 @@ final class ReadPublishedPage
 
         if (function_exists('app') && app()->bound('view')) {
             $viewFactory = app('view');
-            $safeTheme = preg_replace('/[^a-zA-Z0-9_-]/', '', $theme) ?: '';
-            if ($safeTheme !== '') {
+            $safeTheme = preg_replace('/[^a-zA-Z0-9_-]/', '', $theme);
+            if (is_string($safeTheme) && $safeTheme !== '') {
                 $themeOverrideView = "themes.{$safeTheme}.layouts.site";
                 if ($viewFactory->exists($themeOverrideView)) {
-                    return (string) $viewFactory->make($themeOverrideView, $viewData)->render();
+                    return $viewFactory->make($themeOverrideView, $viewData)->render();
                 }
                 if (function_exists('base_path')) {
                     $themeFile = base_path("themes/{$safeTheme}/layouts/site.blade.php");
                     if (is_file($themeFile) && ! is_link($themeFile)) {
-                        return (string) $viewFactory->file($themeFile, $viewData)->render();
+                        return $viewFactory->file($themeFile, $viewData)->render();
                     }
                 }
             }
-            if ($viewFactory->exists('publication::layouts.site')) {
-                return (string) $viewFactory->make('publication::layouts.site', $viewData)->render();
+            $defaultLayout = __DIR__.'/../../resources/views/layouts/site.blade.php';
+            if (is_file($defaultLayout) && ! is_link($defaultLayout)) {
+                return $viewFactory->file($defaultLayout, $viewData)->render();
             }
         }
 
@@ -412,7 +413,7 @@ final class ReadPublishedPage
         $headLines[] = '<meta name="robots" content="'.$e($robots).'">';
         $headLines[] = '<link rel="canonical" href="'.$e($canonicalUrl).'">';
         foreach ($styles as $style) {
-            $href = is_array($style) ? (string) ($style['publicPath'] ?? '') : (string) $style;
+            $href = is_array($style) ? (string) ($style['publicPath'] ?? '') : $style;
             if ($href !== '') {
                 $headLines[] = '<link rel="stylesheet" href="'.$e($href).'">';
             }

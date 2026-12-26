@@ -18,7 +18,7 @@ final class SiteDataContext
 
     public function has(): bool
     {
-        return $this->active !== null;
+        return $this->active instanceof DataScope;
     }
 
     public function find(): ?DataScope
@@ -28,7 +28,7 @@ final class SiteDataContext
 
     public function current(): DataScope
     {
-        if ($this->active === null) {
+        if (! $this->active instanceof DataScope) {
             throw new Denied('scope');
         }
 
@@ -37,7 +37,16 @@ final class SiteDataContext
 
     public function matches(DataScope $other): bool
     {
-        return $this->active !== null && $this->active == $other;
+        return $this->active instanceof DataScope
+            && $this->active->deploymentId === $other->deploymentId
+            && $this->active->accountId === $other->accountId
+            && $this->active->workspaceId === $other->workspaceId
+            && $this->active->bindingId === $other->bindingId
+            && $this->active->bindingGeneration === $other->bindingGeneration
+            && $this->active->accountIncarnation === $other->accountIncarnation
+            && $this->active->restoreEpoch === $other->restoreEpoch
+            && $this->active->principalKind === $other->principalKind
+            && $this->active->principalId === $other->principalId;
     }
 
     /**

@@ -23,10 +23,10 @@ final readonly class Placement
         public array $slots = [],
         public ?array $origin = null,
     ) {
-        if ($instance === '' || strlen($instance) > 96 || ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $instance)) {
+        if ($instance === '' || strlen($instance) > 96 || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $instance) !== 1) {
             throw new ContentException('invalid_instance', 422, "Invalid placement instance '{$instance}'.");
         }
-        if ($type === '' || ! preg_match('/^[a-z][a-z0-9._-]{1,95}$/', $type)) {
+        if ($type === '' || preg_match('/^[a-z][a-z0-9._-]{1,95}$/', $type) !== 1) {
             throw new ContentException('invalid_block_type', 422, "Invalid block type '{$type}'.");
         }
         if ($schemaVersion < 1) {
@@ -106,7 +106,7 @@ final readonly class Placement
         if (array_key_exists('slots', $data) && $data['slots'] !== null) {
             $rawSlots = StrictJsonDecoder::normalizeMap($data['slots'], 'invalid_slots', 'Placement slots must be an object map.');
             foreach ($rawSlots as $slotName => $placementsData) {
-                if (! is_string($slotName) || ! is_array($placementsData)) {
+                if (! is_array($placementsData)) {
                     throw new ContentException('invalid_slots', 422, 'Invalid nested slot entry.');
                 }
                 $slots[$slotName] = Slot::fromArray($slotName, $placementsData);

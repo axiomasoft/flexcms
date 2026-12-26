@@ -141,7 +141,7 @@ final readonly class BackfillDistrict
                     ];
                 }
 
-                if ($batch->beforeCasHook !== null) {
+                if ($batch->beforeCasHook instanceof \Closure) {
                     ($batch->beforeCasHook)($candidates, $passBatchNum);
                 }
 
@@ -186,7 +186,7 @@ final readonly class BackfillDistrict
                         $conflictDetails[] = $conflict;
                     }
 
-                    if ($batch->afterCommitBeforeCursorHook !== null) {
+                    if ($batch->afterCommitBeforeCursorHook instanceof \Closure) {
                         ($batch->afterCommitBeforeCursorHook)($passBatchNum, array_values($committedRows));
                     }
                 }
@@ -216,12 +216,30 @@ final readonly class BackfillDistrict
             $runPass(null, null, respectStopLimit: false);
         }
 
+        $publicConflictDetails = [];
+        foreach ($conflictDetails as $detail) {
+            $id = is_string($detail['id'] ?? null) ? $detail['id'] : '';
+            $locale = is_string($detail['locale'] ?? null) ? $detail['locale'] : '';
+            $seenVersion = is_int($detail['seenVersion'] ?? null) ? $detail['seenVersion'] : 0;
+            $currentVersion = is_int($detail['currentVersion'] ?? null) ? $detail['currentVersion'] : null;
+            $outcome = is_string($detail['outcome'] ?? null) ? $detail['outcome'] : '';
+            $district = is_string($detail['district'] ?? null) ? $detail['district'] : null;
+            $publicConflictDetails[] = [
+                'id' => $id,
+                'locale' => $locale,
+                'seenVersion' => $seenVersion,
+                'currentVersion' => $currentVersion,
+                'outcome' => $outcome,
+                'district' => $district,
+            ];
+        }
+
         return new BatchResult(
             inspected: $inspected,
             updated: $updated,
             conflicts: $conflicts,
             disputed: array_values($disputedByKey),
-            conflictDetails: $conflictDetails,
+            conflictDetails: $publicConflictDetails,
             lastId: $lastId,
             lastLocale: $lastLocale,
             paused: $paused,
@@ -273,7 +291,7 @@ final readonly class BackfillDistrict
         if ($stats['blankCount'] > 0) {
             $reasons[] = "blank_districts_remaining:{$stats['blankCount']}";
         }
-        if ($reconcile !== null && ! $reconcile->isClean()) {
+        if ($reconcile instanceof ReconcileResult && ! $reconcile->isClean()) {
             if ($reconcile->staleDetected !== []) {
                 $reasons[] = 'stale_districts_unresolved:'.count($reconcile->staleDetected);
             }
@@ -324,13 +342,13 @@ final readonly class BackfillDistrict
 
     private function assertAuthorized(SiteScope $scope, Viewer $viewer): void
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new Denied('hidden', 404);
         }
         if ($viewer->kind() === ViewerKind::Guest || ! app(SiteDataContext::class)->has()) {
             throw new Denied('forbidden', 403);
         }
-        if ($viewer != Viewer::authenticated($scope)) {
+        if (! $viewer->equals(Viewer::authenticated($scope))) {
             throw new Denied('principal', 403);
         }
     }

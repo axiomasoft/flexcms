@@ -6,6 +6,7 @@ namespace FlexCMS\Content\Preview;
 
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -82,7 +83,7 @@ final class ResolveSelection
         // 3. Re-verify live draft version, releaseId, and schemaHash.
         $docKey = new DocumentKey($scope, (string) $record['nodeId'], (string) $record['locale']);
         $liveDraft = $this->rows->readDraft($scope, $docKey);
-        if ($liveDraft === null || $liveDraft->version !== $record['draftVersion']) {
+        if (! $liveDraft instanceof DraftDocument || $liveDraft->version !== $record['draftVersion']) {
             throw new ContentException('preview_stale', 409, 'Draft changed; re-open preview before selecting.');
         }
 

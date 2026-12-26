@@ -25,7 +25,7 @@ final class ReservedSubtreeRegistry
         $subtrees = [];
         foreach ($this->contributors as $contributor) {
             foreach ($contributor->reservedSubtrees() as $prefix) {
-                if (is_string($prefix) && $prefix !== '') {
+                if ($prefix !== '') {
                     $subtrees[$prefix] = true;
                 }
             }

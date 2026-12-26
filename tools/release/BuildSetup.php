@@ -200,7 +200,7 @@ PHP;
             throw new RuntimeException("Unable to create output directory: {$outDir}");
         }
 
-        $tmp = $outputPath.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $tmp = $outputPath.'.tmp.'.(($pid = getmypid()) !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         if (@file_put_contents($tmp, $fullContent) !== strlen($fullContent)) {
             @unlink($tmp);
             throw new RuntimeException("Failed to write standalone artifact: {$outputPath}");
@@ -414,7 +414,7 @@ PHP;
     }
 }
 
-if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
     $repoRoot = dirname(__DIR__, 2);
     if (is_file($repoRoot.'/vendor/autoload.php')) {
         require_once $repoRoot.'/vendor/autoload.php';

@@ -29,14 +29,14 @@ final readonly class ConfirmPointSnapshot
         Viewer $viewer,
         ExpectedSourceDigest $expected,
     ): SnapshotCheck {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             return SnapshotCheck::denied('hidden');
         }
         if ($viewer->kind() === ViewerKind::Guest) {
             return SnapshotCheck::denied('forbidden');
         }
         try {
-            if ($viewer != Viewer::authenticated($scope)) {
+            if (! $viewer->equals(Viewer::authenticated($scope))) {
                 return SnapshotCheck::denied('principal');
             }
         } catch (Denied $e) {
@@ -58,7 +58,7 @@ final readonly class ConfirmPointSnapshot
                 ->sharedLock()
                 ->first(['id', 'title', 'version']);
 
-            $city = $cityRow !== null ? [
+            $city = $cityRow !== null && is_scalar($cityRow->id) && is_scalar($cityRow->title) && (is_int($cityRow->version) || is_string($cityRow->version)) ? [
                 'id' => (string) $cityRow->id,
                 'title' => (string) $cityRow->title,
                 'version' => (int) $cityRow->version,

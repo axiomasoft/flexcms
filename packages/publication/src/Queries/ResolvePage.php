@@ -96,7 +96,7 @@ final class ResolvePage
 
         try {
             $manifest = $this->generations->load($scope, $head);
-            if ($manifest === null) {
+            if (! $manifest instanceof Manifest) {
                 return new PageView(
                     status: 404,
                     code: 'not_found',
@@ -187,7 +187,7 @@ final class ResolvePage
         }
 
         $pinnedRegistry = $this->resolveRelease($manifest->release);
-        if ($pinnedRegistry === null) {
+        if (! $pinnedRegistry instanceof BlockRegistry) {
             return new PageView(
                 status: 503,
                 code: 'release_unavailable',
@@ -240,7 +240,7 @@ final class ResolvePage
         $cachedEntry = $this->cache->get($cacheKey);
         $cacheHit = $cachedEntry !== null && ($cachedEntry['generation'] ?? null) === $pinnedGen;
 
-        $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), (int) $pageRevNum));
+        $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
             return new PageView(
                 status: 404,
@@ -258,7 +258,7 @@ final class ResolvePage
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
         $snapshotRegistry = $this->snapshotRegistry;
-        if ($snapshotRegistry === null && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+        if (! $snapshotRegistry instanceof BlockSnapshotRegistry && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
             $snapshotRegistry = app(BlockSnapshotRegistry::class);
         }
 
@@ -362,11 +362,9 @@ final class ResolvePage
 
         $aliases = [];
         foreach ([...$manifest->domainAliases, ...$dbHosts] as $host) {
-            if (is_string($host)) {
-                $lower = strtolower($host);
-                if ($lower !== '' && $lower !== $canonicalLower) {
-                    $aliases[] = $lower;
-                }
+            $lower = strtolower($host);
+            if ($lower !== '' && $lower !== $canonicalLower) {
+                $aliases[] = $lower;
             }
         }
 

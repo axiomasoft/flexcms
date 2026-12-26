@@ -47,9 +47,8 @@ final class SecretScrubber
         // Scrub generic authorization / password patterns
         $out = (string) preg_replace('/(Authorization:\s*Bearer\s+)[^\s"\']+/i', '$1[REDACTED]', $out);
         $out = (string) preg_replace('/(X-Activation-Key:\s*)[^\s"\']+/i', '$1[REDACTED]', $out);
-        $out = (string) preg_replace('/(password=)[^\s;&"\']+/i', '$1[REDACTED]', $out);
 
-        return $out;
+        return (string) preg_replace('/(password=)[^\s;&"\']+/i', '$1[REDACTED]', $out);
     }
 
     /**
@@ -60,7 +59,7 @@ final class SecretScrubber
     {
         $out = [];
         foreach ($data as $k => $v) {
-            $lk = strtolower((string) $k);
+            $lk = strtolower($k);
             if (str_contains($lk, 'password') || str_contains($lk, 'secret') || str_contains($lk, 'activationkey')
                 || str_contains($lk, 'activation_key') || str_contains($lk, 'privatekey') || $lk === 'appkey'
                 || $lk === 'authorization') {

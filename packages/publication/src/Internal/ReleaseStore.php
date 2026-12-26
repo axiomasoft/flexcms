@@ -40,7 +40,7 @@ final class ReleaseStore
     public function isInvalidated(string $releaseId): bool
     {
         return isset($this->invalidated[$releaseId])
-            || ($this->persistent !== null && $this->persistent->isInvalidated($releaseId));
+            || ($this->persistent instanceof PersistentReleaseStore && $this->persistent->isInvalidated($releaseId));
     }
 
     public function invalidationReason(string $releaseId): ?string
@@ -54,22 +54,22 @@ final class ReleaseStore
             return $this->retained[$releaseId];
         }
 
-        if ($this->persistent !== null) {
+        if ($this->persistent instanceof PersistentReleaseStore) {
             $persisted = $this->persistent->find($releaseId);
-            if ($persisted !== null) {
+            if ($persisted instanceof BlockRegistry) {
                 $this->retained[$releaseId] = $persisted;
 
                 return $persisted;
             }
         }
 
-        if ($fallbackActive !== null && $fallbackActive->releaseId === $releaseId) {
+        if ($fallbackActive instanceof BlockRegistry && $fallbackActive->releaseId === $releaseId) {
             return $fallbackActive;
         }
 
         if (app()->bound(BlockRegistry::class)) {
             $bound = app(BlockRegistry::class);
-            if ($bound instanceof BlockRegistry && $bound->releaseId === $releaseId) {
+            if ($bound->releaseId === $releaseId) {
                 return $bound;
             }
         }

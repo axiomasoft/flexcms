@@ -27,6 +27,7 @@ use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
@@ -151,7 +152,9 @@ final readonly class PublicationRoutes
                 }
             }
 
-            $opKey = (string) ($request->headers->get('Idempotency-Key') ?: ($payload['operationKey'] ?? ''));
+            $headerOpKey = $request->headers->get('Idempotency-Key');
+            $bodyOpKey = is_string($payload['operationKey'] ?? null) ? $payload['operationKey'] : '';
+            $opKey = ($headerOpKey !== null && $headerOpKey !== '') ? $headerOpKey : $bodyOpKey;
             $baseGen = $this->parseOptionalGeneration($payload['baseGeneration'] ?? null);
             $revisions = $this->parseRevisions($payload['revisions'] ?? [], $scope->locale, allowEmpty: true);
             $impactRef = is_string($payload['impactRef'] ?? null) ? $payload['impactRef'] : '';
@@ -179,7 +182,8 @@ final readonly class PublicationRoutes
 
     public function publicPageEndpoint(Request $request): Response
     {
-        $rawPath = (string) ($request->query('path') ?? '/');
+        $queryPath = $request->query('path');
+        $rawPath = is_string($queryPath) ? $queryPath : '/';
 
         return $this->servePublicPath($request, $rawPath);
     }
@@ -201,7 +205,7 @@ final readonly class PublicationRoutes
                 $view = $resolver->handle(
                     $resolvedSite,
                     $viewer,
-                    new PageRequest($rawPath, (string) $request->getHost(), 'page_v1'),
+                    new PageRequest($rawPath, $request->getHost(), 'page_v1'),
                 );
 
                 if ($view->status === 200) {
@@ -252,7 +256,7 @@ final readonly class PublicationRoutes
                 };
             });
         } catch (Denied $e) {
-            $status = $e->getCode() ?: 404;
+            $status = $e->getCode() !== 0 ? $e->getCode() : 404;
             $code = match ($status) {
                 403 => 'forbidden',
                 422 => 'invalid_input',
@@ -363,13 +367,15 @@ final readonly class PublicationRoutes
             return response('', 405, ['Allow' => 'GET, HEAD', 'Cache-Control' => 'private, no-store']);
         }
 
-        $rawUri = (string) ($request->server->get('REQUEST_URI') ?: $request->getRequestUri());
+        $serverUri = $request->server->get('REQUEST_URI');
+        $rawUri = is_string($serverUri) && $serverUri !== '' ? $serverUri : $request->getRequestUri();
         if ($rawUri === '') {
             $rawUri = '/';
         }
 
         // System-owned prefixes use the single source of truth from CompileRoutes (T11-V2-R1-01).
-        $pathPart = (string) (parse_url($rawUri, PHP_URL_PATH) ?: '/');
+        $parsedPath = parse_url($rawUri, PHP_URL_PATH);
+        $pathPart = is_string($parsedPath) && $parsedPath !== '' ? $parsedPath : '/';
         $firstSegment = strtolower(rawurldecode(explode('/', ltrim($pathPart, '/'), 2)[0]));
         if ($firstSegment !== '' && in_array($firstSegment, CompileRoutes::collectReservedPrefixes(), true)) {
             return response('', 404, ['Cache-Control' => 'private, no-store']);
@@ -391,12 +397,13 @@ final readonly class PublicationRoutes
                     scope: $resolvedSite,
                     viewer: $viewer,
                     rawUri: $rawUri,
-                    requestHost: (string) $request->getHost(),
+                    requestHost: $request->getHost(),
                     respond: static function (array $result) use ($request, $isHead): Response {
                         $status = (int) $result['status'];
                         $headers = ($result['headers'] ?? []) + ['Cache-Control' => 'private, no-store'];
                         if ($status === 200) {
-                            $cacheControl = (string) ($headers['Cache-Control'] ?? 'private, no-store');
+                            $rawCacheControl = $headers['Cache-Control'] ?? null;
+                            $cacheControl = is_string($rawCacheControl) ? $rawCacheControl : 'private, no-store';
                             $etag = isset($headers['ETag']) && is_string($headers['ETag']) ? $headers['ETag'] : null;
                             $isPublicCache = $etag !== null
                                 && str_contains($cacheControl, 'public')
@@ -410,8 +417,10 @@ final readonly class PublicationRoutes
                                 ] + (isset($headers['Vary']) ? ['Vary' => $headers['Vary']] : []));
                             }
 
+                            $rawHtml = $result['html'] ?? null;
+
                             return response(
-                                $isHead ? '' : (string) ($result['html'] ?? ''),
+                                $isHead ? '' : (is_string($rawHtml) ? $rawHtml : ''),
                                 200,
                                 $headers + ['Content-Type' => 'text/html; charset=UTF-8'],
                             );
@@ -428,7 +437,7 @@ final readonly class PublicationRoutes
                 'reason' => $e->getMessage(),
             ]);
 
-            return response('', $e->getCode() ?: 404, ['Cache-Control' => 'private, no-store']);
+            return response('', $e->getCode() !== 0 ? $e->getCode() : 404, ['Cache-Control' => 'private, no-store']);
         } catch (PublicationException $e) {
             logger()->notice('publication.denied', [
                 'operation' => 'publication.read_public',
@@ -470,7 +479,7 @@ final readonly class PublicationRoutes
             if ($e->getCode() !== 404) {
                 throw $e;
             }
-            $host = strtolower(trim((string) $request->getHost()));
+            $host = strtolower(trim($request->getHost()));
             if ($host === '') {
                 throw $e;
             }
@@ -490,7 +499,7 @@ final readonly class PublicationRoutes
             throw new PublicationException('session_required', 403, 'Server session is required for publication commands.');
         }
         $id = $request->session()->getId();
-        if (! is_string($id) || $id === '') {
+        if ($id === '') {
             throw new PublicationException('session_required', 403, 'Invalid server session.');
         }
 
@@ -514,7 +523,7 @@ final readonly class PublicationRoutes
             $resolvedSite = app(ResolveSite::class)->handle(SiteInput::http($request));
 
             // STEP 2: Authentication BEFORE payload!
-            $user = auth()->user();
+            $user = app(Guard::class)->user();
             if (! $user instanceof SiteUser) {
                 throw new PublicationException('authentication_required', 401, 'Authentication required.');
             }
@@ -529,7 +538,7 @@ final readonly class PublicationRoutes
                 return $action($resolvedSite, $viewer);
             });
         } catch (Denied $e) {
-            $status = $e->getCode() ?: 403;
+            $status = $e->getCode() !== 0 ? $e->getCode() : 403;
             $code = match ($status) {
                 401 => 'authentication_required',
                 404 => 'hidden',
@@ -539,7 +548,7 @@ final readonly class PublicationRoutes
                 default => 'forbidden',
             };
 
-            return $this->problemResponse($operation, $resolvedSite?->siteId, $status, $code, $e->getMessage() ?: $code, [], $requestId);
+            return $this->problemResponse($operation, $resolvedSite?->siteId, $status, $code, $e->getMessage() !== '' ? $e->getMessage() : $code, [], $requestId);
         } catch (PublicationException $e) {
             return $this->problemResponse($operation, $resolvedSite?->siteId, $e->httpStatus, $e->errorCode, $e->getMessage(), $e->details, $requestId);
         }
@@ -583,14 +592,19 @@ final readonly class PublicationRoutes
     /** @return array<string, mixed> */
     private function decodeStrictJson(Request $request): array
     {
-        $raw = (string) $request->getContent();
+        $raw = $request->getContent();
         if ($raw === '') {
             $all = $request->all();
             if ($all === []) {
                 throw new PublicationException('invalid_input', 422, 'Request JSON body is required.');
             }
 
-            return $all;
+            $out = [];
+            foreach ($all as $key => $value) {
+                $out[(string) $key] = $value;
+            }
+
+            return $out;
         }
 
         try {

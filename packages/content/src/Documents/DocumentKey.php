@@ -14,10 +14,10 @@ final readonly class DocumentKey
         public string $nodeId,
         public string $locale,
     ) {
-        if ($nodeId === '' || strlen($nodeId) > 96 || ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $nodeId)) {
+        if ($nodeId === '' || strlen($nodeId) > 96 || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $nodeId) !== 1) {
             throw new ContentException('invalid_node_id', 422, "Invalid nodeId '{$nodeId}'.");
         }
-        if ($locale === '' || strlen($locale) > 16 || ! preg_match('/^[a-z]{2}(?:-[A-Z]{2})?$/', $locale)) {
+        if ($locale === '' || strlen($locale) > 16 || preg_match('/^[a-z]{2}(?:-[A-Z]{2})?$/', $locale) !== 1) {
             throw new ContentException('invalid_locale', 422, "Invalid locale '{$locale}'.");
         }
     }

@@ -24,7 +24,7 @@ final readonly class ContainsGrant
 
     public function handle(SiteScope $scope, PublishedGrantKey $key): bool
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new PublicationException('hidden', 404, 'SiteScope mismatch.');
         }
 

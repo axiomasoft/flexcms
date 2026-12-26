@@ -134,7 +134,11 @@ final class BlockDiscovery
             if (! is_array($loaded)) {
                 throw new DomainException("invalid_lang_file:{$file}");
             }
-            $lang[$locale] = array_map('strval', $loaded);
+            $normalized = [];
+            foreach ($loaded as $langKey => $langValue) {
+                $normalized[(string) $langKey] = (string) $langValue;
+            }
+            $lang[$locale] = $normalized;
         }
 
         return $lang;
@@ -157,7 +161,7 @@ final class BlockDiscovery
         }
 
         $themeKey = $manifest['key'] ?? '';
-        if (! is_string($themeKey) || ! preg_match('/^[a-z0-9][a-z0-9_-]*$/', $themeKey)) {
+        if (! is_string($themeKey) || preg_match('/^[a-z0-9][a-z0-9_-]*$/', $themeKey) !== 1) {
             throw new DomainException("invalid_theme_key:{$themeKey}");
         }
         if (isset($seenKeys[$themeKey])) {

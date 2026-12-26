@@ -3,17 +3,23 @@
 declare(strict_types=1);
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
+use FlexCMS\Release\ModuleProbe\PickupModule;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Gate;
 use Packman\Context\Contracts\ContextScopeInterface;
 use Packman\Modules\Contracts\Compiler\ModuleCompilation;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;
-use Studio\Pickup\PickupModule;
 
-require 'vendor/autoload.php';
+$cwd = getcwd();
+if ($cwd === false) {
+    throw new RuntimeException('missing cwd');
+}
+require $cwd.'/vendor/autoload.php';
 require __DIR__.'/module/PickupModule.php';
-$app = require 'bootstrap/app.php';
+$app = require $cwd.'/bootstrap/app.php';
+assert($app instanceof Application);
 $app->make(Kernel::class)->bootstrap();
 if (! $app->environment('testing')) {
     throw new RuntimeException('P1 test process required');
@@ -41,6 +47,6 @@ foreach ([true, false] as $grant) {
     $matrix[] = $gate->check($scope, $name, 'standard')->allowed;
 }
 $before = Gate::allows(PickupModule::READ);
-Gate::define(PickupModule::READ, static fn (?object $user = null) => true);
+Gate::define(PickupModule::READ, static fn (?object $user = null): true => true);
 echo json_encode(['gate' => $matrix, 'before' => $before, 'button' => $module->inspect()->getName(),
     'read' => $module->read(), 'fingerprint' => $compiled->fingerprint], JSON_THROW_ON_ERROR), "\n";

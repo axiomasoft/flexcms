@@ -44,7 +44,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
         $ability = $action instanceof UnitEnum ? strtolower($action->name) : $action;
         $right = is_a($resource, RequiresSiteRight::class, true) ? $resource::siteRight() : $ability;
 
-        return $this->checkSiteRight($right, $plugin);
+        return $this->checkSiteRight($right);
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
         $ability = $action instanceof UnitEnum ? strtolower($action->name) : $action;
         $right = is_a($relationManager, RequiresSiteRight::class, true) ? $relationManager::siteRight() : $ability;
 
-        return $this->checkSiteRight($right, $plugin);
+        return $this->checkSiteRight($right);
     }
 
     /**
@@ -75,7 +75,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
     ): Response {
         $right = is_a($page, RequiresSiteRight::class, true) ? $page::siteRight() : 'panel';
 
-        return $this->checkSiteRight($right, $plugin);
+        return $this->checkSiteRight($right);
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
     ): Response {
         $right = is_a($widget, RequiresSiteRight::class, true) ? $widget::siteRight() : 'panel';
 
-        return $this->checkSiteRight($right, $plugin);
+        return $this->checkSiteRight($right);
     }
 
     /**
@@ -105,14 +105,16 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
         FilamentPanelPlugin $plugin,
     ): Builder {
         $scope = $this->activeScope();
-        if ($scope === null) {
-            return $query->whereRaw('1 = 0');
+        if (! $scope instanceof SiteScope) {
+            $query->getQuery()->whereRaw('1 = 0');
+
+            return $query;
         }
 
         $model = $query->getModel();
         $fillable = $model->getFillable();
         if (in_array('site_id', $fillable, true)) {
-            $query->where($model->qualifyColumn('site_id'), $scope->siteId);
+            $query->where($model->qualifyColumn('site_id'), '=', $scope->siteId);
         }
 
         return $query;
@@ -131,7 +133,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
             return null;
         }
 
-        if (! $user instanceof SiteUser || $this->activeScope() === null) {
+        if (! $user instanceof SiteUser || ! $this->activeScope() instanceof SiteScope) {
             return false;
         }
 
@@ -152,13 +154,13 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
 
     public function canExport(FilamentPanelPlugin $plugin): bool
     {
-        return $this->checkSiteRight('panel', $plugin)->allowed();
+        return $this->checkSiteRight('panel')->allowed();
     }
 
-    private function checkSiteRight(string $right, FilamentPanelPlugin $plugin): Response
+    private function checkSiteRight(string $right): Response
     {
         $scope = $this->activeScope();
-        if ($scope === null) {
+        if (! $scope instanceof SiteScope) {
             return Response::deny('Missing active site scope.', 'site_scope_missing')->withStatus(403);
         }
 
@@ -190,9 +192,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
         }
 
         try {
-            $scope = app(SiteScope::class);
-
-            return $scope instanceof SiteScope ? $scope : null;
+            return app(SiteScope::class);
         } catch (Throwable) {
             return null;
         }
@@ -201,9 +201,7 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
     private function activeUser(): ?object
     {
         try {
-            $user = auth()->user();
-
-            return is_object($user) ? $user : null;
+            return SiteUser::fromGuard();
         } catch (Throwable) {
             return null;
         }

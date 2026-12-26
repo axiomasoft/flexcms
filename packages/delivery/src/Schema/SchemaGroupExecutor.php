@@ -42,7 +42,7 @@ final readonly class SchemaGroupExecutor
      */
     public function assertBaselinesPresent(SchemaPlan $plan): void
     {
-        if ($plan->expectedCatalog === null) {
+        if (! $plan->expectedCatalog instanceof SchemaCatalogSnapshot) {
             throw new SchemaDriftException(
                 SchemaDiff::STATE_BASELINE_MISSING,
                 "Cannot apply SchemaPlan on '{$plan->database}' without a verified expectedCatalog baseline.",
@@ -55,7 +55,7 @@ final readonly class SchemaGroupExecutor
             return;
         }
 
-        $prevNames = $plan->previousCatalog !== null ? $plan->previousCatalog->appliedMigrationNames() : null;
+        $prevNames = $plan->previousCatalog instanceof SchemaCatalogSnapshot ? $plan->previousCatalog->appliedMigrationNames() : null;
         if ($prevNames !== null) {
             sort($prevNames, SORT_STRING);
         }
@@ -67,7 +67,7 @@ final readonly class SchemaGroupExecutor
             $groupSetLookup = array_fill_keys($group['setIds'], true);
             foreach ($plan->migrations as $m) {
                 if (isset($groupSetLookup[$m['setId']])) {
-                    $accumulated[] = (string) $m['migration'];
+                    $accumulated[] = $m['migration'];
                 }
             }
             $sortedPrefix = array_values(array_unique($accumulated));
@@ -148,14 +148,14 @@ final readonly class SchemaGroupExecutor
                     $lockMs,
                     $stmtMs,
                     $outerLockWaitMs,
-                    $groupStartNs,
+                    (int) $groupStartNs,
                     $groupApplied,
                     $groupAlready,
                     $sqlLog,
                 );
             });
         } catch (QueryException $e) {
-            $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+            $sqlState = is_scalar($e->errorInfo[0] ?? $e->getCode()) ? (string) ($e->errorInfo[0] ?? $e->getCode()) : '';
             if ($sqlState === '55P03') {
                 throw new SchemaLockTimeoutException(
                     'lock_timeout',
@@ -167,7 +167,7 @@ final readonly class SchemaGroupExecutor
             throw $e;
         }
 
-        if ($this->hooks?->afterCommitBeforeReturn !== null) {
+        if ($this->hooks?->afterCommitBeforeReturn instanceof \Closure) {
             ($this->hooks->afterCommitBeforeReturn)($groupKey);
         }
 
@@ -230,7 +230,7 @@ final readonly class SchemaGroupExecutor
             );
         }
 
-        if ($this->hooks?->afterLockAcquired !== null) {
+        if ($this->hooks?->afterLockAcquired instanceof \Closure) {
             ($this->hooks->afterLockAcquired)($db, $groupKey, $beforeSession['pid'], $beforeSession['xactId']);
         }
 
@@ -267,10 +267,14 @@ final readonly class SchemaGroupExecutor
         $alreadySet = array_fill_keys($preDiff->journalApplied, true);
         $pendingNames = [];
         foreach ($groupMigrations as $m) {
-            if (isset($alreadySet[$m['migration']])) {
-                $groupAlready[] = $m['migration'];
+            $migName = is_string($m['migration'] ?? null) ? $m['migration'] : '';
+            if ($migName === '') {
+                continue;
+            }
+            if (isset($alreadySet[$migName])) {
+                $groupAlready[] = $migName;
             } else {
-                $pendingNames[] = $m['migration'];
+                $pendingNames[] = $migName;
             }
         }
 
@@ -367,13 +371,11 @@ final readonly class SchemaGroupExecutor
         $firstSplitMismatch = null;
         $guardedConns = $this->lockGuard->armBeforeExecutingGuards($guardState, $firstSplitMismatch);
 
-        $connectionListener = function (ConnectionEstablished $event) use ($guardState, &$firstSplitMismatch, &$guardedConns): void {
-            if ($guardState->active && $event->connection !== $guardState->allowedConnection) {
-                if ($event->connection instanceof Connection) {
-                    $this->lockGuard->armSingleConnectionGuard($event->connection, $guardState, $firstSplitMismatch);
-                    $guardedConns[] = $event->connection;
-                }
-                if (is_string($event->connectionName) && $event->connectionName !== '' && $event->connectionName !== $guardState->allowedConnection->getName()) {
+        $connectionListener = function (ConnectionEstablished $event) use ($guardState, $db, &$firstSplitMismatch, &$guardedConns): void {
+            if (($guardState->active ?? false) === true && $event->connection !== $db) {
+                $this->lockGuard->armSingleConnectionGuard($event->connection, $guardState, $firstSplitMismatch);
+                $guardedConns[] = $event->connection;
+                if ($event->connectionName !== '' && $event->connectionName !== $db->getName()) {
                     $this->db->purge($event->connectionName);
                 }
                 $firstSplitMismatch ??= [
@@ -383,7 +385,7 @@ final readonly class SchemaGroupExecutor
                 throw new SchemaSplitConnectionException(
                     'split_connection',
                     "Migration attempted to establish foreign database connection '{$event->connectionName}' during governed apply.",
-                    ['foreignConnection' => $event->connectionName, 'allowedConnection' => $guardState->allowedConnection->getName()],
+                    ['foreignConnection' => $event->connectionName, 'allowedConnection' => $db->getName()],
                 );
             }
         };
@@ -470,14 +472,14 @@ final readonly class SchemaGroupExecutor
         $startedListener = static function (MigrationStarted $event) use (&$inMigration, &$currentMigrationName): void {
             if ($event->method === 'up') {
                 $inMigration = true;
-                $currentMigrationName = (string) ($event->name ?? '');
+                $currentMigrationName = $event->name ?? '';
             }
         };
 
         $endedListener = function (MigrationEnded $event) use ($db, $groupKey, &$inMigration, &$currentMigrationName): void {
             if ($event->method === 'up') {
                 $inMigration = false;
-                if ($this->hooks?->afterDdlBeforeJournal !== null) {
+                if ($this->hooks?->afterDdlBeforeJournal instanceof \Closure) {
                     ($this->hooks->afterDdlBeforeJournal)($db, $groupKey, $currentMigrationName);
                 }
             }
@@ -513,7 +515,7 @@ final readonly class SchemaGroupExecutor
             $this->assertModuleClaimsRecorded($db, $plan->schemaName, $groupMigrations);
         }
 
-        if ($this->hooks?->beforeCommit !== null) {
+        if ($this->hooks?->beforeCommit instanceof \Closure) {
             ($this->hooks->beforeCommit)($db, $groupKey);
         }
 
@@ -690,7 +692,7 @@ final readonly class SchemaGroupExecutor
                 [$owner],
                 false,
             );
-            $count = is_object($row) && isset($row->cnt) ? (int) $row->cnt : 0;
+            $count = is_object($row) && is_numeric($row->cnt ?? null) ? (int) $row->cnt : 0;
             if ($count < 1) {
                 throw new SchemaDriftException(
                     'owner_mismatch',
@@ -710,12 +712,13 @@ final readonly class SchemaGroupExecutor
                 continue;
             }
             $rest = ltrim(substr($lowerSql, strlen($prefix)));
+            $token = strtok($rest, ' (');
             if (
                 str_starts_with($rest, '"'.$table.'"')
                 || str_starts_with($rest, $table.' ')
                 || str_starts_with($rest, $table.'(')
-                || str_contains(strtok($rest, ' (') ?: '', '."'.$table.'"')
-                || str_contains(strtok($rest, ' (') ?: '', '.'.$table)
+                || ($token !== false && str_contains($token, '."'.$table.'"'))
+                || ($token !== false && str_contains($token, '.'.$table))
             ) {
                 return true;
             }

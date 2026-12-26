@@ -61,7 +61,7 @@ final readonly class SeedDemo
         $this->binding->assertFreePath($site);
 
         $rub = Currency::of(config('storefront.currency'));
-        $ru = static fn (string $text) => LocalizedText::of($site->locale, $text);
+        $ru = static fn (string $text): LocalizedText => LocalizedText::of($site->locale, $text);
         $store = Commerz::stores()->create(new CreateStore(config('storefront.store'), 'Магазин', $rub));
         $channel = Commerz::channels()->create(new CreateChannel(
             $store->id, config('storefront.channel'), 'Розница', [$rub], [$site->locale], pricesIncludeTax: true,

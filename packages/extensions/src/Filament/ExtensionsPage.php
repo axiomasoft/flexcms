@@ -21,10 +21,8 @@ use FlexCMS\Extensions\RequestInstall;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
-use UnitEnum;
 
 final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -44,19 +42,19 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
         return 'panel';
     }
 
-    public static function getNavigationGroup(): string|UnitEnum|null
+    public static function getNavigationGroup(): string
     {
-        return __('admin.nav.extensions');
+        return self::trans('admin.nav.extensions');
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.extensions.navigation');
+        return self::trans('admin.extensions.navigation');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.extensions.plural_label');
+        return self::trans('admin.extensions.plural_label');
     }
 
     public function table(Table $table): Table
@@ -65,53 +63,55 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRecords())
             ->columns([
                 TextColumn::make('package')
-                    ->label(__('admin.extensions.columns.package'))
+                    ->label(self::trans('admin.extensions.columns.package'))
                     ->searchable()
                     ->weight('medium'),
                 TextColumn::make('version')
-                    ->label(__('admin.extensions.columns.version'))
+                    ->label(self::trans('admin.extensions.columns.version'))
                     ->badge(),
                 TextColumn::make('status')
-                    ->label(__('admin.extensions.columns.status'))
+                    ->label(self::trans('admin.extensions.columns.status'))
                     ->badge()
                     ->color(static fn (string $state): string => match ($state) {
                         'enabled' => 'success',
                         'disabled' => 'warning',
                         default => 'gray',
                     })
-                    ->formatStateUsing(static fn (string $state): string => __('admin.extensions.statuses.'.$state)),
+                    ->formatStateUsing(static fn (string $state): string => self::trans('admin.extensions.statuses.'.$state)),
             ])
             ->recordActions([
                 Action::make('install')
-                    ->label(__('admin.extensions.actions.install'))
+                    ->label(self::trans('admin.extensions.actions.install'))
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('primary')
                     ->requiresConfirmation()
                     ->visible(static fn (array $record): bool => ($record['status'] ?? '') !== 'enabled')
                     ->action(function (array $record): void {
+                        /** @var array<string, mixed> $record */
                         $this->dispatchPackageAction('install', $record);
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.extensions.messages.installed'))
+                            ->title(self::trans('admin.extensions.messages.installed'))
                             ->send();
                     }),
                 Action::make('disable')
-                    ->label(__('admin.extensions.actions.disable'))
+                    ->label(self::trans('admin.extensions.actions.disable'))
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->requiresConfirmation()
                     ->visible(static fn (array $record): bool => ($record['status'] ?? '') === 'enabled')
                     ->action(function (array $record): void {
+                        /** @var array<string, mixed> $record */
                         $this->dispatchPackageAction('disable', $record);
 
                         Notification::make()
                             ->success()
-                            ->title(__('admin.extensions.messages.disabled'))
+                            ->title(self::trans('admin.extensions.messages.disabled'))
                             ->send();
                     }),
             ])
-            ->emptyStateHeading(__('admin.extensions.plural_label'));
+            ->emptyStateHeading(self::trans('admin.extensions.plural_label'));
     }
 
     /** @param array<string, mixed> $record */
@@ -119,14 +119,18 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
     {
         $site = app(SiteScope::class);
         $viewer = app(Viewer::class);
+        $purchase = $record['purchase'] ?? '';
+        $package = $record['package'] ?? '';
+        $expected = $record['expected'] ?? 0;
+        $digest = $record['digest'] ?? '';
         $payload = [
             'action' => $action,
-            'identity' => auth()->user()?->getAuthIdentifier(),
-            'purchase' => (string) ($record['purchase'] ?? ''),
-            'package' => (string) ($record['package'] ?? ''),
+            'identity' => auth()->guard()->user()?->getAuthIdentifier(),
+            'purchase' => is_string($purchase) ? $purchase : '',
+            'package' => is_string($package) ? $package : '',
             'version' => $record['versionRaw'] ?? '',
-            'expected' => (int) ($record['expected'] ?? 0),
-            'digest' => (string) ($record['digest'] ?? ''),
+            'expected' => is_int($expected) ? $expected : 0,
+            'digest' => is_string($digest) ? $digest : '',
             'release' => app(InstallationMarkerReader::class)->activeRelease($site->installationId),
             'generation' => $action === 'disable' && app()->bound(PublicationHeadReader::class)
                 ? app(PublicationHeadReader::class)->currentGeneration($site)
@@ -134,8 +138,12 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
             'operation' => (string) Str::uuid(),
         ];
 
-        $command = $action === 'install' ? RequestInstall::class : DisablePackageAction::class;
-        app($command)->handle($site, $viewer, $payload);
+        if ($action === 'install') {
+            app(RequestInstall::class)->handle($site, $viewer, $payload);
+
+            return;
+        }
+        app(DisablePackageAction::class)->handle($site, $viewer, $payload);
     }
 
     /** @return array<string, array<string, mixed>> */
@@ -145,22 +153,36 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
         $rows = [];
 
         foreach (Catalog::purchases($site)->get() as $purchase) {
-            $grant = Catalog::grant($site, $purchase->package_id)->first();
-            $active = $grant !== null && ! $grant->disabled_at && ! $grant->revoked_at;
+            $packageId = is_string($purchase->package_id ?? null) ? $purchase->package_id : '';
+            $grant = Catalog::grant($site, $packageId)->first();
+            $disabledAt = $grant !== null ? ($grant->disabled_at ?? null) : null;
+            $revokedAt = $grant !== null ? ($grant->revoked_at ?? null) : null;
+            $active = $grant !== null && $disabledAt === null && $revokedAt === null;
             $status = $active ? 'enabled' : ($grant !== null ? 'disabled' : 'available');
-            $key = (string) $purchase->package_id;
+            $grantId = is_string($purchase->grant_id ?? null) ? $purchase->grant_id : '';
+            $version = is_string($purchase->version ?? null) ? $purchase->version : '';
+            $expected = $grant !== null && is_int($grant->version ?? null) ? $grant->version : 0;
+            $grantDigest = $grant !== null && is_string($grant->digest ?? null) ? $grant->digest : '';
+            $purchaseDigest = is_string($purchase->digest ?? null) ? $purchase->digest : '';
 
-            $rows[$key] = [
-                'package' => $key,
-                'purchase' => (string) $purchase->grant_id,
-                'version' => (string) $purchase->version,
-                'versionRaw' => $purchase->version,
-                'expected' => (int) ($grant->version ?? 0),
-                'digest' => $active ? (string) $grant->digest : (string) $purchase->digest,
+            $rows[$packageId] = [
+                'package' => $packageId,
+                'purchase' => $grantId,
+                'version' => $version,
+                'versionRaw' => $purchase->version ?? '',
+                'expected' => $expected,
+                'digest' => $active ? $grantDigest : $purchaseDigest,
                 'status' => $status,
             ];
         }
 
         return $rows;
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

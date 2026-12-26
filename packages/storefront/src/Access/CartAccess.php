@@ -25,8 +25,10 @@ final readonly class CartAccess
 
     public function subject(SiteScope $site, Viewer $viewer): string
     {
-        if ($viewer != Viewer::guest() || ! app()->bound(SiteScope::class) || app(SiteScope::class) != $site
-            || app(Viewer::class) != $viewer || ! request()->hasSession()) {
+        if (! $viewer->equals(Viewer::guest()) || ! app()->bound(SiteScope::class)
+            || ! app(SiteScope::class)->equals($site)
+            || ! app(Viewer::class)->equals($viewer)
+            || ! request()->hasSession()) {
             throw new Denied('hidden', 404);
         }
         $subject = request()->session()->get('storefront.guest');
@@ -45,6 +47,9 @@ final readonly class CartAccess
         ]));
     }
 
+    /**
+     * @param  Closure(): mixed  $action
+     */
     public function write(SiteScope $site, Viewer $viewer, Closure $action): mixed
     {
         $subject = $this->subject($site, $viewer);
@@ -61,6 +66,9 @@ final readonly class CartAccess
         });
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function grant(SiteScope $site, Viewer $viewer, CartId $cart): array
     {
         return $site->key()->columns() + ['cart_id' => $cart->value, 'subject_hash' => $this->subject($site, $viewer),
@@ -76,17 +84,17 @@ final readonly class CartAccess
     public function assertOwned(SiteScope $site, Viewer $viewer, CartId $cart): void
     {
         $query = DB::table('str_cart_access')->where($this->grant($site, $viewer, $cart))->whereNull('revoked_at');
-        if (DB::transactionLevel()) {
+        if (DB::transactionLevel() > 0) {
             $query->lockForUpdate();
         }
-        if (! $query->first()) {
+        if ($query->first() === null) {
             throw new Denied('hidden', 404);
         }
     }
 
     public function revoke(SiteScope $site, Viewer $viewer, CartId $cart): void
     {
-        $this->write($site, $viewer, function () use ($site, $viewer, $cart) {
+        $this->write($site, $viewer, function () use ($site, $viewer, $cart): void {
             $this->assertOwned($site, $viewer, $cart);
             DB::table('str_cart_access')->where($this->grant($site, $viewer, $cart))
                 ->increment('generation', 1, ['revoked_at' => now()]);

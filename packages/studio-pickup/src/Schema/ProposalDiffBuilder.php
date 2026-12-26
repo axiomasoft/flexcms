@@ -22,7 +22,7 @@ final class ProposalDiffBuilder
     ): string {
         $tokens = $this->tokenizeWithOffsets($source);
 
-        if ($proposal->operation === 'add_field' && $addedField !== null) {
+        if ($proposal->operation === 'add_field' && $addedField instanceof Field) {
             $edits = $this->planDescribeVersionEdits($tokens, $nextVersion);
             $fieldsRange = $this->findFieldsArrayBounds($tokens);
             $insertAt = $this->lineStartOffset($source, $fieldsRange['closeOffset']);
@@ -403,9 +403,9 @@ final class ProposalDiffBuilder
 
         for ($i = $bounds['openIdx'] + 1; $i < $bounds['closeIdx']; $i++) {
             $t = $tokens[$i]['text'];
-            if ($t === '(' || $t === '[' || $t === '{') {
+            if (in_array($t, ['(', '[', '{'], true)) {
                 $depth++;
-            } elseif ($t === ')' || $t === ']' || $t === '}') {
+            } elseif (in_array($t, [')', ']', '}'], true)) {
                 $depth--;
             } elseif ($t === ',' && $depth === 0) {
                 $items[] = ['startIdx' => $itemStart, 'endIdx' => $i - 1];
@@ -480,7 +480,7 @@ final class ProposalDiffBuilder
     {
         $count = count($tokens);
         for ($i = $from; $i < $count; $i++) {
-            if ($tokens[$i]['id'] === T_WHITESPACE || $tokens[$i]['id'] === T_COMMENT || $tokens[$i]['id'] === T_DOC_COMMENT) {
+            if (in_array($tokens[$i]['id'], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                 continue;
             }
 

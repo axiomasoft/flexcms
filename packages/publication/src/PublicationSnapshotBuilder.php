@@ -46,13 +46,10 @@ final readonly class PublicationSnapshotBuilder
         array $manifestGrants,
     ): array {
         $requiredCollections = $this->collectRequiredCollections($scope, $afterRevs);
-        $mergedSnapshots = $activeManifest !== null ? $activeManifest->snapshots : [];
+        $mergedSnapshots = $activeManifest instanceof Manifest ? $activeManifest->snapshots : [];
 
         foreach ($changeSet->snapshots as $collectionName => $snapshotData) {
-            if (! is_array($snapshotData)) {
-                throw new PublicationException('invalid_snapshot_shape', 422, "Snapshot '{$collectionName}' must be an object.");
-            }
-            $mergedSnapshots[(string) $collectionName] = $snapshotData;
+            $mergedSnapshots[$collectionName] = $snapshotData;
         }
         if ($changeSet->purpose === 'rollback') {
             $mergedSnapshots = array_intersect_key($mergedSnapshots, array_fill_keys($requiredCollections, true));
@@ -70,7 +67,7 @@ final readonly class PublicationSnapshotBuilder
             }
         }
 
-        if ($mergedSnapshots !== [] && $this->snapshotVerifier === null) {
+        if ($mergedSnapshots !== [] && ! $this->snapshotVerifier instanceof SnapshotVerifier) {
             throw new PublicationException(
                 'snapshot_verifier_unavailable',
                 503,
@@ -85,11 +82,11 @@ final readonly class PublicationSnapshotBuilder
         ];
 
         foreach ($mergedSnapshots as $colName => $snap) {
-            $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, (string) $colName);
+            $normSnap = SnapshotNormalizer::verifyAndNormalize($scope, $snap, $colName);
             $sourceVersions['snapshot:'.$colName] = $normSnap['sourceDigest'];
 
-            if ($this->snapshotVerifier !== null) {
-                $check = $this->snapshotVerifier->confirm($scope, $viewer, (string) $colName, $normSnap['canonical']);
+            if ($this->snapshotVerifier instanceof SnapshotVerifier) {
+                $check = $this->snapshotVerifier->confirm($scope, $viewer, $colName, $normSnap['canonical']);
                 if ($check['status'] !== 'unchanged') {
                     throw new PublicationException(
                         $check['status'] === 'denied' ? 'forbidden' : 'source_changed',
@@ -99,7 +96,7 @@ final readonly class PublicationSnapshotBuilder
                     );
                 }
             }
-            $verifiedSnapshots[(string) $colName] = $normSnap['canonical'];
+            $verifiedSnapshots[$colName] = $normSnap['canonical'];
         }
 
         foreach ($manifestGrants as $g) {

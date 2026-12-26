@@ -34,9 +34,6 @@ final class RenderPage
         private readonly CollectAssets $collectAssets = new CollectAssets,
     ) {}
 
-    /**
-     * @param  SiteContext|object  $scope
-     */
     public function handle(
         object $scope,
         PagePresentation $presentation,
@@ -102,7 +99,18 @@ final class RenderPage
 
     /**
      * @param  array<string, array<string, array<string, mixed>>>  $blockLayers
-     * @return array{html: string, selected: array<string, mixed>, trace: array<string, mixed>}
+     * @return array{
+     *     html: string,
+     *     selected: array{
+     *         instanceId: string,
+     *         blockKey: string,
+     *         layer: string,
+     *         variant: string,
+     *         assetKeys: list<string>,
+     *         jsKeys: list<string>
+     *     },
+     *     trace: array<string, mixed>
+     * }
      */
     private function renderBlock(
         BlockPresentation $block,
@@ -202,16 +210,19 @@ final class RenderPage
                 $this->inner->addLocation($location);
             }
 
+            /** @param array<mixed>|string $hints */
             public function addNamespace($namespace, $hints): void
             {
                 $this->inner->addNamespace($namespace, $hints);
             }
 
+            /** @param array<mixed>|string $hints */
             public function prependNamespace($namespace, $hints): void
             {
                 $this->inner->prependNamespace($namespace, $hints);
             }
 
+            /** @param array<mixed>|string $hints */
             public function replaceNamespace($namespace, $hints): void
             {
                 $this->inner->replaceNamespace($namespace, $hints);

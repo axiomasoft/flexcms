@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 /** Only an ordered prefix of the selected operation is resumable. */
 final class RunStep
 {
+    /** @return array<string, array<string, mixed>|null> */
     public function history(InstallPlan $plan): array
     {
         $rows = DB::table('dlv_steps')->get()->keyBy('step');
@@ -24,7 +25,9 @@ final class RunStep
         $done = [];
         foreach (Step::cases() as $index => $step) {
             $key = $step->key($plan);
-            if (! $row = $rows->get($key['step'])) {
+            $stepKey = is_string($key['step']) ? $key['step'] : '';
+            $row = $rows->get($stepKey);
+            if (! is_object($row)) {
                 break;
             }
             foreach ($key as $field => $value) {
@@ -34,9 +37,10 @@ final class RunStep
                 $done[$step->value] = null;
                 break;
             }
-            Guard::check($row->stage === 'done' && $row->error_code === null, 'step_state');
+            Guard::check($row->stage === 'done' && $row->error_code === null && is_string($row->result_refs ?? null), 'step_state');
             $refs = Json::decodeStrict($row->result_refs);
             Guard::check(is_array($refs) && $refs !== [] && Json::digest($refs) === $row->postcondition_digest, 'step_digest');
+            /** @var array<string, mixed> $refs */
             $done[$step->value] = $refs;
         }
         $store = $plan->intent->receipt->profile === 'store';
@@ -47,9 +51,10 @@ final class RunStep
                 && $tail->site_id === $plan->site && $tail->operation_id === $plan->operation
                 && $tail->attempt === 1 && $tail->stage === 'done' && $tail->error_code === null
                 && $tail->input_hash === hash('sha256', $plan->digest.'/storefront.v1')
+                && is_string($tail->result_refs ?? null)
                 && $tail->postcondition_digest === Json::digest(Json::decodeStrict($tail->result_refs)), 'stale_step');
         }
-        if (! $done) {
+        if ($done === []) {
             Guard::check(! DB::table('dlv_installations')->exists() && ! DB::table('dlv_receipts')->exists(), 'foreign_marker');
         } else {
             $this->verify($done[Step::Marker->value], app(InstallationMarker::class)->verify($plan));
@@ -64,11 +69,20 @@ final class RunStep
         return $done;
     }
 
+    /**
+     * @param  array<string, mixed>  $saved
+     * @param  array<string, mixed>  $actual
+     */
     private function verify(array $saved, array $actual): void
     {
         Guard::check(Json::encode($saved) === Json::encode($actual), 'postcondition');
     }
 
+    /**
+     * @param  Closure(): mixed  $effect
+     * @param  Closure(): array<string, mixed>  $verify
+     * @return array<string, mixed>
+     */
     public function handle(InstallPlan $plan, Step $step, Closure $effect, Closure $verify): array
     {
         $name = $step->value;
@@ -83,7 +97,7 @@ final class RunStep
         $plan->boundary("before.$name");
         if ($step === Step::Module) {
             if (! $started) {
-                $this->transaction($plan, $step, function ($db) use ($plan, $step) {
+                $this->transaction($plan, $step, function (Connection $db) use ($plan, $step): void {
                     $db->table('dlv_steps')->insert($step->key($plan) + ['stage' => 'started', 'updated_at' => now()]);
                 });
                 $plan->boundary('intent.module');
@@ -93,7 +107,7 @@ final class RunStep
         } elseif ($step === Step::Route) {
             $effect();
         }
-        $this->transaction($plan, $step, function ($db) use ($plan, $step, $name, $effect, $verify) {
+        $this->transaction($plan, $step, function (Connection $db) use ($plan, $step, $name, $effect, $verify): void {
             if (! in_array($step, [Step::Route, Step::Module], true)) {
                 $effect();
                 $plan->boundary("effect.$name");
@@ -110,23 +124,30 @@ final class RunStep
             $plan->boundary("saved.$name");
         });
         DB::purge();
-        $refs = $this->history($plan)[$name];
+        $refs = $this->history($plan)[$name] ?? null;
+        Guard::check(is_array($refs), 'postcondition');
         $this->verify($refs, $verify());
         $plan->boundary("after.$name");
 
         return $refs;
     }
 
+    /**
+     * @param  Closure(Connection): void  $write
+     */
     private function transaction(InstallPlan $plan, Step $step, Closure $write): void
     {
         $db = DB::connection();
         Guard::check($db->transactionLevel() === 0, 'nested_transaction');
-        $db->transaction(function (Connection $db) use ($step, $plan, $write) {
+        $db->transaction(function (Connection $db) use ($step, $plan, $write): void {
             $pdo = $db->getPdo();
             $pid = $db->scalar('select pg_backend_pid()', [], false);
-            $check = static function () use ($db, $pdo, $pid) {
+            $check = static function () use ($db, $pdo, $pid): void {
                 if (DB::connection() !== $db) {
-                    DB::setDefaultConnection($db->getName());
+                    $connName = $db->getName();
+                    if ($connName !== null) {
+                        DB::setDefaultConnection($connName);
+                    }
                     throw new Guard('split_connection');
                 }
                 Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
@@ -136,7 +157,7 @@ final class RunStep
                 $write($db);
             } else {
                 $scope = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-                app(WorkScopeRunner::class)->run($scope, function () use ($scope, $db, $write, $check) {
+                app(WorkScopeRunner::class)->run($scope, function () use ($scope, $db, $write, $check): void {
                     app(CurrentWorkScope::class)->assert($scope, $db);
                     $check();
                     $write($db);

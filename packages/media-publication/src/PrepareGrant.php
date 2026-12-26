@@ -9,6 +9,7 @@ use CoreX\Media\Conversions\Contracts\ConversionOperations;
 use CoreX\Media\Conversions\Enums\ConversionState;
 use CoreX\Media\Data\AttachmentInput;
 use CoreX\Media\Data\MediaContext;
+use CoreX\Media\Data\MediaReadRef;
 use CoreX\Media\Exceptions\MediaAccessDenied;
 use CoreX\Media\Exceptions\MediaOperationConflict;
 use CoreX\Media\Files\Contracts\MediaLibrary;
@@ -23,6 +24,7 @@ use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use stdClass;
 use Vaulter\Media\Contracts\Cas\BlobPins;
 use Vaulter\Media\Contracts\Cas\BlobStore;
 
@@ -39,7 +41,7 @@ final readonly class PrepareGrant
 
     public function handle(SiteScope $site, Viewer $viewer, ImageUse $use): PreparedGrant
     {
-        return Access::write($site, $viewer, 'publish', function (MediaContext $context) use ($site, $viewer, $use) {
+        return Access::write($site, $viewer, 'publish', function (MediaContext $context) use ($site, $viewer, $use): PreparedGrant {
             $scope = $site->key()->columns();
             $ref = $use->conversion;
             $file = $use->source;
@@ -69,7 +71,7 @@ final readonly class PrepareGrant
                     throw new Denied('media_not_ready', 409);
                 }
                 $read = $this->library->readConversion($context, $file->fileId, $ref->profile);
-                if (! $read || $read->fileId !== $file->fileId || ! $first->blobRef || $first->sha256 !== $read->sha256) {
+                if (! $read instanceof MediaReadRef || $read->fileId !== $file->fileId || $first->blobRef === null || $first->blobRef === '' || $first->sha256 !== $read->sha256) {
                     throw new Denied('receipt', 409);
                 }
                 $proof = VerifyDerivative::handle(($read->openStream)(), $read->sha256, $read->sizeBytes,
@@ -88,7 +90,10 @@ final readonly class PrepareGrant
                 } finally {
                     app()->forgetInstance(AttachmentInput::class);
                 }
-                if ($this->library->requestConversion($context, $file->fileId, $ref->profile) != $ref
+                $recheckedRef = $this->library->requestConversion($context, $file->fileId, $ref->profile);
+                if ($recheckedRef->id !== $ref->id
+                    || $recheckedRef->fileId !== $ref->fileId
+                    || $recheckedRef->profile !== $ref->profile
                     || (array) $this->conversions->inspect($context, $ref) !== (array) $first) {
                     throw new Denied('receipt_changed', 409);
                 }
@@ -108,7 +113,7 @@ final readonly class PrepareGrant
             ];
             DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', [json_encode($key, JSON_THROW_ON_ERROR)]);
             $existing = DB::table('mga_grants')->where($key)->lockForUpdate()->first();
-            if ($existing) {
+            if ($existing instanceof stdClass) {
                 foreach ($values as $field => $value) {
                     if ($value !== $existing->$field) {
                         throw new Denied('use_conflict', 409);

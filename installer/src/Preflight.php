@@ -6,6 +6,7 @@ namespace FlexCMS\Delivery\Bootstrap;
 
 use FlexCMS\Delivery\Bootstrap\Data\DatabaseConnectionSpec;
 use FlexCMS\Delivery\Bootstrap\Data\EnvironmentReport;
+use FlexCMS\Delivery\Bootstrap\Data\LocalState;
 use FlexCMS\Delivery\Bootstrap\Data\SetupInput;
 use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
 use PDO;
@@ -62,9 +63,17 @@ final class Preflight
     /** @var callable(): list<string> */
     private $includedFilesProvider;
 
-    /** @var callable(DatabaseConnectionSpec): array{connected: bool, serverVersionNum: int, identity: string, userTables: list<string>, error?: string} */
+    /** @var callable(DatabaseConnectionSpec): array{connected: bool, serverVersionNum: int, identity: string, userTables: list<string>, clusterId?: string, error?: string} */
     private $databaseProbe;
 
+    /**
+     * @param  (callable(string): (float|false))|null  $diskFreeSpaceProvider
+     * @param  (callable(): string)|null  $phpVersionProvider
+     * @param  (callable(): string)|null  $sapiProvider
+     * @param  (callable(string): bool)|null  $extensionLoadedProvider
+     * @param  (callable(): list<string>)|null  $includedFilesProvider
+     * @param  (callable(DatabaseConnectionSpec): array{connected: bool, serverVersionNum: int, identity: string, userTables: list<string>, clusterId?: string, error?: string})|null  $databaseProbe
+     */
     public function __construct(
         private readonly bool $enforceNoAutoload = true,
         ?callable $diskFreeSpaceProvider = null,
@@ -176,7 +185,8 @@ final class Preflight
 
         // Check empty directory or valid resume state
         if (is_dir($loc->rootDir)) {
-            $entries = array_values(array_diff(scandir($loc->rootDir) ?: [], ['.', '..']));
+            $scan = scandir($loc->rootDir);
+            $entries = array_values(array_diff($scan !== false ? $scan : [], ['.', '..']));
             $allowedExisting = ['private', 'releases', 'shared', 'flex-setup.php', 'current'];
             $foreign = array_values(array_diff($entries, $allowedExisting));
             if ($foreign !== []) {
@@ -207,7 +217,7 @@ final class Preflight
             $ancestor = $this->findExistingAncestor($path);
             if ($ancestor !== null) {
                 $st = @stat($ancestor);
-                if (is_array($st) && isset($st['dev'])) {
+                if (is_array($st)) {
                     $devs[$st['dev']] = true;
                 }
             }
@@ -234,27 +244,27 @@ final class Preflight
         // 6. Two independent PostgreSQL 17+ connections (app & control) with separate restore history
         $appProbe = ($this->databaseProbe)($input->appDb);
         $controlProbe = ($this->databaseProbe)($input->controlDb);
-        $appConnected = (bool) ($appProbe['connected'] ?? false);
-        $controlConnected = (bool) ($controlProbe['connected'] ?? false);
+        $appConnected = $appProbe['connected'];
+        $controlConnected = $controlProbe['connected'];
         $databasesSeparate = false;
-        $appDbIdentity = $appConnected ? (string) ($appProbe['identity'] ?? '') : null;
-        $controlDbIdentity = $controlConnected ? (string) ($controlProbe['identity'] ?? '') : null;
-        $appClusterId = $appConnected && isset($appProbe['clusterId']) && is_string($appProbe['clusterId']) && $appProbe['clusterId'] !== ''
+        $appDbIdentity = $appConnected ? $appProbe['identity'] : null;
+        $controlDbIdentity = $controlConnected ? $controlProbe['identity'] : null;
+        $appClusterId = $appConnected && isset($appProbe['clusterId']) && $appProbe['clusterId'] !== ''
             ? $appProbe['clusterId']
             : null;
-        $controlClusterId = $controlConnected && isset($controlProbe['clusterId']) && is_string($controlProbe['clusterId']) && $controlProbe['clusterId'] !== ''
+        $controlClusterId = $controlConnected && isset($controlProbe['clusterId']) && $controlProbe['clusterId'] !== ''
             ? $controlProbe['clusterId']
             : null;
 
         if (! $appConnected) {
-            $addError('app_db_connection_failed', (string) ($appProbe['error'] ?? 'Unable to connect to app PostgreSQL database.'));
-        } elseif (($appProbe['serverVersionNum'] ?? 0) < 170000) {
+            $addError('app_db_connection_failed', $appProbe['error'] ?? 'Unable to connect to app PostgreSQL database.');
+        } elseif ($appProbe['serverVersionNum'] < 170000) {
             $addError('unsupported_pg_version', 'App database must be PostgreSQL 17 or newer.');
         }
 
         if (! $controlConnected) {
-            $addError('control_db_connection_failed', (string) ($controlProbe['error'] ?? 'Unable to connect to control PostgreSQL database.'));
-        } elseif (($controlProbe['serverVersionNum'] ?? 0) < 170000) {
+            $addError('control_db_connection_failed', $controlProbe['error'] ?? 'Unable to connect to control PostgreSQL database.');
+        } elseif ($controlProbe['serverVersionNum'] < 170000) {
             $addError('unsupported_pg_version', 'Control database must be PostgreSQL 17 or newer.');
         }
 
@@ -273,11 +283,11 @@ final class Preflight
 
             // On fresh install (no private state yet), app DB must be empty.
             // On resume (state.json exists), verify real DB identities match persisted state before allowing non-empty DB!
-            $existingTables = (array) ($appProbe['userTables'] ?? []);
+            $existingTables = $appProbe['userTables'];
             if (is_file($loc->statePath())) {
                 try {
                     $existingState = (new PrivateState)->load($loc);
-                    if ($existingState !== null) {
+                    if ($existingState instanceof LocalState) {
                         if (($existingState->appDbIdentity !== null && $existingState->appDbIdentity !== $appDbIdentity)
                             || ($existingState->controlDbIdentity !== null && $existingState->controlDbIdentity !== $controlDbIdentity)) {
                             $addError('environment_db_mismatch', 'Connected app or control database does not match persisted installation state.');
@@ -316,7 +326,7 @@ final class Preflight
     }
 
     /**
-     * @return array{connected: bool, serverVersionNum: int, identity: string, userTables: list<string>, error?: string}
+     * @return array{connected: bool, serverVersionNum: int, identity: string, userTables: list<string>, clusterId?: string, error?: string}
      */
     private function defaultDatabaseProbe(DatabaseConnectionSpec $spec): array
     {
@@ -328,14 +338,22 @@ final class Preflight
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_TIMEOUT => 5,
             ]);
-            $verNum = (int) $pdo->query('SHOW server_version_num')->fetchColumn();
-            $dbName = (string) $pdo->query('SELECT current_database()')->fetchColumn();
-            $oid = (string) $pdo->query('SELECT oid FROM pg_database WHERE datname = current_database()')->fetchColumn();
-            $addr = (string) ($pdo->query("SELECT COALESCE(inet_server_addr()::text, 'local')")->fetchColumn() ?: 'local');
-            $port = (string) ($pdo->query('SELECT COALESCE(inet_server_port()::text, \'5432\')')->fetchColumn() ?: '5432');
+            $verStmt = $pdo->query('SHOW server_version_num');
+            $dbStmt = $pdo->query('SELECT current_database()');
+            $oidStmt = $pdo->query('SELECT oid FROM pg_database WHERE datname = current_database()');
+            $addrStmt = $pdo->query("SELECT COALESCE(inet_server_addr()::text, 'local')");
+            $portStmt = $pdo->query("SELECT COALESCE(inet_server_port()::text, '5432')");
+            $verNum = $verStmt !== false ? (int) $verStmt->fetchColumn() : 0;
+            $dbName = $dbStmt !== false ? (string) $dbStmt->fetchColumn() : '';
+            $oid = $oidStmt !== false ? (string) $oidStmt->fetchColumn() : '';
+            $addrRaw = $addrStmt !== false ? $addrStmt->fetchColumn() : false;
+            $addr = is_string($addrRaw) && $addrRaw !== '' ? $addrRaw : 'local';
+            $portRaw = $portStmt !== false ? $portStmt->fetchColumn() : false;
+            $port = (is_string($portRaw) || is_int($portRaw)) && (string) $portRaw !== '' ? (string) $portRaw : '5432';
             $clusterId = "{$addr}:{$port}";
             try {
-                $sysId = $pdo->query('SELECT system_identifier::text FROM pg_control_system()')->fetchColumn();
+                $sysStmt = $pdo->query('SELECT system_identifier::text FROM pg_control_system()');
+                $sysId = $sysStmt !== false ? $sysStmt->fetchColumn() : false;
                 if (is_string($sysId) && $sysId !== '') {
                     $clusterId = $sysId;
                 }
@@ -343,7 +361,13 @@ final class Preflight
                 // Fallback to server addr:port if pg_control_system() is restricted
             }
             $tablesStmt = $pdo->query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
-            $tables = $tablesStmt !== false ? array_values(array_map('strval', $tablesStmt->fetchAll(PDO::FETCH_COLUMN))) : [];
+            $rawTables = $tablesStmt !== false ? $tablesStmt->fetchAll(PDO::FETCH_COLUMN) : [];
+            $tables = [];
+            foreach ($rawTables as $table) {
+                if (is_scalar($table)) {
+                    $tables[] = (string) $table;
+                }
+            }
 
             return [
                 'connected' => true,

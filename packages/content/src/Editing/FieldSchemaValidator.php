@@ -58,11 +58,8 @@ final class FieldSchemaValidator
             return false;
         }
         $max = isset($spec['max']) ? (int) $spec['max'] : 4000;
-        if (mb_strlen($value) > $max) {
-            return false;
-        }
 
-        return true;
+        return mb_strlen($value) <= $max;
     }
 
     /** @param array<string, mixed> $spec */

@@ -7,8 +7,8 @@ namespace FlexCMS\Extensions;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\ExtensionGrantRepository;
 use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
+use FlexCMS\Extensions\Internal\CompositeModuleDiscovery;
 use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
-use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
@@ -32,15 +32,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
         $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
         $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);
-        $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules) => new class($modules) implements ModuleDiscovery
-        {
-            public function __construct(private ModuleDiscovery $modules) {}
-
-            public function discover(): array
-            {
-                return [...$this->modules->discover(), (new DeclarativeBlockModule)->manifest()];
-            }
-        });
+        $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules): ModuleDiscovery => new CompositeModuleDiscovery($modules));
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
         if (class_exists(SiteCapabilities::class)) {
             $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {
@@ -62,7 +54,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/Filament', 'extensions');
-        if ($this->app->runningInConsole() && ! getenv('SITES_INSTALLER_ID')) {
+        if ($this->app->runningInConsole() && getenv('SITES_INSTALLER_ID') === false) {
             $this->app->make(Gate::class)->define('corex.lifecycle.enable', [HandlerPolicy::class, 'enable']);
             $this->app->make(Gate::class)->define('corex.lifecycle.inspect', [HandlerPolicy::class, 'inspect']);
             $this->commands([Console\RunRequests::class]);

@@ -21,7 +21,7 @@ final readonly class SequenceGuard
             throw new TrustException('invalid_digest', 'sequence_guard', 'Sequence digest must be 64 lowercase hex chars.', 400);
         }
 
-        if ($floor === null) {
+        if (! $floor instanceof SequenceFloor) {
             return new SequenceDecision(
                 status: SequenceDecision::STATUS_NEW,
                 nextFloor: new SequenceFloor($stream, $sequence, $digest),

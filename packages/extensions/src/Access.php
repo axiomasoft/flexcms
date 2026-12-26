@@ -10,6 +10,7 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
@@ -23,17 +24,27 @@ final class Access
 {
     public static function check(SiteScope $site, Viewer $viewer, string $right): string
     {
-        if (! app(SiteDataContext::class)->has() || app(SiteScope::class) != $site || app(Viewer::class) != $viewer
-            || Viewer::authenticated($site) != $viewer
+        $user = SiteUser::fromGuard();
+        if (! $user instanceof SiteUser
+            || ! app(SiteDataContext::class)->has()
+            || ! app(SiteScope::class)->equals($site)
+            || ! app(Viewer::class)->equals($viewer)
+            || ! Viewer::authenticated($site)->equals($viewer)
             || ! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())
-            || ! app(AccessChecker::class)->allowed(auth()->user(), SitesModule::NODE, $right)) {
+            || ! app(AccessChecker::class)->allowed($user, SitesModule::NODE, $right)) {
             throw new Denied;
         }
         app(ResolveSite::class)->assertCurrent($site);
 
-        return auth()->user()->principalId();
+        return $user->principalId();
     }
 
+    /**
+     * @template T
+     *
+     * @param  Closure(string): T  $work
+     * @return T
+     */
     public static function write(SiteScope $site, Viewer $viewer, string $right, Closure $work): mixed
     {
         $subject = self::check($site, $viewer, $right);
@@ -48,13 +59,16 @@ final class Access
                     restoreEpoch: $site->physical->restoreEpoch,
                     stage: 'ready',
                 );
-                $member = app(SiteAccessGuard::class)->lockForAction($site, $subject, $viewer->version, $right);
-                if (! $member || ! $installation?->active_release) {
+                $member = app(SiteAccessGuard::class)->lockForAction($site, $subject, $viewer->version ?? -1, $right);
+                $activeRelease = $installation !== null && property_exists($installation, 'active_release')
+                    ? $installation->active_release
+                    : null;
+                if ($member === null || ! is_string($activeRelease) || $activeRelease === '') {
                     throw new Denied;
                 }
                 self::check($site, $viewer, $right);
 
-                return $work($installation->active_release);
+                return $work($activeRelease);
             })));
     }
 }

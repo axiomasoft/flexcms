@@ -18,6 +18,7 @@ use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,8 +47,9 @@ final class DocumentRows implements DocumentRepository
             ->first();
 
         if ($existing !== null) {
-            if ($existing->kind !== $kind->value) {
-                throw new ContentException('node_kind_conflict', 409, "Node '{$nodeId}' already exists with kind '{$existing->kind}'.");
+            $existingKind = self::str($existing->kind);
+            if ($existingKind !== $kind->value) {
+                throw new ContentException('node_kind_conflict', 409, "Node '{$nodeId}' already exists with kind '{$existingKind}'.");
             }
 
             return;
@@ -68,17 +70,31 @@ final class DocumentRows implements DocumentRepository
             [$scope->installationId.'/'.$scope->siteId.'/'.$nodeId]);
     }
 
-    /** Immutable creation intent, deliberately outside the editable document/body and its hashes. */
+    /**
+     * Immutable creation intent, deliberately outside the editable document/body and its hashes.
+     *
+     * @return ?array{author: string, inputHash: string}
+     */
     public function creation(SiteScope $scope, string $nodeId): ?array
     {
         $row = $this->db()->table('cms_drafts')->where($scope->key()->columns())->where('node_id', $nodeId)->first(['document']);
+        if ($row === null) {
+            return null;
+        }
+        $raw = $this->jsonDecoder->decodeObject(self::str($row->document))['_creation'] ?? null;
+        if (! is_array($raw)) {
+            return null;
+        }
 
-        return $row === null ? null : ($this->jsonDecoder->decodeObject((string) $row->document)['_creation'] ?? null);
+        return [
+            'author' => self::str($raw['author'] ?? ''),
+            'inputHash' => self::str($raw['inputHash'] ?? ''),
+        ];
     }
 
     public function rememberCreation(SiteScope $scope, DocumentKey $key, string $author, string $inputHash): void
     {
-        if ($key->scope != $scope) {
+        if (! $key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'Creation scope mismatch.');
         }
         $changed = $this->db()->update(
@@ -103,7 +119,13 @@ final class DocumentRows implements DocumentRepository
             WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page' ORDER BY n.node_id, d.locale",
             [$scope->installationId, $scope->siteId]);
 
-        return array_map(static fn (object $row): DocumentKey => new DocumentKey($scope, $row->node_id, $row->locale), $keys);
+        $result = [];
+        foreach ($keys as $row) {
+            /** @var object{node_id: mixed, locale: mixed} $row */
+            $result[] = new DocumentKey($scope, self::str($row->node_id), self::str($row->locale));
+        }
+
+        return $result;
     }
 
     /** @return ?array{node_id: string, kind: NodeKind} */
@@ -121,8 +143,8 @@ final class DocumentRows implements DocumentRepository
         }
 
         return [
-            'node_id' => (string) $row->node_id,
-            'kind' => NodeKind::from((string) $row->kind),
+            'node_id' => self::str($row->node_id),
+            'kind' => NodeKind::from(self::str($row->kind)),
         ];
     }
 
@@ -140,8 +162,8 @@ final class DocumentRows implements DocumentRepository
         }
 
         return [
-            'node_id' => (string) $row->node_id,
-            'kind' => NodeKind::from((string) $row->kind),
+            'node_id' => self::str($row->node_id),
+            'kind' => NodeKind::from(self::str($row->kind)),
         ];
     }
 
@@ -237,7 +259,7 @@ final class DocumentRows implements DocumentRepository
     public function readActivePageDrafts(SiteScope $scope, string $locale = 'ru'): array
     {
         $rows = $this->db()->table('cms_drafts as d')
-            ->join('cms_nodes as n', static function ($join): void {
+            ->join('cms_nodes as n', static function (JoinClause $join): void {
                 $join->on('n.installation_id', '=', 'd.installation_id')
                     ->on('n.site_id', '=', 'd.site_id')
                     ->on('n.node_id', '=', 'd.node_id');
@@ -273,7 +295,7 @@ final class DocumentRows implements DocumentRepository
         int $expectedVersion,
         ?int $existingRowVersion = null,
     ): int {
-        if ($draft->key->scope != $scope) {
+        if (! $draft->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
         }
 
@@ -343,7 +365,10 @@ final class DocumentRows implements DocumentRepository
             );
         }
 
-        return (int) $rows[0]->version;
+        /** @var object{version: mixed} $first */
+        $first = $rows[0];
+
+        return self::int($first->version);
     }
 
     /**
@@ -407,14 +432,24 @@ final class DocumentRows implements DocumentRepository
             );
         }
 
-        return (int) $rows[0]->version;
+        /** @var object{version: mixed} $first */
+        $first = $rows[0];
+
+        return self::int($first->version);
     }
 
     /** @return list<string> */
     public function sectionIds(SiteScope $scope): array
     {
-        return $this->db()->table('cms_nodes')->where($scope->key()->columns())
+        $raw = $this->db()->table('cms_nodes')->where($scope->key()->columns())
             ->where('kind', NodeKind::Section->value)->orderBy('node_id')->pluck('node_id')->all();
+
+        $ids = [];
+        foreach ($raw as $id) {
+            $ids[] = self::str($id);
+        }
+
+        return $ids;
     }
 
     public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int
@@ -428,7 +463,12 @@ final class DocumentRows implements DocumentRepository
             [$scope->installationId, $scope->siteId, $key->nodeId, $key->locale],
         );
 
-        return $row !== null ? (int) $row->revision : 0;
+        if ($row === null) {
+            return 0;
+        }
+
+        /** @var object{revision: mixed} $row */
+        return self::int($row->revision);
     }
 
     /**
@@ -481,30 +521,32 @@ final class DocumentRows implements DocumentRepository
             throw new ContentException('hidden', 404, "Revision {$key->revision} not found for '{$key->document->nodeId}'.");
         }
 
-        $decoded = $this->jsonDecoder->decodeObject((string) $row->document);
+        $decoded = $this->jsonDecoder->decodeObject(self::str($row->document));
+        $revisionNum = self::int($row->revision);
+        $documentHash = self::str($row->document_hash);
         $draftDoc = DraftDocument::fromEnvelopeArray(
             scope: $scope,
             kind: $node['kind'],
             data: $decoded,
             version: 0,
-            baseRevision: (int) $row->revision,
+            baseRevision: $revisionNum,
         );
 
         $expectedHash = $draftDoc->canonicalHash($key->label($node['kind']));
-        if (! hash_equals((string) $row->document_hash, $expectedHash)) {
+        if (! hash_equals($documentHash, $expectedHash)) {
             throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
         }
 
         return new Revision(
             key: $key,
-            format: (int) $row->format,
-            schemaVersion: (int) $row->schema_version,
+            format: self::int($row->format),
+            schemaVersion: self::int($row->schema_version),
             kind: $node['kind'],
             body: $draftDoc->body,
-            authorId: (string) $row->author_id,
-            source: (string) $row->source,
-            documentHash: (string) $row->document_hash,
-            createdAt: new DateTimeImmutable((string) $row->created_at),
+            authorId: self::str($row->author_id),
+            source: self::str($row->source),
+            documentHash: $documentHash,
+            createdAt: new DateTimeImmutable(self::str($row->created_at)),
         );
     }
 
@@ -522,14 +564,14 @@ final class DocumentRows implements DocumentRepository
         $entries = [];
         $sourceKey = $key->sourceKey($kind);
         foreach ($rows as $row) {
-            $loc = $this->jsonDecoder->decodeObject((string) $row->location);
+            $loc = $this->jsonDecoder->decodeObject(self::str($row->location));
             $entries[] = new ReferenceEntry(
                 sourceKey: $sourceKey,
                 location: $loc,
-                fieldId: (string) $row->field_id,
-                kind: (string) $row->kind,
-                target: (string) $row->target,
-                ordinal: (int) $row->ordinal,
+                fieldId: self::str($row->field_id),
+                kind: self::str($row->kind),
+                target: self::str($row->target),
+                ordinal: self::int($row->ordinal),
             );
         }
 
@@ -579,7 +621,7 @@ final class DocumentRows implements DocumentRepository
      */
     public function incomingReferences(SiteScope $scope, string $kind, string $target, array $revisionMap): array
     {
-        $mapJson = json_encode(array_values($revisionMap), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $mapJson = json_encode($revisionMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         $rows = $this->db()->select(
             'WITH selected AS (
@@ -599,13 +641,14 @@ final class DocumentRows implements DocumentRepository
 
         $out = [];
         foreach ($rows as $row) {
+            /** @var object{node_id: mixed, locale: mixed, revision: mixed, ordinal: mixed, location: mixed, field_id: mixed} $row */
             $out[] = [
-                'node_id' => (string) $row->node_id,
-                'locale' => (string) $row->locale,
-                'revision' => (int) $row->revision,
-                'ordinal' => (int) $row->ordinal,
-                'location' => $this->jsonDecoder->decodeObject((string) $row->location),
-                'field_id' => (string) $row->field_id,
+                'node_id' => self::str($row->node_id),
+                'locale' => self::str($row->locale),
+                'revision' => self::int($row->revision),
+                'ordinal' => self::int($row->ordinal),
+                'location' => $this->jsonDecoder->decodeObject(self::str($row->location)),
+                'field_id' => self::str($row->field_id),
             ];
         }
 
@@ -648,9 +691,10 @@ final class DocumentRows implements DocumentRepository
      */
     private function hydrateDraftRow(SiteScope $scope, NodeKind $kind, object $row): array
     {
-        $decoded = $this->jsonDecoder->decodeObject((string) $row->document);
-        $baseRev = $row->base_revision !== null ? (int) $row->base_revision : null;
-        $version = (int) $row->version;
+        /** @var object{document: mixed, base_revision: mixed, version: mixed, author_id: mixed, operation_key: mixed, input_hash: mixed} $row */
+        $decoded = $this->jsonDecoder->decodeObject(self::str($row->document));
+        $baseRev = $row->base_revision !== null ? self::int($row->base_revision) : null;
+        $version = self::int($row->version);
 
         if (($decoded['discarded'] ?? false) === true) {
             return [
@@ -658,9 +702,9 @@ final class DocumentRows implements DocumentRepository
                 'document' => null,
                 'version' => $version,
                 'base_revision' => $baseRev,
-                'author_id' => (string) $row->author_id,
-                'operation_key' => (string) $row->operation_key,
-                'input_hash' => (string) $row->input_hash,
+                'author_id' => self::str($row->author_id),
+                'operation_key' => self::str($row->operation_key),
+                'input_hash' => self::str($row->input_hash),
             ];
         }
 
@@ -677,9 +721,25 @@ final class DocumentRows implements DocumentRepository
             'document' => $doc,
             'version' => $version,
             'base_revision' => $baseRev,
-            'author_id' => (string) $row->author_id,
-            'operation_key' => (string) $row->operation_key,
-            'input_hash' => (string) $row->input_hash,
+            'author_id' => self::str($row->author_id),
+            'operation_key' => self::str($row->operation_key),
+            'input_hash' => self::str($row->input_hash),
         ];
+    }
+
+    private static function str(mixed $value): string
+    {
+        if (is_string($value) || is_int($value) || is_float($value) || is_bool($value)) {
+            return (string) $value;
+        }
+        throw new ContentException('corrupt_row', 500, 'Expected scalar string column value.');
+    }
+
+    private static function int(mixed $value): int
+    {
+        if (is_int($value) || is_numeric($value)) {
+            return (int) $value;
+        }
+        throw new ContentException('corrupt_row', 500, 'Expected integer column value.');
     }
 }

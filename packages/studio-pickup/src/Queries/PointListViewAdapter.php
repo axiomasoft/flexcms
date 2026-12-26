@@ -16,7 +16,7 @@ final readonly class PointListViewAdapter
         PointList $list,
         string $label = 'Пункты выдачи',
         string $emptyText = 'Пока нет доступных пунктов.',
-    ): object {
+    ): stdClass {
         $view = new stdClass;
         $view->label = $label;
         $view->emptyText = $emptyText;

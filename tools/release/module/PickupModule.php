@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Studio\Pickup;
+namespace FlexCMS\Release\ModuleProbe;
 
 use Filament\Actions\Action;
 use Illuminate\Support\Facades\Gate;
@@ -47,6 +47,9 @@ final class PickupModule extends ModuleDefinition implements SchemaSetProvider, 
         return Action::make('inspectPickup')->authorize(self::READ)->action($this->read(...));
     }
 
+    /**
+     * @return array{module: string, schema: string}
+     */
     public function read(): array
     {
         Gate::authorize(self::READ);

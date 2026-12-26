@@ -191,8 +191,8 @@ final readonly class SignedExchange
         }
         $baseUrl = rtrim((string) config('storefront.receiver.baseUrl', ''), '/');
         $parsed = parse_url($baseUrl);
-        $host = strtolower((string) ($parsed['host'] ?? ''));
-        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+        $host = strtolower($parsed['host'] ?? '');
+        $scheme = strtolower($parsed['scheme'] ?? '');
         if (! in_array($scheme, ['http', 'https'], true)
             || ! in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
             throw DeliveryException::permanent('invalid_receiver_target');

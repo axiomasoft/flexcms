@@ -40,6 +40,7 @@ use Commerz\Pricing\Prices\Data\SetPrice;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Authorize;
 use FlexCMS\Sites\Context\SiteDataContext;
@@ -48,6 +49,7 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Data\CatalogChange;
 use FlexStore\Storefront\Data\DemoRefs;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ManageCatalog
@@ -59,14 +61,24 @@ final readonly class ManageCatalog
         private Sellables $sellables,
     ) {}
 
-    private function authorize(SiteScope $site): void
+    private function authorize(SiteScope $site): SiteUser
     {
         if (! app(SiteDataContext::class)->has() || ! app()->bound(Viewer::class)) {
             throw new Denied;
         }
         app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('catalog', 'manage', []))->enforce();
-        $user = auth()->user();
+        $user = self::siteUser(Auth::guard()->user());
+        if (! $user instanceof SiteUser) {
+            throw new Denied;
+        }
         app(SiteUserProvider::class)->member($site, $user->principalId(), $user->version);
+
+        return $user;
+    }
+
+    private static function siteUser(?object $user): ?SiteUser
+    {
+        return $user instanceof SiteUser ? $user : null;
     }
 
     private function store(SiteScope $site): DemoRefs
@@ -80,30 +92,43 @@ final readonly class ManageCatalog
         return $refs;
     }
 
+    /**
+     * @return list<array{alias: string, name: string, sku: string, price: int, onHand: int, available: int, active: bool}>
+     */
     public function rows(SiteScope $site): array
     {
         $this->authorize($site);
 
-        return $this->transactions->run(function () use ($site) {
+        return $this->transactions->run(function () use ($site): array {
             $this->guard->shared();
             $refs = $this->store($site);
             $context = $refs->context();
             $links = DB::table('str_catalog_links')->where($site->key()->columns() + ['channel_id' => $refs->channel])
-                ->orderBy('alias')->get();
-            if ($links->isEmpty()) {
+                ->orderBy('alias')->get()->all();
+            if ($links === []) {
                 return [];
             }
-            $items = $links->map(fn ($link) => SellableRef::fromString($link->sellable))->all();
+            $items = [];
+            foreach ($links as $link) {
+                assert(property_exists($link, 'sellable') && is_string($link->sellable));
+                $items[] = SellableRef::fromString($link->sellable);
+            }
             $snapshots = $this->sellables->resolveMany($items, $context);
-            $prices = Pricing::prices()->resolveMany(array_map(fn ($item) => new ResolvePrice($item, 1), $items), $context);
+            $prices = Pricing::prices()->resolveMany(
+                array_map(static fn (SellableRef $item): ResolvePrice => new ResolvePrice($item, 1), $items),
+                $context,
+            );
             $levelsByItem = $this->loadStockLevelsByItem(new LocationId($refs->location));
             $rows = [];
             foreach ($links as $i => $link) {
+                assert(property_exists($link, 'sellable') && is_string($link->sellable));
+                assert(property_exists($link, 'item_id') && is_string($link->item_id));
+                assert(property_exists($link, 'alias') && is_string($link->alias));
                 $item = $snapshots[$link->sellable];
                 $level = $levelsByItem[$link->item_id] ?? null;
                 $rows[] = ['alias' => $link->alias, 'name' => $item->name, 'sku' => $item->sku,
-                    'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level?->onHand ?? 0,
-                    'available' => $level?->available ?? 0, 'active' => $item->purchasable];
+                    'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level !== null ? $level->onHand : 0,
+                    'available' => $level !== null ? $level->available : 0, 'active' => $item->purchasable];
             }
 
             return $rows;
@@ -131,24 +156,29 @@ final readonly class ManageCatalog
         return $byItem;
     }
 
-    /** Admission, the replay marker and every owner mutation share the Commerz transaction. */
+    /**
+     * Admission, the replay marker and every owner mutation share the Commerz transaction.
+     *
+     * @param  Closure(): array<string, mixed>  $payload
+     * @return array{CatalogChange, bool}
+     */
     public function submit(SiteScope $site, Closure $payload): array
     {
         $this->authorize($site);
         $scope = app(SiteDataContext::class)->current();
 
-        return $this->transactions->run(fn () => app(WorkScopeRunner::class)->run($scope, function () use ($site, $scope, $payload) {
+        return $this->transactions->run(fn (): array => app(WorkScopeRunner::class)->run($scope, function () use ($site, $scope, $payload): array {
             app(CurrentWorkScope::class)->assert($scope, DB::connection());
             $this->guard->exclusive();
-            $this->authorize($site);
+            $user = $this->authorize($site);
             $refs = $this->store($site);
             $change = CatalogChange::from($payload());
             $scopeKey = $site->key()->columns() + ['channel_id' => $refs->channel];
-            $key = $scopeKey + ['subject_id' => auth()->user()->principalId(), 'request_id' => $change->key];
+            $key = $scopeKey + ['subject_id' => $user->principalId(), 'request_id' => $change->key];
             $digest = Fingerprint::of([$change->action, $change->fields]);
             $saved = DB::table('str_catalog_requests')->where($key)->value('fingerprint');
             if ($saved !== null) {
-                if (! hash_equals($saved, $digest)) {
+                if (! is_string($saved) || ! hash_equals($saved, $digest)) {
                     throw new Denied('idempotency_conflict', 409);
                 }
 
@@ -166,12 +196,16 @@ final readonly class ManageCatalog
         }));
     }
 
+    /**
+     * @param  array<string, string>  $scopeKey
+     * @param  array<string, string>  $data
+     */
     private function create(SiteScope $site, DemoRefs $refs, array $scopeKey, array $data): void
     {
         $slug = 'shop/'.$data['handle'];
         $this->binding->assertFreePath($site, $slug);
         $channel = $refs->context()->channel;
-        $label = static fn (string $text) => LocalizedText::of($site->locale, $text);
+        $label = static fn (string $text): LocalizedText => LocalizedText::of($site->locale, $text);
         try {
             $type = Catalog::productTypes()->findByCode('store-pair');
         } catch (ProductTypeNotFound) {
@@ -193,11 +227,15 @@ final readonly class ManageCatalog
         Catalog::listings()->publish(new PublishProduct($product->id, $channel));
     }
 
+    /**
+     * @param  array<string, string>  $scopeKey
+     */
     private function update(DemoRefs $refs, array $scopeKey, CatalogChange $change): void
     {
         $data = $change->fields;
         $row = DB::table('str_catalog_links')->where($scopeKey + ['alias' => $data['alias']])->first();
-        if (! $row) {
+        if ($row === null || ! property_exists($row, 'sellable') || ! is_string($row->sellable)
+            || ! property_exists($row, 'item_id') || ! is_string($row->item_id)) {
             throw new Denied('unknown_alias', 404);
         }
         $ref = SellableRef::fromString($row->sellable);
@@ -213,7 +251,7 @@ final readonly class ManageCatalog
             return;
         }
         $item = new StockItemId($row->item_id);
-        if (! Inventory::items()->links(new ListLinks($ref, $item))->items) {
+        if (Inventory::items()->links(new ListLinks($ref, $item))->items === []) {
             throw new Denied('binding_conflict', 409);
         }
         $this->priceAndReceive($refs, $ref, $item, (int) $data['price'], (int) $data['stock']);

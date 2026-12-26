@@ -181,7 +181,7 @@ final class CompileRoutes
         }
 
         if ($catalogEntriesByEntity !== []) {
-            if ($contributions->catalogAdapter === null) {
+            if (! $contributions->catalogAdapter instanceof CatalogRouteAdapter) {
                 throw new PublicationException('catalog_adapter_unavailable', 503, 'CatalogRouteAdapter is required to verify store.catalog route contributions.');
             }
             foreach ($catalogEntriesByEntity as $groupKey => $items) {
@@ -309,7 +309,11 @@ final class CompileRoutes
         $this->assertNoRedirectCycles($redirectPairs);
 
         $entries = array_values($byExternalPath);
-        usort($entries, static fn (RouteEntry $a, RouteEntry $b): int => strcmp($a->locale, $b->locale) ?: strcmp($a->normalizedPath, $b->normalizedPath));
+        usort($entries, static function (RouteEntry $a, RouteEntry $b): int {
+            $cmp = strcmp($a->locale, $b->locale);
+
+            return $cmp !== 0 ? $cmp : strcmp($a->normalizedPath, $b->normalizedPath);
+        });
 
         $externalPathToLocale = [];
         $sitemap = [];

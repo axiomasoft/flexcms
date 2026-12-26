@@ -13,7 +13,9 @@ use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 final readonly class Grants implements MediaGrantRepository
 {
@@ -34,7 +36,11 @@ final readonly class Grants implements MediaGrantRepository
             ->where('grant_id', $ref->id)->where('version', $ref->version);
     }
 
-    /** Resolve the file first. Every participant locks source before grant. */
+    /**
+     * Resolve the file first. Every participant locks source before grant.
+     *
+     * @return array{stdClass, stdClass}
+     */
     public function pair(SiteScope $site, GrantRef $ref, ?bool $exclusive = null): array
     {
         $query = $this->query($site, $ref);
@@ -46,7 +52,7 @@ final readonly class Grants implements MediaGrantRepository
         }
         $owner = $source->first();
         $row = $query->where('file_ref', $file)->first();
-        if (! $owner || ! $row || $owner->source_version !== $row->source_version) {
+        if (! $owner instanceof stdClass || ! $row instanceof stdClass || $owner->source_version !== $row->source_version) {
             throw new Denied('hidden', 404);
         }
 
@@ -55,16 +61,23 @@ final readonly class Grants implements MediaGrantRepository
 
     public function allowed(SiteScope $site, object $source, object $grant): void
     {
-        if ($source->revoked_at || $grant->revoked_at || ! $source->publish_allowed) {
+        if (! $source instanceof stdClass || ! $grant instanceof stdClass) {
+            throw new Denied('integrity', 503);
+        }
+        if ($source->revoked_at !== null || $grant->revoked_at !== null || ($source->publish_allowed !== true && $source->publish_allowed !== 1)) {
             throw new Denied('revoked', 410);
         }
-        if ($grant->released_at) {
+        if ($grant->released_at !== null) {
             throw app(Viewer::class)->kind() === ViewerKind::Guest
                 ? new Denied('hidden', 404)
                 : new Denied('released', 409);
         }
-        if ($source->conversion_ref !== $grant->conversion_ref || $grant->profile !== self::PROFILE
-            || ! $this->journal->permits($site, $source->file_ref, $grant->use_id)) {
+        $fileRef = is_string($source->file_ref) ? $source->file_ref : null;
+        $useId = is_string($grant->use_id) ? $grant->use_id : null;
+        if ($source->conversion_ref !== $grant->conversion_ref
+            || $grant->profile !== self::PROFILE
+            || $fileRef === null
+            || ! $this->journal->permits($site, $fileRef, $useId)) {
             throw new Denied('unverified', 503);
         }
     }
@@ -87,7 +100,7 @@ final readonly class Grants implements MediaGrantRepository
 
         $db = $connection ?? DB::connection();
         $row = $db->table('mga_grants as g')
-            ->join('mga_sources as s', static function ($join): void {
+            ->join('mga_sources as s', static function (JoinClause $join): void {
                 $join->on('s.installation_id', '=', 'g.installation_id')
                     ->on('s.site_id', '=', 'g.site_id')
                     ->on('s.file_ref', '=', 'g.file_ref');
@@ -108,16 +121,24 @@ final readonly class Grants implements MediaGrantRepository
                 's.conversion_ref as s_conversion_ref',
             ]);
 
-        return ! (
-            $row === null
+        if (! $row instanceof stdClass
             || $row->g_revoked !== null
             || $row->g_released !== null
             || $row->s_revoked !== null
-            || ! $row->publish_allowed
-            || (int) $row->g_source_version !== (int) $row->s_source_version
-            || (string) $row->g_conversion_ref !== (string) $row->s_conversion_ref
-            || (string) $row->g_profile !== self::PROFILE
-        );
+            || ! in_array($row->publish_allowed, [true, 1], true)) {
+            return false;
+        }
+
+        $gSourceVersion = is_int($row->g_source_version) || is_string($row->g_source_version) ? (int) $row->g_source_version : null;
+        $sSourceVersion = is_int($row->s_source_version) || is_string($row->s_source_version) ? (int) $row->s_source_version : null;
+        $gConv = is_string($row->g_conversion_ref) ? $row->g_conversion_ref : '';
+        $sConv = is_string($row->s_conversion_ref) ? $row->s_conversion_ref : '';
+        $gProfile = is_string($row->g_profile) ? $row->g_profile : '';
+
+        return $gSourceVersion !== null
+            && $gSourceVersion === $sSourceVersion
+            && $gConv === $sConv
+            && $gProfile === self::PROFILE;
     }
 
     public function revokeUse(

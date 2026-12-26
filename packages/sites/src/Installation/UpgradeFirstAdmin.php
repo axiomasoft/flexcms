@@ -29,7 +29,7 @@ final class UpgradeFirstAdmin
             ->whereNull('error_code')->sharedLock()->get();
         $admin = $steps->firstWhere('step', 'admin.v1');
         $grant = $steps->firstWhere('step', 'role.v1');
-        if ($steps->count() !== 2 || ! $admin || ! $grant || $admin->operation_id !== $grant->operation_id
+        if ($steps->count() !== 2 || $admin === null || $grant === null || $admin->operation_id !== $grant->operation_id
             || ($this->refs($admin)['subject'] ?? null) !== $owner->principalId()) {
             throw new Denied('owner');
         }
@@ -38,8 +38,8 @@ final class UpgradeFirstAdmin
         $expected = CreateFirstAdmin::editorialRights();
         $previous = array_values(array_diff($expected, ['inbox']));
         if (! in_array($refs['rights'] ?? null, [$original, $previous, $expected], true)
-            || ! Str::isUuid($refs['role'] ?? null)
-            || ! Str::isUuid($refs['assignment'] ?? null)) {
+            || ! is_string($refs['role'] ?? null) || ! Str::isUuid($refs['role'])
+            || ! is_string($refs['assignment'] ?? null) || ! Str::isUuid($refs['assignment'])) {
             throw new Denied('owner');
         }
         $role = $refs['role'];
@@ -47,7 +47,7 @@ final class UpgradeFirstAdmin
             ->where('is_system', false)->lockForUpdate()->first();
         $assignments = DB::table('aut_role_assignments')->where('role_id', $role)->lockForUpdate()->get();
         $assignment = $assignments->first();
-        if (! $row || $assignments->count() !== 1 || $assignment->id !== $refs['assignment']
+        if ($row === null || $assignments->count() !== 1 || $assignment === null || $assignment->id !== $refs['assignment']
             || $assignment->principal_type !== 'user' || $assignment->principal_id !== $owner->principalId()
             || $assignment->workspace_id !== null || $assignment->expires_at !== null) {
             throw new Denied('owner');
@@ -69,15 +69,26 @@ final class UpgradeFirstAdmin
         foreach (array_diff($expected, $actual) as $action) {
             app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $action, Scope::Account);
         }
-        if (! CreateFirstAdmin::matchesRights($role, $expected)) {
+        $updated = DB::table('aut_role_matrix')->where('role_id', $role);
+        $valid = $updated->count() === count($expected)
+            && $updated->where('scope', 'account')->where('entity_key', SitesModule::NODE)
+                ->whereNull('context_type')->whereNull('context_id')->whereIn('action', $expected)
+                ->distinct()->count('action') === count($expected);
+        if (! $valid) {
             throw new Denied('role_unavailable');
         }
     }
 
-    private function refs(object $step): array
+    /** @return array<string, mixed> */
+    private function refs(\stdClass $step): array
     {
-        $refs = json_decode($step->result_refs, true);
-        if (! is_array($refs) || ! hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))) {
+        $rawRefs = $step->result_refs;
+        $digest = $step->postcondition_digest;
+        if (! is_string($rawRefs) || ! is_string($digest)) {
+            throw new Denied('owner');
+        }
+        $refs = json_decode($rawRefs, true);
+        if (! is_array($refs) || ! hash_equals($digest, CanonicalJson::digest($refs))) {
             throw new Denied('owner');
         }
 

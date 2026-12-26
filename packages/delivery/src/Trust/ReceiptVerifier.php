@@ -44,7 +44,7 @@ final readonly class ReceiptVerifier
         $data = $payload->data;
         foreach (array_keys($data) as $field) {
             if (! in_array($field, self::REQUIRED_FIELDS, true)) {
-                throw new TrustException('unknown_field', 'verify_receipt', "Unexpected receipt field: {$field}.", 400, ['field' => (string) $field]);
+                throw new TrustException('unknown_field', 'verify_receipt', "Unexpected receipt field: {$field}.", 400, ['field' => $field]);
             }
         }
         foreach (self::REQUIRED_FIELDS as $field) {

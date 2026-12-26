@@ -9,6 +9,7 @@ use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Data\OfferItem;
 use FlexStore\Storefront\Queries\ListOffers;
 
 final readonly class OfferGridSnapshotProvider implements BlockSnapshotProvider
@@ -47,34 +48,42 @@ final readonly class OfferGridSnapshotProvider implements BlockSnapshotProvider
         return null;
     }
 
-    public function resolveLive(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): ?array
+    public function resolveLive(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): array
     {
-        $requestCache = $context['requestCache'] ?? [];
+        /** @var array<string, mixed> $requestCache */
+        $requestCache = is_array($context['requestCache'] ?? null) ? $context['requestCache'] : [];
         if (! array_key_exists(self::BLOCK_TYPE, $requestCache)) {
             $requestCache[self::BLOCK_TYPE] = $this->offers->forPage($scope, $viewer);
         }
-        $offers = $requestCache[self::BLOCK_TYPE];
-        $limit = $placement->overrides['limit'] ?? 8;
+        $offers = is_array($requestCache[self::BLOCK_TYPE]) ? $requestCache[self::BLOCK_TYPE] : [];
+        $limit = is_int($placement->overrides['limit'] ?? null) ? $placement->overrides['limit'] : 8;
         $items = array_slice($offers, 0, $limit);
         $refs = [];
+        /** @var array<string, array<string, mixed>> $entities */
         $entities = [];
         foreach ($items as $offer) {
+            if (! $offer instanceof OfferItem) {
+                continue;
+            }
             $ref = 'offer:'.$offer->variantId;
-            $entities[$ref] = get_object_vars($offer);
+            /** @var array<string, mixed> $vars */
+            $vars = get_object_vars($offer);
+            $entities[$ref] = $vars;
             $refs[] = $ref;
         }
 
-        $variant = $context['variant'] ?? $placement->variant ?? 'default';
+        $variantRaw = $context['variant'] ?? $placement->variant ?? 'default';
+        $variant = is_string($variantRaw) && $variantRaw !== '' ? $variantRaw : 'default';
 
         return [
             'block' => [
                 'instance' => $placement->instance,
                 'type' => $placement->type,
                 'schemaVersion' => $placement->schemaVersion,
-                'variant' => $variant ?: 'default',
+                'variant' => $variant,
                 'status' => 'ok',
                 'fallbackHref' => (string) ($context['canonicalPath'] ?? '/'),
-                'data' => compact('limit', 'refs'),
+                'data' => ['limit' => $limit, 'refs' => $refs],
             ],
             'viewData' => (object) ['items' => $items],
             'entities' => $entities,

@@ -10,43 +10,51 @@ use FlexCMS\Sites\NodeOperation;
 use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\Viewer;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class EditNode extends Component
 {
     #[Locked]
-    public string $id;
+    public string $id = '';
 
     #[Locked]
-    public int $version;
+    public int $version = 0;
 
     public function mount(string $id): void
     {
         $this->id = $id;
-        $this->version = $this->preview()['version'];
+        $version = $this->preview()['version'] ?? 0;
+        $this->version = is_int($version) ? $version : 0;
     }
 
+    /** @return array<string, mixed> */
     private function preview(): array
     {
         $site = app(ResolveSite::class)->handle(SiteInput::http(request()));
+        /** @var array<string, mixed> $preview */
+        $preview = app(RequireSite::class)->run($site, fn (): array => app(NodeOperation::class)->preview($site, Viewer::authenticated($site), $this->id));
 
-        return app(RequireSite::class)->run($site, fn () => app(NodeOperation::class)->preview($site, Viewer::authenticated($site), $this->id));
+        return $preview;
     }
 
     public function save(string $title): void
     {
         $site = app(ResolveSite::class)->handle(SiteInput::http(request()));
-        $this->version = app(RequireSite::class)->run($site, fn () => app(NodeOperation::class)->edit($site, Viewer::authenticated($site), $this->id, $this->version, ['title' => $title]));
+        $this->version = app(RequireSite::class)->run($site, fn (): int => app(NodeOperation::class)->edit($site, Viewer::authenticated($site), $this->id, $this->version, ['title' => $title]));
     }
 
-    public function render()
+    public function render(): View
     {
         $site = app(ResolveSite::class)->handle(SiteInput::http(request()));
         $preview = $this->preview();
         $edit = app(RequireSite::class)->run($site, fn () => app(Authorize::class)->handle(
             $site, Viewer::authenticated($site), new ActionRequest('pages', 'edit', ['title'], $this->id)));
 
-        return view('sites::editor', ['title' => $preview['title'], 'editable' => $edit->allowed]);
+        /** @var view-string $viewName */
+        $viewName = 'sites::editor';
+
+        return view($viewName, ['title' => $preview['title'] ?? '', 'editable' => $edit->allowed]);
     }
 }

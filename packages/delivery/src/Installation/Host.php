@@ -31,11 +31,15 @@ final class Host
         $host = ['plan' => $intent->planHash, 'profile' => $intent->receipt->profile, 'domain' => $intent->receipt->domain,
             'release' => $state->desiredRelease, 'deployment' => $topology['deployment'], 'tree' => $state->verifiedTreePath];
         foreach (PlanInstall::CONNECTIONS as $alias => $name) {
+            /** @var array<string, mixed> $binding */
             $binding = $intent->config[$name.'Db'];
             $topology[$name.'Recovery'] = $binding['marker'];
             $topology[$name.'Database'] = $binding['database'];
-            $topology[$name.'Cluster'] = explode('/', (string) $state->{$name.'DbIdentity'})[0];
-            $host['connections'][$alias] = $intent->runtime[$name] + $intent->ddl[$name];
+            $identity = $name === 'app' ? $state->appDbIdentity : $state->controlDbIdentity;
+            $topology[$name.'Cluster'] = explode('/', (string) $identity)[0];
+            $runtimeSpec = is_array($intent->runtime[$name] ?? null) ? $intent->runtime[$name] : [];
+            $ddlSpec = is_array($intent->ddl[$name] ?? null) ? $intent->ddl[$name] : [];
+            $host['connections'][$alias] = $runtimeSpec + $ddlSpec;
         }
         InstallFailure::check($topology['appCluster'] !== $topology['controlCluster']
             && $topology['appRecovery'] !== $topology['controlRecovery'], 'isolation');
@@ -52,6 +56,10 @@ final class Host
         return self::application($private, $host, $intent->key, $intent->ddl);
     }
 
+    /**
+     * @param  array<string, mixed>  $host
+     * @param  array<string, array<string, mixed>>|null  $ddl
+     */
     public static function application(string $private, array $host, string $key, ?array $ddl = null): Application
     {
         $storage = dirname($private).'/shared/storage';
@@ -60,24 +68,38 @@ final class Host
                 InstallFailure::check(@mkdir("$storage/$dir", 0700, true), 'storage');
             }
         }
-        foreach (['PROFILE' => $host['profile'], 'PROFILE_PLAN_SHA256' => $host['plan'], 'SITES_DEPLOYMENT' => $host['deployment'],
-            'SITES_TOPOLOGY' => $private.'/topology.json', 'APP_SERVICES_CACHE' => "$storage/bootstrap/services.php",
-            'APP_PACKAGES_CACHE' => "$storage/bootstrap/packages.php", 'APP_CONFIG_CACHE' => "$storage/bootstrap/config.php",
-            'LARAVEL_STORAGE_PATH' => $storage, 'DB_CONNECTION' => 'pgsql'] as $name => $value) {
+        $envVars = [
+            'PROFILE' => is_string($host['profile'] ?? null) ? $host['profile'] : '',
+            'PROFILE_PLAN_SHA256' => is_string($host['plan'] ?? null) ? $host['plan'] : '',
+            'SITES_DEPLOYMENT' => is_string($host['deployment'] ?? null) ? $host['deployment'] : '',
+            'SITES_TOPOLOGY' => $private.'/topology.json',
+            'APP_SERVICES_CACHE' => "$storage/bootstrap/services.php",
+            'APP_PACKAGES_CACHE' => "$storage/bootstrap/packages.php",
+            'APP_CONFIG_CACHE' => "$storage/bootstrap/config.php",
+            'LARAVEL_STORAGE_PATH' => $storage,
+            'DB_CONNECTION' => 'pgsql',
+        ];
+        foreach ($envVars as $name => $value) {
             putenv("$name=$value");
         }
-        $app = require $host['tree'].'/bootstrap/app.php';
+        $tree = is_string($host['tree'] ?? null) ? $host['tree'] : '';
+        $domain = is_string($host['domain'] ?? null) ? $host['domain'] : '';
+        $app = require $tree.'/bootstrap/app.php';
+        if (! $app instanceof Application) {
+            throw new InstallFailure('bootstrap_app');
+        }
         $app->useStoragePath($storage);
-        $app->afterBootstrapping(LoadConfiguration::class, static function ($app) use ($host, $key, $ddl, $storage) {
+        $app->afterBootstrapping(LoadConfiguration::class, static function (Application $app) use ($host, $domain, $key, $ddl, $storage): void {
             $config = $app['config'];
-            $config->set(['app.key' => $key, 'app.url' => 'https://'.$host['domain'], 'app.debug' => false,
+            $config->set(['app.key' => $key, 'app.url' => 'https://'.$domain, 'app.debug' => false,
                 'database.default' => 'pgsql', 'session.driver' => 'file', 'session.files' => "$storage/framework/sessions",
                 'view.compiled' => "$storage/framework/views", 'cache.default' => 'array', 'queue.default' => 'sync',
                 'hashing.bcrypt.rounds' => 12, 'hashing.rehash_on_login' => false]);
+            $connections = is_array($host['connections'] ?? null) ? $host['connections'] : [];
             foreach (PlanInstall::CONNECTIONS as $alias => $name) {
-                $spec = $ddl[$name] ?? $host['connections'][$alias];
+                $spec = $ddl[$name] ?? (is_array($connections[$alias] ?? null) ? $connections[$alias] : []);
                 $config->set('database.connections.'.$alias, ['driver' => 'pgsql', 'search_path' => 'public',
-                    'charset' => 'utf8', 'sslmode' => $spec['sslMode']] + $spec);
+                    'charset' => 'utf8', 'sslmode' => $spec['sslMode'] ?? 'prefer'] + $spec);
             }
         });
 

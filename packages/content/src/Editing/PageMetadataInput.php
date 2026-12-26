@@ -14,7 +14,10 @@ final readonly class PageMetadataInput
     /** @param Closure(string): string $normalizeCmsSegment Host adapter to the route owner. */
     public function __construct(private Closure $normalizeCmsSegment) {}
 
-    /** @param array<string, mixed> $changes @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
     public function validate(array $changes): array
     {
         foreach (array_keys($changes) as $field) {
@@ -33,8 +36,8 @@ final readonly class PageMetadataInput
             $changes['slug'] = ($this->normalizeCmsSegment)($changes['slug']);
         }
         if (array_key_exists('seo', $changes)) {
-            $changes['seo'] = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
-            foreach ($changes['seo'] as $field => $value) {
+            $seo = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
+            foreach ($seo as $field => $value) {
                 $valid = match ($field) {
                     'title' => is_string($value) && mb_strlen($value) <= 255 && ! str_contains($value, "\0"),
                     'description' => is_string($value) && mb_strlen($value) <= 2000 && ! str_contains($value, "\0"),
@@ -45,6 +48,7 @@ final readonly class PageMetadataInput
                     throw new ContentException('invalid_seo', 422, 'Invalid page SEO field.', [['field' => 'seo.'.$field, 'code' => 'invalid_seo']]);
                 }
             }
+            $changes['seo'] = $seo;
         }
 
         return $changes;

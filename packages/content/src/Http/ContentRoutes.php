@@ -101,8 +101,12 @@ final readonly class ContentRoutes
                 if ($header !== null) {
                     $payload['operationKey'] = $header;
                 }
-                $locale = $payload['locale'] ?? $locale;
+                $rawLocale = $payload['locale'] ?? null;
+                if (is_string($rawLocale) && $rawLocale !== '') {
+                    $locale = $rawLocale;
+                }
 
+                /** @var array<string, mixed> $payload */
                 return $payload;
             });
             $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
@@ -144,13 +148,17 @@ final readonly class ContentRoutes
             if (! is_array($operations) || ($operations !== [] && $initial->kind !== NodeKind::Menu)) {
                 throw new ContentException('invalid_input', 422, 'Only menu repair operations are supported on resume.');
             }
+            /** @var list<array<string, mixed>> $normalizedOps */
+            $normalizedOps = [];
             foreach ($operations as $operation) {
                 if (! is_array($operation) || ($operation['op'] ?? null) !== 'set_menu_items') {
                     throw new ContentException('invalid_input', 422, 'Menu resume requires set_menu_items.');
                 }
+                /** @var array<string, mixed> $operation */
+                $normalizedOps[] = $operation;
             }
             $receipt = $this->saveDraft->handle($scope, $viewer,
-                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $operations), $initial);
+                new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $normalizedOps), $initial);
             $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
 
             return $request->expectsJson()
@@ -163,7 +171,10 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'draft.save', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
             $payload = $this->decodeBody($request);
-            $opKey = (string) ($request->headers->get('Idempotency-Key') ?: ($payload['operationKey'] ?? ''));
+            $headerKey = $request->headers->get('Idempotency-Key');
+            $opKey = (is_string($headerKey) && $headerKey !== '')
+                ? $headerKey
+                : (is_string($payload['operationKey'] ?? null) ? $payload['operationKey'] : '');
             if ($opKey === '') {
                 throw new ContentException('invalid_operation_key', 422, 'Idempotency-Key header or operationKey is required.');
             }
@@ -173,17 +184,28 @@ final readonly class ContentRoutes
                 throw new ContentException('invalid_node_id', 422, 'Route nodeId does not match body nodeId.');
             }
 
-            $patch = isset($payload['operations']) && is_array($payload['operations'])
-                ? new DraftPatch(
+            if (isset($payload['operations']) && is_array($payload['operations'])) {
+                /** @var list<array<string, mixed>> $ops */
+                $ops = [];
+                foreach ($payload['operations'] as $op) {
+                    if (! is_array($op)) {
+                        throw new ContentException('invalid_input', 422, 'Each operation must be an object.');
+                    }
+                    /** @var array<string, mixed> $op */
+                    $ops[] = $op;
+                }
+                $patch = new DraftPatch(
                     nodeId: $nodeId,
                     locale: is_string($payload['locale'] ?? null) ? $payload['locale'] : $scope->locale,
                     expectedVersion: $this->parseVersion($payload['expectedVersion'] ?? null),
                     schemaRef: is_string($payload['schemaRef'] ?? null) ? $payload['schemaRef'] : '',
                     operationKey: $opKey,
-                    operations: $payload['operations'],
+                    operations: $ops,
                     externalInput: true,
-                )
-                : DraftPatch::fromCommand($payload, $opKey, $scope->locale);
+                );
+            } else {
+                $patch = DraftPatch::fromCommand($payload, $opKey, $scope->locale);
+            }
 
             $receipt = $this->saveDraft->handle($scope, $viewer, $patch);
 
@@ -265,13 +287,13 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'editor.open', 'preview', $nodeId, static function (SiteScope $scope) use ($request, $nodeId): Response {
             $locale = is_string($request->query('locale')) && $request->query('locale') !== ''
-                ? (string) $request->query('locale')
+                ? $request->query('locale')
                 : $scope->locale;
             $theme = is_string($request->query('theme')) && $request->query('theme') !== ''
-                ? (string) $request->query('theme')
+                ? $request->query('theme')
                 : 'agency';
             $siteAlias = is_string($request->query('siteAlias')) && $request->query('siteAlias') !== ''
-                ? (string) $request->query('siteAlias')
+                ? $request->query('siteAlias')
                 : null;
 
             $editor = Livewire::mount('content.edit-page', [
@@ -281,7 +303,9 @@ final readonly class ContentRoutes
                 'siteAlias' => $siteAlias,
             ]);
 
-            $html = view('content::filament.editor-shell', [
+            /** @var view-string $viewName */
+            $viewName = 'content::filament.editor-shell';
+            $html = view($viewName, [
                 'nodeId' => $nodeId,
                 'locale' => $locale,
                 'editor' => $editor,
@@ -319,7 +343,7 @@ final readonly class ContentRoutes
             $resolvedSite = app(ResolveSite::class)->handle(SiteInput::http($request));
 
             // STEP 2: Authentication BEFORE payload!
-            $user = auth()->user();
+            $user = SiteUser::fromGuard();
             if (! $user instanceof SiteUser) {
                 throw new ContentException('authentication_required', 401, 'Authentication required.');
             }
@@ -334,7 +358,8 @@ final readonly class ContentRoutes
                 return $action($resolvedSite, $viewer);
             });
         } catch (Denied $e) {
-            $status = $e->getCode() ?: 403;
+            $rawStatus = $e->getCode();
+            $status = $rawStatus !== 0 ? $rawStatus : 403;
             $code = match ($status) {
                 401 => 'authentication_required',
                 404 => 'hidden',
@@ -342,8 +367,9 @@ final readonly class ContentRoutes
                 422 => 'invalid_input',
                 default => 'forbidden',
             };
+            $msg = $e->getMessage();
 
-            return $this->problemResponse($operation, $resolvedSite?->siteId, $status, $code, $e->getMessage() ?: $code, [], $requestId);
+            return $this->problemResponse($operation, $resolvedSite?->siteId, $status, $code, $msg !== '' ? $msg : $code, [], $requestId);
         } catch (ContentException $e) {
             return $this->problemResponse($operation, $resolvedSite?->siteId, $e->httpStatus, $e->errorCode, $e->getMessage(), $e->errors, $requestId);
         }
@@ -389,8 +415,9 @@ final readonly class ContentRoutes
     /** @return array<string, mixed> */
     private function decodeBody(Request $request): array
     {
-        $raw = (string) $request->getContent();
+        $raw = $request->getContent();
         if ($raw === '') {
+            /** @var array<string, mixed> $all */
             $all = $request->all();
             if ($all === []) {
                 throw new ContentException('invalid_input', 422, 'Request JSON body is required.');

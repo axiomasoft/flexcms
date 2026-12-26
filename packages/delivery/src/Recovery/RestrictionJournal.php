@@ -577,7 +577,8 @@ final class RestrictionJournal
         if (! is_dir($dir)) {
             return [];
         }
-        $files = glob($dir.'/pos-*.json') ?: [];
+        $globbed = glob($dir.'/pos-*.json');
+        $files = $globbed !== false ? $globbed : [];
         sort($files, SORT_STRING);
 
         $out = [];
@@ -676,7 +677,8 @@ final class RestrictionJournal
 
     private function installDir(string $installationId): string
     {
-        $safe = preg_replace('/[^A-Za-z0-9._-]/', '_', $installationId) ?: 'inst';
+        $sanitized = preg_replace('/[^A-Za-z0-9._-]/', '_', $installationId);
+        $safe = is_string($sanitized) && $sanitized !== '' ? $sanitized : 'inst';
 
         return rtrim($this->storageDir, '/').'/'.$safe;
     }
@@ -731,7 +733,8 @@ final class RestrictionJournal
         if (! is_dir($dir)) {
             mkdir($dir, 0700, true);
         }
-        $tmp = $path.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $pid = getmypid();
+        $tmp = $path.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         $fp = fopen($tmp, 'wb');
         if ($fp === false) {
             throw new RecoveryException('restriction_journal', 'write_failed', 'Unable to write restriction journal file.');

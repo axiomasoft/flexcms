@@ -71,8 +71,11 @@ final class SlotFormMapper
                 if (! array_key_exists($fieldId, $allFields)) {
                     continue;
                 }
+                $fieldId = (string) $fieldId;
+                /** @var array<string, mixed> $fieldSpec */
                 $fieldSpec = (array) $allFields[$fieldId];
                 $schemaDefault = array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [];
+                /** @var array<string, array<string, mixed>> $layers */
                 $layers = [
                     'locked' => $lockedFields,
                     'local' => $placement->overrides,
@@ -81,7 +84,9 @@ final class SlotFormMapper
                     'theme' => $themeDefaults,
                     'schema' => $schemaDefault,
                 ];
-                $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+                $allowedLayers = is_array($fieldSpec['allowedLayers'] ?? null) ? $fieldSpec['allowedLayers'] : array_keys($layers);
+                $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
+                /** @var array<string, mixed> $previewSharedValues */
                 $origin = $this->resolveField->explain(
                     $fieldId,
                     $layers,
@@ -106,7 +111,7 @@ final class SlotFormMapper
 
             if ($snapshot !== null) {
                 $previewRegistry = $this->previewRegistry;
-                if ($previewRegistry === null && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
+                if (! $previewRegistry instanceof BlockPreviewRegistry && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
                     $previewRegistry = app(BlockPreviewRegistry::class);
                 }
                 $described = $previewRegistry?->for($placement->type)?->describeSnapshot($snapshot);

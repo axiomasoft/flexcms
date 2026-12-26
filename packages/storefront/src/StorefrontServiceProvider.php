@@ -41,6 +41,8 @@ use FlexStore\Storefront\Publication\OfferGridSnapshotProvider;
 use FlexStore\Storefront\Publication\ShopReservedSubtreeContributor;
 use FlexStore\Storefront\Queries\ConfiguredOffers;
 use FlexStore\Storefront\Schema\CommerzMigrationResolver;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Plugins\Laravel\ExtensionRegistrar;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -53,8 +55,8 @@ class StorefrontServiceProvider extends ServiceProvider
             throw new \RuntimeException('Commerz package is required when StorefrontServiceProvider is enabled.');
         }
 
-        $this->mergeConfigFrom(dirname(__DIR__).'/config/storefront.php', 'storefront');
-        $this->app['config']->set([
+        $this->mergeConfigFrom(__DIR__.'/../config/storefront.php', 'storefront');
+        $this->app->make(ConfigRepository::class)->set([
             'commerz.stock' => 'inventory',
             'commerz-inventory.unlinked_sellables' => 'unavailable',
             'commerz-sales.checkout.require_delivery' => true,
@@ -62,8 +64,8 @@ class StorefrontServiceProvider extends ServiceProvider
             'commerz-sales.orders.payment_due_minutes' => null,
         ]);
         $this->app->bind(OfferSource::class, ConfiguredOffers::class);
-        $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
-        $this->app->bind('store.offer-grid.preview', fn ($app) => fn (SiteScope $scope, Viewer $viewer): array => $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
+        $this->app->bind('store.offer-grid', static fn (Application $app): Queries\ListOffers => $app->make(Queries\ListOffers::class));
+        $this->app->bind('store.offer-grid.preview', static fn (Application $app): \Closure => static fn (SiteScope $scope, Viewer $viewer): array => $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
         $this->app->singleton(DeliveryContext::class);
         $this->app->bind(ExchangeTransport::class, CurlExchangeTransport::class);
         $this->app->singleton(SignedExchange::class);
@@ -96,7 +98,7 @@ class StorefrontServiceProvider extends ServiceProvider
             $this->app->tag(StorefrontInstallStep::class, InstallStepContributor::class);
         }
         if (interface_exists(HealthProbeContributor::class)) {
-            $this->app->singleton(ReceiverLagHealthProbe::class, static fn ($app): ReceiverLagHealthProbe => new ReceiverLagHealthProbe($app));
+            $this->app->singleton(ReceiverLagHealthProbe::class, static fn (Application $app): ReceiverLagHealthProbe => new ReceiverLagHealthProbe($app));
             $this->app->tag(ReceiverLagHealthProbe::class, HealthProbeContributor::class);
         }
         if (interface_exists(VendorMigrationResolver::class)) {
@@ -104,12 +106,12 @@ class StorefrontServiceProvider extends ServiceProvider
             $this->app->tag(CommerzMigrationResolver::class, VendorMigrationResolver::class);
         }
         if (interface_exists(BlockPreviewProvider::class) && class_exists(BlockPreviewRegistry::class)) {
-            $this->app->afterResolving(BlockPreviewRegistry::class, static function (BlockPreviewRegistry $registry, $app): void {
+            $this->app->afterResolving(BlockPreviewRegistry::class, static function (BlockPreviewRegistry $registry, Application $app): void {
                 $registry->register($app->make(OfferGridPreviewProvider::class));
             });
         }
         if (interface_exists(BlockSnapshotProvider::class) && class_exists(BlockSnapshotRegistry::class)) {
-            $this->app->afterResolving(BlockSnapshotRegistry::class, static function (BlockSnapshotRegistry $registry, $app): void {
+            $this->app->afterResolving(BlockSnapshotRegistry::class, static function (BlockSnapshotRegistry $registry, Application $app): void {
                 $registry->register($app->make(OfferGridSnapshotProvider::class));
             });
         }
@@ -130,8 +132,8 @@ class StorefrontServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadViewsFrom(dirname(__DIR__).'/views', 'storefront');
-        $this->loadRoutesFrom(dirname(__DIR__).'/routes/web.php');
-        $this->loadRoutesFrom(dirname(__DIR__).'/routes/api.php');
+        $this->loadViewsFrom(__DIR__.'/../views', 'storefront');
+        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
     }
 }

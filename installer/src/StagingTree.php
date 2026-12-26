@@ -232,6 +232,9 @@ final readonly class StagingTree
         );
 
         foreach ($iterator as $item) {
+            if (! $item instanceof \SplFileInfo) {
+                continue;
+            }
             $fullPath = $item->getPathname();
             if (is_link($fullPath)) {
                 throw new BootstrapException('verify_tree', 'symlink_in_tree', 'Symlink detected inside staging tree.', 'cleanup_staging_and_retry');
@@ -374,7 +377,7 @@ final readonly class StagingTree
             }
 
             // Studio build boundary check: verify immutable pinned publisher base files & packages!
-            if ($manifest->isStudio && $manifest->baseManifest !== null) {
+            if ($manifest->isStudio && $manifest->baseManifest instanceof VerifiedManifest) {
                 $this->verifyStudioBaseImmutability($realTreeRoot, $manifest, $fileDigests);
             }
         }
@@ -447,7 +450,7 @@ final readonly class StagingTree
     private function verifyStudioBaseImmutability(string $realTreeRoot, VerifiedManifest $manifest, array $fileDigests): void
     {
         $baseManifest = $manifest->baseManifest;
-        if ($baseManifest === null) {
+        if (! $baseManifest instanceof VerifiedManifest) {
             return;
         }
         if (! array_key_exists('bootstrap/base-plan.json', $fileDigests)
@@ -521,6 +524,9 @@ final readonly class StagingTree
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($iterator as $item) {
+            if (! $item instanceof \SplFileInfo) {
+                continue;
+            }
             $path = $item->getPathname();
             if ($item->isDir() && ! is_link($path)) {
                 @rmdir($path);
@@ -546,8 +552,8 @@ final readonly class StagingTree
             if (! is_array($stat)) {
                 throw new BootstrapException('staging', 'archive_corrupt', 'Unable to inspect ZIP entry metadata.', 'retry_download');
             }
-            $rawName = (string) ($stat['name'] ?? '');
-            $uncompressedSize = (int) ($stat['size'] ?? -1);
+            $rawName = $stat['name'];
+            $uncompressedSize = $stat['size'];
             if ($uncompressedSize < 0) {
                 throw new BootstrapException('staging', 'archive_corrupt', 'Negative ZIP entry size.', 'reject_untrusted_archive');
             }
@@ -556,8 +562,8 @@ final readonly class StagingTree
             $opsys = 0;
             $attr = 0;
             if ($zip->getExternalAttributesIndex($i, $opsys, $attr)) {
-                $unixType = ($attr >> 16) & 0xF000;
-                if ($unixType !== 0 && $unixType !== 0x8000 && $unixType !== 0x4000) {
+                $unixType = (is_int($attr) ? ($attr >> 16) : 0) & 0xF000;
+                if (! in_array($unixType, [0, 0x8000, 0x4000], true)) {
                     throw new BootstrapException(
                         'staging',
                         'archive_forbidden_entry_type',
@@ -646,7 +652,7 @@ final readonly class StagingTree
 
         $segments = explode('/', $trimmed);
         foreach ($segments as $seg) {
-            if ($seg === '' || $seg === '.' || $seg === '..') {
+            if (in_array($seg, ['', '.', '..'], true)) {
                 throw new BootstrapException(
                     'staging',
                     'archive_path_traversal',

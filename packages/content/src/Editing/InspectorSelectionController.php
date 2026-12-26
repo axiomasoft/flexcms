@@ -10,6 +10,7 @@ use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -19,6 +20,7 @@ use FlexCMS\Content\Preview\FieldTarget;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewSelection;
 use FlexCMS\Content\Preview\PreviewSession;
+use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -85,6 +87,9 @@ final class InspectorSelectionController
         string $ref,
         ?string $origin = null,
     ): void {
+        if (! $page->activePreview instanceof PreviewTicket) {
+            throw new ContentException('preview_required', 409, 'Preview must be issued before selecting a field.');
+        }
         $target = $resolveSelection->handle(
             scope: $scope,
             viewer: $viewer,
@@ -128,25 +133,11 @@ final class InspectorSelectionController
         if ($page->hasUnsavedChanges) {
             throw new ContentException('unsaved_changes', 409, 'Save or cancel form changes before preparing a preview edit.');
         }
-        $find = function (array $slots) use (&$find, $target): ?Placement {
-            foreach ($slots as $slot) {
-                foreach ($slot->placements as $placement) {
-                    if ($placement->instance === $target->instance) {
-                        return $placement;
-                    }
-                    if (($child = $find($placement->slots)) !== null) {
-                        return $child;
-                    }
-                }
-            }
-
-            return null;
-        };
-        $placement = $draft->body instanceof PageBody ? $find($draft->body->slots) : null;
-        if ($placement === null) {
+        $placement = $draft->body instanceof PageBody ? self::findPlacement($draft->body->slots, $target->instance) : null;
+        if (! $placement instanceof Placement || ! $page->form instanceof FormState || $target->instance === null || $target->fieldId === null || $target->definition === null) {
             throw new ContentException('stale_selection', 409, 'Placement disappeared.');
         }
-        $fieldSpec = FieldValueNormalizer::findFieldSpec($page->form?->slots ?? [], $target->instance, $target->fieldId);
+        $fieldSpec = FieldValueNormalizer::findFieldSpec($page->form->slots, $target->instance, $target->fieldId);
         $value = FieldValueNormalizer::normalizeUiValue($fieldSpec, $page->selectionValue, 'local');
         $spec = app(BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
         if (! FieldSchemaValidator::accepts($spec, $value)) {
@@ -213,29 +204,37 @@ final class InspectorSelectionController
             throw new ContentException('unsaved_changes', 409, 'Form changed; save or cancel it before confirming.');
         }
         $command = $page->selectedEdit;
+        $activePreview = $page->activePreview;
+        if (! $activePreview instanceof PreviewTicket) {
+            throw new ContentException('preview_required', 409, 'Select a current preview field first.');
+        }
         DB::transaction(fn () => app(WorkScopeRunner::class)->run(
             app(SiteDataContext::class)->current(),
-            function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command): void {
+            function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
                 if ($command['section'] !== null) {
                     DB::statement('LOCK TABLE cms_nodes, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
                 }
                 $rows->lockNode($scope, $page->nodeId);
                 $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
                 $target = $this->verifiedSelection($page, $scope, $viewer, $authorizer, $resolveSelection);
-                if ($target->instance !== $command['instance'] || $target->fieldId !== $command['field']) {
+                if ($target->instance !== $command['instance'] || $target->fieldId !== $command['field'] || $target->fieldId === null) {
                     throw new ContentException('stale_selection', 409, 'Selection changed.');
                 }
                 if ($command['section'] === null) {
                     $node = $page->nodeId;
-                    $version = $command['version'];
+                    $version = is_int($command['version'] ?? null) ? $command['version'] : 0;
                     $ops = [['op' => 'set_field', 'instance' => $target->instance, 'fieldId' => $target->fieldId, 'value' => $command['value']]];
                 } else {
-                    $node = $command['section'];
+                    $node = is_string($command['section']) ? $command['section'] : '';
                     $authorizer->assertAllowed($scope, $viewer, 'section_write', $node);
                     $section = $rows->readDraft($scope, new DocumentKey($scope, $node, $page->locale));
                     if (! $section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
                         throw new ContentException('stale_selection', 409, 'Section changed; prepare again.');
                     }
+                    /** @var array<string, mixed> $after */
+                    $after = is_array($command['after'] ?? null) ? $command['after'] : [];
+                    /** @var array<string, mixed> $savedImpact */
+                    $savedImpact = is_array($command['impact'] ?? null) ? $command['impact'] : [];
                     $fresh = $this->impactController->sharedImpact(
                         $page,
                         $scope,
@@ -246,9 +245,9 @@ final class InspectorSelectionController
                         $node,
                         $target->fieldId,
                         $section->body->values,
-                        $command['after'],
+                        $after,
                     );
-                    if ($this->impactController->comparableImpact($fresh) !== $this->impactController->comparableImpact($command['impact'])) {
+                    if ($this->impactController->comparableImpact($fresh) !== $this->impactController->comparableImpact($savedImpact)) {
                         throw new ContentException('impact_changed', 409, 'Affected pages changed; prepare and confirm again.');
                     }
                     $version = $section->version;
@@ -257,7 +256,7 @@ final class InspectorSelectionController
                 $saveDraft->handle(
                     $scope,
                     $viewer,
-                    new DraftPatch($node, $page->locale, $version, $page->activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
+                    new DraftPatch($node, $page->locale, $version, $activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
                     lockedValuesByInstance: $page->lockedValuesByInstance,
                     themeDefaultsByBlock: $page->themeDefaultsByBlock,
                 );
@@ -272,6 +271,26 @@ final class InspectorSelectionController
         $page->announcements[] = 'Изменение сохранено в черновик';
     }
 
+    /** @param array<string, Slot> $slots */
+    private static function findPlacement(array $slots, ?string $instance): ?Placement
+    {
+        if ($instance === null) {
+            return null;
+        }
+        foreach ($slots as $slot) {
+            foreach ($slot->placements as $placement) {
+                if ($placement->instance === $instance) {
+                    return $placement;
+                }
+                if (($child = self::findPlacement($placement->slots, $instance)) instanceof Placement) {
+                    return $child;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function verifiedSelection(
         EditPage $page,
         SiteScope $scope,
@@ -280,7 +299,7 @@ final class InspectorSelectionController
         ResolveSelection $resolveSelection,
     ): FieldTarget {
         $authorizer->assertAllowed($scope, $viewer, 'write', $page->nodeId);
-        if ($page->activePreview === null || $page->selectedMarker === null) {
+        if (! $page->activePreview instanceof PreviewTicket || $page->selectedMarker === null) {
             throw new ContentException('preview_required', 409, 'Select a current preview field first.');
         }
         $target = $resolveSelection->handle(

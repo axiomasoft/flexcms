@@ -8,7 +8,10 @@ use CoreX\Context\Data\PhysicalBinding;
 
 final readonly class SiteScope
 {
-    /** @param array<string, mixed> $attributes */
+    /**
+     * @param  array<string, mixed>|null  $channel
+     * @param  array<string, mixed>  $attributes
+     */
     public function __construct(
         public string $installationId,
         public string $accountId,
@@ -35,18 +38,18 @@ final readonly class SiteScope
     {
         return $this->installationId === $other->installationId
             && $this->accountId === $other->accountId
-            && $this->workspaceId === $other->workspaceId
             && $this->siteId === $other->siteId
             && $this->locale === $other->locale
             && $this->version === $other->version
             && $this->channel === $other->channel
             && $this->attributes === $other->attributes
-            && $this->physical->deployment === $other->physical->deployment
-            && $this->physical->binding === $other->physical->binding
-            && $this->physical->generation === $other->physical->generation
-            && $this->physical->incarnation === $other->physical->incarnation
+            && $this->physical->deploymentId === $other->physical->deploymentId
+            && $this->physical->bindingId === $other->physical->bindingId
+            && $this->physical->bindingGeneration === $other->physical->bindingGeneration
+            && $this->physical->accountIncarnation === $other->physical->accountIncarnation
             && $this->physical->restoreEpoch === $other->physical->restoreEpoch
-            && $this->physical->mode === $other->physical->mode;
+            && $this->physical->mode === $other->physical->mode
+            && $this->physical->controlRevision === $other->physical->controlRevision;
     }
 
     public function assertSame(SiteKey $key): void

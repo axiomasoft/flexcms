@@ -38,6 +38,7 @@ interface GenerationRepository
         SiteScope $scope,
         Manifest $manifest,
         string $operationKey,
+        string $inputHash,
         string $subjectId,
         string $impactHash,
         string $eventId,

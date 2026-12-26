@@ -77,7 +77,7 @@ final readonly class MediaGrantVisibilityFilter
 
         return [
             'src' => sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']),
-            'alt' => ($rawImg['decorative'] ?? false) ? '' : (string) ($rawImg['alt'] ?? ''),
+            'alt' => ($rawImg['decorative'] ?? false) === true ? '' : (string) ($rawImg['alt'] ?? ''),
             'width' => (int) ($grantEntry['width'] ?? 0),
             'height' => (int) ($grantEntry['height'] ?? 0),
         ];
@@ -91,10 +91,10 @@ final readonly class MediaGrantVisibilityFilter
         $grantId = (string) ($grantEntry['grantId'] ?? '');
         $version = (int) ($grantEntry['version'] ?? 1);
         $fileRef = (string) ($grantEntry['fileRef'] ?? '');
-        $useId = isset($grantEntry['useId']) ? (string) $grantEntry['useId'] : null;
+        $useId = is_string($grantEntry['useId'] ?? null) ? $grantEntry['useId'] : '';
         $locationHash = (string) ($grantEntry['locationHash'] ?? '');
 
-        if ($grantId === '' || $fileRef === '' || $locationHash === '') {
+        if ($grantId === '' || $fileRef === '' || $useId === '' || $locationHash === '') {
             return false;
         }
 

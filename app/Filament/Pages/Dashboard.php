@@ -9,7 +9,6 @@ use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
-use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 
 final class Dashboard extends Page implements RequiresSiteRight
@@ -29,26 +28,33 @@ final class Dashboard extends Page implements RequiresSiteRight
         return 'panel';
     }
 
-    public static function getNavigationLabel(): string|Htmlable
+    public static function getNavigationLabel(): string
     {
-        return __('admin.dashboard.title');
+        return self::trans('admin.dashboard.title');
     }
 
-    public function getTitle(): string|Htmlable
+    public function getTitle(): string
     {
-        return __('admin.dashboard.title');
+        return self::trans('admin.dashboard.title');
     }
 
-    public function getSubheading(): string|Htmlable|null
+    public function getSubheading(): string
     {
-        return __('admin.dashboard.subtitle');
+        return self::trans('admin.dashboard.subtitle');
     }
 
-    /** @return list<class-string> */
+    /** @return list<class-string<SiteOverviewWidget>> */
     protected function getHeaderWidgets(): array
     {
         return [
             SiteOverviewWidget::class,
         ];
+    }
+
+    private static function trans(string $key): string
+    {
+        $value = __($key);
+
+        return is_string($value) ? $value : $key;
     }
 }

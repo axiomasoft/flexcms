@@ -6,15 +6,18 @@ namespace App\Publication;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\PrepareImages;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
 use FlexCMS\MediaPublication\GrantRef;
 use FlexCMS\MediaPublication\PreparedGrant;
 use FlexCMS\Publication\BlockSnapshotRegistry;
+use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
@@ -36,13 +39,18 @@ final readonly class PanelChanges
     /** @return list<string> */
     public static function locales(SiteScope $site, ?Manifest $base): array
     {
-        return array_values(array_unique([$site->locale, ...($base?->supportedLocales ?: ['ru', 'en'])]));
+        $supported = $base instanceof Manifest && $base->supportedLocales !== [] ? $base->supportedLocales : ['ru', 'en'];
+
+        return array_values(array_unique([$site->locale, ...$supported]));
     }
 
-    /** @return array{DocumentKey, string} */
+    /**
+     * @param  list<string>  $locales
+     * @return array{DocumentKey, string}
+     */
     private function selection(SiteScope $site, array $locales, mixed $choice): array
     {
-        if (! is_string($choice) || ! preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match)
+        if (! is_string($choice) || preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match) !== 1
             || ! in_array($match[2], $locales, true)) {
             throw new PublicationException('invalid_selection');
         }
@@ -50,11 +58,14 @@ final readonly class PanelChanges
         return [new DocumentKey($site, $match[1], $match[2]), $match[3]];
     }
 
-    /** @param list<string> $drafts  @param list<string> $withdraw */
+    /**
+     * @param  list<string>  $drafts
+     * @param  list<string>  $withdraw
+     */
     public function drafts(SiteScope $site, Viewer $viewer, ?Manifest $base, string $theme, array $drafts, array $withdraw): ChangeSet
     {
-        if (! isset($this->registry->themes[$theme]) || ! array_is_list($drafts) || ! array_is_list($withdraw)
-            || (! $drafts && ! $withdraw && (! $base || $theme === $base->theme))) {
+        if (! isset($this->registry->themes[$theme])
+            || ($drafts === [] && $withdraw === [] && (! $base instanceof Manifest || $theme === $base->theme))) {
             throw new PublicationException('invalid_selection');
         }
 
@@ -63,7 +74,10 @@ final readonly class PanelChanges
         foreach ($this->rows->sectionIds($site) as $id) {
             foreach ($base->nodes[$id] ?? [] as $locale => $revision) {
                 $key = new RevisionKey(new DocumentKey($site, $id, $locale), $revision);
-                $sections[$locale][$id] = $this->rows->read($site, $key)->body->values;
+                $body = $this->rows->read($site, $key)->body;
+                if ($body instanceof SectionBody) {
+                    $sections[$locale][$id] = $body->values;
+                }
             }
         }
         foreach ($drafts as $choice) {
@@ -72,7 +86,7 @@ final readonly class PanelChanges
                 throw new PublicationException('invalid_selection');
             }
             $draft = $this->rows->readDraft($site, $key);
-            if ($draft === null || (string) $draft->version !== $version) {
+            if (! $draft instanceof DraftDocument || (string) $draft->version !== $version) {
                 throw new PublicationException('stale_draft', 409);
             }
             $selected[$key->storageKey()] = $draft;
@@ -99,12 +113,16 @@ final readonly class PanelChanges
         }
 
         $defaults = EffectiveValuesResolver::resolveThemeDefaults($this->registry, $theme);
-        $revisions = $grants = $snapshots = [];
+        $revisions = [];
+        /** @var list<PreparedGrant> $grants */
+        $grants = [];
+        /** @var array<string, array<string, mixed>> $snapshots */
+        $snapshots = [];
         foreach ($selected as $draft) {
             $id = $draft->key->nodeId;
             $locale = $draft->key->locale;
             $key = $this->seal->handle($site, $viewer, new SealRequest($id, $locale, $draft->version),
-                $sections[$locale] ?? [], $base?->lockedValues ?? [], $defaults);
+                $sections[$locale] ?? [], $base->lockedValues ?? [], $defaults);
             $revisions[$id][$locale] = $key->revision;
             if (! $draft->body instanceof PageBody) {
                 continue;
@@ -112,9 +130,16 @@ final readonly class PanelChanges
             // Conversion and snapshot preparation run after SealRevision has committed.
             $references = $this->rows->readReferences($site, $key);
             if (in_array('file', array_column($references->entries, 'kind'), true)) {
-                array_push($grants, ...$this->images->handle($site, $viewer, $key));
+                foreach ($this->images->handle($site, $viewer, $key) as $grant) {
+                    if ($grant instanceof PreparedGrant) {
+                        $grants[] = $grant;
+                    }
+                }
             }
             $page = $this->rows->read($site, $key);
+            if (! $page->body instanceof PageBody) {
+                continue;
+            }
             $snapshotRegistry = app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null;
             foreach ($this->collections($page->body->slots, $snapshotRegistry) as [$provider, $name]) {
                 $prepared = $provider->prepareSnapshot($site, $viewer, $name, $base);
@@ -132,16 +157,21 @@ final readonly class PanelChanges
             withdrawals: $removed);
     }
 
-    /** Includes implicit collection defaults on nested blocks. */
+    /**
+     * Includes implicit collection defaults on nested blocks.
+     *
+     * @param  array<string, Slot>  $slots
+     * @return \Generator<int, array{0: BlockSnapshotProvider, 1: string}>
+     */
     private function collections(array $slots, ?BlockSnapshotRegistry $registry): \Generator
     {
-        if ($registry === null) {
+        if (! $registry instanceof BlockSnapshotRegistry) {
             return;
         }
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
                 $provider = $registry->forBlock($placement->type);
-                if ($provider !== null) {
+                if ($provider instanceof BlockSnapshotProvider) {
                     foreach ($provider->requiredCollections($placement) as $col) {
                         yield [$provider, $col];
                     }
@@ -163,7 +193,7 @@ final readonly class PanelChanges
             }
         }
         // Recheck the exact historical grants through Publication. Never mint a replacement for a revoked use.
-        $grants = array_map(static fn (array $g) => new PreparedGrant(
+        $grants = array_map(static fn (array $g): PreparedGrant => new PreparedGrant(
             new GrantRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
             $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
         ), $source->grants);

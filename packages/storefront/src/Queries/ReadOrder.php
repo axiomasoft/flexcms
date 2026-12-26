@@ -7,6 +7,7 @@ namespace FlexStore\Storefront\Queries;
 use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\OrderId;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\Principal;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
@@ -14,6 +15,7 @@ use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Commerz\CheckoutAdapter;
 use FlexStore\Storefront\Commerz\StoreBinding;
+use Illuminate\Support\Facades\Auth;
 
 final readonly class ReadOrder
 {
@@ -23,17 +25,21 @@ final readonly class ReadOrder
         private AccessChecker $permissions,
     ) {}
 
+    /**
+     * @return array<string, mixed>
+     */
     public function handle(SiteScope $site, Viewer $viewer, OrderId $id): array
     {
         $refs = $this->binding->resolve($site);
         $accepted = Sales::confirmedCheckout()->acceptedForOrder($id);
-        if (! $accepted || ($accepted->terms['testMode'] ?? null) !== true) {
+        if ($accepted === null || ($accepted->terms['testMode'] ?? null) !== true) {
             throw new Denied('hidden', 404);
         }
-        if ($viewer == Viewer::guest()) {
+        if ($viewer->equals(Viewer::guest())) {
             $this->access->assertOwned($site, $viewer, $accepted->cart);
-        } elseif ($viewer == Viewer::authenticated($site)) {
-            if (! $this->permissions->allowed(auth()->user(), SitesModule::NODE, 'orders')) {
+        } elseif ($viewer->equals(Viewer::authenticated($site))) {
+            $user = Auth::user();
+            if (! $user instanceof Principal || ! $this->permissions->allowed($user, SitesModule::NODE, 'orders')) {
                 throw new Denied;
             }
         } else {

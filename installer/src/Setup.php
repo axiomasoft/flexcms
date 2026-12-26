@@ -9,6 +9,7 @@ use DateTimeZone;
 use FlexCMS\Delivery\Bootstrap\Data\ActivationProof;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use FlexCMS\Delivery\Bootstrap\Data\LocalState;
+use FlexCMS\Delivery\Bootstrap\Data\LockHandle;
 use FlexCMS\Delivery\Bootstrap\Data\SetupInput;
 use FlexCMS\Delivery\Bootstrap\Data\SetupResult;
 use FlexCMS\Delivery\Trust\ApplyReceipt;
@@ -56,6 +57,9 @@ final class Setup
     /** @var (callable(): DateTimeImmutable)|null */
     private $clock;
 
+    /**
+     * @param  (callable(): DateTimeImmutable)|null  $clock
+     */
     public function __construct(
         private readonly TrustRoots $trustRoots,
         ?Preflight $preflight = null,
@@ -118,7 +122,7 @@ final class Setup
             $verified = (new RotateTrust)->verify($activeRoots, $proposal, $effectiveNow);
             $this->privateState->persistTrustRoots($location, $verified->roots);
 
-            if ($existing !== null) {
+            if ($existing instanceof LocalState) {
                 $updated = $existing->with(
                     trustVersion: $verified->version,
                     trustSetDigest: $verified->trustSetDigest,
@@ -141,7 +145,7 @@ final class Setup
     {
         $scrubber = new SecretScrubber($input->secrets());
         $nowFn = $this->clock ?? (
-            $input->now !== null
+            $input->now instanceof DateTimeImmutable
                 ? static fn (): DateTimeImmutable => $input->now
                 : static fn (): DateTimeImmutable => new DateTimeImmutable('now', new DateTimeZone('UTC'))
         );
@@ -360,9 +364,9 @@ final class Setup
                 errorCode: $errorCode,
                 operatorAction: $action,
                 message: $cleanMessage,
-                operationId: $state?->operationId ?? ($resolvedInput->operationId ?? ''),
-                installationId: $state?->installationId ?? ($resolvedInput->installationId ?? ''),
-                activationId: $state?->activationId ?? ($resolvedInput->activationId ?? ''),
+                operationId: $state->operationId ?? ($resolvedInput->operationId ?? ''),
+                installationId: $state->installationId ?? ($resolvedInput->installationId ?? ''),
+                activationId: $state->activationId ?? ($resolvedInput->activationId ?? ''),
                 verifiedTreePath: $state?->verifiedTreePath,
                 configPath: $state?->configDigest !== null ? $location->sharedConfigPath() : null,
                 privateStatePath: is_file($location->statePath()) ? $location->statePath() : null,
@@ -372,7 +376,7 @@ final class Setup
                 diagnostics: $diagnostics,
             );
         } finally {
-            if ($lock !== null && $lock->isHeld()) {
+            if ($lock instanceof LockHandle && $lock->isHeld()) {
                 $this->releaseLock->release($lock);
             }
         }
