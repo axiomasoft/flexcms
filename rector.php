@@ -30,6 +30,9 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/tools/schema',
         __DIR__.'/tests/Arch',
         __DIR__.'/tests/Feature/Filament',
+        __DIR__.'/tests/Feature/Templates',
+        __DIR__.'/tests/Unit',
+        __DIR__.'/tools/qa',
     ]);
 
     PackmanRectorSet::configure($rectorConfig, [

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Feature\Concerns;
 
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Laravel\WorkAuthentication;
@@ -22,7 +22,7 @@ use Tests\Support\DraftPatch;
 use Tests\Support\PointSelection;
 use Tests\Support\PointTransport;
 
-trait ChannelParityTest
+trait ChannelParityChecks
 {
     public function testDifferentNames(): void
     {

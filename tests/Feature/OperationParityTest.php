@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Tests\Feature\Concerns\ChannelParityChecks;
 use Tests\Feature\Sites\SiteCase;
 use Tests\Support\CoreXPointHandler;
 use Tests\Support\DraftPatch;
@@ -38,12 +39,12 @@ use Tests\Support\PointTransport;
 use Tests\Support\PublishedPointFixture;
 
 require_once __DIR__.'/Sites/SiteCase.php';
-require_once __DIR__.'/ChannelParityTest.php';
+require_once __DIR__.'/Concerns/ChannelParityChecks.php';
 require_once __DIR__.'/../../packages/publication/tests/Support/PublishedPointFixture.php';
 
 final class OperationParityTest extends SiteCase
 {
-    use ChannelParityTest;
+    use ChannelParityChecks;
 
     private const array PAGES = [self::A => self::NODE, self::B => self::FOREIGN];
 

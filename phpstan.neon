@@ -36,6 +36,9 @@ parameters:
         - tools/schema
         - tests/Arch
         - tests/Feature/Filament
+        - tests/Feature/Templates
+        - tests/Unit
+        - tools/qa
     excludePaths:
         - '**/database/migrations/**'
         - '**/Fixtures/**'
