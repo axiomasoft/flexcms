@@ -94,6 +94,7 @@
     },
     "autoload-dev": {
         "psr-4": {
+            "FlexCMS\\Bench\\": "bench/src/",
             "Tests\\": "tests/",
             "Studio\\Pickup\\LegacyV1\\": "packages/studio-pickup/tests/Fixtures/v1-code/"
         }

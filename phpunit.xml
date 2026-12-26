@@ -45,6 +45,9 @@
         <testsuite name="feature-chat">
             <directory>packages/chat/tests/Feature</directory>
         </testsuite>
+        <testsuite name="performance">
+            <directory>tests/Feature/Performance</directory>
+        </testsuite>
         <testsuite name="acceptance-p6">
             <directory>tests/Acceptance/P6</directory>
         </testsuite>

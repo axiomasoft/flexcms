@@ -32,6 +32,7 @@ return $config
         __DIR__.'/tools/schema',
     ], isDev: false)
     ->addPathsToScan([
+        __DIR__.'/bench/src',
         __DIR__.'/tools/release/tests',
         __DIR__.'/tests',
     ], isDev: true)

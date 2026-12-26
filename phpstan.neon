@@ -34,8 +34,10 @@ parameters:
         - packages/studio-pickup/blocks
         - tools/release
         - tools/schema
+        - bench/src
         - tests/Arch
         - tests/Feature/Filament
+        - tests/Feature/Performance
         - tests/Feature/Templates
         - tests/Unit
         - tools/qa
