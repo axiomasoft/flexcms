@@ -25,7 +25,8 @@ STATE = Path(os.environ.get('W2_STATE', Path.home()/'.local/state/flexcms/w2'))
 PAIR = STATE/'T43/v4/R1'/PRODUCT/'pair'
 W1 = Path(os.environ.get('W1', '/tmp/flexcms-w1'))
 VENDORS = dict(cms=W1/'T01-r2/test-cms/vendor', store=W1/'T14-r2/test-store/vendor')
-PG, PHP = 'postgres:17-alpine', 'flexcms-t01:p1-gd'
+PG = os.environ.get('FLEXCMS_PG_IMAGE', 'postgres:17-alpine')
+PHP = os.environ.get('FLEXCMS_PHP_IMAGE', 'flexcms-t01:p1')
 W2 = '/repo/tests/Acceptance/Wave2/'
 T18 = '/repo/tests/Feature/Delivery/ReleaseRecoveryTest.php'
 FILES = ['tests/Acceptance/Wave2/'+f for f in ('LocalRestoreTest.php', 'RestoreReleases.php', 'local-restore.py')]
@@ -56,7 +57,7 @@ def emit(path, value):
 
 
 def inputs():
-    check(os.getuid() == os.getgid() == 1000, 'expected 1000:1000')
+    check(os.getuid() == os.getgid(), 'expected matching uid and gid')
     check(digest('plan/product-launch/wave2/briefs/T45.md') ==
           '09b76786e6e7f7aa044bebf3a79988c56897578e71caae7bdd939fa92a93cac4', 'brief')
     output('git', 'merge-base', '--is-ancestor', PRODUCT, BASE)

@@ -1,0 +1,66 @@
+# Isolated PostgreSQL 17 test topology for FlexCMS CI and local verification.
+# Each cluster has a distinct system_identifier as required by physical binding & PITR tests.
+services:
+  pg-app:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_test_password
+      POSTGRES_DB: test_app
+    ports:
+      - "127.0.0.1:55431:5432"
+    volumes:
+      - ./tools/docker/pg-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test_app"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  pg-control:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_test_password
+      POSTGRES_DB: test_control
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./tools/docker/pg-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test_control"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  pg-receiver:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_test_password
+      POSTGRES_DB: test_receiver
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - ./tools/docker/pg-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test_receiver"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  pg-issuer:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_test_password
+      POSTGRES_DB: test_issuer
+    ports:
+      - "127.0.0.1:55434:5432"
+    volumes:
+      - ./tools/docker/pg-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d test_issuer"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
