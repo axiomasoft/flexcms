@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\ConsoleOutput;
 
 if (($argv[1] ?? '') === 'flexcms:install-stage1') {
     try {
-        require __DIR__.'/packages/delivery/src/Installation/load.php';
+        require_once __DIR__.'/bootstrap/local-autoload.php';
         InstallFailure::check((bool)getenv('FLEXCMS_LOCK_TOKEN'), 'lock_required');
         $intent = InstallIntent::read(__DIR__);
         require_once __DIR__.'/vendor/autoload.php';
@@ -26,6 +26,9 @@ if (($argv[1] ?? '') === 'flexcms:install-stage1') {
     }
 } else {
     require __DIR__.'/vendor/autoload.php';
+    if (is_file(__DIR__.'/bootstrap/local-autoload.php')) {
+        require_once __DIR__.'/bootstrap/local-autoload.php';
+    }
     $app = require __DIR__.'/bootstrap/app.php';
 }
 $kernel = $app->make(Kernel::class);

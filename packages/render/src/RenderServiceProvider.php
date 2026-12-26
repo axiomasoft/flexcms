@@ -16,8 +16,6 @@ final class RenderServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        require_once dirname(__DIR__) . '/autoload.php';
-
         $this->app->bind(CompileBlocks::class);
         $this->app->bind(BuildLayers::class);
         $this->app->bind(CheckOverride::class);

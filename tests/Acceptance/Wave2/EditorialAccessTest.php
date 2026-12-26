@@ -30,10 +30,6 @@ use Illuminate\Support\Facades\{DB, Hash};
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
-require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/extensions/src/autoload.php';
-require_once getcwd().'/packages/delivery/src/Trust/autoload.php';
 
 final class EditorialAccessTest extends ContentTestCase
 {

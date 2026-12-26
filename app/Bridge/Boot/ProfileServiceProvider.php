@@ -34,15 +34,12 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("early resolve $contract");
             }
         }
-        require_once $this->app->basePath('packages/sites/src/autoload.php');
         $this->app->register(\FlexCMS\Sites\SitesServiceProvider::class);
         foreach ($plan->providers() as $class) {
             $this->app->register($class);
         }
         $this->app->getProvider(\FlexCMS\Sites\SitesServiceProvider::class)->bindContext();
-        $deliveryAutoload = $this->app->basePath('packages/delivery/src/Schema/autoload.php');
-        if (is_file($deliveryAutoload)) {
-            require_once $deliveryAutoload;
+        if (is_dir($this->app->basePath('packages/delivery/src/Schema'))) {
             $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
         }
         if ($plan->release !== []) {

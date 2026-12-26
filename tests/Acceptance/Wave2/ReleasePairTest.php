@@ -23,8 +23,10 @@ use Tests\Support\Publisher\PublisherKeyring;
 use function FlexCMS\Release\readJson;
 
 require_once dirname(__DIR__, 3).'/tools/release/CompileProfile.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Release/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 
 final class ReleasePairTest extends TestCase

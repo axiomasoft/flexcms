@@ -75,7 +75,13 @@ if (!$loadedVendor) {
     exit(1);
 }
 
-require_once $repoRoot . '/packages/render/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
+if (!class_exists(\FlexCMS\Render\CompileBlocks::class)) {
+    require_once $repoRoot.'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register($repoRoot);
+}
 
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Render\CompileBlocks;
@@ -288,7 +294,6 @@ if (!is_file($textMediaDefFile) || !is_file($pickupDefFile)) {
     fwrite(STDERR, "Missing host block definitions under source root {$sourceRoot}\n");
     exit(2);
 }
-require_once $sourceRoot.'/packages/content/src/autoload.php';
 require_once $textMediaDefFile;
 require_once $pickupDefFile;
 

@@ -166,9 +166,10 @@ final class WholeJourneyTest extends TestCase
     /** Check owner pins independently of the publication fixture, which migrates the combined stack. */
     private function catalogMismatches(): array
     {
-        require_once '/repo/packages/delivery/src/Schema/autoload.php';
-        require_once '/repo/packages/content/src/autoload.php';
-        require_once '/repo/packages/studio-pickup/src/autoload.php';
+        if (!class_exists(ContentSchemaManifest::class)) {
+            require_once '/repo/tools/release/LocalAutoload.php';
+            \FlexCMS\Release\LocalAutoload::register('/repo');
+        }
         $map = $this->json('profiles/schema-map.json');
         $pickup = StudioSchemaManifest::load('/repo');
         $issues = [];

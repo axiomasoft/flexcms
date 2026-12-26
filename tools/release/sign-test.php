@@ -13,7 +13,9 @@ use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 
 require_once 'vendor/autoload.php';
-require_once 'packages/delivery/src/Trust/autoload.php';
+if (is_file('bootstrap/local-autoload.php')) {
+    require_once 'bootstrap/local-autoload.php';
+}
 require_once __DIR__.'/../../tests/Support/Publisher/PublisherKeyring.php';
 require __DIR__.'/verify.php';
 

@@ -375,12 +375,10 @@ chdir($cfg['appBasePath']);
 putenv('SITES_TOPOLOGY='.$cfg['topologyPath']);
 
 require_once $cfg['appBasePath'].'/vendor/autoload.php';
-require_once $cfg['repoRoot'].'/packages/content/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/media-publication/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/studio-pickup/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/render/autoload.php';
-require_once $cfg['repoRoot'].'/packages/publication/src/autoload.php';
-require_once $cfg['repoRoot'].'/app/Publication/autoload.php';
+if (!class_exists(\FlexCMS\Publication\Publish::class)) {
+    require_once $cfg['repoRoot'].'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register($cfg['repoRoot']);
+}
 require_once $cfg['repoRoot'].'/tests/Feature/Publication/PublicationTestCase.php';
 
 $app = require $cfg['appBasePath'].'/bootstrap/app.php';

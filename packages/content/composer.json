@@ -1,0 +1,22 @@
+{
+    "name": "flexcms/content",
+    "description": "FlexCMS content authoring, drafts, documents, and core blocks",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Content\\": "src/",
+            "FlexCMS\\Content\\Blocks\\": "blocks/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Content\\ContentServiceProvider"
+            ]
+        }
+    }
+}

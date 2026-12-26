@@ -55,7 +55,10 @@ use Tests\Support\Publisher\PublisherStore;
 use Tests\Support\Publisher\TestReleasePackager;
 use ZipArchive;
 
-require_once dirname(__DIR__, 3).'/installer/src/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/tools/release/BuildSetup.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherStore.php';
@@ -629,7 +632,8 @@ final class BootstrapTrustTest extends TestCase
 
         try {
             $script = <<<'PHP'
-require_once $argv[1];
+require_once $argv[1].'/tools/release/LocalAutoload.php';
+FlexCMS\Release\LocalAutoload::register($argv[1]);
 $loc = new FlexCMS\Delivery\Bootstrap\Data\InstallLocation($argv[2]);
 try {
     (new FlexCMS\Delivery\Bootstrap\ReleaseLock())->acquire($loc, 'op-lock-2');
@@ -640,7 +644,7 @@ try {
     exit(10);
 }
 PHP;
-            $cmd = [PHP_BINARY, '-r', $script, $this->repoRoot.'/installer/src/autoload.php', $loc->rootDir];
+            $cmd = [PHP_BINARY, '-r', $script, $this->repoRoot, $loc->rootDir];
             $proc = $this->runCommand($cmd, $this->tempRoot);
             self::assertSame(10, $proc['exitCode']);
             self::assertSame('lock_busy', trim($proc['stdout']));

@@ -41,7 +41,6 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
         if ($this->app->bound(ProfileBootPlan::class)) {
             foreach ($this->app->make(ProfileBootPlan::class)->schemaModules as $owner => $version) {
-                require_once $this->app->basePath(SchemaComposition::directory($owner).'/src/autoload.php');
                 SchemaExtensions::registerProviders($this->app, SchemaComposition::PROVIDERS[$owner]);
             }
         }
@@ -49,9 +48,7 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $releaseAutoload = dirname(__DIR__).'/Release/autoload.php';
-        if (is_file($releaseAutoload)) {
-            require_once $releaseAutoload;
+        if (class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
             if ($this->app->bound(\Illuminate\Contracts\Http\Kernel::class)) {
                 $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
                 if (method_exists($kernel, 'prependMiddleware')) {

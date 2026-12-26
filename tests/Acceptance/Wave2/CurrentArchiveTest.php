@@ -21,8 +21,10 @@ use Symfony\Component\Process\Process;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 
-require_once dirname(__DIR__, 3).'/installer/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/tools/release/BuildSetup.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 

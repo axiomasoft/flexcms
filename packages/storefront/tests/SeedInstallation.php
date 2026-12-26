@@ -13,9 +13,13 @@ use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 use Tests\Support\Publisher\{PublisherKeyring, PublisherStore, TestReleasePackager};
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Installation/load.php';
-// DeliverySchemaSets resolves migrations relative to its own file in the booted profile.
-require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
+if (!class_exists(\FlexCMS\Delivery\Bootstrap\PrivateState::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 foreach (['PublisherKeyring', 'PublisherStore', 'TestReleasePackager'] as $helper) {
     require_once dirname(__DIR__, 3).'/tests/Support/Publisher/'.$helper.'.php';
 }
@@ -55,7 +59,7 @@ final class SeedInstallation
             $phpunit = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr',
                 'vendor/bin/phpunit', ...array_slice($argv, 1)], getcwd(), $env, timeout: null);
             $output = static fn ($type, $line) => fwrite($type === Process::OUT ? STDOUT : STDERR, $line);
-            if (!is_file('packages/extensions/src/autoload.php')) {
+            if (!is_dir('packages/extensions/src')) {
                 return $phpunit->run($output);
             }
 

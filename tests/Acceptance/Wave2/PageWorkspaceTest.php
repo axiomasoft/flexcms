@@ -32,8 +32,6 @@ use Symfony\Component\Process\Process;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
-require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
 
 final class PageWorkspaceTest extends ContentTestCase
 {

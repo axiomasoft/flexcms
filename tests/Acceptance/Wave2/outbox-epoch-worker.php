@@ -9,7 +9,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 require_once getcwd().'/vendor/autoload.php';
-require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
 
 $app = require getcwd().'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();

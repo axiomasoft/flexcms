@@ -460,10 +460,6 @@ final class PointSnapshotTest extends PickupTestCase
         self::assertFalse($storeRes->items[1]['canSelect']);
 
         // T07-R1-09: Render real studio.pickup-points (default AND compact) through PickupModule::manifest() + PointListViewAdapter!
-        $renderAutoload = $this->repoRoot.'/packages/render/src/autoload.php';
-        if (is_file($renderAutoload)) {
-            require_once $renderAutoload;
-        }
         $moduleManifest = (new PickupModule())->manifest();
         self::assertContains(\Studio\Pickup\Blocks\PickupPoints\Definition::class, $moduleManifest->components);
 

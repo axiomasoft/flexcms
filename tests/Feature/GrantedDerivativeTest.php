@@ -23,7 +23,6 @@ use Vaulter\Media\Contracts\Cas\{BlobPins, BlobStore, StagedObject};
 use Vaulter\Media\Data\Snapshots\BlobSnapshot;
 use Vaulter\Media\ValueObjects\Cas\BlobScope;
 
-require_once dirname(__DIR__, 2).'/packages/media-publication/src/autoload.php';
 require_once __DIR__.'/Sites/SiteCase.php';
 
 final class GrantedDerivativeTest extends SiteCase

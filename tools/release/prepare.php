@@ -7,6 +7,7 @@ use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 
 require __DIR__.'/CompileProfile.php';
+require_once __DIR__.'/LocalAutoload.php';
 
 $workspace = (new ReadWorkspace)->read(__DIR__.'/../../profiles/workspace.json');
 $plan = (new CompileProfile)->handle(new ProfileInput($argv[1], getcwd(), $workspace));
@@ -50,13 +51,13 @@ if ($plan->profile === 'store') {
     }
 }
 $copyTree(__DIR__.'/../../app/Bridge/Admin', 'bootstrap/Admin');
+LocalAutoload::write(getcwd());
+LocalAutoload::register(getcwd());
 if (!is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
 if ($plan->profile === 'store') {
-    require_once 'packages/delivery/src/Schema/autoload.php';
-    require_once 'packages/storefront/src/autoload.php';
     $map = \FlexStore\Storefront\SchemaSets::extend(readJson('profiles/schema-map.json'),
         readJson(__DIR__.'/../../packages/storefront/schema-delta.json'));
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -66,7 +67,6 @@ if ($plan->profile === 'store') {
 $current = ($argv[2] ?? null) === '--current';
 if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     check(in_array($plan->profile, ['cms', 'store'], true), 'unsupported module profile');
-    require_once 'packages/delivery/src/Schema/autoload.php';
     $modules = $plan->modules;
     foreach (SchemaComposition::CURRENT as $owner => $version) {
         $target = SchemaComposition::directory($owner);
@@ -79,16 +79,13 @@ if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
                 check(copy("$source/$file", "$target/$file"), "copy $target/$file");
             }
         }
-        // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
-        if ($owner === 'flexcms/extensions') {
-            require_once "$target/src/autoload.php";
-            $name = (new DeclarativeBlockModule)->manifest()->composerName;
-            check(!array_key_exists($name, $modules), "duplicate module $name");
-            $modules[$name] = DeclarativeBlockModule::class;
-        }
     }
-    require_once 'packages/content/src/autoload.php';
-    require_once 'packages/studio-pickup/src/autoload.php';
+    LocalAutoload::write(getcwd());
+    LocalAutoload::register(getcwd());
+    // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
+    $name = (new DeclarativeBlockModule)->manifest()->composerName;
+    check(!array_key_exists($name, $modules), "duplicate module $name");
+    $modules[$name] = DeclarativeBlockModule::class;
     $map = SchemaComposition::build(readJson('profiles/schema-map.json'), $plan->profile, getcwd(), SchemaComposition::CURRENT);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
@@ -116,6 +113,9 @@ use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
 
 require __DIR__.'/vendor/autoload.php';
+if (is_file(__DIR__.'/bootstrap/local-autoload.php')) {
+    require_once __DIR__.'/bootstrap/local-autoload.php';
+}
 $app = require __DIR__.'/bootstrap/app.php';
 $kernel = $app->make(Kernel::class);
 $status = $kernel->handle($input = new ArgvInput(), new ConsoleOutput());

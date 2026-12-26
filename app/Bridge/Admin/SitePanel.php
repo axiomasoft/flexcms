@@ -17,11 +17,9 @@ final class SitePanel
     {
         if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])
             && app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class) === null) {
-            require_once base_path('packages/content/src/autoload.php');
             app()->register(\FlexCMS\Content\ContentServiceProvider::class);
         }
         app()->bind(\FlexCMS\Content\Editing\PageMetadataInput::class, static function () {
-            require_once dirname((new \ReflectionClass(\FlexCMS\Content\Editing\PageMetadataInput::class))->getFileName(), 4).'/publication/src/autoload.php';
             return new \FlexCMS\Content\Editing\PageMetadataInput(static function (string $slug): string {
                 try {
                     return \FlexCMS\Publication\Routes\CompileRoutes::normalizeCmsSegment($slug);
@@ -30,14 +28,12 @@ final class SitePanel
                 }
             });
         });
-        $extensions = base_path('packages/extensions/src/autoload.php');
-        if (is_file($extensions)) {
-            require_once $extensions;
+        if (is_dir(base_path('packages/extensions/src'))
+            && app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class) === null) {
             app()->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
         }
         if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/forms'])
             && app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class) === null) {
-            require_once base_path('packages/forms/src/autoload.php');
             app()->register(\FlexCMS\Forms\FormsServiceProvider::class);
         }
         return $panel->middleware(['web'])->authMiddleware([RequireSite::class])

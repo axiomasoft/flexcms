@@ -11,7 +11,10 @@ use PHPUnit\Framework\TestCase;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Trust/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Trust\CanonicalJson::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 
 /** Read-only gate for the manual browser journey in SiteAuthoring.md. No application fixtures. */

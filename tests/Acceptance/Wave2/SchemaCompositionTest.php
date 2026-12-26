@@ -25,7 +25,10 @@ use Studio\Pickup\LegacyV1\LegacyPointV1Client;
 use Studio\Pickup\Schema\PickupSchemaSets;
 use Tests\Feature\Pickup\PickupTestCase;
 
-require_once getcwd().'/packages/studio-pickup/src/autoload.php';
+if (!class_exists(\Studio\Pickup\Schema\StudioSchemaManifest::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/packages/studio-pickup/tests/Fixtures/v1-code/LegacyPointV1Client.php';
 require_once dirname(__DIR__, 2).'/Feature/Pickup/PickupTestCase.php';
 

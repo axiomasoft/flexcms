@@ -1,0 +1,28 @@
+{
+    "name": "studio/pickup",
+    "description": "Studio pickup points schema, queries, and block module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "Studio\\Pickup\\": "src/",
+            "Studio\\Pickup\\Blocks\\": "blocks/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Studio\\Pickup\\Tests\\": "tests/",
+            "Studio\\Pickup\\LegacyV1\\": "tests/Fixtures/v1-code/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Studio\\Pickup\\PickupServiceProvider"
+            ]
+        }
+    }
+}

@@ -1,0 +1,22 @@
+{
+    "name": "flexcms/extensions",
+    "description": "FlexCMS declarative extension installation and notice block module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Extensions\\": "src/",
+            "FlexCMS\\Extensions\\Blocks\\": "blocks/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Extensions\\ExtensionsServiceProvider"
+            ]
+        }
+    }
+}

@@ -413,7 +413,13 @@ PHP;
 
 if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     $repoRoot = dirname(__DIR__, 2);
-    require_once $repoRoot.'/packages/delivery/src/Trust/autoload.php';
+    if (is_file($repoRoot.'/vendor/autoload.php')) {
+        require_once $repoRoot.'/vendor/autoload.php';
+    } else {
+        foreach (SetupSources::discover($repoRoot)->trustFiles as $trustFile) {
+            require_once $trustFile;
+        }
+    }
     require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
 
     $outputPath = '';

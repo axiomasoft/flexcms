@@ -1,0 +1,6 @@
+/vendor/
+/build/
+/coverage/
+.phpunit.result.cache
+/bootstrap/cache/*.php
+/.codegraph/

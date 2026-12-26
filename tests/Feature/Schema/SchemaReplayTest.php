@@ -36,10 +36,9 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
-    require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
-} else {
-    require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Schema\PlanSchema::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 final class SchemaReplayTest extends TestCase

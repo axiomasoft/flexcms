@@ -2,6 +2,9 @@
 declare(strict_types=1);
 namespace App\Bridge\Boot;
 
+if (is_file(__DIR__.'/local-autoload.php')) {
+    require_once __DIR__.'/local-autoload.php';
+}
 if (!class_exists(ProfileBootPlan::class, false)) {
     require_once __DIR__.'/ProfileBootPlan.php';
 }

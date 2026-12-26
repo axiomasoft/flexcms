@@ -1,0 +1,128 @@
+{
+    "name": "flexcms/monorepo",
+    "description": "FlexCMS v2 monorepo combining core packages, profiles, storefront, and studio modules",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "file:///dist",
+            "only": [
+                "axiomasoft/*"
+            ]
+        },
+        {
+            "type": "path",
+            "url": "packages/*",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "installer",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-bcmath": "*",
+        "ext-curl": "*",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-sodium": "*",
+        "ext-zip": "*",
+        "axiomasoft/azguard": "2.0.20261226",
+        "axiomasoft/azguard-filament": "2.0.20261226",
+        "axiomasoft/chatom": "1.0.20261226",
+        "axiomasoft/commerz": "0.1.20261226",
+        "axiomasoft/commerz-catalog": "0.1.20261226",
+        "axiomasoft/commerz-inventory": "0.1.20261226",
+        "axiomasoft/commerz-pricing": "0.1.20261226",
+        "axiomasoft/commerz-sales": "0.1.20261226",
+        "axiomasoft/commerz-shipping": "0.1.20261226",
+        "axiomasoft/corex": "2.0.20261226",
+        "axiomasoft/corex-access": "2.0.20261226",
+        "axiomasoft/corex-media": "2.0.20261226",
+        "axiomasoft/packman": "0.1.20261226",
+        "axiomasoft/packman-filament": "0.1.20261226",
+        "axiomasoft/packman-modules": "0.1.20261226",
+        "axiomasoft/packman-panels": "0.1.20261226",
+        "axiomasoft/packman-plugins": "0.1.20261226",
+        "axiomasoft/packman-schema": "0.1.20261226",
+        "axiomasoft/vaulter-core": "1.0.20261226",
+        "axiomasoft/vaulter-media": "1.0.20261226",
+        "filament/filament": "^5.0",
+        "flexcms/content": "@dev",
+        "flexcms/delivery": "@dev",
+        "flexcms/extensions": "@dev",
+        "flexcms/forms": "@dev",
+        "flexcms/installer": "@dev",
+        "flexcms/media-publication": "@dev",
+        "flexcms/publication": "@dev",
+        "flexcms/render": "@dev",
+        "flexcms/sites": "@dev",
+        "flexstore/storefront": "@dev",
+        "laravel/framework": "^13.0",
+        "livewire/livewire": "^4.0",
+        "studio/pickup": "@dev",
+        "symfony/yaml": "^8.2"
+    },
+    "require-dev": {
+        "axiomasoft/packman-devtools": "0.1.20261226",
+        "axiomasoft/packman-testkit": "0.1.20261226",
+        "brianium/paratest": "^7.20",
+        "larastan/larastan": "^3.12",
+        "laravel/pint": "^1.32",
+        "phpbench/phpbench": "^1.4",
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^12.0",
+        "rector/rector": "^2.6",
+        "shipmonk/composer-dependency-analyser": "^1.8"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "FlexCMS\\SchemaTool\\": "tools/schema/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/",
+            "Studio\\Pickup\\LegacyV1\\": "packages/studio-pickup/tests/Fixtures/v1-code/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": false,
+            "phpstan/extension-installer": false
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": [
+                "*"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "lint": "pint",
+        "lint:check": "pint --test",
+        "refactor:check": "rector process --dry-run",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "deps": "composer-dependency-analyser",
+        "test:unit": "phpunit --testsuite=unit",
+        "test:arch": "phpunit --testsuite=arch",
+        "test:templates": "phpunit --testsuite=templates",
+        "test:filament": "phpunit --testsuite=filament",
+        "bench": "phpbench run --report=default"
+    }
+}

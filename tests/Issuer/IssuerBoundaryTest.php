@@ -11,7 +11,10 @@ use Tests\Support\Publisher\PublisherKeyring;
 use Tests\Support\Publisher\PublisherStore;
 use Tests\Support\Publisher\TestReleasePackager;
 
-require_once dirname(__DIR__, 2).'/installer/src/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+    require_once dirname(__DIR__, 2).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 2));
+}
 require_once dirname(__DIR__).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__).'/Support/Publisher/PublisherStore.php';
 require_once dirname(__DIR__).'/Support/Publisher/ActivationEndpoint.php';
@@ -147,7 +150,8 @@ final class IssuerBoundaryTest extends TestCase
 <?php
 declare(strict_types=1);
 $repoRoot = $argv[1];
-require_once $repoRoot.'/installer/src/autoload.php';
+require_once $repoRoot.'/tools/release/LocalAutoload.php';
+\FlexCMS\Release\LocalAutoload::register($repoRoot);
 require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
 require_once $repoRoot.'/tests/Support/Publisher/PublisherStore.php';
 require_once $repoRoot.'/tests/Support/Publisher/ActivationEndpoint.php';

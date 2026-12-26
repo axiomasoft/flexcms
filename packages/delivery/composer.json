@@ -1,0 +1,21 @@
+{
+    "name": "flexcms/delivery",
+    "description": "FlexCMS delivery trust, schema planning, installation, release, and recovery",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Delivery\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Delivery\\Schema\\DeliverySchemaServiceProvider"
+            ]
+        }
+    }
+}

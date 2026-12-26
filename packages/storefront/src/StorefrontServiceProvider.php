@@ -18,7 +18,6 @@ class StorefrontServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->make(ProfileBootPlan::class)->assertProfile('store');
-        require_once $this->app->basePath('packages/delivery/src/Trust/autoload.php');
         $this->mergeConfigFrom(dirname(__DIR__).'/config/storefront.php', 'storefront');
         $this->app['config']->set([
             'commerz.stock' => 'inventory',

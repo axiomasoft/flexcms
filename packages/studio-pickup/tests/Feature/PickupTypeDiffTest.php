@@ -15,8 +15,6 @@ use Studio\Pickup\Schema\SchemaSnapshot;
 use Studio\Pickup\Types\Field;
 use Studio\Pickup\Types\PickupPointType;
 
-require_once dirname(__DIR__, 2).'/src/autoload.php';
-
 final class PickupTypeDiffTest extends TestCase
 {
     private string $packageRoot;

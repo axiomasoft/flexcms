@@ -41,8 +41,6 @@ final class CurrentHost
         $schema = json_decode(file_get_contents("$root/bootstrap/schema-plan.json"), true, flags: JSON_THROW_ON_ERROR);
         self::verify($root, $schema['migrations']);
 
-        require_once "$root/packages/render/autoload.php";
-        require_once "$root/app/Publication/autoload.php";
         $registry = BlockRegistry::fromCacheFile(
             "$root/bootstrap/cache/flex-blocks.php",
             array_map(static fn ($path) => "$root/$path", $release['roots']),

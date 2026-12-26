@@ -18,7 +18,6 @@ use Symfony\Component\Process\Process;
 use Tests\Support\{RetryTestCase, RetryTimeline};
 
 require_once dirname(__DIR__, 2).'/Support/RetryTestCase.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
 
 final class OutboxEpochFenceTest extends RetryTestCase
 {

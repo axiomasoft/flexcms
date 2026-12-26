@@ -22,7 +22,6 @@ final class UpgradeFirstAdmin
 
     private function upgrade(SiteUser $owner): void
     {
-        require_once base_path('packages/delivery/src/Trust/autoload.php');
         $steps = DB::table('dlv_steps')->where($owner->scope->key()->columns())
             ->whereIn('step', ['admin.v1', 'role.v1'])->where('stage', 'done')->where('attempt', 1)
             ->whereNull('error_code')->sharedLock()->get();

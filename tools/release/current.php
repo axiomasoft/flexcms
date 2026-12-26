@@ -35,16 +35,15 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         $copyTree("$repo/$part", $part);
     }
     mkdir('app/Providers');
-    foreach (['packages/render/autoload.php', 'app/Providers/PublicationBindings.php'] as $file) {
-        check(copy("$repo/$file", $file), "copy $file");
-    }
+    check(copy("$repo/app/Providers/PublicationBindings.php", 'app/Providers/PublicationBindings.php'), 'copy app/Providers/PublicationBindings.php');
     check(copy("$repo/app/Bridge/Boot/CurrentHost.php", 'bootstrap/CurrentHost.php'), 'copy CurrentHost');
     foreach (['health.php', 'HEALTH.md'] as $file) {
         check(copy(__DIR__."/$file", "bootstrap/$file"), "copy $file");
     }
+    require_once __DIR__.'/LocalAutoload.php';
+    LocalAutoload::write($root);
+    LocalAutoload::register($root);
     require_once 'bootstrap/CurrentHost.php';
-    require_once 'packages/render/autoload.php';
-    require_once 'packages/delivery/src/Installation/load.php';
     require_once "$repo/tests/Support/Publisher/PublisherKeyring.php";
 
     $assets = readJson("$repo/profiles/theme.json");

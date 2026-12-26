@@ -50,11 +50,9 @@ use Studio\Pickup\PickupModule;
 use Studio\Pickup\Schema\PickupSchemaSets;
 use Studio\Pickup\Schema\StudioSchemaManifest;
 
-require_once dirname(__DIR__, 3).'/packages/studio-pickup/src/autoload.php';
-if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
-    require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
-} else {
-    require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (!class_exists(\Studio\Pickup\PickupModule::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 abstract class PickupTestCase extends TestCase

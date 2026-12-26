@@ -1,0 +1,21 @@
+{
+    "name": "flexcms/sites",
+    "description": "FlexCMS site context, tenancy, and editorial access module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Sites\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Sites\\SitesServiceProvider"
+            ]
+        }
+    }
+}

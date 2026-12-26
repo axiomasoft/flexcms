@@ -14,8 +14,10 @@ use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
-require_once dirname(__DIR__, 3).'/packages/content/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/sites/src/autoload.php';
+if (!class_exists(\FlexCMS\Content\ContentModule::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/tools/schema/studio/StudioUsage.php';
 
 final class StudioUsageTest extends TestCase

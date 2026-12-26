@@ -22,4 +22,10 @@ if (!$autoloaded) {
     exit(1);
 }
 
-require_once $repoRoot . '/packages/render/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
+if (!class_exists(\FlexCMS\Render\CompileBlocks::class)) {
+    require_once $repoRoot.'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register($repoRoot);
+}

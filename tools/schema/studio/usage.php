@@ -15,7 +15,13 @@ try {
         throw new RuntimeException('Run from the prepared application: missing vendor/autoload.php');
     }
     require_once $autoload;
-    require_once dirname(__DIR__, 3).'/packages/render/autoload.php';
+    if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+        require_once getcwd().'/bootstrap/local-autoload.php';
+    }
+    if (!class_exists(\FlexCMS\Render\Themes\CheckOverride::class)) {
+        require_once dirname(__DIR__, 2).'/release/LocalAutoload.php';
+        \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    }
     require_once __DIR__.'/StudioUsage.php';
 
     $tool = new StudioUsage();

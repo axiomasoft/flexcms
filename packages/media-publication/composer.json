@@ -1,0 +1,21 @@
+{
+    "name": "flexcms/media-publication",
+    "description": "FlexCMS media publication and derivative access module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\MediaPublication\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\MediaPublication\\MediaPublicationServiceProvider"
+            ]
+        }
+    }
+}

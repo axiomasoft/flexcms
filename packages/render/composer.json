@@ -1,0 +1,21 @@
+{
+    "name": "flexcms/render",
+    "description": "FlexCMS block compilation, theme layer, and page rendering engine",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Render\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Render\\RenderServiceProvider"
+            ]
+        }
+    }
+}

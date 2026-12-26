@@ -105,9 +105,15 @@ require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/TestReleasePackager.php';
-require_once dirname(__DIR__, 2).'/Support/ReceiptReceiver/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Release/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
+if (!class_exists(\Tests\Support\ReceiptReceiver\Inbox::class)) {
+    foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
+        require_once dirname(__DIR__, 2).'/Support/ReceiptReceiver/'.$receiverClass.'.php';
+    }
+}
 
 /**
  * T18 Release & Recovery Verification Suite (C1/C2/C3/C4/C6/C7/C8/C9/C10, J7->J8, N05, N15):

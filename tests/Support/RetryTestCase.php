@@ -17,7 +17,11 @@ use Tests\Support\ReceiptReceiver\Inbox;
 
 require_once dirname(__DIR__, 2).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Feature/Publication/PublicationTestCase.php';
-require_once __DIR__.'/ReceiptReceiver/autoload.php';
+if (!class_exists(\Tests\Support\ReceiptReceiver\Inbox::class)) {
+    foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
+        require_once __DIR__.'/ReceiptReceiver/'.$receiverClass.'.php';
+    }
+}
 require_once __DIR__.'/RetryTimeline.php';
 
 abstract class RetryTestCase extends PublicationTestCase

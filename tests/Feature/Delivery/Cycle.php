@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 // Run the destructive epoch change on a physical copy of the observed databases.
 require_once getcwd().'/vendor/autoload.php';
-require_once getcwd().'/packages/delivery/src/Installation/load.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
 $dir = $argv[1];
 $host = json_decode(file_get_contents($dir.'/private/host.json'), true);
 $topology = json_decode(file_get_contents($dir.'/private/topology.json'), true);

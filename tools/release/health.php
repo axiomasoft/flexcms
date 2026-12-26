@@ -14,7 +14,9 @@ ini_set('display_errors', '0');
 ob_start();
 try {
     $tree = getcwd();
-    require_once "$tree/packages/delivery/src/Installation/load.php";
+    if (is_file("$tree/bootstrap/local-autoload.php")) {
+        require_once "$tree/bootstrap/local-autoload.php";
+    }
     $private = ($argv[1] ?? '').'/private';
     $host = json_decode(InstallIntent::file($private.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
     $storage = dirname($private).'/shared/storage';

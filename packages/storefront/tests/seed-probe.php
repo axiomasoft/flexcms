@@ -7,7 +7,9 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
-require_once getcwd().'/packages/delivery/src/Installation/load.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
 $intent = InstallIntent::read(getcwd());
 require_once getcwd().'/vendor/autoload.php';
 $app = Host::boot($intent);

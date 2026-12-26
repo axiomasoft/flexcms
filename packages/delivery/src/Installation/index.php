@@ -16,7 +16,7 @@ if (PHP_SAPI !== 'fpm-fcgi' || !$private || realpath($_SERVER['DOCUMENT_ROOT']) 
     http_response_code(503);
     exit;
 }
-require_once $root.'/packages/delivery/src/Installation/load.php';
+require_once $root.'/bootstrap/local-autoload.php';
 $host = json_decode(InstallIntent::file($private.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
 InstallFailure::check($host['tree'] === $root, 'wrong_tree');
 if ($_SERVER['REQUEST_URI'] === '/_deployment') {
@@ -28,7 +28,6 @@ if ($_SERVER['REQUEST_URI'] === '/_deployment') {
         http_response_code(404);
         exit;
     }
-    require_once $root.'/packages/delivery/src/Release/autoload.php';
     $barrier = new \FlexCMS\Delivery\Release\WriteBarrier();
     header('Content-Type: application/json');
     header('Cache-Control: no-store');

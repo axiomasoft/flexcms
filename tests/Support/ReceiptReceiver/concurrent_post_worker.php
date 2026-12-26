@@ -6,8 +6,15 @@ declare(strict_types=1);
 // Two separate OS processes with independent PG connections race on Inbox::accept() for the same (source, eventId).
 
 $repoRoot = dirname(__DIR__, 3);
-require_once $repoRoot.'/packages/delivery/src/Trust/autoload.php';
-require_once __DIR__.'/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Trust\CanonicalJson::class)) {
+    require_once $repoRoot.'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register($repoRoot);
+}
+if (!class_exists(\Tests\Support\ReceiptReceiver\Inbox::class)) {
+    foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
+        require_once __DIR__.'/'.$receiverClass.'.php';
+    }
+}
 
 use Tests\Support\ReceiptReceiver\{Inbox, VerifiedEvent};
 

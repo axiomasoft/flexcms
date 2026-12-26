@@ -38,8 +38,10 @@ use Tests\Support\{RetryTestCase, RetryTimeline};
 
 require_once dirname(__DIR__, 2).'/Support/RetryTestCase.php';
 require_once dirname(__DIR__, 3).'/app/Bridge/Boot/CurrentHost.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Release/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
+if (!class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once __DIR__.'/RestoreReleases.php';
 
 class_alias(getenv('PROFILE') === 'store' ? RetryTestCase::class : PublicationTestCase::class,
