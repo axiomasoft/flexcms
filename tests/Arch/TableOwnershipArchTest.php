@@ -66,7 +66,7 @@ final class TableOwnershipArchTest extends TestCase
                 continue;
             }
             foreach (self::phpFiles($src) as $file) {
-                $rel = ltrim(str_replace($root, '', $file), '/');
+                $rel = substr($file, strlen($root) + 1);
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
                     continue;

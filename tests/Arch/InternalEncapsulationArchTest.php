@@ -55,7 +55,7 @@ final class InternalEncapsulationArchTest extends TestCase
                 continue;
             }
             foreach (self::phpFiles($src) as $file) {
-                $rel = ltrim(str_replace($root, '', $file), '/');
+                $rel = substr($file, strlen($root) + 1);
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
                     continue;
@@ -77,7 +77,7 @@ final class InternalEncapsulationArchTest extends TestCase
 
         if (is_dir($root.'/app')) {
             foreach (self::phpFiles($root.'/app') as $file) {
-                $rel = ltrim(str_replace($root, '', $file), '/');
+                $rel = substr($file, strlen($root) + 1);
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
                     continue;

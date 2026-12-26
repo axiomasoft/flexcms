@@ -18,6 +18,8 @@ final class LocalAutoload
         'FlexCMS\\Delivery\\' => 'packages/delivery/src/',
         'FlexCMS\\Sites\\' => 'packages/sites/src/',
         'FlexCMS\\Render\\' => 'packages/render/src/',
+        'FlexCMS\\Chat\\Blocks\\' => 'packages/chat/blocks/',
+        'FlexCMS\\Chat\\' => 'packages/chat/src/',
         'FlexCMS\\Content\\Blocks\\' => 'packages/content/blocks/',
         'FlexCMS\\Content\\' => 'packages/content/src/',
         'FlexCMS\\MediaPublication\\' => 'packages/media-publication/src/',

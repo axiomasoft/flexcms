@@ -1,0 +1,32 @@
+{
+    "name": "flexcms/chat",
+    "description": "Optional FlexCMS site-scoped chat module integrating axiomasoft/chatom",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "axiomasoft/chatom": "^1.0",
+        "flexcms/render": "self.version",
+        "flexcms/sites": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Chat\\": "src/",
+            "FlexCMS\\Chat\\Blocks\\": "blocks/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "FlexCMS\\Chat\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Chat\\ChatServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

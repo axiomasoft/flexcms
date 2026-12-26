@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f7d595fe9e65e3dd96611eaeccd09cc8",
+    "content-hash": "88da921372a435c15610c9c65f89b81c",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -3584,6 +3584,48 @@
             },
             "time": "2026-12-18T12:04:06+00:00",
             "published-time": "2026-12-18T12:04:14+00:00"
+        },
+        {
+            "name": "flexcms/chat",
+            "version": "dev-refactor/v2-core-ecosystem-filament-ci",
+            "dist": {
+                "type": "path",
+                "url": "packages/chat",
+                "reference": "9d595b8ca50c1f3bbc27425bec0a4271b7fe44d7"
+            },
+            "require": {
+                "axiomasoft/chatom": "^1.0",
+                "flexcms/render": "self.version",
+                "flexcms/sites": "self.version",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Chat\\ChatServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Chat\\": "src/",
+                    "FlexCMS\\Chat\\Blocks\\": "blocks/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "FlexCMS\\Chat\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Optional FlexCMS site-scoped chat module integrating axiomasoft/chatom",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "flexcms/content",
@@ -15341,6 +15383,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "flexcms/chat": 20,
         "flexcms/content": 20,
         "flexcms/delivery": 20,
         "flexcms/extensions": 20,
