@@ -92,6 +92,8 @@ final readonly class SetupSources
             $root.'/installer/src/SharedConfiguration.php',
             $root.'/installer/src/StageOne.php',
             $root.'/installer/src/EmergencySwitch.php',
+            $root.'/installer/src/SetupActivationFlow.php',
+            $root.'/installer/src/SetupStepRunner.php',
             $root.'/installer/src/Setup.php',
         ];
 
