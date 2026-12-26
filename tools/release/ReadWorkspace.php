@@ -105,7 +105,8 @@ final class ReadWorkspace
                 && ($p['source']['type'] ?? null) !== 'path'
                 && !in_array($p['type'], ['composer-plugin','composer-installer'], true)
                 && !preg_match('/^v?0\.0\.0(?:$|[-+])|dev/i', $p['version']), "invalid package $name");
-            check(!preg_match('~flex-?crm|^products/|^axiomasoft/(tenant|chatom|billium|tariffler)~i', $name), "excluded $name");
+            check(!preg_match('~flex-?crm|^products/|^axiomasoft/(tenant|billium|tariffler)~i', $name), "excluded $name");
+            check(!str_starts_with($name, 'axiomasoft/chatom') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
             if (str_starts_with($name, 'axiomasoft/')) {
                 $fact = $origins[$name] ?? null;
                 check($fact && isset($requirements[$name]) && $p['version'] === $fact['version']
@@ -117,11 +118,11 @@ final class ReadWorkspace
             } else {
                 check(str_starts_with($p['dist']['url'] ?? '', 'https://'), "invalid dist $name");
             }
-            // Existing mutual requirements in the two locked upstream families.
-            $back = match ([$name, $p['version']]) {
-                ['league/flysystem-local', '3.35.3'] => 'league/flysystem',
-                ['filament/forms', 'v5.12.6'], ['filament/infolists', 'v5.12.6'],
-                ['filament/schemas', 'v5.12.6'], ['filament/notifications', 'v5.12.6'] => 'filament/actions',
+            // Existing mutual requirements in two upstream package families.
+            $back = match ($name) {
+                'league/flysystem-local' => 'league/flysystem',
+                'filament/forms', 'filament/infolists',
+                'filament/schemas', 'filament/notifications' => 'filament/actions',
                 default => null,
             };
             $edges[$name] = array_diff(array_keys($p['require'] ?? []), [$back]);

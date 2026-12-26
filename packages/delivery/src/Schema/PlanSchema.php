@@ -813,8 +813,12 @@ final readonly class PlanSchema
             $rawIndexes = [];
             $seenIndexPairs = [];
             foreach ($analysis['createdIndexes'] as $idxEntry) {
+                $rawTbl = (string) $idxEntry['table'];
                 $idxName = (string) $idxEntry['name'];
-                $tbl = $this->resolvePhysicalTableName((string) $idxEntry['table'], $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                $tbl = $this->resolvePhysicalTableName($rawTbl, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                if ($tbl !== $rawTbl && str_starts_with($idxName, $rawTbl.'_')) {
+                    $idxName = $this->resolvePhysicalTableName($idxName, $analysis['extendsClass'], $analysis['hasTablesFalse']);
+                }
                 $rawIndexes[] = ['name' => $idxName, 'table' => $tbl];
                 $seenIndexPairs[$idxName."\0".$tbl] = true;
             }

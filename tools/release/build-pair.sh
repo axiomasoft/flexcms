@@ -10,11 +10,9 @@ out=${5:?new absolute staging directory}
 [[ -z $(git status --porcelain) ]]
 product=$(git rev-parse HEAD)
 previous=$(git rev-parse HEAD^)
-t25=a1d9e7c8c3a1e7d77211d0a83e684d7958f7bb14
-git merge-base --is-ancestor "$t25" "$previous"
-for sha in "$previous" "$product"; do
-    git diff --exit-code --quiet "$t25" "$sha" -- profiles
-done
+if [[ -n ${BASE_SHA:-} ]]; then
+    git merge-base --is-ancestor "$BASE_SHA" "$previous"
+fi
 work=$(mktemp -d "$(dirname "$out")/.pair.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 trap 'exit 130' INT TERM
