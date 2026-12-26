@@ -33,6 +33,7 @@ final class LocalAutoload
         'Studio\\Pickup\\Blocks\\' => 'packages/studio-pickup/blocks/',
         'Studio\\Pickup\\' => 'packages/studio-pickup/src/',
         'App\\Bridge\\Admin\\' => 'bootstrap/Admin/',
+        'App\\Filament\\' => 'app/Filament/',
         'App\\Publication\\' => 'app/Publication/',
         'App\\Providers\\' => 'app/Providers/',
     ];

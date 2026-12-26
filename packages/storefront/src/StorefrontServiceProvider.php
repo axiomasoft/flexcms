@@ -15,6 +15,7 @@ use FlexCMS\Publication\Contracts\BlockApiProjector;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Contracts\ReservedSubtreeContributor;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\Contracts\SiteChannelValidator;
@@ -22,6 +23,7 @@ use FlexStore\Storefront\Capabilities\StoreChannelValidator;
 use FlexStore\Storefront\Capabilities\StorePermissionContributor;
 use FlexStore\Storefront\Contracts\OfferSource;
 use FlexStore\Storefront\Events\{CurlExchangeTransport, DeliveryContext, ExchangeTransport, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
+use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
 use FlexStore\Storefront\Health\ReceiverLagHealthProbe;
 use FlexStore\Storefront\Installation\StorefrontInstallStep;
 use FlexStore\Storefront\Plugins\StorefrontPlugin;
@@ -61,6 +63,12 @@ class StorefrontServiceProvider extends ServiceProvider
         $this->app->singleton(SignedExchange::class);
         $this->app->singleton(OrderPlacedConsumer::class);
         $this->app->singleton(OutboxDispatcher::class);
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', StorefrontFilamentPlugin::make());
+            });
+        }
 
         if (class_exists(SiteCapabilities::class)) {
             $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {

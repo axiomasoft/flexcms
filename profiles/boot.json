@@ -2,7 +2,20 @@
     "gate": "Packman\\Modules\\Internal\\Gate\\TaggedModuleActivationGate",
     "lifecycle": "CoreX\\Foundation\\Internal\\GuardedModuleLifecycle",
     "plugins": {
-        "packman": "Packman\\Filament\\PackmanFilamentPlugin"
+        "packman": "Packman\\Filament\\PackmanFilamentPlugin",
+        "sites": "FlexCMS\\Sites\\Admin\\SitesFilamentPlugin"
+    },
+    "storePlugins": {
+        "packman": "Packman\\Filament\\PackmanFilamentPlugin",
+        "sites": "FlexCMS\\Sites\\Admin\\SitesFilamentPlugin",
+        "storefront": "FlexStore\\Storefront\\Filament\\StorefrontFilamentPlugin"
+    },
+    "releasePlugins": {
+        "content": "FlexCMS\\Content\\Filament\\ContentFilamentPlugin",
+        "publication": "FlexCMS\\Publication\\Filament\\PublicationFilamentPlugin",
+        "media": "FlexCMS\\MediaPublication\\Filament\\MediaFilamentPlugin",
+        "forms": "FlexCMS\\Forms\\Filament\\FormsFilamentPlugin",
+        "extensions": "FlexCMS\\Extensions\\Filament\\ExtensionsFilamentPlugin"
     },
     "framework": [
         "App\\Bridge\\Boot\\ProfileServiceProvider",

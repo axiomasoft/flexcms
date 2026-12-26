@@ -4,7 +4,6 @@ namespace App\Bridge\Boot;
 
 use Filament\Facades\Filament;
 use Filament\Panel;
-use Packman\Filament\PackmanFilamentPlugin;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Lifecycle\{ModuleActivationGate, ModuleLifecycle};
 use RuntimeException;
@@ -55,12 +54,14 @@ final class ProfileServiceProvider extends ServiceProvider
             CurrentHost::register($this->app, $plan);
         }
         $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
-        Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->id('admin')->path('admin')
-            ->plugin(PackmanFilamentPlugin::make()->guardPanel('admin')->enforce())));
+        Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->default()->id('admin')->path('admin')));
     }
 
     public function boot(): void
     {
+        if ($this->app->bound('view') && is_dir($this->app->basePath('app/Filament/views'))) {
+            $this->app['view']->addLocation($this->app->basePath('app/Filament/views'));
+        }
         if ($this->app->bound('router')) {
             $this->app['router']->aliasMiddleware('flexcms.admin.site', \App\Bridge\Admin\RequireSite::class);
         }

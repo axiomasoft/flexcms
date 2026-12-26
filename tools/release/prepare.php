@@ -48,6 +48,12 @@ if ($plan->profile === 'store') {
     }
 }
 $copyTree(__DIR__.'/../../app/Bridge/Admin', 'bootstrap/Admin');
+foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
+    $source = __DIR__.'/../../'.$dir;
+    if (is_dir($source)) {
+        $copyTree($source, $dir);
+    }
+}
 LocalAutoload::write(getcwd());
 LocalAutoload::register(getcwd());
 if (!is_dir('profiles')) {

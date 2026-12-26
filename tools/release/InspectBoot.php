@@ -50,10 +50,17 @@ final class InspectBoot
             $errors[] = "unexpected $class by $by";
         }
         $modules = array_keys($plan->modules());
+        $expectedPlugins = $expected['plugins'];
+        if ($plan->profile === 'store' && isset($expected['storePlugins']) && is_array($expected['storePlugins'])) {
+            $expectedPlugins = $expected['storePlugins'];
+        }
+        if ($plan->release !== []) {
+            $expectedPlugins += $expected['releasePlugins'] ?? [];
+        }
         foreach ([
             'profile'=>$plan->profile, 'modules'=>$modules, 'discovery'=>$modules,
             'allowed'=>false, 'gate'=>$expected['gate'], 'lifecycle'=>$expected['lifecycle'],
-            'plugins'=>$expected['plugins'], 'deferred'=>[],
+            'plugins'=>$expectedPlugins, 'deferred'=>[],
             'schema'=>$schema,
         ] as $key => $value) {
             if (($facts[$key] ?? null) !== $value) {

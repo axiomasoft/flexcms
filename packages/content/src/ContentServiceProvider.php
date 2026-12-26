@@ -12,6 +12,7 @@ use FlexCMS\Content\Editing\ImpactPreview;
 use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Filament\ContentFilamentPlugin;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -21,6 +22,7 @@ use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -35,6 +37,12 @@ final class ContentServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, ...(new ContentModule())->schemaSetProviders());
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', ContentFilamentPlugin::make());
+            });
+        }
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);

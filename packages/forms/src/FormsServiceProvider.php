@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
+use FlexCMS\Forms\Filament\FormsFilamentPlugin;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
 use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
 use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
@@ -18,6 +20,11 @@ final class FormsServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', FormsFilamentPlugin::make());
+            });
+        }
         $this->app->singleton(PresentForm::class);
         $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
@@ -47,14 +54,6 @@ final class FormsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(dirname(__DIR__).'/resources/views', 'forms');
-        Route::middleware(['web', 'flexcms.admin.site'])->prefix('admin')->group(static function () {
-            Route::get('inbox', static fn (Inbox $inbox) => response()->view('forms::inbox',
-                ['messages' => $inbox->index()], 200, ['Cache-Control' => 'private, no-store']));
-            Route::post('inbox/{receipt}/delete', static function (string $receipt, Inbox $inbox) {
-                $inbox->delete($receipt);
-                return redirect('/admin/inbox');
-            });
-        });
         // ReceiveSubmission verifies the session CSRF token after domain/action/version/size/rate checks.
         // Keep the same protection in console HTTP tests, where Laravel normally skips CSRF validation.
         Route::post('forms/contact/{permit}', static function (Request $request, string $permit) {

@@ -6,6 +6,8 @@ namespace FlexCMS\MediaPublication;
 
 use CoreX\Media\Contracts\MediaPolicy;
 use CoreX\Media\Files\Contracts\MediaLibrary;
+use FlexCMS\MediaPublication\Filament\MediaFilamentPlugin;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -16,6 +18,11 @@ final class MediaPublicationServiceProvider extends ServiceProvider
     {
         if ($this->app->resolved(MediaLibrary::class)) {
             throw new \LogicException('Media policy must precede MediaLibrary');
+        }
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', MediaFilamentPlugin::make());
+            });
         }
         $this->app->extend(\CoreX\Context\Contracts\WorkPrincipalAuthority::class,
             static fn ($sites) => new Internal\ConversionAuthority($sites));
@@ -31,6 +38,9 @@ final class MediaPublicationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->bound('view')) {
+            $this->app['view']->addNamespace('media-admin', dirname(__DIR__).'/resources/views');
+        }
         Route::middleware('web')->post('api/media/sources', [MediaRoutes::class, 'store']);
         Route::middleware('web')->get('api/media/sources', [MediaRoutes::class, 'sources']);
         Route::middleware('web')->get('api/media/sources/{source}/thumbnail', [MediaRoutes::class, 'thumbnail']);

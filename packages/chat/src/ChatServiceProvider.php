@@ -6,6 +6,8 @@ namespace FlexCMS\Chat;
 
 use Chatom\Channels\Contracts\Channels;
 use Chatom\Spaces\Contracts\Spaces;
+use FlexCMS\Chat\Filament\ChatFilamentPlugin;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\SiteScope;
@@ -18,6 +20,12 @@ final class ChatServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', ChatFilamentPlugin::make());
+            });
+        }
 
         $this->app->bind(SiteChatContext::class, static function (Application $app): SiteChatContext {
             if (! $app->bound(SiteScope::class)) {
@@ -55,5 +63,8 @@ final class ChatServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(dirname(__DIR__).'/blocks/ChatWidget/views', 'chat');
+        if ($this->app->bound('view')) {
+            $this->app['view']->addNamespace('chat-admin', dirname(__DIR__).'/resources/views');
+        }
     }
 }

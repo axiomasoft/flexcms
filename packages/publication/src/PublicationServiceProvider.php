@@ -22,6 +22,7 @@ use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationChanged;
 use FlexCMS\Publication\Events\WarmPublishedPage;
+use FlexCMS\Publication\Filament\PublicationFilamentPlugin;
 use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Internal\CandidateStore;
@@ -37,6 +38,7 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -51,6 +53,12 @@ final class PublicationServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', PublicationFilamentPlugin::make());
+            });
+        }
 
         // Register `publication.changed.v1` in CoreX MessageContractRegistry (C4 / 04-publication.md).
         $this->app->extend(MessageContractRegistry::class, static function (MessageContractRegistry $registry): MessageContractRegistry {
@@ -234,6 +242,9 @@ final class PublicationServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->bound('view')) {
+            $this->app['view']->addNamespace('publication-admin', dirname(__DIR__).'/resources/views');
+        }
         if ($this->app->bound('router')) {
             PublicationRoutes::registerLazy($this->app['router']);
         }

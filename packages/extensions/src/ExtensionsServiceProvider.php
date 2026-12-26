@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use FlexCMS\Extensions\Contracts\{DisablePackageAction, ExtensionGrantRepository};
+use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
 use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
@@ -19,6 +21,11 @@ final class ExtensionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', ExtensionsFilamentPlugin::make());
+            });
+        }
         $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
         $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);

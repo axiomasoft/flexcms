@@ -7,8 +7,10 @@ namespace FlexCMS\Sites;
 use CoreX\Config\Data\CoreOptions;
 use CoreX\Context\Contracts\{ControlStoreIsolation, PhysicalBindingVerifier, WorkPrincipalAuthority};
 use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Admin\{AdminPanelPluginRegistry, CmsFilamentSurfaceGate, SitesFilamentPlugin};
 use FlexCMS\Sites\Context\{BoxedTenantContext, GuestWorkScope, IndependentControlStore, InstallationMarker, SiteDataContext, SitePrincipalAuthority};
 use Illuminate\Support\ServiceProvider;
+use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -18,6 +20,13 @@ final class SitesServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Capabilities\SiteCapabilities::class);
         $this->app->singleton(SiteAccessGuard::class);
+        $this->app->singletonIf(AdminPanelPluginRegistry::class);
+        $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+            $registry->register('admin', SitesFilamentPlugin::make());
+        });
+        if (interface_exists(FilamentSurfaceGate::class)) {
+            $this->app->scoped(FilamentSurfaceGate::class, CmsFilamentSurfaceGate::class);
+        }
         $this->app->scoped(SiteDataContext::class);
         $this->app->scoped(GuestWorkScope::class);
         $this->app->bind(Contracts\SiteDirectory::class, Internal\StoredSiteDirectory::class);
@@ -39,6 +48,9 @@ final class SitesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->bound('view')) {
+            $this->app['view']->addNamespace('sites-admin', dirname(__DIR__).'/resources/views');
+        }
         if (!$this->app->runningInConsole() || !getenv('SITES_INSTALLER_ID')) {
             return;
         }

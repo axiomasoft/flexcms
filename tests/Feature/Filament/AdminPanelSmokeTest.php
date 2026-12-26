@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Filament;
+
+use App\Providers\Filament\AdminPanelProvider;
+use Filament\FilamentManager;
+use Filament\Panel;
+use FlexCMS\Chat\Filament\ChatFilamentPlugin;
+use FlexCMS\Content\Filament\ContentFilamentPlugin;
+use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
+use FlexCMS\Forms\Filament\FormsFilamentPlugin;
+use FlexCMS\MediaPublication\Filament\MediaFilamentPlugin;
+use FlexCMS\Publication\Filament\PublicationFilamentPlugin;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use FlexCMS\Sites\Admin\SitesFilamentPlugin;
+use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
+use Illuminate\Config\Repository;
+use Illuminate\Container\Container;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Facade;
+use Livewire\LivewireServiceProvider;
+use Packman\Filament\PackmanFilamentPlugin;
+use PHPUnit\Framework\TestCase;
+
+final class AdminPanelSmokeTest extends TestCase
+{
+    public function testCmsAndFullPanelsRegisterAllExpectedFilamentAdminRoutes(): void
+    {
+        $coreRoutes = $this->collectPanelRouteUris([
+            SitesFilamentPlugin::make(),
+            ContentFilamentPlugin::make(),
+            PublicationFilamentPlugin::make(),
+            MediaFilamentPlugin::make(),
+            FormsFilamentPlugin::make(),
+            ExtensionsFilamentPlugin::make(),
+        ]);
+
+        foreach ([
+            'admin/login',
+            'admin/logout',
+            'admin',
+            'admin/pages',
+            'admin/pages/{nodeId}',
+            'admin/publication',
+            'admin/media',
+            'admin/editors',
+            'admin/inbox',
+            'admin/extensions',
+        ] as $expected) {
+            self::assertContains($expected, $coreRoutes, "Missing CMS Filament route: {$expected}");
+        }
+
+        self::assertNotContains('admin/catalog', $coreRoutes);
+        self::assertNotContains('admin/orders', $coreRoutes);
+        self::assertNotContains('admin/chat-spaces', $coreRoutes);
+
+        $fullRoutes = $this->collectPanelRouteUris([
+            SitesFilamentPlugin::make(),
+            ContentFilamentPlugin::make(),
+            PublicationFilamentPlugin::make(),
+            MediaFilamentPlugin::make(),
+            FormsFilamentPlugin::make(),
+            ExtensionsFilamentPlugin::make(),
+            StorefrontFilamentPlugin::make(),
+            ChatFilamentPlugin::make(),
+        ]);
+
+        foreach ([
+            'admin/login',
+            'admin/logout',
+            'admin',
+            'admin/pages',
+            'admin/pages/{nodeId}',
+            'admin/publication',
+            'admin/media',
+            'admin/editors',
+            'admin/inbox',
+            'admin/extensions',
+            'admin/catalog',
+            'admin/orders',
+            'admin/chat-spaces',
+        ] as $expected) {
+            self::assertContains($expected, $fullRoutes, "Missing full Filament route: {$expected}");
+        }
+    }
+
+    /**
+     * @param  list<\Filament\Contracts\Plugin>  $plugins
+     * @return list<string>
+     */
+    private function collectPanelRouteUris(array $plugins): array
+    {
+        $root = dirname(__DIR__, 3);
+        $app = new Application($root);
+        Container::setInstance($app);
+        Facade::clearResolvedInstances();
+        Facade::setFacadeApplication($app);
+
+        try {
+            $app->singleton('config', static fn () => new Repository([
+                'app' => [
+                    'locale' => 'en',
+                    'fallback_locale' => 'en',
+                    'key' => 'base64:'.base64_encode(random_bytes(32)),
+                ],
+                'flexcms' => ['brand_name' => 'FlexCMS'],
+                'packman-filament' => [],
+                'livewire' => [
+                    'class_namespace' => 'App\\Livewire',
+                    'view_path' => $root.'/resources/views/livewire',
+                    'layout' => 'components.layouts.app',
+                    'lazy_placeholder' => null,
+                    'temporary_file_upload' => ['disk' => null, 'rules' => null, 'directory' => null, 'middleware' => null, 'preview_mimes' => [], 'max_upload_time' => 5, 'cleanup' => true],
+                    'render_on_redirect' => false,
+                    'legacy_model_binding' => false,
+                    'inject_assets' => true,
+                    'navigate' => ['show_progress_bar' => true, 'progress_bar_color' => '#2299dd'],
+                    'inject_morph_markers' => true,
+                    'pagination_theme' => 'tailwind',
+                ],
+                'view' => [
+                    'paths' => [$root.'/resources/views'],
+                    'compiled' => sys_get_temp_dir(),
+                ],
+            ]));
+
+            $events = new Dispatcher($app);
+            $app->instance('events', $events);
+            $router = new Router($events, $app);
+            $app->instance('router', $router);
+            $app->instance(\Illuminate\Contracts\Routing\Registrar::class, $router);
+            $app->singleton('files', static fn () => new \Illuminate\Filesystem\Filesystem());
+
+            $app->register(\Illuminate\View\ViewServiceProvider::class);
+            $app->register(LivewireServiceProvider::class);
+            $app->singleton(\Filament\PanelRegistry::class);
+
+            $app->singleton(PackmanFilamentPlugin::class, static function (): PackmanFilamentPlugin {
+                $ref = new \ReflectionClass(\Packman\Filament\Internal\Configuration\FilamentOptions::class);
+                $options = $ref->newInstanceWithoutConstructor();
+                foreach ([
+                    'guardPanel' => null,
+                    'enforce' => false,
+                    'abilities' => [],
+                    'exclude' => ['resources' => [], 'pages' => [], 'widgets' => []],
+                    'persistentMiddleware' => [],
+                    'resources' => [],
+                ] as $prop => $value) {
+                    if ($ref->hasProperty($prop)) {
+                        $ref->getProperty($prop)->setValue($options, $value);
+                    }
+                }
+
+                return new PackmanFilamentPlugin($options);
+            });
+
+            $registry = new AdminPanelPluginRegistry();
+            foreach ($plugins as $plugin) {
+                $registry->register('admin', $plugin);
+            }
+            $app->instance(AdminPanelPluginRegistry::class, $registry);
+
+            $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
+
+            $filament = new FilamentManager();
+            $filament->registerPanel($panel);
+            $app->instance('filament', $filament);
+
+            require $root.'/vendor/filament/filament/routes/web.php';
+
+            /** @var RouteCollection $collection */
+            $collection = $router->getRoutes();
+            $uris = [];
+            foreach ($collection->getRoutes() as $route) {
+                $uris[] = $route->uri();
+            }
+
+            if ($uris === []) {
+                self::fail('Filament registered zero routes (panels: '.implode(',', array_keys($filament->getPanels())).')');
+            }
+
+            return array_values(array_unique($uris));
+        } finally {
+            Facade::setFacadeApplication(null);
+            Facade::clearResolvedInstances();
+            Container::setInstance(null);
+        }
+    }
+}
