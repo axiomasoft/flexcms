@@ -24,6 +24,16 @@ interface ProfileRuntimeContext
     /** @return array<string, mixed> */
     public function release(): array;
 
+    public function lock(): string;
+
+    public function schemaMap(): string;
+
+    /** @return array<string, string> */
+    public function writers(): array;
+
+    /** @return array<string, mixed> */
+    public function permissions(): array;
+
     public function hasCapability(string $capability): bool;
 
     /**

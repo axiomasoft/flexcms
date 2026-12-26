@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use CoreX\Context\Contracts\{TenantContextResolver, WorkPrincipalAuthority};
 use CoreX\Context\Laravel\WorkAuthentication;
 use Filament\Facades\Filament;
@@ -27,13 +27,13 @@ final readonly class RunInstall
     {
         $intent = $plan->intent;
         $plan->boundary('before.preflight');
-        $boot = app(ProfileBootPlan::class);
+        $boot = app(ProfileRuntimeContext::class);
         $modules = array_map(fn ($module) => $module->composerName, app(ModuleRegistry::class)->all());
-        Guard::check($modules === array_keys($boot->modules) && $boot->profile === $intent->receipt->profile && $boot->writers['sites'] === SitesModule::owner()
+        Guard::check($modules === array_keys($boot->modules()) && $boot->profile() === $intent->receipt->profile && ($boot->writers()['sites'] ?? null) === SitesModule::owner()
             && ResolveSite::isStore() === ($intent->receipt->profile === 'store')
-            && $boot->modules[SitesModule::owner()] === SitesModule::class
-            && $boot->permissions[SitesModule::NODE] === SitesModule::RIGHTS
-            && file_get_contents(base_path('bootstrap/registry.json')) === Json::encode($boot->modules), 'profile_registry');
+            && $boot->modules()[SitesModule::owner()] === SitesModule::class
+            && $boot->permissions()[SitesModule::NODE] === SitesModule::RIGHTS
+            && file_get_contents(base_path('bootstrap/registry.json')) === Json::encode($boot->modules()), 'profile_registry');
         app(ProbeInstall::class)->preflight($plan);
         $plan->boundary('after.preflight');
         $this->schema->apply($plan);
@@ -125,8 +125,8 @@ final readonly class RunInstall
                     }
                 }
                 $plan->boundary('after.seed');
-                Guard::check((app(ProfileBootPlan::class)->release['id'] ?? null) === $plan->intent->state->desiredRelease, 'release_composition');
-                return app(PublishHome::class)->handle($plan, $site, Viewer::authenticated($site));
+                Guard::check((app(ProfileRuntimeContext::class)->release()['id'] ?? null) === $plan->intent->state->desiredRelease, 'release_composition');
+                return app(\FlexCMS\Delivery\Installation\Contracts\HomePublisher::class)->handle($plan, $site, Viewer::authenticated($site));
             })
         );
     }

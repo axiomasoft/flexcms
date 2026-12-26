@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Access\SiteAccessGuard;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
@@ -66,20 +63,9 @@ final class SealRevision
         ): RevisionKey {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
             $authorId = $principal->principalId();
-
-            if (app()->bound(DataScopeFactory::class) && app()->bound(CurrentWorkScope::class)) {
-                $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-                app(CurrentWorkScope::class)->assert($data, DB::connection());
-            }
-
-            $keyCols = $scope->key()->columns();
-            DB::table('sit_sites')->where($keyCols)->sharedLock()->first();
-            DB::table('sit_users')->where($keyCols)->where('subject_id', $authorId)->sharedLock()->first();
-            $subject = ['principal_type' => 'user', 'principal_id' => $authorId];
-            $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
-            DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', \FlexCMS\Sites\SitesModule::NODE)
-                ->sharedLock()->get(['action', 'scope']);
-            DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+            $guard = app(SiteAccessGuard::class);
+            $guard->assertCurrentWorkScope(DB::connection());
+            $guard->lockForWrite($scope, $authorId);
 
             $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
 
@@ -153,8 +139,6 @@ final class SealRevision
             return $revisionKey;
         };
 
-        return DB::transaction(fn (): RevisionKey => app()->bound('sites.data')
-            ? app(WorkScopeRunner::class)->run(app('sites.data'), $write)
-            : $write());
+        return app(SiteAccessGuard::class)->runInWriteTransaction($write, DB::connection());
     }
 }

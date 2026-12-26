@@ -61,7 +61,7 @@ final class SitePanel
                         $published = [];
                         $publishedPaths = [];
                         if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/publication'])) {
-                            $owner = app(\FlexCMS\Publication\Internal\GenerationRows::class);
+                            $owner = app(\FlexCMS\Publication\Contracts\GenerationRepository::class);
                             $head = $owner->head($scope);
                             $manifest = $head->generation === null ? null : $owner->load($scope, $head);
                             $published = $manifest?->nodes ?? [];

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
+use FlexCMS\Extensions\Contracts\{DisablePackageAction, ExtensionGrantRepository};
+use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Publication\Internal\GenerationRows;
-use FlexCMS\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
@@ -20,6 +19,9 @@ final class ExtensionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
+        $this->app->bind(ExtensionGrantRepository::class, StoredExtensionGrantRepository::class);
+        $this->app->bind('flexcms.recovery.extension_grants', StoredExtensionGrantRepository::class);
+        $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);
         $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules) => new class($modules) implements ModuleDiscovery {
             public function __construct(private ModuleDiscovery $modules) {}
 
@@ -53,15 +55,5 @@ final class ExtensionsServiceProvider extends ServiceProvider
             $this->app->make(Gate::class)->define('corex.lifecycle.inspect', [HandlerPolicy::class, 'inspect']);
             $this->commands([Console\RunRequests::class]);
         }
-        $this->app->booted(function () {
-            if (interface_exists(ExtensionGate::class)) {
-                // Keep the host gate for unrelated modules. A missing data store closes our own bindings.
-                $prior = $this->app->bound(ExtensionGate::class) ? $this->app->make(ExtensionGate::class) : null;
-                $this->app->instance(ExtensionGate::class, new ReadGrant($prior));
-                $this->app->extend(GenerationRows::class, static fn ($rows, $app) =>
-                    $app->bound(BlockRegistry::class) && isset($app->make(BlockRegistry::class)->blocks['extension.notice'])
-                        ? new PublicationHead() : $rows);
-            }
-        });
     }
 }

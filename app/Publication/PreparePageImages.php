@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\{PageBody, RevisionKey};
-use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
+use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\MediaPublication\PrepareSourceUse;
 use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use FlexCMS\Sites\Contracts\PageConsumers;
@@ -17,7 +18,7 @@ final readonly class PreparePageImages implements \FlexCMS\Content\Editing\Prepa
     {
         app(ContentAuthorizer::class)->assertAllowed($site, $viewer, 'publish', $key->document->nodeId);
         if ($key->document->scope != $site || $key->document->locale !== $site->locale) { throw new Denied('revision', 404); }
-        $revision = app(DocumentRows::class)->read($site, $key);
+        $revision = app(DocumentRepository::class)->read($site, $key);
         if (!$revision->body instanceof PageBody) { return []; }
         $images = [];
         $walk = function (array $slots) use (&$walk, &$images): void {

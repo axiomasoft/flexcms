@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
@@ -31,7 +31,7 @@ final readonly class CreatePage
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
 
-        return DB::transaction(fn (): string => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $input): string {
+        return DB::transaction(fn (): string => app(\CoreX\Context\Contracts\WorkScopeRunner::class)->run(app(SiteDataContext::class)->current(), function () use ($scope, $viewer, $input): string {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write');
             $payload = $input();
             foreach (array_keys($payload) as $field) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Internal;
 
 use DateTimeImmutable;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * Every query is strictly scoped by (installation_id, site_id) from a verified SiteScope.
  * Direct access from Blade or foreign packages is forbidden.
  */
-final class DocumentRows
+final class DocumentRows implements DocumentRepository
 {
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,

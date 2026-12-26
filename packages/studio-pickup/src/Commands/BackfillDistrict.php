@@ -628,7 +628,7 @@ final readonly class BackfillDistrict
         if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
             throw new Denied('hidden', 404);
         }
-        if ($viewer->kind() === ViewerKind::Guest || ! app()->bound('sites.data')) {
+        if ($viewer->kind() === ViewerKind::Guest || ! app(\FlexCMS\Sites\Context\SiteDataContext::class)->has()) {
             throw new Denied('forbidden', 403);
         }
         if ($viewer != Viewer::authenticated($scope)) {

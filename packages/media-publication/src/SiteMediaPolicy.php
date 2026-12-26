@@ -18,7 +18,7 @@ final readonly class SiteMediaPolicy implements MediaPolicy
 
     public function allows(MediaContext $context, MediaAction $action, MediaSubject $subject): bool
     {
-        if (!app()->bound('sites.data') || !app()->bound(SiteScope::class) || $subject->metadata !== []) {
+        if (!app(\FlexCMS\Sites\Context\SiteDataContext::class)->has() || !app()->bound(SiteScope::class) || $subject->metadata !== []) {
             return false;
         }
         $site = app(SiteScope::class);

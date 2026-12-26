@@ -6,6 +6,8 @@ namespace FlexCMS\Publication\Internal;
 
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
+use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\Manifest;
@@ -20,11 +22,13 @@ use Illuminate\Support\Facades\DB;
  * Low-level PostgreSQL repository owned exclusively by CMS Publication (`pub_generations`, `pub_heads`, `pub_routes`).
  * Every query is strictly scoped by (installation_id, site_id) from a verified SiteScope.
  */
-class GenerationRows
+class GenerationRows implements GenerationRepository
 {
+    /** @param iterable<PublicationGuard> $guards */
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,
         private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private readonly iterable $guards = [],
     ) {}
 
     public function db(): ConnectionInterface
@@ -84,6 +88,15 @@ class GenerationRows
             $scope->siteId,
             $row->generation !== null ? (int) $row->generation : null,
         );
+    }
+
+    public function sharedLockHead(SiteScope $scope): void
+    {
+        $this->db()->table('pub_heads')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->siteId)
+            ->sharedLock()
+            ->first(['generation']);
     }
 
     public function load(SiteScope $scope, GenerationRef $ref): ?Manifest
@@ -210,6 +223,10 @@ class GenerationRows
      */
     public function advance(SiteScope $scope, ExpectedHead $expected, Manifest $manifest): bool
     {
+        foreach ($this->guards as $guard) {
+            $guard->assertCanAdvance($scope, $expected, $manifest);
+        }
+
         $rows = $this->db()->select(
             'UPDATE pub_heads SET generation = ?
               WHERE installation_id = ? AND site_id = ?

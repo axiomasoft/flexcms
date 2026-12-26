@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
@@ -39,6 +40,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn ($app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
         $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows());
+        $this->app->bind(DocumentRepository::class, static fn ($app): DocumentRepository => $app->make(DocumentRows::class));
         $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore());
 
         $this->app->bind(ValidateDocument::class, static fn ($app): ValidateDocument => new ValidateDocument(

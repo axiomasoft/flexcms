@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, MenuBody, NodeKind};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
@@ -26,7 +26,7 @@ final readonly class CreateMenu
     public function handle(SiteScope $scope, Viewer $viewer, string $locale): string
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
-        return DB::transaction(fn (): string => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $locale): string {
+        return DB::transaction(fn (): string => app(\CoreX\Context\Contracts\WorkScopeRunner::class)->run(app(SiteDataContext::class)->current(), function () use ($scope, $viewer, $locale): string {
             $this->authorizer->assertAllowed($scope, $viewer, 'write', 'main-menu');
             $key = new DocumentKey($scope, 'main-menu', $locale);
             $this->rows->lockCreation($scope, 'main-menu');

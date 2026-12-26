@@ -31,7 +31,7 @@ final readonly class ConversionAuthority implements WorkPrincipalAuthority
         }
         $ref = app(MediaConversionRef::class);
         $site = app(SiteScope::class);
-        if ($scope != app('sites.data') || !DB::table('mga_sources')->where($site->key()->columns())
+        if (!app(\FlexCMS\Sites\Context\SiteDataContext::class)->matches($scope) || !DB::table('mga_sources')->where($site->key()->columns())
             ->where('file_ref', $ref->fileId)->where('conversion_ref', $ref->id)->where('publish_allowed', true)->exists()) {
             throw new Denied('conversion_scope');
         }

@@ -44,7 +44,6 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     LocalAutoload::write($root);
     LocalAutoload::register($root);
     require_once 'bootstrap/CurrentHost.php';
-    require_once "$repo/tests/Support/Publisher/PublisherKeyring.php";
 
     $assets = readJson("$repo/profiles/theme.json");
     $lock = file_get_contents("$theme/pnpm-lock.yaml");
@@ -91,8 +90,30 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
             $files[$file->getPathname()] = file_get_contents($file->getPathname());
         }
     }
-    $keys = PublisherKeyring::deterministicTestFixture();
-    foreach (ReleaseFiles::metadata($files, $keys->trustRoots(), $lock, $plan->modules) as $path => $bytes) {
+    $args = $_SERVER['argv'] ?? [];
+    $useFixtureTrust = in_array('--fixture-trust', $args, true) || getenv('FLEXCMS_FIXTURE_TRUST') === '1';
+    $signingKeyFile = null;
+    foreach ($args as $arg) {
+        if (str_starts_with($arg, '--signing-key-file=')) {
+            $signingKeyFile = substr($arg, 19);
+        }
+    }
+    if ($signingKeyFile !== null && $signingKeyFile !== '') {
+        $trustData = readJson($signingKeyFile);
+        $trustRoots = \FlexCMS\Delivery\Trust\TrustRoots::fromTrustSetJson(
+            rawTrustSetJson: json_encode($trustData['trustSet'] ?? $trustData, JSON_THROW_ON_ERROR),
+            version: (int) ($trustData['version'] ?? 1),
+            rootKid: (string) ($trustData['rootKid'] ?? ''),
+            rootPublicKeyB64: (string) ($trustData['rootPublicKeyB64'] ?? ''),
+            allowedStudioIssuers: array_values($trustData['allowedStudioIssuers'] ?? []),
+        );
+    } elseif ($useFixtureTrust) {
+        require_once "$repo/tests/Support/Publisher/PublisherKeyring.php";
+        $trustRoots = PublisherKeyring::deterministicTestFixture()->trustRoots();
+    } else {
+        throw new \RuntimeException('Explicit --signing-key-file=<path> or --fixture-trust is required to sign release metadata.');
+    }
+    foreach (ReleaseFiles::metadata($files, $trustRoots, $lock, $plan->modules) as $path => $bytes) {
         if (!is_dir(dirname($path))) {
             mkdir(dirname($path), 0755, true);
         }

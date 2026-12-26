@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema\Console;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Delivery\Schema\ApplySchema;
 use FlexCMS\Delivery\Schema\CompareSchema;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaException;
@@ -55,20 +55,19 @@ final class SchemaCommand extends Command
             return $this->emitError('invalid_mode', "Invalid mode '{$mode}'. Expected plan, compare, or apply.");
         }
 
-        if (! $this->laravel->bound(ProfileBootPlan::class)) {
-            return $this->emitError('missing_boot_plan', 'Verified ProfileBootPlan is not bound in the host application.');
+        if (! $this->laravel->bound(ProfileRuntimeContext::class)) {
+            return $this->emitError('missing_boot_plan', 'Verified ProfileRuntimeContext is not bound in the host application.');
         }
 
-        /** @var ProfileBootPlan $bootPlan */
-        $bootPlan = $this->laravel->make(ProfileBootPlan::class);
+        $bootPlan = $this->laravel->make(ProfileRuntimeContext::class);
 
         $requestedProfile = trim((string) $this->option('profile'));
-        $profile = $requestedProfile !== '' ? $requestedProfile : $bootPlan->profile;
-        if ($profile !== $bootPlan->profile) {
+        $profile = $requestedProfile !== '' ? $requestedProfile : $bootPlan->profile();
+        if ($profile !== $bootPlan->profile()) {
             return $this->emitError(
                 'profile_mismatch',
-                "Requested profile '{$profile}' does not match booted ProfileBootPlan '{$bootPlan->profile}'.",
-                ['requested' => $profile, 'booted' => $bootPlan->profile],
+                "Requested profile '{$profile}' does not match booted ProfileRuntimeContext '{$bootPlan->profile()}'.",
+                ['requested' => $profile, 'booted' => $bootPlan->profile()],
             );
         }
 
@@ -81,21 +80,21 @@ final class SchemaCommand extends Command
             return $this->emitError('missing_schema_map', "Schema map file not found: {$mapPath}", ['map' => $mapPath]);
         }
 
-        // Verify schema-map.json SHA-256 against the cryptographically pinned ProfileBootPlan manifest BEFORE decoding (T02-R1-04).
-        if ($bootPlan->schemaMap === '') {
+        // Verify schema-map.json SHA-256 against the cryptographically pinned boot manifest BEFORE decoding (T02-R1-04).
+        if ($bootPlan->schemaMap() === '') {
             return $this->emitError(
                 'missing_schema_map_digest',
-                'Verified ProfileBootPlan does not pin a schemaMap SHA-256 digest.',
+                'Verified ProfileRuntimeContext does not pin a schemaMap SHA-256 digest.',
                 ['profile' => $profile],
             );
         }
         $mapBytes = file_get_contents($mapPath);
         $diskMapSha = $mapBytes === false ? false : hash('sha256', $mapBytes);
-        if ($diskMapSha === false || ! hash_equals($bootPlan->schemaMap, $diskMapSha)) {
+        if ($diskMapSha === false || ! hash_equals($bootPlan->schemaMap(), $diskMapSha)) {
             return $this->emitError(
                 'schema_map_mismatch',
-                "Schema map '{$mapPath}' SHA-256 does not match verified ProfileBootPlan schemaMap digest.",
-                ['map' => $mapPath, 'expected' => $bootPlan->schemaMap, 'actual' => $diskMapSha],
+                "Schema map '{$mapPath}' SHA-256 does not match verified ProfileRuntimeContext schemaMap digest.",
+                ['map' => $mapPath, 'expected' => $bootPlan->schemaMap(), 'actual' => $diskMapSha],
             );
         }
 
@@ -106,23 +105,23 @@ final class SchemaCommand extends Command
             return $this->emitError('unknown_profile', "Profile '{$profile}' is not declared in {$mapPath}", ['profile' => $profile]);
         }
 
-        // Verify schema-map lockSha256 matches verified ProfileBootPlan lock (and composer.lock on disk).
+        // Verify schema-map lockSha256 matches verified boot profile lock (and composer.lock on disk).
         $mapLock = (string) ($profileSpec['lockSha256'] ?? '');
-        if ($mapLock === '' || ! hash_equals($bootPlan->lock, $mapLock)) {
+        if ($mapLock === '' || ! hash_equals($bootPlan->lock(), $mapLock)) {
             return $this->emitError(
                 'lock_mismatch',
-                "Schema map lockSha256 '{$mapLock}' does not match booted profile lock '{$bootPlan->lock}'.",
-                ['profile' => $profile, 'bootLock' => $bootPlan->lock, 'mapLock' => $mapLock],
+                "Schema map lockSha256 '{$mapLock}' does not match booted profile lock '{$bootPlan->lock()}'.",
+                ['profile' => $profile, 'bootLock' => $bootPlan->lock(), 'mapLock' => $mapLock],
             );
         }
         $lockFile = $this->laravel->basePath('composer.lock');
         if (is_file($lockFile)) {
             $diskLock = hash_file('sha256', $lockFile);
-            if ($diskLock === false || ! hash_equals($bootPlan->lock, $diskLock)) {
+            if ($diskLock === false || ! hash_equals($bootPlan->lock(), $diskLock)) {
                 return $this->emitError(
                     'lock_mismatch',
-                    'composer.lock on disk does not match verified ProfileBootPlan lock.',
-                    ['bootLock' => $bootPlan->lock, 'diskLock' => $diskLock],
+                    'composer.lock on disk does not match verified ProfileRuntimeContext lock.',
+                    ['bootLock' => $bootPlan->lock(), 'diskLock' => $diskLock],
                 );
             }
         }
@@ -157,7 +156,7 @@ final class SchemaCommand extends Command
         foreach ($expectedSets as $setSpec) {
             if (is_array($setSpec) && isset($setSpec['package']) && is_string($setSpec['package'])) {
                 $pkg = $setSpec['package'];
-                if (isset($bootPlan->schemaModules[$pkg])) {
+                if (isset($bootPlan->schemaModules()[$pkg])) {
                     $trustedRoots[$pkg] = $basePath.'/'.SchemaComposition::directory($pkg);
                 } elseif (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
                     $trustedRoots[$pkg] = $basePath.'/packages/'.basename($pkg);
@@ -170,7 +169,7 @@ final class SchemaCommand extends Command
         try {
             if ($connKey === 'app') {
                 $modules = $profileSpec['schemaModules'] ?? [];
-                if (array_map(static fn (array $module): int => $module['version'], $modules) !== $bootPlan->schemaModules) {
+                if (array_map(static fn (array $module): int => $module['version'], $modules) !== $bootPlan->schemaModules()) {
                     throw new SchemaPlanException('set_metadata_mismatch', 'Release modules differ from the verified boot plan.');
                 }
                 if ($modules !== []) {

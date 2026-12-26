@@ -420,25 +420,36 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
             require_once $trustFile;
         }
     }
-    require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
-
     $outputPath = '';
     $useFixtureTrust = false;
+    $trustRootsFile = '';
     foreach (array_slice($_SERVER['argv'] ?? [], 1) as $arg) {
         if (str_starts_with($arg, '--output=')) {
             $outputPath = substr($arg, 9);
         } elseif ($arg === '--fixture-trust') {
             $useFixtureTrust = true;
+        } elseif (str_starts_with($arg, '--signing-key-file=')) {
+            $trustRootsFile = substr($arg, 19);
         }
     }
 
     if ($outputPath === '') {
-        fwrite(STDERR, "Usage: php tools/release/BuildSetup.php --output=<path/to/flex-setup.php> [--fixture-trust]\n");
+        fwrite(STDERR, "Usage: php tools/release/BuildSetup.php --output=<path/to/flex-setup.php> [--fixture-trust | --signing-key-file=<path>]\n");
         exit(2);
     }
 
     if ($useFixtureTrust) {
+        require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
         $trustRoots = \Tests\Support\Publisher\PublisherKeyring::deterministicTestFixture(1)->trustRoots();
+    } elseif ($trustRootsFile !== '') {
+        $data = CanonicalJson::decodeStrict((string) file_get_contents($trustRootsFile));
+        $trustRoots = TrustRoots::fromTrustSetJson(
+            rawTrustSetJson: CanonicalJson::encode($data['trustSet'] ?? $data),
+            version: (int) ($data['version'] ?? 1),
+            rootKid: (string) ($data['rootKid'] ?? ''),
+            rootPublicKeyB64: (string) ($data['rootPublicKeyB64'] ?? ''),
+            allowedStudioIssuers: array_values($data['allowedStudioIssuers'] ?? []),
+        );
     } else {
         $rot = CanonicalJson::decodeStrict((string) file_get_contents($repoRoot.'/plan/examples/installer/rotation.json'));
         $trustRaw = (string) file_get_contents($repoRoot.'/plan/examples/installer/trust-test.json');

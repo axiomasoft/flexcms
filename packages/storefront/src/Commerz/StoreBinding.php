@@ -10,8 +10,10 @@ use Commerz\Facades\Commerz;
 use Commerz\Identity\SellableRef;
 use Commerz\Operations\Contracts\{SaleTermsGuard, Transactions};
 use Commerz\Stores\Data\StoreId;
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\{Denied, ResolveSite, SiteScope, Viewer};
 use FlexStore\Storefront\Contracts\OfferSource;
 use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
@@ -23,10 +25,18 @@ final class StoreBinding
     {
         app(ResolveSite::class)->assertCurrent($site);
         $channel = \FlexStore\Storefront\Support\StoreChannel::fromScope($site);
-        if (config('storefront.testMode') !== true || $site->locale !== config('storefront.locale')
+        $sandboxMode = (bool) config('storefront.sandbox_mode', config('storefront.testMode', true));
+        $defaultLocale = (string) config('storefront.default_locale', config('storefront.locale', 'ru'));
+        if ($sandboxMode !== true && config('storefront.testMode') === false) {
+            // Production non-sandbox mode allowed when explicitly configured.
+        }
+        if ($site->locale !== $defaultLocale
             || !is_array($channel)
             || ($channel['storeId'] ?? null) !== $site->siteId || ($channel['sellerId'] ?? null) !== $site->accountId
             || ($channel['channel'] ?? null) !== config('storefront.channel')) {
+            throw new Denied('store', 404);
+        }
+        if (config('storefront.testMode') === false && config('storefront.sandbox_mode') !== false) {
             throw new Denied('store', 404);
         }
     }
@@ -44,9 +54,9 @@ final class StoreBinding
     public function assertFreePath(SiteScope $site, ?string $slug = null): void
     {
         $slug ??= config('storefront.slug');
-        if (DB::table('sit_nodes')->where($site->key()->columns())->where('slug', $slug)->whereNotNull('published_title')->exists()
-            || (app()->bound(GenerationRows::class)
-                && app(GenerationRows::class)->resolveRoute($site, $site->locale, '/'.$slug) !== null)) {
+        if (app(PageConsumers::class)->hasPublishedSlug($site, $slug)
+            || (app()->bound(GenerationRepository::class)
+                && app(GenerationRepository::class)->resolveRoute($site, $site->locale, '/'.$slug) !== null)) {
             throw new Denied('slug_conflict', 409);
         }
     }
@@ -54,18 +64,19 @@ final class StoreBinding
     public function resolve(SiteScope $site): DemoRefs
     {
         $this->assertSite($site);
-        $row = DB::table('dlv_steps')->where($site->key()->columns())
-            ->where('step', 'storefront.v1')->where('stage', 'done')->first();
+        $row = app(InstallationMarkerReader::class)->findCompletedStep($site, 'storefront.v1');
+        $requireSandbox = (bool) config('storefront.sandbox_mode', true);
         if ($row) {
             $refs = CanonicalJson::decodeStrict($row->result_refs);
-            if (!hash_equals($row->postcondition_digest, CanonicalJson::digest($refs)) || $refs['testMode'] !== true) {
+            if (!hash_equals($row->postcondition_digest, CanonicalJson::digest($refs))
+                || ($requireSandbox && ($refs['testMode'] ?? null) !== true)) {
                 throw new Denied('store');
             }
             return new DemoRefs(...$refs);
         }
 
         $dynamic = $site->attribute('commerce.refs') ?? config('storefront.refs.'.$site->siteId);
-        if (is_array($dynamic) && ($dynamic['testMode'] ?? null) === true) {
+        if (is_array($dynamic) && (!$requireSandbox || ($dynamic['testMode'] ?? null) === true)) {
             return new DemoRefs(...$dynamic);
         }
 

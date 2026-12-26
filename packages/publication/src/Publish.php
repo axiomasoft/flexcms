@@ -5,22 +5,26 @@ declare(strict_types=1);
 namespace FlexCMS\Publication;
 
 use Closure;
+use CoreX\Audit\Contracts\AuditLogger;
+use CoreX\Audit\Data\AuditEntry;
+use CoreX\Audit\Enums\ActorType;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Data\Laravel\JsonDocuments;
 use CoreX\Messaging\Contracts\Outbox;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\MediaPublication\ConfirmGrantUses;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
+use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
 use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\Internal\Grants;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ExpectedHead;
@@ -32,10 +36,10 @@ use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Events\PublicationChanged;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
@@ -51,8 +55,8 @@ use Illuminate\Support\Str;
 final class Publish
 {
     public function __construct(
-        private readonly GenerationRows $generations,
-        private readonly DocumentRows $documentRows,
+        private readonly GenerationRepository $generations,
+        private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
         private readonly Outbox $outbox,
@@ -60,6 +64,7 @@ final class Publish
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private readonly ?PreparePublication $preparer = null,
+        private readonly ?AuditLogger $auditLogger = null,
     ) {}
 
     /**
@@ -328,32 +333,31 @@ final class Publish
                 $afterHeadSwitchHook($nextGen);
             }
 
-            // 12. Append audit entry inside the SAME transaction (safe technical fields only; no tickets/private paths).
-            $connection->table('sys_audit_log')->insert([
-                'id' => (string) Str::uuid7(),
-                'occurred_at' => $now->format('Y-m-d H:i:s.uP'),
-                'actor_type' => 'user',
-                'actor_id' => $principal->principalId(),
-                'workspace_id' => null,
-                'entity_type' => 'cms.site',
-                'entity_id' => $scope->siteId,
-                'action' => 'publication.'.$input->purpose,
-                'changes' => json_encode([
+            // 12. Record audit entry through CoreX AuditLogger contract (safe technical fields only; no tickets/private paths).
+            $logger = $this->auditLogger ?? (app()->bound(AuditLogger::class) ? app(AuditLogger::class) : null);
+            $logger?->record(new AuditEntry(
+                action: 'publication.'.$input->purpose,
+                actorType: ActorType::User,
+                actorId: $principal->principalId(),
+                entityType: 'cms.site',
+                entityId: $scope->siteId,
+                changes: JsonDocuments::capture([
                     'previousGeneration' => $head->generation !== null ? 'g'.$head->generation : 'g0',
                     'generation' => 'g'.$nextGen,
                     'revisions' => $normalizedRevisions,
                     'fallbackPackage' => $candidate->fallbackPackage,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-                'context' => json_encode([
+                ]),
+                context: JsonDocuments::capture([
                     'installationId' => $scope->installationId,
                     'siteId' => $scope->siteId,
                     'operationKey' => $input->operationKey,
                     'manifestHash' => $candidate->manifest->manifestHash,
                     'impactHash' => $candidate->impact->impactHash,
                     'eventId' => $eventId,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-                'created_at' => $now->format('Y-m-d H:i:s.uP'),
-            ]);
+                ]),
+                occurredAt: $now,
+                workspaceId: null,
+            ));
 
             // 13. Append publication.changed v1 envelope v2 via CoreX Outbox on the SAME connection & transaction!
             $event = new PublicationChanged(
@@ -394,9 +398,10 @@ final class Publish
 
         $connection = $this->generations->db();
 
-        return $connection->transaction(static fn (): PublicationReceipt => app()->bound('sites.data')
+        $dataContext = app(SiteDataContext::class);
+        return $connection->transaction(static fn (): PublicationReceipt => $dataContext->has()
             ? app(WorkScopeRunner::class)->run(
-                app('sites.data'),
+                $dataContext->current(),
                 static fn (): PublicationReceipt => $connection->transaction($work),
             )
             : $work());
@@ -542,7 +547,7 @@ final class Publish
         if ($manifest->grants === []) {
             return;
         }
-        $grantsRepo = new Grants(app(RestrictionJournal::class));
+        $grantsRepo = app(MediaGrantRepository::class);
         foreach ($manifest->grants as $g) {
             $grantId = (string) ($g['grantId'] ?? '');
             $version = (int) ($g['version'] ?? 1);

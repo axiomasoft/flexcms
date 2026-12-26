@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Queries;
 
 use Closure;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -34,13 +34,12 @@ final class ReadPublishedPage
     private readonly ResolvePage $resolvePage;
 
     public function __construct(
-        private readonly GenerationRows $generations,
-        private readonly DocumentRows $documentRows,
+        private readonly GenerationRepository $generations,
+        private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
         private readonly ResolveField $resolveField = new ResolveField(),
         private readonly RenderPage $renderPage = new RenderPage(),
-        private readonly ?object $listPickupPoints = null,
         private readonly ?ExtensionGate $extensionGate = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private readonly ?ReleaseStore $releaseStore = null,
@@ -55,11 +54,10 @@ final class ReadPublishedPage
             registry: $this->registry,
             cache: $this->cache,
             resolveField: $this->resolveField,
-            listPickupPoints: $this->listPickupPoints,
             extensionGate: $this->extensionGate,
             authorizer: $this->authorizer,
             releaseStore: $this->releaseStore,
-            collectReferences: new CollectPageReferences($this->listPickupPoints, $registry),
+            collectReferences: new CollectPageReferences($registry),
             fieldPolicy: $fieldPolicy,
             snapshotRegistry: $registry,
         );

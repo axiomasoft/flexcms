@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace FlexStore\Storefront\Installation;
 
 use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
 use FlexCMS\Delivery\Installation\{InstallFailure, InstallPlan};
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\{SiteScope, Viewer};
 use FlexStore\Storefront\Commerz\StoreBinding;
@@ -31,7 +33,7 @@ final readonly class StorefrontInstallStep implements InstallStepContributor
 
     public function isApplied(SiteScope $site): bool
     {
-        return DB::table('dlv_steps')->where('step', 'storefront.v1')->exists();
+        return app(InstallationMarkerReader::class)->hasCompletedStep('storefront.v1');
     }
 
     public function verify(SiteScope $site): void
@@ -50,23 +52,25 @@ final readonly class StorefrontInstallStep implements InstallStepContributor
             && $install->account() === $site->accountId && $install->installationId === $site->installationId
             && app(SiteScope::class) == $site && app(Viewer::class) == Viewer::authenticated($site)
             && auth()->user()->principalId() === $install->subjectId && DB::transactionLevel() === 0, 'installer');
-        $scope = app('sites.data');
-        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $plan, $scope) {
+        $scope = app(SiteDataContext::class)->current();
+        $markers = app(InstallationMarkerReader::class);
+        return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $site, $install, $plan, $scope, $markers) {
             app(CurrentWorkScope::class)->assert($scope, $db);
             $this->binding->assertSite($site);
             $this->binding->assertTransaction();
-            $db->table('dlv_installations')->where('installation_id', $site->installationId)->lockForUpdate()->sole();
+            $markers->findInstallation($db, installationId: $site->installationId, lock: true)
+                ?? throw new \Illuminate\Database\RecordsNotFoundException();
             $key = $site->key()->columns() + ['operation_id' => $plan->operation, 'step' => 'storefront.v1',
                 'attempt' => 1, 'input_hash' => hash('sha256', $plan->digest.'/storefront.v1')];
-            if ($db->table('dlv_steps')->where('step', 'storefront.v1')->exists()) {
-                InstallFailure::check($db->table('dlv_steps')->where($key)->count() === 1, 'stale_step');
+            if ($markers->hasCompletedStep('storefront.v1')) {
+                InstallFailure::check($markers->findStepByKey($db, $key) === 1, 'stale_step');
                 $refs = $this->binding->resolve($site);
             } else {
                 $refs = $this->seed->run($site, $install);
                 $plan->boundary('effect.storefront');
                 $this->binding->assertTransaction();
                 $data = get_object_vars($refs);
-                $db->table('dlv_steps')->insert($key + ['stage' => 'done', 'result_refs' => CanonicalJson::encode($data),
+                $markers->insertDoneStep($db, $key + ['stage' => 'done', 'result_refs' => CanonicalJson::encode($data),
                     'postcondition_digest' => CanonicalJson::digest($data), 'updated_at' => now()]);
             }
             $this->binding->verify($refs);

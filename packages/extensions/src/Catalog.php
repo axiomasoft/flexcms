@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\{Denied, SiteScope};
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +15,7 @@ final class Catalog
     public static function purchases(SiteScope $site): Builder
     {
         return DB::table('ext_purchases')->where($site->key()->columns())
-            ->where('profile', app(ProfileBootPlan::class)->profile)->whereNull('revoked_at')
+            ->where('profile', app(ProfileRuntimeContext::class)->profile())->whereNull('revoked_at')
             ->whereRaw('(expires_at is null or expires_at > clock_timestamp())');
     }
 

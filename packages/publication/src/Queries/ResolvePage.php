@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\PageBody;
@@ -11,11 +12,10 @@ use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\MediaPublication\Internal\Grants;
+use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
@@ -23,13 +23,13 @@ use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Sites\Contracts\SiteDirectory;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
@@ -46,12 +46,11 @@ use PDOException;
 final class ResolvePage
 {
     public function __construct(
-        private readonly GenerationRows $generations,
-        private readonly DocumentRows $documentRows,
+        private readonly GenerationRepository $generations,
+        private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
         private readonly ResolveField $resolveField = new ResolveField(),
-        private readonly ?object $listPickupPoints = null,
         private readonly ?ExtensionGate $extensionGate = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private readonly ?ReleaseStore $releaseStore = null,
@@ -368,7 +367,7 @@ final class ResolvePage
         // Pass 2: Execute batched reference collection (1 provider call per distinct read group).
         $collected = ['placements' => [], 'entities' => []];
         if ($referenceInputs !== []) {
-            $collector = $this->collectReferences ?? new CollectPageReferences($this->listPickupPoints, $snapshotRegistry);
+            $collector = $this->collectReferences ?? new CollectPageReferences($snapshotRegistry);
             $collected = $collector->collect($scope, $viewer, $manifest, $referenceInputs);
         }
 
@@ -768,50 +767,18 @@ final class ResolvePage
         if (!app()->bound(RestrictionJournal::class)) {
             return false;
         }
-        try {
-            if (!app(RestrictionJournal::class)->permits($scope, $fileRef, $useId)) {
-                return false;
-            }
-        } catch (\Throwable) {
+        if (!app()->bound(MediaGrantRepository::class)) {
             return false;
         }
 
-        $row = $this->generations->db()->table('mga_grants as g')
-            ->join('mga_sources as s', static function ($join): void {
-                $join->on('s.installation_id', '=', 'g.installation_id')
-                    ->on('s.site_id', '=', 'g.site_id')
-                    ->on('s.file_ref', '=', 'g.file_ref');
-            })
-            ->where('g.installation_id', $scope->installationId)
-            ->where('g.site_id', $scope->siteId)
-            ->where('g.grant_id', $grantId)
-            ->where('g.version', $version)
-            ->first([
-                'g.revoked_at as g_revoked',
-                'g.released_at as g_released',
-                'g.source_version as g_source_version',
-                'g.conversion_ref as g_conversion_ref',
-                'g.profile as g_profile',
-                's.revoked_at as s_revoked',
-                's.publish_allowed',
-                's.source_version as s_source_version',
-                's.conversion_ref as s_conversion_ref',
-            ]);
-
-        if (
-            $row === null
-            || $row->g_revoked !== null
-            || $row->g_released !== null
-            || $row->s_revoked !== null
-            || !$row->publish_allowed
-            || (int) $row->g_source_version !== (int) $row->s_source_version
-            || (string) $row->g_conversion_ref !== (string) $row->s_conversion_ref
-            || (string) $row->g_profile !== Grants::PROFILE
-        ) {
-            return false;
-        }
-
-        return true;
+        return app(MediaGrantRepository::class)->isPublishedGrantActive(
+            scope: $scope,
+            grantId: $grantId,
+            version: $version,
+            fileRef: $fileRef,
+            useId: $useId,
+            connection: $this->generations->db(),
+        );
     }
 
     /**
@@ -922,25 +889,14 @@ final class ResolvePage
 
     private function resolveCanonicalDomain(SiteScope $scope): string
     {
-        $row = $this->generations->db()->table('sit_sites')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->first(['canonical_domain']);
-
-        return ($row !== null && is_string($row->canonical_domain) && $row->canonical_domain !== '')
-            ? $row->canonical_domain
-            : 'site.test';
+        return app(SiteDirectory::class)->canonicalDomain($scope, $this->generations->db()) ?? 'site.test';
     }
 
     /** @return list<string> */
     private function resolveDomainAliases(SiteScope $scope, Manifest $manifest, string $canonicalDomain): array
     {
         $canonicalLower = strtolower($canonicalDomain);
-        $dbHosts = $this->generations->db()->table('sit_domains')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->pluck('host')
-            ->all();
+        $dbHosts = app(SiteDirectory::class)->domainHosts($scope, $this->generations->db());
 
         $all = [...$manifest->domainAliases];
         foreach ($dbHosts as $h) {

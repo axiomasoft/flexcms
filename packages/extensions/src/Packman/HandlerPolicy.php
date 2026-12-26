@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Packman;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Data\{ScopePrincipal, TenantContext};
 use CoreX\Data\Data\DataScope;
@@ -25,7 +26,7 @@ final class HandlerPolicy implements ModuleActivationGate
             return app(SitesActivation::class)->check($ctx, $module, $edition);
         }
         return $module === self::MODULE && $edition === 'standard'
-            && in_array(app(ProfileBootPlan::class)->profile, ['cms', 'store'], true)
+            && in_array(app(ProfileRuntimeContext::class)->profile(), ['cms', 'store'], true)
             && $ctx instanceof TenantContext && $ctx->isBoxed() && $ctx->workspace === null
             && $ctx == app(TenantContextResolver::class)->current()
             ? ModuleActivationDecision::allow()
@@ -34,7 +35,7 @@ final class HandlerPolicy implements ModuleActivationGate
 
     public function inspect(ScopePrincipal $principal, DataScope $scope, ModuleRef $module): bool
     {
-        return app()->runningInConsole() && app()->bound('sites.data') && $scope == app('sites.data')
+        return app()->runningInConsole() && app(SiteDataContext::class)->matches($scope)
             && $module->package === self::MODULE && $principal->kind === 'user'
             && $principal->id === $scope->principalId && auth()->user()?->principalId() === $principal->id;
     }

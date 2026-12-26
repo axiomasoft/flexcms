@@ -16,7 +16,7 @@ final readonly class PrepareSourceUse
         $revision = Access::write($site, $viewer, 'publish', function () use ($site, $viewer, $consumer) {
             app(\FlexCMS\Sites\Authorize::class)->handle($site, $viewer,
                 new \FlexCMS\Sites\ActionRequest('pages', 'edit', ['title'], $consumer))->enforce();
-            return DB::table('sit_nodes')->where($site->key()->columns())->where('id', $consumer)->value('version')
+            return app(\FlexCMS\Sites\Contracts\PageConsumers::class)->consumerVersion($site, $consumer)
                 ?? throw new Denied('consumer', 404);
         });
         $source = app(SourceLibrary::class)->source($site, $viewer, $fileId);

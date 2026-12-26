@@ -133,32 +133,16 @@ final readonly class ReplayRestrictions
     public static function mediaPublicationHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
+            $repo = app('flexcms.recovery.media_grants');
             if (str_starts_with($rec->objectRef, 'use:')) {
                 $useId = substr($rec->objectRef, 4);
 
-                return $app->table('mga_grants')
-                    ->where('site_id', $rec->siteId)
-                    ->where('use_id', $useId)
-                    ->whereNull('revoked_at')
-                    ->update([
-                        'change_id' => $rec->changeId,
-                        'journal_position' => $rec->position,
-                        'revoked_at' => now(),
-                    ]);
+                return $repo->revokeUse($app, $rec->siteId, $useId, $rec->changeId, $rec->position);
             }
             if (str_starts_with($rec->objectRef, 'source:')) {
                 $fileRef = substr($rec->objectRef, 7);
 
-                return $app->table('mga_sources')
-                    ->where('site_id', $rec->siteId)
-                    ->where('file_ref', $fileRef)
-                    ->whereNull('revoked_at')
-                    ->update([
-                        'change_id' => $rec->changeId,
-                        'journal_position' => $rec->position,
-                        'revoked_at' => now(),
-                        'publish_allowed' => false,
-                    ]);
+                return $repo->revokeSource($app, $rec->siteId, $fileRef, $rec->changeId, $rec->position);
             }
 
             throw new RecoveryException('replay_restrictions', 'unsupported_media_target', "Unsupported media objectRef '{$rec->objectRef}'.");
@@ -171,12 +155,8 @@ final readonly class ReplayRestrictions
     public static function extensionsHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
-            return $app->table('ext_site_grants')
-                ->where('installation_id', $rec->installationId)
-                ->where('site_id', $rec->siteId)
-                ->where('package_id', $rec->objectRef)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
+            return app('flexcms.recovery.extension_grants')
+                ->revokeSitePackageGrant($app, $rec->installationId, $rec->siteId, $rec->objectRef);
         };
     }
 }

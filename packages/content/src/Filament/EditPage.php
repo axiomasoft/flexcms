@@ -632,7 +632,7 @@ final class EditPage extends Component
             if ($this->hasUnsavedChanges) {
                 throw new ContentException('unsaved_changes', 422, 'Save the page before creating a section.');
             }
-            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $slotName, $instance): void {
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app(\FlexCMS\Sites\Context\SiteDataContext::class)->current(), function () use ($scope, $viewer, $slotName, $instance): void {
                 $this->authorizer()->assertAllowed($scope, $viewer, 'section_write', $this->nodeId);
                 $draft = $this->loadServerDraft($scope);
                 $sections = app(SharedSections::class)->all($scope, $viewer, $this->locale);
@@ -1524,7 +1524,7 @@ final class EditPage extends Component
             }
             $patch = $this->chosenPatch($plan['key']);
             try {
-                $receipt = DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
+                $receipt = DB::transaction(fn () => app(WorkScopeRunner::class)->run(app(\FlexCMS\Sites\Context\SiteDataContext::class)->current(),
                     function () use ($scope, $viewer, $patch, $plan): ?DraftReceipt {
                         $this->assertConflictAccess($scope, $viewer);
                         if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
@@ -1797,7 +1797,7 @@ final class EditPage extends Component
                 throw new ContentException('unsaved_changes', 409, 'Form changed; save or cancel it before confirming.');
             }
             $command = $this->selectedEdit;
-            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($scope, $viewer, $command): void {
+            DB::transaction(fn () => app(WorkScopeRunner::class)->run(app(\FlexCMS\Sites\Context\SiteDataContext::class)->current(), function () use ($scope, $viewer, $command): void {
                 // Shared scope includes newly created/connected pages: freeze membership until SaveDraft commits.
                 // Local writes lock only their existing owner. No network work occurs in this transaction.
                 if ($command['section'] !== null) {

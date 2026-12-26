@@ -6,7 +6,7 @@ namespace App\Publication;
 
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use FlexCMS\Publication\Support\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Studio\Pickup\Queries\CollectionKey;

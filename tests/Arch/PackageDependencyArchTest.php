@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Arch;
+
+use PhpParser\{Node, NodeFinder, NodeTraverser, ParserFactory};
+use PhpParser\NodeVisitor\NameResolver;
+use PHPUnit\Framework\TestCase;
+
+final class PackageDependencyArchTest extends TestCase
+{
+    /** @var array<string, string> */
+    private const array NAMESPACE_OWNERS = [
+        'FlexCMS\\Sites\\' => 'sites',
+        'FlexCMS\\Render\\' => 'render',
+        'FlexCMS\\Content\\' => 'content',
+        'FlexCMS\\Publication\\' => 'publication',
+        'FlexCMS\\MediaPublication\\' => 'media-publication',
+        'FlexCMS\\Forms\\' => 'forms',
+        'FlexCMS\\Extensions\\' => 'extensions',
+        'FlexCMS\\Delivery\\' => 'delivery',
+        'FlexStore\\Storefront\\' => 'storefront',
+        'Studio\\Pickup\\' => 'studio-pickup',
+        'FlexCMS\\Chat\\' => 'chat',
+    ];
+
+    /** @var list<string> */
+    private const array CMS_CORE_PACKAGES = [
+        'sites',
+        'render',
+        'content',
+        'publication',
+        'media-publication',
+        'forms',
+        'extensions',
+        'delivery',
+    ];
+
+    /** @var list<string> */
+    private const array FORBIDDEN_CORE_PREFIXES = [
+        'FlexStore\\',
+        'Commerz\\',
+        'Studio\\Pickup\\',
+        'FlexCMS\\Chat\\',
+    ];
+
+    public function testPackageDependencyGraphIsAcyclicAndRespectsLayerBoundaries(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $finder = new NodeFinder();
+
+        /** @var array<string, array<string, true>> $graph */
+        $graph = [];
+        $upwardAppViolations = [];
+        $coreIsolationViolations = [];
+        $extensionsToPublicationViolations = [];
+
+        foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $pkg = basename($dir);
+            $src = $dir.'/src';
+            if (!is_dir($src)) {
+                continue;
+            }
+            $graph[$pkg] = [];
+
+            foreach (self::phpFiles($src) as $file) {
+                $rel = ltrim(str_replace($root, '', $file), '/');
+                $ast = $parser->parse((string) file_get_contents($file));
+                if ($ast === null) {
+                    continue;
+                }
+                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+
+                foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
+                    $fqcn = $nameNode->toString();
+                    $line = $nameNode->getStartLine();
+
+                    if (str_starts_with($fqcn, 'App\\')) {
+                        $upwardAppViolations[] = "{$rel}:{$line} -> {$fqcn}";
+                    }
+
+                    if (in_array($pkg, self::CMS_CORE_PACKAGES, true)) {
+                        foreach (self::FORBIDDEN_CORE_PREFIXES as $prefix) {
+                            if (str_starts_with($fqcn, $prefix)) {
+                                $coreIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
+                            }
+                        }
+                    }
+
+                    if ($pkg === 'extensions' && str_starts_with($fqcn, 'FlexCMS\\Publication\\')) {
+                        $extensionsToPublicationViolations[] = "{$rel}:{$line} -> {$fqcn}";
+                    }
+
+                    $target = self::ownerOf($fqcn);
+                    if ($target !== null && $target !== $pkg) {
+                        $graph[$pkg][$target] = true;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($upwardAppViolations)), 'Packages must not import upward App\\* classes.');
+        self::assertSame([], array_values(array_unique($coreIsolationViolations)), 'CMS core packages must not import Storefront/Commerz/StudioPickup/Chat.');
+        self::assertSame([], array_values(array_unique($extensionsToPublicationViolations)), 'Extensions package must not depend on Publication.');
+
+        $cycles = self::findCycles($graph);
+        self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));
+    }
+
+    public function testInstallerAndDeliveryTrustHaveZeroFrameworkImports(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $finder = new NodeFinder();
+        $violations = [];
+
+        foreach ([$root.'/installer/src', $root.'/packages/delivery/src/Trust'] as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+            foreach (self::phpFiles($dir) as $file) {
+                $rel = ltrim(str_replace($root, '', $file), '/');
+                $ast = $parser->parse((string) file_get_contents($file));
+                if ($ast === null) {
+                    continue;
+                }
+                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+
+                foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
+                    $fqcn = $nameNode->toString();
+                    if (str_starts_with($fqcn, 'Illuminate\\') || str_starts_with($fqcn, 'Laravel\\')) {
+                        $violations[] = "{$rel}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($violations)), 'installer/src and delivery/src/Trust must remain framework-free.');
+    }
+
+    private static function ownerOf(string $fqcn): ?string
+    {
+        foreach (self::NAMESPACE_OWNERS as $prefix => $owner) {
+            if (str_starts_with($fqcn, $prefix)) {
+                return $owner;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> */
+    private static function phpFiles(string $dir): array
+    {
+        $files = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($iterator as $file) {
+            if ($file instanceof \SplFileInfo && $file->isFile() && $file->getExtension() === 'php') {
+                $files[] = $file->getPathname();
+            }
+        }
+        sort($files);
+
+        return $files;
+    }
+
+    /**
+     * @param  array<string, array<string, true>>  $graph
+     * @return list<string>
+     */
+    private static function findCycles(array $graph): array
+    {
+        $cycles = [];
+        $state = []; // 0 = unvisited, 1 = visiting, 2 = done
+        $stack = [];
+
+        $dfs = static function (string $node) use (&$dfs, &$graph, &$state, &$stack, &$cycles): void {
+            $state[$node] = 1;
+            $stack[] = $node;
+            foreach (array_keys($graph[$node] ?? []) as $next) {
+                if (($state[$next] ?? 0) === 1) {
+                    $idx = array_search($next, $stack, true);
+                    $cycle = array_slice($stack, $idx !== false ? $idx : 0);
+                    $cycle[] = $next;
+                    $cycles[] = implode(' -> ', $cycle);
+                } elseif (($state[$next] ?? 0) === 0) {
+                    $dfs($next);
+                }
+            }
+            array_pop($stack);
+            $state[$node] = 2;
+        };
+
+        $nodes = array_keys($graph);
+        sort($nodes);
+        foreach ($nodes as $node) {
+            if (($state[$node] ?? 0) === 0) {
+                $dfs($node);
+            }
+        }
+
+        return array_values(array_unique($cycles));
+    }
+}

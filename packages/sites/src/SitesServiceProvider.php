@@ -6,7 +6,8 @@ namespace FlexCMS\Sites;
 
 use CoreX\Config\Data\CoreOptions;
 use CoreX\Context\Contracts\{ControlStoreIsolation, PhysicalBindingVerifier, WorkPrincipalAuthority};
-use FlexCMS\Sites\Context\{BoxedTenantContext, IndependentControlStore, InstallationMarker, SitePrincipalAuthority};
+use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Context\{BoxedTenantContext, GuestWorkScope, IndependentControlStore, InstallationMarker, SiteDataContext, SitePrincipalAuthority};
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -16,6 +17,10 @@ final class SitesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Capabilities\SiteCapabilities::class);
+        $this->app->singleton(SiteAccessGuard::class);
+        $this->app->scoped(SiteDataContext::class);
+        $this->app->scoped(GuestWorkScope::class);
+        $this->app->bind(Contracts\SiteDirectory::class, Internal\StoredSiteDirectory::class);
         $this->app->bind(Contracts\PageConsumers::class, Internal\StoredPageConsumers::class);
         if ($this->app->resolved(CoreOptions::class)) {
             throw new \LogicException('sites.early_options');

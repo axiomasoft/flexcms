@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
 use FlexCMS\Delivery\Installation\{Fpm, InstallIntent};
 use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
@@ -18,7 +18,7 @@ use Throwable;
 final readonly class DeploymentHealth
 {
     public function __construct(
-        private ProfileBootPlan $plan,
+        private ProfileRuntimeContext $plan,
         private IndependentControlStore $isolation,
         private WriteBarrier $barrier,
     ) {}
@@ -35,8 +35,8 @@ final readonly class DeploymentHealth
         $pin = (string)getenv('PROFILE_PLAN_SHA256');
         $file = $root.'/shared/write-barrier.json';
         $blocked = $this->barrier->isWriteBlocked($file);
-        $profile = $this->plan->profile;
-        $release = $this->plan->release['id'] ?? '';
+        $profile = $this->plan->profile();
+        $release = $this->plan->release()['id'] ?? '';
         $errors = [];
         $metrics = ['profile'=>in_array($profile, ['cms','store'], true) ? $profile : 'invalid',
             'blocked'=>(int)$blocked, 'php'=>PHP_VERSION_ID];
@@ -52,7 +52,7 @@ final readonly class DeploymentHealth
         };
 
         $check('cli', fn () => $release !== '' && $profile === $host['profile']
-            && $this->plan->schemaModules === SchemaComposition::CURRENT
+            && $this->plan->schemaModules() === SchemaComposition::CURRENT
             && in_array($profile, ['cms','store'], true) && $tree === realpath($root.'/current') && is_link($root.'/current')
             && $this->barrier->resolveBarrierFile() === $file && is_readable(dirname($file)));
         $check('host', static fn () => $host['tree'] === $tree && $release === $host['release'] && $pin === $host['plan']);

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Sites;
 
 use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Context\SiteDataContext;
 use Illuminate\Support\Facades\DB;
 
 final readonly class NodeOperation
@@ -51,14 +53,8 @@ final readonly class NodeOperation
             $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
             app(CurrentWorkScope::class)->assert($data, DB::connection());
             $key = $scope->key()->columns();
-            DB::table('sit_sites')->where($key)->sharedLock()->first();
-            DB::table('sit_users')->where($key)->where('subject_id', $data->principalId)->sharedLock()->first();
             // Keep the grant used by the final decision stable until the compare-and-set commits.
-            $subject = ['principal_type' => 'user', 'principal_id' => $data->principalId];
-            $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
-            DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', SitesModule::NODE)
-                ->sharedLock()->get(['action', 'scope']);
-            DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+            app(SiteAccessGuard::class)->lockForWrite($scope, $data->principalId);
             $node = DB::table('sit_nodes')->where($key)->where('id', $id);
             $current = (clone $node)->lockForUpdate()->value('version');
             $this->authorize->handle($scope, $viewer, $request)->enforce();
@@ -68,8 +64,9 @@ final readonly class NodeOperation
             return $version + 1;
         };
         // Stored work already owns its admission. Staff writes need one until commit or rollback.
-        return DB::transaction(fn () => app()->bound('sites.data')
-            ? app(WorkScopeRunner::class)->run(app('sites.data'), $write)
+        $dataContext = app(SiteDataContext::class);
+        return DB::transaction(fn () => $dataContext->has()
+            ? app(WorkScopeRunner::class)->run($dataContext->current(), $write)
             : $write());
     }
 

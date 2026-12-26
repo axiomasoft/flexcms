@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use App\Publication\HideExtension;
-use FlexCMS\Publication\Data\FallbackRequest;
-use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use Illuminate\Support\Facades\DB;
 
-final class DisablePackage
+/**
+ * Persists the extension disable decision inside Extensions' own transaction.
+ * Publication fallback coordination lives in host `App\Publication\DisableExtensionCoordinator`.
+ */
+final class DisablePackage implements DisablePackageAction
 {
     public function handle(SiteScope $site, Viewer $viewer, array $input): string
     {
@@ -31,19 +33,6 @@ final class DisablePackage
             }
         });
 
-        // The deny above survives an unavailable Publication service. A replay can finish the same bounded request.
-        if ($input['generation'] !== null) {
-            try {
-                app(HideExtension::class)->handle($site, $viewer, new FallbackRequest(
-                    ReadGrant::reference($input['package'], $input['digest'], $input['expected']),
-                    $input['generation'], 'ext-'.$input['operation'],
-                ));
-            } catch (PublicationException $e) {
-                if (!in_array($e->errorCode, ['unknown_extension_package', 'extension_not_used_in_publication'], true)) {
-                    throw new Denied('fallback', 409);
-                }
-            }
-        }
         return $input['operation'];
     }
 }

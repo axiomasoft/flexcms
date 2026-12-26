@@ -73,15 +73,9 @@ final readonly class RotateRestoreEpoch
                 ]);
 
             // Expire any in-flight extension leases from the old epoch so old workers cannot commit.
-            if ($this->tableExists($app, 'ext_requests')) {
-                $app->table('ext_requests')
-                    ->where('installation_id', $reservation->installationId)
-                    ->whereIn('stage', ['claimed', 'verified', 'prepared'])
-                    ->update([
-                        'lease_owner' => null,
-                        'lease_until' => null,
-                        'stage' => 'requested',
-                    ]);
+            if ($this->tableExists($app, 'ext_requests') && app()->bound('flexcms.recovery.extension_grants')) {
+                app('flexcms.recovery.extension_grants')
+                    ->expireInFlightRequests($app, $reservation->installationId);
             }
 
             return $this->readMarker->on($app);

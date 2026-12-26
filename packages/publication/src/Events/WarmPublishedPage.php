@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Events;
 
 use CoreX\Messaging\Data\MessageEnvelope;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\WarmResult;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Sites\SiteScope;
@@ -26,7 +26,7 @@ use FlexCMS\Sites\Viewer;
 final readonly class WarmPublishedPage
 {
     public function __construct(
-        private GenerationRows $generations,
+        private GenerationRepository $generations,
         private PageCache $cache,
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
     ) {}

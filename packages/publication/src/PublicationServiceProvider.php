@@ -6,14 +6,17 @@ namespace FlexCMS\Publication;
 
 use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Internal\ArrayMessageContractRegistry;
+use CoreX\Messaging\Data\MessageContract;
+use CoreX\Messaging\Exceptions\UnknownMessageContract;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
+use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationChanged;
 use FlexCMS\Publication\Events\WarmPublishedPage;
@@ -52,10 +55,38 @@ final class PublicationServiceProvider extends ServiceProvider
             if ($registry->has('publication.changed', 1)) {
                 return $registry;
             }
-            $contracts = $registry->all();
-            $contracts[] = PublicationChanged::contract(PublicationModule::PACKAGE);
+            $contract = PublicationChanged::contract(PublicationModule::PACKAGE);
 
-            return new ArrayMessageContractRegistry($contracts);
+            return new class($registry, $contract) implements MessageContractRegistry
+            {
+                public function __construct(
+                    private readonly MessageContractRegistry $inner,
+                    private readonly MessageContract $contract,
+                ) {}
+
+                public function has(string $name, int $version): bool
+                {
+                    return ($name === $this->contract->name && $version === $this->contract->version)
+                        || $this->inner->has($name, $version);
+                }
+
+                public function get(string $name, int $version): MessageContract
+                {
+                    if ($name === $this->contract->name && $version === $this->contract->version) {
+                        return $this->contract;
+                    }
+
+                    return $this->inner->get($name, $version);
+                }
+
+                public function all(): array
+                {
+                    $contracts = [...$this->inner->all(), $this->contract];
+                    usort($contracts, static fn (MessageContract $a, MessageContract $b): int => strcmp($a->id(), $b->id()));
+
+                    return $contracts;
+                }
+            };
         });
 
         $this->app->singleton(PublicationAuthorizer::class);
@@ -64,20 +95,24 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
+        $this->app->singleton(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore());
         $this->app->singletonIf(PageCache::class, static fn (): PageCache => new InMemoryPageCache());
 
-        $this->app->scoped(GenerationRows::class, static fn (): GenerationRows => new GenerationRows());
+        $this->app->scoped(GenerationRows::class, static fn ($app): GenerationRows => new GenerationRows(
+            guards: $app->tagged(PublicationGuard::class),
+        ));
+        $this->app->bind(GenerationRepository::class, static fn ($app): GenerationRepository => $app->make(GenerationRows::class));
 
         $this->app->bind(CompareImpact::class, static fn ($app): CompareImpact => new CompareImpact(
-            documentRows: $app->make(DocumentRows::class),
+            documentRows: $app->make(DocumentRepository::class),
             collectReferences: $app->make(CollectReferences::class),
             resolveField: $app->make(ResolveField::class),
         ));
 
         $this->app->bind(PreparePublication::class, static fn ($app): PreparePublication => new PreparePublication(
-            generations: $app->make(GenerationRows::class),
-            documentRows: $app->make(DocumentRows::class),
+            generations: $app->make(GenerationRepository::class),
+            documentRows: $app->make(DocumentRepository::class),
             compareImpact: $app->make(CompareImpact::class),
             compileRoutes: $app->make(CompileRoutes::class),
             validateDocument: $app->make(ValidateDocument::class),
@@ -91,8 +126,8 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(Publish::class, static fn ($app): Publish => new Publish(
-            generations: $app->make(GenerationRows::class),
-            documentRows: $app->make(DocumentRows::class),
+            generations: $app->make(GenerationRepository::class),
+            documentRows: $app->make(DocumentRepository::class),
             compareImpact: $app->make(CompareImpact::class),
             candidates: $app->make(CandidateStore::class),
             outbox: $app->make(Outbox::class),
@@ -102,19 +137,19 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(PrepareExtensionFallback::class, static fn ($app): PrepareExtensionFallback => new PrepareExtensionFallback(
-            generations: $app->make(GenerationRows::class),
-            documentRows: $app->make(DocumentRows::class),
+            generations: $app->make(GenerationRepository::class),
+            documentRows: $app->make(DocumentRepository::class),
             compareImpact: $app->make(CompareImpact::class),
             candidates: $app->make(CandidateStore::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
 
         $this->app->bind(ContainsGrant::class, static fn ($app): ContainsGrant => new ContainsGrant(
-            generations: $app->make(GenerationRows::class),
+            generations: $app->make(GenerationRepository::class),
         ));
 
         $this->app->bind(WarmPublishedPage::class, static fn ($app): WarmPublishedPage => new WarmPublishedPage(
-            generations: $app->make(GenerationRows::class),
+            generations: $app->make(GenerationRepository::class),
             cache: $app->make(PageCache::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
@@ -124,8 +159,8 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(ResolvePage::class, static fn ($app): ResolvePage => new ResolvePage(
-            generations: $app->make(GenerationRows::class),
-            documentRows: $app->make(DocumentRows::class),
+            generations: $app->make(GenerationRepository::class),
+            documentRows: $app->make(DocumentRepository::class),
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
@@ -142,13 +177,20 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(ReadPublishedPage::class, static fn ($app): ReadPublishedPage => new ReadPublishedPage(
-            generations: $app->make(GenerationRows::class),
-            documentRows: $app->make(DocumentRows::class),
+            generations: $app->make(GenerationRepository::class),
+            documentRows: $app->make(DocumentRepository::class),
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
             renderPage: new RenderPage(),
-            publicBlocks: $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null,
+            publicBlocks: (static function ($app): ?Contracts\PublicBlockPresenter {
+                $registry = $app->make(PublicBlockPresenterRegistry::class);
+                if ($registry->hasAny()) {
+                    return $registry;
+                }
+
+                return $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null;
+            })($app),
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
             releaseStore: $app->make(ReleaseStore::class),

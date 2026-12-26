@@ -502,7 +502,7 @@ final readonly class PointRows
     public function runScopedWrite(SiteScope $scope, Closure $work): mixed
     {
         $this->assertActiveScope($scope);
-        if (! app()->bound('sites.data')) {
+        if (! app(\FlexCMS\Sites\Context\SiteDataContext::class)->has()) {
             throw new Denied('principal', 403);
         }
 

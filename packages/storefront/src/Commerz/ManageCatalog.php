@@ -46,7 +46,7 @@ final readonly class ManageCatalog
 
     private function authorize(SiteScope $site): void
     {
-        if (!app()->bound('sites.data') || !app()->bound(Viewer::class)) {
+        if (!app(\FlexCMS\Sites\Context\SiteDataContext::class)->has() || !app()->bound(Viewer::class)) {
             throw new Denied;
         }
         app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('catalog', 'manage', []))->enforce();
@@ -96,7 +96,7 @@ final readonly class ManageCatalog
     public function submit(SiteScope $site, Closure $payload): array
     {
         $this->authorize($site);
-        $scope = app('sites.data');
+        $scope = app(\FlexCMS\Sites\Context\SiteDataContext::class)->current();
         return $this->transactions->run(fn () => app(WorkScopeRunner::class)->run($scope, function () use ($site, $scope, $payload) {
             app(CurrentWorkScope::class)->assert($scope, DB::connection());
             $this->guard->exclusive();

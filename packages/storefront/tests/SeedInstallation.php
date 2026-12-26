@@ -84,22 +84,23 @@ final class SeedInstallation
             'domain' => 'a.test', 'targetDir' => $location->rootDir, 'testMode' => true, 'activationKey' => $key,
             'adminEmail' => 'admin@a.test', 'adminPassword' => bin2hex(random_bytes(16))];
         $runtime = ['format' => 'runtime.v1'];
+        $pgPassword = getenv('DB_PASSWORD') ?: 'postgres';
         foreach (PlanInstall::CONNECTIONS as $name) {
             $prefix = $name === 'app' ? 'DB_' : 'DB_CONTROL_';
             $host = getenv($prefix.'HOST');
             $database = getenv($prefix.'DATABASE');
-            $db = new PostgresConnection(new \PDO("pgsql:host=$host;dbname=$database", 'postgres', 'postgres'));
+            $db = new PostgresConnection(new \PDO("pgsql:host=$host;dbname=$database", 'postgres', $pgPassword));
             DisposableDatabaseGuard::fromEnvironment()->resetPublicSchema($db, $database);
             $db->statement('grant usage on schema public to site_runtime');
             $db->disconnect();
             $input[$name.'Db'] = compact('host', 'database') + ['port' => 5432, 'username' => 'postgres',
-                'password' => 'postgres', 'marker' => "$name-volume"];
+                'password' => $pgPassword, 'marker' => "$name-volume"];
             $runtime[$name] = ['username' => 'site_runtime', 'password' => 'Runtime-Test-Password'];
         }
         mkdir($location->privateDir, 0700, true);
         (new PrivateState())->atomicWriteAndVerify($location->privateDir.'/runtime.json', json_encode($runtime, JSON_THROW_ON_ERROR), 0600);
 
-        $issuer = PublisherStore::connectPgsql(getenv('T05_ISSUER_PG_HOST'), 5432, getenv('T05_ISSUER_PG_DB'), 'postgres', 'postgres');
+        $issuer = PublisherStore::connectPgsql(getenv('T05_ISSUER_PG_HOST'), 5432, getenv('T05_ISSUER_PG_DB'), 'postgres', $pgPassword);
         $issuer->resetSchema();
         $keys = PublisherKeyring::deterministicTestFixture();
         $keys->saveToFile("$dir/keys.json");

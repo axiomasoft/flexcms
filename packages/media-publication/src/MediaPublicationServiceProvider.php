@@ -22,6 +22,8 @@ final class MediaPublicationServiceProvider extends ServiceProvider
         SchemaExtensions::registerProviders($this->app, Internal\SchemaSets::class);
         $this->app->scoped(Internal\UploadAttempt::class);
         $this->app->scoped(MediaPolicy::class, SiteMediaPolicy::class);
+        $this->app->scoped(Contracts\MediaGrantRepository::class, Internal\Grants::class);
+        $this->app->scoped('flexcms.recovery.media_grants', Internal\Grants::class);
         $this->app['config']->set('corex-media.conversion.thumbnail', [
             'max_width' => 960, 'max_height' => 960, 'max_pixels' => 8000000, 'max_output_bytes' => 2097152,
         ]);

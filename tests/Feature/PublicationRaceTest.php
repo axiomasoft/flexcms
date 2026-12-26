@@ -164,7 +164,6 @@ final class PublicationRaceTest extends PublicationTestCase
                 documentRows: new DocumentRows($readerConn),
                 registry: app(BlockRegistry::class),
                 cache: app(PageCache::class),
-                listPickupPoints: app(ListPickupPoints::class),
             );
             $readerAResult = $this->asGuestA(fn () => $readerA->handle(
                 scope: $this->siteA,

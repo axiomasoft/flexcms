@@ -6,6 +6,7 @@ namespace FlexCMS\Publication;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\MenuBody;
@@ -17,11 +18,11 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\Internal\Grants;
 use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ChangeSet;
@@ -33,7 +34,6 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
@@ -42,6 +42,7 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ThemeSelection;
 use FlexCMS\Render\Themes\BuildLayers;
 use FlexCMS\Sites\Contracts\PageConsumers;
+use FlexCMS\Sites\Contracts\SiteDirectory;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
@@ -58,8 +59,8 @@ use Illuminate\Support\Facades\DB;
 final class PreparePublication
 {
     public function __construct(
-        private readonly GenerationRows $generations,
-        private readonly DocumentRows $documentRows,
+        private readonly GenerationRepository $generations,
+        private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CompileRoutes $compileRoutes,
         private readonly ValidateDocument $validateDocument,
@@ -658,7 +659,7 @@ final class PreparePublication
                 'RestrictionJournal is required to verify media publication grants.',
             );
         }
-        $grantsRepo = new Grants(app(RestrictionJournal::class));
+        $grantsRepo = app(MediaGrantRepository::class);
 
         /** @var array<string, array<string, mixed>> $matchedByNodeLoc */
         $matchedByNodeLoc = [];
@@ -970,25 +971,14 @@ final class PreparePublication
 
     private function resolveCanonicalDomain(SiteScope $scope): string
     {
-        $row = DB::table('sit_sites')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->first(['canonical_domain']);
-
-        return ($row !== null && is_string($row->canonical_domain) && $row->canonical_domain !== '')
-            ? $row->canonical_domain
-            : 'site.test';
+        return app(SiteDirectory::class)->canonicalDomain($scope) ?? 'site.test';
     }
 
     /** @return list<string> */
     private function resolveSiteDomainAliases(SiteScope $scope, string $canonicalDomain): array
     {
         $canonicalLower = strtolower($canonicalDomain);
-        $hosts = DB::table('sit_domains')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->pluck('host')
-            ->all();
+        $hosts = app(SiteDirectory::class)->domainHosts($scope);
 
         $aliases = [];
         foreach ($hosts as $h) {

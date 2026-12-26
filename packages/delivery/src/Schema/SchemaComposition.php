@@ -19,11 +19,11 @@ final class SchemaComposition
     ];
 
     public const array PROVIDERS = [
-        'flexcms/content' => \FlexCMS\Content\Internal\SchemaSets::class,
-        'flexcms/extensions' => \FlexCMS\Extensions\SchemaSets::class,
-        'flexcms/forms' => \FlexCMS\Forms\SchemaSets::class,
-        'flexcms/media-publication' => \FlexCMS\MediaPublication\Internal\SchemaSets::class,
-        'flexcms/publication' => \FlexCMS\Publication\Internal\SchemaSets::class,
+        'flexcms/content' => 'FlexCMS\\Content\\Internal\\SchemaSets',
+        'flexcms/extensions' => 'FlexCMS\\Extensions\\SchemaSets',
+        'flexcms/forms' => 'FlexCMS\\Forms\\SchemaSets',
+        'flexcms/media-publication' => 'FlexCMS\\MediaPublication\\Internal\\SchemaSets',
+        'flexcms/publication' => 'FlexCMS\\Publication\\Internal\\SchemaSets',
     ];
 
     /** @var array<string, string> */

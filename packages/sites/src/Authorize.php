@@ -6,6 +6,8 @@ namespace FlexCMS\Sites;
 
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Data\Enums\FieldUse;
+use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
 use FlexCMS\Sites\Fields\SiteFieldPolicy;
 use FlexCMS\Sites\Queries\VisibleRecords;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +46,8 @@ final class Authorize
                 && $request->fields === [] && $request->record === null && auth()->guest()
                 && app()->bound(\FlexCMS\Sites\Context\PublicAction::class)
                 && app(\FlexCMS\Sites\Context\PublicAction::class) === \FlexCMS\Sites\Context\PublicAction::SubmitForm
-                && app()->bound(\FlexCMS\Publication\Contracts\PublicBlockPresenter::class)) {
+                && app()->bound(PublicFormSubmissionGate::class)
+                && app(PublicFormSubmissionGate::class)->allowsSubmissions()) {
                 return $allow;
             }
             return $request->resource === 'pages' && $request->action === 'read_public'
@@ -66,14 +69,7 @@ final class Authorize
                 return $deny;
             }
             if (DB::transactionLevel() > 0) {
-                $key = $scope->key()->columns();
-                DB::table('sit_sites')->where($key)->sharedLock()->first();
-                DB::table('sit_users')->where($key)->where('subject_id', $principal->principalId())->sharedLock()->first();
-                $subject = ['principal_type' => 'user', 'principal_id' => $principal->principalId()];
-                $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
-                DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', SitesModule::NODE)
-                    ->sharedLock()->get(['action']);
-                DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+                app(SiteAccessGuard::class)->lockForWrite($scope, $principal->principalId());
             }
             return $checker->allowed($principal, SitesModule::NODE, 'panel')
                 && $checker->allowed($principal, SitesModule::NODE, 'catalog') ? $allow : $deny;

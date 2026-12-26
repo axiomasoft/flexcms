@@ -8,7 +8,8 @@ use Closure;
 use Commerz\Identity\IdempotencyKey;
 use Commerz\Operations\Fingerprint;
 use Commerz\Sales\Carts\Data\CartId;
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkPrincipalAuthority, WorkScopeRunner};
+use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use FlexCMS\Sites\Context\GuestWorkScope;
 use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Support\Facades\DB;
@@ -41,18 +42,14 @@ final readonly class CartAccess
     public function write(SiteScope $site, Viewer $viewer, Closure $action): mixed
     {
         $subject = $this->subject($site, $viewer);
-        $previous = app(WorkPrincipalAuthority::class);
-        app()->instance(WorkPrincipalAuthority::class, new GuestPrincipal($site, $subject));
-        try {
+        return app(GuestWorkScope::class)->run(new GuestPrincipal($site, $subject), function () use ($action) {
             $scope = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
             return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $scope, $action) {
                 app(CurrentWorkScope::class)->assert($scope, $db);
                 $this->binding->assertTransaction();
                 return $action();
             }));
-        } finally {
-            app()->instance(WorkPrincipalAuthority::class, $previous);
-        }
+        });
     }
 
     private function grant(SiteScope $site, Viewer $viewer, CartId $cart): array

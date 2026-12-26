@@ -7,15 +7,14 @@ namespace FlexCMS\Extensions;
 use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Sites\{SiteScope, Viewer};
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Throwable;
 
-final class ReadGrant implements ExtensionGate
+final class ReadGrant
 {
-    public function __construct(private readonly ?ExtensionGate $prior = null) {}
+    public function __construct() {}
 
     /** Publication keys fallbackPackages by package. Pin the exact binding, including its generation. */
     public static function reference(string $id, string $digest, int $version): string
@@ -43,9 +42,6 @@ final class ReadGrant implements ExtensionGate
 
     public function forRender(SiteScope $scope, string $package, int $grantVersion): array
     {
-        if (!str_contains($package, '@') && $this->prior) {
-            return $this->prior->forRender($scope, $package, $grantVersion);
-        }
         $id = explode('@', $package, 2)[0];
         $grant = $this->current($scope, $id)[0] ?? null;
         $allowed = $grant && $grant->version === $grantVersion

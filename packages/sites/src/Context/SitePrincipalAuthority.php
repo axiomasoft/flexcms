@@ -14,7 +14,16 @@ use FlexCMS\Sites\Denied;
 
 final readonly class SitePrincipalAuthority implements WorkPrincipalAuthority
 {
-    public function __construct(private SiteUserProvider $users, private WorkAuthentication $auth) {}
+    public function __construct(
+        private SiteUserProvider $users,
+        private WorkAuthentication $auth,
+        private ?GuestWorkScope $guestScope = null,
+    ) {}
+
+    private function activeGuest(): ?WorkPrincipalAuthority
+    {
+        return $this->guestScope?->current();
+    }
 
     private function verified(TenantContext $context): SiteUser
     {
@@ -27,11 +36,17 @@ final readonly class SitePrincipalAuthority implements WorkPrincipalAuthority
 
     public function current(TenantContext $context): ScopePrincipal
     {
+        if (($guest = $this->activeGuest()) !== null) {
+            return $guest->current($context);
+        }
         return new ScopePrincipal('user', $this->verified($context)->principalId());
     }
 
     public function run(DataScope $scope, TenantContext $context, bool $durable, Closure $work): mixed
     {
+        if (($guest = $this->activeGuest()) !== null) {
+            return $guest->run($scope, $context, $durable, $work);
+        }
         if ($durable !== app()->bound(\FlexCMS\Sites\Queue\SiteJobPayload::class)) {
             throw new Denied('job');
         }

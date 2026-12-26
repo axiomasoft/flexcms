@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\{DocumentKey, MenuBody, PageBody, RevisionKey};
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\PageWorkspace;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\{GenerationRef, Manifest, PublicationCandidate, PublishInput};
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Http\PublicationRoutes;
-use FlexCMS\Publication\Internal\{GenerationRows, PublicationAuthorizer};
+use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\{PreparePublication, Publish};
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Auth\SiteUser;
@@ -24,16 +25,39 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class PublicationPanel
 {
+    public static function hostAllowed(string $domain): bool
+    {
+        $allowed = config('flexcms.publication.allowed_hosts', ['*']);
+        if (!is_array($allowed) || $allowed === []) {
+            return false;
+        }
+        $normalized = strtolower(trim($domain));
+        foreach ($allowed as $pattern) {
+            if (!is_string($pattern) || $pattern === '') {
+                continue;
+            }
+            $pattern = strtolower(trim($pattern));
+            if ($pattern === '*' || $pattern === $normalized) {
+                return true;
+            }
+            if (str_starts_with($pattern, '*.') && str_ends_with($normalized, substr($pattern, 1))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function localDomain(string $domain): bool
     {
-        return str_ends_with($domain, '.test') || str_ends_with($domain, '.localhost') || $domain === 'localhost';
+        return self::hostAllowed($domain);
     }
 
     public function __invoke(Request $request): Response
     {
         try {
             $input = SiteInput::http($request);
-            if (!self::localDomain($input->domain)) {
+            if (!self::hostAllowed($input->domain)) {
                 throw new Denied('domain', 404);
             }
             $site = app(ResolveSite::class)->handle($input);
@@ -54,7 +78,7 @@ final class PublicationPanel
                 $binding = hash('sha256', json_encode([
                     'publication.confirm', $site->installationId, $site->siteId, $principal->getAuthIdentifier(), $session,
                 ], JSON_THROW_ON_ERROR));
-                $rows = app(GenerationRows::class);
+                $rows = app(GenerationRepository::class);
                 if (!$request->isMethod('POST')) {
                     return $this->index($site, $viewer, $rows);
                 }
@@ -105,12 +129,12 @@ final class PublicationPanel
         }
     }
 
-    private function generation(SiteScope $site, GenerationRows $rows, int $number): Manifest
+    private function generation(SiteScope $site, GenerationRepository $rows, int $number): Manifest
     {
         return $rows->load($site, new GenerationRef($site->installationId, $site->siteId, $number));
     }
 
-    private function index(SiteScope $site, Viewer $viewer, GenerationRows $rows): Response
+    private function index(SiteScope $site, Viewer $viewer, GenerationRepository $rows): Response
     {
         $base = $rows->load($site, $rows->head($site));
         $history = [];
@@ -123,7 +147,7 @@ final class PublicationPanel
             $history[] = $item + ['changes' => $this->diff($previous, $current), 'theme' => $current->theme];
             $previous = $current;
         }
-        $documents = app(DocumentRows::class);
+        $documents = app(DocumentRepository::class);
         $locales = PanelChanges::locales($site, $base);
         $drafts = $paths = [];
         foreach ($base?->routes ?? [] as $route) {
@@ -196,7 +220,7 @@ final class PublicationPanel
         foreach ($manifest->nodes as $id => $locales) {
             foreach ($locales as $locale => $revision) {
                 $key = new RevisionKey(new DocumentKey($site, $id, $locale), $revision);
-                $body = app(DocumentRows::class)->read($site, $key)->body;
+                $body = app(DocumentRepository::class)->read($site, $key)->body;
                 if ($body instanceof PageBody) {
                     $pages[] = [$body->seo['title'] ?? $body->slug, $paths[$locale][$id], isset($affected[$id][$locale])];
                 } elseif ($body instanceof MenuBody) {

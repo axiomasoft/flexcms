@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
@@ -14,7 +15,6 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ImpactReport;
 use FlexCMS\Publication\Exceptions\PublicationException;
@@ -33,7 +33,7 @@ use FlexCMS\Sites\Viewer;
 final class CompareImpact
 {
     public function __construct(
-        private readonly DocumentRows $documentRows,
+        private readonly DocumentRepository $documentRows,
         private readonly CollectReferences $collectReferences = new CollectReferences(),
         private readonly ResolveField $resolveField = new ResolveField(),
     ) {}

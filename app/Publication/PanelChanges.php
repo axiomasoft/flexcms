@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\{DocumentKey, PageBody, RevisionKey, SectionBody};
 use FlexCMS\Content\Editing\PrepareImages;
-use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\{SealRequest, SealRevision};
 use FlexCMS\MediaPublication\{GrantRef, PreparedGrant};
 use FlexCMS\Publication\BlockSnapshotRegistry;
@@ -20,7 +20,7 @@ use FlexCMS\Sites\{SiteScope, Viewer};
 final readonly class PanelChanges
 {
     public function __construct(
-        private DocumentRows $rows,
+        private DocumentRepository $rows,
         private SealRevision $seal,
         private PrepareImages $images,
         private BlockRegistry $registry,

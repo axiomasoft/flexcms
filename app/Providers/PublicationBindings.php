@@ -11,8 +11,9 @@ use App\Publication\StudioPoints;
 use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
 use FlexCMS\MediaPublication\Contracts\Retention;
 use FlexCMS\Publication\Contracts\ExtensionGate;
+use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
@@ -72,9 +73,10 @@ final class PublicationBindings extends ServiceProvider
             }
         });
         $this->app->bind(\FlexCMS\Content\Editing\PrepareImages::class, \App\Publication\PreparePageImages::class);
+        $this->app->bind(\FlexCMS\Delivery\Installation\Contracts\HomePublisher::class, \App\Publication\PublishHome::class);
         $this->app->scoped(ActiveImageUses::class, static fn ($app): ActiveImageUses => new ActiveImageUses(
             containsGrant: $app->make(ContainsGrant::class),
-            generations: $app->make(GenerationRows::class),
+            generations: $app->make(GenerationRepository::class),
         ));
         $this->app->scoped(ActiveGrantUses::class, static fn ($app): ActiveGrantUses => $app->make(ActiveImageUses::class));
         $this->app->scoped(Retention::class, static fn ($app): Retention => $app->make(ActiveImageUses::class));
@@ -87,9 +89,41 @@ final class PublicationBindings extends ServiceProvider
         $this->app->bind(HideExtension::class, static fn ($app): HideExtension => new HideExtension(
             prepareFallback: $app->make(PrepareExtensionFallback::class),
             publish: $app->make(Publish::class),
-            generations: $app->make(GenerationRows::class),
+            generations: $app->make(GenerationRepository::class),
             authorizer: $app->make(PublicationAuthorizer::class),
         ));
+
+        if (class_exists(\FlexCMS\Extensions\ReadGrant::class)) {
+            $this->app->extend(ExtensionGate::class, static fn (ExtensionGate $prior, $app): ExtensionGate => new \App\Publication\ExtensionGateAdapter(
+                $app->make(\FlexCMS\Extensions\ReadGrant::class),
+                $prior,
+            ));
+            $this->app->bind(
+                \FlexCMS\Extensions\Contracts\DisablePackageAction::class,
+                static fn ($app): \FlexCMS\Extensions\Contracts\DisablePackageAction => new \App\Publication\DisableExtensionCoordinator(
+                    disablePackage: $app->make(\FlexCMS\Extensions\DisablePackage::class),
+                    hideExtension: $app->make(HideExtension::class),
+                ),
+            );
+            $this->app->bind(
+                \FlexCMS\Extensions\Contracts\PublicationHeadReader::class,
+                static fn ($app): \FlexCMS\Extensions\Contracts\PublicationHeadReader => new class($app->make(GenerationRepository::class)) implements \FlexCMS\Extensions\Contracts\PublicationHeadReader {
+                    public function __construct(private readonly GenerationRepository $generations) {}
+
+                    public function currentGeneration(\FlexCMS\Sites\SiteScope $site): ?int
+                    {
+                        return $this->generations->head($site)->generation;
+                    }
+                },
+            );
+            $this->app->singleton(\App\Publication\ExtensionPublicationGuard::class, static fn ($app): \App\Publication\ExtensionPublicationGuard => new \App\Publication\ExtensionPublicationGuard(
+                generations: $app->make(GenerationRepository::class),
+                documents: $app->make(\FlexCMS\Content\Contracts\DocumentRepository::class),
+                grants: $app->make(\FlexCMS\Extensions\ReadGrant::class),
+                blocks: $app->make(\FlexCMS\Render\Data\BlockRegistry::class),
+            ));
+            $this->app->tag(\App\Publication\ExtensionPublicationGuard::class, PublicationGuard::class);
+        }
 
         if (class_exists(PreparePointSnapshot::class) && class_exists(ConfirmPointSnapshot::class)) {
             $this->app->scoped(StudioPoints::class, static fn ($app): StudioPoints => new StudioPoints(

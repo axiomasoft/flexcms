@@ -44,6 +44,26 @@ final readonly class ProfileRuntimeContextAdapter implements ProfileRuntimeConte
         return $this->plan()->release;
     }
 
+    public function lock(): string
+    {
+        return $this->plan()->lock;
+    }
+
+    public function schemaMap(): string
+    {
+        return $this->plan()->schemaMap;
+    }
+
+    public function writers(): array
+    {
+        return $this->plan()->writers;
+    }
+
+    public function permissions(): array
+    {
+        return $this->plan()->permissions();
+    }
+
     public function hasCapability(string $capability): bool
     {
         return $this->app->bound(SiteCapabilities::class)

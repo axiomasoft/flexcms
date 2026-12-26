@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
-use FlexCMS\Publication\Contracts\PublicBlockPresenter;
+use FlexCMS\Publication\PublicBlockPresenterRegistry;
 use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
+use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
 use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +18,16 @@ final class FormsServiceProvider extends ServiceProvider
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
-        $this->app->bind(PublicBlockPresenter::class, PresentForm::class);
+        $this->app->singleton(PresentForm::class);
+        $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, $app): void {
+            $registry->registerForType('forms.contact', $app->make(PresentForm::class));
+        });
+        $this->app->singleton(PublicFormSubmissionGate::class, static fn (): PublicFormSubmissionGate => new class implements PublicFormSubmissionGate {
+            public function allowsSubmissions(): bool
+            {
+                return true;
+            }
+        });
         if (class_exists(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)) {
             $this->app->afterResolving(\FlexCMS\Sites\Capabilities\SiteCapabilities::class, static function (\FlexCMS\Sites\Capabilities\SiteCapabilities $capabilities): void {
                 $capabilities->enable('forms');
@@ -37,7 +47,7 @@ final class FormsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(dirname(__DIR__).'/resources/views', 'forms');
-        Route::middleware(['web', \App\Bridge\Admin\RequireSite::class])->prefix('admin')->group(static function () {
+        Route::middleware(['web', 'flexcms.admin.site'])->prefix('admin')->group(static function () {
             Route::get('inbox', static fn (Inbox $inbox) => response()->view('forms::inbox',
                 ['messages' => $inbox->index()], 200, ['Cache-Control' => 'private, no-store']));
             Route::post('inbox/{receipt}/delete', static function (string $receipt, Inbox $inbox) {

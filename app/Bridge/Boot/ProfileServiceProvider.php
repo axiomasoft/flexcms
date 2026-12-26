@@ -61,6 +61,9 @@ final class ProfileServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->bound('router')) {
+            $this->app['router']->aliasMiddleware('flexcms.admin.site', \App\Bridge\Admin\RequireSite::class);
+        }
         $isRelease = $this->app->make(ProfileBootPlan::class)->release !== [];
         if ($isRelease) {
             // The release host boots without withRouting(). Providers can name routes after adding them.

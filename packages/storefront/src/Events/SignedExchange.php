@@ -183,7 +183,8 @@ final readonly class SignedExchange
      */
     private function validatedConfig(DeliveryAttempt $attempt): array
     {
-        if (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true) {
+        $requireSandbox = (bool) config('storefront.sandbox_mode', true);
+        if ($requireSandbox && (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true)) {
             throw DeliveryException::permanent('test_mode_mismatch');
         }
         $baseUrl = rtrim((string) config('storefront.receiver.baseUrl', ''), '/');

@@ -148,7 +148,8 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     public function assertDeliveryAllowed(string $claimedEpoch): void
     {
-        if (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true) {
+        $requireSandbox = (bool) config('storefront.sandbox_mode', true);
+        if ($requireSandbox && (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true)) {
             throw DeliveryException::permanent('test_mode_mismatch');
         }
         if (config('storefront.receiver.paused') === true) {
@@ -177,15 +178,12 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
     /** The app schema enforces one installation. Pin its identity across the exchange. */
     public function installation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
     {
-        $marker = $db->table('dlv_installations')->useWritePdo()->where('profile', 'store');
-        if ($installationId !== null) {
-            $marker->where('installation_id', $installationId);
-        }
-        if ($lock) {
-            $marker->lockForUpdate();
-        }
-
-        return $marker->first(['installation_id', 'restore_epoch']);
+        return app(\FlexCMS\Delivery\Contracts\InstallationMarkerReader::class)->findInstallation(
+            db: $db,
+            profile: 'store',
+            installationId: $installationId,
+            lock: $lock,
+        );
     }
 
     public function assertLocalOrderMatchesStore(string $orderId, ?string $installationId = null): void
@@ -212,26 +210,27 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
         // The cart records the original site even after a restore invalidates guest access.
         // Never use the old guest grant to authorize a request.
-        $steps = $db->table('str_cart_access as cart')->useWritePdo()
-            ->join('dlv_steps as step', function ($join) {
-                $join->on('step.installation_id', 'cart.installation_id')->on('step.site_id', 'cart.site_id');
-            })
-            ->where('cart.installation_id', $installationId)
-            ->where('cart.cart_id', $accepted->cart->value)
-            ->where('step.step', 'storefront.v1')->where('step.stage', 'done')
-            ->limit(2);
+        $cartQuery = $db->table('str_cart_access')->useWritePdo()
+            ->where('installation_id', $installationId)
+            ->where('cart_id', $accepted->cart->value);
         if (app()->bound(SiteScope::class)) {
-            $site = app(SiteScope::class);
-            $steps->where('cart.installation_id', $site->installationId)->where('cart.site_id', $site->siteId);
+            $cartQuery->where('site_id', app(SiteScope::class)->siteId);
         }
         if ($db->transactionLevel() > 0) {
-            $steps->sharedLock();
+            $cartQuery->sharedLock();
         }
-        $steps = $steps->get(['step.result_refs', 'step.postcondition_digest']);
-        if ($steps->count() !== 1) {
+        $siteIds = array_values(array_unique(array_map(strval(...), $cartQuery->pluck('site_id')->all())));
+        $steps = app(\FlexCMS\Delivery\Contracts\InstallationMarkerReader::class)->findCompletedStepsForSites(
+            db: $db,
+            installationId: $installationId,
+            siteIds: $siteIds,
+            step: 'storefront.v1',
+            sharedLock: $db->transactionLevel() > 0,
+        );
+        if (count($steps) !== 1) {
             throw DeliveryException::permanent('missing_order');
         }
-        $step = $steps->first();
+        $step = $steps[0];
         $refs = CanonicalJson::decodeStrict($step->result_refs);
         if (!hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
             || ($refs['testMode'] ?? null) !== true

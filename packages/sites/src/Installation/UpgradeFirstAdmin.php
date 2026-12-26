@@ -6,7 +6,7 @@ namespace FlexCMS\Sites\Installation;
 
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
-use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Sites\Support\CanonicalJson;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\{Denied, EditorialAccess, SitesModule};
 use Illuminate\Support\Facades\DB;

@@ -35,7 +35,6 @@ final class CollectPageReferences
     ];
 
     public function __construct(
-        private readonly ?object $listPickupPoints = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 

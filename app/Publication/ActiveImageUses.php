@@ -7,8 +7,8 @@ namespace App\Publication;
 use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
 use FlexCMS\MediaPublication\Contracts\Retention;
 use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\PublishedGrantKey;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Sites\SiteScope;
 
@@ -21,7 +21,7 @@ final readonly class ActiveImageUses implements ActiveGrantUses, Retention, \Fle
 {
     public function __construct(
         private ContainsGrant $containsGrant,
-        private GenerationRows $generations,
+        private GenerationRepository $generations,
     ) {}
 
     public function contains(SiteScope $site, GrantRef $ref): bool

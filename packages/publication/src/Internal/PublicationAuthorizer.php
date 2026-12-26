@@ -10,6 +10,7 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\ActionRequest;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Authorize;
@@ -239,53 +240,17 @@ final class PublicationAuthorizer
     {
         $principal = $this->assertAllowed($scope, $viewer, $right);
         $subjectId = $principal->principalId();
-        $keyCols = $scope->key()->columns();
 
-        DB::table('sit_sites')->where($keyCols)->sharedLock()->first();
-        $member = DB::table('sit_users')
-            ->where($keyCols)
-            ->where('subject_id', $subjectId)
-            ->where('version', $viewer->version)
-            ->whereNull('revoked_at')
-            ->sharedLock()
-            ->first(['subject_id', 'version']);
-        if ($member === null) {
+        $snapshot = app(SiteAccessGuard::class)->lockAndSnapshot($scope, $subjectId, $viewer->version);
+        if ($snapshot === null) {
             throw new PublicationException('membership', 403, 'Membership revoked or version changed.');
         }
-
-        $subject = ['principal_type' => 'user', 'principal_id' => $subjectId];
-        $roleIds = DB::table('aut_role_assignments')
-            ->where($subject)
-            ->orderBy('role_id')
-            ->sharedLock()
-            ->pluck('role_id')
-            ->all();
-
-        $matrix = DB::table('aut_role_matrix')
-            ->whereIn('role_id', $roleIds === [] ? ['00000000-0000-0000-0000-000000000000'] : $roleIds)
-            ->where('entity_key', SitesModule::NODE)
-            ->orderBy('role_id')
-            ->orderBy('action')
-            ->sharedLock()
-            ->get(['role_id', 'action', 'scope'])
-            ->map(static fn ($r): array => ['role_id' => (string) $r->role_id, 'action' => (string) $r->action, 'scope' => (string) $r->scope])
-            ->all();
-
-        $direct = DB::table('aut_direct_grants')
-            ->where($subject)
-            ->orderBy('permission_key')
-            ->sharedLock()
-            ->pluck('permission_key')
-            ->all();
 
         // Re-check AccessChecker after acquiring shared locks on auth tables.
         $principal = $this->assertAllowed($scope, $viewer, $right);
 
         $permVersion = CanonicalJson::hash([
-            'memberVersion' => (int) $member->version,
-            'roles' => array_values($roleIds),
-            'matrix' => $matrix,
-            'direct' => array_values($direct),
+            ...$snapshot,
             'right' => $right,
         ]);
 
@@ -299,108 +264,26 @@ final class PublicationAuthorizer
     {
         $principal = $this->assertAllowed($scope, $viewer, $right);
         $subjectId = $principal->principalId();
-        $keyCols = $scope->key()->columns();
 
-        $member = DB::table('sit_users')
-            ->where($keyCols)
-            ->where('subject_id', $subjectId)
-            ->whereNull('revoked_at')
-            ->first(['subject_id', 'version']);
-        if ($member === null || (int) $member->version !== $viewer->version) {
+        $snapshot = app(SiteAccessGuard::class)->snapshotPermissions($scope, $subjectId, $viewer->version);
+        if ($snapshot === null) {
             throw new PublicationException('membership', 403, 'Membership revoked or version changed.');
         }
 
-        $subject = ['principal_type' => 'user', 'principal_id' => $subjectId];
-        $roleIds = DB::table('aut_role_assignments')
-            ->where($subject)
-            ->orderBy('role_id')
-            ->pluck('role_id')
-            ->all();
-
-        $matrix = DB::table('aut_role_matrix')
-            ->whereIn('role_id', $roleIds === [] ? ['00000000-0000-0000-0000-000000000000'] : $roleIds)
-            ->where('entity_key', SitesModule::NODE)
-            ->orderBy('role_id')
-            ->orderBy('action')
-            ->get(['role_id', 'action', 'scope'])
-            ->map(static fn ($r): array => ['role_id' => (string) $r->role_id, 'action' => (string) $r->action, 'scope' => (string) $r->scope])
-            ->all();
-
-        $direct = DB::table('aut_direct_grants')
-            ->where($subject)
-            ->orderBy('permission_key')
-            ->pluck('permission_key')
-            ->all();
-
         return CanonicalJson::hash([
-            'memberVersion' => (int) $member->version,
-            'roles' => array_values($roleIds),
-            'matrix' => $matrix,
-            'direct' => array_values($direct),
+            ...$snapshot,
             'right' => $right,
         ]);
     }
 
     private function hasDirectGrant(string $subjectId, string $right): bool
     {
-        $now = now()->format('Y-m-d H:i:s.uP');
-        $suffix = '.'.SitesModule::NODE.'.'.$right;
-
-        $keys = DB::table('aut_direct_grants')
-            ->where('principal_type', 'user')
-            ->where('principal_id', $subjectId)
-            ->where(static function ($q) use ($now): void {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-            })
-            ->pluck('permission_key')
-            ->all();
-
-        foreach ($keys as $key) {
-            if (is_string($key) && (str_ends_with($key, $suffix) || $key === SitesModule::NODE.'.'.$right)) {
-                return true;
-            }
-        }
-
-        return false;
+        return app(SiteAccessGuard::class)->hasDirectGrant($subjectId, $right);
     }
 
     private function resolveRawMatrixScope(string $subjectId, string $right): Scope
     {
-        $now = now()->format('Y-m-d H:i:s.uP');
-        $roleIds = DB::table('aut_role_assignments')
-            ->whereIn('role_id', DB::table('aut_roles')->select('id')->whereNull('deleted_at'))
-            ->where('principal_type', 'user')
-            ->where('principal_id', $subjectId)
-            ->where(static function ($q) use ($now): void {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-            })
-            ->pluck('role_id')
-            ->all();
-
-        if ($roleIds === []) {
-            return Scope::None;
-        }
-
-        $scopes = DB::table('aut_role_matrix')
-            ->whereIn('role_id', $roleIds)
-            ->where('entity_key', SitesModule::NODE)
-            ->where('action', $right)
-            ->whereNull('context_type')
-            ->pluck('scope')
-            ->all();
-
-        $winner = Scope::None;
-        foreach ($scopes as $raw) {
-            if (!is_string($raw)) {
-                continue;
-            }
-            $candidate = Scope::from($raw);
-            if ($candidate->weight() > $winner->weight()) {
-                $winner = $candidate;
-            }
-        }
-
-        return $winner;
+        return app(SiteAccessGuard::class)->resolveRawMatrixScope($subjectId, $right);
     }
 
     private function findSiteNode(SiteScope $scope, string $nodeId, ?string $slug): ?Node

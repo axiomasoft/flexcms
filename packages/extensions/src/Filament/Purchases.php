@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions\Filament;
 
 use CoreX\Access\Contracts\AccessChecker;
-use FlexCMS\Extensions\{Access, Catalog, DisablePackage, RequestInstall};
-use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
+use FlexCMS\Extensions\Contracts\{DisablePackageAction, PublicationHeadReader};
+use FlexCMS\Extensions\{Access, Catalog, RequestInstall};
 use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\{Request, Response};
@@ -36,8 +37,10 @@ final class Purchases
                 'purchase' => $purchase->grant_id, 'package' => $purchase->package_id,
                 'version' => $purchase->version, 'expected' => $grant->version ?? 0,
                 'digest' => $action === 'disable' ? $grant->digest : $purchase->digest,
-                'release' => DB::table('dlv_installations')->where('installation_id', $site->installationId)->value('active_release'),
-                'generation' => $action === 'disable' ? app(GenerationRows::class)->head($site)->generation : null,
+                'release' => app(InstallationMarkerReader::class)->activeRelease($site->installationId),
+                'generation' => $action === 'disable' && app()->bound(PublicationHeadReader::class)
+                    ? app(PublicationHeadReader::class)->currentGeneration($site)
+                    : null,
                 'operation' => (string) Str::uuid(),
             ];
             $offers[] = [$purchase, $action, Crypt::encryptString(json_encode($confirmation, JSON_THROW_ON_ERROR))];
@@ -62,7 +65,7 @@ final class Purchases
         } catch (DecryptException|\JsonException) {
             throw new Denied('invalid', 422);
         }
-        $command = $action === 'install' ? RequestInstall::class : DisablePackage::class;
+        $command = $action === 'install' ? RequestInstall::class : DisablePackageAction::class;
         app($command)->handle($site, $viewer, $input);
         return $this->index();
     }

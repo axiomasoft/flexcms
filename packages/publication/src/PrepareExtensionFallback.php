@@ -6,12 +6,13 @@ namespace FlexCMS\Publication;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\FallbackRequest;
@@ -22,7 +23,6 @@ use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
@@ -38,8 +38,8 @@ use FlexCMS\Sites\Viewer;
 final class PrepareExtensionFallback
 {
     public function __construct(
-        private readonly GenerationRows $generations,
-        private readonly DocumentRows $documentRows,
+        private readonly GenerationRepository $generations,
+        private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),

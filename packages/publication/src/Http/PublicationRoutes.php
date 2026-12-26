@@ -443,21 +443,13 @@ final readonly class PublicationRoutes
             if ($host === '') {
                 throw $e;
             }
-            $row = DB::table('sit_domains as d')
-                ->join('sit_sites as s', static function ($join): void {
-                    $join->on('s.installation_id', '=', 'd.installation_id')
-                        ->on('s.site_id', '=', 'd.site_id');
-                })
-                ->where('d.host', $host)
-                ->whereNull('s.workspace_id')
-                ->where('s.active', true)
-                ->first(['d.installation_id', 'd.site_id']);
+            $siteKey = app(\FlexCMS\Sites\Contracts\SiteDirectory::class)->findActiveSiteKeyByHost($host);
 
-            if ($row === null) {
+            if ($siteKey === null) {
                 throw $e;
             }
 
-            return $resolver->handle(SiteInput::registered(new SiteKey((string) $row->installation_id, (string) $row->site_id)));
+            return $resolver->handle(SiteInput::registered($siteKey));
         }
     }
 

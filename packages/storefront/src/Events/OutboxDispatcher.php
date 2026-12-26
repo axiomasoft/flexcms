@@ -74,7 +74,7 @@ final readonly class OutboxDispatcher
         ?callable $beforeWriteBack = null,
     ): array {
         // Reaping and claiming span the entire installation, including sites outside the caller's scope.
-        if (app()->bound(SiteScope::class) || app()->bound('sites.data')) {
+        if (app()->bound(SiteScope::class) || app(\FlexCMS\Sites\Context\SiteDataContext::class)->has()) {
             throw new Denied('store_restricted');
         }
         if ($batch < 1 || $batch > 1000) {
@@ -321,10 +321,11 @@ final readonly class OutboxDispatcher
     private function write(ConnectionInterface $connection, Closure $work): mixed
     {
         return $connection->transaction(function () use ($connection, $work) {
-            if (!app()->bound('sites.data')) {
+            $dataContext = app(\FlexCMS\Sites\Context\SiteDataContext::class);
+            if (!$dataContext->has()) {
                 return $work();
             }
-            $scope = app('sites.data');
+            $scope = $dataContext->current();
 
             return app(WorkScopeRunner::class)->run($scope, function () use ($scope, $connection, $work) {
                 app(CurrentWorkScope::class)->assert($scope, $connection);

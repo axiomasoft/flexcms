@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -83,21 +81,9 @@ final class SaveDraft
             // 2. Verify active CoreX work scope and take canonical shared locks on site/user/roles.
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
             $authorId = $principal->principalId();
-
-            if (app()->bound(DataScopeFactory::class) && app()->bound(CurrentWorkScope::class)) {
-                $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-                app(CurrentWorkScope::class)->assert($data, DB::connection());
-            }
-
-            $keyCols = $scope->key()->columns();
-            DB::table('sit_sites')->where($keyCols)->sharedLock()->first();
-            DB::table('sit_users')->where($keyCols)->where('subject_id', $authorId)->sharedLock()->first();
-
-            $subject = ['principal_type' => 'user', 'principal_id' => $authorId];
-            $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
-            DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', \FlexCMS\Sites\SitesModule::NODE)
-                ->sharedLock()->get(['action', 'scope']);
-            DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+            $guard = app(SiteAccessGuard::class);
+            $guard->assertCurrentWorkScope(DB::connection());
+            $guard->lockForWrite($scope, $authorId);
 
             // 3. Re-verify authorization under locks (blocks concurrent role revocation before commit).
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
@@ -332,16 +318,15 @@ final class SaveDraft
         // Aggregate commands (CreatePage) already own a transaction and its admission.
         // CurrentWorkScope::assert inside $write verifies/pins that caller's admission;
         // keep the savepoint so a caller that catches a failure cannot retain a partial draft.
-        if (DB::transactionLevel() > 0 && app()->bound('sites.data')) {
+        $dataContext = app(SiteDataContext::class);
+        if (DB::transactionLevel() > 0 && $dataContext->has()) {
             return DB::transaction(function () use ($write): DraftReceipt {
-                app(CurrentWorkScope::class)->assert(app('sites.data'), DB::connection());
+                app(SiteAccessGuard::class)->assertCurrentWorkScope(DB::connection());
                 return $write();
             });
         }
 
-        return DB::transaction(fn (): DraftReceipt => app()->bound('sites.data')
-            ? app(WorkScopeRunner::class)->run(app('sites.data'), $write)
-            : $write());
+        return app(SiteAccessGuard::class)->runInWriteTransaction($write, DB::connection());
     }
 
     /**
@@ -378,21 +363,9 @@ final class SaveDraft
         $discard = function () use ($scope, $viewer, $key, $expectedVersion, $opKey, $inputHash): int {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
             $authorId = $principal->principalId();
-
-            if (app()->bound(DataScopeFactory::class) && app()->bound(CurrentWorkScope::class)) {
-                $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
-                app(CurrentWorkScope::class)->assert($data, DB::connection());
-            }
-
-            $keyCols = $scope->key()->columns();
-            DB::table('sit_sites')->where($keyCols)->sharedLock()->first();
-            DB::table('sit_users')->where($keyCols)->where('subject_id', $authorId)->sharedLock()->first();
-
-            $subject = ['principal_type' => 'user', 'principal_id' => $authorId];
-            $roles = DB::table('aut_role_assignments')->where($subject)->sharedLock()->pluck('role_id');
-            DB::table('aut_role_matrix')->whereIn('role_id', $roles)->where('entity_key', \FlexCMS\Sites\SitesModule::NODE)
-                ->sharedLock()->get(['action', 'scope']);
-            DB::table('aut_direct_grants')->where($subject)->sharedLock()->get(['permission_key']);
+            $guard = app(SiteAccessGuard::class);
+            $guard->assertCurrentWorkScope(DB::connection());
+            $guard->lockForWrite($scope, $authorId);
 
             $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
 
@@ -438,9 +411,7 @@ final class SaveDraft
             return $this->rows->discardDraft($scope, $key, $expectedVersion, $authorId, $opKey, $inputHash);
         };
 
-        return DB::transaction(fn (): int => app()->bound('sites.data')
-            ? app(WorkScopeRunner::class)->run(app('sites.data'), $discard)
-            : $discard());
+        return app(SiteAccessGuard::class)->runInWriteTransaction($discard, DB::connection());
     }
 
     private function assertInitialDocumentMatchesTarget(

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
+use FlexCMS\Delivery\Internal\StoredInstallationMarkerReader;
 use FlexCMS\Delivery\Schema\Console\SchemaCommand;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;
@@ -38,10 +40,11 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
             ]));
         }
 
+        $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
-        if ($this->app->bound(ProfileBootPlan::class)) {
+        if ($this->app->bound(ProfileRuntimeContext::class)) {
             $basePath = $this->app->basePath();
-            foreach ($this->app->make(ProfileBootPlan::class)->schemaModules as $owner => $version) {
+            foreach ($this->app->make(ProfileRuntimeContext::class)->schemaModules() as $owner => $version) {
                 SchemaExtensions::registerProviders($this->app, ...SchemaComposition::providersFor($owner, $basePath));
             }
         }

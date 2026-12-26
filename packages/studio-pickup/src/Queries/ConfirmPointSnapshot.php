@@ -46,11 +46,7 @@ final readonly class ConfirmPointSnapshot
 
         $actualDigest = $db->transaction(function () use ($db, $scope, $key): string {
             // Shared lock on S prevents concurrent mutations from racing confirmation
-            $db->table('sit_sites')
-                ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
-                ->sharedLock()
-                ->first(['site_id']);
+            app(\FlexCMS\Sites\Contracts\SiteDirectory::class)->lockSiteShared($scope, $db);
 
             $cityRow = $db->table('cst_cities')
                 ->where('installation_id', $scope->installationId)

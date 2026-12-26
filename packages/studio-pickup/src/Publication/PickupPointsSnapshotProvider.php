@@ -7,7 +7,7 @@ namespace Studio\Pickup\Publication;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use FlexCMS\Publication\Support\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Studio\Pickup\Queries\CollectionKey;

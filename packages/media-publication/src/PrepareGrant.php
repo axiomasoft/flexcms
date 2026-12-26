@@ -39,7 +39,7 @@ final readonly class PrepareGrant
                 throw new Denied('image_use', 422);
             }
             app(Authorize::class)->handle($site, $viewer, new ActionRequest('pages', 'edit', ['title'], $use->consumer))->enforce();
-            $revision = DB::table('sit_nodes')->where($scope)->where('id', $use->consumer)->sharedLock()->value('version');
+            $revision = app(\FlexCMS\Sites\Contracts\PageConsumers::class)->consumerVersion($site, $use->consumer, lock: true);
             if ($revision !== $use->revision) {
                 throw new Denied('revision', 409);
             }

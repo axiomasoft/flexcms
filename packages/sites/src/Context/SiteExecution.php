@@ -20,17 +20,24 @@ final class SiteExecution
             $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
             $scope->physical->assertScope($data);
             $context = app(CurrentWorkScope::class)->assert($data);
-            if (app()->bound('sites.data')) {
-                if (app('sites.data') != $data) {
+            $dataContext = app(SiteDataContext::class);
+            if ($dataContext->has()) {
+                if (!$dataContext->matches($data)) {
                     throw new Denied('nested');
                 }
                 return $work($data);
             }
+            if (app()->bound('sites.data')) {
+                if (app('sites.data') != $data) {
+                    throw new Denied('nested');
+                }
+                return $dataContext->run($data, $work);
+            }
             // Authenticate the frame without admitting a write for a read or a panel guard.
-            return app(WorkPrincipalAuthority::class)->run($data, $context, false, function () use ($data, $work) {
+            return app(WorkPrincipalAuthority::class)->run($data, $context, false, function () use ($dataContext, $data, $work) {
                 app()->instance('sites.data', $data);
                 try {
-                    return $work($data);
+                    return $dataContext->run($data, $work);
                 } finally {
                     app()->forgetInstance('sites.data');
                 }
