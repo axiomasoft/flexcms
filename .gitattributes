@@ -1,0 +1,6 @@
+composer.lock linguist-generated=true
+profiles/*/composer.lock linguist-generated=true
+profiles/schema-map.json linguist-generated=true
+profiles/repository.sha256 linguist-generated=true
+profiles/locks.json linguist-generated=true
+profiles/origins.json linguist-generated=true
