@@ -8,6 +8,7 @@ use CoreX\Context\Data\PhysicalBinding;
 
 final readonly class SiteScope
 {
+    /** @param array<string, mixed> $attributes */
     public function __construct(
         public string $installationId,
         public string $accountId,
@@ -16,8 +17,14 @@ final readonly class SiteScope
         public string $locale,
         public PhysicalBinding $physical,
         public int $version,
-        public ?array $channel,
+        public ?array $channel = null,
+        public array $attributes = [],
     ) {}
+
+    public function attribute(string $key, mixed $default = null): mixed
+    {
+        return $this->attributes[$key] ?? $default;
+    }
 
     public function key(): SiteKey
     {

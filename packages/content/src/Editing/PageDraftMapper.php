@@ -13,10 +13,10 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
  * Bidirectional adapter between server DraftDocument and Filament Builder FormState.
@@ -46,7 +46,8 @@ final class PageDraftMapper
         private readonly array $lockedValuesByInstance = [],
         private readonly array $themeDefaultsByBlock = [],
         private readonly array $previewSharedSections = [],
-        private readonly ?RecordSnapshot $pickupSnapshot = null,
+        private readonly ?object $pickupSnapshot = null,
+        private readonly ?BlockPreviewRegistry $previewRegistry = null,
     ) {}
 
     /**
@@ -67,7 +68,7 @@ final class PageDraftMapper
         array $sharedSectionsOverride = [],
         array $lockedOverride = [],
         array $previewSharedOverride = [],
-        ?RecordSnapshot $pickupSnapshot = null,
+        ?object $pickupSnapshot = null,
     ): FormState {
         if ($document->key->scope != $scope) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
@@ -811,7 +812,7 @@ final class PageDraftMapper
         array $sections,
         array $locked,
         array $previewSections,
-        ?RecordSnapshot $snapshot,
+        ?object $snapshot,
         array &$pickupSnapshots,
     ): array {
         $items = [];
@@ -876,13 +877,15 @@ final class PageDraftMapper
                 ];
             }
 
-            if ($placement->type === 'studio.pickup-points' && $snapshot !== null) {
-                $pickupSnapshots[$placement->instance] = [
-                    'revision' => $snapshot->revision,
-                    'sourceDigest' => $snapshot->sourceDigest,
-                    'itemKeys' => array_values(array_map(static fn (array $r): string => (string) ($r['id'] ?? ''), $snapshot->items)),
-                    'count' => count($snapshot->items),
-                ];
+            if ($snapshot !== null) {
+                $previewRegistry = $this->previewRegistry;
+                if ($previewRegistry === null && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
+                    $previewRegistry = app(BlockPreviewRegistry::class);
+                }
+                $described = $previewRegistry?->for($placement->type)?->describeSnapshot($snapshot);
+                if ($described !== null) {
+                    $pickupSnapshots[$placement->instance] = $described;
+                }
             }
 
             $nestedFormSlots = [];

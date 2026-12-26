@@ -12,7 +12,7 @@ final readonly class VerifyOutcomes
 {
     /**
      * Verifies business outcomes on the isolated restored copy.
-     * - In `cms` profile: does NOT require Store/Commerz classes or tables.
+     * - In `cms` profile: does NOT require optional commerce classes or tables.
      * - In `store` profile: invokes the injected Storefront verifier (using `OutboxDispatcher::reconcile` GET-only
      *   against the independent ReceiptReceiver with automatic sending paused) and verifies exact order/effect parity:
      *   - zero duplicates in either set;

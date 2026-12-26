@@ -62,7 +62,10 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
             "$root/packages/storefront", 'FlexStore\\Storefront\\Blocks\\');
     }
     $themes = ["$root/themes/agency", "$root/themes/showcase"];
-    $registry = (new CompileBlocks)->handle(new ReleaseInputs(
+    $policy = new \FlexCMS\Render\BlockCompilePolicy(
+        $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
+    );
+    $registry = (new CompileBlocks(policy: $policy))->handle(new ReleaseInputs(
         releaseId: $id, baseRelease: $id, profile: $plan->profile, sources: $sources,
         themes: $themes, projects: [], allowedRoots: [...array_column($sources, 'root'), ...$themes],
         cacheFile: "$root/bootstrap/cache/flex-blocks.php", bladeCacheDir: "$root/bootstrap/views",
@@ -98,7 +101,9 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     chmod('artisan', 0755);
 
     return new ProfileBootPlan(...[...get_object_vars($plan), 'release' => [
-        'id' => $id, 'providers' => CurrentHost::PROVIDERS, 'roots' => $roots,
+        'id' => $id, 'providers' => CurrentHost::PROVIDERS,
+        'optionalProviders' => [\Studio\Pickup\PickupServiceProvider::class],
+        'roots' => $roots,
         'schemaPlan' => hash_file('sha256', 'bootstrap/schema-plan.json'),
         'blocks' => hash_file('sha256', 'bootstrap/cache/flex-blocks.php'),
         'assets' => hash_file('sha256', 'public/build/manifest.json'),

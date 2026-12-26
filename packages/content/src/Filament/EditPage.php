@@ -43,7 +43,6 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
  * Thin Filament / Livewire editor panel adapter owned by CMS Content.
@@ -289,7 +288,7 @@ final class EditPage extends Component
     private ?DraftPatch $inFlightPatch = null;
     /** @var list<array<string, mixed>> */
     private array $pendingLocalEdits = [];
-    private ?RecordSnapshot $pickupSnapshot = null;
+    private ?object $pickupSnapshot = null;
     /** @var ?array<string, mixed> */
     private ?array $impactBeforeValues = null;
     /** @var ?array<string, mixed> */
@@ -319,7 +318,7 @@ final class EditPage extends Component
         array $sharedSections = [],
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
-        ?RecordSnapshot $pickupSnapshot = null,
+        ?object $pickupSnapshot = null,
     ): void {
         if ($this->nodeId !== '') {
             throw new ContentException('forbidden', 403, 'Editor context is already configured.');
@@ -1912,16 +1911,10 @@ final class EditPage extends Component
         return $this->impactPreview ??= app(ImpactPreview::class);
     }
 
-    private function resolveSnapshot(SiteScope $scope): ?RecordSnapshot
+    private function resolveSnapshot(SiteScope $scope): ?object
     {
         if ($this->pickupSnapshot !== null) {
             return $this->pickupSnapshot;
-        }
-        if (function_exists('app') && app()->bound(RecordSnapshot::class)) {
-            $bound = app(RecordSnapshot::class);
-            if ($bound instanceof RecordSnapshot && $bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
-                return $bound;
-            }
         }
         return null;
     }

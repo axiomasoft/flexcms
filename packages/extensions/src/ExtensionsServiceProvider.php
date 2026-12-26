@@ -29,6 +29,20 @@ final class ExtensionsServiceProvider extends ServiceProvider
             }
         });
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
+        if (class_exists(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)) {
+            $this->app->afterResolving(\FlexCMS\Sites\Capabilities\SiteCapabilities::class, static function (\FlexCMS\Sites\Capabilities\SiteCapabilities $capabilities): void {
+                $capabilities->enable('extensions');
+            });
+        }
+        if (interface_exists(\FlexCMS\Sites\Contracts\ModulePermissionContributor::class)) {
+            $this->app->singleton('extensions.permission_contributor', static fn (): \FlexCMS\Sites\Contracts\ModulePermissionContributor => new class implements \FlexCMS\Sites\Contracts\ModulePermissionContributor {
+                public function modulePermissions(): array
+                {
+                    return ['install', 'disable'];
+                }
+            });
+            $this->app->tag('extensions.permission_contributor', \FlexCMS\Sites\Contracts\ModulePermissionContributor::class);
+        }
     }
 
     public function boot(): void

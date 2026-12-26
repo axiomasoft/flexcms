@@ -10,7 +10,7 @@ use FlexCMS\Sites\SiteScope;
  * Deterministic reference collector producing distinct reference kinds:
  * - file: embedded image fileRef
  * - section: shared preset section
- * - collection: typed collection source (e.g. studio.pickup-points/city)
+ * - collection: typed collection source (e.g. vendor.collection/city)
  * - node: menu item or internal link target node
  */
 final class CollectReferences

@@ -34,6 +34,14 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("early resolve $contract");
             }
         }
+        if (!class_exists(ProfileRuntimeContextAdapter::class, false) && is_file(__DIR__.'/ProfileRuntimeContextAdapter.php')) {
+            require_once __DIR__.'/ProfileRuntimeContextAdapter.php';
+        }
+        $this->app->bind(\FlexCMS\Sites\Contracts\ProfileRuntimeContext::class, static fn ($app) => new ProfileRuntimeContextAdapter($app));
+        if (class_exists(\FlexCMS\Render\BlockCompilePolicy::class)) {
+            $forbidden = $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'];
+            $this->app->singleton(\FlexCMS\Render\BlockCompilePolicy::class, static fn () => new \FlexCMS\Render\BlockCompilePolicy($forbidden));
+        }
         $this->app->register(\FlexCMS\Sites\SitesServiceProvider::class);
         foreach ($plan->providers() as $class) {
             $this->app->register($class);

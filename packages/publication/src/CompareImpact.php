@@ -525,7 +525,7 @@ final class CompareImpact
 
             $locked = $lockedByInstance[$afterP->instance] ?? [];
             $theme = $themeDefaults[$afterP->type] ?? [];
-            $schema = EffectiveValuesResolver::SCHEMA_DEFAULTS[$afterP->type] ?? [];
+            $schema = EffectiveValuesResolver::schemaDefaultsFor($afterP->type);
 
             $fieldNames = array_values(array_unique(array_merge(
                 array_keys($afterP->overrides),

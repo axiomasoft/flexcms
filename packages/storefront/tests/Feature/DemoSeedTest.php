@@ -53,7 +53,7 @@ final class DemoSeedTest extends PublicationTestCase
         $store = $this->profile === 'store';
         self::assertSame($store, class_exists(ListOffers::class));
         self::assertSame($store, class_exists(CommerzOptions::class));
-        self::assertSame($store, (bool) app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class));
+        self::assertSame($store, (bool) app()->getProvider(\FlexStore\Storefront\StorefrontServiceProvider::class));
         self::assertSame($store, config()->has('storefront'));
         self::assertSame($store, DB::table('pg_tables')->where('schemaname', 'public')->whereRaw("tablename ~ '^(cmz|str)_'")->exists());
         self::assertSame($store, DB::table('migrations')->whereRaw("migration ~ 'commerz|str_cart_access'")->exists());

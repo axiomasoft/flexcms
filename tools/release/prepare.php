@@ -20,11 +20,8 @@ foreach (['corex'=>'corex','corex-access'=>'corex-access','packman'=>'packman','
     copy("vendor/axiomasoft/$package/config/$key.php", "config/$key.php");
 }
 copy(__DIR__.'/../../app/Bridge/Boot/app.php', 'bootstrap/app.php');
-foreach (['ProfileBootPlan','ProfileServiceProvider','CapturedApplication'] as $class) {
+foreach (['ProfileBootPlan','ProfileRuntimeContextAdapter','ProfileServiceProvider','CapturedApplication'] as $class) {
     copy(__DIR__."/../../app/Bridge/Boot/$class.php", "bootstrap/$class.php");
-}
-if ($plan->profile === 'store') {
-    copy(__DIR__.'/../../app/Bridge/Boot/StorefrontServiceProvider.php', 'bootstrap/StorefrontServiceProvider.php');
 }
 $copyTree = static function (string $source, string $dest) use (&$copyTree): void {
     check(!is_link($source), "symlink $source");

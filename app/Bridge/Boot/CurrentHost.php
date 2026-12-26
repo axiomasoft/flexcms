@@ -13,14 +13,13 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderServiceProvider;
 use Illuminate\Foundation\Application;
 use RuntimeException;
-use Studio\Pickup\PickupServiceProvider;
 
 final class CurrentHost
 {
     // Sites binds the principal first. Media decorates it. SitePanel owns Extensions registration.
     public const array PROVIDERS = [
         RenderServiceProvider::class, MediaPublicationServiceProvider::class, ContentServiceProvider::class,
-        PickupServiceProvider::class, PublicationServiceProvider::class, PublicationBindings::class,
+        PublicationServiceProvider::class, PublicationBindings::class,
         \FlexCMS\Forms\FormsServiceProvider::class,
     ];
 
@@ -50,8 +49,11 @@ final class CurrentHost
             throw new RuntimeException('foreign block registry');
         }
         $app->instance(BlockRegistry::class, $registry);
-        foreach (self::PROVIDERS as $class) {
-            $app->register($class);
+        $optional = $release['optionalProviders'] ?? $app['config']->get('flexcms.optional_providers', []);
+        foreach ([...self::PROVIDERS, ...(is_array($optional) ? $optional : [])] as $class) {
+            if (is_string($class) && class_exists($class)) {
+                $app->register($class);
+            }
         }
     }
 

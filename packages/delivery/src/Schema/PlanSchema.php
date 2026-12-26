@@ -1022,10 +1022,16 @@ final readonly class PlanSchema
 
     private function resolvePhysicalTableName(string $logical, ?string $extendsClass, bool $hasTablesFalse): string
     {
-        if ($extendsClass === 'CommerzMigration') {
-            $prefix = (string) $this->config->get('commerz.table_prefix', 'cmz_');
-
-            return str_starts_with($logical, $prefix) ? $logical : $prefix.$logical;
+        if ($extendsClass !== null && function_exists('app')) {
+            try {
+                foreach (app()->tagged(\FlexCMS\Delivery\Schema\Contracts\VendorMigrationResolver::class) as $resolver) {
+                    if ($resolver instanceof \FlexCMS\Delivery\Schema\Contracts\VendorMigrationResolver && $resolver->supports($extendsClass)) {
+                        return $resolver->resolveTableName($logical, $this->config, $hasTablesFalse);
+                    }
+                }
+            } catch (\Throwable) {
+                // Fall through to core vendor resolvers when container tag is unavailable.
+            }
         }
         if ($extendsClass === 'VaulterMigration') {
             $prefix = (string) $this->config->get('vaulter.database.table_prefix', 'v_');

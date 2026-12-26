@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema;
 
-use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use Studio\Pickup\Schema\StudioSchemaManifest;
 
 /** Compiles package-owned pins into the existing, self-contained Delivery release map. */
 final class SchemaComposition
@@ -26,16 +24,43 @@ final class SchemaComposition
         'flexcms/forms' => \FlexCMS\Forms\SchemaSets::class,
         'flexcms/media-publication' => \FlexCMS\MediaPublication\Internal\SchemaSets::class,
         'flexcms/publication' => \FlexCMS\Publication\Internal\SchemaSets::class,
-        'studio/pickup' => \Studio\Pickup\Schema\PickupSchemaSets::class,
     ];
+
+    /** @var array<string, string> */
+    public const array DIRECTORIES = [
+        'flexcms/content' => 'packages/content',
+        'flexcms/extensions' => 'packages/extensions',
+        'flexcms/forms' => 'packages/forms',
+        'flexcms/media-publication' => 'packages/media-publication',
+        'flexcms/publication' => 'packages/publication',
+        'studio/pickup' => 'packages/studio-pickup',
+    ];
+
+    /** @return list<class-string> */
+    public static function providersFor(string $owner, string $root): array
+    {
+        if (isset(self::PROVIDERS[$owner])) {
+            return [self::PROVIDERS[$owner]];
+        }
+        $path = rtrim($root, '/').'/'.self::directory($owner).'/schema-map.json';
+        $data = self::read($path);
+        $moduleClass = $data['module'] ?? null;
+        if (is_string($moduleClass) && class_exists($moduleClass)) {
+            $module = new $moduleClass();
+            if (method_exists($module, 'schemaSetProviders')) {
+                return array_values($module->schemaSetProviders());
+            }
+        }
+        throw new SchemaPlanException('unknown_owner', "Unable to resolve schema set providers for '{$owner}'.");
+    }
 
     public static function directory(string $owner): string
     {
-        if (!isset(self::PROVIDERS[$owner])) {
+        if (!isset(self::DIRECTORIES[$owner])) {
             throw new SchemaPlanException('unknown_owner', "Unknown local schema owner '{$owner}'.");
         }
 
-        return 'packages/'.($owner === 'studio/pickup' ? 'studio-pickup' : basename($owner));
+        return self::DIRECTORIES[$owner];
     }
 
     /** @param array<string,int> $versions package => enabled release */
@@ -48,16 +73,35 @@ final class SchemaComposition
         ksort($versions, SORT_STRING);
         foreach ($versions as $owner => $version) {
             $directory = $root.'/'.self::directory($owner);
-            if ($owner === 'flexcms/content' || $owner === 'studio/pickup') {
-                $manifest = $owner === 'flexcms/content'
-                    ? ContentSchemaManifest::load($root)
-                    : StudioSchemaManifest::load($root);
-                $delta = $manifest->delta($version);
-                $prefix = $manifest->tablePrefix();
-                $set = $manifest->buildExpectedSets($map, $profile, $version)[$manifest->setId()];
+            $rawSet = self::read($directory.'/schema-map.json');
+            if (isset($rawSet['releases']) && is_array($rawSet['releases'])) {
+                $releaseKey = 'v'.$version;
+                $release = $rawSet['releases'][$releaseKey] ?? null;
+                if (!is_array($release)) {
+                    throw new SchemaPlanException('set_metadata_mismatch', "Missing release '{$releaseKey}' for '{$owner}'.");
+                }
+                $prefix = (string) ($rawSet['tablePrefix'] ?? '');
+                $deltaData = $release['catalogDelta'] ?? $release['studioCatalogDelta'] ?? $release['contentCatalogDelta'] ?? [];
+                $delta = SchemaCatalogSnapshot::pinned($deltaData, $release['deltaDigest'] ?? null);
+                $prereqs = $owner === 'flexcms/content'
+                    ? ['axiomasoft/packman-modules:tenant', 'flexcms/sites:tenant']
+                    : ['axiomasoft/packman-modules:tenant'];
+                $set = [
+                    'id' => (string) ($rawSet['setId'] ?? ($owner.':tenant')),
+                    'package' => (string) ($rawSet['package'] ?? $owner),
+                    'name' => 'tenant',
+                    'version' => $version,
+                    'scope' => 'tenant',
+                    'lifecycle' => 'module',
+                    'connection' => 'app',
+                    'drivers' => ['pgsql'],
+                    'requires' => [],
+                    'prerequisiteSets' => $prereqs,
+                    'migrations' => array_values($release['migrations'] ?? []),
+                ];
             } else {
                 // W1 consumers require an exact key set in the migration manifest.
-                $set = self::read($directory.'/schema-map.json');
+                $set = $rawSet;
                 $card = self::read($directory.'/schema-delta.json');
                 $prefix = $card['tablePrefix'] ?? '';
                 $delta = SchemaCatalogSnapshot::pinned($card['catalogDelta'] ?? [], $card['deltaDigest'] ?? null);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http\V1;
 
+use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use stdClass;
@@ -32,8 +33,9 @@ final class PageMapper
         'viewPath',
     ];
 
-    /** @var list<string> */
-    private const array POINT_ALLOWED_FIELDS = ['id', 'title', 'address', 'district'];
+    public function __construct(
+        private readonly ?BlockApiProjectorRegistry $projectorRegistry = null,
+    ) {}
 
     /**
      * @return array{
@@ -123,31 +125,13 @@ final class PageMapper
                 continue;
             }
 
-            if ($type === 'studio.pickup-points' || $type === 'store.offer-grid') {
-                $prefix = $type === 'store.offer-grid' ? 'offer' : 'point';
-                $refs = [];
-                foreach (($rawData['refs'] ?? []) as $ref) {
-                    if (is_string($ref) && preg_match('/^'.$prefix.':[^,\s\/]+$/', $ref) === 1) {
-                        $refs[] = $ref;
-                        $usedRefs[$ref] = true;
-                    }
-                }
-
-                $blocks[] = [
-                    'instance' => $instance,
-                    'type' => $type,
-                    'schemaVersion' => $schemaVersion,
-                    'variant' => $variant,
-                    'status' => 'ok',
-                    'data' => [
-                        'limit' => max(1, (int) ($rawData['limit'] ?? 1)),
-                        'refs' => $refs,
-                    ],
-                    'fallback' => [
-                        'variant' => 'default',
-                        'href' => $fallbackHref,
-                    ],
-                ];
+            $registry = $this->projectorRegistry;
+            if ($registry === null && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+                $registry = app(BlockApiProjectorRegistry::class);
+            }
+            $projector = $registry?->forBlock($type);
+            if ($projector !== null) {
+                $blocks[] = $projector->projectBlock($rawBlock, $fallbackHref, $usedRefs);
 
                 continue;
             }
@@ -200,30 +184,13 @@ final class PageMapper
      */
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
     {
-        if (str_starts_with($ref, 'offer:')) {
-            return [
-                'variantId' => $raw['variantId'], 'title' => $raw['title'],
-                'price' => ['minor' => $raw['price']['minor'], 'currency' => $raw['price']['currency']],
-                'available' => $raw['available'],
-            ];
+        $registry = $this->projectorRegistry;
+        if ($registry === null && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+            $registry = app(BlockApiProjectorRegistry::class);
         }
-
-        if (str_starts_with($ref, 'point:')) {
-            $out = [];
-            foreach (self::POINT_ALLOWED_FIELDS as $field) {
-                if (isset($closedLookup[$field]) || !array_key_exists($field, $raw) || $raw[$field] === null) {
-                    continue;
-                }
-                $val = (string) $raw[$field];
-                if ($val !== '') {
-                    $out[$field] = $val;
-                }
-            }
-            if (!isset($out['id'], $out['title'], $out['address']) || 'point:'.$out['id'] !== $ref) {
-                throw new PublicationException('invalid_entity', 503, "Entity '{$ref}' is missing required public fields.");
-            }
-
-            return $out;
+        $projector = $registry?->forEntityRef($ref);
+        if ($projector !== null) {
+            return $projector->projectEntity($ref, $raw, $closedLookup);
         }
 
         return $this->stripForbiddenRecursive($raw, $closedLookup);

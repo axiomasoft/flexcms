@@ -6,6 +6,8 @@ namespace FlexCMS\Delivery\Installation;
 
 use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 use FlexCMS\Delivery\Bootstrap\Preflight;
+use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
+use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\{DB, Queue};
 
@@ -56,9 +58,11 @@ final class ProbeInstall
             Guard::check($status === 200 && ($page['generation'] ?? null) === 'g'.$publication['generation']
                 && $page['pageId'] === $publication['node'] && $page['revision'] === 'r'.$publication['revision']
                 && $page['canonical'] === 'https://'.$intent->receipt->domain.'/', 'page_http_'.$status);
-            if ($intent->receipt->profile === 'store') {
-                [$status, $shop] = $fpm->request('/shop');
-                Guard::check($status === 200 && str_contains($shop, 'data-variant-id="v1"'), 'store_http_'.$status);
+            foreach (app()->tagged(InstallStepContributor::class) as $contributor) {
+                if ($contributor instanceof InstallStepContributor && ($probe = $contributor->probeExpectation()) !== null) {
+                    [$status, $body] = $fpm->request($probe['path']);
+                    Guard::check($status === 200 && str_contains($body, $probe['contains']), $probe['errorCode'].'_'.$status);
+                }
             }
             [$status, $login] = $fpm->request('/admin/login');
             Guard::check($status === 200 && str_contains($login, 'name="login_key"')
@@ -70,10 +74,11 @@ final class ProbeInstall
                 'login_key'=>$intent->config['adminEmail'],'password'=>$intent->password]);
             Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
             [$status, $panel] = $fpm->request('/admin');
+            $hasCommerce = app()->bound(SiteCapabilities::class) && app(SiteCapabilities::class)->has('commerce');
             Guard::check($status === 200 && str_contains($panel, '<h1>Sites</h1>')
                 && str_contains($panel, 'data-page="'.$publication['node'].'"')
                 && str_contains($panel, 'data-active-path')
-                && str_contains($panel, 'href="/admin/orders"') === ($intent->receipt->profile === 'store'), 'panel_http_'.$status);
+                && str_contains($panel, 'href="/admin/orders"') === $hasCommerce, 'panel_http_'.$status);
             [$status, $closed] = $fpm->request('/install');
             Guard::check($status === 403 && !str_contains($closed, '<form'), 'install_http_'.$status);
             [$status] = $fpm->request('/admin/login', [], 'foreign.invalid');

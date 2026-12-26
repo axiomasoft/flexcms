@@ -70,7 +70,7 @@ final class CompileProfile
         }
         $providers = array_values(array_intersect_key($map, $providers));
         if ($profile === 'store') {
-            $providers[] = 'App\\Bridge\\Boot\\StorefrontServiceProvider';
+            $providers[] = 'FlexStore\\Storefront\\StorefrontServiceProvider';
         }
         if (!class_exists(\Composer\InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';

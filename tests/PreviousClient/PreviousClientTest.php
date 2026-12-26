@@ -466,6 +466,12 @@ final class PreviousClientTest extends PublicationTestCase
         $manifest = app(\FlexCMS\Publication\Internal\GenerationRows::class)->load($this->siteA, new \FlexCMS\Publication\Data\GenerationRef($this->siteA->installationId, $this->siteA->siteId, $g3->generation));
         self::assertNotNull($manifest);
         $normSnap = SnapshotNormalizer::verifyAndNormalize($this->siteA, $manifest->snapshots['city'], 'city');
+        $colKey = new \Studio\Pickup\Queries\CollectionKey(
+            cityId: $normSnap['collectionKey']['cityId'],
+            limit: $normSnap['collectionKey']['limit'],
+            afterId: $normSnap['collectionKey']['afterId'],
+            schemaVersion: $normSnap['collectionKey']['schemaVersion'],
+        );
         $confirmed = new ConfirmedSnapshot(
             revision: $normSnap['revision'],
             generation: 'g'.$manifest->generation,
@@ -474,7 +480,7 @@ final class PreviousClientTest extends PublicationTestCase
             siteId: $this->siteA->siteId,
             locale: $this->siteA->locale,
             schemaVersion: $normSnap['schemaVersion'],
-            collectionKey: $normSnap['collectionKey'],
+            collectionKey: $colKey,
             city: $normSnap['city'],
             items: $normSnap['items'],
             sourceDigest: $normSnap['sourceDigest'],

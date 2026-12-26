@@ -7,6 +7,7 @@ namespace FlexCMS\Delivery\Release;
 use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
 use FlexCMS\Delivery\Installation\{Fpm, InstallIntent};
+use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
 use FlexCMS\Delivery\Recovery\RecoverRoute;
 use FlexCMS\Delivery\Schema\{SchemaComposition, SchemaDiff};
 use FlexCMS\Sites\Context\{IndependentControlStore, InstallationMarker};
@@ -132,11 +133,12 @@ final readonly class DeploymentHealth
                         && in_array('global/pg_control', array_column($manifest['Files'], 'Path'), true)
                         && hash_equals($manifest['Manifest-Checksum'], hash('sha256', substr($raw, 0, strrpos(rtrim($raw), "\n")+1)));
                 });
-                if ($profile === 'store') {
-                    $check('receiver', static function () use (&$metrics) {
-                        $metrics['receiverLag'] = app('store.receiver.lag');
-                        return $metrics['receiverLag'] === 0;
-                    });
+                foreach (app()->tagged(HealthProbeContributor::class) as $contributor) {
+                    if ($contributor instanceof HealthProbeContributor) {
+                        $check($contributor->probeName(), static function () use ($contributor, &$metrics) {
+                            return $contributor->check($metrics);
+                        });
+                    }
                 }
             }
         } finally {

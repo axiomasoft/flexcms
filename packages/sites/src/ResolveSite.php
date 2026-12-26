@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites;
 
-use App\Bridge\Boot\{ProfileBootPlan, StorefrontServiceProvider};
 use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
+use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Context\IndependentControlStore;
+use FlexCMS\Sites\Contracts\{ProfileRuntimeContext, SiteChannelValidator};
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 
@@ -22,15 +23,12 @@ final readonly class ResolveSite
 
     public static function isStore(): bool
     {
-        $plan = app(ProfileBootPlan::class);
-        $store = $plan->profile === 'store';
-        $bridge = StorefrontServiceProvider::class;
-        if (!in_array($plan->profile, ['cms', 'store', 'studio'], true)
-            || $store !== in_array($bridge, $plan->providers(), true)
-            || $store !== (app()->getProvider($bridge) !== null)) {
-            throw new Denied('profile');
+        if (app()->bound(ProfileRuntimeContext::class)) {
+            $runtime = app(ProfileRuntimeContext::class);
+            $runtime->assertConsistent();
         }
-        return $store;
+
+        return app()->bound(SiteCapabilities::class) && app(SiteCapabilities::class)->has('commerce');
     }
 
     public function handle(SiteInput $input): SiteScope
@@ -60,18 +58,20 @@ final readonly class ResolveSite
             throw new Denied('domain', 404);
         }
         $site = $rows->first();
-        $channel = $topology['channels'][$site->site_id] ?? null;
-        if (self::isStore()) {
-            if (!is_array($channel) || array_keys($channel) !== ['storeId', 'sellerId', 'channel']
-                || $channel['storeId'] !== $site->site_id || $channel['sellerId'] !== $site->account_id
-                || !array_all($channel, fn ($v) => is_string($v) && trim($v) !== '')) {
-                throw new Denied('channel');
+        $channel = null;
+        $attributes = [];
+        if (self::isStore() && app()->bound(SiteChannelValidator::class)) {
+            $channel = app(SiteChannelValidator::class)->validate($site, $topology);
+            if ($channel !== null) {
+                $attributes['commerce.channel'] = $channel;
             }
+        } elseif (self::isStore()) {
+            throw new Denied('channel');
         } elseif ($topology['channels'] !== []) {
             throw new Denied('channel');
         }
         return new SiteScope($site->installation_id, $site->account_id, null, $site->site_id,
-            $site->locale, $binding, $site->version, $channel);
+            $site->locale, $binding, $site->version, $channel, $attributes);
     }
 
     public function assertCurrent(SiteScope $scope): void

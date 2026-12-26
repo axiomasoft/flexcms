@@ -13,6 +13,7 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
@@ -35,6 +36,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
         $this->app->singleton(ContentAuthorizer::class);
+        $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn ($app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
         $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows());
         $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore());
@@ -46,6 +48,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->bind(PageDraftMapper::class, static fn ($app): PageDraftMapper => new PageDraftMapper(
             $app->make(BlockRegistry::class),
             $app->make(ResolveField::class),
+            previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
         $this->app->bind(SaveDraft::class, static fn ($app): SaveDraft => new SaveDraft(
             $app->make(DocumentRows::class),
@@ -67,6 +70,7 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(PreviewTicketStore::class),
             resolveField: $app->make(ResolveField::class),
             authorizer: $app->make(ContentAuthorizer::class),
+            previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
         $this->app->bind(ResolveSelection::class, static fn ($app): ResolveSelection => new ResolveSelection(
             $app->make(PreviewTicketStore::class),

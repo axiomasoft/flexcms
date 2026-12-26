@@ -227,7 +227,7 @@ final class InspectorEvaluator
                 'instance' => 'front-7',
                 'fieldId' => 'limit',
                 'layer' => 'local',
-                'definition' => 'studio.pickup-points',
+                'definition' => 'collection.block',
                 'itemKey' => $index === 0 ? 'info1' : 'info2',
             ];
         }
@@ -239,7 +239,7 @@ final class InspectorEvaluator
             'instance' => 'front-7',
             'fieldId' => 'limit',
             'layer' => 'local',
-            'definition' => 'studio.pickup-points',
+            'definition' => 'collection.block',
         ];
     }
 

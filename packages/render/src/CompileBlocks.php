@@ -52,6 +52,7 @@ final class CompileBlocks
 
     public function __construct(
         private readonly CheckOverride $checkOverride = new CheckOverride(),
+        private readonly BlockCompilePolicy $policy = new BlockCompilePolicy(),
     ) {}
 
     public function handle(ReleaseInputs $inputs): BlockRegistry
@@ -453,7 +454,11 @@ final class CompileBlocks
         }
         $reader = $publicData['reader'] ?? null;
         if (is_string($reader) && $inputs->profile !== 'store') {
-            if (preg_match('/^(?:Commerz|FlexStore\\\\Storefront)\\\\/', $reader) === 1) {
+            $policy = $this->policy;
+            if ($policy->forbiddenNamespacePrefixes === [] && function_exists('app') && app()->bound(BlockCompilePolicy::class)) {
+                $policy = app(BlockCompilePolicy::class);
+            }
+            if ($policy->isForbidden($reader)) {
                 throw new DomainException("forbidden_store_dependency:{$reader}");
             }
         }

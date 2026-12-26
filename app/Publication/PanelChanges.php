@@ -9,12 +9,13 @@ use FlexCMS\Content\Editing\PrepareImages;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\{SealRequest, SealRevision};
 use FlexCMS\MediaPublication\{GrantRef, PreparedGrant};
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\{ChangeSet, Manifest};
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
+use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\{SiteScope, Viewer};
-use Studio\Pickup\Queries\CollectionKey;
 
 final readonly class PanelChanges
 {
@@ -106,26 +107,37 @@ final readonly class PanelChanges
                 array_push($grants, ...$this->images->handle($site, $viewer, $key));
             }
             $page = $this->rows->read($site, $key);
-            foreach ($this->collections($page->body->slots) as $name) {
-                // Content preview uses c1 for the first city collection. Keep its assigned city on edits.
-                $city = $base?->snapshots[$name]['collection']['cityId'] ?? 'c1';
-                $snapshots[$name] ??= app(StudioPoints::class)->prepare($site, $viewer, new CollectionKey($city))->toArray();
+            $snapshotRegistry = app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null;
+            foreach ($this->collections($page->body->slots, $snapshotRegistry) as [$provider, $name]) {
+                $prepared = $provider->prepareSnapshot($site, $viewer, $name, $base);
+                if ($prepared !== null) {
+                    $snapshots[$name] ??= $prepared;
+                }
             }
         }
+        $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
+            ? app(ReservedSubtreeRegistry::class)->all()
+            : [];
         return new ChangeSet($base?->generation, $revisions, $snapshots, $grants, $theme, $this->registry->releaseId,
-            reservedSubtrees: ['/shop'], supportedLocales: $locales,
+            reservedSubtrees: $reservedSubtrees, supportedLocales: $locales,
             withdrawals: $removed);
     }
 
     /** Includes implicit collection defaults on nested blocks. */
-    private function collections(array $slots): \Generator
+    private function collections(array $slots, ?BlockSnapshotRegistry $registry): \Generator
     {
+        if ($registry === null) {
+            return;
+        }
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
-                if ($placement->type === 'studio.pickup-points') {
-                    yield $placement->overrides['collection'] ?? 'city';
+                $provider = $registry->forBlock($placement->type);
+                if ($provider !== null) {
+                    foreach ($provider->requiredCollections($placement) as $col) {
+                        yield [$provider, $col];
+                    }
                 }
-                yield from $this->collections($placement->slots);
+                yield from $this->collections($placement->slots, $registry);
             }
         }
     }
@@ -147,8 +159,12 @@ final readonly class PanelChanges
             $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
         ), $source->grants);
 
+        $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
+            ? app(ReservedSubtreeRegistry::class)->all()
+            : [];
+
         return new ChangeSet($base->generation, $source->nodes, $source->snapshots, $grants,
-            $source->theme, $source->release, purpose: 'rollback', reservedSubtrees: ['/shop'],
+            $source->theme, $source->release, purpose: 'rollback', reservedSubtrees: $reservedSubtrees,
             supportedLocales: $base->supportedLocales, withdrawals: $removed);
     }
 }

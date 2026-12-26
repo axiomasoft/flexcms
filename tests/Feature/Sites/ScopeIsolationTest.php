@@ -106,7 +106,7 @@ final class ScopeIsolationTest extends SiteCase
     public function testGuestHtmlApiPhpAndForeignSiteRefusal(): void
     {
         $a = $this->a;
-        self::assertSame(['installationId', 'accountId', 'workspaceId', 'siteId', 'locale', 'physical', 'version', 'channel'], array_keys((array) $a));
+        self::assertSame(['installationId', 'accountId', 'workspaceId', 'siteId', 'locale', 'physical', 'version', 'channel', 'attributes'], array_keys((array) $a));
         self::assertSame([self::INSTALL, self::ACCOUNT, null, self::A, 'ru', 1], [$a->installationId, $a->accountId, $a->workspaceId, $a->siteId, $a->locale, $a->version]);
         self::assertSame(getenv('PROFILE') === 'store' ? ['storeId' => self::A, 'sellerId' => self::ACCOUNT, 'channel' => 'web'] : null, $a->channel);
         $staff = Viewer::authenticated($a);

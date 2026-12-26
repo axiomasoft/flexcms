@@ -17,6 +17,7 @@ use FlexCMS\MediaPublication\Internal\Grants;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\PageCache;
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
@@ -33,7 +34,6 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
 use PDOException;
-use Studio\Pickup\Queries\ListPickupPoints;
 
 /**
  * Single-head public page query (C2/C4/C5/C6/T13):
@@ -51,12 +51,13 @@ final class ResolvePage
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
         private readonly ResolveField $resolveField = new ResolveField(),
-        private readonly ?ListPickupPoints $listPickupPoints = null,
+        private readonly ?object $listPickupPoints = null,
         private readonly ?ExtensionGate $extensionGate = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
+        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, PageRequest $request): PageView
@@ -266,8 +267,11 @@ final class ResolvePage
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
         // Evaluate live FieldPolicy on EVERY request (even on warm structural cache hits!).
-        $pickupClosedFields = $this->fieldPolicy?->closedFields($scope, $viewer, 'studio.pickup-points') ?? [];
         $policyVersion = $this->fieldPolicy?->policyVersion($scope, $viewer) ?? 'v1';
+        $snapshotRegistry = $this->snapshotRegistry;
+        if ($snapshotRegistry === null && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+            $snapshotRegistry = app(BlockSnapshotRegistry::class);
+        }
 
         // Pass 1: Walk visible placements in document order, check ExtensionGate BEFORE data planning.
         $orderedEntries = [];
@@ -299,7 +303,8 @@ final class ResolvePage
                     continue;
                 }
 
-                if ($placement->type === 'studio.pickup-points') {
+                $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
+                if ($snapshotProvider !== null && !$snapshotProvider->isLive($placement->type)) {
                     $limitRes = EffectiveValuesResolver::resolveFieldValue(
                         resolveField: $this->resolveField,
                         blockType: $placement->type,
@@ -311,47 +316,29 @@ final class ResolvePage
                         accepts: static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12,
                     );
                     $effectiveLimit = (int) ($limitRes['value'] ?? 6);
-                    $collection = (string) ($placement->overrides['collection'] ?? 'city');
-                    $afterId = is_string($placement->overrides['afterId'] ?? null) ? $placement->overrides['afterId'] : null;
-
-                    $snapData = $manifest->snapshots[$collection] ?? null;
-                    $snapSchemaVer = is_array($snapData) ? (int) ($snapData['schemaVersion'] ?? 1) : 1;
-                    $snapDigest = is_array($snapData) ? (string) ($snapData['sourceDigest'] ?? '') : '';
-
-                    $allowedFields = ['id', 'title', 'address'];
-                    if ($snapSchemaVer >= 2) {
-                        $allowedFields[] = 'district';
-                    }
-
-                    $referenceInputs[] = [
-                        'instance' => $placement->instance,
-                        'type' => $placement->type,
-                        'source' => "studio.pickup-points:{$collection}",
-                        'sourceVersion' => "v{$snapSchemaVer}:{$snapDigest}",
-                        'entityPrefix' => 'point',
-                        'collection' => $collection,
-                        'limit' => $effectiveLimit,
-                        'afterId' => $afterId,
-                        'visible' => true,
-                        'fallbackActive' => false,
-                        'required' => $isRequired,
-                        'policyVersion' => $policyVersion,
-                        'allowedFields' => $allowedFields,
-                        'closedFields' => $pickupClosedFields,
-                        'requiredFields' => ['id', 'title', 'address'],
-                    ];
-
-                    $orderedEntries[] = [
-                        'kind' => 'pickup',
+                    $closedFields = $this->fieldPolicy?->closedFields($scope, $viewer, $placement->type) ?? [];
+                    $planned = $snapshotProvider->planReference($scope, $viewer, $placement, [
                         'slot' => $slotName,
-                        'placement' => $placement,
-                        'collection' => $collection,
                         'limit' => $effectiveLimit,
                         'limitSource' => $limitRes['source'] ?? 'schema',
                         'required' => $isRequired,
-                    ];
+                        'policyVersion' => $policyVersion,
+                        'closedFields' => $closedFields,
+                        'manifest' => $manifest,
+                    ]);
+                    if ($planned !== null) {
+                        $referenceInputs[] = $planned['referenceInput'];
+                        $orderedEntries[] = $planned['entryMeta'] + [
+                            'kind' => 'collection',
+                            'slot' => $slotName,
+                            'placement' => $placement,
+                            'limit' => $effectiveLimit,
+                            'limitSource' => $limitRes['source'] ?? 'schema',
+                            'required' => $isRequired,
+                        ];
 
-                    continue;
+                        continue;
+                    }
                 }
 
                 $formData = null;
@@ -381,13 +368,14 @@ final class ResolvePage
         // Pass 2: Execute batched reference collection (1 provider call per distinct read group).
         $collected = ['placements' => [], 'entities' => []];
         if ($referenceInputs !== []) {
-            $collector = $this->collectReferences ?? new CollectPageReferences($this->listPickupPoints);
+            $collector = $this->collectReferences ?? new CollectPageReferences($this->listPickupPoints, $snapshotRegistry);
             $collected = $collector->collect($scope, $viewer, $manifest, $referenceInputs);
         }
 
         // Pass 3: Assemble ordered block DTOs + Blade BlockPresentations.
         $resolvedBlocks = [];
         $presentations = [];
+        $liveRequestCache = [];
 
         foreach ($orderedEntries as $entry) {
             /** @var Placement $placement */
@@ -490,7 +478,7 @@ final class ResolvePage
                 continue;
             }
 
-            if ($entry['kind'] === 'pickup') {
+            if ($entry['kind'] === 'collection') {
                 $placed = $collected['placements'][$placement->instance] ?? [
                     'status' => 'unavailable',
                     'refs' => [],
@@ -498,7 +486,7 @@ final class ResolvePage
                     'unavailableReason' => 'source_unavailable',
                 ];
                 $effectiveLimit = (int) $entry['limit'];
-                $collection = (string) $entry['collection'];
+                $collection = (string) ($entry['collection'] ?? 'city');
                 $items = $placed['items'];
                 $refs = $placed['refs'];
                 $status = $placed['status'];
@@ -516,8 +504,8 @@ final class ResolvePage
                 );
 
                 $viewObj = (object) [
-                    'label' => 'Пункты выдачи',
-                    'emptyText' => 'Пункты выдачи не найдены',
+                    'label' => (string) ($entry['label'] ?? 'Пункты выдачи'),
+                    'emptyText' => (string) ($entry['emptyText'] ?? 'Пункты выдачи не найдены'),
                     'limit' => $effectiveLimit,
                     'collection' => $collection,
                     'items' => $viewItems,
@@ -551,25 +539,29 @@ final class ResolvePage
                 continue;
             }
 
-            if ($placement->type === 'store.offer-grid' && app()->bound($placement->type)) {
-                // The host resolves live offers once per request, outside the generation cache.
-                $offers ??= app($placement->type)->forPage($scope, $viewer);
-                $limit = $placement->overrides['limit'] ?? 8;
-                $items = array_slice($offers, 0, $limit);
-                $refs = [];
-                foreach ($items as $offer) {
-                    $ref = 'offer:'.$offer->variantId;
-                    $collected['entities'][$ref] = get_object_vars($offer);
-                    $refs[] = $ref;
+            $liveProvider = $snapshotRegistry?->forBlock($placement->type);
+            if ($liveProvider !== null && $liveProvider->isLive($placement->type)) {
+                $liveResult = $liveProvider->resolveLive($scope, $viewer, $placement, [
+                    'slot' => $slotName,
+                    'variant' => $variant,
+                    'canonicalPath' => $canonicalPath,
+                    'requestCache' => $liveRequestCache,
+                ]);
+                if ($liveResult !== null) {
+                    $liveRequestCache = $liveResult['requestCache'];
+                    foreach ($liveResult['entities'] as $ref => $facts) {
+                        $collected['entities'][$ref] = $facts;
+                    }
+                    $resolvedBlocks[] = $liveResult['block'];
+                    $presentations[] = new BlockPresentation(
+                        $placement->instance,
+                        $placement->type,
+                        $variant,
+                        $slotName,
+                        $liveResult['viewData'],
+                    );
+                    continue;
                 }
-                $resolvedBlocks[] = [
-                    'instance' => $placement->instance, 'type' => $placement->type,
-                    'schemaVersion' => $placement->schemaVersion, 'variant' => $variant ?? 'default',
-                    'status' => 'ok', 'fallbackHref' => $canonicalPath, 'data' => compact('limit', 'refs'),
-                ];
-                $presentations[] = new BlockPresentation($placement->instance, $placement->type, $variant,
-                    $slotName, (object) ['items' => $items]);
-                continue;
             }
 
             // Generic / unknown block, with contact values resolved from the pinned generation.

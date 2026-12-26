@@ -95,7 +95,8 @@ final class SitePanel
                     $editors->revoke($subject);
                     return redirect('/admin/editors');
                 });
-                if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class)) {
+                if (app()->bound(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)
+                    && app(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)->has('commerce')) {
                     Route::get('catalog', [\FlexStore\Storefront\Filament\CatalogPage::class, 'index'])->name('catalog');
                     Route::post('catalog', [\FlexStore\Storefront\Filament\CatalogPage::class, 'submit']);
                     Route::get('orders', \FlexStore\Storefront\Filament\Orders\OrderListPage::class)->name('orders');

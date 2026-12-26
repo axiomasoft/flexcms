@@ -2,25 +2,46 @@
 
 declare(strict_types=1);
 
-namespace FlexCMS\Delivery\Installation;
+namespace FlexStore\Storefront\Installation;
 
 use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
+use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
+use FlexCMS\Delivery\Installation\{InstallFailure, InstallPlan};
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\{SiteScope, Viewer};
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
-use FlexStore\Storefront\Installation\SeedDemo;
 use Illuminate\Support\Facades\DB;
 
 /** Store-only tail of the verified installation. Delivery owns the journal. */
-final readonly class StorefrontStep
+final readonly class StorefrontInstallStep implements InstallStepContributor
 {
     public function __construct(private SeedDemo $seed, private StoreBinding $binding) {}
+
+    public function stepKey(): string
+    {
+        return 'storefront';
+    }
+
+    public function appliesTo(InstallPlan $plan): bool
+    {
+        return $plan->intent->receipt->profile === 'store';
+    }
+
+    public function isApplied(SiteScope $site): bool
+    {
+        return DB::table('dlv_steps')->where('step', 'storefront.v1')->exists();
+    }
 
     public function verify(SiteScope $site): void
     {
         $this->binding->verify($this->binding->resolve($site));
+    }
+
+    public function run(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): DemoRefs
+    {
+        return $this->handle($site, $install, $plan);
     }
 
     public function handle(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): DemoRefs
@@ -52,5 +73,14 @@ final readonly class StorefrontStep
             $plan->assertLocks();
             return $refs;
         }));
+    }
+
+    public function probeExpectation(): ?array
+    {
+        return [
+            'path' => '/shop',
+            'contains' => 'data-variant-id="v1"',
+            'errorCode' => 'store_http',
+        ];
     }
 }

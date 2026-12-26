@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
-use App\Bridge\Boot\{ProfileBootPlan, StorefrontServiceProvider};
+use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Context\Laravel\WorkAuthentication;
-use FlexCMS\Delivery\Installation\StorefrontStep;
 use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
 use FlexCMS\Sites\SitesModule;
+use FlexStore\Storefront\Installation\StorefrontInstallStep;
+use FlexStore\Storefront\StorefrontServiceProvider;
 use FlexStore\Storefront\Tests\HoldsSeedPlan;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,8 @@ final class VerifiedProfileRightsTest extends SiteCase
         self::assertSame($profile, $plan->profile);
         $store = $plan->profile === 'store';
         self::assertSame($store, app()->getProvider(StorefrontServiceProvider::class) !== null);
-        self::assertContains('orders', SitesModule::RIGHTS);
+        self::assertSame($store, in_array('orders', SitesModule::rights(), true));
+        self::assertNotContains('orders', SitesModule::CORE_RIGHTS);
 
         try {
             putenv('PROFILE='.($store ? 'cms' : 'store'));
@@ -195,7 +197,7 @@ final class VerifiedProfileRightsTest extends SiteCase
             DB::table('dlv_installations')->update(['stage' => 'installing']);
             try {
                 VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () =>
-                    $this->staff(fn () => app(StorefrontStep::class)->handle($this->a, $install, $this->seedPlan))));
+                    $this->staff(fn () => app(StorefrontInstallStep::class)->handle($this->a, $install, $this->seedPlan))));
             } finally {
                 DB::table('dlv_installations')->update(['stage' => 'ready']);
             }

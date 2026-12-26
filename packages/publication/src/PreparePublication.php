@@ -911,12 +911,17 @@ final class PreparePublication
      */
     private function collectPickupCollectionsFromSlots(array $slots, array &$required): void
     {
+        $registry = function_exists('app') && app()->bound(BlockSnapshotRegistry::class)
+            ? app(BlockSnapshotRegistry::class)
+            : null;
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
-                if ($placement->type === 'studio.pickup-points') {
-                    $col = (string) ($placement->overrides['collection'] ?? 'city');
-                    if ($col !== '') {
-                        $required[$col] = true;
+                $provider = $registry?->forBlock($placement->type);
+                if ($provider !== null) {
+                    foreach ($provider->requiredCollections($placement) as $col) {
+                        if ($col !== '') {
+                            $required[$col] = true;
+                        }
                     }
                 }
                 if ($placement->slots !== []) {

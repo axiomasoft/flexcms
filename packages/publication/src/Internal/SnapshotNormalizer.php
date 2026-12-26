@@ -6,8 +6,6 @@ namespace FlexCMS\Publication\Internal;
 
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Sites\SiteScope;
-use Studio\Pickup\Queries\CollectionKey;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
  * Validates and canonicalizes external pickup-point collection snapshots so PostgreSQL jsonb
@@ -36,7 +34,7 @@ final class SnapshotNormalizer
      *
      * @param array<string, mixed> $snapshotData
      * @return array{
-     *     collectionKey: CollectionKey,
+     *     collectionKey: array{cityId: string, limit: int, afterId: ?string, schemaVersion: int},
      *     city: ?array{id: string, title: string, version: int},
      *     items: list<array<string, mixed>>,
      *     sourceDigest: string,
@@ -107,12 +105,12 @@ final class SnapshotNormalizer
             );
         }
 
-        $key = new CollectionKey(
-            cityId: $col['cityId'],
-            limit: $limit,
-            afterId: $afterId,
-            schemaVersion: $schemaVersion,
-        );
+        $key = [
+            'cityId' => $col['cityId'],
+            'limit' => $limit,
+            'afterId' => $afterId,
+            'schemaVersion' => $schemaVersion,
+        ];
 
         $cityRaw = $snapshotData['city'] ?? null;
         $city = null;
@@ -269,7 +267,14 @@ final class SnapshotNormalizer
             );
         }
 
-        $actualDigest = RecordSnapshot::computeDigest($scope, $key, $city, $items);
+        $actualDigest = hash('sha256', json_encode([
+            'city' => $city,
+            'collection' => $key,
+            'installationId' => $scope->installationId,
+            'items' => $items,
+            'locale' => $scope->locale,
+            'siteId' => $scope->siteId,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         if (!hash_equals($expectedDigest, $actualDigest)) {
             throw new PublicationException(
                 'source_changed',
@@ -300,7 +305,7 @@ final class SnapshotNormalizer
                 'siteId' => $scope->siteId,
                 'locale' => $scope->locale,
                 'schemaVersion' => $schemaVersion,
-                'collection' => $key->toArray(),
+                'collection' => $key,
                 'city' => $city,
                 'items' => $items,
                 'sourceDigest' => $expectedDigest,

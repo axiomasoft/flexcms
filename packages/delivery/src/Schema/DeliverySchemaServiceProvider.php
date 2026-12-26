@@ -40,8 +40,9 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
 
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
         if ($this->app->bound(ProfileBootPlan::class)) {
+            $basePath = $this->app->basePath();
             foreach ($this->app->make(ProfileBootPlan::class)->schemaModules as $owner => $version) {
-                SchemaExtensions::registerProviders($this->app, SchemaComposition::PROVIDERS[$owner]);
+                SchemaExtensions::registerProviders($this->app, ...SchemaComposition::providersFor($owner, $basePath));
             }
         }
     }

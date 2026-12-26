@@ -353,7 +353,10 @@ $inputs = new ReleaseInputs(
 
 try {
     (new \FlexCMS\Render\Themes\BuildTokens())->verify($inputs->themes, $inputs->allowedRoots);
-    $registry = (new CompileBlocks())->handle($inputs);
+    $compilePolicy = new \FlexCMS\Render\BlockCompilePolicy(
+        $profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
+    );
+    $registry = (new CompileBlocks(policy: $compilePolicy))->handle($inputs);
 } catch (DomainException|RuntimeException $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     exit(4);

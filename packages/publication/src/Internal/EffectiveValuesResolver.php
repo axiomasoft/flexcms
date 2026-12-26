@@ -18,11 +18,21 @@ use FlexCMS\Render\Themes\BuildLayers;
 final class EffectiveValuesResolver
 {
     /** @var array<string, array<string, mixed>> */
-    public const array SCHEMA_DEFAULTS = [
-        'studio.pickup-points' => [
-            'limit' => 6,
-        ],
-    ];
+    public const array SCHEMA_DEFAULTS = [];
+
+    /** @return array<string, mixed> */
+    public static function schemaDefaultsFor(string $blockType): array
+    {
+        $defaults = self::SCHEMA_DEFAULTS[$blockType] ?? [];
+        if (function_exists('app') && app()->bound(\FlexCMS\Publication\BlockSnapshotRegistry::class)) {
+            $provider = app(\FlexCMS\Publication\BlockSnapshotRegistry::class)->forBlock($blockType);
+            if ($provider !== null) {
+                $defaults = array_replace($defaults, $provider->schemaDefaults($blockType));
+            }
+        }
+
+        return $defaults;
+    }
 
     /**
      * Resolves merged theme defaults (parent theme -> child theme -> explicit overrides) per block type.
@@ -167,7 +177,7 @@ final class EffectiveValuesResolver
         ?callable $accepts = null,
         array $schemaDefaults = [],
     ): array {
-        $schema = array_replace(self::SCHEMA_DEFAULTS[$blockType] ?? [], $schemaDefaults);
+        $schema = array_replace(self::schemaDefaultsFor($blockType), $schemaDefaults);
         $validator = $accepts ?? static fn (mixed $v): bool => true;
 
         return $resolveField->handle(

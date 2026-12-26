@@ -2285,7 +2285,11 @@ final class BlockResolutionTest extends TestCase
             $includeProjects,
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        $policy = new \FlexCMS\Render\BlockCompilePolicy(
+            $profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
+        );
+
+        return (new CompileBlocks(policy: $policy))->handle($inputs);
     }
 
     /**

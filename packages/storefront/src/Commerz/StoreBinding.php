@@ -22,9 +22,11 @@ final class StoreBinding
     public function assertSite(SiteScope $site): void
     {
         app(ResolveSite::class)->assertCurrent($site);
+        $channel = \FlexStore\Storefront\Support\StoreChannel::fromScope($site);
         if (config('storefront.testMode') !== true || $site->locale !== config('storefront.locale')
-            || $site->channel['storeId'] !== $site->siteId || $site->channel['sellerId'] !== $site->accountId
-            || $site->channel['channel'] !== config('storefront.channel')) {
+            || !is_array($channel)
+            || ($channel['storeId'] ?? null) !== $site->siteId || ($channel['sellerId'] ?? null) !== $site->accountId
+            || ($channel['channel'] ?? null) !== config('storefront.channel')) {
             throw new Denied('store', 404);
         }
     }
@@ -54,14 +56,20 @@ final class StoreBinding
         $this->assertSite($site);
         $row = DB::table('dlv_steps')->where($site->key()->columns())
             ->where('step', 'storefront.v1')->where('stage', 'done')->first();
-        if (!$row) {
-            throw new Denied('store', 404);
+        if ($row) {
+            $refs = CanonicalJson::decodeStrict($row->result_refs);
+            if (!hash_equals($row->postcondition_digest, CanonicalJson::digest($refs)) || $refs['testMode'] !== true) {
+                throw new Denied('store');
+            }
+            return new DemoRefs(...$refs);
         }
-        $refs = CanonicalJson::decodeStrict($row->result_refs);
-        if (!hash_equals($row->postcondition_digest, CanonicalJson::digest($refs)) || $refs['testMode'] !== true) {
-            throw new Denied('store');
+
+        $dynamic = $site->attribute('commerce.refs') ?? config('storefront.refs.'.$site->siteId);
+        if (is_array($dynamic) && ($dynamic['testMode'] ?? null) === true) {
+            return new DemoRefs(...$dynamic);
         }
-        return new DemoRefs(...$refs);
+
+        throw new Denied('store', 404);
     }
 
     /**

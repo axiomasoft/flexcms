@@ -18,6 +18,20 @@ final class FormsServiceProvider extends ServiceProvider
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
         $this->app->bind(PublicBlockPresenter::class, PresentForm::class);
+        if (class_exists(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)) {
+            $this->app->afterResolving(\FlexCMS\Sites\Capabilities\SiteCapabilities::class, static function (\FlexCMS\Sites\Capabilities\SiteCapabilities $capabilities): void {
+                $capabilities->enable('forms');
+            });
+        }
+        if (interface_exists(\FlexCMS\Sites\Contracts\ModulePermissionContributor::class)) {
+            $this->app->singleton('forms.permission_contributor', static fn (): \FlexCMS\Sites\Contracts\ModulePermissionContributor => new class implements \FlexCMS\Sites\Contracts\ModulePermissionContributor {
+                public function modulePermissions(): array
+                {
+                    return ['inbox'];
+                }
+            });
+            $this->app->tag('forms.permission_contributor', \FlexCMS\Sites\Contracts\ModulePermissionContributor::class);
+        }
     }
 
     public function boot(): void

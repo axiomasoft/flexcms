@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Studio\Pickup\Queries\ConfirmedSnapshot;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PointSelection;
 use Throwable;
 
 /**
@@ -38,7 +35,8 @@ final class CollectPageReferences
     ];
 
     public function __construct(
-        private readonly ?ListPickupPoints $listPickupPoints = null,
+        private readonly ?object $listPickupPoints = null,
+        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 
     /**
@@ -213,29 +211,21 @@ final class CollectPageReferences
                 if ($customLoader !== null) {
                     $providerCalls++;
                     $loadedItems = $customLoader($group);
-                } elseif (str_starts_with($group['source'], 'studio.pickup-points:')) {
-                    $collection = $group['collection'];
-                    $snapData = $manifest->snapshots[$collection] ?? null;
-                    if (!is_array($snapData) || $this->listPickupPoints === null) {
-                        $unavailableReason = 'source_unavailable';
-                    } else {
-                        $confirmed = $this->hydrateConfirmedSnapshot($scope, $manifest, $collection, $snapData);
-                        $providerCalls++;
-                        $pointList = $this->listPickupPoints->handle(
-                            $scope,
-                            $viewer,
-                            new PointSelection(
-                                cityId: (string) ($snapData['collection']['cityId'] ?? 'c1'),
-                                limit: max(1, count($confirmed->items), $group['maxLimit']),
-                                readerVersion: 2,
-                                snapshot: $confirmed,
-                                closedFields: $group['closedFields'],
-                            ),
-                        );
-                        $loadedItems = $pointList->items;
-                    }
                 } else {
-                    $unavailableReason = 'unknown_source';
+                    $registry = $this->snapshotRegistry;
+                    if ($registry === null && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+                        $registry = app(BlockSnapshotRegistry::class);
+                    }
+                    $provider = $registry?->forSource($group['source']);
+                    if ($provider !== null) {
+                        $providerCalls++;
+                        $loadedItems = $provider->loadGroupItems($scope, $viewer, $manifest, $group);
+                        if ($loadedItems === null) {
+                            $unavailableReason = 'source_unavailable';
+                        }
+                    } else {
+                        $unavailableReason = 'unknown_source';
+                    }
                 }
             } catch (PublicationException $e) {
                 if ($isRequiredGroup) {
@@ -478,32 +468,5 @@ final class CollectPageReferences
         }
 
         return $out;
-    }
-
-    /**
-     * @param array<string, mixed> $snapData
-     */
-    private function hydrateConfirmedSnapshot(SiteScope $scope, Manifest $manifest, string $collection, array $snapData): ConfirmedSnapshot
-    {
-        $verified = SnapshotNormalizer::verifyAndNormalize($scope, $snapData, $collection);
-
-        $revLabel = $verified['revision'];
-        if (strtolower(trim($revLabel)) === 'draft' || trim($revLabel) === '') {
-            $revLabel = 'r'.$manifest->generation;
-        }
-
-        return new ConfirmedSnapshot(
-            revision: $revLabel,
-            generation: 'g'.$manifest->generation,
-            confirmedBy: 'flexcms/publication',
-            installationId: $scope->installationId,
-            siteId: $scope->siteId,
-            locale: $scope->locale,
-            schemaVersion: $verified['schemaVersion'],
-            collectionKey: $verified['collectionKey'],
-            city: $verified['city'],
-            items: $verified['items'],
-            sourceDigest: $verified['sourceDigest'],
-        );
     }
 }

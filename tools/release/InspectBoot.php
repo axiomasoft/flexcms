@@ -27,7 +27,8 @@ final class InspectBoot
         $schema = $expected[$plan->profile === 'store' ? 'store' : 'cms'];
         $registrations = $facts['registrations'];
         if ($plan->release !== []) {
-            $host = [...$plan->release['providers'], \FlexCMS\Extensions\ExtensionsServiceProvider::class];
+            $optional = is_array($plan->release['optionalProviders'] ?? null) ? $plan->release['optionalProviders'] : [];
+            $host = [...$plan->release['providers'], ...$optional, \FlexCMS\Extensions\ExtensionsServiceProvider::class];
             array_push($loaded, ...$host);
             foreach (array_keys($plan->schemaModules) as $owner) {
                 $schema[] = $owner.':tenant';

@@ -62,7 +62,7 @@ final class Authorize
             return $checker->allowed($principal, SitesModule::NODE, 'panel') ? $allow : $deny;
         }
         if ($request->resource === 'catalog' && $request->action === 'manage' && $request->record === null && $request->fields === []) {
-            if (!ResolveSite::isStore()) {
+            if (!app()->bound(Capabilities\SiteCapabilities::class) || !app(Capabilities\SiteCapabilities::class)->has('commerce')) {
                 return $deny;
             }
             if (DB::transactionLevel() > 0) {

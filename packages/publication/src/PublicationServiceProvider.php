@@ -35,12 +35,11 @@ use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
-use Studio\Pickup\Queries\ListPickupPoints;
 
 /**
  * Registers CMS Publication SchemaSetProvider, MessageContract (`publication.changed.v1`),
  * services, ReleaseStore, cache-backed CandidateStore, and lazy HTTP routes.
- * Never runs DDL on boot and never imports Storefront/Commerz.
+ * Never runs DDL on boot and never imports optional commerce modules.
  */
 final class PublicationServiceProvider extends ServiceProvider
 {
@@ -62,6 +61,9 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(PublicationAuthorizer::class);
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(ReleaseStore::class);
+        $this->app->singleton(BlockSnapshotRegistry::class);
+        $this->app->singleton(BlockApiProjectorRegistry::class);
+        $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore());
         $this->app->singletonIf(PageCache::class, static fn (): PageCache => new InMemoryPageCache());
 
@@ -118,7 +120,7 @@ final class PublicationServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(CollectPageReferences::class, static fn ($app): CollectPageReferences => new CollectPageReferences(
-            listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
+            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
         ));
 
         $this->app->bind(ResolvePage::class, static fn ($app): ResolvePage => new ResolvePage(
@@ -127,15 +129,17 @@ final class PublicationServiceProvider extends ServiceProvider
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
-            listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
             releaseStore: $app->make(ReleaseStore::class),
             collectReferences: $app->make(CollectPageReferences::class),
             fieldPolicy: $app->bound(FieldPolicy::class) ? $app->make(FieldPolicy::class) : null,
+            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
         ));
 
-        $this->app->singleton(PageMapper::class);
+        $this->app->singleton(PageMapper::class, static fn ($app): PageMapper => new PageMapper(
+            projectorRegistry: $app->make(BlockApiProjectorRegistry::class),
+        ));
 
         $this->app->bind(ReadPublishedPage::class, static fn ($app): ReadPublishedPage => new ReadPublishedPage(
             generations: $app->make(GenerationRows::class),
@@ -145,10 +149,10 @@ final class PublicationServiceProvider extends ServiceProvider
             resolveField: $app->make(ResolveField::class),
             renderPage: new RenderPage(),
             publicBlocks: $app->bound(Contracts\PublicBlockPresenter::class) ? $app->make(Contracts\PublicBlockPresenter::class) : null,
-            listPickupPoints: class_exists(ListPickupPoints::class) ? $app->make(ListPickupPoints::class) : null,
             extensionGate: $app->bound(ExtensionGate::class) ? $app->make(ExtensionGate::class) : null,
             authorizer: $app->make(PublicationAuthorizer::class),
             releaseStore: $app->make(ReleaseStore::class),
+            snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
         ));
 
         $this->app->bind(PublicationRoutes::class, static fn ($app): PublicationRoutes => new PublicationRoutes(

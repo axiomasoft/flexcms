@@ -9,6 +9,7 @@ use CoreX\Context\Contracts\{TenantContextResolver, WorkPrincipalAuthority};
 use CoreX\Context\Laravel\WorkAuthentication;
 use Filament\Facades\Filament;
 use FlexCMS\Delivery\Trust\CanonicalJson as Json;
+use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, InstallPrincipal, SiteSeed, VerifiedInstall};
@@ -113,13 +114,14 @@ final readonly class RunInstall
                 });
                 $plan->boundary('before.seed');
                 $site = $user->scope;
-                if ($plan->intent->receipt->profile === 'store') {
-                    $store = app(StorefrontStep::class);
-                    if (DB::table('dlv_steps')->where('step', 'storefront.v1')->exists()) {
-                        $store->verify($site);
-                    } else {
-                        $store->handle($site, $install, $plan);
-                        $plan->boundary('after.storefront');
+                foreach (app()->tagged(InstallStepContributor::class) as $contributor) {
+                    if ($contributor instanceof InstallStepContributor && $contributor->appliesTo($plan)) {
+                        if ($contributor->isApplied($site)) {
+                            $contributor->verify($site);
+                        } else {
+                            $contributor->run($site, $install, $plan);
+                            $plan->boundary('after.'.$contributor->stepKey());
+                        }
                     }
                 }
                 $plan->boundary('after.seed');

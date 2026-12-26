@@ -5,10 +5,10 @@
 <main>
     <h1>Sites</h1>
     @if (app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class))<a href="/admin/extensions">Дополнения</a>@endif
-    @if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class) && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'orders'))
+    @if (app()->bound(\FlexCMS\Sites\Capabilities\SiteCapabilities::class) && app(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)->has('commerce') && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'orders'))
         <a href="/admin/orders">Заказы</a>
     @endif
-    @if (app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class) && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'catalog'))
+    @if (app()->bound(\FlexCMS\Sites\Capabilities\SiteCapabilities::class) && app(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)->has('commerce') && app(\CoreX\Access\Contracts\AccessChecker::class)->allowed(auth()->user(), \FlexCMS\Sites\SitesModule::NODE, 'catalog'))
         <a href="/admin/catalog">Каталог</a>
     @endif
     @inject('access', 'FlexCMS\Sites\EditorialAccess')
