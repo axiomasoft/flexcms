@@ -10,38 +10,38 @@
     <div class="cms-editor__field" data-field="{{ $fieldId }}" data-mode="{{ $field['mode'] }}" data-field-type="{{ $type }}">
         <label for="{{ $inputId }}">{{ $fieldId }}</label>
         @if ($type === 'boolean')
-            <input id="{{ $inputId }}" type="checkbox" @checked($field['value']) @disabled($locked) wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.checked)">
+            <input id="{{ $inputId }}" type="checkbox" @checked($field['value']) @disabled($locked) wire:change="setLocalField(@js($inst), @js($fieldId), $event.target.checked)">
         @elseif ($type === 'choice')
-            <select id="{{ $inputId }}" @disabled($locked) wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value)">
+            <select id="{{ $inputId }}" @disabled($locked) wire:change="setLocalField(@js($inst), @js($fieldId), $event.target.value)">
                 @foreach ($spec['values'] ?? [] as $choice)
                     <option value="{{ $choice }}" @selected($field['value'] === $choice)>{{ $choice }}</option>
                 @endforeach
             </select>
         @elseif ($type === 'link')
             <input id="{{ $inputId }}" type="text" value="{{ $field['value']['label'] ?? '' }}" aria-label="Текст ссылки" @disabled($locked)
-                   wire:change="setLinkField('{{ $inst }}', '{{ $fieldId }}', 'label', $event.target.value)">
+                   wire:change="setLinkField(@js($inst), @js($fieldId), 'label', $event.target.value)">
             <input type="url" value="{{ $field['value']['href'] ?? '' }}" aria-label="HTTPS адрес" @disabled($locked)
-                   wire:change="setLinkField('{{ $inst }}', '{{ $fieldId }}', 'href', $event.target.value)">
+                   wire:change="setLinkField(@js($inst), @js($fieldId), 'href', $event.target.value)">
         @elseif ($type === 'image-use')
-            <button type="button" id="{{ $inputId }}" data-image-picker="{{ $inst }}.{{ $fieldId }}" wire:click="openImagePicker('{{ $inst }}', '{{ $fieldId }}')" @disabled($locked)>Выбрать изображение</button>
+            <button type="button" id="{{ $inputId }}" data-image-picker="{{ $inst }}.{{ $fieldId }}" wire:click="openImagePicker(@js($inst), @js($fieldId))" @disabled($locked)>Выбрать изображение</button>
             @if (is_array($field['value']))
                 <span data-image-ref="{{ $field['value']['fileRef'] }}">{{ $field['value']['alt'] }}</span>
             @endif
         @elseif ($type === 'list')
             <textarea id="{{ $inputId }}" name="fields[{{ $inst }}][{{ $fieldId }}]" data-input="{{ $inst }}.{{ $fieldId }}"
-                      @disabled($locked) wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value)">{{ $inputVal }}</textarea>
+                      @disabled($locked) wire:change="setLocalField(@js($inst), @js($fieldId), $event.target.value)">{{ $inputVal }}</textarea>
         @else
             <input id="{{ $inputId }}" type="{{ $type === 'integer' ? 'number' : 'text' }}" value="{{ $inputVal }}"
                    name="fields[{{ $inst }}][{{ $fieldId }}]" data-input="{{ $inst }}.{{ $fieldId }}"
                    @if (isset($spec['min'])) min="{{ $spec['min'] }}" @endif
                    @if (isset($spec['max']) && $type === 'integer') max="{{ $spec['max'] }}" @endif
-                   @disabled($locked) wire:change="setLocalField('{{ $inst }}', '{{ $fieldId }}', $event.target.value)">
+                   @disabled($locked) wire:change="setLocalField(@js($inst), @js($fieldId), $event.target.value)">
         @endif
         @if ($locked)
             <span class="cms-editor__badge">Задано в коде</span>
         @elseif (($field['origin']['source'] ?? 'schema') === 'local')
             <span class="cms-editor__badge">Только здесь</span>
-            <button type="button" wire:click="resetField('{{ $inst }}', '{{ $fieldId }}')" data-reset="{{ $fieldId }}">Сбросить</button>
+            <button type="button" wire:click="resetField(@js($inst), @js($fieldId))" data-reset="{{ $fieldId }}">Сбросить</button>
         @else
             <span class="cms-editor__badge">Из {{ $field['origin']['source'] ?? 'schema' }}</span>
         @endif

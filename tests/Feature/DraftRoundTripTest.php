@@ -700,7 +700,18 @@ final class DraftRoundTripTest extends ContentTestCase
             $panel->configureContext('tab-1', 'agency', 's1');
             $panel->mount('delivery', 'ru');
             $panel->setLocalField('intro-2', 'heading', 'После обрыва сети');
-            $panel->save('k9-drop', simulateNetworkDropAfterWrite: true);
+            app()->instance(\FlexCMS\Content\Contracts\SaveTransportHook::class, new class implements \FlexCMS\Content\Contracts\SaveTransportHook {
+                public function shouldDropAfterWrite(SiteScope $scope, \FlexCMS\Content\Editing\DraftPatch $patch, \FlexCMS\Content\Editing\DraftReceipt $receipt): bool
+                {
+                    return true;
+                }
+            });
+            try {
+                $panel->save('k9-drop');
+            } finally {
+                app()->forgetInstance(\FlexCMS\Content\Contracts\SaveTransportHook::class);
+                app()->singleton(\FlexCMS\Content\Contracts\SaveTransportHook::class, \FlexCMS\Content\Editing\NoopSaveTransportHook::class);
+            }
             self::assertSame('unknown', $panel->status);
             self::assertTrue($panel->hasUnsavedChanges);
 

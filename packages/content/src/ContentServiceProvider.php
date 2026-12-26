@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
+use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Filament\EditPage;
@@ -37,6 +39,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
         $this->app->singleton(ContentAuthorizer::class);
+        $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn ($app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
         $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows());

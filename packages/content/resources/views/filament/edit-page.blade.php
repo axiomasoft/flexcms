@@ -28,7 +28,7 @@
                     @php
                         $chosen = ($review['choices'][$index] ?? null) === $choice;
                     @endphp
-                    <button type="button" wire:click="chooseConflict({{ $index }}, '{{ $choice }}')"
+                    <button type="button" wire:click="chooseConflict({{ $index }}, @js($choice))"
                         aria-pressed="{{ $chosen ? 'true' : 'false' }}">{{ $label }}{{ $chosen ? ' ✓' : '' }}</button>
                 @endforeach
             </fieldset>
@@ -46,7 +46,7 @@
                 @empty
                     <p>Все текущие значения останутся без изменений.</p>
                 @endforelse
-                <button type="button" wire:click="confirmConflict('{{ $review['plan']['key'] }}')" wire:loading.attr="disabled">Подтвердить область и выбор</button>
+                <button type="button" wire:click="confirmConflict(@js($review['plan']['key']))" wire:loading.attr="disabled">Подтвердить область и выбор</button>
             </aside>
         @endif
         <button type="button" wire:click="discardUnsaved">Отменить перенос и открыть текущий черновик</button>
@@ -59,17 +59,18 @@
             <input type="file" wire:model="mediaFile" accept="image/jpeg,image/png" aria-label="Загрузить изображение">
             <button type="button" wire:click="uploadImage">Загрузить</button>
             @if ($page->uploadedImage !== null)
-                <button type="button" wire:click="chooseImage('{{ $page->uploadedImage }}')">Выбрать загруженное изображение</button>
+                <button type="button" wire:click="chooseImage(@js($page->uploadedImage))">Выбрать загруженное изображение</button>
             @endif
             @php
                 $library = $page->imageSourcePage();
+                $canManageImages = $page->canManageImages();
             @endphp
             @foreach ($library['items'] as $source)
                 <div data-media-source="{{ $source['fileId'] }}">
                     @if ($source['thumbnail']) <img src="{{ $source['thumbnail'] }}" alt="" loading="lazy"> @endif
-                    <button type="button" wire:click="chooseImage('{{ $source['fileId'] }}')">Выбрать изображение {{ $loop->iteration }}</button>
-                    @if ($page->canManageImages())
-                        <button type="button" wire:click="reviewImageUses('{{ $source['fileId'] }}')">Места использования и отзыв</button>
+                    <button type="button" wire:click="chooseImage(@js($source['fileId']))">Выбрать изображение {{ $loop->iteration }}</button>
+                    @if ($canManageImages)
+                        <button type="button" wire:click="reviewImageUses(@js($source['fileId']))">Места использования и отзыв</button>
                     @endif
                 </div>
             @endforeach
@@ -86,8 +87,8 @@
                         @foreach ($use['locations'] as $location)
                             <p>{{ $location['nodeId'] }} · {{ $location['locale'] }} · {{ $location['instance'] }} · {{ $location['slot'] }}</p>
                         @endforeach
-                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}')" wire:confirm="Отозвать это использование?">Отозвать использование</button>
-                        <button type="button" wire:click="revokeImageUse('{{ $use['grant']['id'] }}', true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
+                        <button type="button" wire:click="revokeImageUse(@js($use['grant']['id']))" wire:confirm="Отозвать это использование?">Отозвать использование</button>
+                        <button type="button" wire:click="revokeImageUse(@js($use['grant']['id']), true)" wire:confirm="Отозвать все использования источника?">Отозвать источник</button>
                     </div>
                 @empty
                     <p>Нет действующих опубликованных размещений.</p>
@@ -173,7 +174,7 @@
                                name="sectionValues[{{ $fieldId }}]"
                                value="{{ $sectionInputVal }}"
                                data-section-input="{{ $form->nodeId }}.{{ $fieldId }}"
-                               wire:change="setSectionField('{{ $fieldId }}', $event.target.value)"
+                               wire:change="setSectionField(@js($fieldId), $event.target.value)"
                                tabindex="0">
                     </div>
                 @endforeach
@@ -181,6 +182,10 @@
             </div>
         @else
             <div class="cms-editor__slots" @if ($activePane === 'preview') data-pane-hidden="true" @endif>
+                @php
+                    $availableSections = $page->availableSections();
+                    $blockPaletteHelper = app(\FlexCMS\Content\Editing\BlockPalette::class);
+                @endphp
                 @foreach ($form->slots as $slotName => $items)
                     @php
                         $palette = $page->blockPalette($slotName);
@@ -188,14 +193,14 @@
                     <fieldset data-block-palette="{{ $slotName }}">
                         <legend>Добавить блок · {{ $slotName }}</legend>
                         @foreach ($palette as $blockType => $descriptor)
-                            <button type="button" data-add-type="{{ $blockType }}" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}')">+ {{ $blockType }}</button>
+                            <button type="button" data-add-type="{{ $blockType }}" wire:click="addBlock(@js($slotName), @js($blockType))">+ {{ $blockType }}</button>
                         @endforeach
-                        @foreach ($page->availableSections() as $sectionId => $section)
+                        @foreach ($availableSections as $sectionId => $section)
                             <details data-section-choice="{{ $sectionId }}">
                                 <summary>Общая секция {{ $sectionId }}</summary>
                                 @foreach ($palette as $blockType => $descriptor)
-                                    @if (app(\FlexCMS\Content\Editing\BlockPalette::class)->compatible($descriptor, $section['values']))
-                                    <button type="button" wire:click="addBlock('{{ $slotName }}', '{{ $blockType }}', '{{ $sectionId }}')">{{ $blockType }}</button>
+                                    @if ($blockPaletteHelper->compatible($descriptor, $section['values']))
+                                    <button type="button" wire:click="addBlock(@js($slotName), @js($blockType), @js($sectionId))">{{ $blockType }}</button>
                                     @endif
                                 @endforeach
                             </details>
@@ -218,25 +223,25 @@
                                         <span>Вариант</span>
                                         <select name="variants[{{ $inst }}]"
                                                 data-variant-select="{{ $inst }}"
-                                                wire:change="setVariant('{{ $slotName }}', '{{ $inst }}', $event.target.value)"
+                                                wire:change="setVariant(@js($slotName), @js($inst), $event.target.value)"
                                                 tabindex="0">
                                             @foreach ($palette[$item['type']]['allowedVariants'] ?? [] as $allowedVariant)
                                                 <option value="{{ $allowedVariant }}" @selected($variantVal === $allowedVariant)>{{ $allowedVariant }}</option>
                                             @endforeach
                                         </select>
                                     </label>
-                                    <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
-                                    <button type="button" wire:click="moveBlock('{{ $slotName }}', '{{ $inst }}', 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
+                                    <button type="button" wire:click="moveBlock(@js($slotName), @js($inst), -1)" data-move="up" aria-label="Выше" tabindex="0">Выше</button>
+                                    <button type="button" wire:click="moveBlock(@js($slotName), @js($inst), 1)" data-move="down" aria-label="Ниже" tabindex="0">Ниже</button>
                                     @if (!in_array($item['action'] ?? 'keep', ['add', 'copy'], true))
-                                        <button type="button" wire:click="copyBlock('{{ $slotName }}', '{{ $inst }}')" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
+                                        <button type="button" wire:click="copyBlock(@js($slotName), @js($inst))" data-action="copy" aria-label="Копия" tabindex="0">Копия</button>
                                     @else
                                         <button type="button" data-action="copy" disabled aria-disabled="true">Сохраните блок перед копированием</button>
                                     @endif
-                                    <button type="button" wire:click="removeBlock('{{ $slotName }}', '{{ $inst }}')" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
+                                    <button type="button" wire:click="removeBlock(@js($slotName), @js($inst))" data-action="delete" aria-label="Удалить" tabindex="0">Удалить</button>
                                     @if (($item['action'] ?? 'keep') === 'keep')
-                                        <button type="button" wire:click="createSharedSection('{{ $slotName }}', '{{ $inst }}')" data-action="create-section">Сохранить как общую секцию</button>
+                                        <button type="button" wire:click="createSharedSection(@js($slotName), @js($inst))" data-action="create-section">Сохранить как общую секцию</button>
                                         @if ($item['preset'] !== null)
-                                            <button type="button" wire:click="detachBlock('{{ $slotName }}', '{{ $inst }}')" data-action="detach">Отделить локальную копию</button>
+                                            <button type="button" wire:click="detachBlock(@js($slotName), @js($inst))" data-action="detach">Отделить локальную копию</button>
                                         @endif
                                     @endif
                                     @include('content::filament.block-fields', ['block' => $item])
@@ -293,7 +298,7 @@
             <iframe title="Предпросмотр {{ $form->nodeId }}" src="{{ $activePreview->previewUrl }}" sandbox="allow-same-origin"></iframe>
             <nav aria-label="Выбрать поле с клавиатуры">
                 @foreach ($page->selectionChoices as $marker => $label)
-                    <button type="button" wire:click="selectField('{{ $marker }}')" data-select-marker="{{ $marker }}"
+                    <button type="button" wire:click="selectField(@js($marker))" data-select-marker="{{ $marker }}"
                             aria-pressed="{{ $page->selectedMarker === $marker ? 'true' : 'false' }}">{{ $label }}</button>
                 @endforeach
             </nav>
