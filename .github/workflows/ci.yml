@@ -1,0 +1,498 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  COMPOSER_NO_INTERACTION: '1'
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Stage 0: Change detection and workflow supply-chain security
+  # ---------------------------------------------------------------------------
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      php: ${{ steps.filter.outputs.php }}
+      themes: ${{ steps.filter.outputs.themes }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+      release: ${{ steps.filter.outputs.release }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            php:
+              - 'app/**'
+              - 'packages/**'
+              - 'installer/**'
+              - 'contracts/**'
+              - 'tests/**'
+              - 'bench/**'
+              - 'tools/**'
+              - 'composer.json'
+              - 'composer.lock'
+              - 'phpunit.xml'
+              - 'phpbench.json'
+            themes:
+              - 'themes/**'
+              - 'projects/**'
+              - 'profiles/theme.json'
+              - 'tools/release/build-theme-tokens.php'
+            workflows:
+              - '.github/**'
+              - 'scripts/check-workflow-pins.py'
+              - '.gitleaks.toml'
+            release:
+              - 'tools/release/**'
+              - 'profiles/**'
+              - 'installer/**'
+              - 'packages/delivery/**'
+              - 'composer.lock'
+
+  workflow-security:
+    name: Workflow security
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Enforce SHA-pinned workflows and least-privilege rules
+        run: python3 scripts/check-workflow-pins.py
+
+      - name: Audit GitHub Actions workflows with zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+
+      - name: Scan repository secrets with gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # ---------------------------------------------------------------------------
+  # Stage 1: Fast parallel quality, static analysis, unit/arch, and security
+  # ---------------------------------------------------------------------------
+  code-style:
+    name: Code style & templates
+    needs: [changes, workflow-security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.5
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+
+      - name: Validate root, package, and installer composer manifests
+        run: |
+          set -euo pipefail
+          # Root monorepo intentionally pins exact dated axiomasoft/* releases and @dev path packages.
+          composer validate --no-check-publish
+          for manifest in packages/*/composer.json installer/composer.json; do
+            echo "Validating ${manifest}"
+            composer validate --strict --no-check-lock --no-check-publish "${manifest}"
+          done
+
+      - name: Check formatting with Pint
+        run: composer lint:check
+
+      - name: Check automated refactors with Rector (dry-run)
+        run: composer refactor:check
+
+      - name: Verify theme token manifests
+        run: php tools/release/build-theme-tokens.php --source-root=.
+
+      - name: Validate Blade templates
+        run: php tools/qa/check-blade-templates.php
+
+  static-analysis:
+    name: Static analysis & deps
+    needs: [changes, workflow-security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.5
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+
+      - name: Run PHPStan (Level 8 + strict-rules + Larastan)
+        run: composer analyse
+
+      - name: Analyse Composer dependencies
+        run: composer deps
+
+  architecture-and-unit:
+    name: Architecture, unit & Stage-0 setup
+    needs: [changes, workflow-security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.5
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+
+      - name: Run arch, unit, and template test suites
+        run: vendor/bin/phpunit --testsuite=arch,unit,templates
+
+      - name: Verify standalone Stage-0 BuildSetup artifact isolation
+        run: |
+          set -euo pipefail
+          php tools/release/BuildSetup.php --output=/tmp/flex-setup.php --fixture-trust
+          php -l /tmp/flex-setup.php
+          php /tmp/flex-setup.php self-check
+          php -r '
+            $code = (string) file_get_contents("/tmp/flex-setup.php");
+            $tokens = PhpToken::tokenize($code);
+            foreach ($tokens as $token) {
+              if ($token->is(T_STRING) && in_array(strtolower($token->text), ["autoload", "illuminate", "eloquent", "laravel"], true)) {
+                fwrite(STDERR, "Forbidden dependency token in Stage-0 artifact: {$token->text}\n");
+                exit(1);
+              }
+            }
+            echo "Stage-0 AST isolation OK\n";
+          '
+          rm -f /tmp/flex-setup.php
+
+  security:
+    name: Security & license compliance
+    needs: [changes, workflow-security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup PHP 8.5 (no install needed for audit)
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+          install-composer: 'false'
+
+      - name: Audit locked Composer dependencies
+        run: composer audit --locked --abandoned=report
+
+      - name: Verify upstream axiomasoft/* packages are MIT licensed
+        run: |
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("profiles/origins.json", encoding="utf-8") as fh:
+              origins = json.load(fh)
+
+          violations = {
+              name: meta.get("license")
+              for name, meta in sorted(origins.items())
+              if name.startswith("axiomasoft/") and meta.get("license") != "MIT"
+          }
+          if violations:
+              print(f"FAIL: non-MIT upstream packages found: {violations}", file=sys.stderr)
+              sys.exit(1)
+          print(f"OK: all {sum(1 for n in origins if n.startswith('axiomasoft/'))} axiomasoft/* packages are MIT licensed.")
+          PY
+
+      - name: Scan secrets with gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # ---------------------------------------------------------------------------
+  # Stage 2: Parallel PostgreSQL 17 test matrices across PHP 8.5 and 8.6
+  # ---------------------------------------------------------------------------
+  tests-cms:
+    name: CMS & Studio tests (PHP ${{ matrix.php }})
+    needs: [code-style, static-analysis, architecture-and-unit, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.5', '8.6']
+    services:
+      pg-app:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_app
+        ports:
+          - 127.0.0.1:55431:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_app"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+      pg-control:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_control
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_control"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+    env:
+      PG_APP_HOST: 127.0.0.1
+      PG_APP_PORT: '55431'
+      PG_APP_DB: test_app
+      PG_CONTROL_HOST: 127.0.0.1
+      PG_CONTROL_PORT: '55432'
+      PG_CONTROL_DB: test_control
+      PG_USER: postgres
+      PG_PASSWORD: postgres_test_password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize isolated PostgreSQL 17 runtime roles
+        run: |
+          set -euo pipefail
+          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_APP_HOST}" -p "${PG_APP_PORT}" -U "${PG_USER}" -d "${PG_APP_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_CONTROL_HOST}" -p "${PG_CONTROL_PORT}" -U "${PG_USER}" -d "${PG_CONTROL_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: ${{ matrix.php }}
+
+      - name: Run CMS, Studio, Chat, Filament, and performance test suites
+        run: vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,performance
+
+  tests-store:
+    name: Storefront tests (PHP ${{ matrix.php }})
+    needs: [code-style, static-analysis, architecture-and-unit, security]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.5', '8.6']
+    services:
+      pg-app:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_app
+        ports:
+          - 127.0.0.1:55431:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_app"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+      pg-control:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_control
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_control"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+      pg-receiver:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_test_password
+          POSTGRES_DB: test_receiver
+        ports:
+          - 127.0.0.1:55433:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d test_receiver"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+    env:
+      PG_APP_HOST: 127.0.0.1
+      PG_APP_PORT: '55431'
+      PG_APP_DB: test_app
+      PG_CONTROL_HOST: 127.0.0.1
+      PG_CONTROL_PORT: '55432'
+      PG_CONTROL_DB: test_control
+      PG_RECEIVER_HOST: 127.0.0.1
+      PG_RECEIVER_PORT: '55433'
+      PG_RECEIVER_DB: test_receiver
+      PG_USER: postgres
+      PG_PASSWORD: postgres_test_password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize isolated PostgreSQL 17 runtime roles
+        run: |
+          set -euo pipefail
+          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_APP_HOST}" -p "${PG_APP_PORT}" -U "${PG_USER}" -d "${PG_APP_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_CONTROL_HOST}" -p "${PG_CONTROL_PORT}" -U "${PG_USER}" -d "${PG_CONTROL_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+          PGPASSWORD="${PG_PASSWORD}" psql -h "${PG_RECEIVER_HOST}" -p "${PG_RECEIVER_PORT}" -U "${PG_USER}" -d "${PG_RECEIVER_DB}" -v ON_ERROR_STOP=1 -f tools/docker/pg-init.sql
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: ${{ matrix.php }}
+
+      - name: Run Storefront, Filament, P6 acceptance, and performance test suites
+        run: vendor/bin/phpunit --testsuite=filament,feature-store,acceptance-p6,performance
+
+  # ---------------------------------------------------------------------------
+  # Stage 3: Benchmarks and reproducible release builds
+  # ---------------------------------------------------------------------------
+  benchmarks:
+    name: PHPBench suite
+    needs: [tests-cms, tests-store]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.5
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+
+      - name: Run PHPBench and capture JSON report
+        run: |
+          set -euo pipefail
+          mkdir -p build/benchmarks
+          vendor/bin/phpbench run --report=default --iterations=3 --revs=10 --output=json > build/benchmarks/phpbench.json
+
+      - name: Upload benchmark artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phpbench-results
+          path: build/benchmarks/phpbench.json
+          retention-days: 14
+          if-no-files-found: error
+
+  reproducible-release:
+    name: Reproducible release build
+    needs: [tests-cms, tests-store]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build pair, compare determinism, and check release tree
+        run: |
+          set -euo pipefail
+          trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT
+          sh tools/release/build.sh /tmp/ci-a
+          sh tools/release/build.sh /tmp/ci-b
+          python3 tools/release/compare.py /tmp/ci-a/profiles /tmp/ci-b/profiles
+          sh tools/release/check.sh /tmp/ci-a
+
+  # ---------------------------------------------------------------------------
+  # Stage 4: Mandatory branch-protection aggregator
+  # ---------------------------------------------------------------------------
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs:
+      - changes
+      - workflow-security
+      - code-style
+      - static-analysis
+      - architecture-and-unit
+      - security
+      - tests-cms
+      - tests-store
+      - benchmarks
+      - reproducible-release
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      RESULTS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - name: Verify all upstream jobs succeeded or were legitimately skipped
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          needs = json.loads(os.environ["RESULTS_JSON"])
+          failed = {}
+          for job, meta in sorted(needs.items()):
+              result = meta.get("result", "unknown")
+              print(f"  {job}: {result}")
+              if result not in ("success", "skipped"):
+                  failed[job] = result
+          if failed:
+              print(f"FAIL: CI gate blocked by upstream job(s): {failed}", file=sys.stderr)
+              sys.exit(1)
+          print("OK: CI gate passed.")
+          PY

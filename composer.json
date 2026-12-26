@@ -121,6 +121,8 @@
         "refactor:check": "rector process --dry-run",
         "analyse": "phpstan analyse --memory-limit=1G",
         "deps": "composer-dependency-analyser",
+        "blade:check": "php tools/qa/check-blade-templates.php",
+        "theme:check": "php tools/release/build-theme-tokens.php --source-root=.",
         "test:unit": "phpunit --testsuite=unit",
         "test:arch": "phpunit --testsuite=arch",
         "test:templates": "phpunit --testsuite=templates",
