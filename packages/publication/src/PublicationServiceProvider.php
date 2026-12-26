@@ -12,6 +12,8 @@ use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Publication\Cache\LaravelPageCache;
+use FlexCMS\Publication\Cache\PersistentReleaseStore;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\GenerationRepository;
@@ -24,7 +26,6 @@ use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\GenerationRows;
-use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\SchemaSets;
@@ -36,6 +37,7 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -91,13 +93,36 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->singleton(PublicationAuthorizer::class);
         $this->app->singleton(CompileRoutes::class);
-        $this->app->singleton(ReleaseStore::class);
+        $this->app->singleton(PersistentReleaseStore::class, static function ($app): PersistentReleaseStore {
+            $cacheRepo = null;
+            if ($app->bound(CacheFactory::class)) {
+                $storeName = config('publication.release_cache_store');
+                $cacheRepo = $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null);
+            }
+
+            return new PersistentReleaseStore(cache: $cacheRepo);
+        });
+        $this->app->singleton(ReleaseStore::class, static fn ($app): ReleaseStore => new ReleaseStore(
+            persistent: $app->make(PersistentReleaseStore::class),
+        ));
         $this->app->singleton(BlockSnapshotRegistry::class);
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(PublicBlockPresenterRegistry::class);
         $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore());
-        $this->app->singletonIf(PageCache::class, static fn (): PageCache => new InMemoryPageCache());
+        $this->app->singletonIf(PageCache::class, static function ($app): PageCache {
+            $storeName = config('publication.page_cache_store');
+            $ttl = (int) config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
+            $cacheRepo = $app->bound(CacheFactory::class)
+                ? $app->make(CacheFactory::class)->store(is_string($storeName) && $storeName !== '' ? $storeName : null)
+                : null;
+
+            return new LaravelPageCache(
+                cache: $cacheRepo,
+                ttlSeconds: $ttl,
+                storeName: is_string($storeName) && $storeName !== '' ? $storeName : null,
+            );
+        });
 
         $this->app->scoped(GenerationRows::class, static fn ($app): GenerationRows => new GenerationRows(
             guards: $app->tagged(PublicationGuard::class),

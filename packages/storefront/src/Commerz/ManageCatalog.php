@@ -19,7 +19,7 @@ use Commerz\Identity\SellableRef;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Items\Data\{CreateStockItem, LinkSellable, ListLinks, StockItemId};
 use Commerz\Inventory\Locations\Data\LocationId;
-use Commerz\Inventory\Stock\Data\ReceiveStock;
+use Commerz\Inventory\Stock\Data\{ListStockLevels, ReceiveStock, StockLevelView};
 use Commerz\Measures\LocalizedText;
 use Commerz\Money\Money;
 use Commerz\Operations\Contracts\{SaleTermsGuard, Transactions};
@@ -80,16 +80,38 @@ final readonly class ManageCatalog
             $items = $links->map(fn ($link) => SellableRef::fromString($link->sellable))->all();
             $snapshots = $this->sellables->resolveMany($items, $context);
             $prices = Pricing::prices()->resolveMany(array_map(fn ($item) => new ResolvePrice($item, 1), $items), $context);
+            $levelsByItem = $this->loadStockLevelsByItem(new LocationId($refs->location));
             $rows = [];
             foreach ($links as $i => $link) {
                 $item = $snapshots[$link->sellable];
-                $level = Inventory::stock()->level(new StockItemId($link->item_id), new LocationId($refs->location));
+                $level = $levelsByItem[$link->item_id] ?? null;
                 $rows[] = ['alias' => $link->alias, 'name' => $item->name, 'sku' => $item->sku,
-                    'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level->onHand,
-                    'available' => $level->available, 'active' => $item->purchasable];
+                    'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level?->onHand ?? 0,
+                    'available' => $level?->available ?? 0, 'active' => $item->purchasable];
             }
             return $rows;
         });
+    }
+
+    /**
+     * Batch-loads all stock levels for a location in paginated queries (500/page)
+     * instead of issuing one Inventory::stock()->level() query per SKU.
+     *
+     * @return array<string, StockLevelView>
+     */
+    private function loadStockLevelsByItem(LocationId $location): array
+    {
+        $byItem = [];
+        $cursor = null;
+        do {
+            $page = Inventory::stock()->list(new ListStockLevels(location: $location, first: 500, after: $cursor));
+            foreach ($page->items as $level) {
+                $byItem[$level->item->value] = $level;
+            }
+            $cursor = $page->next;
+        } while ($cursor !== null);
+
+        return $byItem;
     }
 
     /** Admission, the replay marker and every owner mutation share the Commerz transaction. */

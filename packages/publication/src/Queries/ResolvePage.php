@@ -6,18 +6,14 @@ namespace FlexCMS\Publication\Queries;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\ResolveField;
-use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
@@ -27,7 +23,6 @@ use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Contracts\SiteDirectory;
 use FlexCMS\Sites\SiteScope;
@@ -39,12 +34,15 @@ use PDOException;
  * Single-head public page query (C2/C4/C5/C6/T13):
  * - Validates bound SiteScope, Viewer, and active site/module context on entry.
  * - Captures pub_heads ONCE per request and holds immutable manifest, release, and revisions.
- * - Evaluates visibility, ExtensionGate/fallback, media RestrictionJournal, and FieldPolicy
- *   on EVERY request (including warm structural cache hits).
- * - Batches entity reference loads per request via CollectPageReferences (zero N+1 SQL, zero internal HTTP).
+ * - Delegates block planning to PageBlockHydrator, live media checks to
+ *   MediaGrantVisibilityFilter, and response assembly to PageResponseAssembler.
  */
 final class ResolvePage
 {
+    private readonly PageBlockHydrator $hydrator;
+    private readonly MediaGrantVisibilityFilter $mediaFilter;
+    private readonly PageResponseAssembler $assembler;
+
     public function __construct(
         private readonly GenerationRepository $generations,
         private readonly DocumentRepository $documentRows,
@@ -57,7 +55,16 @@ final class ResolvePage
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
-    ) {}
+    ) {
+        $this->mediaFilter = new MediaGrantVisibilityFilter($this->generations);
+        $this->hydrator = new PageBlockHydrator(
+            documentRows: $this->documentRows,
+            resolveField: $this->resolveField,
+            extensionGate: $this->extensionGate,
+            fieldPolicy: $this->fieldPolicy,
+        );
+        $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+    }
 
     public function handle(SiteScope $scope, Viewer $viewer, PageRequest $request): PageView
     {
@@ -68,11 +75,7 @@ final class ResolvePage
         try {
             $norm = CompileRoutes::normalizeRequestPath($request->rawUri);
         } catch (PublicationException $e) {
-            return new PageView(
-                status: $e->httpStatus,
-                code: $e->errorCode,
-                headers: $baseHeaders,
-            );
+            return new PageView(status: $e->httpStatus, code: $e->errorCode, headers: $baseHeaders);
         }
 
         $normalizedPath = $norm['normalized'];
@@ -80,19 +83,11 @@ final class ResolvePage
         try {
             $head = $this->generations->head($scope);
         } catch (QueryException|PDOException) {
-            return new PageView(
-                status: 503,
-                code: 'head_unverified',
-                headers: $baseHeaders,
-            );
+            return new PageView(status: 503, code: 'head_unverified', headers: $baseHeaders);
         }
 
         if ($head->generation === null) {
-            return new PageView(
-                status: 404,
-                code: 'not_published',
-                headers: $baseHeaders,
-            );
+            return new PageView(status: 404, code: 'not_published', headers: $baseHeaders);
         }
 
         $pinnedGen = $head->generation;
@@ -114,11 +109,7 @@ final class ResolvePage
             $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : $this->resolveCanonicalDomain($scope);
             $domainAliases = $this->resolveDomainAliases($scope, $manifest, $canonicalDomain);
         } catch (QueryException|PDOException) {
-            return new PageView(
-                status: 503,
-                code: 'head_unverified',
-                headers: $baseHeaders,
-            );
+            return new PageView(status: 503, code: 'head_unverified', headers: $baseHeaders);
         }
 
         if ($route === null) {
@@ -258,336 +249,49 @@ final class ResolvePage
             );
         }
 
-        $resolvedSections = $this->loadPinnedResolvedSections($scope, $manifest, $locale);
-        $grantsByPlacement = $this->indexManifestGrantsByPlacement($manifest);
-        $lockedByInstance = $manifest->lockedValues;
+        $resolvedSections = $this->hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
+        $grantsByPlacement = $this->mediaFilter->indexManifestGrantsByPlacement($manifest);
         $themeDefaults = $manifest->themeDefaults !== []
             ? $manifest->themeDefaults
             : EffectiveValuesResolver::resolveThemeDefaults($pinnedRegistry, $manifest->theme);
 
-        // Evaluate live FieldPolicy on EVERY request (even on warm structural cache hits!).
-        $policyVersion = $this->fieldPolicy?->policyVersion($scope, $viewer) ?? 'v1';
         $snapshotRegistry = $this->snapshotRegistry;
         if ($snapshotRegistry === null && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
             $snapshotRegistry = app(BlockSnapshotRegistry::class);
         }
 
-        // Pass 1: Walk visible placements in document order, check ExtensionGate BEFORE data planning.
-        $orderedEntries = [];
-        $referenceInputs = [];
+        $planned = $this->hydrator->plan(
+            scope: $scope,
+            viewer: $viewer,
+            manifest: $manifest,
+            body: $pageRev->body,
+            pinnedRegistry: $pinnedRegistry,
+            resolvedSections: $resolvedSections,
+            lockedByInstance: $manifest->lockedValues,
+            themeDefaults: $themeDefaults,
+            snapshotRegistry: $snapshotRegistry,
+        );
 
-        foreach ($pageRev->body->slots as $slotName => $slot) {
-            foreach ($this->flattenPlacements($slot->placements, $pinnedRegistry) as $placement) {
-                $shared = ($placement->preset !== null && isset($resolvedSections[$placement->preset]))
-                    ? $resolvedSections[$placement->preset]['values']
-                    : [];
-                $locked = $lockedByInstance[$placement->instance] ?? [];
-                $theme = $themeDefaults[$placement->type] ?? [];
-
-                $fallback = $this->evaluateExtensionFallback($scope, $manifest, $placement);
-                $isRequired = (bool) ($placement->origin['required'] ?? false);
-
-                if ($fallback['active']) {
-                    if ($isRequired) {
-                        throw new PublicationException('retry_later', 503, "Required extension block '{$placement->instance}' is disabled.");
-                    }
-                    $orderedEntries[] = [
-                        'kind' => 'fallback',
-                        'slot' => $slotName,
-                        'placement' => $placement,
-                        'fallbackPackage' => $fallback['package'],
-                        'fallbackVariant' => $fallback['variant'],
-                    ];
-
-                    continue;
-                }
-
-                $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
-                if ($snapshotProvider !== null && !$snapshotProvider->isLive($placement->type)) {
-                    $limitRes = EffectiveValuesResolver::resolveFieldValue(
-                        resolveField: $this->resolveField,
-                        blockType: $placement->type,
-                        field: 'limit',
-                        localOverrides: $placement->overrides,
-                        sharedValues: $shared,
-                        lockedValues: $locked,
-                        themeDefaults: $theme,
-                        accepts: static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12,
-                    );
-                    $effectiveLimit = (int) ($limitRes['value'] ?? 6);
-                    $closedFields = $this->fieldPolicy?->closedFields($scope, $viewer, $placement->type) ?? [];
-                    $planned = $snapshotProvider->planReference($scope, $viewer, $placement, [
-                        'slot' => $slotName,
-                        'limit' => $effectiveLimit,
-                        'limitSource' => $limitRes['source'] ?? 'schema',
-                        'required' => $isRequired,
-                        'policyVersion' => $policyVersion,
-                        'closedFields' => $closedFields,
-                        'manifest' => $manifest,
-                    ]);
-                    if ($planned !== null) {
-                        $referenceInputs[] = $planned['referenceInput'];
-                        $orderedEntries[] = $planned['entryMeta'] + [
-                            'kind' => 'collection',
-                            'slot' => $slotName,
-                            'placement' => $placement,
-                            'limit' => $effectiveLimit,
-                            'limitSource' => $limitRes['source'] ?? 'schema',
-                            'required' => $isRequired,
-                        ];
-
-                        continue;
-                    }
-                }
-
-                $formData = null;
-                if ($placement->type === 'forms.contact') {
-                    $heading = EffectiveValuesResolver::resolveFieldValue(
-                        $this->resolveField, $placement->type, 'heading', $placement->overrides,
-                        $shared, $locked, $theme,
-                    );
-                    $formData = ['heading' => $heading['value']];
-                }
-
-                $kind = in_array($placement->type, ['core.text-media', 'core.image'], true) ? 'image-block' : 'generic';
-
-                $orderedEntries[] = [
-                    'kind' => $kind,
-                    'slot' => $slotName,
-                    'placement' => $placement,
-                    'required' => $isRequired,
-                    'formData' => $formData,
-                    'resolvedData' => $kind === 'generic'
-                        ? $this->resolveRegisteredBlockData($placement, $pinnedRegistry, $shared, $locked, $theme)
-                        : null,
-                ];
-            }
-        }
-
-        // Pass 2: Execute batched reference collection (1 provider call per distinct read group).
         $collected = ['placements' => [], 'entities' => []];
-        if ($referenceInputs !== []) {
+        if ($planned['referenceInputs'] !== []) {
             $collector = $this->collectReferences ?? new CollectPageReferences($snapshotRegistry);
-            $collected = $collector->collect($scope, $viewer, $manifest, $referenceInputs);
+            $collected = $collector->collect($scope, $viewer, $manifest, $planned['referenceInputs']);
         }
 
-        // Pass 3: Assemble ordered block DTOs + Blade BlockPresentations.
-        $resolvedBlocks = [];
-        $presentations = [];
-        $liveRequestCache = [];
+        $assembled = $this->assembler->assembleBlocks(
+            scope: $scope,
+            viewer: $viewer,
+            manifest: $manifest,
+            locale: $locale,
+            nodeId: $nodeId,
+            canonicalPath: $canonicalPath,
+            orderedEntries: $planned['orderedEntries'],
+            collected: $collected,
+            grantsByPlacement: $grantsByPlacement,
+            snapshotRegistry: $snapshotRegistry,
+        );
 
-        foreach ($orderedEntries as $entry) {
-            /** @var Placement $placement */
-            $placement = $entry['placement'];
-            $slotName = (string) $entry['slot'];
-            $variant = $placement->variant;
-
-            if ($entry['kind'] === 'fallback') {
-                $fallbackHeading = 'Раздел временно недоступен';
-                $fallbackText = 'Содержимое дополнения временно скрыто.';
-                $viewObj = (object) [
-                    'heading' => $fallbackHeading,
-                    'text' => $fallbackText,
-                    'image' => null,
-                ];
-
-                $resolvedBlocks[] = [
-                    'instance' => $placement->instance,
-                    'type' => $placement->type,
-                    'schemaVersion' => $placement->schemaVersion,
-                    'renderedBlockKey' => 'core.text-media',
-                    'variant' => $entry['fallbackVariant'],
-                    'preset' => $placement->preset,
-                    'status' => 'unavailable',
-                    'fallbackActive' => true,
-                    'fallbackPackage' => $entry['fallbackPackage'],
-                    'fallbackHref' => $canonicalPath,
-                    'data' => [
-                        'fallback' => true,
-                        'package' => $entry['fallbackPackage'],
-                        'heading' => $fallbackHeading,
-                        'text' => $fallbackText,
-                        'items' => [],
-                    ],
-                ];
-                $presentations[] = new BlockPresentation(
-                    instanceId: $placement->instance,
-                    blockKey: 'core.text-media',
-                    slot: $slotName,
-                    variant: 'default',
-                    viewData: $viewObj,
-                );
-
-                continue;
-            }
-
-            if ($entry['kind'] === 'image-block') {
-                $heading = (string) ($placement->overrides['heading'] ?? '');
-                $text = (string) ($placement->overrides['text'] ?? '');
-                $imageData = null;
-
-                $rawImg = $placement->overrides['image'] ?? null;
-                if (is_array($rawImg) && is_string($rawImg['fileRef'] ?? null)) {
-                    $fileRef = $rawImg['fileRef'];
-                    $locHash = hash('sha256', json_encode([$placement->instance, 'image'], JSON_THROW_ON_ERROR));
-                    $placementKey = "{$locale}|{$nodeId}|{$locHash}";
-                    $grantEntry = $grantsByPlacement[$placementKey] ?? null;
-
-                    if (
-                        $grantEntry !== null
-                        && ($grantEntry['fileRef'] ?? null) === $fileRef
-                        && $this->isGrantLivePermitted($scope, $manifest, $grantEntry)
-                    ) {
-                        $imageData = [
-                            'src' => sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']),
-                            'alt' => ($rawImg['decorative'] ?? false) ? '' : (string) ($rawImg['alt'] ?? ''),
-                            'width' => (int) ($grantEntry['width'] ?? 0),
-                            'height' => (int) ($grantEntry['height'] ?? 0),
-                        ];
-                    }
-                }
-
-                $viewObj = (object) [
-                    'heading' => $heading,
-                    'text' => $text,
-                    'image' => $imageData !== null ? (object) $imageData : null,
-                ];
-
-                $resolvedBlocks[] = [
-                    'instance' => $placement->instance,
-                    'type' => $placement->type,
-                    'schemaVersion' => $placement->schemaVersion,
-                    'variant' => $variant ?? 'default',
-                    'status' => 'ok',
-                    'fallbackActive' => false,
-                    'data' => [
-                        'heading' => $heading,
-                        'text' => $text,
-                        'image' => $imageData,
-                    ],
-                ];
-                $presentations[] = new BlockPresentation(
-                    instanceId: $placement->instance,
-                    blockKey: $placement->type,
-                    slot: $slotName,
-                    variant: $variant,
-                    viewData: $viewObj,
-                );
-
-                continue;
-            }
-
-            if ($entry['kind'] === 'collection') {
-                $placed = $collected['placements'][$placement->instance] ?? [
-                    'status' => 'unavailable',
-                    'refs' => [],
-                    'items' => [],
-                    'unavailableReason' => 'source_unavailable',
-                ];
-                $effectiveLimit = (int) $entry['limit'];
-                $collection = (string) ($entry['collection'] ?? 'city');
-                $items = $placed['items'];
-                $refs = $placed['refs'];
-                $status = $placed['status'];
-
-                $viewItems = array_map(
-                    static fn (array $row): object => (object) [
-                        'id' => (string) ($row['id'] ?? ''),
-                        'title' => (string) ($row['title'] ?? ''),
-                        'address' => isset($row['address']) ? (string) $row['address'] : null,
-                        'district' => isset($row['district']) ? (string) $row['district'] : null,
-                        'hoursText' => isset($row['hoursText']) ? (string) $row['hoursText'] : null,
-                        'status' => (string) ($row['status'] ?? 'informational'),
-                    ],
-                    $items,
-                );
-
-                $viewObj = (object) [
-                    'label' => (string) ($entry['label'] ?? 'Пункты выдачи'),
-                    'emptyText' => (string) ($entry['emptyText'] ?? 'Пункты выдачи не найдены'),
-                    'limit' => $effectiveLimit,
-                    'collection' => $collection,
-                    'items' => $viewItems,
-                ];
-
-                $resolvedBlocks[] = [
-                    'instance' => $placement->instance,
-                    'type' => $placement->type,
-                    'schemaVersion' => $placement->schemaVersion,
-                    'variant' => $variant ?? 'default',
-                    'preset' => $placement->preset,
-                    'status' => $status,
-                    'fallbackActive' => $status !== 'ok',
-                    'fallbackHref' => $canonicalPath,
-                    'data' => [
-                        'collection' => $collection,
-                        'limit' => $effectiveLimit,
-                        'limitSource' => $entry['limitSource'],
-                        'refs' => $refs,
-                        'items' => $items,
-                    ],
-                ];
-                $presentations[] = new BlockPresentation(
-                    instanceId: $placement->instance,
-                    blockKey: $placement->type,
-                    slot: $slotName,
-                    variant: $variant,
-                    viewData: $viewObj,
-                );
-
-                continue;
-            }
-
-            $liveProvider = $snapshotRegistry?->forBlock($placement->type);
-            if ($liveProvider !== null && $liveProvider->isLive($placement->type)) {
-                $liveResult = $liveProvider->resolveLive($scope, $viewer, $placement, [
-                    'slot' => $slotName,
-                    'variant' => $variant,
-                    'canonicalPath' => $canonicalPath,
-                    'requestCache' => $liveRequestCache,
-                ]);
-                if ($liveResult !== null) {
-                    $liveRequestCache = $liveResult['requestCache'];
-                    foreach ($liveResult['entities'] as $ref => $facts) {
-                        $collected['entities'][$ref] = $facts;
-                    }
-                    $resolvedBlocks[] = $liveResult['block'];
-                    $presentations[] = new BlockPresentation(
-                        $placement->instance,
-                        $placement->type,
-                        $variant,
-                        $slotName,
-                        $liveResult['viewData'],
-                    );
-                    continue;
-                }
-            }
-
-            // Generic / unknown block, with contact values resolved from the pinned generation.
-            if ($entry['required']) {
-                throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");
-            }
-            $data = $entry['resolvedData'] ?? ($entry['formData'] ?? $placement->overrides);
-            $resolvedBlocks[] = [
-                'instance' => $placement->instance,
-                'type' => $placement->type,
-                'schemaVersion' => $placement->schemaVersion,
-                'variant' => $variant ?? 'default',
-                'status' => 'ok',
-                'fallbackActive' => false,
-                'fallbackHref' => $canonicalPath,
-                'data' => $data,
-            ];
-            $presentations[] = new BlockPresentation(
-                instanceId: $placement->instance,
-                blockKey: $placement->type,
-                slot: $slotName,
-                variant: $variant,
-                viewData: (object) $data,
-            );
-        }
-
-        $menuLinks = $this->buildPinnedMenus($scope, $manifest, $locale);
+        $menuLinks = $this->assembler->buildPinnedMenus($scope, $manifest, $locale);
 
         if (!$cacheHit) {
             $this->cache->put($cacheKey, [
@@ -619,259 +323,15 @@ final class ResolvePage
             menu: $menuLinks,
             release: $manifest->release,
             theme: $manifest->theme,
-            blocks: $resolvedBlocks,
-            entities: $collected['entities'],
-            presentations: $presentations,
+            blocks: $assembled['blocks'],
+            entities: $assembled['entities'],
+            presentations: $assembled['presentations'],
             pinnedRegistry: $pinnedRegistry,
             cacheKey: $cacheKey,
             cacheHit: $cacheHit,
-            closedFields: $pickupClosedFields,
+            closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
         );
-    }
-
-    /**
-     * Unfolds decorative wrapper nodes in document order while keeping regular placements intact.
-     *
-     * @param list<Placement> $placements
-     * @return list<Placement>
-     */
-    private function flattenPlacements(array $placements, BlockRegistry $registry): array
-    {
-        $out = [];
-        foreach ($placements as $placement) {
-            $spec = $registry->blocks[$placement->type] ?? null;
-            $isDecorative = $spec !== null && (($spec->publicData['decorative'] ?? false) === true);
-            if ($isDecorative && $placement->slots !== []) {
-                foreach ($placement->slots as $childSlot) {
-                    foreach ($this->flattenPlacements($childSlot->placements, $registry) as $child) {
-                        $out[] = $child;
-                    }
-                }
-
-                continue;
-            }
-            $out[] = $placement;
-        }
-
-        return $out;
-    }
-
-    /**
-     * Resolves all fields declared by a registered block through the canonical layer ladder.
-     * Missing fields remain absent so required-field failures are not hidden by a fallback value.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function resolveRegisteredBlockData(
-        Placement $placement,
-        BlockRegistry $registry,
-        array $shared,
-        array $locked,
-        array $theme,
-    ): ?array {
-        $spec = $registry->blocks[$placement->type] ?? null;
-        if ($spec === null) {
-            return null;
-        }
-
-        $schemaDefaults = [];
-        foreach ($spec->fields as $field => $definition) {
-            if (is_array($definition) && array_key_exists('default', $definition)) {
-                $schemaDefaults[(string) $field] = $definition['default'];
-            }
-        }
-
-        $resolved = [];
-        foreach (array_keys($spec->fields) as $field) {
-            $result = EffectiveValuesResolver::resolveFieldValue(
-                resolveField: $this->resolveField,
-                blockType: $placement->type,
-                field: (string) $field,
-                localOverrides: $placement->overrides,
-                sharedValues: $shared,
-                lockedValues: $locked,
-                themeDefaults: $theme,
-                schemaDefaults: $schemaDefaults,
-            );
-            if ($result['present']) {
-                $resolved[(string) $field] = $result['value'];
-            }
-        }
-
-        return $resolved;
-    }
-
-    /**
-     * @return array{active: bool, package: ?string, variant: string}
-     */
-    private function evaluateExtensionFallback(SiteScope $scope, Manifest $manifest, Placement $placement): array
-    {
-        foreach ($manifest->activeExtensions as $ext) {
-            if (($ext['blockType'] ?? null) === $placement->type && is_string($ext['package'] ?? null)) {
-                $pkg = $ext['package'];
-                if (isset($manifest->fallbackPackages[$pkg])) {
-                    return [
-                        'active' => true,
-                        'package' => $pkg,
-                        'variant' => (string) $manifest->fallbackPackages[$pkg],
-                    ];
-                }
-                if ($this->extensionGate !== null) {
-                    $decision = $this->extensionGate->forRender($scope, $pkg, (int) ($ext['grantVersion'] ?? 1));
-                    if (!$decision['allowed'] || $decision['fallback']) {
-                        return [
-                            'active' => true,
-                            'package' => $pkg,
-                            'variant' => 'host_fallback',
-                        ];
-                    }
-                }
-            }
-        }
-
-        return ['active' => false, 'package' => null, 'variant' => ''];
-    }
-
-    /**
-     * @param array<string, mixed> $grantEntry
-     */
-    private function isGrantLivePermitted(SiteScope $scope, Manifest $manifest, array $grantEntry): bool
-    {
-        $grantId = (string) ($grantEntry['grantId'] ?? '');
-        $version = (int) ($grantEntry['version'] ?? 1);
-        $fileRef = (string) ($grantEntry['fileRef'] ?? '');
-        $useId = isset($grantEntry['useId']) ? (string) $grantEntry['useId'] : null;
-        $locationHash = (string) ($grantEntry['locationHash'] ?? '');
-
-        if ($grantId === '' || $fileRef === '' || $locationHash === '') {
-            return false;
-        }
-
-        $inPinnedManifest = false;
-        foreach ($manifest->grants as $mg) {
-            if (
-                ($mg['grantId'] ?? null) === $grantId
-                && (int) ($mg['version'] ?? 0) === $version
-                && ($mg['locationHash'] ?? null) === $locationHash
-                && ($mg['fileRef'] ?? null) === $fileRef
-            ) {
-                $inPinnedManifest = true;
-                break;
-            }
-        }
-        if (!$inPinnedManifest) {
-            return false;
-        }
-
-        if (!app()->bound(RestrictionJournal::class)) {
-            return false;
-        }
-        if (!app()->bound(MediaGrantRepository::class)) {
-            return false;
-        }
-
-        return app(MediaGrantRepository::class)->isPublishedGrantActive(
-            scope: $scope,
-            grantId: $grantId,
-            version: $version,
-            fileRef: $fileRef,
-            useId: $useId,
-            connection: $this->generations->db(),
-        );
-    }
-
-    /**
-     * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
-     */
-    private function loadPinnedResolvedSections(SiteScope $scope, Manifest $manifest, string $locale): array
-    {
-        $rawSections = [];
-        foreach ($manifest->nodes as $nodeId => $locales) {
-            if (!isset($locales[$locale])) {
-                continue;
-            }
-            $node = $this->documentRows->findNode($scope, (string) $nodeId);
-            if ($node === null || $node['kind']->value !== 'section') {
-                continue;
-            }
-            $rev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $locales[$locale]));
-            if ($rev->body instanceof SectionBody) {
-                $rawSections[(string) $nodeId] = $rev->body->values;
-            }
-        }
-
-        return EffectiveValuesResolver::resolveSectionsForLocale($rawSections);
-    }
-
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    private function indexManifestGrantsByPlacement(Manifest $manifest): array
-    {
-        $out = [];
-        foreach ($manifest->grants as $g) {
-            $loc = (string) ($g['locale'] ?? $manifest->locale);
-            $nodeId = (string) ($g['nodeId'] ?? '');
-            $locHash = (string) ($g['locationHash'] ?? '');
-            if ($nodeId !== '' && $locHash !== '') {
-                $out["{$loc}|{$nodeId}|{$locHash}"] = $g;
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>
-     */
-    private function buildPinnedMenus(SiteScope $scope, Manifest $manifest, string $locale): array
-    {
-        $canonicalPathByNode = [];
-        foreach ($manifest->routes as $route) {
-            if ($route->kind === 'canonical' && $route->owner === 'cms.content' && $route->locale === $locale) {
-                $canonicalPathByNode[$route->target] = CompileRoutes::encodeCanonicalPath($route->normalizedPath);
-            }
-        }
-
-        $links = [];
-        $nodeIds = array_keys($manifest->nodes);
-        sort($nodeIds, SORT_STRING);
-        foreach ($nodeIds as $nodeId) {
-            if (!isset($manifest->nodes[$nodeId][$locale])) {
-                continue;
-            }
-            $node = $this->documentRows->findNode($scope, (string) $nodeId);
-            if ($node === null || $node['kind']->value !== 'menu') {
-                continue;
-            }
-            $rev = $this->documentRows->read(
-                $scope,
-                new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $manifest->nodes[$nodeId][$locale]),
-            );
-            if (!$rev->body instanceof MenuBody) {
-                continue;
-            }
-            foreach ($rev->body->items as $item) {
-                if ($item->href !== null && !\FlexCMS\Content\Documents\InternalLink::isSafeHref($item->href)) {
-                    continue;
-                }
-                $href = $item->targetNodeId !== null
-                    ? ($canonicalPathByNode[$item->targetNodeId] ?? null)
-                    : $item->href;
-                if ($href === null || $href === '') {
-                    continue;
-                }
-                $links[] = [
-                    'menuId' => (string) $nodeId,
-                    'label' => $item->label,
-                    'href' => $href,
-                    'targetNodeId' => $item->targetNodeId,
-                ];
-            }
-        }
-
-        return $links;
     }
 
     private function resolveRelease(string $releaseId): ?BlockRegistry
@@ -898,18 +358,13 @@ final class ResolvePage
         $canonicalLower = strtolower($canonicalDomain);
         $dbHosts = app(SiteDirectory::class)->domainHosts($scope, $this->generations->db());
 
-        $all = [...$manifest->domainAliases];
-        foreach ($dbHosts as $h) {
-            if (is_string($h)) {
-                $all[] = $h;
-            }
-        }
-
         $aliases = [];
-        foreach ($all as $h) {
-            $lower = strtolower($h);
-            if ($lower !== '' && $lower !== $canonicalLower) {
-                $aliases[] = $lower;
+        foreach ([...$manifest->domainAliases, ...$dbHosts] as $host) {
+            if (is_string($host)) {
+                $lower = strtolower($host);
+                if ($lower !== '' && $lower !== $canonicalLower) {
+                    $aliases[] = $lower;
+                }
             }
         }
 

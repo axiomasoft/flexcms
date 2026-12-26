@@ -393,10 +393,24 @@ final readonly class PublicationRoutes
                     viewer: $viewer,
                     rawUri: $rawUri,
                     requestHost: (string) $request->getHost(),
-                    respond: static function (array $result) use ($isHead): Response {
+                    respond: static function (array $result) use ($request, $isHead): Response {
                         $status = (int) $result['status'];
                         $headers = ($result['headers'] ?? []) + ['Cache-Control' => 'private, no-store'];
                         if ($status === 200) {
+                            $cacheControl = (string) ($headers['Cache-Control'] ?? 'private, no-store');
+                            $etag = isset($headers['ETag']) && is_string($headers['ETag']) ? $headers['ETag'] : null;
+                            $isPublicCache = $etag !== null
+                                && str_contains($cacheControl, 'public')
+                                && !str_contains($cacheControl, 'private')
+                                && !str_contains($cacheControl, 'no-store');
+
+                            if ($isPublicCache && self::ifNoneMatchMatches((string) $request->headers->get('If-None-Match', ''), $etag)) {
+                                return response('', 304, [
+                                    'ETag' => $etag,
+                                    'Cache-Control' => $cacheControl,
+                                ] + (isset($headers['Vary']) ? ['Vary' => $headers['Vary']] : []));
+                            }
+
                             return response(
                                 $isHead ? '' : (string) ($result['html'] ?? ''),
                                 200,
@@ -425,6 +439,24 @@ final readonly class PublicationRoutes
 
             return response('', $e->httpStatus, ['Cache-Control' => 'private, no-store']);
         }
+    }
+
+    private static function ifNoneMatchMatches(string $header, string $etag): bool
+    {
+        if (trim($header) === '') {
+            return false;
+        }
+        $normalize = static fn (string $tag): string => trim(preg_replace('/^W\//', '', trim($tag)) ?? '');
+        $target = $normalize($etag);
+
+        foreach (explode(',', $header) as $candidate) {
+            $trimmed = trim($candidate);
+            if ($trimmed === '*' || ($target !== '' && hash_equals($target, $normalize($trimmed)))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

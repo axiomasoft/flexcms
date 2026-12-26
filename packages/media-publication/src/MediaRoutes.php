@@ -9,9 +9,12 @@ use FlexCMS\Sites\Context\{PublicAction, PublicExecution, SiteExecution};
 use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class MediaRoutes
 {
+    private const int STREAM_CHUNK_BYTES = 65536;
+
     public function sources(Request $request): Response
     {
         return $this->editorial($request, function ($site, $viewer) use ($request) {
@@ -28,8 +31,12 @@ final class MediaRoutes
     {
         return $this->editorial($request, function ($site, $viewer) use ($source) {
             $bytes = app(SourceLibrary::class)->thumbnail($site, $viewer, $source);
-            return response($bytes, 200, ['Content-Type' => getimagesizefromstring($bytes)['mime'],
-                'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+            $mime = str_starts_with($bytes, "\x89PNG\r\n\x1a\n") ? 'image/png' : 'image/jpeg';
+            return response($bytes, 200, [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
         });
     }
 
@@ -87,6 +94,9 @@ final class MediaRoutes
             $viewer = Viewer::guest();
             return app(PublicExecution::class)->run($site, $viewer, PublicAction::Read,
                 function () use ($request, $site, $viewer, $grant, $version) {
+                    if ($request->all() !== []) {
+                        throw new Denied('hidden', 404);
+                    }
                     $number = (int) substr($version, 1);
                     if ($version !== 'v'.$number) {
                         throw new Denied('hidden', 404);
@@ -95,16 +105,49 @@ final class MediaRoutes
                     if (!app()->bound(Contracts\ActiveGrantUses::class) || !app()->bound(Contracts\RestrictionJournal::class)) {
                         throw new Denied('unverified', 503);
                     }
-                    $bytes = app(ReadGrantedImage::class)->handle($site, $viewer, $ref);
-                    if ($request->all() !== []) {
-                        throw new Denied('hidden', 404);
-                    }
-                    return response($bytes, 200, [
-                        'Content-Type' => getimagesizefromstring($bytes)['mime'],
-                        'Content-Length' => (string) strlen($bytes),
-                        'Cache-Control' => 'private, no-store',
-                        'X-Content-Type-Options' => 'nosniff',
-                    ]);
+                    $opened = app(ReadGrantedImage::class)->stream($site, $viewer, $ref);
+                    $stream = $opened['stream'];
+
+                    return new StreamedResponse(
+                        static function () use ($stream, $opened): void {
+                            $hasher = hash_init('sha256');
+                            $sent = 0;
+                            try {
+                                while (!feof($stream)) {
+                                    $chunk = fread($stream, self::STREAM_CHUNK_BYTES);
+                                    if ($chunk === false) {
+                                        break;
+                                    }
+                                    $len = strlen($chunk);
+                                    if ($len === 0) {
+                                        continue;
+                                    }
+                                    $sent += $len;
+                                    if ($sent > ReadGrantedImage::MAX_BYTES) {
+                                        break;
+                                    }
+                                    hash_update($hasher, $chunk);
+                                    echo $chunk;
+                                }
+                                if ($sent !== $opened['sizeBytes'] || !hash_equals($opened['sha256'], hash_final($hasher))) {
+                                    logger()->warning('media.stream.integrity_mismatch', [
+                                        'grant' => $opened['grantId'],
+                                        'version' => $opened['version'],
+                                    ]);
+                                }
+                            } finally {
+                                fclose($stream);
+                            }
+                        },
+                        200,
+                        [
+                            'Content-Type' => $opened['mimeType'],
+                            'Content-Length' => (string) $opened['sizeBytes'],
+                            'ETag' => $opened['etag'],
+                            'Cache-Control' => 'private, no-store',
+                            'X-Content-Type-Options' => 'nosniff',
+                        ],
+                    );
                 });
         } catch (Denied $e) {
             $status = $e->getCode();
