@@ -20,8 +20,8 @@ final class RouteCatalogVerifier
     /**
      * Strictly verifies a group of catalog contributions for one entity against CatalogRouteAdapter (T11-R1-10).
      *
-     * @param list<array{path: string, contrib: RouteContribution}> $items
-     * @param list<string> $reservedSubtrees
+     * @param  list<array{path: string, contrib: RouteContribution}>  $items
+     * @param  list<string>  $reservedSubtrees
      */
     public static function verifyEntityGroup(
         SiteScope $scope,
@@ -51,7 +51,7 @@ final class RouteCatalogVerifier
         $knownSlugs = self::loadKnownSlugs($scope, $adapter, $entityType, $entityId, $locale);
 
         $canonicalSlug = (string) $adapterCanonical['slug'];
-        if (!array_key_exists($canonicalSlug, $knownSlugs) || $knownSlugs[$canonicalSlug] !== true) {
+        if (! array_key_exists($canonicalSlug, $knownSlugs) || $knownSlugs[$canonicalSlug] !== true) {
             throw new PublicationException(
                 'catalog_canonical_mismatch',
                 409,
@@ -130,7 +130,7 @@ final class RouteCatalogVerifier
             }
         }
 
-        if (!$sawCanonical) {
+        if (! $sawCanonical) {
             throw new PublicationException(
                 'catalog_canonical_missing',
                 409,
@@ -144,9 +144,9 @@ final class RouteCatalogVerifier
     /**
      * Re-verifies all store.catalog routes against the CatalogRouteAdapter right before CAS commit (T11-R1-10).
      *
-     * @param list<RouteEntry> $entries
-     * @param array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}> $catalogVerifications
-     * @param list<string> $reservedSubtrees
+     * @param  list<RouteEntry>  $entries
+     * @param  array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}>  $catalogVerifications
+     * @param  list<string>  $reservedSubtrees
      */
     public static function reverifyBeforeCommit(
         SiteScope $scope,
@@ -171,7 +171,7 @@ final class RouteCatalogVerifier
         $grouped = [];
         foreach ($catalogEntries as $entry) {
             $meta = $metaByLocaleTarget["{$entry->locale}|{$entry->target}"] ?? null;
-            if ($meta === null && !Str::isUuid($entry->target)) {
+            if ($meta === null && ! Str::isUuid($entry->target)) {
                 continue;
             }
             $entityType = $meta['entityType'] ?? 'product';
@@ -250,7 +250,7 @@ final class RouteCatalogVerifier
     }
 
     /**
-     * @param list<string> $reservedSubtrees
+     * @param  list<string>  $reservedSubtrees
      * @return list<string>
      */
     public static function extractSlugCandidates(string $normalizedPath, string $locale, array $reservedSubtrees): array
@@ -278,8 +278,8 @@ final class RouteCatalogVerifier
     }
 
     /**
-     * @param array<string, bool> $knownSlugs
-     * @param list<string> $reservedSubtrees
+     * @param  array<string, bool>  $knownSlugs
+     * @param  list<string>  $reservedSubtrees
      * @return ?array{slug: string, resolved: array{kind: string, slug: string, canonicalSlug: string, entityId: string}}
      */
     private static function matchAdapterSlug(
@@ -291,7 +291,7 @@ final class RouteCatalogVerifier
         array $reservedSubtrees,
     ): ?array {
         foreach (self::extractSlugCandidates($normalizedPath, $locale, $reservedSubtrees) as $slug) {
-            if (!array_key_exists($slug, $knownSlugs)) {
+            if (! array_key_exists($slug, $knownSlugs)) {
                 continue;
             }
             $resolved = $adapter->resolve($scope, $slug, $locale);

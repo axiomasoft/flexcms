@@ -19,7 +19,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class CheckCompatibility
 {
     public function __construct(
-        private StagingTree $stagingTree = new StagingTree(),
+        private StagingTree $stagingTree = new StagingTree,
     ) {}
 
     /**

@@ -5,14 +5,32 @@ declare(strict_types=1);
 namespace FlexCMS\Tests\Acceptance\Wave2;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Bootstrap\{ArtifactVerifier, BootstrapException, EmergencySwitch, ReleaseLock, StagingTree};
-use FlexCMS\Delivery\Bootstrap\Data\{DownloadResult, InstallLocation, VerifiedArchive, VerifiedTree};
-use FlexCMS\Delivery\Release\{CheckCompatibility, CurrentPointer, PlanFallback, ReleaseException, WriteBarrier};
+use FlexCMS\Delivery\Bootstrap\ArtifactVerifier;
+use FlexCMS\Delivery\Bootstrap\BootstrapException;
+use FlexCMS\Delivery\Bootstrap\Data\DownloadResult;
+use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
+use FlexCMS\Delivery\Bootstrap\Data\VerifiedArchive;
+use FlexCMS\Delivery\Bootstrap\Data\VerifiedTree;
+use FlexCMS\Delivery\Bootstrap\EmergencySwitch;
+use FlexCMS\Delivery\Bootstrap\ReleaseLock;
+use FlexCMS\Delivery\Bootstrap\StagingTree;
+use FlexCMS\Delivery\Release\CheckCompatibility;
+use FlexCMS\Delivery\Release\CurrentPointer;
 use FlexCMS\Delivery\Release\Data\ReleaseIntent;
-use FlexCMS\Delivery\Schema\{DisposableDatabaseGuard, SchemaComposition};
-use FlexCMS\Delivery\Trust\Data\{ReleaseExpectation, VerificationPurpose, VerifiedManifest};
-use FlexCMS\Delivery\Trust\{EnvelopeVerifier, ReleaseVerifier};
-use FlexCMS\Release\{CompileProfile, ProfileInput, ReadWorkspace};
+use FlexCMS\Delivery\Release\PlanFallback;
+use FlexCMS\Delivery\Release\ReleaseException;
+use FlexCMS\Delivery\Release\WriteBarrier;
+use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
+use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
+use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
+use FlexCMS\Delivery\Trust\EnvelopeVerifier;
+use FlexCMS\Delivery\Trust\ReleaseVerifier;
+use FlexCMS\Release\CompileProfile;
+use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Release\ProfileInput;
+use FlexCMS\Release\ReadWorkspace;
 use Illuminate\Database\PostgresConnection;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -23,19 +41,22 @@ use Tests\Support\Publisher\PublisherKeyring;
 use function FlexCMS\Release\readJson;
 
 require_once dirname(__DIR__, 3).'/tools/release/CompileProfile.php';
-if (!class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
+if (! class_exists(WriteBarrier::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 
 final class ReleasePairTest extends TestCase
 {
     private const string PIN = 'f29f9fdecae70edb51129806df8e60106b707f67';
+
     private const string CONTENT_DELTA_DIGEST = 'f268b9e244969cec3badde06426d48754bc14d51697cee496173924ba3d372fb';
+
     private const array CONNECTIONS = ['control' => 'test_control', 'pgsql' => 'test_pgsql'];
 
     private string $profile;
+
     private InstallLocation $location;
 
     protected function setUp(): void
@@ -51,7 +72,7 @@ final class ReleasePairTest extends TestCase
         (new StagingTree)->cleanupAttempt($this->location->rootDir);
     }
 
-    public function testPinnedProfileAndExclusiveWriters(): void
+    public function test_pinned_profile_and_exclusive_writers(): void
     {
         $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
         $plan = (new CompileProfile)->handle(new ProfileInput($this->profile, getcwd(), $workspace));
@@ -72,7 +93,7 @@ final class ReleasePairTest extends TestCase
         CompileProfile::claim($writers, 'media', 'studio/other');
     }
 
-    public function testRejectsUnsafeCachedConfiguration(): void
+    public function test_rejects_unsafe_cached_configuration(): void
     {
         $cache = $this->location->rootDir.'/config.php';
         $env = ['APP_CONFIG_CACHE' => $cache, 'T43_LOCAL_ONLY' => '1'];
@@ -94,12 +115,13 @@ final class ReleasePairTest extends TestCase
         self::assertStringContainsString($reason, $rejected->getErrorOutput());
     }
 
-    public function testIsolatedCompositionAndCompatibleReturn(): void
+    public function test_isolated_composition_and_compatible_return(): void
     {
         if ($this->profile === 'studio') {
             self::assertSame(['profile' => 'studio'], Yaml::parse("profile: studio\n"));
             self::assertFileDoesNotExist('/release/application.zip');
             self::assertFileDoesNotExist('/previous/application.zip');
+
             return;
         }
 
@@ -135,7 +157,7 @@ final class ReleasePairTest extends TestCase
         $asset = array_key_first($assets);
         self::assertStringStartsWith('public/assets/', $asset);
         self::assertTrue(unlink($second->treeDir.'/'.$asset));
-        $compatibility = new CheckCompatibility();
+        $compatibility = new CheckCompatibility;
         try {
             $compatibility->assess($this->intent($target, $old, $second));
             self::fail('Missing asset allowed');
@@ -161,8 +183,8 @@ final class ReleasePairTest extends TestCase
         $payload = $env->verify(file_get_contents("$dir/manifest.json"), VerificationPurpose::Release);
         $manifest = (new ReleaseVerifier($env))->verify($payload, new ReleaseExpectation(
             $this->profile === 'store' ? 'flexstore' : 'flexcms', $this->profile,
-            ['php'=>'8.5', 'laravel'=>13, 'postgresql'=>17, 'os'=>'linux', 'architecture'=>php_uname('m')],
-            new DateTimeImmutable(), desiredRelease: $id,
+            ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => php_uname('m')],
+            new DateTimeImmutable, desiredRelease: $id,
         ));
         self::assertSame($source, $manifest->sourceCommit);
         self::assertSame(hash_file('sha256', 'composer.lock'), $manifest->composerLockDigest);
@@ -212,14 +234,14 @@ final class ReleasePairTest extends TestCase
     {
         $private = $this->location->privateDir;
         $cache = $private.'/'.basename(dirname($root));
-        if (!is_dir("$private/storage/framework/views")) {
+        if (! is_dir("$private/storage/framework/views")) {
             mkdir("$private/storage/framework/views", 0700, true);
         }
         $process = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr', ...$arguments],
-            $root, ['PROFILE_PLAN_SHA256'=>$manifest->packageSetDigest, 'SITES_INSTALLER_ID'=>false,
-                'APP_SERVICES_CACHE'=>"$cache-services.php", 'APP_PACKAGES_CACHE'=>"$cache-packages.php",
-                'APP_CONFIG_CACHE'=>"$cache-config.php", 'LARAVEL_STORAGE_PATH'=>"$private/storage",
-                'FLEXCMS_WRITE_BARRIER_FILE'=>$this->location->sharedDir.'/barrier.json'], timeout: 120);
+            $root, ['PROFILE_PLAN_SHA256' => $manifest->packageSetDigest, 'SITES_INSTALLER_ID' => false,
+                'APP_SERVICES_CACHE' => "$cache-services.php", 'APP_PACKAGES_CACHE' => "$cache-packages.php",
+                'APP_CONFIG_CACHE' => "$cache-config.php", 'LARAVEL_STORAGE_PATH' => "$private/storage",
+                'FLEXCMS_WRITE_BARRIER_FILE' => $this->location->sharedDir.'/barrier.json'], timeout: 120);
         $process->run();
         self::assertTrue($process->isSuccessful(), substr($process->getErrorOutput().$process->getOutput(), 0, 1300));
 
@@ -258,12 +280,13 @@ final class ReleasePairTest extends TestCase
     private function intent(VerifiedManifest $target, VerifiedTree $previous, VerifiedTree $next): ReleaseIntent
     {
         $loc = $this->location;
+
         return new ReleaseIntent('local', 't43', $target->product, $this->profile,
             'b0', '/previous/manifest.json', null, $previous->treeDir,
             'b1', '/release/manifest.json', null, $next->treeDir, $target->schemaPlanDigest, 1,
             $loc->currentLink, $loc->rootDir, $loc->privateDir.'/operations', $loc->sharedDir.'/barrier.json',
             $loc->privateDir.'/fallback', PublisherKeyring::deterministicTestFixture()->trustRoots(),
-            $target->platform, new DateTimeImmutable());
+            $target->platform, new DateTimeImmutable);
     }
 
     private function returnToPrevious(ReleaseIntent $intent, VerifiedManifest $previous, VerifiedManifest $target): void
@@ -289,7 +312,7 @@ final class ReleasePairTest extends TestCase
             $connections[$alias] = $db;
         }
         self::assertNotSame(getenv('T09_APP_CLUSTER'), getenv('T09_CONTROL_CLUSTER'));
-        $locks = new ReleaseLock();
+        $locks = new ReleaseLock;
         $lock = $locks->acquire($this->location, $intent->operationId);
         try {
             $pause = (new WriteBarrier)->pause($intent, static function () use ($connections): int {
@@ -298,6 +321,7 @@ final class ReleasePairTest extends TestCase
                     $active += (int) $connection->query('select count(*) from pg_stat_activity where datname=current_database()
                         and pid <> pg_backend_pid() and xact_start is not null')->fetchColumn();
                 }
+
                 return $active;
             }, static function (): int {
                 $workers = 0;
@@ -308,10 +332,11 @@ final class ReleasePairTest extends TestCase
                     }
                     $workers += (int) (str_contains($cmd, "artisan\0queue:work") || str_starts_with($cmd, 'flexcms-worker-'));
                 }
+
                 return $workers;
             });
             self::assertTrue($pause->paused, $pause->reasonCode);
-            $pointer = new CurrentPointer();
+            $pointer = new CurrentPointer;
             $old = $pointer->inspect($intent->currentLink);
             $fallback = (new PlanFallback)->prepare($report, $old, $intent->previousManifestPath, null,
                 $intent->targetTreeDir, $intent->fallbackDir, $intent->trustRoots, $pause->paused);

@@ -293,7 +293,7 @@ final class RestrictionJournal
         $prevPos = $fromPosition;
         $prevDigest = $fromDigest;
 
-        for ($pos = $fromPosition + 1; $pos <= $expected->position; ++$pos) {
+        for ($pos = $fromPosition + 1; $pos <= $expected->position; $pos++) {
             if (! isset($byPos[$pos])) {
                 throw new RecoveryException(
                     'restriction_journal',
@@ -455,7 +455,7 @@ final class RestrictionJournal
         $prevPos = $cp->position;
         $prevDigest = $cp->digest;
 
-        for ($pos = $cp->position + 1; $pos <= $maxPos; ++$pos) {
+        for ($pos = $cp->position + 1; $pos <= $maxPos; $pos++) {
             if (! isset($tailByPos[$pos])) {
                 throw new RecoveryException(
                     'restriction_journal',

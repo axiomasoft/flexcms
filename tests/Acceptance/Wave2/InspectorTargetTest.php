@@ -5,18 +5,37 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Content\{ContentModule, SaveDraft};
-use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, Placement, SectionBody, Slot};
+use Dom\HTMLDocument;
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\Preview\DraftVersion;
+use FlexCMS\Content\Preview\IssuePreview;
+use FlexCMS\Content\Preview\PreviewSelection;
+use FlexCMS\Content\Preview\ResolveSelection;
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
 use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, BlockRegistry, ReleaseInputs};
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Database\Events\QueryExecuted;
-use FlexCMS\Content\Preview\{DraftVersion, IssuePreview, PreviewSelection, ResolveSelection};
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
@@ -30,7 +49,7 @@ final class InspectorTargetTest extends PublicationTestCase
     {
         $sources = [
             new BlockPackageSource(
-                (new ContentModule())->manifest(),
+                (new ContentModule)->manifest(),
                 $this->repoRoot.'/packages/content',
                 'FlexCMS\\Content\\Blocks\\',
             ),
@@ -44,7 +63,7 @@ final class InspectorTargetTest extends PublicationTestCase
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }
@@ -87,9 +106,8 @@ final class InspectorTargetTest extends PublicationTestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
-
 
     private function seedFixture(string $node = 'target', ?string $section = null, ?string $parent = null, ?string $slug = null): void
     {
@@ -124,7 +142,9 @@ final class InspectorTargetTest extends PublicationTestCase
     private function marker(EditPage $panel, string $instance = 'two'): string
     {
         foreach ($panel->selectionChoices as $ref => $label) {
-            if (str_contains($label, ' · '.$instance.' · heading · ')) { return $ref; }
+            if (str_contains($label, ' · '.$instance.' · heading · ')) {
+                return $ref;
+            }
         }
         self::fail('Expected an explicit server-bound heading choice for '.$instance);
     }
@@ -135,10 +155,11 @@ final class InspectorTargetTest extends PublicationTestCase
         $panel->mount('target');
         $panel->preview();
         $panel->selectField($this->marker($panel));
+
         return $panel;
     }
 
-    public function testKeyboardSelectionCancelAndLocalConfirmationOnRealLivewire(): void
+    public function test_keyboard_selection_cancel_and_local_confirmation_on_real_livewire(): void
     {
         $this->asEditorA(function (): void {
             $this->seedFixture();
@@ -161,7 +182,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testSharedScopeCanBeCancelledOrExplicitlyConfirmed(): void
+    public function test_shared_scope_can_be_cancelled_or_explicitly_confirmed(): void
     {
         $this->asEditorA(function (): void {
             $this->section();
@@ -188,7 +209,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testInheritedSectionScopeSurvivesLivewireConfirmationRoundTrip(): void
+    public function test_inherited_section_scope_survives_livewire_confirmation_round_trip(): void
     {
         $this->asEditorA(function (): void {
             $this->section();
@@ -212,7 +233,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testReorderAndCloneInvalidatePreparedTargetWithoutTouchingNeighbour(): void
+    public function test_reorder_and_clone_invalidate_prepared_target_without_touching_neighbour(): void
     {
         $this->asEditorA(function (): void {
             $this->seedFixture();
@@ -224,8 +245,12 @@ final class InspectorTargetTest extends PublicationTestCase
                 ['op' => 'reorder', 'slot' => 'main', 'order' => ['two', 'copy-two', 'one']],
             ]));
             $before = $this->draft()->canonicalJson();
-            try { $panel->confirmSelectedEdit(); self::fail('Old binding must fail'); }
-            catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+            try {
+                $panel->confirmSelectedEdit();
+                self::fail('Old binding must fail');
+            } catch (ContentException $e) {
+                self::assertSame(409, $e->httpStatus);
+            }
             self::assertSame($before, $this->draft()->canonicalJson());
             foreach ($this->draft()->body->slots['main']->placements as $placement) {
                 self::assertSame('Identical', $placement->overrides['heading']);
@@ -234,7 +259,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testNewConnectedPageInvalidatesSharedScopeBeforeWrite(): void
+    public function test_new_connected_page_invalidates_shared_scope_before_write(): void
     {
         $this->asEditorA(function (): void {
             $this->section();
@@ -244,8 +269,10 @@ final class InspectorTargetTest extends PublicationTestCase
             $panel->prepareSelectedEdit(true);
             $this->seedFixture('new-page', 'shared');
             $before = $this->dbSnapshot();
-            try { $panel->confirmSelectedEdit(); self::fail('New dependency must invalidate confirmation'); }
-            catch (ContentException $e) {
+            try {
+                $panel->confirmSelectedEdit();
+                self::fail('New dependency must invalidate confirmation');
+            } catch (ContentException $e) {
                 self::assertSame(409, $e->httpStatus);
                 self::assertSame('impact_changed', $e->errorCode);
             }
@@ -253,7 +280,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testForeignSessionHiddenPlacementAndUnboundRootsHaveNoWritableTarget(): void
+    public function test_foreign_session_hidden_placement_and_unbound_roots_have_no_writable_target(): void
     {
         $this->asEditorA(function (): void {
             $this->seedFixture();
@@ -269,12 +296,14 @@ final class InspectorTargetTest extends PublicationTestCase
             try {
                 $resolver->handle($this->siteA, app(Viewer::class), new PreviewSelection($ticket->token, $ticket->opaqueMarkers[0], 'foreign'));
                 self::fail('Foreign session must be denied');
-            } catch (ContentException $e) { self::assertSame(403, $e->httpStatus); }
+            } catch (ContentException $e) {
+                self::assertSame(403, $e->httpStatus);
+            }
             $this->assertCleanScopeTickets();
         });
     }
 
-    public function testRegisteredNestedTargetChangesOnlySelectedChild(): void
+    public function test_registered_nested_target_changes_only_selected_child(): void
     {
         $this->asEditorA(function (): void {
             DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function (): void {
@@ -294,7 +323,9 @@ final class InspectorTargetTest extends PublicationTestCase
             $component->call('preview');
             $ref = '';
             foreach ($component->instance()->selectionChoices as $marker => $label) {
-                if (str_contains($label, 'group-two → two · heading')) { $ref = $marker; }
+                if (str_contains($label, 'group-two → two · heading')) {
+                    $ref = $marker;
+                }
             }
             self::assertNotSame('', $ref);
             $component->call('selectField', $ref)->set('selectionValue', 'Nested chosen')->call('prepareSelectedEdit')->call('confirmSelectedEdit');
@@ -305,7 +336,7 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testSameSlugPagesKeepDistinctConfirmationIdentities(): void
+    public function test_same_slug_pages_keep_distinct_confirmation_identities(): void
     {
         $this->asEditorA(function (): void {
             $this->section();
@@ -324,12 +355,12 @@ final class InspectorTargetTest extends PublicationTestCase
         });
     }
 
-    public function testSealedSectionActiveDraftChangeInvalidatesSelectionBeforePrepare(): void
+    public function test_sealed_section_active_draft_change_invalidates_selection_before_prepare(): void
     {
         $this->asEditorA(function (): void {
             $this->section();
-            app(\FlexCMS\Content\SealRevision::class)->handle($this->siteA, app(Viewer::class),
-                new \FlexCMS\Content\SealRequest('shared', 'ru', 1));
+            app(SealRevision::class)->handle($this->siteA, app(Viewer::class),
+                new SealRequest('shared', 'ru', 1));
             $this->seedFixture(section: 'shared');
             $panel = $this->panel();
             app(SaveDraft::class)->handle($this->siteA, app(Viewer::class),
@@ -338,14 +369,18 @@ final class InspectorTargetTest extends PublicationTestCase
                 ]));
             $before = $this->dbSnapshot();
             $panel->selectionValue = 'C';
-            try { $panel->prepareSelectedEdit(true); self::fail('Active section draft must invalidate preview'); }
-            catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+            try {
+                $panel->prepareSelectedEdit(true);
+                self::fail('Active section draft must invalidate preview');
+            } catch (ContentException $e) {
+                self::assertSame(409, $e->httpStatus);
+            }
             self::assertSame($before, $this->dbSnapshot());
             self::assertSame('B', $this->draft('shared')->body->values['heading']);
         });
     }
 
-    public function testNewLivewireFormChangesSurviveRejectedInspectorConfirmation(): void
+    public function test_new_livewire_form_changes_survive_rejected_inspector_confirmation(): void
     {
         $this->asEditorA(function (): void {
             $this->seedFixture();
@@ -354,37 +389,46 @@ final class InspectorTargetTest extends PublicationTestCase
                 ->set('selectionValue', 'Prepared')->call('prepareSelectedEdit')
                 ->call('setPageMetadata', 'title', 'New unsaved title');
             $before = $this->dbSnapshot();
-            try { $component->call('confirmSelectedEdit'); self::fail('New form changes must block confirmation'); }
-            catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+            try {
+                $component->call('confirmSelectedEdit');
+                self::fail('New form changes must block confirmation');
+            } catch (ContentException $e) {
+                self::assertSame(409, $e->httpStatus);
+            }
             self::assertTrue($component->instance()->hasUnsavedChanges);
             self::assertSame('New unsaved title', $component->instance()->form->toLivewire()['seo']['title']);
             self::assertSame($before, $this->dbSnapshot());
         });
     }
 
-    public function testTwoServerSessionsOfSameEditorCannotShareHttpTicket(): void
+    public function test_two_server_sessions_of_same_editor_cannot_share_http_ticket(): void
     {
-        $this->asEditorA(function (): void { $this->seedFixture(); });
+        $this->asEditorA(function (): void {
+            $this->seedFixture();
+        });
         auth()->guard()->setUser($this->editorA);
         $owner = str_repeat('a', 40);
         $foreign = str_repeat('b', 40);
-        $http = function (string $method, string $url, array $payload, string $session): \Illuminate\Testing\TestResponse {
+        $http = function (string $method, string $url, array $payload, string $session): TestResponse {
             // Independent browser cookies, no special preview header. Exercise the real session middleware.
-            $request = \Illuminate\Http\Request::create('https://a.test'.$url, $method, [],
-                [config('session.cookie') => app('encrypter')->encrypt(\Illuminate\Cookie\CookieValuePrefix::create(config('session.cookie'), app('encrypter')->getKey()).$session, false)],
+            $request = Request::create('https://a.test'.$url, $method, [],
+                [config('session.cookie') => app('encrypter')->encrypt(CookieValuePrefix::create(config('session.cookie'), app('encrypter')->getKey()).$session, false)],
                 [], ['CONTENT_TYPE' => 'application/json'], json_encode($payload, JSON_THROW_ON_ERROR));
             $previous = request();
             app()->instance('request', $request);
-            try { return \Illuminate\Testing\TestResponse::fromBaseResponse((clone app('router'))->dispatch($request)); }
-            finally { app()->instance('request', $previous); }
+            try {
+                return TestResponse::fromBaseResponse((clone app('router'))->dispatch($request));
+            } finally {
+                app()->instance('request', $previous);
+            }
         };
         $editor = $http('GET', '/admin/content/editor/target', [], $owner)->assertStatus(200);
         $html = $editor->getContent();
         self::assertStringNotContainsString($owner, $html);
-        $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $snapshots = [];
         foreach ($dom->getElementsByTagName('*') as $element) {
-            if (!$element->hasAttribute('wire:snapshot')) {
+            if (! $element->hasAttribute('wire:snapshot')) {
                 continue;
             }
             $snapshot = json_decode($element->getAttribute('wire:snapshot'), true, flags: JSON_THROW_ON_ERROR);
@@ -400,7 +444,7 @@ final class InspectorTargetTest extends PublicationTestCase
         $http('GET', '/preview/'.$ticket, [], $owner)->assertStatus(200);
     }
 
-    public function testFailureAfterActualDraftUpdateRollsBackAndClosesControlTicket(): void
+    public function test_failure_after_actual_draft_update_rolls_back_and_closes_control_ticket(): void
     {
         $this->asEditorA(function (): void {
             $this->seedFixture();
@@ -416,8 +460,12 @@ final class InspectorTargetTest extends PublicationTestCase
                     throw new \RuntimeException('t34-after-write');
                 }
             });
-            try { $panel->confirmSelectedEdit(); self::fail('Expected interrupted PG write'); }
-            catch (\RuntimeException $e) { self::assertSame('t34-after-write', $e->getMessage()); }
+            try {
+                $panel->confirmSelectedEdit();
+                self::fail('Expected interrupted PG write');
+            } catch (\RuntimeException $e) {
+                self::assertSame('t34-after-write', $e->getMessage());
+            }
             self::assertFalse($armed, 'Probe must execute after the real UPDATE');
             DB::purge('pgsql');
             self::assertSame($before, $this->draft()->canonicalJson());

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites;
 
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\DataScopeFactory;
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\Context\SiteDataContext;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +21,7 @@ final readonly class NodeOperation
         $this->authorize->handle($scope, $viewer, new ActionRequest('pages', 'read_public', ['slug', 'title']))->enforce();
         $node = DB::table('sit_nodes')->where($scope->key()->columns())->where('slug', $slug)
             ->whereNotNull('published_title')->first(['slug', 'published_title as title']);
+
         return $node ? (array) $node : throw new Denied('hidden', 404);
     }
 
@@ -32,6 +36,7 @@ final readonly class NodeOperation
                 $items[] = $id;
             }
         }
+
         return $items;
     }
 
@@ -39,6 +44,7 @@ final readonly class NodeOperation
     {
         $this->authorize->handle($scope, $viewer, new ActionRequest('pages', 'preview', ['title'], $id))->enforce();
         $node = DB::table('sit_nodes')->where($scope->key()->columns())->where('id', $id)->first(['title', 'version']);
+
         return $node ? (array) $node : throw new Denied('hidden', 404);
     }
 
@@ -61,10 +67,12 @@ final readonly class NodeOperation
             if ($current !== $version || $node->where('version', $version)->update(['title' => $input['title'], 'version' => $version + 1]) !== 1) {
                 throw new Denied('conflict', 409);
             }
+
             return $version + 1;
         };
         // Stored work already owns its admission. Staff writes need one until commit or rollback.
         $dataContext = app(SiteDataContext::class);
+
         return DB::transaction(fn () => $dataContext->has()
             ? app(WorkScopeRunner::class)->run($dataContext->current(), $write)
             : $write());
@@ -72,7 +80,7 @@ final readonly class NodeOperation
 
     public static function validateTitle(mixed $value): void
     {
-        if (!is_string($value) || trim($value) === '' || mb_strlen($value) > 255 || strpbrk($value, "<>\0") !== false) {
+        if (! is_string($value) || trim($value) === '' || mb_strlen($value) > 255 || strpbrk($value, "<>\0") !== false) {
             throw new Denied('title', 422);
         }
     }

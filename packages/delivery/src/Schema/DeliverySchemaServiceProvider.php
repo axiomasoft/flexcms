@@ -6,10 +6,15 @@ namespace FlexCMS\Delivery\Schema;
 
 use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Delivery\Internal\StoredInstallationMarkerReader;
+use FlexCMS\Delivery\Release\WriteBarrier;
+use FlexCMS\Delivery\Release\WriteBarrierMiddleware;
 use FlexCMS\Delivery\Schema\Console\SchemaCommand;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Events\ArtisanStarting;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -52,23 +57,23 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (class_exists(\FlexCMS\Delivery\Release\WriteBarrier::class)) {
-            if ($this->app->bound(\Illuminate\Contracts\Http\Kernel::class)) {
-                $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
+        if (class_exists(WriteBarrier::class)) {
+            if ($this->app->bound(Kernel::class)) {
+                $kernel = $this->app->make(Kernel::class);
                 if (method_exists($kernel, 'prependMiddleware')) {
-                    $kernel->prependMiddleware(\FlexCMS\Delivery\Release\WriteBarrierMiddleware::class);
+                    $kernel->prependMiddleware(WriteBarrierMiddleware::class);
                 }
             }
-            if (class_exists(\Illuminate\Queue\Events\JobProcessing::class)) {
-                $this->app->make(Dispatcher::class)->listen(\Illuminate\Queue\Events\JobProcessing::class, static function (): void {
-                    (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
+            if (class_exists(JobProcessing::class)) {
+                $this->app->make(Dispatcher::class)->listen(JobProcessing::class, static function (): void {
+                    (new WriteBarrier)->assertWritable();
                 });
             }
-            if (class_exists(\Illuminate\Console\Events\CommandStarting::class)) {
-                $this->app->make(Dispatcher::class)->listen(\Illuminate\Console\Events\CommandStarting::class, static function (\Illuminate\Console\Events\CommandStarting $event): void {
+            if (class_exists(CommandStarting::class)) {
+                $this->app->make(Dispatcher::class)->listen(CommandStarting::class, static function (CommandStarting $event): void {
                     $command = (string) ($event->command ?? '');
                     if (in_array($command, ['flex:extensions:run', 'queue:work', 'queue:listen', 'schedule:run', 'schedule:work'], true)) {
-                        (new \FlexCMS\Delivery\Release\WriteBarrier())->assertWritable();
+                        (new WriteBarrier)->assertWritable();
                     }
                 });
             }

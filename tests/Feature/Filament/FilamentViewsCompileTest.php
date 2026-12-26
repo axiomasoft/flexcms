@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 final class FilamentViewsCompileTest extends TestCase
 {
-    public function testAllNewFilamentBladeViewsCompileAndLintCleanly(): void
+    public function test_all_new_filament_blade_views_compile_and_lint_cleanly(): void
     {
         $root = dirname(__DIR__, 3);
         $views = [
@@ -48,9 +48,9 @@ final class FilamentViewsCompileTest extends TestCase
         Facade::setFacadeApplication($app);
 
         try {
-            $fs = new Filesystem();
+            $fs = new Filesystem;
             $compiler = new BladeCompiler($fs, $tmp);
-            $resolver = new EngineResolver();
+            $resolver = new EngineResolver;
             $resolver->register('blade', static fn () => new CompilerEngine($compiler, $fs));
             $resolver->register('php', static fn () => new PhpEngine($fs));
             $finder = new FileViewFinder($fs, []);

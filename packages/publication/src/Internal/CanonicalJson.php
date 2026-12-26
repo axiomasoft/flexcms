@@ -31,17 +31,18 @@ final class CanonicalJson
         if ($value instanceof stdClass) {
             $vars = get_object_vars($value);
             if ($vars === []) {
-                return new stdClass();
+                return new stdClass;
             }
             ksort($vars, SORT_STRING);
             $out = [];
             foreach ($vars as $k => $v) {
                 $out[(string) $k] = self::normalize($v);
             }
+
             return $out;
         }
 
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return $value;
         }
 
@@ -54,6 +55,7 @@ final class CanonicalJson
             foreach ($value as $item) {
                 $out[] = self::normalize($item);
             }
+
             return $out;
         }
 

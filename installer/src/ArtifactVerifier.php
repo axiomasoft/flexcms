@@ -21,7 +21,7 @@ final readonly class ArtifactVerifier
         ?DateTimeImmutable $now = null,
     ): VerifiedArchive {
         if ($delivery !== null && $now !== null) {
-            (new DeliveryVerifier())->assertNotExpired($delivery, $now);
+            (new DeliveryVerifier)->assertNotExpired($delivery, $now);
         }
         $path = $download->archivePath;
         if (! is_file($path) || is_link($path)) {
@@ -64,7 +64,7 @@ final readonly class ArtifactVerifier
             );
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $openCode = $zip->open($path, ZipArchive::CHECKCONS);
         if ($openCode !== true) {
             throw new BootstrapException(

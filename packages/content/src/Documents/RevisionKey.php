@@ -17,6 +17,12 @@ final readonly class RevisionKey
         }
     }
 
+    public function equals(self $other): bool
+    {
+        return $this->revision === $other->revision
+            && $this->document->equals($other->document);
+    }
+
     public function label(NodeKind $kind = NodeKind::Page): string
     {
         $prefix = match ($kind) {

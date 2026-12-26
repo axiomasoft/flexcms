@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Bootstrap;
 
-use DateTimeImmutable;
 use FlexCMS\Delivery\Bootstrap\Data\DatabaseConnectionSpec;
 use FlexCMS\Delivery\Bootstrap\Data\InputStream;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;

@@ -8,7 +8,7 @@ final class InstallFailure extends \RuntimeException
 {
     public static function check(bool $ok, string $code): void
     {
-        if (!$ok) {
+        if (! $ok) {
             throw new self($code);
         }
     }

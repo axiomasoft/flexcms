@@ -7,11 +7,11 @@ namespace FlexCMS\Publication\Data;
 final readonly class RouteMap
 {
     /**
-     * @param list<RouteEntry> $entries
-     * @param array<string, string> $externalPathToLocale
-     * @param list<string> $domainAliases
-     * @param list<string> $reservedSubtrees
-     * @param list<array{path: string, canonicalUrl: string, locale: string, owner: string, target: string}> $sitemap
+     * @param  list<RouteEntry>  $entries
+     * @param  array<string, string>  $externalPathToLocale
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<array{path: string, canonicalUrl: string, locale: string, owner: string, target: string}>  $sitemap
      */
     public function __construct(
         public array $entries,

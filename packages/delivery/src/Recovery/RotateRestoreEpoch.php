@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RotateRestoreEpoch
 {
     public function __construct(
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**

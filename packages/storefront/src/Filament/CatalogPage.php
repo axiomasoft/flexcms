@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace FlexStore\Storefront\Filament;
 
 use Commerz\Errors\CommerzException;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\ManageCatalog;
-use Illuminate\Http\{Request, Response};
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 final readonly class CatalogPage
 {
@@ -17,7 +19,7 @@ final readonly class CatalogPage
     {
         $rows = $this->catalog->rows(app(SiteScope::class));
         $search = $request->query('search', '');
-        if (!is_string($search) || mb_strlen($search) > 120) {
+        if (! is_string($search) || mb_strlen($search) > 120) {
             throw new Denied('catalog_input', 422);
         }
 
@@ -50,6 +52,7 @@ final readonly class CatalogPage
         if ($replayed) {
             $notice = 'Повтор запроса. Изменения уже учтены. '.$notice;
         }
+
         return $this->page($this->catalog->rows($site), '', $notice)
             ->header('Idempotent-Replayed', $replayed ? 'true' : 'false');
     }
@@ -64,6 +67,7 @@ final readonly class CatalogPage
         if ($search !== '') {
             $rows = array_filter($rows, fn ($row) => mb_stripos(implode(' ', [$row['sku'], $row['name'], $row['alias']]), $search) !== false);
         }
+
         return response()->view('storefront::catalog', compact('rows', 'search', 'notice'), 200, ['Cache-Control' => 'private, no-store']);
     }
 }

@@ -14,6 +14,7 @@ use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 
@@ -25,14 +26,14 @@ use FlexCMS\Sites\Viewer;
 final readonly class PublicationSnapshotBuilder
 {
     public function __construct(
-        private CollectReferences $collectReferences = new CollectReferences(),
+        private CollectReferences $collectReferences = new CollectReferences,
         private ?SnapshotVerifier $snapshotVerifier = null,
     ) {}
 
     /**
-     * @param array<string, array<string, Revision>> $afterRevs
-     * @param array{registry: \FlexCMS\Render\Data\BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string} $releaseInfo
-     * @param list<array<string, mixed>> $manifestGrants
+     * @param  array<string, array<string, Revision>>  $afterRevs
+     * @param  array{registry: BlockRegistry, releaseDigest: string, themeDigest: string, registryChecksum: string}  $releaseInfo
+     * @param  list<array<string, mixed>>  $manifestGrants
      * @return array{snapshots: array<string, array<string, mixed>>, sourceVersions: array<string, string>}
      */
     public function build(
@@ -48,7 +49,7 @@ final readonly class PublicationSnapshotBuilder
         $mergedSnapshots = $activeManifest !== null ? $activeManifest->snapshots : [];
 
         foreach ($changeSet->snapshots as $collectionName => $snapshotData) {
-            if (!is_array($snapshotData)) {
+            if (! is_array($snapshotData)) {
                 throw new PublicationException('invalid_snapshot_shape', 422, "Snapshot '{$collectionName}' must be an object.");
             }
             $mergedSnapshots[(string) $collectionName] = $snapshotData;
@@ -59,7 +60,7 @@ final readonly class PublicationSnapshotBuilder
         ksort($mergedSnapshots, SORT_STRING);
 
         foreach ($requiredCollections as $reqCol) {
-            if (!array_key_exists($reqCol, $mergedSnapshots)) {
+            if (! array_key_exists($reqCol, $mergedSnapshots)) {
                 throw new PublicationException(
                     'missing_snapshot',
                     422,
@@ -114,7 +115,7 @@ final readonly class PublicationSnapshotBuilder
     /**
      * Collects all required external collection names referenced by candidate pages (T11-R1-07).
      *
-     * @param array<string, array<string, Revision>> $afterRevs
+     * @param  array<string, array<string, Revision>>  $afterRevs
      * @return list<string>
      */
     public function collectRequiredCollections(SiteScope $scope, array $afterRevs): array
@@ -122,7 +123,7 @@ final readonly class PublicationSnapshotBuilder
         $required = [];
         foreach ($afterRevs as $locales) {
             foreach ($locales as $rev) {
-                if (!$rev->body instanceof PageBody) {
+                if (! $rev->body instanceof PageBody) {
                     continue;
                 }
                 $refs = $this->collectReferences->handle($scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
@@ -145,8 +146,8 @@ final readonly class PublicationSnapshotBuilder
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, true> $required
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, true>  $required
      */
     private function collectProviderCollectionsFromSlots(array $slots, array &$required): void
     {

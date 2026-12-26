@@ -11,7 +11,7 @@ use FlexCMS\Delivery\Release\Data\PointerState;
 final readonly class CurrentPointer
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
     ) {}
 
     public function inspect(string $currentLink): PointerState

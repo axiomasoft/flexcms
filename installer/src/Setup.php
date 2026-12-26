@@ -28,17 +28,29 @@ use FlexCMS\Delivery\Trust\TrustException;
 final class Setup
 {
     private readonly Preflight $preflight;
+
     private readonly ReleaseLock $releaseLock;
+
     private readonly PrivateState $privateState;
+
     private readonly ArtifactVerifier $artifactVerifier;
+
     private readonly StagingTree $stagingTree;
+
     private readonly SharedConfiguration $sharedConfig;
+
     private readonly StageOne $stageOne;
+
     private readonly HttpTransport $transport;
+
     private readonly SequenceGuard $sequenceGuard;
+
     private readonly ApplyReceipt $applyReceipt;
+
     private readonly LocalPolicy $localPolicy;
+
     private readonly SetupActivationFlow $activationFlow;
+
     private readonly SetupStepRunner $stepRunner;
 
     /** @var (callable(): DateTimeImmutable)|null */
@@ -57,17 +69,17 @@ final class Setup
         private readonly bool $requireRunnableProduct = true,
         ?callable $clock = null,
     ) {
-        $this->preflight = $preflight ?? new Preflight();
-        $this->releaseLock = $releaseLock ?? new ReleaseLock();
-        $this->privateState = $privateState ?? new PrivateState();
-        $this->transport = $transport ?? new HttpTransport();
-        $this->artifactVerifier = $artifactVerifier ?? new ArtifactVerifier();
-        $this->stagingTree = $stagingTree ?? new StagingTree();
+        $this->preflight = $preflight ?? new Preflight;
+        $this->releaseLock = $releaseLock ?? new ReleaseLock;
+        $this->privateState = $privateState ?? new PrivateState;
+        $this->transport = $transport ?? new HttpTransport;
+        $this->artifactVerifier = $artifactVerifier ?? new ArtifactVerifier;
+        $this->stagingTree = $stagingTree ?? new StagingTree;
         $this->sharedConfig = $sharedConfig ?? new SharedConfiguration($this->privateState);
         $this->stageOne = $stageOne ?? new StageOne($this->releaseLock);
-        $this->sequenceGuard = new SequenceGuard();
+        $this->sequenceGuard = new SequenceGuard;
         $this->applyReceipt = new ApplyReceipt($this->sequenceGuard);
-        $this->localPolicy = new LocalPolicy();
+        $this->localPolicy = new LocalPolicy;
         $this->clock = $clock;
         $this->activationFlow = new SetupActivationFlow(
             trustRoots: $this->trustRoots,
@@ -103,7 +115,7 @@ final class Setup
             $activeRoots = $this->activationFlow->resolveActiveTrustRoots($location, $existing);
             $effectiveNow = $now ?? ($this->clock !== null ? ($this->clock)() : new DateTimeImmutable('now', new DateTimeZone('UTC')));
 
-            $verified = (new RotateTrust())->verify($activeRoots, $proposal, $effectiveNow);
+            $verified = (new RotateTrust)->verify($activeRoots, $proposal, $effectiveNow);
             $this->privateState->persistTrustRoots($location, $verified->roots);
 
             if ($existing !== null) {
@@ -197,9 +209,9 @@ final class Setup
             // 4. Activation / Reconcile with publisher
             $currentStage = 'activation';
             $envelopeVerifier = new EnvelopeVerifier($activeRoots);
-            $receiptVerifier = new ReceiptVerifier();
+            $receiptVerifier = new ReceiptVerifier;
             $releaseVerifier = new ReleaseVerifier($envelopeVerifier);
-            $deliveryVerifier = new DeliveryVerifier();
+            $deliveryVerifier = new DeliveryVerifier;
 
             $identity = new InstallationIdentity(
                 installationId: $state->installationId,

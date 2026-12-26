@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites\Contracts;
 
-use FlexCMS\Sites\{Node, SiteScope, Viewer};
+use FlexCMS\Sites\Node;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /** Sites owns the durable identity used by record policy and media grants. */
 interface PageConsumers

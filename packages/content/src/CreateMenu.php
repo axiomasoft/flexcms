@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, MenuBody, NodeKind};
+use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\MenuBody;
+use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /** Explicit creation of the site's navigation draft; Publication pins its sealed revision. */
@@ -26,7 +32,8 @@ final readonly class CreateMenu
     public function handle(SiteScope $scope, Viewer $viewer, string $locale): string
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
-        return DB::transaction(fn (): string => app(\CoreX\Context\Contracts\WorkScopeRunner::class)->run(app(SiteDataContext::class)->current(), function () use ($scope, $viewer, $locale): string {
+
+        return DB::transaction(fn (): string => app(WorkScopeRunner::class)->run(app(SiteDataContext::class)->current(), function () use ($scope, $viewer, $locale): string {
             $this->authorizer->assertAllowed($scope, $viewer, 'write', 'main-menu');
             $key = new DocumentKey($scope, 'main-menu', $locale);
             $this->rows->lockCreation($scope, 'main-menu');
@@ -45,6 +52,7 @@ final readonly class CreateMenu
                     new DraftPatch('main-menu', $locale, 0, $this->registry->releaseId, 'create-menu-'.$locale, []),
                     new DraftDocument(1, 1, NodeKind::Menu, $key, 0, null, new MenuBody([])));
             }
+
             return 'main-menu';
         }));
     }

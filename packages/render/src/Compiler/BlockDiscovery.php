@@ -24,7 +24,7 @@ final class BlockDiscovery
     private array $rootMap = [];
 
     /**
-     * @param list<string> $allowedRoots
+     * @param  list<string>  $allowedRoots
      */
     public function __construct(
         private readonly array $allowedRoots,
@@ -59,7 +59,7 @@ final class BlockDiscovery
             $seenModules[$moduleName] = true;
 
             $realRoot = PathGuard::assertAllowedRoot($source->root, $this->allowedRoots);
-            $rootAlias = 'pkg:' . $moduleName;
+            $rootAlias = 'pkg:'.$moduleName;
             $this->rootMap[$rootAlias] = $realRoot;
 
             foreach ($source->manifest->components as $componentClass) {
@@ -88,15 +88,15 @@ final class BlockDiscovery
         string $realRoot,
     ): string {
         $relativeNs = substr($componentClass, strlen($namespacePrefix));
-        $classRel = str_replace('\\', '/', $relativeNs) . '.php';
-        $defPath = PathGuard::resolveWithinRoot($realRoot, 'blocks/' . $classRel, $this->allowedRoots);
+        $classRel = str_replace('\\', '/', $relativeNs).'.php';
+        $defPath = PathGuard::resolveWithinRoot($realRoot, 'blocks/'.$classRel, $this->allowedRoots);
 
         return dirname($defPath);
     }
 
     /**
-     * @param list<string> $declaredViews
-     * @param list<string> $declaredAssets
+     * @param  list<string>  $declaredViews
+     * @param  list<string>  $declaredAssets
      */
     public function assertNoUnexpectedBlockFiles(
         string $blockDir,
@@ -105,11 +105,11 @@ final class BlockDiscovery
         array $declaredAssets,
     ): void {
         foreach (['views' => $declaredViews, 'assets' => $declaredAssets] as $subDir => $declared) {
-            $targetDir = $blockDir . DIRECTORY_SEPARATOR . $subDir;
+            $targetDir = $blockDir.DIRECTORY_SEPARATOR.$subDir;
             $files = PathGuard::scanFiles($targetDir, $realRoot, $this->allowedRoots);
             foreach ($files as $rel) {
-                $fullRel = $subDir . '/' . $rel;
-                if (!in_array($fullRel, $declared, true)) {
+                $fullRel = $subDir.'/'.$rel;
+                if (! in_array($fullRel, $declared, true)) {
                     throw new DomainException("unexpected_package_file:{$fullRel}");
                 }
             }
@@ -121,17 +121,17 @@ final class BlockDiscovery
      */
     public function loadLangFiles(string $blockDir, string $blockSubPath, string $realRoot): array
     {
-        $langDir = $blockDir . DIRECTORY_SEPARATOR . 'lang';
+        $langDir = $blockDir.DIRECTORY_SEPARATOR.'lang';
         $files = PathGuard::scanFiles($langDir, $realRoot, $this->allowedRoots);
         $lang = [];
         foreach ($files as $file) {
-            if (!str_ends_with($file, '.php')) {
+            if (! str_ends_with($file, '.php')) {
                 throw new DomainException("unexpected_lang_file:{$file}");
             }
             $locale = pathinfo($file, PATHINFO_FILENAME);
-            $resolved = PathGuard::resolveWithinRoot($realRoot, $blockSubPath . '/lang/' . $file, $this->allowedRoots);
+            $resolved = PathGuard::resolveWithinRoot($realRoot, $blockSubPath.'/lang/'.$file, $this->allowedRoots);
             $loaded = require $resolved;
-            if (!is_array($loaded)) {
+            if (! is_array($loaded)) {
                 throw new DomainException("invalid_lang_file:{$file}");
             }
             $lang[$locale] = array_map('strval', $loaded);
@@ -143,7 +143,7 @@ final class BlockDiscovery
     /**
      * Loads and validates a theme directory manifest and registers its root alias.
      *
-     * @param array<string, true> $seenKeys
+     * @param  array<string, true>  $seenKeys
      * @return array{realTheme: string, rootAlias: string, manifest: array<string, mixed>, key: string, parent: ?string}
      */
     public function discoverTheme(string $themeDir, array &$seenKeys): array
@@ -157,7 +157,7 @@ final class BlockDiscovery
         }
 
         $themeKey = $manifest['key'] ?? '';
-        if (!is_string($themeKey) || !preg_match('/^[a-z0-9][a-z0-9_-]*$/', $themeKey)) {
+        if (! is_string($themeKey) || ! preg_match('/^[a-z0-9][a-z0-9_-]*$/', $themeKey)) {
             throw new DomainException("invalid_theme_key:{$themeKey}");
         }
         if (isset($seenKeys[$themeKey])) {
@@ -166,11 +166,11 @@ final class BlockDiscovery
         $seenKeys[$themeKey] = true;
 
         $parent = $manifest['parent'] ?? null;
-        if ($parent !== null && !is_string($parent)) {
+        if ($parent !== null && ! is_string($parent)) {
             throw new DomainException("invalid_theme_parent:{$themeKey}");
         }
 
-        $rootAlias = 'theme:' . $themeKey;
+        $rootAlias = 'theme:'.$themeKey;
         $this->rootMap[$rootAlias] = $realTheme;
 
         return [
@@ -185,7 +185,7 @@ final class BlockDiscovery
     /**
      * Returns validated project roots in deterministic siteId order and registers their root aliases.
      *
-     * @param array<string, string> $projects
+     * @param  array<string, string>  $projects
      * @return list<array{siteId: string, realRoot: string, rootAlias: string}>
      */
     public function discoverProjects(array $projects): array
@@ -196,7 +196,7 @@ final class BlockDiscovery
         $discovered = [];
         foreach ($siteIds as $siteId) {
             $projectRoot = PathGuard::assertAllowedRoot($projects[$siteId], $this->allowedRoots);
-            $rootAlias = 'project:' . $siteId;
+            $rootAlias = 'project:'.$siteId;
             $this->rootMap[$rootAlias] = $projectRoot;
 
             $discovered[] = [
@@ -212,12 +212,12 @@ final class BlockDiscovery
     /**
      * Scans a theme or project `blocks/` directory and groups files by known block key.
      *
-     * @param array<string, BlockSpec> $blocks
+     * @param  array<string, BlockSpec>  $blocks
      * @return array<string, list<string>>
      */
     public function scanOverrideBlocks(string $realRoot, array $blocks): array
     {
-        $blocksRoot = $realRoot . DIRECTORY_SEPARATOR . 'blocks';
+        $blocksRoot = $realRoot.DIRECTORY_SEPARATOR.'blocks';
         $allFiles = PathGuard::scanFiles($blocksRoot, $realRoot, $this->allowedRoots);
         if ($allFiles === []) {
             return [];
@@ -230,14 +230,14 @@ final class BlockDiscovery
                 throw new DomainException("unexpected_override_file:blocks/{$rel}");
             }
             [$blockKey, $fileName] = $parts;
-            if (!isset($blocks[$blockKey])) {
+            if (! isset($blocks[$blockKey])) {
                 throw new DomainException("unknown_block_override:{$blockKey}");
             }
             $byBlock[$blockKey][] = $fileName;
         }
 
         foreach ($byBlock as $blockKey => $files) {
-            if (!in_array('override.json', $files, true)) {
+            if (! in_array('override.json', $files, true)) {
                 throw new DomainException("missing_override_manifest:{$blockKey}");
             }
         }
@@ -275,7 +275,7 @@ final class BlockDiscovery
             throw new DomainException("{$errorCode}:{$path}");
         }
 
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             throw new DomainException("{$errorCode}:{$path}");
         }
 

@@ -47,7 +47,7 @@ final class ObservedPlacement
             return $label;
         }
 
-        $lock = getcwd() . '/composer.lock';
+        $lock = getcwd().'/composer.lock';
         if (is_file($lock)) {
             $data = json_decode((string) file_get_contents($lock), true);
             foreach ($data['packages'] ?? [] as $pkg) {
@@ -72,9 +72,9 @@ final class ObservedPlacement
         }
 
         $profile = self::profileLabel($app);
-        $lockPath = getcwd() . '/composer.lock';
-        $planPath = getcwd() . '/bootstrap/plan.json';
-        $installedPath = getcwd() . '/vendor/composer/installed.json';
+        $lockPath = getcwd().'/composer.lock';
+        $planPath = getcwd().'/bootstrap/plan.json';
+        $installedPath = getcwd().'/vendor/composer/installed.json';
 
         $commerzPackages = [];
         if (is_file($installedPath)) {
@@ -122,16 +122,16 @@ final class ObservedPlacement
             'commerzPackages' => $commerzPackages,
         ];
 
-        $file = $dir . '/environment.json';
+        $file = $dir.'/environment.json';
         $existing = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
         $existing[$profile] = $record;
-        file_put_contents($file, json_encode($existing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+        file_put_contents($file, json_encode($existing, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
     }
 
     public function maskUuid(string $role, string $uuid): string
     {
         if (! isset($this->uuidRoles[$uuid])) {
-            $this->uuidRoles[$uuid] = '<' . $role . '>';
+            $this->uuidRoles[$uuid] = '<'.$role.'>';
         }
 
         return $this->uuidRoles[$uuid];
@@ -430,8 +430,8 @@ final class ObservedPlacement
 
         $payload = ['profile' => self::profileLabel($app)] + $entry;
         file_put_contents(
-            $dir . '/cases.jsonl',
-            json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n",
+            $dir.'/cases.jsonl',
+            json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n",
             FILE_APPEND,
         );
     }
@@ -450,7 +450,7 @@ final class ObservedPlacement
             mkdir($dir, 0775, true);
         }
 
-        $file = $dir . '/locks.csv';
+        $file = $dir.'/locks.csv';
         $needsHeader = ! is_file($file) || filesize($file) === 0;
         $fh = fopen($file, 'ab');
         if ($fh === false) {

@@ -17,7 +17,7 @@ final class ReleaseFiles
         foreach (['packages/delivery/src', 'packages/sites/src/Installation', 'installer/src'] as $part) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("$root/$part")) as $file) {
                 if ($file->isFile() && $file->getExtension() === 'php') {
-                    $files[substr($file->getPathname(), strlen($root)+1)] = file_get_contents($file->getPathname());
+                    $files[substr($file->getPathname(), strlen($root) + 1)] = file_get_contents($file->getPathname());
                 }
             }
         }
@@ -26,6 +26,7 @@ final class ReleaseFiles
                 unset($files[$path]);
             }
         }
+
         return self::metadata($files, $roots, $pnpmLock, Json::decodeStrict($files['bootstrap/plan.json'])['modules']) + $files;
     }
 
@@ -52,7 +53,8 @@ final class ReleaseFiles
         }
         $output['bootstrap/schema-plan.json'] = Json::encode(['migrations' => $migrations]);
         $output['public/build/manifest.json'] = Json::encode($assets);
-        $output["pnpm-lock.yaml"] = $pnpmLock;
+        $output['pnpm-lock.yaml'] = $pnpmLock;
+
         return $output;
     }
 }

@@ -21,15 +21,15 @@ final class SlotDiffEngine
     ) {}
 
     /**
-     * @param array<string, list<array<string, mixed>>> $formSlots
-     * @param array<string, Slot> $baseSlots
-     * @param ?list<string> $allowedSlotNames
-     * @param array<string, array{slot: string, placement: Placement}> $baseIndex
-     * @param array<string, bool> $usedIds
-     * @param array<string, bool> $hiddenSet
-     * @param array<string, array<string, mixed>> $sections
-     * @param array<string, array<string, mixed>> $locked
-     * @param list<array<string, mixed>> $operations
+     * @param  array<string, list<array<string, mixed>>>  $formSlots
+     * @param  array<string, Slot>  $baseSlots
+     * @param  ?list<string>  $allowedSlotNames
+     * @param  array<string, array{slot: string, placement: Placement}>  $baseIndex
+     * @param  array<string, bool>  $usedIds
+     * @param  array<string, bool>  $hiddenSet
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  array<string, array<string, mixed>>  $locked
+     * @param  list<array<string, mixed>>  $operations
      */
     public function diffSlots(
         array $formSlots,
@@ -44,10 +44,10 @@ final class SlotDiffEngine
         array &$operations,
     ): void {
         foreach ($formSlots as $slotName => $formItems) {
-            if ($allowedSlotNames !== null && !in_array($slotName, $allowedSlotNames, true)) {
+            if ($allowedSlotNames !== null && ! in_array($slotName, $allowedSlotNames, true)) {
                 throw new ContentException('forbidden_slot', 422, "Slot '{$slotName}' is not declared on parent placement.");
             }
-            if (!is_array($formItems)) {
+            if (! is_array($formItems)) {
                 throw new ContentException('invalid_slots', 422, "Slot '{$slotName}' must be a list.");
             }
 
@@ -56,7 +56,7 @@ final class SlotDiffEngine
             $baseSlotMap = [];
             foreach ($baseSlot->placements as $p) {
                 $baseSlotMap[$p->instance] = $p;
-                if (!isset($hiddenSet[$p->instance])) {
+                if (! isset($hiddenSet[$p->instance])) {
                     $baseVisibleOrder[] = $p->instance;
                 }
             }
@@ -70,7 +70,7 @@ final class SlotDiffEngine
                 $instance = (string) ($item['instance'] ?? '');
 
                 if ($action === 'delete') {
-                    if ($instance === '' || !isset($baseSlotMap[$instance])) {
+                    if ($instance === '' || ! isset($baseSlotMap[$instance])) {
                         throw new ContentException('unknown_instance', 422, "Cannot delete unknown placement '{$instance}'.");
                     }
                     if (isset($hiddenSet[$instance])) {
@@ -86,6 +86,7 @@ final class SlotDiffEngine
                         $op['parentInstance'] = $parentInstance;
                     }
                     $operations[] = $op;
+
                     continue;
                 }
 
@@ -93,7 +94,7 @@ final class SlotDiffEngine
                     $blockType = (string) ($item['type'] ?? '');
                     $schema = $this->normalizer->blockSchema($blockType);
                     $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
-                    if (!in_array($slotName, $allowedSlots, true)) {
+                    if (! in_array($slotName, $allowedSlots, true)) {
                         throw new ContentException('forbidden_slot', 422, "Block '{$blockType}' is forbidden in slot '{$slotName}'.");
                     }
                     $newId = $this->normalizer->allocateInstanceId($blockType, $usedIds);
@@ -115,12 +116,13 @@ final class SlotDiffEngine
                     $operations[] = $op;
                     $nextVisibleOrder[] = $newId;
                     $prevVisibleId = $newId;
+
                     continue;
                 }
 
                 if ($action === 'copy') {
                     $sourceId = (string) ($item['sourceInstance'] ?? $instance);
-                    if ($sourceId === '' || !isset($baseIndex[$sourceId])) {
+                    if ($sourceId === '' || ! isset($baseIndex[$sourceId])) {
                         throw new ContentException('unknown_instance', 422, "Cannot copy unknown placement '{$sourceId}'.");
                     }
                     if (isset($hiddenSet[$sourceId])) {
@@ -142,10 +144,11 @@ final class SlotDiffEngine
                     $operations[] = $op;
                     $nextVisibleOrder[] = $newId;
                     $prevVisibleId = $newId;
+
                     continue;
                 }
 
-                if ($instance === '' || !isset($baseSlotMap[$instance])) {
+                if ($instance === '' || ! isset($baseSlotMap[$instance])) {
                     throw new ContentException('unknown_instance', 422, "Placement '{$instance}' does not exist in slot '{$slotName}'.");
                 }
                 if (isset($hiddenSet[$instance])) {
@@ -209,10 +212,10 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
-     * @param array<string, array<string, mixed>> $locked
-     * @param array<string, array<string, mixed>> $sections
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
+     * @param  array<string, array<string, mixed>>  $locked
+     * @param  array<string, array<string, mixed>>  $sections
      */
     public function applyPageOperation(PageBody &$pageBody, array &$slots, array $op, array $locked, array $sections): void
     {
@@ -235,9 +238,9 @@ final class SlotDiffEngine
      * Browser IDs name operations in this request only. Allocate permanent IDs under
      * SaveDraft's locks, after its replay check, then use the ordinary operation path.
      *
-     * @param callable(DraftDocument, DraftPatch, array<string, array<string, mixed>>, array<string, array<string, mixed>>): DraftDocument $applyPatch
-     * @param array<string, array<string, mixed>> $locked
-     * @param array<string, array<string, mixed>> $sections
+     * @param  callable(DraftDocument, DraftPatch, array<string, array<string, mixed>>, array<string, array<string, mixed>>): DraftDocument  $applyPatch
+     * @param  array<string, array<string, mixed>>  $locked
+     * @param  array<string, array<string, mixed>>  $sections
      */
     public function applyExternalPatch(
         DraftDocument $base,
@@ -246,7 +249,7 @@ final class SlotDiffEngine
         array $locked = [],
         array $sections = [],
     ): DraftDocument {
-        if (!$base->body instanceof PageBody) {
+        if (! $base->body instanceof PageBody) {
             return $applyPatch($base, $patch, $locked, $sections);
         }
         $usedIds = array_fill_keys(array_keys($this->indexPlacements($base->body->slots)), true);
@@ -255,14 +258,14 @@ final class SlotDiffEngine
             if ($alias === null) {
                 return;
             }
-            if (!is_string($alias) || $alias === '' || isset($aliases[$alias]) || isset($usedIds[$alias])) {
+            if (! is_string($alias) || $alias === '' || isset($aliases[$alias]) || isset($usedIds[$alias])) {
                 throw new ContentException('invalid_instance_alias', 422, 'New placement aliases must be unique within the request.');
             }
             $aliases[$alias] = $id;
         };
         $working = $base;
         foreach ($patch->operations as $op) {
-            if (!is_array($op)) {
+            if (! is_array($op)) {
                 throw new ContentException('invalid_operation', 422, 'Operation must be an object.');
             }
             $kind = $op['op'] ?? '';
@@ -294,12 +297,12 @@ final class SlotDiffEngine
                 $op['newInstance'] = $id;
                 $children = $this->normalizer->allocateNestedCopyIds($source, $usedIds);
                 $clientChildren = $op['childInstanceMap'] ?? [];
-                if (!is_array($clientChildren)) {
+                if (! is_array($clientChildren)) {
                     throw new ContentException('invalid_instance_alias', 422, 'Child aliases must be a map.');
                 }
                 foreach ($clientChildren as $sourceId => $alias) {
                     $sourceId = $aliases[$sourceId] ?? $sourceId;
-                    if (!isset($children[$sourceId])) {
+                    if (! isset($children[$sourceId])) {
                         throw new ContentException('unknown_instance', 422, 'Unknown child in copy operation.');
                     }
                     $bind($alias, $children[$sourceId]);
@@ -309,11 +312,12 @@ final class SlotDiffEngine
             $normalized = new DraftPatch($patch->nodeId, $patch->locale, $patch->expectedVersion, $patch->schemaRef, $patch->operationKey, [$op]);
             $working = $applyPatch($working, $normalized, $locked, $sections);
         }
+
         return $working;
     }
 
     /**
-     * @param array<string, Slot> $slots
+     * @param  array<string, Slot>  $slots
      * @return array<string, array{slot: string, placement: Placement}>
      */
     public function indexPlacements(array $slots): array
@@ -327,13 +331,14 @@ final class SlotDiffEngine
                 }
             }
         }
+
         return $index;
     }
 
     /**
-     * @param list<array<string, mixed>> $operations
-     * @param array<string, mixed> $item
-     * @param array<string, array<string, mixed>> $sections
+     * @param  list<array<string, mixed>>  $operations
+     * @param  array<string, mixed>  $item
+     * @param  array<string, array<string, mixed>>  $sections
      */
     private function appendDetachOp(
         array &$operations,
@@ -357,7 +362,7 @@ final class SlotDiffEngine
             );
         }
         $sectionData = $sections[$basePlacement->preset] ?? null;
-        if (!is_array($sectionData)) {
+        if (! is_array($sectionData)) {
             throw new ContentException('unknown_section', 422, "Shared section '{$basePlacement->preset}' not found.");
         }
         $actualSectionVersion = $sectionData['revision'] ?? ($sectionData['version'] ?? null);
@@ -382,17 +387,17 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param list<array<string, mixed>> $operations
-     * @param array<string, mixed> $item
-     * @param array<string, mixed> $schema
+     * @param  list<array<string, mixed>>  $operations
+     * @param  array<string, mixed>  $item
+     * @param  array<string, mixed>  $schema
      */
     private function diffVariant(array &$operations, array $item, Placement $basePlacement, array $schema, string $instance): void
     {
-        if (!array_key_exists('variant', $item) || $item['variant'] === $basePlacement->variant) {
+        if (! array_key_exists('variant', $item) || $item['variant'] === $basePlacement->variant) {
             return;
         }
         $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
-        if ($item['variant'] !== null && !in_array($item['variant'], $allowedVariants, true)) {
+        if ($item['variant'] !== null && ! in_array($item['variant'], $allowedVariants, true)) {
             throw new ContentException(
                 'unknown_variant',
                 422,
@@ -408,10 +413,9 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param list<array<string, mixed>> $operations
-     * @param mixed $formFields
-     * @param array<string, mixed> $schema
-     * @param array<string, mixed> $lockedFields
+     * @param  list<array<string, mixed>>  $operations
+     * @param  array<string, mixed>  $schema
+     * @param  array<string, mixed>  $lockedFields
      */
     private function diffFields(
         array &$operations,
@@ -421,12 +425,12 @@ final class SlotDiffEngine
         array $lockedFields,
         string $instance,
     ): void {
-        if (!is_array($formFields)) {
+        if (! is_array($formFields)) {
             throw new ContentException('invalid_fields', 422, "Invalid fields map for '{$instance}'.");
         }
         $allowedSchemaFields = (array) ($schema['fields'] ?? []);
         foreach ($formFields as $fieldId => $fieldEntry) {
-            if (!is_string($fieldId) || !array_key_exists($fieldId, $allowedSchemaFields)) {
+            if (! is_string($fieldId) || ! array_key_exists($fieldId, $allowedSchemaFields)) {
                 throw new ContentException(
                     'unknown_field',
                     422,
@@ -434,7 +438,7 @@ final class SlotDiffEngine
                     [['field' => "{$instance}.{$fieldId}", 'code' => 'unknown_field']],
                 );
             }
-            if (!is_array($fieldEntry)) {
+            if (! is_array($fieldEntry)) {
                 throw new ContentException('invalid_field_entry', 422, "Field '{$fieldId}' entry must be an array.");
             }
 
@@ -451,6 +455,7 @@ final class SlotDiffEngine
                 if ($hasBaseLocal) {
                     $operations[] = ['op' => 'reset_field', 'instance' => $instance, 'fieldId' => $fieldId];
                 }
+
                 continue;
             }
             if ($mode === 'inherit') {
@@ -460,22 +465,23 @@ final class SlotDiffEngine
                     }
                     $operations[] = ['op' => 'reset_field', 'instance' => $instance, 'fieldId' => $fieldId];
                 }
+
                 continue;
             }
             if ($mode === 'explicit_null' || $mode === 'local') {
                 $submittedVal = $mode === 'explicit_null' ? null : ($fieldEntry['value'] ?? null);
                 if ($isLocked) {
-                    $echoedLockedOrBase = !$dirty
+                    $echoedLockedOrBase = ! $dirty
                         && ($submittedVal === $lockedFields[$fieldId] || ($hasBaseLocal && $submittedVal === $baseLocalVal));
                     if ($echoedLockedOrBase) {
                         continue;
                     }
                     throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
                 }
-                if ((!$hasBaseLocal && !$dirty) || ($hasBaseLocal && $baseLocalVal === $submittedVal)) {
+                if ((! $hasBaseLocal && ! $dirty) || ($hasBaseLocal && $baseLocalVal === $submittedVal)) {
                     continue;
                 }
-                if (!FieldSchemaValidator::accepts((array) $allowedSchemaFields[$fieldId], $submittedVal)) {
+                if (! FieldSchemaValidator::accepts((array) $allowedSchemaFields[$fieldId], $submittedVal)) {
                     throw new ContentException(
                         'field_out_of_range',
                         422,
@@ -484,6 +490,7 @@ final class SlotDiffEngine
                     );
                 }
                 $operations[] = ['op' => 'set_field', 'instance' => $instance, 'fieldId' => $fieldId, 'value' => $submittedVal];
+
                 continue;
             }
             throw new ContentException('invalid_field_mode', 422, "Unsupported field mode '{$mode}'.");
@@ -494,11 +501,12 @@ final class SlotDiffEngine
     private function applyPageMetadata(PageBody $body, array $op): PageBody
     {
         foreach (array_keys($op) as $field) {
-            if (!in_array($field, ['op', 'slug', 'seo', 'parentId'], true)) {
+            if (! in_array($field, ['op', 'slug', 'seo', 'parentId'], true)) {
                 throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
             }
         }
         $changes = app(PageMetadataInput::class)->validate(array_diff_key($op, ['op' => true]));
+
         return new PageBody(
             array_key_exists('parentId', $changes) ? $changes['parentId'] : $body->parentId,
             $changes['slug'] ?? $body->slug,
@@ -508,8 +516,8 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
      * @return array<string, Slot>
      */
     private function applyAdd(array $slots, array $op): array
@@ -519,16 +527,16 @@ final class SlotDiffEngine
         $blockType = (string) ($op['type'] ?? '');
         $schema = $this->normalizer->blockSchema($blockType);
         $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
-        if (!in_array($slotName, $allowedSlots, true)) {
+        if (! in_array($slotName, $allowedSlots, true)) {
             throw new ContentException('forbidden_slot', 422, "Block '{$blockType}' is forbidden in slot '{$slotName}'.");
         }
         $overrides = is_array($op['overrides'] ?? null) ? $op['overrides'] : [];
         $allowedFields = (array) ($schema['fields'] ?? []);
         foreach ($overrides as $fk => $fv) {
-            if (!is_string($fk) || !array_key_exists($fk, $allowedFields)) {
+            if (! is_string($fk) || ! array_key_exists($fk, $allowedFields)) {
                 throw new ContentException('unknown_field', 422, "Unknown field '{$fk}' on block '{$blockType}'.");
             }
-            if (!FieldSchemaValidator::accepts((array) $allowedFields[$fk], $fv)) {
+            if (! FieldSchemaValidator::accepts((array) $allowedFields[$fk], $fv)) {
                 throw new ContentException('field_out_of_range', 422, "field_out_of_range/local/{$fk}");
             }
         }
@@ -546,12 +554,14 @@ final class SlotDiffEngine
 
         return $this->transformSlot($slots, $slotName, $parentInstance, static function (Slot $slot) use ($placement, $hasAfter, $afterInstance): Slot {
             $list = $slot->placements;
-            if (!$hasAfter) {
+            if (! $hasAfter) {
                 $list[] = $placement;
+
                 return new Slot($slot->name, $list);
             }
             if ($afterInstance === null) {
                 array_unshift($list, $placement);
+
                 return new Slot($slot->name, $list);
             }
             $next = [];
@@ -563,16 +573,17 @@ final class SlotDiffEngine
                     $inserted = true;
                 }
             }
-            if (!$inserted) {
+            if (! $inserted) {
                 $next[] = $placement;
             }
+
             return new Slot($slot->name, $next);
         });
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
      * @return array<string, Slot>
      */
     private function applyCopy(array $slots, array $op): array
@@ -585,13 +596,13 @@ final class SlotDiffEngine
         $childMap = is_array($op['childInstanceMap'] ?? null) ? $op['childInstanceMap'] : [];
 
         $index = $this->indexPlacements($slots);
-        if (!isset($index[$sourceId])) {
+        if (! isset($index[$sourceId])) {
             throw new ContentException('unknown_instance', 422, "Source placement '{$sourceId}' not found for copy.");
         }
         $source = $index[$sourceId]['placement'];
         $schema = $this->normalizer->blockSchema($source->type);
         $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
-        if (!in_array($slotName, $allowedSlots, true)) {
+        if (! in_array($slotName, $allowedSlots, true)) {
             throw new ContentException('forbidden_slot', 422, "Block '{$source->type}' is forbidden in slot '{$slotName}'.");
         }
         $cloned = $this->clonePlacementWithIds($source, $newId, $childMap);
@@ -622,9 +633,10 @@ final class SlotDiffEngine
                     }
                 }
             }
-            if (!$inserted) {
+            if (! $inserted) {
                 $list[] = $cloned;
             }
+
             return new Slot($slot->name, $list);
         });
     }
@@ -655,9 +667,9 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
-     * @param array<string, array<string, mixed>> $sharedSections
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
+     * @param  array<string, array<string, mixed>>  $sharedSections
      * @return array<string, Slot>
      */
     private function applyDetach(array $slots, array $op, array $sharedSections): array
@@ -678,7 +690,7 @@ final class SlotDiffEngine
                 throw new ContentException('not_linked_section', 422, "Placement '{$p->instance}' is not linked to a shared section.");
             }
             $sectionData = $sharedSections[$p->preset] ?? null;
-            if (!is_array($sectionData)) {
+            if (! is_array($sectionData)) {
                 throw new ContentException('unknown_section', 422, "Shared section '{$p->preset}' not found.");
             }
             $actualVersion = $sectionData['revision'] ?? ($sectionData['version'] ?? null);
@@ -696,7 +708,7 @@ final class SlotDiffEngine
             $sectionValues = is_array($sectionData['values'] ?? null) ? $sectionData['values'] : $sectionData;
             $materialized = $p->overrides;
             foreach ($sectionValues as $fk => $fv) {
-                if (is_string($fk) && array_key_exists($fk, $allowedFields) && !array_key_exists($fk, $materialized)
+                if (is_string($fk) && array_key_exists($fk, $allowedFields) && ! array_key_exists($fk, $materialized)
                     && in_array('shared', $allowedFields[$fk]['allowedLayers'] ?? ['shared'], true)) {
                     $materialized[$fk] = $fv;
                 }
@@ -719,8 +731,8 @@ final class SlotDiffEngine
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
      * @return array<string, Slot>
      */
     private function applyDelete(array $slots, array $op): array
@@ -735,30 +747,33 @@ final class SlotDiffEngine
             foreach ($slot->placements as $p) {
                 if ($p->instance === $instance) {
                     $found = true;
+
                     continue;
                 }
                 $next[] = $p;
             }
-            if (!$found) {
+            if (! $found) {
                 throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found for delete.");
             }
+
             return new Slot($slot->name, $next);
         }, requireExistingSlot: true);
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
      * @return array<string, Slot>
      */
     private function applySetVariant(array $slots, array $op): array
     {
         $instance = (string) ($op['instance'] ?? '');
         $variant = isset($op['variant']) && is_string($op['variant']) ? $op['variant'] : null;
+
         return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($variant): Placement {
             $schema = $this->normalizer->blockSchema($p->type);
             $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
-            if ($variant !== null && !in_array($variant, $allowedVariants, true)) {
+            if ($variant !== null && ! in_array($variant, $allowedVariants, true)) {
                 throw new ContentException(
                     'unknown_variant',
                     422,
@@ -766,21 +781,22 @@ final class SlotDiffEngine
                     [['field' => "{$p->instance}.variant", 'code' => 'unknown_variant']],
                 );
             }
+
             return $p->withVariant($variant);
         });
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
-     * @param array<string, array<string, mixed>> $locked
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
+     * @param  array<string, array<string, mixed>>  $locked
      * @return array<string, Slot>
      */
     private function applySetField(array $slots, array $op, array $locked): array
     {
         $instance = (string) ($op['instance'] ?? '');
         $fieldId = (string) ($op['fieldId'] ?? '');
-        if (!array_key_exists('value', $op)) {
+        if (! array_key_exists('value', $op)) {
             throw new ContentException('invalid_operation', 422, 'set_field operation requires value.');
         }
         $value = $op['value'];
@@ -791,7 +807,7 @@ final class SlotDiffEngine
         return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($fieldId, $value): Placement {
             $schema = $this->normalizer->blockSchema($p->type);
             $fields = (array) ($schema['fields'] ?? []);
-            if ($fieldId === '' || !array_key_exists($fieldId, $fields)) {
+            if ($fieldId === '' || ! array_key_exists($fieldId, $fields)) {
                 throw new ContentException(
                     'unknown_field',
                     422,
@@ -799,7 +815,7 @@ final class SlotDiffEngine
                     [['field' => "{$p->instance}.{$fieldId}", 'code' => 'unknown_field']],
                 );
             }
-            if (!FieldSchemaValidator::accepts((array) $fields[$fieldId], $value)) {
+            if (! FieldSchemaValidator::accepts((array) $fields[$fieldId], $value)) {
                 throw new ContentException(
                     'field_out_of_range',
                     422,
@@ -809,14 +825,15 @@ final class SlotDiffEngine
             }
             $overrides = $p->overrides;
             $overrides[$fieldId] = $value;
+
             return $p->withOverrides($overrides);
         });
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
-     * @param array<string, array<string, mixed>> $locked
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
+     * @param  array<string, array<string, mixed>>  $locked
      * @return array<string, Slot>
      */
     private function applyResetField(array $slots, array $op, array $locked): array
@@ -830,7 +847,7 @@ final class SlotDiffEngine
         return $this->mapPlacementById($slots, $instance, function (Placement $p) use ($fieldId): Placement {
             $schema = $this->normalizer->blockSchema($p->type);
             $fields = (array) ($schema['fields'] ?? []);
-            if ($fieldId === '' || !array_key_exists($fieldId, $fields)) {
+            if ($fieldId === '' || ! array_key_exists($fieldId, $fields)) {
                 throw new ContentException(
                     'unknown_field',
                     422,
@@ -840,13 +857,14 @@ final class SlotDiffEngine
             }
             $overrides = $p->overrides;
             unset($overrides[$fieldId]);
+
             return $p->withOverrides($overrides);
         });
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, mixed> $op
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, mixed>  $op
      * @return array<string, Slot>
      */
     private function applyReorder(array $slots, array $op): array
@@ -863,7 +881,7 @@ final class SlotDiffEngine
             $placed = [];
             $orderQueue = [];
             foreach ($order as $id) {
-                if (!is_string($id) || !isset($byId[$id])) {
+                if (! is_string($id) || ! isset($byId[$id])) {
                     throw new ContentException('unknown_instance', 422, "Cannot reorder unknown placement '{$id}'.");
                 }
                 if (isset($placed[$id])) {
@@ -877,13 +895,14 @@ final class SlotDiffEngine
             foreach ($slot->placements as $p) {
                 $reordered[] = isset($placed[$p->instance]) ? $orderQueue[$qIdx++] : $p;
             }
+
             return new Slot($slot->name, $reordered);
         }, requireExistingSlot: true);
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param callable(Slot): Slot $transform
+     * @param  array<string, Slot>  $slots
+     * @param  callable(Slot): Slot  $transform
      * @return array<string, Slot>
      */
     private function transformSlot(
@@ -894,35 +913,37 @@ final class SlotDiffEngine
         bool $requireExistingSlot = false,
     ): array {
         if ($parentInstance === null) {
-            if ($requireExistingSlot && !isset($slots[$slotName])) {
+            if ($requireExistingSlot && ! isset($slots[$slotName])) {
                 throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not found.");
             }
             $slot = $slots[$slotName] ?? new Slot($slotName, []);
             $slots[$slotName] = $transform($slot);
+
             return $slots;
         }
 
         return $this->mapPlacementById($slots, $parentInstance, static function (Placement $p) use ($slotName, $transform, $requireExistingSlot): Placement {
             $childSlots = $p->slots;
-            if ($requireExistingSlot && !isset($childSlots[$slotName])) {
+            if ($requireExistingSlot && ! isset($childSlots[$slotName])) {
                 throw new ContentException('unknown_slot', 422, "Nested slot '{$slotName}' not found on '{$p->instance}'.");
             }
             $slot = $childSlots[$slotName] ?? new Slot($slotName, []);
             $childSlots[$slotName] = $transform($slot);
+
             return $p->withSlots($childSlots);
         });
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param callable(Placement): Placement $transform
+     * @param  array<string, Slot>  $slots
+     * @param  callable(Placement): Placement  $transform
      * @return array<string, Slot>
      */
     private function mapPlacementById(array $slots, string $instance, callable $transform): array
     {
         $found = false;
         $updated = $this->mapPlacementRecursive($slots, $instance, $transform, $found);
-        if (!$found) {
+        if (! $found) {
             throw new ContentException(
                 'unknown_instance',
                 422,
@@ -930,12 +951,13 @@ final class SlotDiffEngine
                 [['field' => $instance, 'code' => 'unknown_instance']],
             );
         }
+
         return $updated;
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param callable(Placement): Placement $transform
+     * @param  array<string, Slot>  $slots
+     * @param  callable(Placement): Placement  $transform
      * @return array<string, Slot>
      */
     private function mapPlacementRecursive(array $slots, string $instance, callable $transform, bool &$found): array
@@ -956,6 +978,7 @@ final class SlotDiffEngine
             }
             $out[$name] = new Slot($name, $nextPlacements);
         }
+
         return $out;
     }
 }

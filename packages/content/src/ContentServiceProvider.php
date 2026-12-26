@@ -36,7 +36,7 @@ final class ContentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        SchemaExtensions::registerProviders($this->app, ...(new ContentModule())->schemaSetProviders());
+        SchemaExtensions::registerProviders($this->app, ...(new ContentModule)->schemaSetProviders());
 
         if (class_exists(AdminPanelPluginRegistry::class)) {
             $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
@@ -50,9 +50,9 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
         $this->app->singleton(BlockPreviewRegistry::class);
         $this->app->singleton(ImpactPreview::class, static fn ($app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
-        $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows());
+        $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows);
         $this->app->bind(DocumentRepository::class, static fn ($app): DocumentRepository => $app->make(DocumentRows::class));
-        $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore());
+        $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore);
 
         $this->app->bind(ValidateDocument::class, static fn ($app): ValidateDocument => new ValidateDocument(
             $app->make(BlockRegistry::class),

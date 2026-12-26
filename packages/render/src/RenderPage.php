@@ -29,13 +29,13 @@ use Illuminate\View\ViewFinderInterface;
 final class RenderPage
 {
     public function __construct(
-        private readonly BuildLayers $buildLayers = new BuildLayers(),
-        private readonly ResolveVariant $resolveVariant = new ResolveVariant(),
-        private readonly CollectAssets $collectAssets = new CollectAssets(),
+        private readonly BuildLayers $buildLayers = new BuildLayers,
+        private readonly ResolveVariant $resolveVariant = new ResolveVariant,
+        private readonly CollectAssets $collectAssets = new CollectAssets,
     ) {}
 
     /**
-     * @param SiteContext|object $scope
+     * @param  SiteContext|object  $scope
      */
     public function handle(
         object $scope,
@@ -49,7 +49,7 @@ final class RenderPage
         $registry = $presentation->registry;
         $layers = $this->buildLayers->handle($scope, new ThemeSelection($presentation->theme), $registry);
 
-        $files = new Filesystem();
+        $files = new Filesystem;
         $engine = new PhpEngine($files);
         $viewFactory = $this->createLoopEnv($files, $engine, $finderLookups);
 
@@ -101,7 +101,7 @@ final class RenderPage
     }
 
     /**
-     * @param array<string, array<string, array<string, mixed>>> $blockLayers
+     * @param  array<string, array<string, array<string, mixed>>>  $blockLayers
      * @return array{html: string, selected: array<string, mixed>, trace: array<string, mixed>}
      */
     private function renderBlock(
@@ -126,7 +126,7 @@ final class RenderPage
         if ($mode === RenderMode::Public && (($entry['jsKeys'] ?? []) !== [])) {
             throw new DomainException("forbidden_public_js:{$block->blockKey}:{$resolved['variant']}");
         }
-        $compiledKey = $entry['rootAlias'] . ':' . $entry['path'];
+        $compiledKey = $entry['rootAlias'].':'.$entry['path'];
         $compiledMeta = $registry->compiledViewMeta($mode, $compiledKey);
         $compiledPath = $registry->compiledViewFile($mode, $compiledKey);
 
@@ -136,14 +136,14 @@ final class RenderPage
             $actualSize === false
             || $actualSize !== $compiledMeta['bytes']
             || $actualHash === false
-            || !hash_equals($compiledMeta['sha256'], $actualHash)
+            || ! hash_equals($compiledMeta['sha256'], $actualHash)
         ) {
             throw new DomainException("compiled_view_mismatch:{$compiledKey}");
         }
 
         $header = (string) file_get_contents($compiledPath, false, null, 0, 256);
         $expectedHeader = "release={$registry->releaseId} mode={$mode->value} hash={$entry['sourceHash']}";
-        if (!str_contains($header, $expectedHeader)) {
+        if (! str_contains($header, $expectedHeader)) {
             throw new DomainException("compiled_view_mismatch:{$compiledKey}");
         }
 
@@ -179,11 +179,12 @@ final class RenderPage
      */
     private function createLoopEnv(Filesystem $files, PhpEngine $engine, int &$finderLookups): Factory
     {
-        $engines = new EngineResolver();
+        $engines = new EngineResolver;
         $engines->register('php', static fn (): PhpEngine => $engine);
 
         $innerFinder = new FileViewFinder($files, []);
-        $countingFinder = new class($innerFinder, $finderLookups) implements ViewFinderInterface {
+        $countingFinder = new class($innerFinder, $finderLookups) implements ViewFinderInterface
+        {
             public function __construct(
                 private readonly FileViewFinder $inner,
                 private int &$lookups,
@@ -191,7 +192,7 @@ final class RenderPage
 
             public function find($view): string
             {
-                ++$this->lookups;
+                $this->lookups++;
 
                 return $this->inner->find($view);
             }
@@ -227,6 +228,6 @@ final class RenderPage
             }
         };
 
-        return new Factory($engines, $countingFinder, new Dispatcher());
+        return new Factory($engines, $countingFinder, new Dispatcher);
     }
 }

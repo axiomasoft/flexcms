@@ -30,9 +30,9 @@ final readonly class PageResponseAssembler
     ) {}
 
     /**
-     * @param list<array<string, mixed>> $orderedEntries
-     * @param array{placements: array<string, array<string, mixed>>, entities: array<string, array<string, mixed>>} $collected
-     * @param array<string, array<string, mixed>> $grantsByPlacement
+     * @param  list<array<string, mixed>>  $orderedEntries
+     * @param  array{placements: array<string, array<string, mixed>>, entities: array<string, array<string, mixed>>}  $collected
+     * @param  array<string, array<string, mixed>>  $grantsByPlacement
      * @return array{
      *     blocks: list<array<string, mixed>>,
      *     presentations: list<BlockPresentation>,
@@ -277,7 +277,7 @@ final readonly class PageResponseAssembler
         $nodeIds = array_keys($manifest->nodes);
         sort($nodeIds, SORT_STRING);
         foreach ($nodeIds as $nodeId) {
-            if (!isset($manifest->nodes[$nodeId][$locale])) {
+            if (! isset($manifest->nodes[$nodeId][$locale])) {
                 continue;
             }
             $node = $this->documentRows->findNode($scope, (string) $nodeId);
@@ -288,11 +288,11 @@ final readonly class PageResponseAssembler
                 $scope,
                 new RevisionKey(new DocumentKey($scope, (string) $nodeId, $locale), (int) $manifest->nodes[$nodeId][$locale]),
             );
-            if (!$rev->body instanceof MenuBody) {
+            if (! $rev->body instanceof MenuBody) {
                 continue;
             }
             foreach ($rev->body->items as $item) {
-                if ($item->href !== null && !InternalLink::isSafeHref($item->href)) {
+                if ($item->href !== null && ! InternalLink::isSafeHref($item->href)) {
                     continue;
                 }
                 $href = $item->targetNodeId !== null

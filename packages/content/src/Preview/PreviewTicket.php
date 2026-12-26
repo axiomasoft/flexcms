@@ -14,8 +14,8 @@ use Livewire\Wireable;
 final readonly class PreviewTicket implements Wireable
 {
     /**
-     * @param array<string, string> $headers
-     * @param list<string> $opaqueMarkers Opaque preview-only markers emitted in the authorized preview HTML
+     * @param  array<string, string>  $headers
+     * @param  list<string>  $opaqueMarkers  Opaque preview-only markers emitted in the authorized preview HTML
      */
     public function __construct(
         public string $token,

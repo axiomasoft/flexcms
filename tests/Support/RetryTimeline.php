@@ -22,7 +22,7 @@ final class RetryTimeline
     public static function forEvent(string $eventId, ?DateTimeImmutable $minimum = null): DateTimeImmutable
     {
         $available = DB::table('cmz_outbox_messages')->where('event_id', $eventId)->value('available_at');
-        if (!is_string($available) || $available === '' || $available === 'infinity') {
+        if (! is_string($available) || $available === '' || $available === 'infinity') {
             throw new RuntimeException('Retry timeline requires a finite, persisted event: '.$eventId);
         }
         $ready = new DateTimeImmutable($available, new DateTimeZone('UTC'));

@@ -5,15 +5,24 @@ declare(strict_types=1);
 namespace App\Publication;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\{CreatePage, SaveDraft, SealRequest, SealRevision};
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
 use FlexCMS\Delivery\Installation\Contracts\HomePublisher;
-use FlexCMS\Delivery\Installation\{InstallFailure, InstallPlan, RunStep, Step};
+use FlexCMS\Delivery\Installation\InstallFailure;
+use FlexCMS\Delivery\Installation\InstallPlan;
+use FlexCMS\Delivery\Installation\RunStep;
+use FlexCMS\Delivery\Installation\Step;
 use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 final readonly class PublishHome implements HomePublisher
 {
@@ -44,6 +53,7 @@ final readonly class PublishHome implements HomePublisher
             $revision = $this->documents->read($site, new RevisionKey($keys[0], 1));
             InstallFailure::check($revision->authorId === auth()->user()->principalId()
                 && $revision->body->slug === 'home', 'page_conflict');
+
             return ['node' => $keys[0]->nodeId, 'revision' => 1, 'hash' => $revision->documentHash];
         });
 
@@ -51,11 +61,12 @@ final readonly class PublishHome implements HomePublisher
         $operation = $plan->operation.'/publish';
         // Preparation reads the committed revision outside the publication transaction.
         $input = null;
-        if (!isset($this->steps->history($plan)['publication'])) {
+        if (! isset($this->steps->history($plan)['publication'])) {
             $candidate = app(PreparePublication::class)->handle($site, $viewer,
                 new ChangeSet(null, $revisions, release: $release), $plan->operation);
             $input = PublishInput::fromCandidate($candidate, $operation);
         }
+
         return $this->steps->handle($plan, Step::Publication,
             fn () => app(Publish::class)->handle($site, $viewer, $input),
             function () use ($site, $operation, $revisions, $page, $release) {
@@ -65,6 +76,7 @@ final readonly class PublishHome implements HomePublisher
                 InstallFailure::check($receipt && $receipt['subject_id'] === auth()->user()->principalId()
                     && $receipt['generation'] === 1 && $head->generation === 1 && $manifest->nodes === $revisions
                     && $manifest->release === $release && $receipt['manifest_hash'] === $manifest->manifestHash, 'publication_conflict');
+
                 return $page + ['generation' => $head->generation, 'manifest' => $manifest->manifestHash, 'event' => $receipt['event_id']];
             });
     }

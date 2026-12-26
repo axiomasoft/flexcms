@@ -52,7 +52,7 @@ final readonly class DistrictReconciler
             $staleNullResets = [];
 
             foreach ($rows as $row) {
-                ++$totalScanned;
+                $totalScanned++;
                 $cursorId = $row['id'];
                 $cursorLocale = $row['locale'];
                 $currentDigest = PointRows::sourceDigest($row['city_id'], $row['address'], $row['provider'], $row['point_code']);
@@ -61,7 +61,7 @@ final readonly class DistrictReconciler
                 $entryRecordedVersion = $row['state_recorded_version'];
 
                 if ($row['district'] === null) {
-                    ++$nullRemaining;
+                    $nullRemaining++;
                     $res = $this->directory->resolve($row['city_id'], $row['address'], $row['provider'], $row['point_code']);
                     $disputed[] = [
                         'id' => $row['id'],
@@ -69,12 +69,13 @@ final readonly class DistrictReconciler
                         'version' => $row['version'],
                         'reason' => $res->isResolved() ? 'unfilled_null' : ($res->reason ?? $res->status),
                     ];
+
                     continue;
                 }
 
                 if ($entryOrigin === 'manual') {
                     if ($entryDigest !== null && hash_equals($entryDigest, $currentDigest)) {
-                        ++$preservedManual;
+                        $preservedManual++;
                     } else {
                         $manualReviewRequired[] = [
                             'id' => $row['id'],
@@ -86,6 +87,7 @@ final readonly class DistrictReconciler
                             'reason' => 'manual_district_source_changed',
                         ];
                     }
+
                     continue;
                 }
 
@@ -99,6 +101,7 @@ final readonly class DistrictReconciler
                         'newSourceDigest' => $currentDigest,
                         'reason' => 'unverified_district_origin',
                     ];
+
                     continue;
                 }
 
@@ -116,11 +119,13 @@ final readonly class DistrictReconciler
                         'newSourceDigest' => $currentDigest,
                         'reason' => 'untracked_district_modification',
                     ];
+
                     continue;
                 }
 
                 if (! $sourceChanged && ! $districtMismatch) {
-                    ++$unchangedVerified;
+                    $unchangedVerified++;
+
                     continue;
                 }
 
@@ -161,8 +166,8 @@ final readonly class DistrictReconciler
                 $txRes = $this->applyRemediations($scope, $staleUpdates, $staleNullResets);
                 $remediated += count($txRes['updates']);
                 foreach ($txRes['nulls'] as $info) {
-                    ++$remediatedToNull;
-                    ++$nullRemaining;
+                    $remediatedToNull++;
+                    $nullRemaining++;
                     $disputed[] = $info;
                 }
             }

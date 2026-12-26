@@ -6,6 +6,7 @@ namespace FlexCMS\Content\Preview;
 
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
@@ -28,7 +29,7 @@ final class ResolveSelection
         private readonly PreviewTicketStore $tickets,
         private readonly DocumentRows $rows,
         private readonly BlockRegistry $registry,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
     ) {}
 
     public function handle(
@@ -90,7 +91,7 @@ final class ResolveSelection
         }
 
         if (isset($record['sectionVersions'])) {
-            $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))
+            $sections = (new SharedSections($this->rows, $this->authorizer))
                 ->all($scope, $viewer, (string) $record['locale']);
             $versions = array_map(static fn (array $section): string => $section['version'], $sections);
             $draftVersions = [];
@@ -131,7 +132,7 @@ final class ResolveSelection
 
         $fieldId = (string) $entry['fieldId'];
         $locked = (bool) ($entry['locked'] ?? false);
-        $canWrite = !$locked && $this->authorizer->can($scope, $viewer, 'write', (string) $entry['nodeId'], $fieldId);
+        $canWrite = ! $locked && $this->authorizer->can($scope, $viewer, 'write', (string) $entry['nodeId'], $fieldId);
 
         return new FieldTarget(
             matched: true,

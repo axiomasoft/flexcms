@@ -7,6 +7,7 @@ namespace App\Bridge\Boot;
 use App\Providers\PublicationBindings;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Forms\FormsServiceProvider;
 use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -20,7 +21,7 @@ final class CurrentHost
     public const array PROVIDERS = [
         RenderServiceProvider::class, MediaPublicationServiceProvider::class, ContentServiceProvider::class,
         PublicationServiceProvider::class, PublicationBindings::class,
-        \FlexCMS\Forms\FormsServiceProvider::class,
+        FormsServiceProvider::class,
     ];
 
     public static function register(Application $app, ProfileBootPlan $plan): void
@@ -61,7 +62,7 @@ final class CurrentHost
     {
         foreach ($pins as $path => $digest) {
             $file = "$root/$path";
-            if (realpath($file) !== $file || !is_file($file) || !hash_equals($digest, hash_file('sha256', $file))) {
+            if (realpath($file) !== $file || ! is_file($file) || ! hash_equals($digest, hash_file('sha256', $file))) {
                 throw new RuntimeException("release digest $path");
             }
         }

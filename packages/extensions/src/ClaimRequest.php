@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\ScopeAuthority;
+use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Sites\Context\InstallationMarker;
 use FlexCMS\Sites\Denied;
 use Illuminate\Database\Query\Builder;
@@ -15,16 +17,17 @@ final class ClaimRequest
 {
     public function next(): ?object
     {
-        if (!app()->runningInConsole() || request()->attributes->get('sites.http')) {
-            throw new Denied();
+        if (! app()->runningInConsole() || request()->attributes->get('sites.http')) {
+            throw new Denied;
         }
         $context = app(TenantContextResolver::class)->current();
         $binding = app(ScopeAuthority::class)->resolve($context->account);
         if ($binding->mode !== 'open') {
-            throw new Denied();
+            throw new Denied;
         }
         app(PhysicalBindingVerifier::class)->verify($binding, $context, DB::connection());
         $host = app(InstallationMarker::class)->on(DB::connection());
+
         return DB::transaction(fn () => DB::selectOne(<<<'SQL'
             WITH due AS (
                 SELECT installation_id, site_id, action, operation_key FROM ext_requests
@@ -63,7 +66,7 @@ final class ClaimRequest
 
     public function advance(object $claim, string $stage, array $values = []): void
     {
-        if (!in_array($stage, ['verified', 'prepared', 'enabled', 'rejected'], true)) {
+        if (! in_array($stage, ['verified', 'prepared', 'enabled', 'rejected'], true)) {
             throw new Denied('stage');
         }
         $terminal = in_array($stage, ['enabled', 'rejected'], true);

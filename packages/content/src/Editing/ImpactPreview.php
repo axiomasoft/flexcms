@@ -19,17 +19,17 @@ use FlexCMS\Render\Data\BlockRegistry;
 final class ImpactPreview
 {
     public function __construct(
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly ResolveField $resolveField = new ResolveField,
     ) {}
 
     /**
-     * @param list<DraftDocument> $pages
-     * @param array<string, mixed> $beforeSectionValues
-     * @param array<string, mixed> $afterSectionValues
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, mixed> $themeDefaults
-     * @param array<string, mixed> $schemaDefaults
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  list<DraftDocument>  $pages
+     * @param  array<string, mixed>  $beforeSectionValues
+     * @param  array<string, mixed>  $afterSectionValues
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  array<string, mixed>  $schemaDefaults
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      * @return array{
      *     section: string,
      *     field: string,
@@ -85,6 +85,7 @@ final class ImpactPreview
                 $origin = $this->resolveField->explain($field, $layers, $accepts);
                 $effective['valueAfterReset'] = $origin->afterReset['value'] ?? null;
             }
+
             return $effective;
         };
 
@@ -96,7 +97,7 @@ final class ImpactPreview
         $affectedPlacements = [];
 
         foreach ($pages as $page) {
-            if (!$page->body instanceof PageBody) {
+            if (! $page->body instanceof PageBody) {
                 continue;
             }
             $this->walkSlots(
@@ -153,21 +154,22 @@ final class ImpactPreview
         foreach ($placements as $placement) {
             $pages[$placement['nodeId']][$placement['instance']] = $placement['after'];
         }
+
         return array_map(static fn (array $values) => count($values) === 1 ? reset($values) : $values, $pages);
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
-     * @param array<string, mixed> $beforeSectionValues
-     * @param array<string, mixed> $afterSectionValues
-     * @param callable(Placement, array): array $resolve
-     * @param list<string> $connected
-     * @param list<string> $changed
-     * @param list<array<string, mixed>> $exceptions
-     * @param list<array<string, mixed>> $detachedCopies
-     * @param array<string, mixed> $effectiveByPlacement
-     * @param list<array<string, mixed>> $affectedPlacements
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
+     * @param  array<string, mixed>  $beforeSectionValues
+     * @param  array<string, mixed>  $afterSectionValues
+     * @param  callable(Placement, array): array  $resolve
+     * @param  list<string>  $connected
+     * @param  list<string>  $changed
+     * @param  list<array<string, mixed>>  $exceptions
+     * @param  list<array<string, mixed>>  $detachedCopies
+     * @param  array<string, mixed>  $effectiveByPlacement
+     * @param  list<array<string, mixed>>  $affectedPlacements
      */
     private function walkSlots(
         string $nodeId,
@@ -202,7 +204,7 @@ final class ImpactPreview
                         'effectiveValue' => $res['present'] ? $res['value'] : null,
                     ];
                 } elseif ($placement->preset === $sectionId) {
-                    if (!in_array($slug, $connected, true)) {
+                    if (! in_array($slug, $connected, true)) {
                         $connected[] = $slug;
                     }
 
@@ -227,7 +229,7 @@ final class ImpactPreview
                     ];
 
                     if ($didChange) {
-                        if (!in_array($slug, $changed, true)) {
+                        if (! in_array($slug, $changed, true)) {
                             $changed[] = $slug;
                         }
                     } elseif ($after['present'] && ($after['source'] === 'local' || $after['source'] === 'locked')) {

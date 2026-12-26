@@ -125,7 +125,7 @@ final class CollectPageReferences
                 $closedFields,
             ]);
 
-            if (!isset($groups[$groupKey])) {
+            if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
                     'groupKey' => $groupKey,
                     'source' => $source,
@@ -148,7 +148,7 @@ final class CollectPageReferences
             if (is_array($placement['requestedIds'] ?? null)) {
                 foreach ($placement['requestedIds'] as $reqId) {
                     $idStr = (string) $reqId;
-                    if ($idStr !== '' && !in_array($idStr, $groups[$groupKey]['requestedIds'], true)) {
+                    if ($idStr !== '' && ! in_array($idStr, $groups[$groupKey]['requestedIds'], true)) {
                         $groups[$groupKey]['requestedIds'][] = $idStr;
                     }
                 }
@@ -167,8 +167,8 @@ final class CollectPageReferences
      * Executes planned read groups against confirmed publication snapshots / injected providers,
      * preserving each placement's ordered references and building a consistent entity map.
      *
-     * @param list<array<string, mixed>> $placements
-     * @param callable(array<string, mixed>): list<array<string, mixed>>|null $customLoader
+     * @param  list<array<string, mixed>>  $placements
+     * @param  callable(array<string, mixed>): list<array<string, mixed>>|null  $customLoader
      * @return array{
      *     groupCount: int,
      *     providerCalls: int,
@@ -310,10 +310,10 @@ final class CollectPageReferences
                     $projected = [];
                     foreach ($row as $field => $val) {
                         $fieldName = (string) $field;
-                        if (isset($closedLookup[$fieldName]) || !isset($allowedLookup[$fieldName]) || in_array($fieldName, self::FORBIDDEN_KEYS, true)) {
+                        if (isset($closedLookup[$fieldName]) || ! isset($allowedLookup[$fieldName]) || in_array($fieldName, self::FORBIDDEN_KEYS, true)) {
                             continue;
                         }
-                        if ($val === null && !in_array($fieldName, $group['requiredFields'], true)) {
+                        if ($val === null && ! in_array($fieldName, $group['requiredFields'], true)) {
                             continue;
                         }
                         $projected[$fieldName] = $val;
@@ -403,11 +403,11 @@ final class CollectPageReferences
      * - Rejects (returns null) if any shared field value disagrees or if required fields of either consumer would be lost.
      * - Intersects optional fields when one consumer has a narrower allowed/non-closed set.
      *
-     * @param ?array<string, mixed> $existing
-     * @param ?array{required: list<string>, closed: array<string, bool>} $existingMeta
-     * @param array<string, mixed> $candidate
-     * @param list<string> $requiredFields
-     * @param array<string, bool> $closedLookup
+     * @param  ?array<string, mixed>  $existing
+     * @param  ?array{required: list<string>, closed: array<string, bool>}  $existingMeta
+     * @param  array<string, mixed>  $candidate
+     * @param  list<string>  $requiredFields
+     * @param  array<string, bool>  $closedLookup
      * @return ?array<string, mixed>
      */
     private function mergeEntityProjection(
@@ -418,7 +418,7 @@ final class CollectPageReferences
         array $closedLookup,
     ): ?array {
         foreach ($requiredFields as $req) {
-            if (!array_key_exists($req, $candidate) || $candidate[$req] === null || $candidate[$req] === '') {
+            if (! array_key_exists($req, $candidate) || $candidate[$req] === null || $candidate[$req] === '') {
                 return null;
             }
         }
@@ -432,7 +432,7 @@ final class CollectPageReferences
 
         $intersection = [];
         foreach ($existing as $k => $v) {
-            if (isset($combinedClosed[$k]) || !array_key_exists($k, $candidate)) {
+            if (isset($combinedClosed[$k]) || ! array_key_exists($k, $candidate)) {
                 continue;
             }
             if ($candidate[$k] !== $v) {
@@ -442,7 +442,7 @@ final class CollectPageReferences
         }
 
         foreach ($allRequired as $req) {
-            if (!array_key_exists($req, $intersection) || $intersection[$req] === null || $intersection[$req] === '') {
+            if (! array_key_exists($req, $intersection) || $intersection[$req] === null || $intersection[$req] === '') {
                 return null;
             }
         }
@@ -451,15 +451,15 @@ final class CollectPageReferences
     }
 
     /**
-     * @param array<string, mixed> $rawRow
-     * @param array<string, mixed> $projected
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $rawRow
+     * @param  array<string, mixed>  $projected
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function buildViewRow(array $rawRow, array $projected, array $closedLookup): array
     {
         $out = $projected;
-        if (isset($rawRow['hoursText']) && !isset($closedLookup['hoursText'])) {
+        if (isset($rawRow['hoursText']) && ! isset($closedLookup['hoursText'])) {
             $out['hoursText'] = $rawRow['hoursText'];
         }
         if (isset($rawRow['status'])) {

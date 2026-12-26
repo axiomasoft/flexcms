@@ -50,7 +50,7 @@ final readonly class OfferGridSnapshotProvider implements BlockSnapshotProvider
     public function resolveLive(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): ?array
     {
         $requestCache = $context['requestCache'] ?? [];
-        if (!array_key_exists(self::BLOCK_TYPE, $requestCache)) {
+        if (! array_key_exists(self::BLOCK_TYPE, $requestCache)) {
             $requestCache[self::BLOCK_TYPE] = $this->offers->forPage($scope, $viewer);
         }
         $offers = $requestCache[self::BLOCK_TYPE];

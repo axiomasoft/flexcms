@@ -19,7 +19,7 @@ final readonly class DraftReceipt implements Wireable
         public string $inputHash,
         public string $documentHash,
         public bool $replayed,
-        public ReferenceSet $references = new ReferenceSet(),
+        public ReferenceSet $references = new ReferenceSet,
     ) {}
 
     public function versionLabel(): string

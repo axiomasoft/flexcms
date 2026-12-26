@@ -25,7 +25,7 @@ final class CanonicalJson
 
     private static function normalize(mixed $value): mixed
     {
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return $value;
         }
         if (array_is_list($value)) {

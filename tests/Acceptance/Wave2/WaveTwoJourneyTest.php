@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use App\Bridge\Boot\ProfileBootPlan;
-use FlexCMS\Release\{CompileProfile, ProfileInput, ReadWorkspace};
+use FlexCMS\Release\CompileProfile;
+use FlexCMS\Release\ProfileInput;
+use FlexCMS\Release\ReadWorkspace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -20,12 +22,16 @@ require_once dirname(__DIR__, 3).'/tools/release/CompileProfile.php';
 final class WaveTwoJourneyTest extends TestCase
 {
     private const string T43_PRODUCT = 'de6dfd21ef0ec7185837b1bf337f69ab2cc76571';
+
     private const string T44_SHA = '4101fd8222a124c674d2ca38cddd8f74a31d955c';
+
     private const string T45_SHA = '56b7fc35e9720234cb19531e8f7121b23ae33ba9';
+
     private const array ARCHIVES = [
         'cms' => '6f7e20e7a6aba6a6c1aec10d6e50e99be2a52d21784e9b9e40f0b6eb5e9aab11',
         'store' => '7d89290ffdbd065a75d628617de8b62315e0c76872ff1ddc399aaa74ebec53ea',
     ];
+
     private const array JOURNEY_METHODS = [
         'testJ1CleanProfileAndInstallation',
         'testC1SingleWriter',
@@ -84,7 +90,7 @@ final class WaveTwoJourneyTest extends TestCase
         }
     }
 
-    public function testWholeJourneyAndDirectConsumers(): void
+    public function test_whole_journey_and_direct_consumers(): void
     {
         $profile = $this->profile();
         $journey = dirname(__DIR__).'/Journey/WholeJourneyTest.php';
@@ -145,8 +151,8 @@ final class WaveTwoJourneyTest extends TestCase
     private function verifyStoreJ1(): void
     {
         self::assertDirectoryDoesNotExist('installer');
-        $workspace = (new ReadWorkspace())->read('/repo/profiles/workspace.json');
-        $expected = (new CompileProfile())->handle(new ProfileInput('store', getcwd(), $workspace));
+        $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
+        $expected = (new CompileProfile)->handle(new ProfileInput('store', getcwd(), $workspace));
         $schemaMap = hash_file('sha256', 'profiles/schema-map.json');
         self::assertIsString($schemaMap);
         $expected = new ProfileBootPlan(...[...get_object_vars($expected), 'schemaMap' => $schemaMap]);
@@ -190,7 +196,7 @@ final class WaveTwoJourneyTest extends TestCase
         }
     }
 
-    public function testT43T44T45InputsAndReleasePairAgree(): void
+    public function test_t43_t44_t45_inputs_and_release_pair_agree(): void
     {
         $t43 = $this->handoff('T43');
         $t44 = $this->handoff('T44');
@@ -219,7 +225,7 @@ final class WaveTwoJourneyTest extends TestCase
         self::assertSame(['cms', 'store'], $t45['profiles']);
     }
 
-    public function testSignedArchivesAndC3DigestAreTheSamePair(): void
+    public function test_signed_archives_and_c3_digest_are_the_same_pair(): void
     {
         $root = $this->root('T43');
         $t43 = $this->handoff('T43');
@@ -241,7 +247,7 @@ final class WaveTwoJourneyTest extends TestCase
         }
     }
 
-    public function testBrowserEvidenceChecksDomainStatusAndIsolation(): void
+    public function test_browser_evidence_checks_domain_status_and_isolation(): void
     {
         $root = $this->root('T44');
         self::assertSame(2, $this->handoff('T44')['browserSites'] ?? null);
@@ -281,7 +287,7 @@ final class WaveTwoJourneyTest extends TestCase
         }
     }
 
-    public function testPhysicalPitrAndRollbackEvidenceHasNoLoss(): void
+    public function test_physical_pitr_and_rollback_evidence_has_no_loss(): void
     {
         $handoff = $this->handoff('T45');
         self::assertTrue($handoff['physicalPitr'] ?? false);
@@ -320,7 +326,7 @@ final class WaveTwoJourneyTest extends TestCase
         }
     }
 
-    public function testOwnerRegistrationAndInstructionsRemainExplicit(): void
+    public function test_owner_registration_and_instructions_remain_explicit(): void
     {
         foreach ([
             'app/Bridge/Admin/SitePanel.php',

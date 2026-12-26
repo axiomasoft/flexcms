@@ -17,7 +17,7 @@ final class RenderServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(BlockDataSourceRegistry::class);
-        $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy());
+        $this->app->singletonIf(BlockCompilePolicy::class, static fn (): BlockCompilePolicy => new BlockCompilePolicy);
         $this->app->bind(CompileBlocks::class, static fn ($app): CompileBlocks => new CompileBlocks(
             checkOverride: $app->make(CheckOverride::class),
             policy: $app->make(BlockCompilePolicy::class),

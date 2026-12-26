@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
-use CoreX\Media\Data\{MediaContext, MediaConversionRef};
+use CoreX\Media\Data\ConversionProfile;
+use CoreX\Media\Data\MediaContext;
+use CoreX\Media\Data\MediaConversionRef;
 use CoreX\Media\Files\Contracts\MediaLibrary;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\Internal\Access;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -25,10 +29,10 @@ final readonly class AllowPublication
             return Access::write($site, $viewer, 'publish', function (MediaContext $context) use ($site, $source) {
                 $query = DB::table('mga_sources')->where($site->key()->columns())->where('file_ref', $source->fileId)
                     ->whereNull('revoked_at')->where('source_version', $source->version)->where('sha256', $source->sha256);
-                if (!Str::isUuid($source->fileId) || !($row = (clone $query)->lockForUpdate()->first())) {
+                if (! Str::isUuid($source->fileId) || ! ($row = (clone $query)->lockForUpdate()->first())) {
                     throw new Denied('source', 404);
                 }
-                if (!$this->journal->permits($site, $source->fileId, null)) {
+                if (! $this->journal->permits($site, $source->fileId, null)) {
                     throw new Denied('restricted', 410);
                 }
                 self::checkProfile();
@@ -38,6 +42,7 @@ final readonly class AllowPublication
                 }
                 $query->update(['conversion_ref' => $ref->id, 'publish_allowed' => true]);
                 app()->instance(MediaConversionRef::class, $ref);
+
                 return $ref;
             });
         } finally {
@@ -47,7 +52,7 @@ final readonly class AllowPublication
 
     public static function checkProfile(): void
     {
-        $expected = new \CoreX\Media\Data\ConversionProfile('thumbnail', 'gd-v1', 960, 960, 8000000, 2097152);
+        $expected = new ConversionProfile('thumbnail', 'gd-v1', 960, 960, 8000000, 2097152);
         $profiles = [];
         foreach (app()->tagged(config('corex-media.conversion_driver_tag')) as $driver) {
             $profile = $driver->profile();

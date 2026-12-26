@@ -64,7 +64,7 @@ final class OverrideAssetResolver
 
     public function __construct(
         private readonly BlockDiscovery $discovery,
-        private readonly CheckOverride $checkOverride = new CheckOverride(),
+        private readonly CheckOverride $checkOverride = new CheckOverride,
     ) {}
 
     /**
@@ -77,16 +77,16 @@ final class OverrideAssetResolver
         $distDir = $cfg['distDir'] ?? null;
         $exportKey = $cfg['export'] ?? './reset.css';
 
-        if (!is_string($packageJsonPath) || !is_file($packageJsonPath) || is_link($packageJsonPath)) {
+        if (! is_string($packageJsonPath) || ! is_file($packageJsonPath) || is_link($packageJsonPath)) {
             throw new DomainException('themeply_package_missing');
         }
-        if (!is_string($distDir) || !is_dir($distDir) || is_link($distDir)) {
+        if (! is_string($distDir) || ! is_dir($distDir) || is_link($distDir)) {
             throw new DomainException('themeply_dist_missing');
         }
 
         $pkg = $this->discovery->decodeJsonFile($packageJsonPath, 'themeply_package_invalid');
         $exportTarget = $pkg['exports'][$exportKey] ?? null;
-        if (!is_string($exportTarget)) {
+        if (! is_string($exportTarget)) {
             throw new DomainException("themeply_export_missing:{$exportKey}");
         }
 
@@ -95,12 +95,12 @@ final class OverrideAssetResolver
         $actualSha = hash_file('sha256', $entryFile);
         $expectedSha = $cfg['sourceSha256'] ?? null;
 
-        if (!is_string($expectedSha) || !hash_equals($expectedSha, $actualSha)) {
+        if (! is_string($expectedSha) || ! hash_equals($expectedSha, $actualSha)) {
             throw new DomainException('themeply_source_mismatch');
         }
 
         $accent = $cfg['variants'][$inputs->profile] ?? null;
-        if (!is_string($accent) || !preg_match('/^#[0-9a-f]{3,8}$/i', $accent)) {
+        if (! is_string($accent) || ! preg_match('/^#[0-9a-f]{3,8}$/i', $accent)) {
             throw new DomainException("themeply_profile_missing:{$inputs->profile}");
         }
 
@@ -116,10 +116,10 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param list<string> $assetList
-     * @param list<string> $allowedRoots
-     * @param list<string> $dependencies
-     * @param list<string> $declaredAssetRelatives
+     * @param  list<string>  $assetList
+     * @param  list<string>  $allowedRoots
+     * @param  list<string>  $dependencies
+     * @param  list<string>  $declaredAssetRelatives
      * @return list<array<string, mixed>>
      */
     public function registerPackageAssetList(
@@ -147,16 +147,16 @@ final class OverrideAssetResolver
         $result = [];
         foreach ($assetList as $assetRel) {
             $cleanRel = PathGuard::assertSafeRelativePath((string) $assetRel);
-            if (!str_ends_with(strtolower($cleanRel), '.' . $expectedExt)) {
+            if (! str_ends_with(strtolower($cleanRel), '.'.$expectedExt)) {
                 throw new DomainException("incompatible_asset_type:{$blockKey}:{$cleanRel}");
             }
-            $pkgRel = $blockSubPath . '/' . $cleanRel;
+            $pkgRel = $blockSubPath.'/'.$cleanRel;
             $resolved = PathGuard::resolveWithinRoot($realRoot, $pkgRel, $allowedRoots);
             $sha = hash_file('sha256', $resolved);
-            $logicalId = $blockKey . ':' . pathinfo($cleanRel, PATHINFO_FILENAME);
-            $key = $logicalId . '@' . $assetVersion;
+            $logicalId = $blockKey.':'.pathinfo($cleanRel, PATHINFO_FILENAME);
+            $key = $logicalId.'@'.$assetVersion;
 
-            if (isset($entries[$key]) && !hash_equals($entries[$key]['sha256'], $sha)) {
+            if (isset($entries[$key]) && ! hash_equals($entries[$key]['sha256'], $sha)) {
                 throw new DomainException("asset_version_conflict:{$key}");
             }
 
@@ -169,10 +169,10 @@ final class OverrideAssetResolver
                 'bytes' => filesize($resolved),
                 'rootAlias' => $rootAlias,
                 'relativePath' => $pkgRel,
-                'fileName' => str_replace('.', '-', $blockKey) . '-' . pathinfo($cleanRel, PATHINFO_FILENAME) . '-' . substr($sha, 0, 12) . '.' . $expectedExt,
+                'fileName' => str_replace('.', '-', $blockKey).'-'.pathinfo($cleanRel, PATHINFO_FILENAME).'-'.substr($sha, 0, 12).'.'.$expectedExt,
                 'scope' => $scopeName,
             ];
-            if (!isset($entries[$key])) {
+            if (! isset($entries[$key])) {
                 $orderedKeys[] = $key;
             }
             $entries[$key] = $entry;
@@ -188,13 +188,13 @@ final class OverrideAssetResolver
     /**
      * Registers variant CSS and JS assets and verifies dependency closures.
      *
-     * @param array<string, mixed> $variantCfg
-     * @param list<string> $allowedRoots
-     * @param list<array<string, mixed>> $baseCssEntries
-     * @param list<string> $baseCssIds
-     * @param list<array<string, mixed>> $baseJsEntries
-     * @param list<string> $baseJsIds
-     * @param list<string> $declaredAssetRelatives
+     * @param  array<string, mixed>  $variantCfg
+     * @param  list<string>  $allowedRoots
+     * @param  list<array<string, mixed>>  $baseCssEntries
+     * @param  list<string>  $baseCssIds
+     * @param  list<array<string, mixed>>  $baseJsEntries
+     * @param  list<string>  $baseJsIds
+     * @param  list<string>  $declaredAssetRelatives
      * @return array{0: list<string>, 1: list<string>}
      */
     public function registerVariantAssetLists(
@@ -263,8 +263,8 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param array<string, BlockSpec> $blocks
-     * @param array<string, mixed> $themeply
+     * @param  array<string, BlockSpec>  $blocks
+     * @param  array<string, mixed>  $themeply
      * @return array<string, array<string, mixed>>
      */
     public function compileThemes(ReleaseInputs $inputs, array $blocks, array $themeply): array
@@ -299,7 +299,7 @@ final class OverrideAssetResolver
                 'sha256' => $themeCssSha,
                 'bytes' => strlen($themeCssContent),
                 'inlineContent' => $themeCssContent,
-                'fileName' => "theme-{$themeKey}-" . substr($themeCssSha, 0, 12) . '.css',
+                'fileName' => "theme-{$themeKey}-".substr($themeCssSha, 0, 12).'.css',
                 'scope' => 'theme',
             ];
 
@@ -323,7 +323,7 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param array<string, BlockSpec> $blocks
+     * @param  array<string, BlockSpec>  $blocks
      * @return array<string, array<string, mixed>>
      */
     public function compileProjects(ReleaseInputs $inputs, array $blocks): array
@@ -388,15 +388,15 @@ final class OverrideAssetResolver
      */
     private function validateThemeTokens(mixed $tokens, string $themeKey): array
     {
-        if (!is_array($tokens)) {
+        if (! is_array($tokens)) {
             throw new DomainException("invalid_theme_tokens:{$themeKey}");
         }
         $clean = [];
         foreach ($tokens as $name => $value) {
-            if (!is_string($name) || !preg_match('/^--site-[a-z0-9-]+$/', $name)) {
+            if (! is_string($name) || ! preg_match('/^--site-[a-z0-9-]+$/', $name)) {
                 throw new DomainException("invalid_theme_token_name:{$name}");
             }
-            if (!is_string($value) || preg_match('/[{};<>]|url\s*\(/i', $value) === 1 || trim($value) === '') {
+            if (! is_string($value) || preg_match('/[{};<>]|url\s*\(/i', $value) === 1 || trim($value) === '') {
                 throw new DomainException("invalid_theme_token_value:{$name}");
             }
             $clean[$name] = $value;
@@ -407,8 +407,8 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param array<string, mixed> $themeply
-     * @param array<string, string> $tokens
+     * @param  array<string, mixed>  $themeply
+     * @param  array<string, string>  $tokens
      */
     private function buildThemeCss(array $themeply, array $tokens): string
     {
@@ -419,14 +419,14 @@ final class OverrideAssetResolver
             foreach ($tokens as $k => $v) {
                 $decls[] = "{$k}:{$v}";
             }
-            $lines[] = '[data-site]{' . implode(';', $decls) . '}';
+            $lines[] = '[data-site]{'.implode(';', $decls).'}';
         }
 
-        return $baseCss . "\n" . implode("\n", $lines) . "\n";
+        return $baseCss."\n".implode("\n", $lines)."\n";
     }
 
     /**
-     * @param array<string, BlockSpec> $blocks
+     * @param  array<string, BlockSpec>  $blocks
      * @return array<string, array<string, array<string, mixed>>>
      */
     private function compileOverrideDirectory(
@@ -475,7 +475,7 @@ final class OverrideAssetResolver
             );
 
             foreach ($files as $file) {
-                if (!in_array($file, $allowedBlockFiles, true)) {
+                if (! in_array($file, $allowedBlockFiles, true)) {
                     throw new DomainException("unexpected_override_file:blocks/{$blockKey}/{$file}");
                 }
             }
@@ -490,20 +490,20 @@ final class OverrideAssetResolver
             );
             $this->compatibility[] = $compat;
 
-            if (!$compat->compatible) {
+            if (! $compat->compatible) {
                 throw new DomainException((string) $compat->reason);
             }
 
             $logicalPrefix = $layerName === 'project'
-                ? 'projects/' . $siteId . '/'
-                : 'themes/' . $expectedOwner . '/';
+                ? 'projects/'.$siteId.'/'
+                : 'themes/'.$expectedOwner.'/';
 
             $result[$blockKey][$variant] = [
                 'layer' => $layerName,
                 'owner' => $expectedOwner,
                 'rootAlias' => $rootAlias,
                 'relativePath' => $templateRel,
-                'path' => $logicalPrefix . $templateRel,
+                'path' => $logicalPrefix.$templateRel,
                 'sourceHash' => hash('sha256', $templateSource),
                 'viewContract' => (int) $overrideJson['viewContract'],
                 'assetsReady' => true,
@@ -517,7 +517,7 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param array<string, mixed> $json
+     * @param  array<string, mixed>  $json
      */
     private function validateOverrideJson(array $json, string $blockKey, string $expectedOwner, BlockSpec $spec): void
     {
@@ -526,7 +526,7 @@ final class OverrideAssetResolver
         }
 
         foreach (['block', 'variant', 'owner', 'baseRelease', 'basePath', 'baseHash', 'viewContract', 'assets'] as $req) {
-            if (!array_key_exists($req, $json)) {
+            if (! array_key_exists($req, $json)) {
                 throw new DomainException("invalid_override_manifest:missing_{$req}:{$blockKey}");
             }
         }
@@ -534,21 +534,21 @@ final class OverrideAssetResolver
         if ($json['block'] !== $blockKey || $json['owner'] !== $expectedOwner) {
             throw new DomainException("invalid_override_manifest:owner_or_block_mismatch:{$blockKey}");
         }
-        if (!is_string($json['variant']) || !array_key_exists($json['variant'], $spec->allowFallback)) {
+        if (! is_string($json['variant']) || ! array_key_exists($json['variant'], $spec->allowFallback)) {
             throw new DomainException("unknown_variant:{$json['variant']}");
         }
-        if (!is_string($json['baseHash']) || !preg_match('/^[a-f0-9]{64}$/', $json['baseHash'])) {
+        if (! is_string($json['baseHash']) || ! preg_match('/^[a-f0-9]{64}$/', $json['baseHash'])) {
             throw new DomainException("invalid_override_manifest:base_hash:{$blockKey}");
         }
-        if (!is_int($json['viewContract'])) {
+        if (! is_int($json['viewContract'])) {
             throw new DomainException("invalid_override_manifest:view_contract:{$blockKey}");
         }
     }
 
     /**
-     * @param array<string, mixed> $overrideJson
-     * @param list<string> $allowedBlockFiles
-     * @param list<string> $replacedList
+     * @param  array<string, mixed>  $overrideJson
+     * @param  list<string>  $allowedBlockFiles
+     * @param  list<string>  $replacedList
      * @return list<string>
      */
     private function resolveOverrideAssets(
@@ -577,7 +577,7 @@ final class OverrideAssetResolver
             return $variantAssetKeys;
         }
 
-        if (!is_array($policy) || !isset($policy['replace']) || !is_array($policy['replace']) || $policy['replace'] === []) {
+        if (! is_array($policy) || ! isset($policy['replace']) || ! is_array($policy['replace']) || $policy['replace'] === []) {
             throw new DomainException("invalid_override_assets:{$blockKey}");
         }
 
@@ -591,7 +591,7 @@ final class OverrideAssetResolver
         $targetToKey = [];
         foreach ($variantAssetKeys as $existingKey) {
             $entry = $this->assetEntries[$existingKey] ?? null;
-            if (!is_array($entry)) {
+            if (! is_array($entry)) {
                 continue;
             }
             $short = substr((string) $entry['id'], strlen($blockKey) + 1);
@@ -604,7 +604,7 @@ final class OverrideAssetResolver
         $resultingKeys = $variantAssetKeys;
         foreach ($policy['replace'] as $targetName => $cssFile) {
             $targetName = (string) $targetName;
-            if (!isset($targetToKey[$targetName])) {
+            if (! isset($targetToKey[$targetName])) {
                 if (isset($allVariantTargets[$targetName])) {
                     throw new DomainException("unsupported_replace_target:{$blockKey}:{$targetName}");
                 }
@@ -615,7 +615,7 @@ final class OverrideAssetResolver
             if (str_contains($cleanFile, '/')) {
                 throw new DomainException("invalid_override_assets:nested_path:{$cleanFile}");
             }
-            if (!str_ends_with(strtolower($cleanFile), '.css')) {
+            if (! str_ends_with(strtolower($cleanFile), '.css')) {
                 throw new DomainException("incompatible_asset_type:{$blockKey}:{$cleanFile}");
             }
 
@@ -625,7 +625,7 @@ final class OverrideAssetResolver
             $logicalId = "{$blockKey}:{$scopeOwner}-{$targetName}";
             $key = "{$logicalId}@{$assetVersion}";
 
-            if (isset($this->assetEntries[$key]) && !hash_equals($this->assetEntries[$key]['sha256'], $sha)) {
+            if (isset($this->assetEntries[$key]) && ! hash_equals($this->assetEntries[$key]['sha256'], $sha)) {
                 throw new DomainException("asset_version_conflict:{$key}");
             }
 
@@ -639,11 +639,11 @@ final class OverrideAssetResolver
                 'bytes' => filesize($resolved),
                 'rootAlias' => $rootAlias,
                 'relativePath' => $cssRel,
-                'fileName' => "{$scopeOwner}-" . str_replace('.', '-', $blockKey) . "-{$targetName}-" . substr($sha, 0, 12) . '.css',
+                'fileName' => "{$scopeOwner}-".str_replace('.', '-', $blockKey)."-{$targetName}-".substr($sha, 0, 12).'.css',
                 'scope' => $variant,
             ];
 
-            if (!isset($this->assetEntries[$key])) {
+            if (! isset($this->assetEntries[$key])) {
                 $this->orderedAssetKeys[] = $key;
             }
             $this->assetEntries[$key] = $entry;
@@ -667,19 +667,19 @@ final class OverrideAssetResolver
     /**
      * Verifies that every asset's declared dependencies are satisfied earlier in the selected asset sequence.
      *
-     * @param list<string> $selectedKeys
-     * @param array<string, array<string, mixed>> $entries
+     * @param  list<string>  $selectedKeys
+     * @param  array<string, array<string, mixed>>  $entries
      */
     private function assertAssetDependencyClosure(array $selectedKeys, array $entries, string $blockKey): void
     {
         $seenIds = [];
         foreach ($selectedKeys as $key) {
             $entry = $entries[$key] ?? null;
-            if (!is_array($entry)) {
+            if (! is_array($entry)) {
                 throw new DomainException("assets_unavailable:{$key}");
             }
             foreach ($this->assetDependencies[$key] ?? [] as $depId) {
-                if (!isset($seenIds[$depId])) {
+                if (! isset($seenIds[$depId])) {
                     throw new DomainException("missing_asset_dependency:{$blockKey}:{$entry['id']}:{$depId}");
                 }
             }
@@ -688,8 +688,8 @@ final class OverrideAssetResolver
     }
 
     /**
-     * @param array<string, mixed> $overrideJson
-     * @param list<string> $replacedList
+     * @param  array<string, mixed>  $overrideJson
+     * @param  list<string>  $replacedList
      */
     private function runOverrideCompatibility(
         ReleaseInputs $inputs,
@@ -720,7 +720,7 @@ final class OverrideAssetResolver
             if (
                 is_string($previousBaseHash)
                 && is_string($previousBaseSource)
-                && !hash_equals($previousBaseHash, hash('sha256', $previousBaseSource))
+                && ! hash_equals($previousBaseHash, hash('sha256', $previousBaseSource))
             ) {
                 throw new DomainException("base_snapshot_digest_mismatch:{$spec->key}:{$variant}");
             }
@@ -733,7 +733,7 @@ final class OverrideAssetResolver
                 if (is_string($prevRoot) && is_dir($prevRoot)) {
                     $prevPath = PathGuard::resolveTrustedRelativeFile($prevRoot, $prevVariant['relativePath']);
                     $candidateSource = (string) file_get_contents($prevPath);
-                    if (is_string($previousBaseHash) && !hash_equals($previousBaseHash, hash('sha256', $candidateSource))) {
+                    if (is_string($previousBaseHash) && ! hash_equals($previousBaseHash, hash('sha256', $candidateSource))) {
                         throw new DomainException("registry_source_drift:{$prevVariant['relativePath']}");
                     }
                     $previousBaseSource = $candidateSource;

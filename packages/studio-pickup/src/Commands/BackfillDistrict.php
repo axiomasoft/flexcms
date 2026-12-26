@@ -27,6 +27,7 @@ use Studio\Pickup\Internal\PointRows;
 final readonly class BackfillDistrict
 {
     private DistrictBatchUpdater $updater;
+
     private DistrictReconciler $reconciler;
 
     public function __construct(
@@ -104,13 +105,13 @@ final readonly class BackfillDistrict
                     break;
                 }
 
-                ++$passBatchNum;
+                $passBatchNum++;
                 $toWrite = [];
                 $batchLastId = $cursorId;
                 $batchLastLocale = $cursorLocale;
 
                 foreach ($candidates as $row) {
-                    ++$inspected;
+                    $inspected++;
                     $batchLastId = $row['id'];
                     $batchLastLocale = $row['locale'];
 
@@ -127,6 +128,7 @@ final readonly class BackfillDistrict
                             $entry['candidates'] = $res->candidates;
                         }
                         $disputedByKey[$row['id'].'|'.$row['locale']] = $entry;
+
                         continue;
                     }
 
@@ -175,12 +177,12 @@ final readonly class BackfillDistrict
                         ];
                     });
 
-                    ++$batchesCommitted;
+                    $batchesCommitted++;
                     $committedRows = $txResult['applied'];
                     $updated += count($committedRows);
 
                     foreach ($txResult['conflicts'] as $conflict) {
-                        ++$conflicts;
+                        $conflicts++;
                         $conflictDetails[] = $conflict;
                     }
 

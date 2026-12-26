@@ -16,9 +16,9 @@ final readonly class ImpactReport
      *     overriddenPages: int,
      *     pages: list<array<string, mixed>>,
      * }> $sectionImpacts
-     * @param list<array<string, mixed>> $affectedPages
-     * @param list<array<string, mixed>> $exceptions
-     * @param array<string, string> $sourceVersions
+     * @param  list<array<string, mixed>>  $affectedPages
+     * @param  list<array<string, mixed>>  $exceptions
+     * @param  array<string, string>  $sourceVersions
      */
     public function __construct(
         public ?int $baseGeneration,

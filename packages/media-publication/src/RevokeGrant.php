@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
-use FlexCMS\MediaPublication\Internal\{Access, Grants};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\MediaPublication\Internal\Access;
+use FlexCMS\MediaPublication\Internal\Grants;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RevokeGrant
@@ -20,7 +23,7 @@ final readonly class RevokeGrant
         }
         [$target, $position] = Access::write($site, $viewer, 'publish', function () use ($site, $ref, $changeId, $sourceWide) {
             [$source, $grant] = $this->grants->pair($site, $ref, true);
-            if (trim($changeId) === '' || strlen($changeId) > 128 || !mb_check_encoding($changeId, 'UTF-8')
+            if (trim($changeId) === '' || strlen($changeId) > 128 || ! mb_check_encoding($changeId, 'UTF-8')
                 || str_contains($changeId, "\0")) {
                 throw new Denied('change_id', 422);
             }
@@ -41,9 +44,11 @@ final readonly class RevokeGrant
                 DB::table('mga_grants')->where($site->key()->columns())->where('use_id', $grant->use_id)
                     ->whereNull('revoked_at')->update($receipt);
             }
+
             return [$target, $position];
         });
         $this->grants->journal->confirm($site, $changeId, $target, $position);
+
         return $position;
     }
 }

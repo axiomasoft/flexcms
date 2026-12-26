@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Invocation\Contracts\{OperationHandler, RequestContext};
+use CoreX\Invocation\Contracts\OperationHandler;
+use CoreX\Invocation\Contracts\RequestContext;
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Http\Request;
 
 final class CoreXPointHandler implements OperationHandler
@@ -30,16 +35,16 @@ final class CoreXPointHandler implements OperationHandler
     public function handle(RequestContext $context, array $input, array $parameters): array
     {
         $this->resolvedSite = null;
-        if (!$context instanceof ClientRequestContext || $context->clientId() !== 'editor-client'
+        if (! $context instanceof ClientRequestContext || $context->clientId() !== 'editor-client'
             || $context->clientId() !== $this->request->attributes->get('corex.client_id')) {
             throw new Denied('authentication_required', 401);
         }
         $principal = $context->principal();
         $meta = $context->metadata();
-        if (!$principal instanceof SiteUser || $principal !== auth()->user()
+        if (! $principal instanceof SiteUser || $principal !== auth()->user()
             || $context->tenant() != app(TenantContextResolver::class)->current()
             || $meta->version !== 'v1' || $meta->method !== $this->request->method()) {
-            throw new Denied();
+            throw new Denied;
         }
         $scope = app(ResolveSite::class)->handle(SiteInput::http($this->request));
         $this->resolvedSite = $scope;
@@ -53,16 +58,18 @@ final class CoreXPointHandler implements OperationHandler
                     || ($query !== '' && urldecode(explode('=', $query, 2)[0]) !== 'ids')) {
                     throw new Denied('invalid_input', 422);
                 }
+
                 return $this->read->handle($scope, $viewer, PointSelection::validated($input, $parameters))->project();
             }
             if ($meta->method === 'PATCH' && $meta->operationId === 'draft.patch') {
                 if ($this->request->query->count() !== 0) {
                     throw new Denied('invalid_input', 422);
                 }
+
                 return ['version' => DraftPatch::validated($input, $parameters)
                     ->apply($scope, $viewer, $this->pageBySite[$scope->siteId] ?? throw new Denied('hidden', 404))];
             }
-            throw new Denied();
+            throw new Denied;
         });
     }
 }

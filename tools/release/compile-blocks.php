@@ -8,7 +8,6 @@ declare(strict_types=1);
  * Usage:
  *   php tools/release/compile-blocks.php --profile=cms --release=r2-cms [--out=/tmp/out] [--t01-root=/path/to/t01]
  */
-
 $repoRoot = dirname(__DIR__, 2);
 $opts = getopt('', [
     'profile:',
@@ -34,7 +33,7 @@ $t01RootArg = isset($opts['t01-root']) ? rtrim((string) $opts['t01-root'], '/') 
 $t01AssetsPath = isset($opts['t01-assets']) ? (string) $opts['t01-assets'] : null;
 $t01HandoffPath = isset($opts['t01-handoff']) ? (string) $opts['t01-handoff'] : null;
 
-if (!$isFixtures) {
+if (! $isFixtures) {
     if (
         $t01RootArg === null || $t01RootArg === ''
         || $t01AssetsPath === null || $t01AssetsPath === ''
@@ -43,8 +42,8 @@ if (!$isFixtures) {
         fwrite(STDERR, "Production build requires --t01-root, --t01-assets, and --t01-handoff (pass --fixtures only for isolated fixture tests)\n");
         exit(3);
     }
-    $t01Autoload = $t01RootArg . '/vendor/autoload.php';
-    if (!is_file($t01Autoload)) {
+    $t01Autoload = $t01RootArg.'/vendor/autoload.php';
+    if (! is_file($t01Autoload)) {
         fwrite(STDERR, "Missing T01 vendor/autoload.php in {$t01RootArg}\n");
         exit(3);
     }
@@ -55,9 +54,9 @@ if (!$isFixtures) {
         exit(3);
     }
     $autoloadCandidates = array_values(array_filter([
-        getcwd() . '/vendor/autoload.php',
+        getcwd().'/vendor/autoload.php',
         '/app/vendor/autoload.php',
-        $repoRoot . '/vendor/autoload.php',
+        $repoRoot.'/vendor/autoload.php',
     ]));
 }
 
@@ -70,7 +69,7 @@ foreach ($autoloadCandidates as $candidate) {
     }
 }
 
-if (!$loadedVendor) {
+if (! $loadedVendor) {
     fwrite(STDERR, "Unable to locate vendor/autoload.php\n");
     exit(1);
 }
@@ -78,22 +77,26 @@ if (!$loadedVendor) {
 if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
     require_once getcwd().'/bootstrap/local-autoload.php';
 }
-if (!class_exists(\FlexCMS\Render\CompileBlocks::class)) {
+if (! class_exists(CompileBlocks::class)) {
     require_once $repoRoot.'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register($repoRoot);
+    LocalAutoload::register($repoRoot);
 }
 
-use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Render\RenderModule;
+use FlexCMS\Render\Themes\BuildTokens;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
 
 $profile = isset($opts['profile']) ? (string) $opts['profile'] : ((string) (getenv('PROFILE') ?: 'cms'));
-if (!in_array($profile, ['cms', 'store', 'studio'], true)) {
+if (! in_array($profile, ['cms', 'store', 'studio'], true)) {
     fwrite(STDERR, "Unsupported --profile={$profile}\n");
     exit(2);
 }
@@ -105,7 +108,7 @@ if ($releaseId === '') {
 }
 
 $sourceRoot = isset($opts['source-root']) ? rtrim((string) $opts['source-root'], '/') : $repoRoot;
-if (!is_dir($sourceRoot)) {
+if (! is_dir($sourceRoot)) {
     fwrite(STDERR, "Invalid --source-root={$sourceRoot}\n");
     exit(2);
 }
@@ -113,16 +116,16 @@ if (!is_dir($sourceRoot)) {
 $baseRelease = isset($opts['base-release']) ? (string) $opts['base-release'] : 'b1';
 $defaultOut = (getcwd() !== false && getcwd() !== $repoRoot && is_writable(getcwd()))
     ? getcwd()
-    : sys_get_temp_dir() . '/flexcms-render-' . $profile . '-' . $releaseId;
+    : sys_get_temp_dir().'/flexcms-render-'.$profile.'-'.$releaseId;
 $outDir = isset($opts['out']) ? rtrim((string) $opts['out'], '/') : $defaultOut;
 $cacheFile = isset($opts['cache-file'])
     ? (string) $opts['cache-file']
-    : ($outDir . '/bootstrap/cache/flex-blocks.php');
+    : ($outDir.'/bootstrap/cache/flex-blocks.php');
 
-$themeJson = json_decode((string) file_get_contents($repoRoot . '/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-$workspaceJson = json_decode((string) file_get_contents($repoRoot . '/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
-$locksJson = json_decode((string) file_get_contents($repoRoot . '/profiles/locks.json'), true, flags: JSON_THROW_ON_ERROR);
-$writersJson = json_decode((string) file_get_contents($repoRoot . '/profiles/writers.json'), true, flags: JSON_THROW_ON_ERROR);
+$themeJson = json_decode((string) file_get_contents($repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+$workspaceJson = json_decode((string) file_get_contents($repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+$locksJson = json_decode((string) file_get_contents($repoRoot.'/profiles/locks.json'), true, flags: JSON_THROW_ON_ERROR);
+$writersJson = json_decode((string) file_get_contents($repoRoot.'/profiles/writers.json'), true, flags: JSON_THROW_ON_ERROR);
 
 $t01Verified = null;
 $t01Root = $t01RootArg;
@@ -130,29 +133,29 @@ $t01Root = $t01RootArg;
 if ($isFixtures) {
     $themeplyDir = isset($opts['themeply-dir'])
         ? rtrim((string) $opts['themeply-dir'], '/')
-        : ((string) (getenv('THEMEPLY_CSS_DIR') ?: ($repoRoot . '/tests/Fixtures/themeply/packages/css')));
+        : ((string) (getenv('THEMEPLY_CSS_DIR') ?: ($repoRoot.'/tests/Fixtures/themeply/packages/css')));
 } else {
-    if (!is_dir($t01Root)) {
+    if (! is_dir($t01Root)) {
         fwrite(STDERR, "Missing T01 root directory: {$t01Root}\n");
         exit(3);
     }
 
-    $planFile = is_file($t01Root . '/bootstrap/plan.json')
-        ? ($t01Root . '/bootstrap/plan.json')
-        : ($t01Root . '/plan.json');
-    if (!is_file($planFile)) {
+    $planFile = is_file($t01Root.'/bootstrap/plan.json')
+        ? ($t01Root.'/bootstrap/plan.json')
+        : ($t01Root.'/plan.json');
+    if (! is_file($planFile)) {
         fwrite(STDERR, "Missing T01 bootstrap/plan.json in {$t01Root}\n");
         exit(3);
     }
     $plan = json_decode((string) file_get_contents($planFile), true, flags: JSON_THROW_ON_ERROR);
     if (($plan['profile'] ?? null) !== $profile) {
-        fwrite(STDERR, "T01 plan profile mismatch: expected {$profile}, got " . ($plan['profile'] ?? 'null') . "\n");
+        fwrite(STDERR, "T01 plan profile mismatch: expected {$profile}, got ".($plan['profile'] ?? 'null')."\n");
         exit(3);
     }
 
-    $t01LockFile = $t01Root . '/composer.lock';
-    $profileLockFile = $repoRoot . "/profiles/{$profile}/composer.lock";
-    if (!is_file($t01LockFile) || !is_file($profileLockFile)) {
+    $t01LockFile = $t01Root.'/composer.lock';
+    $profileLockFile = $repoRoot."/profiles/{$profile}/composer.lock";
+    if (! is_file($t01LockFile) || ! is_file($profileLockFile)) {
         fwrite(STDERR, "Missing composer.lock for T01 lock verification in {$t01Root}\n");
         exit(3);
     }
@@ -160,16 +163,16 @@ if ($isFixtures) {
     $expectedProfileLock = (string) hash_file('sha256', $profileLockFile);
     $declaredLock = (string) ($plan['lock'] ?? '');
     if (
-        !isset($locksJson[$profile])
-        || !hash_equals((string) $locksJson[$profile], $expectedProfileLock)
-        || !hash_equals($expectedProfileLock, $actualT01Lock)
-        || !hash_equals($actualT01Lock, $declaredLock)
+        ! isset($locksJson[$profile])
+        || ! hash_equals((string) $locksJson[$profile], $expectedProfileLock)
+        || ! hash_equals($expectedProfileLock, $actualT01Lock)
+        || ! hash_equals($actualT01Lock, $declaredLock)
     ) {
         fwrite(STDERR, "T01 lock verification failed for profile {$profile}\n");
         exit(3);
     }
 
-    if (!isset($plan['modules']['axiomasoft/corex-media'])) {
+    if (! isset($plan['modules']['axiomasoft/corex-media'])) {
         fwrite(STDERR, "T01 plan missing axiomasoft/corex-media\n");
         exit(3);
     }
@@ -180,14 +183,14 @@ if ($isFixtures) {
         }
     }
 
-    $installedJson = $t01Root . '/vendor/composer/installed.json';
-    if (!is_file($installedJson)) {
+    $installedJson = $t01Root.'/vendor/composer/installed.json';
+    if (! is_file($installedJson)) {
         fwrite(STDERR, "Missing T01 vendor/composer/installed.json in {$t01Root}\n");
         exit(3);
     }
     $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
     $installedNames = array_column($installed['packages'] ?? [], 'name');
-    if (!in_array('axiomasoft/packman-modules', $installedNames, true)) {
+    if (! in_array('axiomasoft/packman-modules', $installedNames, true)) {
         fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
         exit(3);
     }
@@ -200,22 +203,22 @@ if ($isFixtures) {
         }
     }
 
-    if (!is_file($t01HandoffPath)) {
+    if (! is_file($t01HandoffPath)) {
         fwrite(STDERR, "Missing T01 handoff receipt at {$t01HandoffPath}\n");
         exit(3);
     }
     $handoff = json_decode((string) file_get_contents($t01HandoffPath), true, flags: JSON_THROW_ON_ERROR);
     $handoffProfile = $handoff['profiles'][$profile] ?? null;
     if (
-        !is_array($handoffProfile)
-        || !hash_equals($declaredLock, (string) ($handoffProfile['lock'] ?? ''))
-        || !hash_equals((string) hash_file('sha256', $planFile), (string) ($handoffProfile['plan'] ?? ''))
+        ! is_array($handoffProfile)
+        || ! hash_equals($declaredLock, (string) ($handoffProfile['lock'] ?? ''))
+        || ! hash_equals((string) hash_file('sha256', $planFile), (string) ($handoffProfile['plan'] ?? ''))
     ) {
         fwrite(STDERR, "T01 handoff receipt mismatch for profile {$profile}\n");
         exit(3);
     }
 
-    if (!is_file($t01AssetsPath)) {
+    if (! is_file($t01AssetsPath)) {
         fwrite(STDERR, "Missing T01 assets.json at {$t01AssetsPath}\n");
         exit(3);
     }
@@ -233,17 +236,17 @@ if ($isFixtures) {
         fwrite(STDERR, "T01 assets.json accent mismatch for {$profile}\n");
         exit(3);
     }
-    if (!isset($t01Assets['entry']) || !is_string($t01Assets['entry'])) {
+    if (! isset($t01Assets['entry']) || ! is_string($t01Assets['entry'])) {
         fwrite(STDERR, "T01 assets.json missing entry CSS\n");
         exit(3);
     }
-    $entryCssFile = $t01Root . '/public/' . $t01Assets['entry'];
-    if (!is_file($entryCssFile) || !hash_equals((string) $t01Assets['sha256'], (string) hash_file('sha256', $entryCssFile))) {
+    $entryCssFile = $t01Root.'/public/'.$t01Assets['entry'];
+    if (! is_file($entryCssFile) || ! hash_equals((string) $t01Assets['sha256'], (string) hash_file('sha256', $entryCssFile))) {
         fwrite(STDERR, "T01 public entry CSS mismatch: {$entryCssFile}\n");
         exit(3);
     }
     $entryCssBody = (string) file_get_contents($entryCssFile);
-    if (!str_contains($entryCssBody, ":root{--accent:{$expectedAccent}}")) {
+    if (! str_contains($entryCssBody, ":root{--accent:{$expectedAccent}}")) {
         fwrite(STDERR, "T01 public entry CSS missing profile accent {$expectedAccent}\n");
         exit(3);
     }
@@ -251,7 +254,7 @@ if ($isFixtures) {
     $themeplyDir = isset($opts['themeply-dir'])
         ? rtrim((string) $opts['themeply-dir'], '/')
         : ((string) (getenv('THEMEPLY_CSS_DIR') ?: (is_dir('/theme/packages/css') ? '/theme/packages/css' : '')));
-    if ($themeplyDir === '' || !is_dir($themeplyDir)) {
+    if ($themeplyDir === '' || ! is_dir($themeplyDir)) {
         fwrite(STDERR, "Production build requires verified Themeply CSS directory (--themeply-dir or THEMEPLY_CSS_DIR)\n");
         exit(3);
     }
@@ -269,44 +272,44 @@ if ($isFixtures) {
 $previousRegistry = null;
 if (isset($opts['previous-cache'])) {
     $prevCache = (string) $opts['previous-cache'];
-    $prevBladeDir = isset($opts['previous-blade-dir']) ? (string) $opts['previous-blade-dir'] : ($outDir . '/storage/framework/views');
-    $prevAssetsDir = isset($opts['previous-assets-dir']) ? (string) $opts['previous-assets-dir'] : ($outDir . '/public/assets');
+    $prevBladeDir = isset($opts['previous-blade-dir']) ? (string) $opts['previous-blade-dir'] : ($outDir.'/storage/framework/views');
+    $prevAssetsDir = isset($opts['previous-assets-dir']) ? (string) $opts['previous-assets-dir'] : ($outDir.'/public/assets');
     $prevSourceRoot = isset($opts['previous-source-root']) ? rtrim((string) $opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
-        'pkg:flexcms/content' => $prevSourceRoot . '/packages/content',
+        'pkg:flexcms/content' => $prevSourceRoot.'/packages/content',
         ...($profile === 'store' ? ['pkg:flexcms/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
-        'pkg:studio/pickup' => $prevSourceRoot . '/packages/studio-pickup',
-        'theme:agency' => $prevSourceRoot . '/themes/agency',
-        'theme:showcase' => $prevSourceRoot . '/themes/showcase',
-        'project:s1' => $prevSourceRoot . '/projects/s1',
+        'pkg:studio/pickup' => $prevSourceRoot.'/packages/studio-pickup',
+        'theme:agency' => $prevSourceRoot.'/themes/agency',
+        'theme:showcase' => $prevSourceRoot.'/themes/showcase',
+        'project:s1' => $prevSourceRoot.'/projects/s1',
     ];
     try {
         $previousRegistry = BlockRegistry::fromCacheFile($prevCache, $prevRootMap, $prevBladeDir, $prevAssetsDir);
     } catch (DomainException|RuntimeException $e) {
-        fwrite(STDERR, $e->getMessage() . "\n");
+        fwrite(STDERR, $e->getMessage()."\n");
         exit(4);
     }
 }
 
-$textMediaDefFile = $sourceRoot . '/packages/content/blocks/TextMedia/Definition.php';
-$pickupDefFile = $sourceRoot . '/packages/studio-pickup/blocks/PickupPoints/Definition.php';
-if (!is_file($textMediaDefFile) || !is_file($pickupDefFile)) {
+$textMediaDefFile = $sourceRoot.'/packages/content/blocks/TextMedia/Definition.php';
+$pickupDefFile = $sourceRoot.'/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+if (! is_file($textMediaDefFile) || ! is_file($pickupDefFile)) {
     fwrite(STDERR, "Missing host block definitions under source root {$sourceRoot}\n");
     exit(2);
 }
 require_once $textMediaDefFile;
 require_once $pickupDefFile;
 
-$renderModule = (new RenderModule())->manifest();
+$renderModule = (new RenderModule)->manifest();
 $sources = [
     new BlockPackageSource(
-        (new \FlexCMS\Content\ContentModule())->manifest(),
-        $sourceRoot . '/packages/content',
+        (new ContentModule)->manifest(),
+        $sourceRoot.'/packages/content',
         'FlexCMS\\Content\\Blocks\\',
     ),
     new BlockPackageSource(
         ModuleManifest::make('studio/pickup')->title('Studio Pickup')->components([PickupDefinition::class]),
-        $sourceRoot . '/packages/studio-pickup',
+        $sourceRoot.'/packages/studio-pickup',
         'Studio\\Pickup\\Blocks\\',
     ),
 ];
@@ -314,7 +317,7 @@ $sources = [
 if ($profile === 'store') {
     require_once $sourceRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
     $sources[] = new BlockPackageSource(
-        ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+        ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
         $sourceRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
     );
 }
@@ -326,25 +329,25 @@ $inputs = new ReleaseInputs(
     baseRelease: $baseRelease,
     profile: $profile,
     sources: $sources,
-    themes: [$sourceRoot . '/themes/agency', $sourceRoot . '/themes/showcase'],
-    projects: $includeStudioProjects ? ['s1' => $sourceRoot . '/projects/s1'] : [],
+    themes: [$sourceRoot.'/themes/agency', $sourceRoot.'/themes/showcase'],
+    projects: $includeStudioProjects ? ['s1' => $sourceRoot.'/projects/s1'] : [],
     allowedRoots: [
-        $sourceRoot . '/packages/content',
-        $sourceRoot . '/packages/studio-pickup',
+        $sourceRoot.'/packages/content',
+        $sourceRoot.'/packages/studio-pickup',
         ...($profile === 'store' ? [$sourceRoot.'/packages/storefront'] : []),
-        $sourceRoot . '/themes',
-        $sourceRoot . '/projects',
+        $sourceRoot.'/themes',
+        $sourceRoot.'/projects',
     ],
     cacheFile: $cacheFile,
-    bladeCacheDir: $outDir . '/storage/framework/views',
-    publicAssetsDir: $outDir . '/public/assets',
+    bladeCacheDir: $outDir.'/storage/framework/views',
+    publicAssetsDir: $outDir.'/public/assets',
     themeply: [
         'commit' => $workspaceJson['themeon']['commit'],
         'lock' => $themeJson['lock'],
         'export' => './reset.css',
         'sourceSha256' => $themeJson['sha256'],
-        'packageJsonPath' => $themeplyDir . '/package.json',
-        'distDir' => $themeplyDir . '/dist',
+        'packageJsonPath' => $themeplyDir.'/package.json',
+        'distDir' => $themeplyDir.'/dist',
         'variants' => $themeJson['variants'],
     ],
     previousRegistry: $previousRegistry,
@@ -352,13 +355,13 @@ $inputs = new ReleaseInputs(
 );
 
 try {
-    (new \FlexCMS\Render\Themes\BuildTokens())->verify($inputs->themes, $inputs->allowedRoots);
-    $compilePolicy = new \FlexCMS\Render\BlockCompilePolicy(
+    (new BuildTokens)->verify($inputs->themes, $inputs->allowedRoots);
+    $compilePolicy = new BlockCompilePolicy(
         $profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
     );
     $registry = (new CompileBlocks(policy: $compilePolicy))->handle($inputs);
 } catch (DomainException|RuntimeException $e) {
-    fwrite(STDERR, $e->getMessage() . "\n");
+    fwrite(STDERR, $e->getMessage()."\n");
     exit(4);
 }
 
@@ -386,4 +389,4 @@ echo json_encode([
     'themeCss' => $themeCssHashes,
     'javascript' => $registry->assets->manifest['javascript'],
     't01Verified' => $t01Verified,
-], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
+], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";

@@ -15,12 +15,12 @@ use Livewire\Wireable;
 final readonly class FormState implements Wireable
 {
     /**
-     * @param array<string, list<array<string, mixed>>> $slots
-     * @param array<string, mixed> $sectionValues
-     * @param list<array<string, mixed>> $menuItems
-     * @param array<string, list<string>> $visibleFieldsByBlock
-     * @param list<string> $hiddenInstances
-     * @param array<string, array<string, mixed>> $pickupSnapshots
+     * @param  array<string, list<array<string, mixed>>>  $slots
+     * @param  array<string, mixed>  $sectionValues
+     * @param  list<array<string, mixed>>  $menuItems
+     * @param  array<string, list<string>>  $visibleFieldsByBlock
+     * @param  list<string>  $hiddenInstances
+     * @param  array<string, array<string, mixed>>  $pickupSnapshots
      */
     public function __construct(
         public string $nodeId,

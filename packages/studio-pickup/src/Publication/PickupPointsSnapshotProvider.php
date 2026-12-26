@@ -96,7 +96,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         if ($reader === null && function_exists('app') && app()->bound(ListPickupPoints::class)) {
             $reader = app(ListPickupPoints::class);
         }
-        if (!is_array($snapData) || $reader === null) {
+        if (! is_array($snapData) || $reader === null) {
             return null;
         }
 
@@ -149,7 +149,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
 
     public function prepareSnapshot(SiteScope $scope, Viewer $viewer, string $collection, ?Manifest $base): ?array
     {
-        if (!function_exists('app') || !app()->bound(PreparePointSnapshot::class)) {
+        if (! function_exists('app') || ! app()->bound(PreparePointSnapshot::class)) {
             return null;
         }
         $city = $base?->snapshots[$collection]['collection']['cityId'] ?? 'c1';

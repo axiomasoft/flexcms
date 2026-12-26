@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-use PhpParser\{Node, NodeFinder, NodeTraverser, ParserFactory};
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 final class TableOwnershipArchTest extends TestCase
@@ -52,17 +55,17 @@ final class TableOwnershipArchTest extends TestCase
         'packages/storefront/src/Health/ReceiverLagHealthProbe.php' => ['outbox_messages'],
     ];
 
-    public function testPackageSourcesOnlyQueryOwnedTables(): void
+    public function test_package_sources_only_query_owned_tables(): void
     {
         $root = dirname(__DIR__, 2);
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $finder = new NodeFinder();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
         $violations = [];
 
         foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
-            if (!is_dir($src)) {
+            if (! is_dir($src)) {
                 continue;
             }
             foreach (self::phpFiles($src) as $file) {
@@ -71,19 +74,19 @@ final class TableOwnershipArchTest extends TestCase
                 if ($ast === null) {
                     continue;
                 }
-                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
 
                 foreach ($finder->findInstanceOf($nodes, Node\Expr\CallLike::class) as $call) {
-                    if (!($call instanceof Node\Expr\StaticCall || $call instanceof Node\Expr\MethodCall)) {
+                    if (! ($call instanceof Node\Expr\StaticCall || $call instanceof Node\Expr\MethodCall)) {
                         continue;
                     }
-                    if (!$call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {
+                    if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {
                         continue;
                     }
-                    if (count($call->args) < 1 || !$call->args[0] instanceof Node\Arg) {
+                    if (count($call->args) < 1 || ! $call->args[0] instanceof Node\Arg) {
                         continue;
                     }
-                    if (!$call->args[0]->value instanceof Node\Scalar\String_) {
+                    if (! $call->args[0]->value instanceof Node\Scalar\String_) {
                         continue;
                     }
                     $table = (string) preg_replace('/\s+as\s+.*/i', '', trim($call->args[0]->value->value));

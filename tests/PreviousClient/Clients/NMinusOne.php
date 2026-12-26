@@ -14,9 +14,9 @@ use UnexpectedValueException;
 final class NMinusOne
 {
     /**
-     * @param array<string, mixed> $page
-     * @param list<string> $requiredInstances
-     * @param list<string> $allowedTargets
+     * @param  array<string, mixed>  $page
+     * @param  list<string>  $requiredInstances
+     * @param  list<string>  $allowedTargets
      * @return list<array<string, string|bool>>
      */
     public function read(array $page, array $requiredInstances = [], array $allowedTargets = ['/delivery']): array
@@ -25,10 +25,10 @@ final class NMinusOne
         foreach (($page['blocks'] ?? []) as $block) {
             $type = $block['type'] ?? '';
             $known = in_array($type, ['core.text-media', 'studio.pickup-points', 'store.offer-grid'], true);
-            if (!$known || ($block['status'] ?? null) !== 'ok' || ($block['schemaVersion'] ?? null) !== 1) {
+            if (! $known || ($block['status'] ?? null) !== 'ok' || ($block['schemaVersion'] ?? null) !== 1) {
                 if (in_array($block['instance'] ?? null, $requiredInstances, true)) {
                     $href = $block['fallback']['href'] ?? null;
-                    if (!is_string($href) || !in_array($href, $allowedTargets, true)) {
+                    if (! is_string($href) || ! in_array($href, $allowedTargets, true)) {
                         throw new UnexpectedValueException('missing_action_fallback');
                     }
                     $cards[] = ['kind' => 'link', 'href' => $href];
@@ -66,10 +66,10 @@ final class NMinusOne
                 $money = $row['price'] ?? [];
                 if (
                     $ref !== 'offer:'.($row['variantId'] ?? '')
-                    || !is_string($money['minor'] ?? null)
+                    || ! is_string($money['minor'] ?? null)
                     || preg_match('/\A(?:0|[1-9][0-9]*)\z/', $money['minor']) !== 1
                     || ($money['currency'] ?? null) !== 'RUB'
-                    || !is_bool($row['available'] ?? null)
+                    || ! is_bool($row['available'] ?? null)
                 ) {
                     throw new UnexpectedValueException('invalid_offer');
                 }

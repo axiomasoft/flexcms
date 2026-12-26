@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studio\Pickup\Queries;
 
+use FlexCMS\Sites\Contracts\SiteDirectory;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
@@ -37,7 +39,7 @@ final readonly class ConfirmPointSnapshot
             if ($viewer != Viewer::authenticated($scope)) {
                 return SnapshotCheck::denied('principal');
             }
-        } catch (\FlexCMS\Sites\Denied $e) {
+        } catch (Denied $e) {
             return SnapshotCheck::denied($e->getMessage());
         }
 
@@ -46,7 +48,7 @@ final readonly class ConfirmPointSnapshot
 
         $actualDigest = $db->transaction(function () use ($db, $scope, $key): string {
             // Shared lock on S prevents concurrent mutations from racing confirmation
-            app(\FlexCMS\Sites\Contracts\SiteDirectory::class)->lockSiteShared($scope, $db);
+            app(SiteDirectory::class)->lockSiteShared($scope, $db);
 
             $cityRow = $db->table('cst_cities')
                 ->where('installation_id', $scope->installationId)

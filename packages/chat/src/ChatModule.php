@@ -11,13 +11,16 @@ use Packman\Modules\Data\Extenders\Permissions;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 
-final class ChatModule extends ModuleDefinition implements WithSchema, SchemaSetProvider
+final class ChatModule extends ModuleDefinition implements SchemaSetProvider, WithSchema
 {
     use OwnsSchema;
 
     public const string NAME = 'flexcms/chat';
+
     public const string PREFIX = 'cht';
+
     public const string SPACE_ENTITY = 'cht.space';
+
     /** @var list<string> */
     public const array RIGHTS = ['chat.read', 'chat.write', 'chat.moderate'];
 
@@ -46,6 +49,6 @@ final class ChatModule extends ModuleDefinition implements WithSchema, SchemaSet
 
     public function sets(): array
     {
-        return (new SchemaSets())->sets();
+        return (new SchemaSets)->sets();
     }
 }

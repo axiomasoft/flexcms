@@ -21,8 +21,7 @@ trait SeedsStorefront
         app()->instance('request', Request::create('https://a.test/'));
         DB::table('dlv_installations')->update(['stage' => 'installing']);
         try {
-            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () =>
-                app(StorefrontInstallStep::class)->handle($this->siteA, $install, $this->seedPlan)));
+            return VerifiedInstall::run(fn ($install) => $this->asAdminA(fn () => app(StorefrontInstallStep::class)->handle($this->siteA, $install, $this->seedPlan)));
         } finally {
             DB::table('dlv_installations')->update(['stage' => 'ready']);
             auth()->forgetGuards();

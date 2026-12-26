@@ -8,12 +8,19 @@ use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Laravel\WorkAuthentication;
 use CoreX\Invocation\Data\InvocationMetadata;
 use CoreX\Operations\Errors\Exceptions\ApiError;
+use Dom\HTMLDocument;
 use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\Context\{PublicAction, PublicExecution, SiteExecution};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\{DraftPatch, PointSelection, PointTransport};
+use Tests\Support\DraftPatch;
+use Tests\Support\PointSelection;
+use Tests\Support\PointTransport;
 
 trait ChannelParityTest
 {
@@ -32,15 +39,14 @@ trait ChannelParityTest
             $this->clean(serialize($dto));
             $html = $this->send($this->requestFor('cards?ids=info1', $host, null));
             self::assertSame(200, $html->getStatusCode());
-            $doc = \Dom\HTMLDocument::createFromString($html->getContent(), LIBXML_NOERROR, 'UTF-8');
+            $doc = HTMLDocument::createFromString($html->getContent(), LIBXML_NOERROR, 'UTF-8');
             $article = $doc->querySelector('article');
             self::assertSame(1, $doc->querySelectorAll('article')->length);
             self::assertSame(['data-id'], $article->getAttributeNames());
             self::assertSame($expected['items'][0], ['id' => $article->getAttribute('data-id'),
                 'title' => $article->querySelector('h3')->textContent, 'address' => $article->querySelector('address')->textContent]);
             foreach (['points', 'staff/points'] as $path) {
-                $response = app(WorkAuthentication::class)->run($editor, fn () =>
-                    $this->send($this->requestFor("$path?ids=info1", $host, $path === 'points' ? null : 'editor-client')));
+                $response = app(WorkAuthentication::class)->run($editor, fn () => $this->send($this->requestFor("$path?ids=info1", $host, $path === 'points' ? null : 'editor-client')));
                 self::assertSame(200, $response->getStatusCode());
                 $body = json_decode($response->getContent(), flags: JSON_THROW_ON_ERROR);
                 self::assertInstanceOf(\stdClass::class, $body);

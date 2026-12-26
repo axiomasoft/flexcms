@@ -207,6 +207,7 @@ final readonly class CatalogSnapshotDiffer
         foreach ($expected->relations as $name => $expMeta) {
             if (! isset($actual->relations[$name])) {
                 $missing[] = ['kind' => 'relation', 'name' => $name, 'setId' => $tableOwners[$name] ?? null];
+
                 continue;
             }
             $actMeta = $actual->relations[$name];
@@ -258,6 +259,7 @@ final readonly class CatalogSnapshotDiffer
                         'name' => "{$table}.{$colName}",
                         'setId' => $tableOwners[$table] ?? null,
                     ];
+
                     continue;
                 }
                 if ($actByName[$colName]['col'] !== $expCol || $actByName[$colName]['pos'] !== $pos) {

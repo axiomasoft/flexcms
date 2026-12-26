@@ -62,15 +62,15 @@ final class Publish
         private readonly Outbox $outbox,
         private readonly ?ConfirmGrantUses $confirmGrantUses = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?PreparePublication $preparer = null,
         private readonly ?AuditLogger $auditLogger = null,
     ) {}
 
     /**
-     * @param ?Closure(int): void $afterRoutesHook Optional fault-injection hook after route inserts
-     * @param ?Closure(int): void $afterHeadSwitchHook Optional fault-injection hook after CAS head switch (before outbox/commit)
-     * @param ?Closure(int): void $afterOutboxHook Optional fault-injection hook after Outbox::append (before commit)
+     * @param  ?Closure(int): void  $afterRoutesHook  Optional fault-injection hook after route inserts
+     * @param  ?Closure(int): void  $afterHeadSwitchHook  Optional fault-injection hook after CAS head switch (before outbox/commit)
+     * @param  ?Closure(int): void  $afterOutboxHook  Optional fault-injection hook after Outbox::append (before commit)
      */
     public function handle(
         SiteScope $scope,
@@ -128,7 +128,7 @@ final class Publish
                         'Receipt belongs to a different principal.',
                     );
                 }
-                if (!hash_equals($prior['input_hash'], $computedInputHash)) {
+                if (! hash_equals($prior['input_hash'], $computedInputHash)) {
                     throw new PublicationException(
                         'idempotency_conflict',
                         409,
@@ -170,10 +170,10 @@ final class Publish
             if ($candidate->sessionId !== $input->sessionId) {
                 throw new PublicationException('candidate_session_mismatch', 409, 'Candidate session mismatch; prepare again.');
             }
-            if ($candidate->impactRef !== $input->impactRef || !hash_equals($candidate->inputHash, $computedInputHash)) {
+            if ($candidate->impactRef !== $input->impactRef || ! hash_equals($candidate->inputHash, $computedInputHash)) {
                 throw new PublicationException('candidate_input_mismatch', 409, 'Publish input does not match prepared candidate.');
             }
-            if (!hash_equals($candidate->permissionVersion, $permVersion)) {
+            if (! hash_equals($candidate->permissionVersion, $permVersion)) {
                 throw new PublicationException('permissions_changed', 403, 'Permissions changed since preparation; re-prepare.');
             }
 
@@ -195,7 +195,7 @@ final class Publish
             if ($this->preparer !== null) {
                 $releaseInfo = $this->preparer->verifyReleaseAndTheme($scope, $candidate->release, $candidate->theme);
                 $expectedChecksum = $candidate->manifest->assets['registryChecksum'] ?? null;
-                if (is_string($expectedChecksum) && $expectedChecksum !== '' && !hash_equals($expectedChecksum, $releaseInfo['registryChecksum'])) {
+                if (is_string($expectedChecksum) && $expectedChecksum !== '' && ! hash_equals($expectedChecksum, $releaseInfo['registryChecksum'])) {
                     throw new PublicationException(
                         'release_changed',
                         409,
@@ -242,7 +242,7 @@ final class Publish
 
             // 8b. Re-verify store.catalog entity routes against CatalogRouteAdapter before CAS (T11-R1-10).
             $hasCatalogEntityRoutes = $candidate->catalogVerifications !== [];
-            if (!$hasCatalogEntityRoutes) {
+            if (! $hasCatalogEntityRoutes) {
                 foreach ($candidate->routeMap->entries as $entry) {
                     if ($entry instanceof RouteEntry && $entry->owner === 'store.catalog' && $entry->kind !== 'gone' && Str::isUuid($entry->target)) {
                         $hasCatalogEntityRoutes = true;
@@ -272,7 +272,7 @@ final class Publish
             // 9. Re-verify ALL manifest media grants (newly selected AND carried-forward) against mga_sources/mga_grants/C10 (T11-R1-01/02)!
             $hasAnyMedia = $candidate->manifest->grants !== [] || $candidate->changeSet->grants !== [];
             if ($hasAnyMedia) {
-                if (!app()->bound(RestrictionJournal::class)) {
+                if (! app()->bound(RestrictionJournal::class)) {
                     throw new PublicationException(
                         'journal_unavailable',
                         503,
@@ -325,7 +325,7 @@ final class Publish
 
             // 11. Conditional CAS update on pub_heads.
             $advanced = $this->generations->advance($scope, new ExpectedHead($head->generation), $candidate->manifest);
-            if (!$advanced) {
+            if (! $advanced) {
                 throw new PublicationException('head_cas_failed', 409, 'Failed to advance pub_heads via CAS.');
             }
 
@@ -399,6 +399,7 @@ final class Publish
         $connection = $this->generations->db();
 
         $dataContext = app(SiteDataContext::class);
+
         return $connection->transaction(static fn (): PublicationReceipt => $dataContext->has()
             ? app(WorkScopeRunner::class)->run(
                 $dataContext->current(),
@@ -473,7 +474,7 @@ final class Publish
         foreach ($candidate->revisionHashes as $nodeId => $locales) {
             foreach ($locales as $locale => $expectedHash) {
                 $actual = $afterRevs[$nodeId][$locale] ?? null;
-                if ($actual === null || !hash_equals($expectedHash, $actual->documentHash)) {
+                if ($actual === null || ! hash_equals($expectedHash, $actual->documentHash)) {
                     throw new PublicationException(
                         'revision_changed',
                         409,
@@ -518,7 +519,7 @@ final class Publish
             ),
         );
 
-        if (!hash_equals($candidate->impact->impactHash, $recheckedImpact->impactHash)) {
+        if (! hash_equals($candidate->impact->impactHash, $recheckedImpact->impactHash)) {
             throw new PublicationException(
                 'impact_changed',
                 409,
@@ -577,7 +578,7 @@ final class Publish
                 || (string) $row->location_hash !== $expectedLocHash
                 || (string) $row->file_ref !== $expectedFileRef
                 || (string) $row->locale !== $expectedLocale
-                || !hash_equals((string) $row->sha256, $expectedSha)
+                || ! hash_equals((string) $row->sha256, $expectedSha)
             ) {
                 throw new PublicationException(
                     'grant_changed',
@@ -590,7 +591,7 @@ final class Publish
     }
 
     /**
-     * @param array<string, array<string, int>> $nodeMap
+     * @param  array<string, array<string, int>>  $nodeMap
      * @return array<string, array<string, Revision>>
      */
     private function loadRevisions(SiteScope $scope, array $nodeMap): array

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,8 +24,9 @@ final class DisablePackage implements DisablePackageAction
                 'stage' => 'disabled', 'history' => '["disabled"]',
                 'result_refs' => json_encode(['version' => $input['expected'] + 1], JSON_THROW_ON_ERROR),
             ]);
-            if (!$inserted) {
+            if (! $inserted) {
                 RequestInstall::replay($row);
+
                 return;
             }
             if (Catalog::grant($site, $input['package'])->where('digest', $input['digest'])

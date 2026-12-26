@@ -25,7 +25,7 @@ trait AssertsQueryBudget
 
         DB::listen(static function (QueryExecuted $query) use (&$count, &$active): void {
             if ($active) {
-                ++$count;
+                $count++;
             }
         });
 
@@ -112,7 +112,7 @@ trait AssertsQueryBudget
             if (! isset($seen[$fingerprint])) {
                 $seen[$fingerprint] = ['sql' => $query->sql, 'count' => 0];
             }
-            ++$seen[$fingerprint]['count'];
+            $seen[$fingerprint]['count']++;
         });
 
         try {

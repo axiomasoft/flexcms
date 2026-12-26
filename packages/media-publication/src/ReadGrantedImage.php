@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
+use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
 use FlexCMS\MediaPublication\Internal\Grants;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
+use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Vaulter\Media\Contracts\Cas\BlobStore;
 
 /**
@@ -52,11 +58,11 @@ final class ReadGrantedImage
     public function stream(SiteScope $site, Viewer $viewer, GrantRef $ref): array
     {
         if (
-            !app()->bound(SiteScope::class)
+            ! app()->bound(SiteScope::class)
             || app(SiteScope::class) != $site
             || $viewer != Viewer::guest()
             || app(Viewer::class) != $viewer
-            || !auth()->guest()
+            || ! auth()->guest()
             || DB::transactionLevel()
         ) {
             throw new Denied('hidden', 404);
@@ -66,7 +72,7 @@ final class ReadGrantedImage
         $this->assertValidMetadata($grant);
 
         $stream = $this->blobs->read((string) $grant->blob_ref);
-        if (!is_resource($stream)) {
+        if (! is_resource($stream)) {
             throw new Denied('storage', 503);
         }
 
@@ -116,10 +122,10 @@ final class ReadGrantedImage
         try {
             $bytes = stream_get_contents($stream, self::MAX_BYTES + 1);
             if (
-                !is_string($bytes)
-                || !feof($stream)
+                ! is_string($bytes)
+                || ! feof($stream)
                 || strlen($bytes) !== $opened['sizeBytes']
-                || !hash_equals($opened['sha256'], hash('sha256', $bytes))
+                || ! hash_equals($opened['sha256'], hash('sha256', $bytes))
             ) {
                 throw new Denied('integrity', 503);
             }
@@ -145,7 +151,7 @@ final class ReadGrantedImage
         if ($sizeBytes < 1 || $sizeBytes > self::MAX_BYTES) {
             throw new Denied('integrity', 503);
         }
-        if (!in_array($mimeType, self::ALLOWED_MIMES, true)) {
+        if (! in_array($mimeType, self::ALLOWED_MIMES, true)) {
             throw new Denied('image_type', 503);
         }
         if ($width < 1 || $height < 1 || max($width, $height) > 960 || $width > intdiv(8000000, $height)) {
@@ -156,18 +162,18 @@ final class ReadGrantedImage
     private function check(SiteScope $site, GrantRef $ref, ?bool $exclusive): object
     {
         app(ResolveSite::class)->assertCurrent($site);
-        if (!app(\Packman\Modules\Contracts\Registry\ModuleRegistry::class)->isActive(
-            \FlexCMS\Sites\SitesModule::owner(),
-            app(\CoreX\Context\Contracts\TenantContextResolver::class)->current(),
+        if (! app(ModuleRegistry::class)->isActive(
+            SitesModule::owner(),
+            app(TenantContextResolver::class)->current(),
         )) {
             throw new Denied('hidden', 404);
         }
         [$source, $grant] = $this->grants->pair($site, $ref, $exclusive);
-        if (!$grant->first_published_at) {
+        if (! $grant->first_published_at) {
             throw new Denied('hidden', 404);
         }
         $this->grants->allowed($site, $source, $grant);
-        if (!$this->manifest->contains($site, $ref)) {
+        if (! $this->manifest->contains($site, $ref)) {
             throw new Denied('hidden', 404);
         }
 

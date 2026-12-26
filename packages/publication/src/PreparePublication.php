@@ -44,6 +44,7 @@ use FlexCMS\Sites\Viewer;
 final class PreparePublication
 {
     private readonly PublicationMediaVerifier $mediaVerifier;
+
     private readonly PublicationSnapshotBuilder $snapshotBuilder;
 
     public function __construct(
@@ -54,13 +55,13 @@ final class PreparePublication
         private readonly ValidateDocument $validateDocument,
         private readonly BlockRegistry $registry,
         private readonly CandidateStore $candidates,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
-        private readonly CollectReferences $collectReferences = new CollectReferences(),
-        private readonly BuildLayers $buildLayers = new BuildLayers(),
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
+        private readonly CollectReferences $collectReferences = new CollectReferences,
+        private readonly BuildLayers $buildLayers = new BuildLayers,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly ?ReleaseStore $releaseStore = null,
     ) {
-        $this->mediaVerifier = new PublicationMediaVerifier();
+        $this->mediaVerifier = new PublicationMediaVerifier;
         $this->snapshotBuilder = new PublicationSnapshotBuilder($this->collectReferences, $this->snapshotVerifier);
     }
 
@@ -96,7 +97,7 @@ final class PreparePublication
         }
         foreach ($changeSet->withdrawals as $nodeId => $locales) {
             foreach ($locales as $locale => $expected) {
-                if (!is_int($expected) || ($beforeNodeMap[$nodeId][$locale] ?? null) !== $expected || isset($explicitRevisionsMap[$nodeId][$locale]) || !in_array($changeSet->purpose, ['publish', 'rollback'], true)) {
+                if (! is_int($expected) || ($beforeNodeMap[$nodeId][$locale] ?? null) !== $expected || isset($explicitRevisionsMap[$nodeId][$locale]) || ! in_array($changeSet->purpose, ['publish', 'rollback'], true)) {
                     throw new PublicationException('invalid_withdrawal', 409);
                 }
                 unset($afterNodeMap[$nodeId][$locale]);
@@ -330,12 +331,12 @@ final class PreparePublication
         }
 
         foreach ($registry->compatibility as $entry) {
-            if (!$entry->compatible) {
+            if (! $entry->compatible) {
                 throw new PublicationException('incompatible_release_override', 409, "Release '{$release}' contains incompatible template override '{$entry->overridePath}' ({$entry->status}).", ['release' => $release, 'override' => $entry->overridePath, 'status' => $entry->status]);
             }
         }
 
-        if (!isset($registry->themes[$theme])) {
+        if (! isset($registry->themes[$theme])) {
             throw new PublicationException('theme_not_available', 422, "Theme '{$theme}' is not registered in release '{$registry->releaseId}'.", ['theme' => $theme, 'release' => $release]);
         }
 
@@ -364,7 +365,7 @@ final class PreparePublication
     }
 
     /**
-     * @param array<string, array<string, int>> $nodeMap
+     * @param  array<string, array<string, int>>  $nodeMap
      * @return array<string, array<string, Revision>>
      */
     private function loadRevisions(SiteScope $scope, array $nodeMap): array
@@ -399,11 +400,11 @@ final class PreparePublication
         }
         foreach ($revisions as $locales) {
             foreach ($locales as $revision) {
-                if (!$revision->body instanceof MenuBody) {
+                if (! $revision->body instanceof MenuBody) {
                     continue;
                 }
                 foreach ($revision->body->items as $item) {
-                    if ($item->href === null || !isset($hosts[rtrim(strtolower((string) (parse_url($item->href)['host'] ?? '')), '.')])) {
+                    if ($item->href === null || ! isset($hosts[rtrim(strtolower((string) (parse_url($item->href)['host'] ?? '')), '.')])) {
                         continue;
                     }
                     try {
@@ -411,7 +412,7 @@ final class PreparePublication
                     } catch (PublicationException $e) {
                         throw new PublicationException('dangling_menu_target', 422, previous: $e);
                     }
-                    if (!isset($paths[$path])) {
+                    if (! isset($paths[$path])) {
                         throw new PublicationException('dangling_menu_target', 422);
                     }
                 }

@@ -26,8 +26,8 @@ use FlexCMS\Sites\SiteScope;
 final class PublicationMediaVerifier
 {
     /**
-     * @param array<string, array<string, Revision>> $afterRevs
-     * @param list<PreparedGrant> $selectedGrants
+     * @param  array<string, array<string, Revision>>  $afterRevs
+     * @param  list<PreparedGrant>  $selectedGrants
      * @return list<array<string, mixed>>
      */
     public function verify(
@@ -43,7 +43,7 @@ final class PublicationMediaVerifier
 
         foreach ($afterRevs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
-                if (!$rev->body instanceof PageBody) {
+                if (! $rev->body instanceof PageBody) {
                     continue;
                 }
                 $consumer = $this->resolvePageConsumerId($scope, (string) $nodeId, $rev->body->slug);
@@ -72,7 +72,7 @@ final class PublicationMediaVerifier
             return [];
         }
 
-        if (!app()->bound(RestrictionJournal::class)) {
+        if (! app()->bound(RestrictionJournal::class)) {
             throw new PublicationException(
                 'journal_unavailable',
                 503,
@@ -99,7 +99,7 @@ final class PublicationMediaVerifier
         }
 
         foreach ($usagesByNodeLoc as $nodeKey => $usage) {
-            if (!isset($matchedByNodeLoc[$nodeKey])) {
+            if (! isset($matchedByNodeLoc[$nodeKey])) {
                 throw new PublicationException(
                     'media_not_ready',
                     409,
@@ -119,8 +119,8 @@ final class PublicationMediaVerifier
     }
 
     /**
-     * @param array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}> $usagesByConsumerLoc
-     * @param array<string, array<string, mixed>> $matchedByNodeLoc
+     * @param  array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}>  $usagesByConsumerLoc
+     * @param  array<string, array<string, mixed>>  $matchedByNodeLoc
      * @return array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifySelectedGrant(
@@ -143,7 +143,7 @@ final class PublicationMediaVerifier
             );
         }
 
-        if ($prepared != PreparedGrant::fromRow($row) || !hash_equals((string) $row->sha256, $prepared->sha256)) {
+        if ($prepared != PreparedGrant::fromRow($row) || ! hash_equals((string) $row->sha256, $prepared->sha256)) {
             throw new PublicationException(
                 'grant_changed',
                 409,
@@ -216,9 +216,9 @@ final class PublicationMediaVerifier
     }
 
     /**
-     * @param array<string, mixed> $existing
-     * @param array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}> $usagesByConsumerLoc
-     * @param array<string, array<string, mixed>> $matchedByNodeLoc
+     * @param  array<string, mixed>  $existing
+     * @param  array<string, array{nodeId: string, locale: string, consumer: ?string, instance: string, slot: string, locationHash: string, fileRef: string}>  $usagesByConsumerLoc
+     * @param  array<string, array<string, mixed>>  $matchedByNodeLoc
      * @return ?array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifyRetainedGrant(
@@ -301,8 +301,8 @@ final class PublicationMediaVerifier
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<array{instance: string, slot: string, fileRef: string}> $out
+     * @param  array<string, Slot>  $slots
+     * @param  list<array{instance: string, slot: string, fileRef: string}>  $out
      */
     private function collectImageUsagesFromSlots(array $slots, array &$out): void
     {

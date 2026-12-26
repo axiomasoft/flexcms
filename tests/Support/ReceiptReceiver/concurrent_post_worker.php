@@ -6,17 +6,20 @@ declare(strict_types=1);
 // Two separate OS processes with independent PG connections race on Inbox::accept() for the same (source, eventId).
 
 $repoRoot = dirname(__DIR__, 3);
-if (!class_exists(\FlexCMS\Delivery\Trust\CanonicalJson::class)) {
+if (! class_exists(CanonicalJson::class)) {
     require_once $repoRoot.'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register($repoRoot);
+    LocalAutoload::register($repoRoot);
 }
-if (!class_exists(\Tests\Support\ReceiptReceiver\Inbox::class)) {
+if (! class_exists(Inbox::class)) {
     foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
         require_once __DIR__.'/'.$receiverClass.'.php';
     }
 }
 
-use Tests\Support\ReceiptReceiver\{Inbox, VerifiedEvent};
+use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Release\LocalAutoload;
+use Tests\Support\ReceiptReceiver\Inbox;
+use Tests\Support\ReceiptReceiver\VerifiedEvent;
 
 $payload = json_decode((string) stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
 
@@ -48,7 +51,7 @@ $holdBeforeEffectMs = (int) ($payload['holdBeforeEffectMs'] ?? 0);
 
 file_put_contents($readyFile, (string) getmypid());
 $deadline = microtime(true) + 10.0;
-while (!is_file($goFile) && microtime(true) < $deadline) {
+while (! is_file($goFile) && microtime(true) < $deadline) {
     usleep(5000);
 }
 
@@ -59,7 +62,7 @@ $receipt = $inbox->accept(
         ? static function () use ($holdBeforeEffectMs): void {
             usleep($holdBeforeEffectMs * 1000);
         }
-        : null,
+    : null,
 );
 $t1 = microtime(true);
 

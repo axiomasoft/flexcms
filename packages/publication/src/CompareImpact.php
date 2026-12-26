@@ -34,8 +34,8 @@ final class CompareImpact
 {
     public function __construct(
         private readonly DocumentRepository $documentRows,
-        private readonly CollectReferences $collectReferences = new CollectReferences(),
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly CollectReferences $collectReferences = new CollectReferences,
+        private readonly ResolveField $resolveField = new ResolveField,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, BeforeAfter $beforeAfter): ImpactReport
@@ -150,7 +150,7 @@ final class CompareImpact
             sort($locales, SORT_STRING);
             foreach ($locales as $locale) {
                 $afterRev = $afterRevs[$nodeId][$locale];
-                if (!$afterRev->body instanceof PageBody) {
+                if (! $afterRev->body instanceof PageBody) {
                     continue;
                 }
                 $beforeRev = $beforeRevs[$nodeId][$locale] ?? null;
@@ -203,9 +203,9 @@ final class CompareImpact
                 $linkedOccurrences += (int) $p['occurrences'];
                 $changedOccurrences += (int) $p['changedOccurrences'];
                 if ((int) $p['changedOccurrences'] > 0) {
-                    ++$changedPages;
+                    $changedPages++;
                 } else {
-                    ++$overriddenPages;
+                    $overriddenPages++;
                 }
             }
 
@@ -252,7 +252,7 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, array<string, Revision>> $revs
+     * @param  array<string, array<string, Revision>>  $revs
      */
     public function validateGraphIntegrity(array $revs): void
     {
@@ -268,7 +268,7 @@ final class CompareImpact
         foreach ($byLocale as $locale => $nodes) {
             // 1. Page parent checks (dangling parent + cycle detection).
             foreach ($nodes as $nodeId => $rev) {
-                if (!$rev->body instanceof PageBody) {
+                if (! $rev->body instanceof PageBody) {
                     continue;
                 }
                 if ($rev->body->parentId !== null) {
@@ -306,7 +306,7 @@ final class CompareImpact
 
             // 2. Section checks (dangling preset + section cycle detection).
             foreach ($nodes as $nodeId => $rev) {
-                if (!$rev->body instanceof SectionBody) {
+                if (! $rev->body instanceof SectionBody) {
                     continue;
                 }
                 $visited = [$nodeId => true];
@@ -338,7 +338,7 @@ final class CompareImpact
 
             // 3. Menu checks (menu links must target an existing published page in the candidate!).
             foreach ($nodes as $nodeId => $rev) {
-                if (!$rev->body instanceof MenuBody) {
+                if (! $rev->body instanceof MenuBody) {
                     continue;
                 }
                 foreach ($rev->body->items as $idx => $item) {
@@ -359,9 +359,9 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, Revision> $localeNodes
-     * @param array<string, true> $seenInstances
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, Revision>  $localeNodes
+     * @param  array<string, true>  $seenInstances
      */
     private function validatePageSlots(
         string $nodeId,
@@ -416,7 +416,7 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, array<string, Revision>> $revs
+     * @param  array<string, array<string, Revision>>  $revs
      * @return array<string, array<string, array<string, mixed>>> locale => sectionId => resolved values
      */
     private function extractSections(array $revs): array
@@ -457,12 +457,12 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $beforeSections
-     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $afterSections
-     * @param array<string, array<string, mixed>> $lockedByInstance
-     * @param array<string, array<string, mixed>> $themeDefaults
-     * @param array<string, array<string, mixed>> $sectionAccumulator
-     * @param list<array<string, mixed>> $exceptions
+     * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $beforeSections
+     * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $afterSections
+     * @param  array<string, array<string, mixed>>  $lockedByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  array<string, array<string, mixed>>  $sectionAccumulator
+     * @param  list<array<string, mixed>>  $exceptions
      * @return ?array<string, mixed>
      */
     private function comparePage(
@@ -624,7 +624,7 @@ final class CompareImpact
             }
 
             if ($placementChangedFields !== []) {
-                ++$pageChangedOccurrences;
+                $pageChangedOccurrences++;
                 $effectiveChanges[] = [
                     'scope' => 'placement',
                     'instanceChain' => $chain,
@@ -637,14 +637,14 @@ final class CompareImpact
             // Track shared section impact across the FULL section inheritance chain (T11-R1-09)
             // per unique page (nodeId + locale) AND per occurrence!
             if ($afterAncestors !== []) {
-                ++$pageOccurrences;
+                $pageOccurrences++;
                 $pageKey = "{$nodeId}:{$locale}";
                 $occChanged = $placementChangedFields !== [];
                 foreach ($afterAncestors as $secKey) {
-                    if (!isset($sectionAccumulator[$secKey])) {
+                    if (! isset($sectionAccumulator[$secKey])) {
                         $sectionAccumulator[$secKey] = ['pages' => []];
                     }
-                    if (!isset($sectionAccumulator[$secKey]['pages'][$pageKey])) {
+                    if (! isset($sectionAccumulator[$secKey]['pages'][$pageKey])) {
                         $sectionAccumulator[$secKey]['pages'][$pageKey] = [
                             'nodeId' => $nodeId,
                             'locale' => $locale,
@@ -654,9 +654,9 @@ final class CompareImpact
                             'details' => [],
                         ];
                     }
-                    ++$sectionAccumulator[$secKey]['pages'][$pageKey]['occurrences'];
+                    $sectionAccumulator[$secKey]['pages'][$pageKey]['occurrences']++;
                     if ($occChanged) {
-                        ++$sectionAccumulator[$secKey]['pages'][$pageKey]['changedOccurrences'];
+                        $sectionAccumulator[$secKey]['pages'][$pageKey]['changedOccurrences']++;
                     }
                     $sectionAccumulator[$secKey]['pages'][$pageKey]['details'][] = [
                         'instanceChain' => $chain,
@@ -676,7 +676,7 @@ final class CompareImpact
                     break;
                 }
             }
-            if (!$stillExists) {
+            if (! $stillExists) {
                 $effectiveChanges[] = [
                     'scope' => 'placement_removed',
                     'instanceChain' => explode('/', $chainKey),
@@ -685,7 +685,7 @@ final class CompareImpact
             }
         }
 
-        if ($effectiveChanges === [] && !$revisionChanged) {
+        if ($effectiveChanges === [] && ! $revisionChanged) {
             return null;
         }
 
@@ -703,8 +703,8 @@ final class CompareImpact
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
      * @return list<array{chain: list<string>, placement: Placement}>
      */
     private function flattenPlacements(array $slots, array $parentChain = []): array
@@ -747,8 +747,8 @@ final class CompareImpact
     /**
      * Finds the exact first mismatching triple between sorted multisets (N09 requirement).
      *
-     * @param list<string> $srcEdges
-     * @param list<string> $idxEdges
+     * @param  list<string>  $srcEdges
+     * @param  list<string>  $idxEdges
      * @return array<string, mixed>
      */
     private function firstMultisetMismatch(array $srcEdges, array $idxEdges): array
@@ -761,8 +761,9 @@ final class CompareImpact
         while ($i < $n && $j < $m) {
             $cmp = strcmp($srcEdges[$i], $idxEdges[$j]);
             if ($cmp === 0) {
-                ++$i;
-                ++$j;
+                $i++;
+                $j++;
+
                 continue;
             }
             if ($cmp < 0) {

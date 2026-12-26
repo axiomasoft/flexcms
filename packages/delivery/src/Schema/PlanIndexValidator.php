@@ -16,7 +16,7 @@ final readonly class PlanIndexValidator
 {
     /**
      * @param  array<string, string>  $ownerPrefixes  package => prefix (e.g. 'studio/pickup' => 'cst')
-     * @return array<string, string>  prefix => package
+     * @return array<string, string> prefix => package
      */
     public function validateOwnerPrefixes(array $ownerPrefixes): array
     {

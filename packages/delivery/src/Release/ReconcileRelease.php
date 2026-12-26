@@ -15,14 +15,14 @@ use FlexCMS\Delivery\Release\Data\ReleaseReport;
 final readonly class ReconcileRelease
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
-        private CheckCompatibility $compatibility = new CheckCompatibility(),
-        private WriteBarrier $writeBarrier = new WriteBarrier(),
-        private ReleaseJournal $journal = new ReleaseJournal(),
-        private CurrentPointer $pointer = new CurrentPointer(),
-        private RefreshProcesses $refreshProcesses = new RefreshProcesses(),
-        private ProbeRelease $probeRelease = new ProbeRelease(),
-        private PlanFallback $planFallback = new PlanFallback(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
+        private CheckCompatibility $compatibility = new CheckCompatibility,
+        private WriteBarrier $writeBarrier = new WriteBarrier,
+        private ReleaseJournal $journal = new ReleaseJournal,
+        private CurrentPointer $pointer = new CurrentPointer,
+        private RefreshProcesses $refreshProcesses = new RefreshProcesses,
+        private ProbeRelease $probeRelease = new ProbeRelease,
+        private PlanFallback $planFallback = new PlanFallback,
     ) {}
 
     /**

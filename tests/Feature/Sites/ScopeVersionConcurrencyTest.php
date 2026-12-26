@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Sites;
 
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Exceptions\{ScopeContextMismatch, ScopeStale};
+use CoreX\Context\Exceptions\ScopeContextMismatch;
+use CoreX\Context\Exceptions\ScopeStale;
 use CoreX\Data\Exceptions\InvalidScopePayload;
-use FlexCMS\Sites\{NodeOperation, Viewer};
-use FlexCMS\Sites\Queue\{PrepareSiteWork, RunSiteWork, SiteJobPayload};
+use Dom\HTMLDocument;
+use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\NodeOperation;
+use FlexCMS\Sites\Queue\PrepareSiteWork;
+use FlexCMS\Sites\Queue\RunSiteWork;
+use FlexCMS\Sites\Queue\SiteJobPayload;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Livewire\Mechanisms\HandleRequests\EndpointResolver;
@@ -32,6 +38,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         $node = $db->table('sit_nodes')->where('id', self::NODE)->first(['title', 'version']);
         $role = $db->table('aut_role_assignments')->where('principal_id', self::EDITOR)->exists();
         fwrite(STDOUT, " reader=$pid version=$node->version assigned=".(int) $role."\n");
+
         return [$node->title, $node->version, $role];
     }
 
@@ -40,7 +47,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         $this->sessionAs($this->editor);
         $html = $this->get('https://a.test/admin/nodes/'.self::NODE)
             ->assertOk()->assertSee('draft-a')->assertSee('Сохранить')->assertDontSee('draft-b')->getContent();
-        $doc = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $doc = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         foreach ($doc->getElementsByTagName('div') as $div) {
             if ($div->hasAttribute('wire:snapshot')) {
                 return $div->getAttribute('wire:snapshot');
@@ -58,7 +65,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         ], ['X-Livewire' => 'true']);
     }
 
-    public function testInvalidLivewireTitleDoesNotBlockEpochChange(): void
+    public function test_invalid_livewire_title_does_not_block_epoch_change(): void
     {
         $snapshot = $this->livewireSnapshot();
         $before = $this->snapshot();
@@ -69,7 +76,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testLivewireCommitAndStaleVersion(): void
+    public function test_livewire_commit_and_stale_version(): void
     {
         $snapshot = $this->livewireSnapshot();
         self::assertSame(['draft-a', 1, true], $this->record());
@@ -85,7 +92,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testRevokeAfterPreviewDeniesLivewirePhpApiAndQueue(): void
+    public function test_revoke_after_preview_denies_livewire_php_api_and_queue(): void
     {
         $messages = [];
         app('events')->listen(MessageLogged::class, static function ($event) use (&$messages) {
@@ -126,7 +133,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         self::assertSame([...array_fill(0, 4, ['sites.http.denied', []]), ...array_fill(0, 2, ['sites.queue.denied', []])], $messages);
     }
 
-    public function testInterruptedIntentInsertRollsBackWithItsTicket(): void
+    public function test_interrupted_intent_insert_rolls_back_with_its_ticket(): void
     {
         $before = $this->snapshot();
         $tickets = $this->localWrites();
@@ -149,7 +156,7 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testStoredProofAndRegisteredQueue(): void
+    public function test_stored_proof_and_registered_queue(): void
     {
         $initial = $this->localWrites();
         $job = $this->job();
@@ -198,13 +205,13 @@ final class ScopeVersionConcurrencyTest extends SiteCase
         self::assertSame(['saved', 2, true], $this->record());
     }
 
-    public function testEpochChangeStopsOldProofAndSession(): void
+    public function test_epoch_change_stops_old_proof_and_session(): void
     {
         $job = $this->job();
         self::assertSame(['draft-a', 1, true], $this->record());
         $this->changeEpoch();
         $this->rejected(fn () => $this->staff(fn () => self::fail('stale callback')), 'stale');
-        self::assertNull(app(\FlexCMS\Sites\Auth\SiteUserProvider::class)->retrieveById($this->editor->getAuthIdentifier()));
+        self::assertNull(app(SiteUserProvider::class)->retrieveById($this->editor->getAuthIdentifier()));
         $before = $this->snapshot();
         try {
             app(RunSiteWork::class)->handle($job);

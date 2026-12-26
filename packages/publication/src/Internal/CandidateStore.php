@@ -92,7 +92,7 @@ final class CandidateStore
         );
 
         $raw = $this->store()->get($slotKey);
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             return null;
         }
 
@@ -169,7 +169,7 @@ final class CandidateStore
 
         foreach (array_keys($this->trackedIndexKeys) as $idxKey) {
             $index = $store->get($idxKey);
-            if (!is_array($index)) {
+            if (! is_array($index)) {
                 continue;
             }
             foreach ($index as $slotKey => $meta) {

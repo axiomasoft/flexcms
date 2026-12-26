@@ -12,10 +12,14 @@ use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Exceptions\OrderNotFound;
 use Commerz\Schema\TableNames;
 use DateTimeImmutable;
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Sites\SiteScope;
-use FlexStore\Storefront\Data\{DeliveryAttempt, ReceiverReceipt};
-use Illuminate\Database\{ConnectionInterface, ConnectionResolverInterface};
+use FlexStore\Storefront\Data\DeliveryAttempt;
+use FlexStore\Storefront\Data\ReceiptLookup;
+use FlexStore\Storefront\Data\ReceiverReceipt;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -28,7 +32,9 @@ use Throwable;
 final readonly class OrderPlacedConsumer implements OutboxConsumer
 {
     public const string KEY = 'flexstore.order_placed';
+
     public const string EVENT_TYPE = 'sales.order_placed';
+
     public const int EVENT_VERSION = 1;
 
     public function __construct(
@@ -160,7 +166,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         }
 
         $currentEpoch = $this->currentRestoreEpoch();
-        if ($currentEpoch === null || !hash_equals($currentEpoch, $claimedEpoch)) {
+        if ($currentEpoch === null || ! hash_equals($currentEpoch, $claimedEpoch)) {
             throw DeliveryException::permanent('stale_epoch');
         }
     }
@@ -178,7 +184,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
     /** The app schema enforces one installation. Pin its identity across the exchange. */
     public function installation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
     {
-        return app(\FlexCMS\Delivery\Contracts\InstallationMarkerReader::class)->findInstallation(
+        return app(InstallationMarkerReader::class)->findInstallation(
             db: $db,
             profile: 'store',
             installationId: $installationId,
@@ -190,13 +196,13 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
     {
         $db = $this->connection();
         $installationId ??= $this->installation($db)?->installation_id;
-        if ($installationId === null || !Str::isUuid($orderId)) {
+        if ($installationId === null || ! Str::isUuid($orderId)) {
             throw DeliveryException::permanent('missing_order');
         }
 
         $id = new OrderId($orderId);
         $accepted = Sales::confirmedCheckout()->acceptedForOrder($id);
-        if (!$accepted || ($accepted->terms['testMode'] ?? null) !== true) {
+        if (! $accepted || ($accepted->terms['testMode'] ?? null) !== true) {
             throw DeliveryException::permanent('missing_order');
         }
         try {
@@ -204,7 +210,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         } catch (OrderNotFound) {
             throw DeliveryException::permanent('missing_order');
         }
-        if (!$order->cart->equals($accepted->cart)) {
+        if (! $order->cart->equals($accepted->cart)) {
             throw DeliveryException::permanent('missing_order');
         }
 
@@ -220,7 +226,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
             $cartQuery->sharedLock();
         }
         $siteIds = array_values(array_unique(array_map(strval(...), $cartQuery->pluck('site_id')->all())));
-        $steps = app(\FlexCMS\Delivery\Contracts\InstallationMarkerReader::class)->findCompletedStepsForSites(
+        $steps = app(InstallationMarkerReader::class)->findCompletedStepsForSites(
             db: $db,
             installationId: $installationId,
             siteIds: $siteIds,
@@ -232,7 +238,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         }
         $step = $steps[0];
         $refs = CanonicalJson::decodeStrict($step->result_refs);
-        if (!hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
+        if (! hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
             || ($refs['testMode'] ?? null) !== true
             || ($refs['channel'] ?? null) !== $order->channel->value) {
             throw DeliveryException::permanent('missing_order');
@@ -241,12 +247,12 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     private function extractAndVerifyOrderId(IntegrationEvent $event): string
     {
-        if (!str_starts_with($event->aggregateRef, 'order:')) {
+        if (! str_starts_with($event->aggregateRef, 'order:')) {
             throw DeliveryException::permanent('invalid_event_payload');
         }
         $aggOrderId = substr($event->aggregateRef, 6);
         $payloadOrderId = $event->payload['order_id'] ?? null;
-        if (!is_string($payloadOrderId) || !Str::isUuid($aggOrderId) || $aggOrderId !== $payloadOrderId) {
+        if (! is_string($payloadOrderId) || ! Str::isUuid($aggOrderId) || $aggOrderId !== $payloadOrderId) {
             throw DeliveryException::permanent('invalid_event_payload');
         }
 
@@ -302,7 +308,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         }
     }
 
-    private function sendGetWithTrace(DeliveryAttempt $attempt): \FlexStore\Storefront\Data\ReceiptLookup
+    private function sendGetWithTrace(DeliveryAttempt $attempt): ReceiptLookup
     {
         try {
             $lookup = $this->exchange->lookup($attempt);

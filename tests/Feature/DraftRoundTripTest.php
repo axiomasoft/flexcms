@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use CoreX\Access\Roles\RoleAdministration;
+use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -14,7 +15,8 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Editing\FieldSchemaValidator;
+use FlexCMS\Content\Editing\DraftReceipt;
+use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Exceptions\ContentException;
@@ -28,6 +30,7 @@ use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Content\ContentTestCase;
 
@@ -45,10 +48,10 @@ final class DraftRoundTripTest extends ContentTestCase
      * `eyebrow` + `image` + hidden placement. Editing heading & reordering blocks preserves server-known
      * opaque fields and hidden placements untouched, while client-injected unknown field fails (422).
      */
-    public function testKeepOpaqueField(): void
+    public function test_keep_opaque_field(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
 
         // Extended server schema for core.text-media adding optional server-known `eyebrow` field absent from old form.
         $textMediaExtended = $this->registry->require('core.text-media')->toEditorDescriptor();
@@ -115,7 +118,7 @@ final class DraftRoundTripTest extends ContentTestCase
         );
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $initialDoc): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // Seed d1
             $r1 = $saver->handle(
@@ -213,9 +216,9 @@ final class DraftRoundTripTest extends ContentTestCase
      * and PostgreSQL JSONB persistence. Also checks all 8 cases from presence.json, strict integer limit 1..12
      * rejection of 0/'8'/null/false/[], reset deleting ONLY local key, locked value protection, and narrowed max diagnostics.
      */
-    public function testExplicitEmpty(): void
+    public function test_explicit_empty(): void
     {
-        $resolver = new ResolveField();
+        $resolver = new ResolveField;
 
         // 1. All 8 canonical vectors from plan/examples/blocks/fixtures/cases/presence.json
         $presence = json_decode(
@@ -265,7 +268,7 @@ final class DraftRoundTripTest extends ContentTestCase
 
         // 4. Full PG round-trip with nullable, bool, counter=0, empty list=[], and omitted field
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $extraSchemas = [
             'core.explicit-test' => [
                 'key' => 'core.explicit-test',
@@ -325,7 +328,7 @@ final class DraftRoundTripTest extends ContentTestCase
         );
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $initial, $resolver): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $shared = ['weekly' => ['revision' => 'w1', 'values' => [
                 'note' => 'shared-note',
                 'enabled' => true,
@@ -430,10 +433,10 @@ final class DraftRoundTripTest extends ContentTestCase
      * Verifies fresh unique IDs for parent & children, preserved itemKey across reorder,
      * preserved preset link until explicit detach, and zero side-effects on source/neighbor placements.
      */
-    public function testNestedCopy(): void
+    public function test_nested_copy(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $extraSchemas = [
             'core.section-group' => [
                 'key' => 'core.section-group',
@@ -507,7 +510,7 @@ final class DraftRoundTripTest extends ContentTestCase
         );
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $initial, $sharedW1, $sharedW2): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             $saver->handle(
                 $this->siteA,
@@ -594,7 +597,7 @@ final class DraftRoundTripTest extends ContentTestCase
             self::assertSame('weekly', $detachedChild->origin['detachedFrom'] ?? null);
 
             // Resolve both original child (still linked -> becomes 8 under w2) and detached copy child (stays 6!).
-            $resolve = new ResolveField();
+            $resolve = new ResolveField;
             $acceptsLimit = static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12;
             $origUnderW2 = $resolve->handle('limit', ['local' => $origChild->overrides, 'shared' => $sharedW2['weekly']['values']], $acceptsLimit);
             $detachedUnderW2 = $resolve->handle('limit', ['local' => $detachedChild->overrides, 'shared' => []], $acceptsLimit);
@@ -610,21 +613,21 @@ final class DraftRoundTripTest extends ContentTestCase
      * second tab sends stale d6 edit -> 409 stale_draft matching stale-draft.json, d7 untouched in fresh PG connection!
      * Also tests EditPage serialized save on network timeout (unknown(k) -> retry) preserving subsequent local edits.
      */
-    public function testLateSave(): void
+    public function test_late_save(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
-        $store = new PreviewTicketStore();
+        $store = new PreviewTicketStore;
         $issuer = new IssuePreview($rows, $this->registry, $store);
         $selector = new ResolveSelection($store, $rows, $this->registry);
 
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($saver, $rows, $mapper, $issuer, $selector, $docR8): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // Advance draft to d6 (matching J3 timeline d6 -> d7)
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'k1', []), initialDocument: $docR8);
@@ -700,8 +703,9 @@ final class DraftRoundTripTest extends ContentTestCase
             $panel->configureContext('tab-1', 'agency', 's1');
             $panel->mount('delivery', 'ru');
             $panel->setLocalField('intro-2', 'heading', 'После обрыва сети');
-            app()->instance(\FlexCMS\Content\Contracts\SaveTransportHook::class, new class implements \FlexCMS\Content\Contracts\SaveTransportHook {
-                public function shouldDropAfterWrite(SiteScope $scope, \FlexCMS\Content\Editing\DraftPatch $patch, \FlexCMS\Content\Editing\DraftReceipt $receipt): bool
+            app()->instance(SaveTransportHook::class, new class implements SaveTransportHook
+            {
+                public function shouldDropAfterWrite(SiteScope $scope, DraftPatch $patch, DraftReceipt $receipt): bool
                 {
                     return true;
                 }
@@ -709,8 +713,8 @@ final class DraftRoundTripTest extends ContentTestCase
             try {
                 $panel->save('k9-drop');
             } finally {
-                app()->forgetInstance(\FlexCMS\Content\Contracts\SaveTransportHook::class);
-                app()->singleton(\FlexCMS\Content\Contracts\SaveTransportHook::class, \FlexCMS\Content\Editing\NoopSaveTransportHook::class);
+                app()->forgetInstance(SaveTransportHook::class);
+                app()->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
             }
             self::assertSame('unknown', $panel->status);
             self::assertTrue($panel->hasUnsavedChanges);
@@ -735,15 +739,15 @@ final class DraftRoundTripTest extends ContentTestCase
      * then attempt SaveDraft, SealRevision, IssuePreview, and ResolveSelection -> 403 forbidden,
      * DB document unchanged, old preview marker cannot authorize writes, and editor cannot publish (403).
      */
-    public function testLostRole(): void
+    public function test_lost_role(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
         $sealer = new SealRevision($rows, $validator);
-        $store = new PreviewTicketStore();
+        $store = new PreviewTicketStore;
         $issuer = new IssuePreview($rows, $this->registry, $store);
         $selector = new ResolveSelection($store, $rows, $this->registry);
 
@@ -753,7 +757,7 @@ final class DraftRoundTripTest extends ContentTestCase
 
         // 1. Editor saves d1 and opens preview while role is active.
         $this->asStaffA(function () use ($saver, $issuer, $docR8, &$ticketToken, &$marker): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $r1 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'lost-role-seed', []), initialDocument: $docR8);
             self::assertSame(1, $r1->version);
 
@@ -777,7 +781,7 @@ final class DraftRoundTripTest extends ContentTestCase
         // 3. After revocation: SaveDraft, SealRevision, IssuePreview, and ResolveSelection (with old marker!) ALL fail 403!
         $before = $this->dbSnapshot();
         $this->asStaffA(function () use ($saver, $sealer, $issuer, $selector, $ticketToken, $marker): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             foreach ([
                 'SaveDraft' => fn () => $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'after-revoke-1', [
@@ -804,7 +808,7 @@ final class DraftRoundTripTest extends ContentTestCase
      * T09-R1-04: Recursive FormState round-trip (nested child edit), insert between A and B,
      * copy at chosen position, and reorder [A, hidden-9, B] -> [B, hidden-9, A] keeping hidden position!
      */
-    public function testR2RecursivePatchInsertPositionAndHiddenReorderPosition(): void
+    public function test_r2_recursive_patch_insert_position_and_hidden_reorder_position(): void
     {
         $this->seedStandardNodes($this->siteA);
         $extraSchemas = [
@@ -830,7 +834,7 @@ final class DraftRoundTripTest extends ContentTestCase
             ],
         ];
 
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
         $mapper = new PageDraftMapper($this->registry, extraBlockSchemas: $extraSchemas);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -857,7 +861,7 @@ final class DraftRoundTripTest extends ContentTestCase
         );
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $initial): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-04-seed', []), initialDocument: $initial);
 
             // 1. Recursive edit of grp-1 -> items -> child-1.label via toForm -> patch -> SaveDraft!
@@ -923,18 +927,18 @@ final class DraftRoundTripTest extends ContentTestCase
      * Editing sibling intro-2.heading succeeds (200) and keeps hidden local 4 intact;
      * attempting to change locked front-7.limit fails with 403 field_locked!
      */
-    public function testR2LockedFieldAllowsSiblingEditAndPreservesHiddenLocalOverride(): void
+    public function test_r2_locked_field_allows_sibling_edit_and_preserves_hidden_local_override(): void
     {
         $this->seedStandardNodes($this->siteA);
         $locked = ['front-7' => ['limit' => 2]];
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry, lockedValuesByInstance: $locked);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $docR8, $locked): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-05-seed', []), initialDocument: $docR8, lockedValuesByInstance: $locked);
             $d1 = $rows->readDraft($this->siteA, new DocumentKey($this->siteA, 'delivery', 'ru'));
             self::assertNotNull($d1);
@@ -957,7 +961,7 @@ final class DraftRoundTripTest extends ContentTestCase
             self::assertSame(4, $d2?->body->slots['main']->placements[1]->overrides['limit'], 'Hidden local 4 MUST survive sibling edit');
 
             // Removing lock makes local 4 effective again!
-            $resolver = new ResolveField();
+            $resolver = new ResolveField;
             $unlocked = $resolver->handle('limit', ['local' => $d2->body->slots['main']->placements[1]->overrides], static fn (mixed $v): bool => is_int($v));
             self::assertSame(4, $unlocked['value']);
             self::assertSame('local', $unlocked['source']);
@@ -983,7 +987,7 @@ final class DraftRoundTripTest extends ContentTestCase
      *   detach without version returns 422 missing_section_version; valid detach materializes values on server.
      * - R1-08: shared section {limit: 6, badge: "x"} edited by old form knowing only limit=8 -> result {limit: 8, badge: "x"}.
      */
-    public function testR2DetachServerVerificationAndSparseSectionUpdate(): void
+    public function test_r2_detach_server_verification_and_sparse_section_update(): void
     {
         $this->seedStandardNodes($this->siteA);
         $extraSchemas = [
@@ -999,7 +1003,7 @@ final class DraftRoundTripTest extends ContentTestCase
             ],
         ];
 
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
         $mapper = new PageDraftMapper($this->registry, extraBlockSchemas: $extraSchemas);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -1009,7 +1013,7 @@ final class DraftRoundTripTest extends ContentTestCase
         $sharedW2 = ['weekly' => ['revision' => 'w2', 'values' => ['limit' => 8]]];
 
         $this->asStaffA(function () use ($saver, $mapper, $rows, $docPromo, $sharedW1, $sharedW2): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // Seed promo (front-9 linked to weekly, no local limit)
             $saver->handle($this->siteA, $viewer, new DraftPatch('promo', 'ru', 0, 'b1-studio-1', 'r1-07-seed', []), initialDocument: $docPromo, sharedSections: $sharedW1);

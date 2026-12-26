@@ -89,7 +89,7 @@ final readonly class LocalState
             'activeRelease' => $this->activeRelease,
             'intentHash' => $this->intentHash,
             'receiptDigest' => $this->receiptDigest,
-            'maxSequence' => $this->maxSequence === [] ? new stdClass() : $this->maxSequence,
+            'maxSequence' => $this->maxSequence === [] ? new stdClass : $this->maxSequence,
             'verified' => $this->verified,
             'stage' => $this->stage,
             'attempt' => $this->attempt,

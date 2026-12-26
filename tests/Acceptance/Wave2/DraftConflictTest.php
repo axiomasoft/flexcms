@@ -6,17 +6,32 @@ namespace Tests\Acceptance\Wave2;
 
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Content\{ContentModule, SaveDraft, SealRequest, SealRevision};
-use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, Placement, SectionBody, Slot};
+use Dom\HTMLDocument;
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use FlexCMS\Publication\{PreparePublication, Publish};
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, BlockRegistry, ReleaseInputs};
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -35,7 +50,7 @@ final class DraftConflictTest extends PublicationTestCase
     {
         $sources = [
             new BlockPackageSource(
-                (new ContentModule())->manifest(),
+                (new ContentModule)->manifest(),
                 $this->repoRoot.'/packages/content',
                 'FlexCMS\\Content\\Blocks\\',
             ),
@@ -49,7 +64,7 @@ final class DraftConflictTest extends PublicationTestCase
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }
@@ -92,7 +107,7 @@ final class DraftConflictTest extends PublicationTestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
 
     private function seedDraft(string $node, PageBody|SectionBody $body): void
@@ -118,6 +133,7 @@ final class DraftConflictTest extends PublicationTestCase
         return $this->asEditorA(function () use ($node): EditPage {
             $panel = app(EditPage::class);
             $panel->mount($node);
+
             return $panel;
         });
     }
@@ -142,7 +158,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testIndependentLivewireEditRequiresChoiceAndConfirmationBeforePublish(): void
+    public function test_independent_livewire_edit_requires_choice_and_confirmation_before_publish(): void
     {
         $revisions = $this->seedBaselineRevisions();
         $snapshot = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -187,7 +203,7 @@ final class DraftConflictTest extends PublicationTestCase
         }
     }
 
-    public function testOverlapCancelAndExplicitMixedChoicesAfterReorder(): void
+    public function test_overlap_cancel_and_explicit_mixed_choices_after_reorder(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->tab();
@@ -217,8 +233,12 @@ final class DraftConflictTest extends PublicationTestCase
             self::assertSame('Winner', $cancel->form->slots['main'][1]['fields']['heading']['value']);
             foreach ($tab->conflictDetails['fields'] as $index => $field) {
                 if ($index === 1) {
-                    try { $tab->confirmConflict('unseen'); self::fail('Incomplete choices accepted'); }
-                    catch (ContentException $e) { self::assertSame(409, $e->httpStatus); }
+                    try {
+                        $tab->confirmConflict('unseen');
+                        self::fail('Incomplete choices accepted');
+                    } catch (ContentException $e) {
+                        self::assertSame(409, $e->httpStatus);
+                    }
                 }
                 $tab->chooseConflict($index, $field['overlap'] ? 'current' : 'mine');
             }
@@ -232,7 +252,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testThirdTabAndChangedPlacementsRequireFreshSectionImpact(): void
+    public function test_third_tab_and_changed_placements_require_fresh_section_impact(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->asEditorA(fn () => Livewire::test(EditPage::class, ['nodeId' => 'weekly'])
@@ -263,7 +283,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testSharedTextChangesOnlyPlacementsWhoseBlockDeclaresText(): void
+    public function test_shared_text_changes_only_placements_whose_block_declares_text(): void
     {
         $this->seedDraft('shared', new SectionBody(['heading' => 'Title', 'text' => 'Original']));
         $this->seedDraft('article', new PageBody(null, 'article', [], [
@@ -292,7 +312,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testSealedDependentDraftChangeInvalidatesSharedConfirmation(): void
+    public function test_sealed_dependent_draft_change_invalidates_shared_confirmation(): void
     {
         $this->seedDraft('shared', new SectionBody(['heading' => 'Title']));
         $this->seedDraft('inherited', new SectionBody(['preset' => 'shared']));
@@ -310,6 +330,7 @@ final class DraftConflictTest extends PublicationTestCase
             $tab->chooseConflict(0, 'mine');
             $plan = $tab->conflictDetails['plan'];
             self::assertSame(['downstream' => true], array_column($plan['impact'][0]['placements'], 'changed', 'nodeId'));
+
             return $plan;
         });
         $this->write('inherited', [['op' => 'set_section_field', 'fieldId' => 'heading', 'value' => 'Child']]);
@@ -337,7 +358,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testExactReplayOfNewLocalOverrideHashesStoredDocument(): void
+    public function test_exact_replay_of_new_local_override_hashes_stored_document(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->tab('promo');
@@ -366,7 +387,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testSealedPresetActiveDraftInvalidatesLocalReset(): void
+    public function test_sealed_preset_active_draft_invalidates_local_reset(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->tab();
@@ -389,7 +410,7 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testRealRollbackAndExactRetryReturnOriginalReceipt(): void
+    public function test_real_rollback_and_exact_retry_return_original_receipt(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->tab();
@@ -409,8 +430,12 @@ final class DraftConflictTest extends PublicationTestCase
                     throw new \RuntimeException('t35-after-write');
                 }
             });
-            try { $tab->confirmConflict($tab->conflictDetails['plan']['key']); self::fail('Expected interrupted UPDATE'); }
-            catch (\RuntimeException $e) { self::assertSame('t35-after-write', $e->getMessage()); }
+            try {
+                $tab->confirmConflict($tab->conflictDetails['plan']['key']);
+                self::fail('Expected interrupted UPDATE');
+            } catch (\RuntimeException $e) {
+                self::assertSame('t35-after-write', $e->getMessage());
+            }
             self::assertFalse($armed);
             self::assertSame($before, $this->readInFreshConnection('cms_drafts', $where)['rows']);
             self::assertContains('rolled-back', $this->assertCleanScopeTickets());
@@ -424,22 +449,30 @@ final class DraftConflictTest extends PublicationTestCase
         });
     }
 
-    public function testLockedBrowserStateCannotInjectOperationsOrVersions(): void
+    public function test_locked_browser_state_cannot_inject_operations_or_versions(): void
     {
         $this->seedBaselineRevisions();
         $tab = $this->asEditorA(fn () => Livewire::test(EditPage::class, ['nodeId' => 'delivery'])->assertStatus(200));
         $this->win();
         $this->asEditorA(function () use ($tab): void {
             $before = $this->dbSnapshot();
-            try { $tab->set('form.expectedVersion', 2); self::fail('Unlocked form'); }
-            catch (CannotUpdateLockedPropertyException) { self::assertSame(2, $this->draft()->version); }
+            try {
+                $tab->set('form.expectedVersion', 2);
+                self::fail('Unlocked form');
+            } catch (CannotUpdateLockedPropertyException) {
+                self::assertSame(2, $this->draft()->version);
+            }
             $tab->call('setLocalField', 'intro-2', 'heading', 'Local')->assertStatus(200)->call('save')->assertStatus(200);
-            try { $tab->set('conflictDetails.fields.0.op.value', 'Injected'); self::fail('Unlocked intent'); }
-            catch (CannotUpdateLockedPropertyException) { self::assertSame($before, $this->dbSnapshot()); }
+            try {
+                $tab->set('conflictDetails.fields.0.op.value', 'Injected');
+                self::fail('Unlocked intent');
+            } catch (CannotUpdateLockedPropertyException) {
+                self::assertSame($before, $this->dbSnapshot());
+            }
         });
     }
 
-    public function testStaleMenuResumeReturns409WithoutFieldComparison(): void
+    public function test_stale_menu_resume_returns409_without_field_comparison(): void
     {
         $revision = $this->seedBaselineRevisions()['menu'];
         $this->asPublisherA(function (): void {
@@ -463,7 +496,7 @@ final class DraftConflictTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testParentRemovalRequiresExplicitChoiceAlongsideWinningEdit(): void
+    public function test_parent_removal_requires_explicit_choice_alongside_winning_edit(): void
     {
         $this->seedBaselineRevisions();
         $this->write('delivery', [['op' => 'set_page_metadata', 'parentId' => 'promo']]);
@@ -494,20 +527,22 @@ final class DraftConflictTest extends PublicationTestCase
         auth()->guard()->setUser($this->editorA);
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
         $html = $this->get('https://a.test/admin/content/editor/'.$node)->assertStatus(200)->getContent();
-        $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $url = $dom->querySelector('script[data-update-uri]')->getAttribute('data-update-uri');
         $initial = $dom->querySelector('section.cms-editor')->getAttribute('wire:snapshot');
         $send = function (string $snapshot, array $calls) use ($url): TestResponse {
             auth()->guard()->setUser($this->editorA);
             $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
+
             return $this->postJson($url, ['components' => [[
                 'snapshot' => $snapshot, 'updates' => [], 'calls' => $calls,
             ]]], ['X-Livewire' => 'true']);
         };
+
         return [$initial, $send];
     }
 
-    public function testHttpStaleControlDeletedPlacementAndRevocationNeverReissueValues(): void
+    public function test_http_stale_control_deleted_placement_and_revocation_never_reissue_values(): void
     {
         $this->seedBaselineRevisions();
         [$initial, $send] = $this->openHttpEditor('delivery');

@@ -13,7 +13,7 @@ use FlexCMS\Delivery\Trust\CanonicalJson;
 final readonly class SharedConfiguration
 {
     public function __construct(
-        private PrivateState $privateState = new PrivateState(),
+        private PrivateState $privateState = new PrivateState,
     ) {}
 
     public function ensure(SetupInput $input, LocalState $state, InstallLocation $location): ConfigurationRef

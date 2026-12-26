@@ -31,9 +31,27 @@ final readonly class SiteScope
         return new SiteKey($this->installationId, $this->siteId);
     }
 
+    public function equals(self $other): bool
+    {
+        return $this->installationId === $other->installationId
+            && $this->accountId === $other->accountId
+            && $this->workspaceId === $other->workspaceId
+            && $this->siteId === $other->siteId
+            && $this->locale === $other->locale
+            && $this->version === $other->version
+            && $this->channel === $other->channel
+            && $this->attributes === $other->attributes
+            && $this->physical->deployment === $other->physical->deployment
+            && $this->physical->binding === $other->physical->binding
+            && $this->physical->generation === $other->physical->generation
+            && $this->physical->incarnation === $other->physical->incarnation
+            && $this->physical->restoreEpoch === $other->physical->restoreEpoch
+            && $this->physical->mode === $other->physical->mode;
+    }
+
     public function assertSame(SiteKey $key): void
     {
-        if ($this->key() != $key) {
+        if (! $this->key()->equals($key)) {
             throw new Denied('hidden', 404);
         }
     }

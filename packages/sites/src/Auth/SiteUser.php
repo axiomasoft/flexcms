@@ -8,10 +8,14 @@ use CoreX\Context\Contracts\Principal;
 use CoreX\Context\Enums\PrincipalType;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
-use FlexCMS\Sites\{ActionRequest, Authorize, Denied, SiteScope, Viewer};
+use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Auth\Authenticatable;
 
-final readonly class SiteUser implements Authenticatable, Principal, FilamentUser
+final readonly class SiteUser implements Authenticatable, FilamentUser, Principal
 {
     public function __construct(
         public SiteScope $scope,
@@ -20,14 +24,45 @@ final readonly class SiteUser implements Authenticatable, Principal, FilamentUse
         private string $hash,
     ) {}
 
-    public function principalType(): PrincipalType { return PrincipalType::User; }
-    public function principalId(): string { return $this->subject; }
-    public function getAuthIdentifierName(): string { return 'subject_id'; }
-    public function getAuthPasswordName(): string { return 'password_hash'; }
-    public function getAuthPassword(): string { return $this->hash; }
-    public function getRememberToken(): ?string { return null; }
-    public function getRememberTokenName(): string { return ''; }
-    public function setRememberToken($value): never { throw new Denied('remember'); }
+    public function principalType(): PrincipalType
+    {
+        return PrincipalType::User;
+    }
+
+    public function principalId(): string
+    {
+        return $this->subject;
+    }
+
+    public function getAuthIdentifierName(): string
+    {
+        return 'subject_id';
+    }
+
+    public function getAuthPasswordName(): string
+    {
+        return 'password_hash';
+    }
+
+    public function getAuthPassword(): string
+    {
+        return $this->hash;
+    }
+
+    public function getRememberToken(): ?string
+    {
+        return null;
+    }
+
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
+
+    public function setRememberToken($value): never
+    {
+        throw new Denied('remember');
+    }
 
     public function getAuthIdentifier(): string
     {

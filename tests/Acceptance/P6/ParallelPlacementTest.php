@@ -19,8 +19,8 @@ use RuntimeException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
-require_once __DIR__ . '/ShopFixture.php';
-require_once __DIR__ . '/ObservedPlacement.php';
+require_once __DIR__.'/ShopFixture.php';
+require_once __DIR__.'/ObservedPlacement.php';
 
 /**
  * 2-process PostgreSQL concurrency probes for P6 (T04) over the working DeliveryMode::Shipping entry.
@@ -53,6 +53,7 @@ final class ParallelPlacementTest extends TestCase
     ];
 
     private static Application $sharedApp;
+
     private Application $app;
 
     public static function setUpBeforeClass(): void
@@ -216,8 +217,8 @@ final class ParallelPlacementTest extends TestCase
             self::assertGreaterThan(0.0, $overlapMs, "Run {$run}: same-key workers must have overlap_ms > 0.");
             $minOverlapMs = $minOverlapMs === null ? $overlapMs : min($minOverlapMs, $overlapMs);
 
-            self::assertSame('ok', $r1['outcome'], "Run {$run} w1 error: " . ($r1['exceptionMessage'] ?? ''));
-            self::assertSame('ok', $r2['outcome'], "Run {$run} w2 error: " . ($r2['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r1['outcome'], "Run {$run} w1 error: ".($r1['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r2['outcome'], "Run {$run} w2 error: ".($r2['exceptionMessage'] ?? ''));
             self::assertSame($r1['orderId'], $r2['orderId'], "Run {$run}: concurrent same-key requests must return identical orderId.");
 
             // Simulate lost reply after method disable -> 3rd replay returns exact same orderId.
@@ -290,7 +291,7 @@ final class ParallelPlacementTest extends TestCase
      */
     private function runBarrierPair(array $w1, array $w2): array
     {
-        $barrierDir = sys_get_temp_dir() . '/p6-barrier-' . bin2hex(random_bytes(6));
+        $barrierDir = sys_get_temp_dir().'/p6-barrier-'.bin2hex(random_bytes(6));
         mkdir($barrierDir, 0775, true);
 
         $p1 = null;
@@ -300,14 +301,14 @@ final class ParallelPlacementTest extends TestCase
             $p2 = $this->startWorker('2', $barrierDir, $w2);
 
             $deadline = hrtime(true) + 15_000_000_000;
-            while (! is_file($barrierDir . '/ready.1') || ! is_file($barrierDir . '/ready.2')) {
+            while (! is_file($barrierDir.'/ready.1') || ! is_file($barrierDir.'/ready.2')) {
                 $p1->checkTimeout();
                 $p2->checkTimeout();
-                if (! $p1->isRunning() && ! is_file($barrierDir . '/ready.1')) {
-                    throw new RuntimeException('Worker 1 exited before barrier: ' . $p1->getErrorOutput() . $p1->getOutput());
+                if (! $p1->isRunning() && ! is_file($barrierDir.'/ready.1')) {
+                    throw new RuntimeException('Worker 1 exited before barrier: '.$p1->getErrorOutput().$p1->getOutput());
                 }
-                if (! $p2->isRunning() && ! is_file($barrierDir . '/ready.2')) {
-                    throw new RuntimeException('Worker 2 exited before barrier: ' . $p2->getErrorOutput() . $p2->getOutput());
+                if (! $p2->isRunning() && ! is_file($barrierDir.'/ready.2')) {
+                    throw new RuntimeException('Worker 2 exited before barrier: '.$p2->getErrorOutput().$p2->getOutput());
                 }
                 if (hrtime(true) > $deadline) {
                     throw new RuntimeException('Timeout waiting for workers at barrier.');
@@ -315,12 +316,12 @@ final class ParallelPlacementTest extends TestCase
                 usleep(1000);
             }
 
-            $ready1 = json_decode((string) file_get_contents($barrierDir . '/ready.1'), true, flags: JSON_THROW_ON_ERROR);
-            $ready2 = json_decode((string) file_get_contents($barrierDir . '/ready.2'), true, flags: JSON_THROW_ON_ERROR);
+            $ready1 = json_decode((string) file_get_contents($barrierDir.'/ready.1'), true, flags: JSON_THROW_ON_ERROR);
+            $ready2 = json_decode((string) file_get_contents($barrierDir.'/ready.2'), true, flags: JSON_THROW_ON_ERROR);
             $pid1 = (int) ($ready1['pgPid'] ?? 0);
             $pid2 = (int) ($ready2['pgPid'] ?? 0);
 
-            file_put_contents($barrierDir . '/go', "go\n");
+            file_put_contents($barrierDir.'/go', "go\n");
 
             $pgObs = $this->samplePgActivityAndLocks($p1, $p2, $pid1, $pid2);
 
@@ -328,10 +329,10 @@ final class ParallelPlacementTest extends TestCase
             $p2->wait();
 
             if (! $p1->isSuccessful()) {
-                throw new RuntimeException('Worker 1 failed: ' . $p1->getErrorOutput() . $p1->getOutput());
+                throw new RuntimeException('Worker 1 failed: '.$p1->getErrorOutput().$p1->getOutput());
             }
             if (! $p2->isSuccessful()) {
-                throw new RuntimeException('Worker 2 failed: ' . $p2->getErrorOutput() . $p2->getOutput());
+                throw new RuntimeException('Worker 2 failed: '.$p2->getErrorOutput().$p2->getOutput());
             }
 
             return [
@@ -345,7 +346,7 @@ final class ParallelPlacementTest extends TestCase
                     $proc->stop(1);
                 }
             }
-            foreach (glob($barrierDir . '/*') ?: [] as $file) {
+            foreach (glob($barrierDir.'/*') ?: [] as $file) {
                 @unlink($file);
             }
             @rmdir($barrierDir);
@@ -380,7 +381,7 @@ final class ParallelPlacementTest extends TestCase
                         $waitEvent = $row->wait_event ?? null;
                         if ($waitType === 'Lock' && is_string($waitEvent) && $waitEvent !== '') {
                             $lockWaits++;
-                            $waitEvents[$waitType . ':' . $waitEvent] = true;
+                            $waitEvents[$waitType.':'.$waitEvent] = true;
                         }
                     }
 
@@ -421,7 +422,7 @@ final class ParallelPlacementTest extends TestCase
         $process = new Process(
             [
                 PHP_BINARY,
-                __DIR__ . '/worker.php',
+                __DIR__.'/worker.php',
                 $workerId,
                 $barrierDir,
                 $spec['cart'],

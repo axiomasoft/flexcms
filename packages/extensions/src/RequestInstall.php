@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 final class RequestInstall
@@ -15,11 +17,13 @@ final class RequestInstall
         return Access::write($site, $viewer, 'install', function ($release) use ($site, $input) {
             $row = self::intent($site, $input, 'install', $release);
             $inserted = DB::table('ext_requests')->insertOrIgnore($row);
-            if (!$inserted) {
+            if (! $inserted) {
                 self::replay($row);
+
                 return $input['operation'];
             }
             Catalog::confirm($site, (object) $row, $release);
+
             return $input['operation'];
         });
     }
@@ -31,6 +35,7 @@ final class RequestInstall
             || $input['release'] !== $release) {
             throw new Denied('stale', 409);
         }
+
         return $site->key()->columns() + [
             'operation_key' => $input['operation'], 'action' => $action,
             'subject_id' => $user->principalId(), 'member_version' => $user->version,
@@ -47,7 +52,7 @@ final class RequestInstall
         $match = array_intersect_key($row, array_flip([
             'installation_id', 'site_id', 'action', 'operation_key', 'subject_id', 'input_hash',
         ]));
-        if (!DB::table('ext_requests')->where($match)->exists()) {
+        if (! DB::table('ext_requests')->where($match)->exists()) {
             throw new Denied('conflict', 409);
         }
     }

@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
+use App\Bridge\Boot\ProfileServiceProvider;
+use Dom\HTMLDocument;
+use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use FlexCMS\Delivery\Bootstrap\Setup;
-use FlexCMS\Delivery\Installation\{Fpm, Step};
+use FlexCMS\Delivery\Installation\Fpm;
+use FlexCMS\Delivery\Installation\Step;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use Illuminate\Http\Response;
@@ -21,7 +25,7 @@ final class SignedInstallJourneyTest extends TestCase
 {
     use SignedInstallHost;
 
-    public function testSignedInstallAndLostResponse(): void
+    public function test_signed_install_and_lost_response(): void
     {
         $this->start();
         $this->fresh('journey');
@@ -45,7 +49,7 @@ final class SignedInstallJourneyTest extends TestCase
         SchemaComposition::verifyFiles($modules, $tree);
         $app = $this->db();
         $control = $this->db('control');
-        foreach (['app'=>$app, 'control'=>$control] as $name=>$db) {
+        foreach (['app' => $app, 'control' => $control] as $name => $db) {
             self::assertSame(17, $db->scalar("select current_setting('server_version_num')::int / 10000"));
             self::assertSame($this->state[$name.'DbIdentity'], $db->scalar(
                 "select system_identifier::text || '/' || current_database() || '#' || oid::text
@@ -79,7 +83,7 @@ final class SignedInstallJourneyTest extends TestCase
         self::assertSame(1, $app->table('pub_heads')->sole()->generation);
         self::assertSame([false], array_column($this->trace, 'ready'));
         self::assertSame([[
-            \App\Bridge\Boot\ProfileServiceProvider::class, \FlexCMS\Content\ContentServiceProvider::class, false,
+            ProfileServiceProvider::class, ContentServiceProvider::class, false,
         ]], array_column($this->trace, 'contentRegistration'));
         $this->assertSettled();
         $this->runStep('lose-lock', 'install_lock_lost');
@@ -98,10 +102,10 @@ final class SignedInstallJourneyTest extends TestCase
         self::assertSame(1, $app->table('sit_sites')->count());
         self::assertSame(1, $app->table('aut_role_assignments')->count());
         self::assertSame(1, $app->table('pub_generations')->count());
-        self::assertSame($store, $app->table('pg_tables')->where('schemaname','public')
+        self::assertSame($store, $app->table('pg_tables')->where('schemaname', 'public')
             ->whereRaw("tablename ~ '^(cmz|str)_'")->exists());
         $steps = $app->table('dlv_steps')->orderBy('step')->get();
-        self::assertCount(count(Step::cases()) + (int)$store, $steps);
+        self::assertCount(count(Step::cases()) + (int) $store, $steps);
         $this->bind();
         foreach ($steps as $step) {
             self::assertSame([$id, $operation, 'done', hash('sha256', $this->state['stage1CommitToken'].'/'.$step->step)],
@@ -139,13 +143,14 @@ final class SignedInstallJourneyTest extends TestCase
         $activations = $this->publisher->pdo()->query('select installation_id, intent_hash from pub_activations')->fetchAll();
         $intent = Setup::computePublisherIntentHash($this->state['intentHash'],
             $this->state['appDbIdentity'], $this->state['controlDbIdentity']);
-        self::assertSame([['installation_id'=>$id, 'intent_hash'=>$intent]], $activations);
+        self::assertSame([['installation_id' => $id, 'intent_hash' => $intent]], $activations);
         fwrite(STDOUT, "J1 installationId=$id build=$digest openTickets=0\n");
     }
 
     private function http(array $response): TestResponse
     {
         [$status, $html, $headers] = $response;
+
         return TestResponse::fromBaseResponse(new Response($html, $status, $headers));
     }
 
@@ -153,7 +158,7 @@ final class SignedInstallJourneyTest extends TestCase
     {
         $page = $this->http($fpm->request('/shop'))->assertStatus(200)->assertSee('data-available="true"', false);
         foreach (['carts', 'quantity', 'pickup', 'quotes', 'orders'] as $action) {
-            $form = \Dom\HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->querySelector('form');
+            $form = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->querySelector('form');
             self::assertNotNull($form);
             $path = $form->getAttribute('action');
             self::assertStringEndsWith('/'.$action, $path);
@@ -197,6 +202,7 @@ final class SignedInstallJourneyTest extends TestCase
         foreach (['private/install.key', 'shared/secrets/app.key', 'private/schema-intent.json'] as $path) {
             $state[$path] = hash_file('sha256', $this->input['targetDir'].'/'.$path);
         }
+
         return $state;
     }
 

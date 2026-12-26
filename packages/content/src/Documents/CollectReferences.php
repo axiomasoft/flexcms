@@ -57,9 +57,9 @@ final class CollectReferences
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
-     * @param list<ReferenceEntry> $entries
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
+     * @param  list<ReferenceEntry>  $entries
      */
     private function collectFromSlots(
         array $slots,

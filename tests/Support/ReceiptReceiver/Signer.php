@@ -51,7 +51,7 @@ final readonly class Signer
     /**
      * @param  array<string, string>  $headers
      * @return array{ok: true, keyId: string, deliveryId: string, attemptId: string, timestamp: int, replySecret: string, bodySha256: string}
-     *         |array{ok: false, status: int, error: string}
+     *                                                                                                                                        |array{ok: false, status: int, error: string}
      */
     public function verifyRequest(
         string $method,
@@ -66,7 +66,7 @@ final readonly class Signer
             $norm[strtolower($k)] = $v;
         }
         foreach (['x-key-id', 'x-timestamp', 'x-delivery-id', 'x-attempt-id', 'x-signature'] as $h) {
-            if (!isset($norm[$h]) || $norm[$h] === '' || preg_match('/[\x00-\x1F\x7F]/', $norm[$h]) === 1) {
+            if (! isset($norm[$h]) || $norm[$h] === '' || preg_match('/[\x00-\x1F\x7F]/', $norm[$h]) === 1) {
                 return ['ok' => false, 'status' => 401, 'error' => 'missing_headers'];
             }
         }
@@ -104,7 +104,7 @@ final readonly class Signer
         }
 
         $expectedSig = hash_hmac('sha256', $signing, $entry['sendSecret']);
-        if (!hash_equals($expectedSig, strtolower($norm['x-signature']))) {
+        if (! hash_equals($expectedSig, strtolower($norm['x-signature']))) {
             return ['ok' => false, 'status' => 401, 'error' => 'invalid_signature'];
         }
 

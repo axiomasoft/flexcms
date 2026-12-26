@@ -47,7 +47,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
         $items = [];
         $rawItems = $resolvedSnapshot !== null ? array_slice($resolvedSnapshot->items, 0, $limit) : [];
         foreach ($rawItems as $row) {
-            $item = new stdClass();
+            $item = new stdClass;
             $item->id = (string) ($row['id'] ?? '');
             if ($item->id !== '') {
                 $renderedItemKeys[] = $item->id;
@@ -79,7 +79,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
 
     public function describeSnapshot(object $snapshot): ?array
     {
-        if (!$snapshot instanceof RecordSnapshot) {
+        if (! $snapshot instanceof RecordSnapshot) {
             return null;
         }
 
@@ -93,7 +93,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
 
     public function attachItemMarkers(stdClass $viewData, array $itemTokens): void
     {
-        if (!isset($viewData->items) || !is_array($viewData->items)) {
+        if (! isset($viewData->items) || ! is_array($viewData->items)) {
             return;
         }
         foreach ($viewData->items as $rowObj) {

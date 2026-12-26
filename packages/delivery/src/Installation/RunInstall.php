@@ -4,19 +4,31 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
-use CoreX\Context\Contracts\{TenantContextResolver, WorkPrincipalAuthority};
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use CoreX\Context\Laravel\WorkAuthentication;
 use Filament\Facades\Filament;
-use FlexCMS\Delivery\Trust\CanonicalJson as Json;
+use FlexCMS\Delivery\Installation\Contracts\HomePublisher;
 use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
+use FlexCMS\Delivery\Installation\InstallFailure as Guard;
+use FlexCMS\Delivery\Trust\CanonicalJson as Json;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, InstallPrincipal, SiteSeed, VerifiedInstall};
-use FlexCMS\Sites\{ResolveSite, SiteInput, SiteKey, SitesModule, Viewer};
-use Illuminate\Support\Facades\{DB, Hash};
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\InstallPrincipal;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteKey;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
-use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 
 final readonly class RunInstall
 {
@@ -47,8 +59,9 @@ final readonly class RunInstall
         $probes = app(ProbeInstall::class)->check($plan, $publication);
         $this->steps->handle($plan, Step::Ready, fn () => $this->marker->activate($plan),
             fn () => $this->marker->readiness($plan));
-        return ['ok'=>true, 'operationId'=>$intent->state->operationId, 'stage1CommitToken'=>$plan->digest,
-            'postconditionDigest'=>$intent->state->postconditionDigest, 'ready'=>true, 'pending'=>[], 'probes'=>$probes];
+
+        return ['ok' => true, 'operationId' => $intent->state->operationId, 'stage1CommitToken' => $plan->digest,
+            'postconditionDigest' => $intent->state->postconditionDigest, 'ready' => true, 'pending' => [], 'probes' => $probes];
     }
 
     private function provision(InstallPlan $plan, ?VerifiedInstall $install): array
@@ -71,7 +84,8 @@ final readonly class RunInstall
                         && $scope->locale === 'ru' && $scope->version === 1
                         && DB::table('sit_sites')->count() === 1 && DB::table('sit_domains')->count() === 1
                         && DB::table('sit_domains')->where('host', $plan->intent->receipt->domain)->exists(), 'site_conflict');
-                    return ['site'=>$plan->site, 'domain'=>$plan->intent->receipt->domain];
+
+                    return ['site' => $plan->site, 'domain' => $plan->intent->receipt->domain];
                 });
             $this->steps->handle($plan, Step::Admin, fn () => $this->admin->subject($install, $input),
                 function () use ($key, $input, $subject) {
@@ -79,7 +93,8 @@ final readonly class RunInstall
                         ->where('version', 1)->whereNull('revoked_at')->where('login_key', $input->login)->first();
                     Guard::check($user && DB::table('sit_users')->count() === 1
                         && Hash::check($input->password, $user->password_hash), 'admin_conflict');
-                    return ['subject'=>$user->subject_id, 'version'=>$user->version, 'credential'=>hash('sha256', $user->password_hash)];
+
+                    return ['subject' => $user->subject_id, 'version' => $user->version, 'credential' => hash('sha256', $user->password_hash)];
                 });
         } finally {
             app()->instance(WorkPrincipalAuthority::class, $previous);
@@ -87,47 +102,50 @@ final readonly class RunInstall
 
         $site = app(ResolveSite::class)->handle(SiteInput::registered($key));
         $user = app(SiteUserProvider::class)->member($site, $subject, 1);
-        return app(WorkAuthentication::class)->run($user, fn () =>
-            app(SiteExecution::class)->run($site, Viewer::authenticated($site), function () use ($plan, $install, $user) {
-                $this->steps->handle($plan, Step::Module, function () use ($install) {
-                    if (!DB::table('mod_modules')->exists()) {
-                        $this->admin->activate($install);
-                    }
-                }, function () {
-                    $tenant = app(TenantContextResolver::class)->current();
-                    $module = DB::table('mod_modules')->first();
-                    Guard::check($module && $module->name === SitesModule::owner() && $module->edition === 'standard'
-                        && DB::table('mod_modules')->count() === 1 && app(ModuleRegistry::class)->isActive($module->name, $tenant), 'module_inactive');
-                    return ['id'=>$module->id, 'module'=>$module->name, 'version'=>$module->version, 'state'=>$module->state];
-                });
-                $this->steps->handle($plan, Step::Role, fn () => $this->admin->assign($install, $user), function () use ($user) {
-                    $rights = CreateFirstAdmin::editorialRights();
-                    $assignment = DB::table('aut_role_assignments')->where('principal_type','user')
-                        ->where('principal_id',$user->principalId())->whereNull('workspace_id')->whereNull('expires_at')->first();
-                    Guard::check($assignment && DB::table('aut_role_assignments')->count() === 1
-                        && DB::table('aut_roles')->count() === 1 && DB::table('aut_roles')->where('id',$assignment->role_id)
-                            ->where('slug','administrator')->whereNull('deleted_at')->exists()
-                        && DB::table('aut_role_matrix')->count() === count($rights)
-                        && CreateFirstAdmin::matchesRights($assignment->role_id, $rights)
-                        && auth()->user()->canAccessPanel(Filament::getPanel('admin')), 'role_unavailable');
-                    return ['role'=>$assignment->role_id, 'assignment'=>$assignment->id, 'rights'=>$rights];
-                });
-                $plan->boundary('before.seed');
-                $site = $user->scope;
-                foreach (app()->tagged(InstallStepContributor::class) as $contributor) {
-                    if ($contributor instanceof InstallStepContributor && $contributor->appliesTo($plan)) {
-                        if ($contributor->isApplied($site)) {
-                            $contributor->verify($site);
-                        } else {
-                            $contributor->run($site, $install, $plan);
-                            $plan->boundary('after.'.$contributor->stepKey());
-                        }
+
+        return app(WorkAuthentication::class)->run($user, fn () => app(SiteExecution::class)->run($site, Viewer::authenticated($site), function () use ($plan, $install, $user) {
+            $this->steps->handle($plan, Step::Module, function () use ($install) {
+                if (! DB::table('mod_modules')->exists()) {
+                    $this->admin->activate($install);
+                }
+            }, function () {
+                $tenant = app(TenantContextResolver::class)->current();
+                $module = DB::table('mod_modules')->first();
+                Guard::check($module && $module->name === SitesModule::owner() && $module->edition === 'standard'
+                    && DB::table('mod_modules')->count() === 1 && app(ModuleRegistry::class)->isActive($module->name, $tenant), 'module_inactive');
+
+                return ['id' => $module->id, 'module' => $module->name, 'version' => $module->version, 'state' => $module->state];
+            });
+            $this->steps->handle($plan, Step::Role, fn () => $this->admin->assign($install, $user), function () use ($user) {
+                $rights = CreateFirstAdmin::editorialRights();
+                $assignment = DB::table('aut_role_assignments')->where('principal_type', 'user')
+                    ->where('principal_id', $user->principalId())->whereNull('workspace_id')->whereNull('expires_at')->first();
+                Guard::check($assignment && DB::table('aut_role_assignments')->count() === 1
+                    && DB::table('aut_roles')->count() === 1 && DB::table('aut_roles')->where('id', $assignment->role_id)
+                        ->where('slug', 'administrator')->whereNull('deleted_at')->exists()
+                    && DB::table('aut_role_matrix')->count() === count($rights)
+                    && CreateFirstAdmin::matchesRights($assignment->role_id, $rights)
+                    && auth()->user()->canAccessPanel(Filament::getPanel('admin')), 'role_unavailable');
+
+                return ['role' => $assignment->role_id, 'assignment' => $assignment->id, 'rights' => $rights];
+            });
+            $plan->boundary('before.seed');
+            $site = $user->scope;
+            foreach (app()->tagged(InstallStepContributor::class) as $contributor) {
+                if ($contributor instanceof InstallStepContributor && $contributor->appliesTo($plan)) {
+                    if ($contributor->isApplied($site)) {
+                        $contributor->verify($site);
+                    } else {
+                        $contributor->run($site, $install, $plan);
+                        $plan->boundary('after.'.$contributor->stepKey());
                     }
                 }
-                $plan->boundary('after.seed');
-                Guard::check((app(ProfileRuntimeContext::class)->release()['id'] ?? null) === $plan->intent->state->desiredRelease, 'release_composition');
-                return app(\FlexCMS\Delivery\Installation\Contracts\HomePublisher::class)->handle($plan, $site, Viewer::authenticated($site));
-            })
+            }
+            $plan->boundary('after.seed');
+            Guard::check((app(ProfileRuntimeContext::class)->release()['id'] ?? null) === $plan->intent->state->desiredRelease, 'release_composition');
+
+            return app(HomePublisher::class)->handle($plan, $site, Viewer::authenticated($site));
+        })
         );
     }
 }

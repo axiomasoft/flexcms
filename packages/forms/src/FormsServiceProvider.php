@@ -7,9 +7,16 @@ namespace FlexCMS\Forms;
 use FlexCMS\Forms\Filament\FormsFilamentPlugin;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
-use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
+use FlexCMS\Sites\Capabilities\SiteCapabilities;
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\Viewer;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -29,25 +36,27 @@ final class FormsServiceProvider extends ServiceProvider
         $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
         });
-        $this->app->singleton(PublicFormSubmissionGate::class, static fn (): PublicFormSubmissionGate => new class implements PublicFormSubmissionGate {
+        $this->app->singleton(PublicFormSubmissionGate::class, static fn (): PublicFormSubmissionGate => new class implements PublicFormSubmissionGate
+        {
             public function allowsSubmissions(): bool
             {
                 return true;
             }
         });
-        if (class_exists(\FlexCMS\Sites\Capabilities\SiteCapabilities::class)) {
-            $this->app->afterResolving(\FlexCMS\Sites\Capabilities\SiteCapabilities::class, static function (\FlexCMS\Sites\Capabilities\SiteCapabilities $capabilities): void {
+        if (class_exists(SiteCapabilities::class)) {
+            $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {
                 $capabilities->enable('forms');
             });
         }
-        if (interface_exists(\FlexCMS\Sites\Contracts\ModulePermissionContributor::class)) {
-            $this->app->singleton('forms.permission_contributor', static fn (): \FlexCMS\Sites\Contracts\ModulePermissionContributor => new class implements \FlexCMS\Sites\Contracts\ModulePermissionContributor {
+        if (interface_exists(ModulePermissionContributor::class)) {
+            $this->app->singleton('forms.permission_contributor', static fn (): ModulePermissionContributor => new class implements ModulePermissionContributor
+            {
                 public function modulePermissions(): array
                 {
                     return ['inbox'];
                 }
             });
-            $this->app->tag('forms.permission_contributor', \FlexCMS\Sites\Contracts\ModulePermissionContributor::class);
+            $this->app->tag('forms.permission_contributor', ModulePermissionContributor::class);
         }
     }
 
@@ -59,16 +68,18 @@ final class FormsServiceProvider extends ServiceProvider
         Route::post('forms/contact/{permit}', static function (Request $request, string $permit) {
             try {
                 $site = app(ResolveSite::class)->handle(SiteInput::http($request));
+
                 return app(PublicExecution::class)->run($site, Viewer::guest(), PublicAction::SubmitForm, function () use ($request, $site, $permit) {
                     // Admission precedes bounded body access. Never materialize an unbounded request body.
                     $bytes = (int) $request->header('Content-Length', 0);
                     $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes,
                         static fn (int $limit) => stream_get_contents($request->getContent(true), $limit));
+
                     return response()->view('forms::receipt', $receipt, 200, ['Cache-Control' => 'private, no-store']);
                 });
             } catch (Denied $e) {
                 return response('Сообщение не принято', $e->getCode(), ['Cache-Control' => 'private, no-store']);
             }
-        })->middleware('web')->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        })->middleware('web')->withoutMiddleware(PreventRequestForgery::class);
     }
 }

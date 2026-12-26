@@ -31,12 +31,12 @@ final class CheckOverride
             && hash_equals((string) $contract->previousBaseHash, hash('sha256', $contract->previousBaseSource));
         $originSnapshotDigestMismatch = $originHashAvailable
             && $contract->previousBaseSource !== null
-            && !$originSourceMatchesDigest;
+            && ! $originSourceMatchesDigest;
         $currentBaseAvailable = $contract->currentBaseHash !== null;
         $baseAvailable = $originSourceMatchesDigest && $currentBaseAvailable;
-        $baseChanged = $baseAvailable && !hash_equals($override->baseHash, (string) $contract->currentBaseHash);
+        $baseChanged = $baseAvailable && ! hash_equals($override->baseHash, (string) $contract->currentBaseHash);
         $originMismatch = $originHashAvailable
-            && !hash_equals($override->baseHash, (string) $contract->previousBaseHash);
+            && ! hash_equals($override->baseHash, (string) $contract->previousBaseHash);
         $basePathMismatch = $contract->expectedBasePath !== null
             && $override->basePath !== $contract->expectedBasePath;
 
@@ -52,11 +52,11 @@ final class CheckOverride
         } elseif ($missingSlots !== []) {
             $compatible = false;
             $status = 'view_contract_mismatch';
-            $reason = 'view_contract_mismatch:missing_required_slot:' . implode(',', $missingSlots) . ':' . $override->overridePath;
+            $reason = 'view_contract_mismatch:missing_required_slot:'.implode(',', $missingSlots).':'.$override->overridePath;
         } elseif ($declaredMissing !== []) {
             $compatible = false;
             $status = 'view_contract_mismatch';
-            $reason = 'view_contract_mismatch:declared_slots_missing:' . implode(',', $declaredMissing) . ':' . $override->overridePath;
+            $reason = 'view_contract_mismatch:declared_slots_missing:'.implode(',', $declaredMissing).':'.$override->overridePath;
         } elseif ($override->assets !== 'inherit' && $override->assetVersion !== $contract->assetVersion) {
             $compatible = false;
             $status = 'asset_version_mismatch';
@@ -73,7 +73,7 @@ final class CheckOverride
             $compatible = false;
             $status = 'base_hash_mismatch';
             $reason = 'base_hash_mismatch';
-        } elseif (!$baseAvailable) {
+        } elseif (! $baseAvailable) {
             $requiresReview = true;
             $status = 'incomplete_base';
             $reason = 'missing_base_snapshot';
@@ -158,8 +158,8 @@ final class CheckOverride
         $m = count($toLines);
         $dp = array_fill(0, $n + 1, array_fill(0, $m + 1, 0));
 
-        for ($i = $n - 1; $i >= 0; --$i) {
-            for ($j = $m - 1; $j >= 0; --$j) {
+        for ($i = $n - 1; $i >= 0; $i--) {
+            for ($j = $m - 1; $j >= 0; $j--) {
                 if ($fromLines[$i] === $toLines[$j]) {
                     $dp[$i][$j] = $dp[$i + 1][$j + 1] + 1;
                 } else {
@@ -176,29 +176,29 @@ final class CheckOverride
 
         while ($i < $n && $j < $m) {
             if ($fromLines[$i] === $toLines[$j]) {
-                ++$i;
-                ++$j;
+                $i++;
+                $j++;
             } elseif ($dp[$i + 1][$j] >= $dp[$i][$j + 1]) {
                 $removed[] = $fromLines[$i];
                 $operations[] = ['op' => 'remove', 'line' => $i + 1, 'text' => $fromLines[$i]];
-                ++$i;
+                $i++;
             } else {
                 $added[] = $toLines[$j];
                 $operations[] = ['op' => 'add', 'line' => $j + 1, 'text' => $toLines[$j]];
-                ++$j;
+                $j++;
             }
         }
 
         while ($i < $n) {
             $removed[] = $fromLines[$i];
             $operations[] = ['op' => 'remove', 'line' => $i + 1, 'text' => $fromLines[$i]];
-            ++$i;
+            $i++;
         }
 
         while ($j < $m) {
             $added[] = $toLines[$j];
             $operations[] = ['op' => 'add', 'line' => $j + 1, 'text' => $toLines[$j]];
-            ++$j;
+            $j++;
         }
 
         return [

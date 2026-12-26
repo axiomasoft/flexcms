@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
-use Illuminate\Support\Facades\DB;
 use CoreX\Context\Data\PhysicalBinding;
 use FlexCMS\Delivery\Trust\CanonicalJson as Json;
+use Illuminate\Support\Facades\DB;
 
 final readonly class InstallPlan
 {
     public string $installation;
+
     public string $site;
+
     public string $account;
+
     public PhysicalBinding $binding;
+
     public string $operation;
+
     public string $digest;
 
     public function __construct(public InstallIntent $intent, public array $schemas)
@@ -29,7 +34,7 @@ final readonly class InstallPlan
             $s->postconditionDigest, $s->verifiedTreeDigest, $s->installPubKey, $s->appDbIdentity, $s->controlDbIdentity,
             $intent->runtime, $intent->password, array_column($schemas, 'planDigest'),
         ]), $intent->key);
-        InstallFailure::check($s->stage1CommitToken === null || hash_equals($this->digest, $s->stage1CommitToken), "commit_token");
+        InstallFailure::check($s->stage1CommitToken === null || hash_equals($this->digest, $s->stage1CommitToken), 'commit_token');
         $this->binding = new PhysicalBinding(Host::id('deployment', $id), Host::id('binding', $id), 1,
             Host::id('incarnation', $id), hash('sha256', 'epoch/'.$this->digest));
     }

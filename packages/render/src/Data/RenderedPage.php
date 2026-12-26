@@ -12,7 +12,7 @@ use FlexCMS\Render\RenderMode;
 final readonly class RenderedPage
 {
     /**
-     * @param list<array<string, mixed>> $trace
+     * @param  list<array<string, mixed>>  $trace
      */
     public function __construct(
         public string $siteId,

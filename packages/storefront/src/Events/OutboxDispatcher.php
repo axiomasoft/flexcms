@@ -7,10 +7,13 @@ namespace FlexStore\Storefront\Events;
 use Closure;
 use Commerz\Outbox\Data\IntegrationEvent;
 use Commerz\Schema\TableNames;
-use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Data\DeliveryAttempt;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -33,6 +36,7 @@ use Throwable;
 final readonly class OutboxDispatcher
 {
     public const int MAX_ATTEMPTS = 3;
+
     public const int LEASE_SECONDS = 300;
 
     public function __construct(
@@ -74,7 +78,7 @@ final readonly class OutboxDispatcher
         ?callable $beforeWriteBack = null,
     ): array {
         // Reaping and claiming span the entire installation, including sites outside the caller's scope.
-        if (app()->bound(SiteScope::class) || app(\FlexCMS\Sites\Context\SiteDataContext::class)->has()) {
+        if (app()->bound(SiteScope::class) || app(SiteDataContext::class)->has()) {
             throw new Denied('store_restricted');
         }
         if ($batch < 1 || $batch > 1000) {
@@ -115,13 +119,13 @@ final readonly class OutboxDispatcher
                 returning m.id, m.event_id, m.type, m.version, m.aggregate_ref,
                           m.payload::text as payload, m.occurred_at, m.attempts, m.available_at, m.available_at::text as lease_until
                 SQL, [
-                    OrderPlacedConsumer::EVENT_TYPE,
-                    self::MAX_ATTEMPTS,
-                    $nowSql,
-                    $batch,
-                    $nowSql,
-                    self::LEASE_SECONDS,
-                ], useReadPdo: false);
+                OrderPlacedConsumer::EVENT_TYPE,
+                self::MAX_ATTEMPTS,
+                $nowSql,
+                $batch,
+                $nowSql,
+                self::LEASE_SECONDS,
+            ], useReadPdo: false);
 
             return [$marker, $nowUtc, $reaped, $rows];
         });
@@ -142,8 +146,9 @@ final readonly class OutboxDispatcher
             $eventId = (string) $row->event_id;
 
             if ($simulateCrashAfterClaim !== null && $simulateCrashAfterClaim($row) === true) {
-                ++$crashed;
+                $crashed++;
                 $outcomes[] = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt, 'result' => 'crashed_after_claim'];
+
                 continue;
             }
 
@@ -181,16 +186,16 @@ final readonly class OutboxDispatcher
             );
             $outcome = ['id' => $id, 'eventId' => $eventId, 'attempt' => $attempt];
             if ($code !== $outcomeKind) {
-                ++$ownershipLost;
+                $ownershipLost++;
                 $outcomes[] = $outcome + ['result' => 'ownership_lost', 'code' => $code];
             } elseif ($code === 'delivered') {
-                ++$delivered;
+                $delivered++;
                 $outcomes[] = $outcome + ['result' => $code, 'receiptId' => $receipt->receiptId];
             } elseif ($code === 'deferred') {
-                ++$deferred;
+                $deferred++;
                 $outcomes[] = $outcome + ['result' => $code, 'delaySeconds' => self::backoffSeconds($attempt), 'code' => $errorCode];
             } else {
-                ++$needsReview;
+                $needsReview++;
                 $outcomes[] = $outcome + ['result' => $code, 'code' => $errorCode, 'permanent' => $permanent];
             }
         }
@@ -247,7 +252,7 @@ final readonly class OutboxDispatcher
             'epoch' => $marker->restore_epoch, 'casUpdated' => 0,
         ];
 
-        if (!Str::isUuid($eventId)) {
+        if (! Str::isUuid($eventId)) {
             return $result + ['status' => 'needs_review', 'code' => 'invalid_receiver_target'];
         }
         // A new claim during GET must invalidate this snapshot even if it has since expired.
@@ -257,9 +262,10 @@ final readonly class OutboxDispatcher
             $lookup = $this->exchange->lookup($attempt);
         } catch (DeliveryException $e) {
             $code = in_array($e->reasonCode, ['hash_mismatch', 'invalid_signature'], true) ? 'receipt_mismatch' : $e->reasonCode;
+
             return $result + ['status' => 'needs_review', 'code' => $code];
         }
-        if (!$lookup->found || $lookup->receipt === null) {
+        if (! $lookup->found || $lookup->receipt === null) {
             return $result + ['status' => 'needs_review', 'code' => 'receipt_mismatch'];
         }
 
@@ -321,14 +327,15 @@ final readonly class OutboxDispatcher
     private function write(ConnectionInterface $connection, Closure $work): mixed
     {
         return $connection->transaction(function () use ($connection, $work) {
-            $dataContext = app(\FlexCMS\Sites\Context\SiteDataContext::class);
-            if (!$dataContext->has()) {
+            $dataContext = app(SiteDataContext::class);
+            if (! $dataContext->has()) {
                 return $work();
             }
             $scope = $dataContext->current();
 
             return app(WorkScopeRunner::class)->run($scope, function () use ($scope, $connection, $work) {
                 app(CurrentWorkScope::class)->assert($scope, $connection);
+
                 return $work();
             });
         });
@@ -354,20 +361,20 @@ final readonly class OutboxDispatcher
     ): string {
         return $this->write($connection, function () use ($connection, $marker, $snapshot, $eventId, $orderId, $now, $action, $errorCode) {
             $locked = $this->consumer->installation($connection, $marker->installation_id, lock: true);
-            if (!$locked || !hash_equals($marker->restore_epoch, $locked->restore_epoch)) {
+            if (! $locked || ! hash_equals($marker->restore_epoch, $locked->restore_epoch)) {
                 return 'stale_epoch';
             }
 
             $table = $this->tables->table('outbox_messages');
             $row = $connection->table($table)->where('event_id', $eventId)->lockForUpdate()->first();
-            if (!$row) {
+            if (! $row) {
                 return 'blocked_missing_order';
             }
-            if (!$snapshot || $row->id !== $snapshot->id) {
+            if (! $snapshot || $row->id !== $snapshot->id) {
                 return 'ownership_lost';
             }
             $manual = $action === 'reconciled';
-            if (!$manual && ($row->type !== $snapshot->type || $row->version !== $snapshot->version
+            if (! $manual && ($row->type !== $snapshot->type || $row->version !== $snapshot->version
                 || $row->aggregate_ref !== $snapshot->aggregate_ref || $row->payload !== $snapshot->payload)) {
                 return 'ownership_lost';
             }
@@ -375,7 +382,7 @@ final readonly class OutboxDispatcher
             $rejected = $action === 'needs_review' && in_array($errorCode, [
                 'unsupported_event_version', 'invalid_event_payload', 'missing_order',
             ], true);
-            if (!$rejected) {
+            if (! $rejected) {
                 if ($row->type !== OrderPlacedConsumer::EVENT_TYPE || (int) $row->version !== OrderPlacedConsumer::EVENT_VERSION
                     || $row->aggregate_ref !== 'order:'.$orderId
                     || (json_decode($row->payload, true, 512, JSON_THROW_ON_ERROR)['order_id'] ?? null) !== $orderId) {

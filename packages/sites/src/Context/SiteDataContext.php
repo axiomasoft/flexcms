@@ -42,6 +42,7 @@ final class SiteDataContext
 
     /**
      * @template T
+     *
      * @param  Closure(DataScope): T  $work
      * @return T
      */

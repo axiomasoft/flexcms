@@ -13,7 +13,7 @@ echo $pdo->query('select pg_backend_pid()')->fetchColumn()."\n";
 try {
     $stmt = $pdo->prepare('insert into dlv_steps (installation_id, operation_id, step, site_id, input_hash, attempt, stage, updated_at)
         values (?,?,?,?,?,1,\'started\',now())');
-    $stmt->execute([$step['installation_id'],$step['operation_id'],$step['step'],$step['site_id'],$step['input_hash']]);
+    $stmt->execute([$step['installation_id'], $step['operation_id'], $step['step'], $step['site_id'], $step['input_hash']]);
     exit(2);
 } catch (PDOException $e) {
     echo $e::class.' '.$e->getCode();

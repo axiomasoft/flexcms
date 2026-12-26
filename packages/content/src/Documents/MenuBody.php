@@ -17,12 +17,12 @@ final readonly class MenuBody
     public static function fromArray(array $data): self
     {
         $rawItems = $data['items'] ?? null;
-        if (!is_array($rawItems) || !array_is_list($rawItems)) {
+        if (! is_array($rawItems) || ! array_is_list($rawItems)) {
             throw new ContentException('invalid_menu_body', 422, 'Menu document requires items array.');
         }
         $items = [];
         foreach ($rawItems as $item) {
-            if (!is_array($item)) {
+            if (! is_array($item)) {
                 throw new ContentException('invalid_menu_item', 422, 'Menu item must be an object.');
             }
             $items[] = InternalLink::fromArray($item);

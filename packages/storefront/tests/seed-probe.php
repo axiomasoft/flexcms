@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Delivery\Installation\{Host, InstallFailure, InstallIntent, PlanInstall, RunInstall};
+use FlexCMS\Delivery\Installation\Host;
+use FlexCMS\Delivery\Installation\InstallFailure;
+use FlexCMS\Delivery\Installation\InstallIntent;
+use FlexCMS\Delivery\Installation\PlanInstall;
+use FlexCMS\Delivery\Installation\RunInstall;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +28,8 @@ try {
     $trace['input'] = hash('sha256', $plan->digest.'/storefront.v1');
     $sql = 'select pg_backend_pid() as pid, pg_current_xact_id()::text as xid';
     DB::listen(static function (QueryExecuted $event) use (&$trace, $mode, $sql) {
-        if (!preg_match('/^insert into "(cmz_stock_movements|dlv_steps)"/i', $event->sql, $match)
-            || ($match[1] === 'dlv_steps' && !in_array('storefront.v1', $event->bindings, true))) {
+        if (! preg_match('/^insert into "(cmz_stock_movements|dlv_steps)"/i', $event->sql, $match)
+            || ($match[1] === 'dlv_steps' && ! in_array('storefront.v1', $event->bindings, true))) {
             return;
         }
         $trace['writes'][$match[1]] = $event->connection->selectOne($sql);
@@ -37,7 +41,7 @@ try {
         }
     });
     app('events')->listen('installation.boundary', static function (string $point) use (&$trace, $mode, $sql) {
-        if (!in_array($point, ['before.seed', 'effect.storefront', 'after.seed'], true)) {
+        if (! in_array($point, ['before.seed', 'effect.storefront', 'after.seed'], true)) {
             return;
         }
         $trace['events'][] = $point;

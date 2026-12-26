@@ -27,6 +27,7 @@ final readonly class RefreshProcesses
         foreach ($processes as $proc) {
             if (! is_int($proc['pid'] ?? null) || $proc['pid'] <= 0) {
                 $invalidPid = true;
+
                 continue;
             }
             if (($proc['releaseId'] ?? '') !== $pointer->releaseId) {

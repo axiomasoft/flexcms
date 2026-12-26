@@ -1,36 +1,39 @@
 <?php
+
 declare(strict_types=1);
+
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
+use FlexStore\Storefront\SchemaSets;
 
 require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';
 
 $workspace = (new ReadWorkspace)->read(__DIR__.'/../../profiles/workspace.json');
 $plan = (new CompileProfile)->handle(new ProfileInput($argv[1], getcwd(), $workspace));
-foreach (['bootstrap/cache','storage/framework/views','storage/framework/cache','storage/logs','config','public'] as $dir) {
-    if (!is_dir($dir)) {
+foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache', 'storage/logs', 'config', 'public'] as $dir) {
+    if (! is_dir($dir)) {
         mkdir($dir, 0755, true);
     }
 }
-foreach (['corex'=>'corex','corex-access'=>'corex-access','packman'=>'packman','modules'=>'packman-modules'] as $key => $package) {
+foreach (['corex' => 'corex', 'corex-access' => 'corex-access', 'packman' => 'packman', 'modules' => 'packman-modules'] as $key => $package) {
     copy("vendor/axiomasoft/$package/config/$key.php", "config/$key.php");
 }
 copy(__DIR__.'/../../app/Bridge/Boot/app.php', 'bootstrap/app.php');
-foreach (['ProfileBootPlan','ProfileRuntimeContextAdapter','ProfileServiceProvider','CapturedApplication'] as $class) {
+foreach (['ProfileBootPlan', 'ProfileRuntimeContextAdapter', 'ProfileServiceProvider', 'CapturedApplication'] as $class) {
     copy(__DIR__."/../../app/Bridge/Boot/$class.php", "bootstrap/$class.php");
 }
 $copyTree = static function (string $source, string $dest) use (&$copyTree): void {
-    check(!is_link($source), "symlink $source");
-    if (!is_dir($dest)) {
+    check(! is_link($source), "symlink $source");
+    if (! is_dir($dest)) {
         mkdir($dest, 0755, true);
     }
     foreach (new \FilesystemIterator($source, \FilesystemIterator::SKIP_DOTS) as $item) {
         $target = $dest.'/'.$item->getFilename();
-        check(!$item->isLink(), "symlink $target");
+        check(! $item->isLink(), "symlink $target");
         if ($item->isDir()) {
             $copyTree($item->getPathname(), $target);
         } elseif ($item->isFile()) {
@@ -56,12 +59,12 @@ foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
 }
 LocalAutoload::write(getcwd());
 LocalAutoload::register(getcwd());
-if (!is_dir('profiles')) {
+if (! is_dir('profiles')) {
     mkdir('profiles', 0755, true);
 }
 copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
 if ($plan->profile === 'store') {
-    $map = \FlexStore\Storefront\SchemaSets::extend(readJson('profiles/schema-map.json'),
+    $map = SchemaSets::extend(readJson('profiles/schema-map.json'),
         readJson(__DIR__.'/../../packages/storefront/schema-delta.json'));
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
@@ -87,7 +90,7 @@ if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     LocalAutoload::register(getcwd());
     // SitePanel registers Extensions after Sites. RunInstall compares the ordered registry.
     $name = (new DeclarativeBlockModule)->manifest()->composerName;
-    check(!array_key_exists($name, $modules), "duplicate module $name");
+    check(! array_key_exists($name, $modules), "duplicate module $name");
     $modules[$name] = DeclarativeBlockModule::class;
     $map = SchemaComposition::build(readJson('profiles/schema-map.json'), $plan->profile, getcwd(), SchemaComposition::CURRENT);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -100,12 +103,12 @@ if ($current) {
     $plan = prepareCurrent($plan, $copyTree, $argv[3], $argv[4]);
 }
 $fields = get_object_vars($plan);
-if (!$current) {
+if (! $current) {
     unset($fields['release']);
 }
-$bytes = json_encode($fields, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+$bytes = json_encode($fields, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 check(file_put_contents('bootstrap/plan.json', $bytes) === strlen($bytes), 'write boot plan');
-if (!$current) {
+if (! $current) {
     file_put_contents('artisan', <<<'PHP'
 #!/usr/bin/env php
 <?php

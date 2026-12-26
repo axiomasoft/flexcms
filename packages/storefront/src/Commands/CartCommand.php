@@ -6,8 +6,11 @@ namespace FlexStore\Storefront\Commands;
 
 use Commerz\Operations\Contracts\OperationReceipts;
 use Commerz\Operations\Fingerprint;
-use Commerz\Sales\Carts\Data\{CartId, CartView};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use Commerz\Sales\Carts\Data\CartId;
+use Commerz\Sales\Carts\Data\CartView;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
@@ -22,16 +25,16 @@ abstract readonly class CartCommand
     {
         return $this->access->write($site, $viewer, function () use ($site, $viewer, $key, $input) {
             $refs = $this->binding->resolve($site);
-            if (!$this instanceof CreateCart) {
-                if (!Str::isUuid($input['cartId'] ?? null)) {
+            if (! $this instanceof CreateCart) {
+                if (! Str::isUuid($input['cartId'] ?? null)) {
                     throw new InvalidArgumentException;
                 }
                 $this->access->assertOwned($site, $viewer, new CartId($input['cartId']));
-                if (!is_int($input['expectedVersion'] ?? null) || $input['expectedVersion'] < 1) {
+                if (! is_int($input['expectedVersion'] ?? null) || $input['expectedVersion'] < 1) {
                     throw new InvalidArgumentException;
                 }
             }
-            if (!Str::isUuid($key) || count($input) !== static::FIELDS) {
+            if (! Str::isUuid($key) || count($input) !== static::FIELDS) {
                 throw new InvalidArgumentException;
             }
             $result = $this->receipts->once(
@@ -41,6 +44,7 @@ abstract readonly class CartCommand
                         throw new Denied('store_restricted');
                     }
                     $this->binding->verify($refs);
+
                     return $this->apply($site, $viewer, $refs, $input);
                 },
                 static fn (array $value) => $value,
@@ -49,6 +53,7 @@ abstract readonly class CartCommand
             if ($this instanceof CreateCart) {
                 $this->access->assertOwned($site, $viewer, new CartId($result['id']));
             }
+
             return $result;
         });
     }

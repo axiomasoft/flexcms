@@ -32,24 +32,25 @@ final class ImageContainer
                 return false;
             }
             $marker = ord($bytes[$i++]);
-            if ($scan && ($marker === 0 || ($marker >= 0xd0 && $marker <= 0xd7))) {
+            if ($scan && ($marker === 0 || ($marker >= 0xD0 && $marker <= 0xD7))) {
                 continue;
             }
-            if ($marker === 0xd9) {
+            if ($marker === 0xD9) {
                 return $seen && $i === $length;
             }
-            if ($marker === 0xd8 || $marker === 0 || $i + 2 > $length
-                || ($output && (($marker >= 0xe1 && $marker <= 0xef) || $marker === 0xfe))) {
+            if ($marker === 0xD8 || $marker === 0 || $i + 2 > $length
+                || ($output && (($marker >= 0xE1 && $marker <= 0xEF) || $marker === 0xFE))) {
                 return false;
             }
             $size = unpack('n', $bytes, $i)[1];
             if ($size < 2 || $size > $length - $i) {
                 return false;
             }
-            $scan = $marker === 0xda;
+            $scan = $marker === 0xDA;
             $seen = $seen || $scan;
             $i += $size;
         }
+
         return false;
     }
 
@@ -68,6 +69,7 @@ final class ImageContainer
                 return $size === 0 && $i === $length;
             }
         }
+
         return false;
     }
 }

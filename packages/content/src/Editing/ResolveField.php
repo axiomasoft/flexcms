@@ -15,19 +15,19 @@ final class ResolveField
      * Resolves a field across C4 source layers from strongest to weakest.
      * Preserves explicit null, false, 0, and [] while continuing search only on missing keys.
      *
-     * @param array<string, array<string, mixed>> $layers
+     * @param  array<string, array<string, mixed>>  $layers
      * @return array{present: true, value: mixed, source: string, locked: bool}|array{present: false}
      */
     public function handle(string $field, array $layers, callable $accepts): array
     {
         foreach (self::LAYER_ORDER as $source) {
             $values = $layers[$source] ?? [];
-            if (!is_array($values) || !array_key_exists($field, $values)) {
+            if (! is_array($values) || ! array_key_exists($field, $values)) {
                 continue;
             }
 
             $value = $values[$field];
-            if (!$accepts($value)) {
+            if (! $accepts($value)) {
                 throw new ContentException(
                     'field_out_of_range',
                     422,
@@ -51,8 +51,8 @@ final class ResolveField
      * Produces full N07 origin explanation including the layer ladder, value after resetting local override,
      * preview comparison (e.g. w1=6 vs w2=8), and diagnostics for shadowed out-of-range values.
      *
-     * @param array<string, array<string, mixed>> $layers
-     * @param array<string, mixed> $previewShared
+     * @param  array<string, array<string, mixed>>  $layers
+     * @param  array<string, mixed>  $previewShared
      */
     public function explain(
         string $field,
@@ -68,13 +68,13 @@ final class ResolveField
             $values = $layers[$source] ?? [];
             $has = is_array($values) && array_key_exists($field, $values);
             $val = $has ? $values[$field] : null;
-            $valid = !$has || (bool) $accepts($val);
+            $valid = ! $has || (bool) $accepts($val);
             $ladder[$source] = [
                 'present' => $has,
                 'value' => $val,
                 'valid' => $valid,
             ];
-            if ($has && !$valid) {
+            if ($has && ! $valid) {
                 $shadowedViolations[] = [
                     'source' => $source,
                     'field' => $field,
@@ -114,7 +114,7 @@ final class ResolveField
     }
 
     /**
-     * @param array<string, array<string, mixed>> $layers
+     * @param  array<string, array<string, mixed>>  $layers
      * @return array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string}
      */
     private function tryResolve(string $field, array $layers, callable $accepts): array

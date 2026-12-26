@@ -6,7 +6,11 @@ namespace Tests\Acceptance\Wave2;
 
 use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Context\Laravel\WorkAuthentication;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\SitesModule;
 use FlexStore\Storefront\Installation\StorefrontInstallStep;
 use FlexStore\Storefront\StorefrontServiceProvider;
@@ -35,6 +39,7 @@ final class VerifiedProfileRightsTest extends SiteCase
     private function firstSite(VerifiedInstall $install): FirstAdminInput
     {
         $site = app(CreateFirstSite::class)->handle($install, new SiteSeed(self::A, 'a.test'));
+
         return new FirstAdminInput($site->key, 'admin', 'admin-pass');
     }
 
@@ -59,7 +64,7 @@ final class VerifiedProfileRightsTest extends SiteCase
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])->pluck('state')->all());
     }
 
-    public function testProfileSurvivesEnvironmentChange(): void
+    public function test_profile_survives_environment_change(): void
     {
         $profile = getenv('PROFILE');
         $plan = ProfileBootPlan::fromVerifiedFile(base_path('bootstrap/plan.json'));
@@ -88,7 +93,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         }
     }
 
-    public function testPlanAndRegisteredBridgeMustAgree(): void
+    public function test_plan_and_registered_bridge_must_agree(): void
     {
         VerifiedInstall::run(function ($install) {
             $input = $this->firstSite($install);
@@ -112,7 +117,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         });
     }
 
-    public function testForeignChannelCannotProvisionAdminOrResolveSite(): void
+    public function test_foreign_channel_cannot_provision_admin_or_resolve_site(): void
     {
         VerifiedInstall::run(function ($install) {
             $input = $this->firstSite($install);
@@ -132,7 +137,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         });
     }
 
-    public function testBadDigestStopsBootstrap(): void
+    public function test_bad_digest_stops_bootstrap(): void
     {
         $digest = getenv('PROFILE_PLAN_SHA256');
         $before = $this->snapshot();
@@ -148,7 +153,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         self::assertSame($before, $this->snapshot());
     }
 
-    public function testAssignmentRollsBackAndResumesWithSameInput(): void
+    public function test_assignment_rolls_back_and_resumes_with_same_input(): void
     {
         VerifiedInstall::run(function ($install) {
             $input = $this->firstSite($install);
@@ -184,7 +189,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         });
     }
 
-    public function testOrdersRequireStoreAndExplicitPermission(): void
+    public function test_orders_require_store_and_explicit_permission(): void
     {
         $store = app(ProfileBootPlan::class)->profile === 'store';
         if ($store) {
@@ -196,8 +201,7 @@ final class VerifiedProfileRightsTest extends SiteCase
         if ($store) {
             DB::table('dlv_installations')->update(['stage' => 'installing']);
             try {
-                VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () =>
-                    $this->staff(fn () => app(StorefrontInstallStep::class)->handle($this->a, $install, $this->seedPlan))));
+                VerifiedInstall::run(fn ($install) => app(WorkAuthentication::class)->run($this->admin, fn () => $this->staff(fn () => app(StorefrontInstallStep::class)->handle($this->a, $install, $this->seedPlan))));
             } finally {
                 DB::table('dlv_installations')->update(['stage' => 'ready']);
             }

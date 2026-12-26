@@ -9,7 +9,6 @@ use DateTimeZone;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Publication\Contracts\GenerationRepository;
@@ -42,7 +41,7 @@ final class PrepareExtensionFallback
         private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
     public function handle(
@@ -252,9 +251,9 @@ final class PrepareExtensionFallback
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param array<string, true> $blockTypes
-     * @param list<string> $matched
+     * @param  array<string, Slot>  $slots
+     * @param  array<string, true>  $blockTypes
+     * @param  list<string>  $matched
      */
     private function findMatchingPlacements(array $slots, array $blockTypes, array &$matched): void
     {

@@ -12,6 +12,7 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\Crypt;
@@ -23,10 +24,10 @@ use Illuminate\Support\Facades\Crypt;
 final class DraftSaveCoordinator
 {
     /**
-     * @param list<array<string, mixed>> $pendingLocalEdits
-     * @param callable(SiteScope): DraftDocument $loadDraft
-     * @param callable(SiteScope): DraftDocument $originalDraft
-     * @param callable(SiteScope, \FlexCMS\Sites\Auth\SiteUser): string $bindingOf
+     * @param  list<array<string, mixed>>  $pendingLocalEdits
+     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(SiteScope): DraftDocument  $originalDraft
+     * @param  callable(SiteScope, SiteUser): string  $bindingOf
      */
     public function save(
         EditPage $page,
@@ -72,6 +73,7 @@ final class DraftSaveCoordinator
                 if ($patch->isEmpty() && $page->resumeRevision === null) {
                     $page->status = 'loaded';
                     $page->hasUnsavedChanges = false;
+
                     return;
                 }
                 $inFlightPatch = $patch;
@@ -90,10 +92,11 @@ final class DraftSaveCoordinator
 
             $transportHook = app()->bound(SaveTransportHook::class)
                 ? app(SaveTransportHook::class)
-                : new NoopSaveTransportHook();
+                : new NoopSaveTransportHook;
             if ($transportHook->shouldDropAfterWrite($scope, $patch, $receipt)) {
                 $page->status = 'unknown';
                 $page->hasUnsavedChanges = true;
+
                 return;
             }
 
@@ -166,6 +169,7 @@ final class DraftSaveCoordinator
                         $originalSections,
                         $patch,
                     );
+
                     return;
                 }
                 $page->conflictDetails = [

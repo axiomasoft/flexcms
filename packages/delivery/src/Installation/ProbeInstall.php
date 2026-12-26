@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
-use FlexCMS\Delivery\Installation\InstallFailure as Guard;
+use Dom\HTMLDocument;
 use FlexCMS\Delivery\Bootstrap\Preflight;
 use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
+use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Support\Facades\{DB, Queue};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 
 final class ProbeInstall
 {
@@ -17,8 +19,9 @@ final class ProbeInstall
     {
         $extensions = [...Preflight::BASE_EXTENSIONS, ...Preflight::PROFILE_EXTENSIONS];
         Guard::check(array_all($extensions, static fn ($name) => extension_loaded($name)), 'missing_extensions');
-        return ['php'=>PHP_VERSION, 'plan'=>hash_file('sha256', $root.'/bootstrap/plan.json'),
-            'public'=>realpath($root.'/public'), 'extensions'=>$extensions, 'sapi'=>PHP_SAPI];
+
+        return ['php' => PHP_VERSION, 'plan' => hash_file('sha256', $root.'/bootstrap/plan.json'),
+            'public' => realpath($root.'/public'), 'extensions' => $extensions, 'sapi' => PHP_SAPI];
     }
 
     public function preflight(InstallPlan $plan): void
@@ -37,8 +40,8 @@ final class ProbeInstall
         $intent = $plan->intent;
         $current = $intent->location->currentLink;
         $plan->boundary('before.current');
-        if (!is_link($current)) {
-            Guard::check(!file_exists($current) && @symlink(base_path(), $current), 'current_switch');
+        if (! is_link($current)) {
+            Guard::check(! file_exists($current) && @symlink(base_path(), $current), 'current_switch');
         }
         Guard::check(readlink($current) === base_path() && realpath($current.'/public') === public_path(), 'current_mismatch');
         $plan->boundary('after.current');
@@ -67,11 +70,11 @@ final class ProbeInstall
             [$status, $login] = $fpm->request('/admin/login');
             Guard::check($status === 200 && str_contains($login, 'name="login_key"')
                 && str_contains($login, 'type="password"'), 'login_http_'.$status);
-            $doc = \Dom\HTMLDocument::createFromString($login, LIBXML_NOERROR);
+            $doc = HTMLDocument::createFromString($login, LIBXML_NOERROR);
             $token = $doc->querySelector('form[action="/admin/login"] input[name="_token"]')?->getAttribute('value');
-            Guard::check((bool)$token, 'login_form');
-            [$status,, $headers] = $fpm->request('/admin/login', ['_token'=>$token,
-                'login_key'=>$intent->config['adminEmail'],'password'=>$intent->password]);
+            Guard::check((bool) $token, 'login_form');
+            [$status,, $headers] = $fpm->request('/admin/login', ['_token' => $token,
+                'login_key' => $intent->config['adminEmail'], 'password' => $intent->password]);
             Guard::check($status === 302 && ($headers['location'] ?? '') === 'https://'.$intent->receipt->domain.'/admin', 'credentials_http_'.$status);
             [$status, $panel] = $fpm->request('/admin');
             $hasCommerce = app()->bound(SiteCapabilities::class) && app(SiteCapabilities::class)->has('commerce');
@@ -80,12 +83,14 @@ final class ProbeInstall
                 && str_contains($panel, 'data-active-path')
                 && str_contains($panel, 'href="/admin/orders"') === $hasCommerce, 'panel_http_'.$status);
             [$status, $closed] = $fpm->request('/install');
-            Guard::check($status === 403 && !str_contains($closed, '<form'), 'install_http_'.$status);
+            Guard::check($status === 403 && ! str_contains($closed, '<form'), 'install_http_'.$status);
             [$status] = $fpm->request('/admin/login', [], 'foreign.invalid');
             Guard::check($status === 404, 'foreign_http_'.$status);
-            return ['release'=>$intent->state->desiredRelease, 'generation'=>$page['generation'], 'page'=>hash('sha256',$html), 'panel'=>hash('sha256',$panel)];
+
+            return ['release' => $intent->state->desiredRelease, 'generation' => $page['generation'], 'page' => hash('sha256', $html), 'panel' => hash('sha256', $panel)];
         });
         $plan->boundary('after.probe');
+
         return $result;
     }
 }

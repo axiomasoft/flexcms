@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Installation;
 
-use FlexCMS\Sites\{ResolveSite, SiteInput};
+use FlexCMS\Delivery\Release\WriteBarrier;
 use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 $root = dirname(__DIR__);
 $private = getenv('FLEXCMS_CLOSED_POOL', true);
-if (PHP_SAPI !== 'fpm-fcgi' || !$private || realpath($_SERVER['DOCUMENT_ROOT']) !== __DIR__) {
+if (PHP_SAPI !== 'fpm-fcgi' || ! $private || realpath($_SERVER['DOCUMENT_ROOT']) !== __DIR__) {
     http_response_code(503);
     exit;
 }
@@ -22,18 +25,18 @@ InstallFailure::check($host['tree'] === $root, 'wrong_tree');
 if ($_SERVER['REQUEST_URI'] === '/_deployment') {
     // Only a dedicated pool can supply the startup pin. FastCGI request parameters cannot set it.
     $pin = getenv('FLEXCMS_POOL_PLAN', true);
-    if (!$pin || ($_SERVER['FLEXCMS_LOCAL_PROBE'] ?? null) !== '1' || $_SERVER['REMOTE_ADDR'] !== '127.0.0.1'
+    if (! $pin || ($_SERVER['FLEXCMS_LOCAL_PROBE'] ?? null) !== '1' || $_SERVER['REMOTE_ADDR'] !== '127.0.0.1'
         || $_SERVER['REQUEST_METHOD'] !== 'GET' || $_SERVER['HTTP_HOST'] !== $host['domain']
-        || !hash_equals($host['plan'], $pin) || !hash_equals($pin, hash_file('sha256', $root.'/bootstrap/plan.json'))) {
+        || ! hash_equals($host['plan'], $pin) || ! hash_equals($pin, hash_file('sha256', $root.'/bootstrap/plan.json'))) {
         http_response_code(404);
         exit;
     }
-    $barrier = new \FlexCMS\Delivery\Release\WriteBarrier();
+    $barrier = new WriteBarrier;
     header('Content-Type: application/json');
     header('Cache-Control: no-store');
-    echo json_encode(['pid'=>getmypid(), 'php'=>PHP_VERSION_ID, 'plan'=>$pin,
-        'barrier'=>getenv($barrier::ENV_BARRIER_FILE, true) === dirname($private).'/shared/write-barrier.json'
-            ? (int)$barrier->isWriteBlocked() : -1]);
+    echo json_encode(['pid' => getmypid(), 'php' => PHP_VERSION_ID, 'plan' => $pin,
+        'barrier' => getenv($barrier::ENV_BARRIER_FILE, true) === dirname($private).'/shared/write-barrier.json'
+            ? (int) $barrier->isWriteBlocked() : -1]);
     exit;
 }
 if ($_SERVER['REQUEST_URI'] === '/_environment') {
@@ -44,7 +47,7 @@ if ($_SERVER['REQUEST_URI'] === '/_environment') {
 require_once $root.'/vendor/autoload.php';
 $app = Host::application($private, $host, trim(InstallIntent::file(dirname($private).'/shared/secrets/app.key')));
 $app->booted(static function () use ($host) {
-    $marker = \Illuminate\Support\Facades\DB::table('dlv_installations')->sole();
+    $marker = DB::table('dlv_installations')->sole();
     if ($marker->stage === 'installing') {
         VerifiedInstall::closedProbe();
     } else {
@@ -57,6 +60,7 @@ $app->booted(static function () use ($host) {
     });
     Route::get('/install', static function (Request $request) {
         app(ResolveSite::class)->handle(SiteInput::http($request));
+
         return response('<!doctype html><html lang="ru"><body><main>Установка закрыта</main></body></html>', 403);
     });
 });

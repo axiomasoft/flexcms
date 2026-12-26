@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Http;
 
+use FlexCMS\Content\CreatePage;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
-use FlexCMS\Content\Documents\{DocumentKey, NodeKind, RevisionKey};
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Content\Preview\DraftVersion;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewSelection;
+use FlexCMS\Content\Preview\PreviewSession;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Content\CreatePage;
+use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
 use FlexCMS\Sites\Denied;
@@ -49,8 +52,8 @@ final readonly class ContentRoutes
         private SaveDraft $saveDraft,
         private IssuePreview $issuePreview,
         private ResolveSelection $resolveSelection,
-        private ContentAuthorizer $authorizer = new ContentAuthorizer(),
-        private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private ContentAuthorizer $authorizer = new ContentAuthorizer,
+        private StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
 
     public function register(Router $router): void
@@ -99,9 +102,11 @@ final readonly class ContentRoutes
                     $payload['operationKey'] = $header;
                 }
                 $locale = $payload['locale'] ?? $locale;
+
                 return $payload;
             });
             $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+
             return $request->expectsJson()
                 ? response()->json(['nodeId' => $nodeId, 'editorUrl' => $url], 201, IssuePreview::SECURITY_HEADERS)
                 : redirect($url, 303)->withHeaders(IssuePreview::SECURITY_HEADERS);
@@ -112,41 +117,42 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'page.resume', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
             $rows = app(DocumentRows::class);
-            if (!in_array($rows->findNode($scope, $nodeId)['kind'] ?? null, [NodeKind::Page, NodeKind::Menu], true)) {
+            if (! in_array($rows->findNode($scope, $nodeId)['kind'] ?? null, [NodeKind::Page, NodeKind::Menu], true)) {
                 throw new ContentException('hidden', 404, 'Page not found in this site.');
             }
             $payload = $request->isJson() ? $this->decodeBody($request) : array_diff_key($request->post(), ['_token' => true]);
             foreach (array_keys($payload) as $field) {
-                if (!in_array($field, ['operationKey', 'locale', 'revision', 'operations'], true)) {
+                if (! in_array($field, ['operationKey', 'locale', 'revision', 'operations'], true)) {
                     throw new ContentException('unknown_field', 422, 'Unknown resume field.');
                 }
             }
             $locale = $payload['locale'] ?? $scope->locale;
             $operationKey = $request->header('Idempotency-Key') ?? ($payload['operationKey'] ?? null);
-            if (!is_string($locale) || !is_string($operationKey)) {
+            if (! is_string($locale) || ! is_string($operationKey)) {
                 throw new ContentException('invalid_input', 422, 'Language and repeat key are required.');
             }
             $key = new DocumentKey($scope, $nodeId, $locale);
             $revision = $payload['revision'] ?? null;
-            if (!$request->isJson() && is_string($revision) && preg_match('/^[1-9][0-9]{0,8}$/', $revision) === 1) {
+            if (! $request->isJson() && is_string($revision) && preg_match('/^[1-9][0-9]{0,8}$/', $revision) === 1) {
                 $revision = (int) $revision;
             }
-            if (!is_int($revision) || $revision < 1) {
+            if (! is_int($revision) || $revision < 1) {
                 throw new ContentException('invalid_revision', 422, 'Choose a saved revision.');
             }
             $initial = $rows->read($scope, new RevisionKey($key, $revision))->toDraftDocument();
             $operations = $payload['operations'] ?? [];
-            if (!is_array($operations) || ($operations !== [] && $initial->kind !== NodeKind::Menu)) {
+            if (! is_array($operations) || ($operations !== [] && $initial->kind !== NodeKind::Menu)) {
                 throw new ContentException('invalid_input', 422, 'Only menu repair operations are supported on resume.');
             }
             foreach ($operations as $operation) {
-                if (!is_array($operation) || ($operation['op'] ?? null) !== 'set_menu_items') {
+                if (! is_array($operation) || ($operation['op'] ?? null) !== 'set_menu_items') {
                     throw new ContentException('invalid_input', 422, 'Menu resume requires set_menu_items.');
                 }
             }
             $receipt = $this->saveDraft->handle($scope, $viewer,
                 new DraftPatch($nodeId, $locale, 0, app(BlockRegistry::class)->releaseId, $operationKey, $operations), $initial);
             $url = '/admin/content/editor/'.$nodeId.'?locale='.rawurlencode($locale);
+
             return $request->expectsJson()
                 ? response()->json($receipt->toArray() + ['editorUrl' => $url], 200, IssuePreview::SECURITY_HEADERS)
                 : redirect($url, 303)->withHeaders(IssuePreview::SECURITY_HEADERS);
@@ -193,7 +199,7 @@ final readonly class ContentRoutes
             $locale = is_string($payload['locale'] ?? null) ? $payload['locale'] : $scope->locale;
             $theme = is_string($payload['theme'] ?? null) ? $payload['theme'] : 'agency';
             $siteAlias = is_string($payload['siteAlias'] ?? null) ? $payload['siteAlias'] : null;
-            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
+            $sessionId = PreviewSession::current();
 
             $ticket = $this->issuePreview->handle(
                 scope: $scope,
@@ -215,8 +221,8 @@ final readonly class ContentRoutes
 
     private function renderPreviewEndpoint(Request $request, string $ticket): Response
     {
-        return $this->guarded($request, 'preview.render', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request, $ticket): Response {
-            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
+        return $this->guarded($request, 'preview.render', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($ticket): Response {
+            $sessionId = PreviewSession::current();
             $redeemed = $this->issuePreview->redeemHtml($scope, $viewer, $ticket, $sessionId);
 
             return response($redeemed['html'], 200, $redeemed['headers'] + ['Content-Type' => 'text/html; charset=UTF-8']);
@@ -227,7 +233,7 @@ final readonly class ContentRoutes
     {
         return $this->guarded($request, 'preview.select', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
-            $sessionId = \FlexCMS\Content\Preview\PreviewSession::current();
+            $sessionId = PreviewSession::current();
             $ticketToken = is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '';
             $origin = is_string($payload['origin'] ?? null) ? $payload['origin'] : null;
 
@@ -236,7 +242,7 @@ final readonly class ContentRoutes
 
             $allowed = ['ticket', 'marker', 'origin', 'itemKey'];
             foreach (array_keys($payload) as $k) {
-                if (!in_array($k, $allowed, true)) {
+                if (! in_array($k, $allowed, true)) {
                     throw new ContentException('unknown_field', 422, "Unknown selection field '{$k}'.");
                 }
             }
@@ -296,7 +302,7 @@ final readonly class ContentRoutes
     }
 
     /**
-     * @param callable(SiteScope, Viewer): Response $action
+     * @param  callable(SiteScope, Viewer): Response  $action
      */
     private function guarded(
         Request $request,
@@ -314,7 +320,7 @@ final readonly class ContentRoutes
 
             // STEP 2: Authentication BEFORE payload!
             $user = auth()->user();
-            if (!$user instanceof SiteUser) {
+            if (! $user instanceof SiteUser) {
                 throw new ContentException('authentication_required', 401, 'Authentication required.');
             }
 
@@ -344,7 +350,7 @@ final readonly class ContentRoutes
     }
 
     /**
-     * @param list<array<string, mixed>> $errors
+     * @param  list<array<string, mixed>>  $errors
      */
     private function problemResponse(
         string $operation,
@@ -389,6 +395,7 @@ final readonly class ContentRoutes
             if ($all === []) {
                 throw new ContentException('invalid_input', 422, 'Request JSON body is required.');
             }
+
             return $all;
         }
 

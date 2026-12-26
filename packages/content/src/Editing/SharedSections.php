@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use FlexCMS\Content\Documents\{DocumentKey, NodeKind, RevisionKey, SectionBody};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /** Reads the site's section documents; never accepts browser-supplied section values. */
 final readonly class SharedSections
@@ -26,6 +31,7 @@ final readonly class SharedSections
             }
             $this->load($scope, $viewer, $locale, $id, $sections, []);
         }
+
         return $sections;
     }
 
@@ -35,6 +41,7 @@ final readonly class SharedSections
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         $sections = [];
         $this->load($scope, $viewer, $locale, $id, $sections, [], $forWrite, $activeDrafts);
+
         return $sections;
     }
 
@@ -60,13 +67,13 @@ final readonly class SharedSections
             : $this->rows->readDraft($scope, $key);
         $usesDraft = $draft !== null && ($activeDrafts || $revision === 0);
         $document = $usesDraft ? $draft : ($revision > 0 ? $this->rows->read($scope, new RevisionKey($key, $revision)) : null);
-        if (!$document?->body instanceof SectionBody) {
+        if (! $document?->body instanceof SectionBody) {
             throw new ContentException('unknown_section', 422, 'Section has no document in this language.');
         }
         $values = $document->body->values;
         if (isset($values['preset'])) {
             $parent = $values['preset'];
-            if (!is_string($parent)) {
+            if (! is_string($parent)) {
                 throw new ContentException('invalid_preset', 422, 'Invalid section reference.');
             }
             $this->load($scope, $viewer, $locale, $parent, $sections, [...$stack, $id], $forWrite, $activeDrafts);

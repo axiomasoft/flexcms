@@ -198,6 +198,7 @@ final readonly class DistrictBatchUpdater
                     'district' => null,
                     'sourceDigest' => $item['source_digest'],
                 ];
+
                 continue;
             }
 

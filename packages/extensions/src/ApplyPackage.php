@@ -9,7 +9,12 @@ use FlexCMS\Delivery\Trust\TrustException;
 use FlexCMS\Extensions\Packman\EnsureHandler;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SiteKey, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteKey;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ApplyPackage
@@ -28,8 +33,7 @@ final readonly class ApplyPackage
                 throw new Denied('lease_lost', 409);
             }
             $user = app(SiteUserProvider::class)->member($site, $claim->subject_id, $claim->member_version);
-            app(WorkAuthentication::class)->run($user, fn () =>
-                app(SiteExecution::class)->run($site, Viewer::authenticated($site), fn () => $this->apply($site, $claim)));
+            app(WorkAuthentication::class)->run($user, fn () => app(SiteExecution::class)->run($site, Viewer::authenticated($site), fn () => $this->apply($site, $claim)));
         } catch (Denied|TrustException $e) {
             if ($e->getMessage() === 'lease_lost') {
                 throw $e;
@@ -49,6 +53,7 @@ final readonly class ApplyPackage
         $viewer = Viewer::authenticated($site);
         $purchase = Access::write($site, $viewer, 'install', function ($release) use ($site, $claim) {
             $this->lock($claim);
+
             return Catalog::confirm($site, $claim, $release);
         });
         $this->store->read($purchase, true);
@@ -63,7 +68,7 @@ final readonly class ApplyPackage
             $package = $key + ['version' => $purchase->version, 'publisher' => $purchase->publisher,
                 'digest' => $purchase->digest, 'renderer' => 'notice.v1'];
             DB::table('ext_packages')->insertOrIgnore($package + ['prepared_at' => DB::raw('clock_timestamp()')]);
-            if (!DB::table('ext_packages')->where($package)->exists()
+            if (! DB::table('ext_packages')->where($package)->exists()
                 || DB::table('ext_packages')->where($key)->where('publisher', '<>', $purchase->publisher)->exists()) {
                 throw new Denied('conflict');
             }
@@ -76,7 +81,7 @@ final readonly class ApplyPackage
         // A process that lost ownership never undoes a shared enable.
         Access::write($site, $viewer, 'install', function ($release) use ($site, $claim, $purchase) {
             $this->lock($claim);
-            if (!$this->handler->enabled() || Catalog::confirm($site, $claim, $release) != $purchase) {
+            if (! $this->handler->enabled() || Catalog::confirm($site, $claim, $release) != $purchase) {
                 throw new Denied('grant');
             }
             $values = [
@@ -98,7 +103,7 @@ final readonly class ApplyPackage
 
     private function lock(object $claim): void
     {
-        if (!$this->leases->owned($claim)->where([
+        if (! $this->leases->owned($claim)->where([
             'subject_id' => $claim->subject_id, 'input_hash' => $claim->input_hash,
             'expected_version' => $claim->expected_version, 'digest' => $claim->digest,
         ])->lockForUpdate()->first()) {

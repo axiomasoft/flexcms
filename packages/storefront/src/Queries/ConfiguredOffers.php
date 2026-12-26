@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Queries;
 
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Contracts\OfferSource;
 use FlexStore\Storefront\Data\OfferSelection;
 

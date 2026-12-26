@@ -8,7 +8,8 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Extensions\ClaimRequest;
 use FlexCMS\Sites\Denied;
 use Illuminate\Support\Facades\DB;
-use Packman\Modules\Contracts\Lifecycle\{ModuleActivationGate, ModuleLifecycle};
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
+use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
 use Packman\Modules\Enums\Lifecycle\ModuleState;
 
 final class EnsureHandler
@@ -18,7 +19,7 @@ final class EnsureHandler
         // CoreX owns its lifecycle transaction. Serialize status/enable across that boundary.
         $db = DB::connection();
         $renewAt = microtime(true) + 20;
-        while (!$db->selectOne("select pg_try_advisory_lock(hashtext('extensions.handler')) as acquired", [], false)->acquired) {
+        while (! $db->selectOne("select pg_try_advisory_lock(hashtext('extensions.handler')) as acquired", [], false)->acquired) {
             usleep(100000);
             if (microtime(true) >= $renewAt) {
                 app(ClaimRequest::class)->renew($claim);
@@ -27,7 +28,7 @@ final class EnsureHandler
         }
         try {
             app(ClaimRequest::class)->renew($claim);
-            if (!$this->enabled()) {
+            if (! $this->enabled()) {
                 app()->instance('extensions.worker', auth()->user()->principalId());
                 try {
                     app(ModuleLifecycle::class)->enable(HandlerPolicy::MODULE, 'standard', false);
@@ -35,7 +36,7 @@ final class EnsureHandler
                     app()->forgetInstance('extensions.worker');
                 }
             }
-            if (!$this->enabled()) {
+            if (! $this->enabled()) {
                 throw new Denied('handler');
             }
         } finally {
@@ -49,12 +50,13 @@ final class EnsureHandler
         $status = app(ModuleLifecycle::class)->status($module);
         $context = app(TenantContextResolver::class)->current();
         if ($status->name !== $module || $status->edition !== 'standard' || $status->pendingUpgrade
-            || $status->codeVersion === '' || !in_array($status->state, [ModuleState::Available, ModuleState::Enabled, ModuleState::Disabled], true)
+            || $status->codeVersion === '' || ! in_array($status->state, [ModuleState::Available, ModuleState::Enabled, ModuleState::Disabled], true)
             || ($status->state !== ModuleState::Available && $status->dbVersion !== $status->codeVersion)
-            || !app(HandlerPolicy::class)->check($context, $module, 'standard')->allowed
-            || !app(ModuleActivationGate::class)->check($context, $module, 'standard')->allowed) {
+            || ! app(HandlerPolicy::class)->check($context, $module, 'standard')->allowed
+            || ! app(ModuleActivationGate::class)->check($context, $module, 'standard')->allowed) {
             throw new Denied('handler');
         }
+
         return $status->state === ModuleState::Enabled;
     }
 }

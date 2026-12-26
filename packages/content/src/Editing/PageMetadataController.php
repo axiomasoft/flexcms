@@ -22,16 +22,18 @@ final class PageMetadataController
 {
     public function setPageMetadata(EditPage $page, string $field, mixed $value): ?array
     {
-        if ($page->form === null || $page->form->kind !== NodeKind::Page || !in_array($field, ['slug', 'title', 'description', 'index', 'parentId'], true)) {
+        if ($page->form === null || $page->form->kind !== NodeKind::Page || ! in_array($field, ['slug', 'title', 'description', 'index', 'parentId'], true)) {
             throw new ContentException('invalid_input', 422, 'Unknown page metadata.');
         }
         if ($page->status === 'submitting' || $page->status === 'unknown') {
             $page->hasUnsavedChanges = true;
+
             return ['kind' => 'set_page_metadata', 'fieldId' => $field, 'value' => $value];
         }
         $this->applyPageMetadataToForm($page, $field, $value);
         $page->hasUnsavedChanges = true;
         $page->status = 'changed';
+
         return null;
     }
 
@@ -39,12 +41,12 @@ final class PageMetadataController
     {
         $state = $page->form->toLivewire();
         if ($field === 'parentId') {
-            if ($value !== null && !is_string($value)) {
+            if ($value !== null && ! is_string($value)) {
                 throw new ContentException('invalid_parent_id', 422, 'Parent must be a page ID.');
             }
             $state['parentId'] = $value === '' ? null : $value;
         } elseif ($field === 'slug') {
-            if (!is_string($value)) {
+            if (! is_string($value)) {
                 throw new ContentException('invalid_slug', 422, 'Slug must be a string.');
             }
             $state['slug'] = $value;
@@ -64,6 +66,7 @@ final class PageMetadataController
                 throw $e;
             }
         }
+
         return '/admin/content/editor/'.$id.'?locale='.rawurlencode($locale);
     }
 
@@ -94,15 +97,17 @@ final class PageMetadataController
     {
         if (($rows->findNode($scope, $nodeId)['kind'] ?? null) === NodeKind::Menu) {
             $latest = $rows->latestRevisionNumber($scope, new DocumentKey($scope, $nodeId, $locale));
+
             return $latest > 0 ? range($latest, 1) : [];
         }
+
         return [];
     }
 
     public function setMenuItem(EditPage $page, int $index, string $field, string $value): void
     {
-        if ($page->form?->kind !== NodeKind::Menu || !in_array($field, ['label', 'nodeId', 'href'], true)
-            || !isset($page->form->menuItems[$index])) {
+        if ($page->form?->kind !== NodeKind::Menu || ! in_array($field, ['label', 'nodeId', 'href'], true)
+            || ! isset($page->form->menuItems[$index])) {
             throw new ContentException('invalid_menu_item', 422, 'Unknown menu item or field.');
         }
         $items = $page->form->menuItems;
@@ -127,7 +132,7 @@ final class PageMetadataController
 
     public function moveMenuItem(EditPage $page, int $index, int $direction): void
     {
-        if ($page->form?->kind !== NodeKind::Menu || !in_array($direction, [-1, 1], true)) {
+        if ($page->form?->kind !== NodeKind::Menu || ! in_array($direction, [-1, 1], true)) {
             throw new ContentException('invalid_menu_order', 422, 'Invalid menu order.');
         }
         $items = $page->form->menuItems;
@@ -142,7 +147,7 @@ final class PageMetadataController
 
     public function removeMenuItem(EditPage $page, int $index): void
     {
-        if ($page->form?->kind !== NodeKind::Menu || !isset($page->form->menuItems[$index])) {
+        if ($page->form?->kind !== NodeKind::Menu || ! isset($page->form->menuItems[$index])) {
             throw new ContentException('invalid_menu_item', 422, 'Unknown menu item.');
         }
         $items = $page->form->menuItems;

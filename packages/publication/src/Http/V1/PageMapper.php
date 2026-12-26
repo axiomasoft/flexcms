@@ -144,7 +144,7 @@ final class PageMapper
                 'schemaVersion' => $schemaVersion,
                 'variant' => $variant,
                 'status' => 'ok',
-                'data' => $cleanData === [] ? new stdClass() : $cleanData,
+                'data' => $cleanData === [] ? new stdClass : $cleanData,
             ];
             if ($fallbackHref !== '') {
                 $blockEntry['fallback'] = ['href' => $fallbackHref];
@@ -155,7 +155,7 @@ final class PageMapper
         // Build closed entity map strictly from referenced keys, enforcing allowlists & stripping closed/forbidden keys.
         $entities = [];
         foreach (array_keys($usedRefs) as $ref) {
-            if (!isset($page->entities[$ref]) || !is_array($page->entities[$ref])) {
+            if (! isset($page->entities[$ref]) || ! is_array($page->entities[$ref])) {
                 throw new PublicationException('unresolved_reference', 503, "Referenced entity '{$ref}' is missing.");
             }
             $rawEntity = $page->entities[$ref];
@@ -173,13 +173,13 @@ final class PageMapper
                 : ('g'.(int) ($page->generation ?? 1)),
             'canonical' => $page->canonical,
             'blocks' => $blocks,
-            'entities' => $entities === [] ? new stdClass() : $entities,
+            'entities' => $entities === [] ? new stdClass : $entities,
         ];
     }
 
     /**
-     * @param array<string, mixed> $raw
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $raw
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
@@ -197,8 +197,8 @@ final class PageMapper
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $data
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function stripForbiddenRecursive(array $data, array $closedLookup = []): array
@@ -209,7 +209,7 @@ final class PageMapper
             if (isset($closedLookup[$key]) || in_array($key, self::FORBIDDEN_KEYS, true)) {
                 continue;
             }
-            $out[$key] = is_array($v) && !array_is_list($v)
+            $out[$key] = is_array($v) && ! array_is_list($v)
                 ? $this->stripForbiddenRecursive($v, $closedLookup)
                 : $v;
         }

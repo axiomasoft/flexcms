@@ -11,18 +11,18 @@ use stdClass;
 final readonly class Manifest
 {
     /**
-     * @param array<string, array<string, int>> $nodes nodeId => locale => revision
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages package => fallbackVariant
-     * @param array<string, array<string, mixed>> $lockedValues instance => field => value
-     * @param array<string, array<string, mixed>> $themeDefaults blockType => field => value
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<string, array<string, int>>  $nodes  nodeId => locale => revision
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages  package => fallbackVariant
+     * @param  array<string, array<string, mixed>>  $lockedValues  instance => field => value
+     * @param  array<string, array<string, mixed>>  $themeDefaults  blockType => field => value
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      */
     public function __construct(
         public string $installationId,
@@ -52,18 +52,18 @@ final readonly class Manifest
      * Builds a Manifest and computes its deterministic CanonicalJson SHA-256 hash
      * excluding derived HTML, prices, stock, raw files, and manifestHash itself (04-publication.md).
      *
-     * @param array<string, array<string, int>> $nodes
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages
-     * @param array<string, array<string, mixed>> $lockedValues
-     * @param array<string, array<string, mixed>> $themeDefaults
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<string, array<string, int>>  $nodes
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages
+     * @param  array<string, array<string, mixed>>  $lockedValues
+     * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      */
     public static function create(
         string $installationId,
@@ -246,18 +246,18 @@ final readonly class Manifest
     }
 
     /**
-     * @param array<string, array<string, int>> $nodes
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages
-     * @param array<string, array<string, mixed>> $lockedValues
-     * @param array<string, array<string, mixed>> $themeDefaults
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<string, array<string, int>>  $nodes
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages
+     * @param  array<string, array<string, mixed>>  $lockedValues
+     * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      * @return array<string, mixed>
      */
     private static function canonicalBody(
@@ -286,25 +286,25 @@ final readonly class Manifest
 
         return [
             'activeExtensions' => array_values($activeExtensions),
-            'assets' => $assets === [] ? new stdClass() : $assets,
+            'assets' => $assets === [] ? new stdClass : $assets,
             'baseGeneration' => $baseGeneration,
             'canonicalDomain' => $canonicalDomain,
             'domainAliases' => array_values($domainAliases),
-            'fallbackPackages' => $fallbackPackages === [] ? new stdClass() : $fallbackPackages,
+            'fallbackPackages' => $fallbackPackages === [] ? new stdClass : $fallbackPackages,
             'generation' => $generation,
             'grants' => array_values($grants),
             'installationId' => $installationId,
             'locale' => $locale,
-            'lockedValues' => $lockedValues === [] ? new stdClass() : $lockedValues,
-            'nodes' => $nodes === [] ? new stdClass() : $nodes,
+            'lockedValues' => $lockedValues === [] ? new stdClass : $lockedValues,
+            'nodes' => $nodes === [] ? new stdClass : $nodes,
             'release' => $release,
             'reservedSubtrees' => array_values($reservedSubtrees),
             'routes' => $routeArrays,
             'siteId' => $siteId,
-            'snapshots' => $snapshots === [] ? new stdClass() : $snapshots,
+            'snapshots' => $snapshots === [] ? new stdClass : $snapshots,
             'supportedLocales' => array_values($supportedLocales),
             'theme' => $theme,
-            'themeDefaults' => $themeDefaults === [] ? new stdClass() : $themeDefaults,
+            'themeDefaults' => $themeDefaults === [] ? new stdClass : $themeDefaults,
         ];
     }
 }

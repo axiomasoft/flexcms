@@ -7,9 +7,15 @@ namespace FlexCMS\Sites\Access;
 use Closure;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Access\Enums\Scope;
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\DataScopeFactory;
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Data\Data\DataScope;
-use FlexCMS\Sites\{Denied, SiteScope, SitesModule};
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -254,7 +260,7 @@ final class SiteAccessGuard
 
         $winner = Scope::None;
         foreach ($scopes as $raw) {
-            if (!is_string($raw)) {
+            if (! is_string($raw)) {
                 continue;
             }
             $candidate = Scope::from($raw);
@@ -283,6 +289,7 @@ final class SiteAccessGuard
      * Runs a write closure under the active SiteDataContext inside a CoreX WorkScopeRunner.
      *
      * @template T
+     *
      * @param  Closure(): T  $work
      * @return T
      */
@@ -298,8 +305,8 @@ final class SiteAccessGuard
 
     public function activeDataScope(): ?DataScope
     {
-        if (app()->bound(\FlexCMS\Sites\Context\SiteDataContext::class)) {
-            $ctx = app(\FlexCMS\Sites\Context\SiteDataContext::class);
+        if (app()->bound(SiteDataContext::class)) {
+            $ctx = app(SiteDataContext::class);
             if ($ctx->has()) {
                 return $ctx->current();
             }

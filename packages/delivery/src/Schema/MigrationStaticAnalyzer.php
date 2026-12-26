@@ -91,7 +91,7 @@ final class MigrationStaticAnalyzer
         $methods = [];
 
         // Pass 1: collect class metadata and all method bodies (so helper methods called from up() can be analyzed).
-        for ($i = 0; $i < $count; ++$i) {
+        for ($i = 0; $i < $count; $i++) {
             $tok = $tokens[$i];
 
             if ($tok->id === T_EXTENDS && $extendsClass === null && isset($tokens[$i + 1])) {
@@ -188,7 +188,7 @@ final class MigrationStaticAnalyzer
     {
         $count = count($tokens);
         $open = null;
-        for ($i = $fromIndex; $i < $count; ++$i) {
+        for ($i = $fromIndex; $i < $count; $i++) {
             if ($tokens[$i]->text === '{') {
                 $open = $i;
                 break;
@@ -202,15 +202,15 @@ final class MigrationStaticAnalyzer
         }
         $depth = 0;
         $body = [];
-        for ($i = $open; $i < $count; ++$i) {
+        for ($i = $open; $i < $count; $i++) {
             $text = $tokens[$i]->text;
             if ($text === '{') {
-                ++$depth;
+                $depth++;
                 if ($depth === 1) {
                     continue;
                 }
             } elseif ($text === '}') {
-                --$depth;
+                $depth--;
                 if ($depth === 0) {
                     return $body;
                 }
@@ -224,7 +224,7 @@ final class MigrationStaticAnalyzer
     /** @param list<PhpToken> $body */
     private function blockReturnsLiteral(array $body, string $literal): bool
     {
-        for ($i = 0, $n = count($body); $i < $n - 1; ++$i) {
+        for ($i = 0, $n = count($body); $i < $n - 1; $i++) {
             if ($body[$i]->id === T_RETURN && strtolower($body[$i + 1]->text) === $literal) {
                 return true;
             }
@@ -236,7 +236,7 @@ final class MigrationStaticAnalyzer
     /** @param list<PhpToken> $body */
     private function blockReturnsString(array $body): ?string
     {
-        for ($i = 0, $n = count($body); $i < $n - 1; ++$i) {
+        for ($i = 0, $n = count($body); $i < $n - 1; $i++) {
             if ($body[$i]->id === T_RETURN && $body[$i + 1]->id === T_CONSTANT_ENCAPSED_STRING) {
                 return $this->unquotePhpString($body[$i + 1]->text);
             }
@@ -271,7 +271,7 @@ final class MigrationStaticAnalyzer
     ): void {
         $n = count($body);
 
-        for ($i = 0; $i < $n; ++$i) {
+        for ($i = 0; $i < $n; $i++) {
             $tok = $body[$i];
 
             // Track simple local string variable assignments: $table = 'sys_settings'; / $blobs = $this->table('blobs'); / wrapTable('...')
@@ -305,10 +305,12 @@ final class MigrationStaticAnalyzer
                 ) {
                     if (isset($callStack[$method])) {
                         $unrecognizedEffects[] = "recursive_helper:{$method}";
+
                         continue;
                     }
                     if (count($callStack) >= 16) {
                         $unrecognizedEffects[] = "helper_depth_exceeded:{$method}";
+
                         continue;
                     }
                     $helperVars = [];
@@ -340,6 +342,7 @@ final class MigrationStaticAnalyzer
                         unrecognizedEffects: $unrecognizedEffects,
                         issues: $issues,
                     );
+
                     continue;
                 }
 
@@ -349,6 +352,7 @@ final class MigrationStaticAnalyzer
                     || ($method === 'install' && str_contains($prevContext, 'ScopeControlSchema'))
                 ) {
                     $unrecognizedEffects[] = "delegated:{$prevContext}->{$method}";
+
                     continue;
                 }
 
@@ -443,10 +447,11 @@ final class MigrationStaticAnalyzer
     {
         $n = count($argTokens);
         $stmt = [];
-        for ($i = 0; $i <= $n; ++$i) {
+        for ($i = 0; $i <= $n; $i++) {
             if ($i === $n || $argTokens[$i]->text === ';') {
                 $this->analyzeBlueprintAlterStatement($stmt, $table, $issues);
                 $stmt = [];
+
                 continue;
             }
             $stmt[] = $argTokens[$i];
@@ -470,7 +475,7 @@ final class MigrationStaticAnalyzer
         $hasDefault = false;
         $hasChange = false;
 
-        for ($i = 0, $n = count($stmt); $i < $n; ++$i) {
+        for ($i = 0, $n = count($stmt); $i < $n; $i++) {
             if ($stmt[$i]->id === T_OBJECT_OPERATOR && isset($stmt[$i + 1]) && $stmt[$i + 1]->id === T_STRING) {
                 $m = $stmt[$i + 1]->text;
                 $args = $this->extractCallArgs($stmt, $i + 2) ?? [];
@@ -551,6 +556,7 @@ final class MigrationStaticAnalyzer
                     'message' => "Explicit transaction control '{$first}' is forbidden inside migration up().",
                     'detail' => $first,
                 ];
+
                 continue;
             }
 
@@ -581,7 +587,7 @@ final class MigrationStaticAnalyzer
                 if ($indexPos !== false) {
                     $idx = $indexPos + 1;
                     if (($words[$idx] ?? '') === 'CONCURRENTLY') {
-                        ++$idx;
+                        $idx++;
                     }
                     if (($words[$idx] ?? '') === 'IF' && ($words[$idx + 1] ?? '') === 'NOT' && ($words[$idx + 2] ?? '') === 'EXISTS') {
                         $idx += 3;
@@ -592,10 +598,10 @@ final class MigrationStaticAnalyzer
                         if ($candidate !== '' && ! str_contains($candidate, '__expr__')) {
                             $indexName = $candidate;
                         }
-                        ++$idx;
+                        $idx++;
                     }
                     $onPos = null;
-                    for ($j = $idx, $sn = count($words); $j < $sn; ++$j) {
+                    for ($j = $idx, $sn = count($words); $j < $sn; $j++) {
                         if ($words[$j] === 'ON') {
                             $onPos = $j;
                             break;
@@ -604,7 +610,7 @@ final class MigrationStaticAnalyzer
                     if ($onPos !== null) {
                         $tblIdx = $onPos + 1;
                         if (($words[$tblIdx] ?? '') === 'ONLY') {
-                            ++$tblIdx;
+                            $tblIdx++;
                         }
                         if (isset($stmt[$tblIdx + 2]) && $stmt[$tblIdx + 1]['value'] === '.') {
                             $tblIdx += 2;
@@ -653,7 +659,7 @@ final class MigrationStaticAnalyzer
                     $idx += 2;
                 }
                 if (($words[$idx] ?? '') === 'ONLY') {
-                    ++$idx;
+                    $idx++;
                 }
                 $tbl = trim($stmt[$idx]['value'] ?? 'unknown', '"');
                 $createdInSameMigration = $tbl !== '' && in_array($tbl, $createdTables, true);
@@ -680,6 +686,7 @@ final class MigrationStaticAnalyzer
                                 'detail' => $tbl,
                             ];
                         }
+
                         continue;
                     }
 
@@ -697,7 +704,7 @@ final class MigrationStaticAnalyzer
                                 'detail' => $tbl,
                             ];
                         }
-                        for ($j = 0, $rn = count($rest); $j <= $rn - 3; ++$j) {
+                        for ($j = 0, $rn = count($rest); $j <= $rn - 3; $j++) {
                             if ($rest[$j] === 'SET' && $rest[$j + 1] === 'NOT' && $rest[$j + 2] === 'NULL') {
                                 $issues[] = [
                                     'code' => 'incompatible_not_null',
@@ -707,6 +714,7 @@ final class MigrationStaticAnalyzer
                                 break;
                             }
                         }
+
                         continue;
                     }
 
@@ -722,7 +730,7 @@ final class MigrationStaticAnalyzer
                         $tailStart = $next === 'COLUMN' ? 2 : 1;
                         $tail = array_slice($cw, $tailStart);
                         $hasNotNull = false;
-                        for ($j = 0, $tn = count($tail); $j < $tn - 1; ++$j) {
+                        for ($j = 0, $tn = count($tail); $j < $tn - 1; $j++) {
                             if ($tail[$j] === 'NOT' && $tail[$j + 1] === 'NULL') {
                                 $hasNotNull = true;
                                 break;
@@ -735,6 +743,7 @@ final class MigrationStaticAnalyzer
                                 'detail' => $tbl,
                             ];
                         }
+
                         continue;
                     }
 
@@ -765,7 +774,7 @@ final class MigrationStaticAnalyzer
 
         foreach ($tokens as $tok) {
             if ($tok['value'] === '(') {
-                ++$depth;
+                $depth++;
             } elseif ($tok['value'] === ')') {
                 $depth = max(0, $depth - 1);
             } elseif ($tok['value'] === ',' && $depth === 0) {
@@ -773,6 +782,7 @@ final class MigrationStaticAnalyzer
                     $clauses[] = $current;
                     $current = [];
                 }
+
                 continue;
             }
             $current[] = $tok;
@@ -797,15 +807,15 @@ final class MigrationStaticAnalyzer
         $current = [];
         $depth = 0;
 
-        for ($i = $parenIndex, $n = count($tokens); $i < $n; ++$i) {
+        for ($i = $parenIndex, $n = count($tokens); $i < $n; $i++) {
             $t = $tokens[$i];
             if ($t->text === '(' || $t->text === '[' || $t->text === '{') {
-                ++$depth;
+                $depth++;
                 if ($depth === 1 && $t->text === '(') {
                     continue;
                 }
             } elseif ($t->text === ')' || $t->text === ']' || $t->text === '}') {
-                --$depth;
+                $depth--;
                 if ($depth === 0) {
                     if ($current !== []) {
                         $args[] = $current;
@@ -816,6 +826,7 @@ final class MigrationStaticAnalyzer
             } elseif ($t->text === ',' && $depth === 1) {
                 $args[] = $current;
                 $current = [];
+
                 continue;
             }
             $current[] = $t;
@@ -832,15 +843,15 @@ final class MigrationStaticAnalyzer
     {
         $rhs = [];
         $depth = 0;
-        for ($i = $start, $n = count($body); $i < $n; ++$i) {
+        for ($i = $start, $n = count($body); $i < $n; $i++) {
             $text = $body[$i]->text;
             if ($text === '(' || $text === '[' || $text === '{') {
-                ++$depth;
+                $depth++;
             } elseif ($text === ')' || $text === ']' || $text === '}') {
                 if ($depth === 0) {
                     break;
                 }
-                --$depth;
+                $depth--;
             } elseif ($text === ';' && $depth === 0) {
                 break;
             }
@@ -874,7 +885,7 @@ final class MigrationStaticAnalyzer
 
         // Support $this->table('logical'), $this->create('logical', ...), and ->wrapTable('physical')
         $n = count($tokens);
-        for ($i = 0; $i < $n - 2; ++$i) {
+        for ($i = 0; $i < $n - 2; $i++) {
             if (
                 $tokens[$i]->id === T_OBJECT_OPERATOR
                 && $tokens[$i + 1]->id === T_STRING
@@ -912,7 +923,7 @@ final class MigrationStaticAnalyzer
         $inDoubleQuote = false;
         $n = count($tokens);
 
-        for ($i = 0; $i < $n; ++$i) {
+        for ($i = 0; $i < $n; $i++) {
             $tok = $tokens[$i];
             if ($tok->text === '"' || $tok->id === T_START_HEREDOC || $tok->id === T_END_HEREDOC) {
                 if ($tok->id === T_START_HEREDOC) {
@@ -922,6 +933,7 @@ final class MigrationStaticAnalyzer
                 } else {
                     $inDoubleQuote = ! $inDoubleQuote;
                 }
+
                 continue;
             }
             if ($inDoubleQuote) {
@@ -934,6 +946,7 @@ final class MigrationStaticAnalyzer
                 } else {
                     $parts[] = ' __expr__ ';
                 }
+
                 continue;
             }
 
@@ -947,13 +960,13 @@ final class MigrationStaticAnalyzer
                 // Collect a concatenated expression (e.g. $this->db()->getQueryGrammar()->wrapTable('...')) up to the next top-level '.'
                 $expr = [];
                 $depth = 0;
-                for ($j = $i; $j < $n; ++$j) {
+                for ($j = $i; $j < $n; $j++) {
                     $t = $tokens[$j];
                     if ($t->text === '.' && $depth === 0) {
                         break;
                     }
                     if ($t->text === '(' || $t->text === '[' || $t->text === '{') {
-                        ++$depth;
+                        $depth++;
                     } elseif ($t->text === ')' || $t->text === ']' || $t->text === '}') {
                         $depth = max(0, $depth - 1);
                     }

@@ -7,17 +7,18 @@ namespace Tests\Support;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Items\Data\StockItemId;
 use Commerz\Inventory\Locations\Data\LocationId;
+use Commerz\Inventory\Stock\Data\StockLevelView;
 use FlexStore\Storefront\Data\DemoRefs;
 use FlexStore\Storefront\Tests\SeedsStorefront;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\ReceiptReceiver\Inbox;
 
 require_once dirname(__DIR__, 2).'/packages/storefront/tests/SeedsStorefront.php';
 require_once dirname(__DIR__).'/Feature/Publication/PublicationTestCase.php';
-if (!class_exists(\Tests\Support\ReceiptReceiver\Inbox::class)) {
+if (! class_exists(Inbox::class)) {
     foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
         require_once __DIR__.'/ReceiptReceiver/'.$receiverClass.'.php';
     }
@@ -29,18 +30,29 @@ abstract class RetryTestCase extends PublicationTestCase
     use SeedsStorefront;
 
     protected const string KEY_ID = 'test-store-s1-v1';
+
     protected const string SOURCE = 'i1/s1/retail';
+
     protected const string SCOPE_REF = 's1';
+
     protected const string RECEIVER_ID = 'test-receiver-1';
+
     protected const string SEND_SECRET = 't16-send-secret-9e1a3b7c2d4f8a60';
+
     protected const string REPLY_SECRET = 't16-reply-secret-4c8d1f5e7a2b9031';
 
     protected ?Process $receiverProc = null;
+
     protected string $receiverUrl = '';
+
     protected string $faultFile = '';
+
     protected ?Inbox $receiverInbox = null;
+
     protected string $receiverPgHost = '';
+
     protected int $receiverPgPort = 5432;
+
     protected string $receiverPgDb = '';
 
     protected function setUp(): void
@@ -189,7 +201,7 @@ abstract class RetryTestCase extends PublicationTestCase
         return compact('guest', 'token', 'cartId', 'offer', 'confirmBody');
     }
 
-    protected function apiPostOrder(string $guestToken, string $csrfToken, array $body, string $key): \Illuminate\Testing\TestResponse
+    protected function apiPostOrder(string $guestToken, string $csrfToken, array $body, string $key): TestResponse
     {
         return $this->withSession(['storefront.guest' => $guestToken, '_token' => $csrfToken])
             ->withCredentials()
@@ -199,7 +211,7 @@ abstract class RetryTestCase extends PublicationTestCase
             ], JSON_FORCE_OBJECT);
     }
 
-    protected function stockLevel(DemoRefs $refs): \Commerz\Inventory\Stock\Data\StockLevelView
+    protected function stockLevel(DemoRefs $refs): StockLevelView
     {
         return Inventory::stock()->level(new StockItemId($refs->item), new LocationId($refs->location));
     }
@@ -207,15 +219,14 @@ abstract class RetryTestCase extends PublicationTestCase
     protected function writeEvidence(string $relativePath, string $content): void
     {
         $dir = getenv('T16_EVIDENCE_DIR');
-        if (!is_string($dir) || $dir === '') {
+        if (! is_string($dir) || $dir === '') {
             return;
         }
         $full = rtrim($dir, '/').'/'.ltrim($relativePath, '/');
         $parent = dirname($full);
-        if (!is_dir($parent)) {
+        if (! is_dir($parent)) {
             mkdir($parent, 0755, true);
         }
         file_put_contents($full, $content);
     }
-
 }

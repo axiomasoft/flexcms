@@ -5,28 +5,30 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 final readonly class PageWorkspace
 {
     public function __construct(private DocumentRows $rows, private ContentAuthorizer $authorizer) {}
 
     /**
-     * @param array<string, array<string, int>> $published Revisions from the Publication owner.
-     * @param array<string, array<string, string>> $publishedPaths Canonical paths from the same generation.
+     * @param  array<string, array<string, int>>  $published  Revisions from the Publication owner.
+     * @param  array<string, array<string, string>>  $publishedPaths  Canonical paths from the same generation.
      */
     public function index(SiteScope $scope, Viewer $viewer, string $title = '', string $status = '', array $published = [], array $publishedPaths = []): array
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'panel');
-        if (!$this->authorizer->can($scope, $viewer, 'preview') || !$this->authorizer->can($scope, $viewer, 'read')) {
+        if (! $this->authorizer->can($scope, $viewer, 'preview') || ! $this->authorizer->can($scope, $viewer, 'read')) {
             return [];
         }
         $documents = [];
         $entries = [];
         foreach ($this->rows->pageKeys($scope) as $key) {
-            if (!$this->authorizer->can($scope, $viewer, 'preview', $key->nodeId)
-                || !$this->authorizer->can($scope, $viewer, 'read', $key->nodeId)) {
+            if (! $this->authorizer->can($scope, $viewer, 'preview', $key->nodeId)
+                || ! $this->authorizer->can($scope, $viewer, 'read', $key->nodeId)) {
                 continue;
             }
             $draft = $this->rows->readDraft($scope, $key);
@@ -43,7 +45,7 @@ final readonly class PageWorkspace
         $pages = [];
         foreach ($entries as [$key, $draft, $document, $revision, $activeRevision]) {
             $name = $document->body->seo['title'] ?? '';
-            if (!is_string($name) || trim($name) === '') {
+            if (! is_string($name) || trim($name) === '') {
                 $name = $document->body->slug;
             }
             $state = $draft !== null ? 'draft' : 'revision';
@@ -70,7 +72,7 @@ final readonly class PageWorkspace
         $seen = [];
         $cursor = $nodeId;
         while ($cursor !== null) {
-            if (isset($seen[$cursor]) || !isset($documents[$cursor])) {
+            if (isset($seen[$cursor]) || ! isset($documents[$cursor])) {
                 return null;
             }
             $seen[$cursor] = true;

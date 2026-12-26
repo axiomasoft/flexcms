@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RecoverRoute
 {
     public function __construct(
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**

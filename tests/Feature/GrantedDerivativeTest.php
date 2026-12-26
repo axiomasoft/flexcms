@@ -6,20 +6,57 @@ namespace Tests\Feature;
 
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Media\Data\{AttachmentInput, MediaAction, MediaContext, MediaFileRef, MediaSubject};
-use FlexCMS\Delivery\Schema\{DisposableDatabaseGuard, PlanSchema, SchemaPlan, SchemaPolicy};
-use FlexCMS\Delivery\Schema\Exceptions\{SchemaPlanException, UnsafeDatabaseResetException};
-use FlexCMS\MediaPublication\{AllowPublication, ConfirmGrantUses, GrantRef, ImageUse, MediaPublicationServiceProvider,
-    PreparedGrant, PrepareGrant, ReleaseGrantPin, RevokeGrant, SourceRef, SourceUpload, StoreSource, VerifyDerivative};
-use FlexCMS\MediaPublication\Contracts\{ActiveGrantUses, RestrictionJournal, Retention};
-use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
+use CoreX\Media\Contracts\MediaPolicy;
+use CoreX\Media\Data\AttachmentInput;
+use CoreX\Media\Data\MediaAction;
+use CoreX\Media\Data\MediaContext;
+use CoreX\Media\Data\MediaConversionRef;
+use CoreX\Media\Data\MediaFileRef;
+use CoreX\Media\Data\MediaSubject;
+use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
+use FlexCMS\Delivery\Schema\PlanSchema;
+use FlexCMS\Delivery\Schema\SchemaPlan;
+use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\MediaPublication\AllowPublication;
+use FlexCMS\MediaPublication\ConfirmGrantUses;
+use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
+use FlexCMS\MediaPublication\Contracts\Retention;
+use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\MediaPublication\ImageUse;
+use FlexCMS\MediaPublication\Internal\Access;
+use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
+use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\MediaPublication\PrepareGrant;
+use FlexCMS\MediaPublication\ReleaseGrantPin;
+use FlexCMS\MediaPublication\RevokeGrant;
+use FlexCMS\MediaPublication\SourceRef;
+use FlexCMS\MediaPublication\SourceUpload;
+use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\MediaPublication\VerifyDerivative;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
-use Packman\Schema\Contracts\Migration\{SchemaMigrator, SchemaSets};
+use Illuminate\Support\Facades\Storage;
+use Packman\Schema\Contracts\Migration\SchemaMigrator;
+use Packman\Schema\Contracts\Migration\SchemaSets;
+use PHPUnit\Framework\Assert;
+use Symfony\Component\Process\Process;
 use Tests\Feature\Sites\SiteCase;
-use Vaulter\Media\Contracts\Cas\{BlobPins, BlobStore, StagedObject};
+use Vaulter\Configuration\DatabaseOptions;
+use Vaulter\Media\Contracts\Cas\BlobPins;
+use Vaulter\Media\Contracts\Cas\BlobStore;
+use Vaulter\Media\Contracts\Cas\StagedObject;
 use Vaulter\Media\Data\Snapshots\BlobSnapshot;
 use Vaulter\Media\ValueObjects\Cas\BlobScope;
 
@@ -30,16 +67,17 @@ final class GrantedDerivativeTest extends SiteCase
     public function createApplication()
     {
         $app = require getcwd().'/bootstrap/app.php';
-        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        $this->traitsUsedByTest = class_uses_recursive(self::class);
         $app->booting(fn () => $app->register(MediaPublicationServiceProvider::class));
         $app->make(Kernel::class)->bootstrap();
+
         return $app;
     }
 
-    public function testUploadAdmissionBeforePayload(): void
+    public function test_upload_admission_before_payload(): void
     {
         $events = [];
-        app('events')->listen(\Illuminate\Log\Events\MessageLogged::class, function ($event) use (&$events) {
+        app('events')->listen(MessageLogged::class, function ($event) use (&$events) {
             if (str_starts_with($event->message, 'media.') && str_ends_with($event->message, '.denied')) {
                 self::assertArrayHasKey('site', $event->context);
                 $events[] = $event->context['site'];
@@ -57,7 +95,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->postJson($url, $bad)->assertStatus(422)->assertExactJson(['error' => 'upload']);
         self::assertSame([self::A, null, null, self::B, self::A], $events);
         self::assertSame($before, $this->state());
-        $payload = ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('photo.jpg', $this->jpeg()),
+        $payload = ['file' => UploadedFile::fake()->createWithContent('photo.jpg', $this->jpeg()),
             'uploadId' => 'test', 'purpose' => 'attachment'];
         $this->post($url, $payload + ['grant_id' => 'bad'])->assertStatus(422);
         self::assertSame($before, $this->state());
@@ -92,11 +130,12 @@ final class GrantedDerivativeTest extends SiteCase
             $map['ownerPrefixes'] + [$package => 'mga'],
             packageTablePrefixes: $map['packageTablePrefixes'] + [$package => ['mga_']],
             enforceCompatibleExpansionOnly: true, expectedSets: $map['sets'] + [$id => $spec]);
+
         return (new PlanSchema(app(SchemaSets::class), app('config'), app('migrator'), $policy))
             ->handle([$id, ...$additional], 'pgsql');
     }
 
-    public function testSchemaBoundariesAndDisposableMarker(): void
+    public function test_schema_boundaries_and_disposable_marker(): void
     {
         $before = $this->state();
         $spec = $this->spec;
@@ -128,7 +167,7 @@ final class GrantedDerivativeTest extends SiteCase
     {
         parent::setUp();
         config(['database.connections.observer' => config('database.connections.pgsql')]);
-        $this->manifest = new TestManifest();
+        $this->manifest = new TestManifest;
         DB::listen(function ($q) {
             if ($q->connectionName !== 'pgsql') {
                 return;
@@ -165,10 +204,11 @@ final class GrantedDerivativeTest extends SiteCase
         imagejpeg(imagecreatetruecolor(1920, 1280));
         $bytes = ob_get_clean();
         $exif = "Exif\0\0II\x2a\0\x08\0\0\0\0\0\0\0\0\0";
+
         return substr($bytes, 0, 2)."\xff\xe1".pack('n', strlen($exif) + 2).$exif.substr($bytes, 2);
     }
 
-    public function testPrivateReplay(): void
+    public function test_private_replay(): void
     {
         $upload = new SourceUpload('op', 'attachment', 'photo.jpg', $this->jpeg());
         $store = fn () => $this->staff(fn () => app(StoreSource::class)->handle($this->a, app(Viewer::class), $upload));
@@ -184,12 +224,14 @@ final class GrantedDerivativeTest extends SiteCase
     }
 
     private TestManifest $manifest;
+
     private OperatorJournal $journal;
 
     private function asPublisher(SiteScope $site, \Closure $work): mixed
     {
         $member = $site == $this->a ? $this->editor : app(SiteUserProvider::class)->member($site, self::OTHER, 1);
         auth()->guard()->setUser($member);
+
         return app(SiteExecution::class)->run($site, Viewer::authenticated($site), fn () => $work(app(Viewer::class)));
     }
 
@@ -204,6 +246,7 @@ final class GrantedDerivativeTest extends SiteCase
             $source = app(StoreSource::class)->handle($site, $viewer, new SourceUpload($uploadId, 'attachment', 'photo.jpg', $this->jpeg()));
             $ref = app(AllowPublication::class)->handle($site, $viewer, $source);
             self::assertSame('ready', DB::table('med_operations')->where('operation_key', $ref->id)->sole()->state);
+
             return new ImageUse($source, $ref, $site == $this->a ? self::NODE : self::FOREIGN, 1, 'use-8', 'intro-2', 'image');
         });
     }
@@ -261,11 +304,12 @@ final class GrantedDerivativeTest extends SiteCase
             $data[$table] = hash('sha256', implode("\n", $rows));
         }
         $data['journal'] = DB::connection('control')->table('test_restrictions')->orderBy('position')->get()->toJson();
-        $data['attachmentFrame'] = app()->bound(\CoreX\Media\Data\AttachmentInput::class);
-        $data['conversionFrame'] = app()->bound(\CoreX\Media\Data\MediaConversionRef::class);
-        foreach (\Illuminate\Support\Facades\Storage::disk('local')->allFiles() as $path) {
-            $data['files'][$path] = hash('sha256', \Illuminate\Support\Facades\Storage::disk('local')->get($path));
+        $data['attachmentFrame'] = app()->bound(AttachmentInput::class);
+        $data['conversionFrame'] = app()->bound(MediaConversionRef::class);
+        foreach (Storage::disk('local')->allFiles() as $path) {
+            $data['files'][$path] = hash('sha256', Storage::disk('local')->get($path));
         }
+
         return $data;
     }
 
@@ -302,7 +346,7 @@ final class GrantedDerivativeTest extends SiteCase
         return $this->asPublisher($this->a, fn ($v) => app(RevokeGrant::class)->handle($this->a, $v, $grant->ref, $change, $all));
     }
 
-    public function testSharedBytesAndRevokeOne(): void
+    public function test_shared_bytes_and_revoke_one(): void
     {
         $a = $this->conversion($this->a);
         $b = $this->conversion($this->b);
@@ -357,7 +401,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testRecoveredCopyAndRevokedSource(): void
+    public function test_recovered_copy_and_revoked_source(): void
     {
         $use = $this->conversion($this->a);
         $one = $this->prepare($this->a, $use);
@@ -385,13 +429,13 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testReplacedConversionAndPinRollback(): void
+    public function test_replaced_conversion_and_pin_rollback(): void
     {
         $use = $this->conversion($this->a);
         $phase = 'replace';
         $connections = [];
         DB::listen(function ($query) use (&$phase, &$connections, $use) {
-            if (!$phase || $query->connectionName !== 'pgsql') {
+            if (! $phase || $query->connectionName !== 'pgsql') {
                 return;
             }
             $sql = $query->sql;
@@ -414,7 +458,7 @@ final class GrantedDerivativeTest extends SiteCase
                 try {
                     $observer->table('med_files')->where('id', $use->source->fileId)->lockForUpdate()->first();
                     self::fail('Expected a conflicting row lock');
-                } catch (\Illuminate\Database\QueryException $e) {
+                } catch (QueryException $e) {
                     self::assertSame('55P03', $e->getCode());
                 }
                 throw new Denied('pin_rollback', 409);
@@ -433,7 +477,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testTruncatedStreamAndGenerationChange(): void
+    public function test_truncated_stream_and_generation_change(): void
     {
         $use = $this->conversion($this->a);
         $grant = $this->prepare($this->a, $use);
@@ -463,7 +507,7 @@ final class GrantedDerivativeTest extends SiteCase
         app()->instance(BlobStore::class, $real);
         $triggered = false;
         DB::listen(function ($query) use (&$triggered) {
-            if (!$triggered && $query->sql === 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED') {
+            if (! $triggered && $query->sql === 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED') {
                 $triggered = true;
                 unset($this->manifest->active[self::A]);
             }
@@ -475,7 +519,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testDuringBufferCommitsInAnotherProcess(): void
+    public function test_during_buffer_commits_in_another_process(): void
     {
         $grant = $this->prepare($this->a, $this->conversion($this->a));
         $this->publish($this->a, $grant);
@@ -503,7 +547,7 @@ final class GrantedDerivativeTest extends SiteCase
         DB::listen(function ($query) use ($worker, $grant, &$writer) {
             if ($writer === null && $query->sql === 'SET TRANSACTION ISOLATION LEVEL READ COMMITTED') {
                 $reader = DB::scalar('select pg_backend_pid()');
-                $process = new \Symfony\Component\Process\Process([PHP_BINARY, '-r', $worker, __FILE__, self::EDITOR, $grant->ref->id],
+                $process = new Process([PHP_BINARY, '-r', $worker, __FILE__, self::EDITOR, $grant->ref->id],
                     env: ['SITES_TOPOLOGY' => $this->topology]);
                 $process->mustRun();
                 [$writer, $position] = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
@@ -519,12 +563,11 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testInputLimitsAndPrivateReplayConflicts(): void
+    public function test_input_limits_and_private_replay_conflicts(): void
     {
         $bytes = $this->jpeg();
-        $store = fn (string $bytes, string $name = 'photo.jpg', string $id = 'op') =>
-            $this->asPublisher($this->a, fn ($v) => app(StoreSource::class)->handle($this->a, $v,
-                new SourceUpload($id, 'attachment', $name, $bytes)));
+        $store = fn (string $bytes, string $name = 'photo.jpg', string $id = 'op') => $this->asPublisher($this->a, fn ($v) => app(StoreSource::class)->handle($this->a, $v,
+            new SourceUpload($id, 'attachment', $name, $bytes)));
         $this->refusal(fn () => $store('text'), 'image_type', 422);
         $this->refusal(fn () => $store(str_repeat('x', 5242881)), 'image_size', 422);
         $this->refusal(fn () => $store($bytes.$bytes), 'image_metadata', 422);
@@ -542,14 +585,13 @@ final class GrantedDerivativeTest extends SiteCase
         $source = $store($bytes);
         $this->refusal(fn () => $store($png), 'source_conflict', 409);
         $this->refusal(fn () => $store($bytes, 'changed.jpg'), 'unbound_source', 409);
-        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
-            app(AllowPublication::class)->handle($this->a, $v, $source)), 'media_right', 403);
-        $options = app(\Vaulter\Configuration\DatabaseOptions::class);
-        app()->instance(\Vaulter\Configuration\DatabaseOptions::class, new \Vaulter\Configuration\DatabaseOptions('control'));
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => app(AllowPublication::class)->handle($this->a, $v, $source)), 'media_right', 403);
+        $options = app(DatabaseOptions::class);
+        app()->instance(DatabaseOptions::class, new DatabaseOptions('control'));
         try {
             $this->refusal(fn () => $store($bytes), 'media_scope', 403);
         } finally {
-            app()->instance(\Vaulter\Configuration\DatabaseOptions::class, $options);
+            app()->instance(DatabaseOptions::class, $options);
         }
         $before = $this->state();
         DB::beginTransaction();
@@ -583,12 +625,11 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testSourceReceiptAndPublicationTransaction(): void
+    public function test_source_receipt_and_publication_transaction(): void
     {
         $use = $this->conversion($this->a);
         $bad = new SourceRef($use->source->fileId, 1, str_repeat('a', 64));
-        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
-            app(AllowPublication::class)->handle($this->a, $v, $bad)), 'source', 404);
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => app(AllowPublication::class)->handle($this->a, $v, $bad)), 'source', 404);
         $this->refusal(fn () => $this->prepare($this->a, new ImageUse($bad, $use->conversion, self::NODE, 1,
             'use-8', 'intro-2', 'image')), 'source', 404);
         $this->refusal(fn () => $this->prepare($this->a, new ImageUse($use->source, $use->conversion, self::FOREIGN, 1,
@@ -598,16 +639,15 @@ final class GrantedDerivativeTest extends SiteCase
         $this->refusal(fn () => $this->prepare($this->a, new ImageUse($use->source, $use->conversion, self::NODE, 1,
             'use-8', 'intro-2', 'original')), 'image_use', 422);
         $grant = $this->prepare($this->a, $use);
-        self::assertSame(['ref','consumer','useId','profile','sha256','mimeType','sizeBytes','width','height'], array_keys(get_object_vars($grant)));
-        self::assertSame(['id','version'], array_keys(get_object_vars($grant->ref)));
-        self::assertSame(['fileId','version','sha256'], array_keys(get_object_vars($use->source)));
+        self::assertSame(['ref', 'consumer', 'useId', 'profile', 'sha256', 'mimeType', 'sizeBytes', 'width', 'height'], array_keys(get_object_vars($grant)));
+        self::assertSame(['id', 'version'], array_keys(get_object_vars($grant->ref)));
+        self::assertSame(['fileId', 'version', 'sha256'], array_keys(get_object_vars($use->source)));
         $this->refusal(fn () => $this->prepare($this->a, new ImageUse($use->source, $use->conversion, self::NODE, 1,
             'use-8', 'different', 'image')), 'use_conflict', 409);
         $tampered = new PreparedGrant($grant->ref, $grant->consumer, $grant->useId, $grant->profile, str_repeat('0', 64),
             $grant->mimeType, $grant->sizeBytes, $grant->width, $grant->height);
         $this->refusal(fn () => $this->publish($this->a, $tampered), 'grant_changed', 409);
-        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => DB::transaction(fn () =>
-            app(ConfirmGrantUses::class)->handle($this->a, $v, [$grant, $grant]))), 'selection', 422);
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => DB::transaction(fn () => app(ConfirmGrantUses::class)->handle($this->a, $v, [$grant, $grant]))), 'selection', 422);
         $this->refusal(fn () => $this->asPublisher($this->a, function ($v) use ($grant) {
             DB::transaction(function () use ($v, $grant) {
                 app(ConfirmGrantUses::class)->handle($this->a, $v, [$grant]);
@@ -628,10 +668,11 @@ final class GrantedDerivativeTest extends SiteCase
         $offset = strpos($encoded, "\xff\xfe");
         self::assertIsInt($offset);
         $length = 2 + unpack('n', $encoded, $offset + 2)[1];
+
         return [substr_replace($encoded, '', $offset, $length), $encoded, $offset, $length];
     }
 
-    public function testMetadataAndDigestWithMatchingLength(): void
+    public function test_metadata_and_digest_with_matching_length(): void
     {
         [$bytes] = $this->jpegSamples();
         $segment = "Exif\0\0II\x2a\0\x08\0\0\0\0\0\0\0\0\0";
@@ -640,7 +681,7 @@ final class GrantedDerivativeTest extends SiteCase
             $stream = fopen('php://memory', 'w+b');
             fwrite($stream, $data);
             rewind($stream);
-            $this->refusal(fn () => \FlexCMS\MediaPublication\VerifyDerivative::handle($stream,
+            $this->refusal(fn () => VerifyDerivative::handle($stream,
                 $error === 'integrity' ? str_repeat('0', 64) : hash('sha256', $data), strlen($data),
                 'image/jpeg', $error === 'dimensions' ? 31 : 32, 24), $error, 503);
             self::assertFalse(is_resource($stream));
@@ -648,13 +689,14 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testLostDispatchAndProfileChange(): void
+    public function test_lost_dispatch_and_profile_change(): void
     {
         config(['queue.default' => 'lost', 'queue.connections.lost' => ['driver' => 'null']]);
         $use = $this->asPublisher($this->a, function ($viewer) {
             app(RoleAdministration::class)->setScope($this->role, SitesModule::NODE, 'publish', Scope::Account);
             $source = app(StoreSource::class)->handle($this->a, $viewer, new SourceUpload('op', 'attachment', 'photo.jpg', $this->jpeg()));
             $ref = app(AllowPublication::class)->handle($this->a, $viewer, $source);
+
             return new ImageUse($source, $ref, self::NODE, 1, 'use-8', 'intro-2', 'image');
         });
         self::assertSame('pending', DB::connection('observer')->table('med_operations')->sole()->state);
@@ -664,7 +706,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testInterruptedRevocationKeepsIntent(): void
+    public function test_interrupted_revocation_keeps_intent(): void
     {
         $grant = $this->prepare($this->a, $this->conversion($this->a));
         $this->publish($this->a, $grant);
@@ -698,13 +740,13 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testPolicyRejectsUnknownStoreAndForeignContext(): void
+    public function test_policy_rejects_unknown_store_and_foreign_context(): void
     {
         $use = $this->conversion($this->a);
         $before = $this->state();
         $this->asPublisher($this->a, function ($viewer) use ($use) {
-            $context = \FlexCMS\MediaPublication\Internal\Access::staff($this->a, $viewer, 'write');
-            $policy = app(\CoreX\Media\Contracts\MediaPolicy::class);
+            $context = Access::staff($this->a, $viewer, 'write');
+            $policy = app(MediaPolicy::class);
             $bytes = $this->jpeg();
             $file = new MediaFileRef($use->source->fileId, 'attachment', 'image/jpeg', strlen($bytes), hash('sha256', $bytes), 'ready');
             $subject = new MediaSubject($file);
@@ -712,24 +754,24 @@ final class GrantedDerivativeTest extends SiteCase
             self::assertFalse($policy->allows($context, MediaAction::Read, new MediaSubject($file, metadata: ['site' => self::B])));
             self::assertFalse($policy->allows(new MediaContext($context->tenant, 'user', self::OTHER), MediaAction::Read, $subject));
             self::assertFalse($policy->allows($context, MediaAction::Delete, $subject));
-            self::assertFalse($policy->allows($context, MediaAction::Store, new MediaSubject()));
+            self::assertFalse($policy->allows($context, MediaAction::Store, new MediaSubject));
             self::assertFalse($policy->allows($context, MediaAction::Store, $subject));
             self::assertFalse($policy->allows($context, MediaAction::Attach, new MediaSubject($file,
-                new \CoreX\Media\Data\AttachmentInput($file->id, SitesModule::NODE, self::NODE, 'original'))));
+                new AttachmentInput($file->id, SitesModule::NODE, self::NODE, 'original'))));
         });
         self::assertSame($before, $this->state());
         $this->audit();
     }
 
-    public function testR1_01RestoredSourceStillRestricted(): void
+    public function test_r1_01_restored_source_still_restricted(): void
     {
         $use = $this->conversion($this->a);
         $grant = $this->prepare($this->a, $use);
         $this->publish($this->a, $grant);
         $source = $use->source;
         $policy = fn () => $this->asPublisher($this->a, function ($viewer) use ($source) {
-            $context = \FlexCMS\MediaPublication\Internal\Access::staff($this->a, $viewer, 'write');
-            $policy = app(\CoreX\Media\Contracts\MediaPolicy::class);
+            $context = Access::staff($this->a, $viewer, 'write');
+            $policy = app(MediaPolicy::class);
             $file = new MediaFileRef($source->fileId, 'attachment', 'image/jpeg', strlen($this->jpeg()), $source->sha256, 'ready');
             $link = new AttachmentInput($file->id, SitesModule::NODE, self::NODE, 'image');
             app()->instance(AttachmentInput::class, $link);
@@ -761,21 +803,19 @@ final class GrantedDerivativeTest extends SiteCase
         $decisions = $policy();
         fwrite(STDOUT, 'Restored Read/Attach='.json_encode($decisions)."\n");
         self::assertSame($before, $this->state());
-        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
-            app(AllowPublication::class)->handle($this->a, $v, $source)), 'restricted', 410);
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => app(AllowPublication::class)->handle($this->a, $v, $source)), 'restricted', 410);
         self::assertSame([false, false], $decisions);
         $this->read($this->a, $grant, 503, 'RestoredSource');
         $fresh = $this->asPublisher($this->a, fn ($v) => app(StoreSource::class)->handle($this->a, $v,
             new SourceUpload('fresh', 'attachment', 'fresh.jpg', $this->jpeg())));
         $this->journal->intent($this->a, 'before-conversion', 'source:'.$fresh->fileId);
-        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) =>
-            app(AllowPublication::class)->handle($this->a, $v, $fresh)), 'restricted', 410);
+        $this->refusal(fn () => $this->asPublisher($this->a, fn ($v) => app(AllowPublication::class)->handle($this->a, $v, $fresh)), 'restricted', 410);
         self::assertNull($row()->where('file_ref', $fresh->fileId)->sole()->conversion_ref);
         self::assertSame(0, DB::connection('observer')->table('med_conversions')->where('file_id', $fresh->fileId)->count());
         $this->audit();
     }
 
-    public function testR1_02RetiredGrantReleaseAndPendingIntent(): void
+    public function test_r1_02_retired_grant_release_and_pending_intent(): void
     {
         $use = $this->conversion($this->a);
         $grant = $this->prepare($this->a, $use);
@@ -809,12 +849,13 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testR1_03JpegCommentInDerivative(): void
+    public function test_r1_03_jpeg_comment_in_derivative(): void
     {
         $verify = static function (string $data, string $mime) {
             $stream = fopen('php://memory', 'w+b');
             fwrite($stream, $data);
             rewind($stream);
+
             return VerifyDerivative::handle($stream, hash('sha256', $data), strlen($data), $mime, 32, 24);
         };
         ob_start();
@@ -835,7 +876,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testR1_04DifferentSourceForSameUse(): void
+    public function test_r1_04_different_source_for_same_use(): void
     {
         $first = $this->conversion($this->a);
         $grant = $this->prepare($this->a, $first);
@@ -852,6 +893,7 @@ final class GrantedDerivativeTest extends SiteCase
             $relation = DB::connection('observer')->table('med_relations')->sole();
             unset($relation->created_at, $relation->updated_at);
             $state['med_relations'] = (array) $relation;
+
             return $state;
         };
         $before = $replayState();
@@ -861,7 +903,7 @@ final class GrantedDerivativeTest extends SiteCase
         $this->audit();
     }
 
-    public function testConversion(): void
+    public function test_conversion(): void
     {
         $use = $this->conversion($this->a);
         $grant = $this->prepare($this->a, $use);
@@ -883,6 +925,7 @@ final class GrantedDerivativeTest extends SiteCase
 final class TestManifest implements ActiveGrantUses, Retention
 {
     public array $active = [];
+
     public bool $retained = true;
 
     public function contains(SiteScope $site, GrantRef $ref): bool
@@ -892,7 +935,7 @@ final class TestManifest implements ActiveGrantUses, Retention
 
     public function canRelease(SiteScope $site, GrantRef $ref): bool
     {
-        return !$this->retained;
+        return ! $this->retained;
     }
 }
 
@@ -913,7 +956,7 @@ final readonly class OperatorJournal implements RestrictionJournal
 
     public function permits(SiteScope $site, string $fileId, ?string $useId): bool
     {
-        return $site->physical->restoreEpoch === $this->epoch && !$this->rows()->where($site->key()->columns())
+        return $site->physical->restoreEpoch === $this->epoch && ! $this->rows()->where($site->key()->columns())
             ->whereIn('target', ['source:'.$fileId, 'use:'.$useId])->exists();
     }
 
@@ -925,6 +968,7 @@ final readonly class OperatorJournal implements RestrictionJournal
     public function confirmed(SiteScope $site, string $changeId, string $target, int $position): bool
     {
         $rows = $this->rows()->where($site->key()->columns())->where('change_id', $changeId)->where('target', $target);
+
         return (clone $rows)->where('stage', 'intent')->value('position') === $position && $rows->where('stage', 'confirmed')->exists();
     }
 
@@ -939,9 +983,10 @@ final readonly class OperatorJournal implements RestrictionJournal
     private function record(SiteScope $site, string $changeId, string $target, string $stage): int
     {
         $key = $site->key()->columns() + ['change_id' => $changeId, 'target' => $target, 'stage' => $stage];
-        if (!$this->rows()->where($key)->exists()) {
+        if (! $this->rows()->where($key)->exists()) {
             $this->rows()->insertOrIgnore($key);
         }
+
         return $this->rows()->where($key)->value('position') ?? throw new Denied('journal_conflict', 409);
     }
 }
@@ -949,23 +994,25 @@ final readonly class OperatorJournal implements RestrictionJournal
 final class ProbeBlobStore implements BlobStore
 {
     public mixed $stream = null;
+
     public int $reads = 0;
 
     public function __construct(private string $expectedBlob, private ?string $bytes) {}
 
     public function read(BlobSnapshot|int|string $blob): mixed
     {
-        ++$this->reads;
-        \PHPUnit\Framework\Assert::assertSame($this->expectedBlob, $blob);
-        \PHPUnit\Framework\Assert::assertTrue(auth()->guest());
-        \PHPUnit\Framework\Assert::assertFalse(app()->bound('sites.data'));
-        \PHPUnit\Framework\Assert::assertSame(0, DB::transactionLevel());
+        $this->reads++;
+        Assert::assertSame($this->expectedBlob, $blob);
+        Assert::assertTrue(auth()->guest());
+        Assert::assertFalse(app()->bound('sites.data'));
+        Assert::assertSame(0, DB::transactionLevel());
         if ($this->bytes === null) {
             return null;
         }
         $this->stream = fopen('php://memory', 'w+b');
         fwrite($this->stream, $this->bytes);
         rewind($this->stream);
+
         return $this->stream;
     }
 

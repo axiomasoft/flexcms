@@ -8,7 +8,8 @@ use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
-use Packman\Schema\Enums\{SchemaLifecycle, SchemaScope};
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
 
 final class SchemaSets implements SchemaSetProvider
 {
@@ -26,8 +27,8 @@ final class SchemaSets implements SchemaSetProvider
         if ($set['version'] !== 1 || $set['package'] !== 'flexcms/storefront'
             || $delta->schemaTables() !== ['str_catalog_links', 'str_catalog_requests']
             || ($migration['migration'] ?? null) !== $name || ($migration['tables'] ?? null) !== $delta->schemaTables()
-            || isset($app['migrationHashes'][$name]) || !is_string($migration['sha256'] ?? null)
-            || !hash_equals($migration['sha256'], hash_file('sha256', dirname(__DIR__).'/database/migrations/'.$name.'.php'))) {
+            || isset($app['migrationHashes'][$name]) || ! is_string($migration['sha256'] ?? null)
+            || ! hash_equals($migration['sha256'], hash_file('sha256', dirname(__DIR__).'/database/migrations/'.$name.'.php'))) {
             throw new SchemaPlanException('set_metadata_mismatch', 'Invalid Storefront expansion.');
         }
         $merged = $catalog->compose(['flexcms/storefront' => $delta]);

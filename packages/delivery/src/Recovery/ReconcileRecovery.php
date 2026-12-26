@@ -15,11 +15,11 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class ReconcileRecovery
 {
     public function __construct(
-        private VerifyRestoredSet $verifyRestored = new VerifyRestoredSet(),
-        private RecoverRoute $recoverRoute = new RecoverRoute(),
-        private RotateRestoreEpoch $rotateEpoch = new RotateRestoreEpoch(),
-        private ReplayRestrictions $replayRestrictions = new ReplayRestrictions(),
-        private VerifyOutcomes $verifyOutcomes = new VerifyOutcomes(),
+        private VerifyRestoredSet $verifyRestored = new VerifyRestoredSet,
+        private RecoverRoute $recoverRoute = new RecoverRoute,
+        private RotateRestoreEpoch $rotateEpoch = new RotateRestoreEpoch,
+        private ReplayRestrictions $replayRestrictions = new ReplayRestrictions,
+        private VerifyOutcomes $verifyOutcomes = new VerifyOutcomes,
     ) {}
 
     /**

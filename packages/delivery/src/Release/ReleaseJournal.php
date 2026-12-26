@@ -13,7 +13,7 @@ use FlexCMS\Delivery\Trust\CanonicalJson;
 final readonly class ReleaseJournal
 {
     public function __construct(
-        private CurrentPointer $pointer = new CurrentPointer(),
+        private CurrentPointer $pointer = new CurrentPointer,
     ) {}
 
     /** @param array<string, mixed> $meta */

@@ -8,9 +8,14 @@ use Closure;
 use Commerz\Identity\IdempotencyKey;
 use Commerz\Operations\Fingerprint;
 use Commerz\Sales\Carts\Data\CartId;
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\DataScopeFactory;
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Sites\Context\GuestWorkScope;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Support\Facades\DB;
 
@@ -20,14 +25,15 @@ final readonly class CartAccess
 
     public function subject(SiteScope $site, Viewer $viewer): string
     {
-        if ($viewer != Viewer::guest() || !app()->bound(SiteScope::class) || app(SiteScope::class) != $site
-            || app(Viewer::class) != $viewer || !request()->hasSession()) {
+        if ($viewer != Viewer::guest() || ! app()->bound(SiteScope::class) || app(SiteScope::class) != $site
+            || app(Viewer::class) != $viewer || ! request()->hasSession()) {
             throw new Denied('hidden', 404);
         }
         $subject = request()->session()->get('storefront.guest');
-        if (!is_string($subject)) {
+        if (! is_string($subject)) {
             throw new Denied('hidden', 404);
         }
+
         return hash('sha256', $subject);
     }
 
@@ -42,11 +48,14 @@ final readonly class CartAccess
     public function write(SiteScope $site, Viewer $viewer, Closure $action): mixed
     {
         $subject = $this->subject($site, $viewer);
+
         return app(GuestWorkScope::class)->run(new GuestPrincipal($site, $subject), function () use ($action) {
             $scope = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
+
             return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($scope, function () use ($db, $scope, $action) {
                 app(CurrentWorkScope::class)->assert($scope, $db);
                 $this->binding->assertTransaction();
+
                 return $action();
             }));
         });
@@ -70,7 +79,7 @@ final readonly class CartAccess
         if (DB::transactionLevel()) {
             $query->lockForUpdate();
         }
-        if (!$query->first()) {
+        if (! $query->first()) {
             throw new Denied('hidden', 404);
         }
     }

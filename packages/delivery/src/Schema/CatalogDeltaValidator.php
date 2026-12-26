@@ -120,6 +120,7 @@ final readonly class CatalogDeltaValidator
                         'message' => "Column '{$table}.{$colName}' from previous release was dropped in target catalog.",
                         'detail' => "{$table}.{$colName}",
                     ];
+
                     continue;
                 }
                 $expEntry = $expByName[$colName];

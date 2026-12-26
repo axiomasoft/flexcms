@@ -4,20 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
+use App\Bridge\Boot\CurrentHost;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\CreateMenu;
-use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\MediaPublication\{GrantRef, RevokeGrant};
+use FlexCMS\Delivery\Recovery\RestrictionJournal;
+use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\MediaPublication\RevokeGrant;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\{CandidateStore, GenerationRows};
+use FlexCMS\Publication\Internal\CandidateStore;
+use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
-use Studio\Pickup\Internal\{PointChange, PointRows};
+use Packman\Modules\Data\Lifecycle\ModuleManifest;
+use Studio\Pickup\Internal\PointChange;
+use Studio\Pickup\Internal\PointRows;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\PreviousClient\Clients\NMinusOne;
 
@@ -31,12 +41,13 @@ final class PanelPublicationTest extends PublicationTestCase
     protected function publicationProviders(): array
     {
         require_once dirname(__DIR__, 3).'/app/Bridge/Boot/CurrentHost.php';
-        return \App\Bridge\Boot\CurrentHost::PROVIDERS;
+
+        return CurrentHost::PROVIDERS;
     }
 
-    protected function contentManifest(): \Packman\Modules\Data\Lifecycle\ModuleManifest
+    protected function contentManifest(): ModuleManifest
     {
-        return (new \FlexCMS\Content\ContentModule())->manifest();
+        return (new ContentModule)->manifest();
     }
 
     protected function configureRestrictionJournal(): void
@@ -44,7 +55,7 @@ final class PanelPublicationTest extends PublicationTestCase
         $directory = $this->workDir.'/operator-c10';
         mkdir($directory, 0700);
         $secret = bin2hex(random_bytes(32));
-        (new \FlexCMS\Delivery\Recovery\RestrictionJournal($directory, $secret))->seedBase(
+        (new RestrictionJournal($directory, $secret))->seedBase(
             self::INSTALL, $this->siteA->physical->restoreEpoch, 0, str_repeat('0', 64));
         config(['media_restrictions' => ['installation_id' => self::INSTALL, 'directory' => $directory, 'secret' => $secret]]);
     }
@@ -60,6 +71,7 @@ final class PanelPublicationTest extends PublicationTestCase
     {
         $review->assertStatus(200)->assertSee('Подтвердить выпуск')->assertDontSee('impactRef')->assertDontSee('manifestRef');
         self::assertSame(1, preg_match('/name="confirm" value="([a-zA-Z0-9+\/=]+)"/', $review->getContent(), $match));
+
         return $match[1];
     }
 
@@ -83,10 +95,11 @@ final class PanelPublicationTest extends PublicationTestCase
         $revision = $rows->load($this->siteA, $rows->head($this->siteA))->nodes[$id][$locale];
         $value = "$id:$locale:$revision";
         $this->get(self::PANEL)->assertStatus(200)->assertSee('name="withdraw[]" value="'.$value.'"', false);
+
         return $value;
     }
 
-    public function testAdmissionAndRealConfirmationAreSeparateFromTheContentGate(): void
+    public function test_admission_and_real_confirmation_are_separate_from_the_content_gate(): void
     {
         $bad = ['base' => 'g0', 'theme' => ['invalid']];
         $this->post('https://unknown.test/admin/publication', $bad)->assertStatus(404);
@@ -127,7 +140,7 @@ final class PanelPublicationTest extends PublicationTestCase
         $this->get('https://a.test/')->assertStatus(200)->assertSee('<title>Старт</title>', false);
     }
 
-    public function testPublishAndWithdrawEnglishPageKeepsRussianRevisionOfSameNode(): void
+    public function test_publish_and_withdraw_english_page_keeps_russian_revision_of_same_node(): void
     {
         $this->loginPublisher();
         $id = $this->withCredentials()->postJson('https://a.test/admin/content/pages', [
@@ -162,7 +175,7 @@ final class PanelPublicationTest extends PublicationTestCase
         self::assertSame($ru, $this->withdrawal($id, 'ru'));
     }
 
-    public function testOwnHttpsMenuAndAliasBlockWithdrawalUntilMenuIsFixed(): void
+    public function test_own_https_menu_and_alias_block_withdrawal_until_menu_is_fixed(): void
     {
         foreach (['delivery', 'promo'] as $id) {
             $this->sealDocument($id, NodeKind::Page, new PageBody(null, $id, ['title' => $id], ['main' => new Slot('main', [])]));
@@ -204,7 +217,7 @@ final class PanelPublicationTest extends PublicationTestCase
             ->assertDontSee('Акция')->assertSee('href="https://docs.example.test/promo"', false);
     }
 
-    public function testRollbackDropsUnusedSnapshotButStillChecksHistoricalConsumer(): void
+    public function test_rollback_drops_unused_snapshot_but_still_checks_historical_consumer(): void
     {
         $this->seedPickupPointsAndPrepareSnapshot();
         $this->sealDocument('delivery', NodeKind::Page, new PageBody(null, 'delivery', ['title' => 'Доставка'], [
@@ -244,13 +257,13 @@ final class PanelPublicationTest extends PublicationTestCase
             $api = $this->get('https://a.test/api/v1/page?path=%2F'.$id, ['Accept' => 'application/json'])
                 ->assertStatus(200)->assertJsonPath('generation', 'g'.$generation)
                 ->assertJsonPath('pageId', $id)->assertJsonPath('canonical', "https://a.test/$id");
-            $cards = (new NMinusOne())->read($api->json());
+            $cards = (new NMinusOne)->read($api->json());
             self::assertCount($count, $cards);
             self::assertSame('Пункт на площади', $cards[0]['title']);
         }
     }
 
-    public function testSharedSectionMenuWithdrawalAndRestoreAfterDatabaseFailure(): void
+    public function test_shared_section_menu_withdrawal_and_restore_after_database_failure(): void
     {
         $this->seedPickupPointsAndPrepareSnapshot();
         $this->seedBaselineRevisions();
@@ -312,7 +325,7 @@ final class PanelPublicationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRevokedImageBlocksConfirmationAndHistoricalReturn(): void
+    public function test_revoked_image_blocks_confirmation_and_historical_return(): void
     {
         $this->sealDocument('delivery', NodeKind::Page, new PageBody(null, 'delivery', ['title' => 'Фото'], [
             'main' => new Slot('main', [new Placement('photo', 'core.image', 1, 'default')]),

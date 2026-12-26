@@ -7,10 +7,12 @@ namespace FlexCMS\Sites;
 use Closure;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
-use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
+use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Installation\CreateFirstAdmin;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\{DB, Hash};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 final readonly class Editors
@@ -29,7 +31,7 @@ final readonly class Editors
             throw new Denied('role_unavailable');
         }
         $role = $current?->id;
-        if (!$role && $create) {
+        if (! $role && $create) {
             $role = $this->roles->create($slug, 'Site editor');
             if (DB::table('aut_role_assignments')->where('role_id', $role)->exists()) {
                 throw new Denied('role_unavailable');
@@ -38,9 +40,10 @@ final readonly class Editors
                 $this->roles->setScope($role, SitesModule::NODE, $action, Scope::Account);
             }
         }
-        if ($role && !CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::EDITOR)) {
+        if ($role && ! CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::EDITOR)) {
             throw new Denied('role_unavailable');
         }
+
         return $role;
     }
 
@@ -54,10 +57,11 @@ final readonly class Editors
     public function index(): array
     {
         $actor = $this->access->administrator();
-        if (!$this->access->canDelegate($actor)) {
+        if (! $this->access->canDelegate($actor)) {
             throw new Denied;
         }
         $role = $this->role($actor->scope);
+
         return $role ? $this->members($actor->scope, $role)->orderBy('login_key')->get(['subject_id', 'login_key'])->all() : [];
     }
 
@@ -68,10 +72,10 @@ final readonly class Editors
             $input = $credentials();
             $login = $input['login_key'] ?? null;
             $password = $input['password'] ?? null;
-            if (!is_array($input) || count($input) !== 2 || !is_string($login) || !mb_check_encoding($login, 'UTF-8')
+            if (! is_array($input) || count($input) !== 2 || ! is_string($login) || ! mb_check_encoding($login, 'UTF-8')
                 || trim($login) === '' || $login !== trim($login)
                 || mb_strlen($login) > 191 || preg_match('/[\x00-\x1f\x7f]/', $login)
-                || !is_string($password) || mb_strlen($password) < 12 || strlen($password) > 72
+                || ! is_string($password) || mb_strlen($password) < 12 || strlen($password) > 72
                 || trim($password) === '' || str_contains($password, "\0")) {
                 throw new Denied('credentials', 422);
             }
@@ -93,11 +97,11 @@ final readonly class Editors
         $this->access->write(function (SiteUser $actor) use ($subject) {
             $site = $actor->scope;
             $role = $this->role($site);
-            if (!$role || !Str::isUuid($subject) || strtolower($subject) === $actor->principalId()) {
+            if (! $role || ! Str::isUuid($subject) || strtolower($subject) === $actor->principalId()) {
                 throw new Denied('hidden', 404);
             }
             $row = $this->members($site, $role)->where('subject_id', $subject)->lockForUpdate()->first(['subject_id', 'version']);
-            if (!$row) {
+            if (! $row) {
                 throw new Denied('hidden', 404);
             }
             $user = app(SiteUserProvider::class)->member($site, $row->subject_id, $row->version);

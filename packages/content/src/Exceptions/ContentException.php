@@ -20,8 +20,8 @@ final class ContentException extends DomainException
     ];
 
     /**
-     * @param list<array{field?: string, code: string, message?: string}> $errors
-     * @param array<string, mixed> $meta
+     * @param  list<array{field?: string, code: string, message?: string}>  $errors
+     * @param  array<string, mixed>  $meta
      */
     public function __construct(
         public readonly string $errorCode,

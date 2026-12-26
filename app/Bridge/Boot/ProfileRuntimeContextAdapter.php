@@ -74,7 +74,7 @@ final readonly class ProfileRuntimeContextAdapter implements ProfileRuntimeConte
     {
         $plan = $this->plan();
         $store = $plan->profile === 'store';
-        if (!in_array($plan->profile, ['cms', 'store', 'studio'], true)
+        if (! in_array($plan->profile, ['cms', 'store', 'studio'], true)
             || $store !== in_array(self::STOREFRONT_PROVIDER, $plan->providers(), true)
             || $store !== ($this->app->getProvider(self::STOREFRONT_PROVIDER) !== null)) {
             throw new Denied('profile');

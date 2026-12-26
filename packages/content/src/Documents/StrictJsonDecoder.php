@@ -16,8 +16,11 @@ use stdClass;
 final class StrictJsonDecoder
 {
     private string $src = '';
+
     private int $len = 0;
+
     private int $pos = 0;
+
     private int $maxDepth = 32;
 
     /**
@@ -26,7 +29,7 @@ final class StrictJsonDecoder
      */
     public function decode(string $json, bool $objectsAsStdClass = false, int $maxDepth = 32): mixed
     {
-        if ($json === '' || !mb_check_encoding($json, 'UTF-8') || str_contains($json, "\0")) {
+        if ($json === '' || ! mb_check_encoding($json, 'UTF-8') || str_contains($json, "\0")) {
             throw new ContentException('invalid_json', 422, 'Invalid UTF-8 or NUL byte in JSON payload.');
         }
 
@@ -56,7 +59,7 @@ final class StrictJsonDecoder
     public function decodeObject(string $json): array
     {
         $parsed = $this->decode($json, objectsAsStdClass: true);
-        if (!$parsed instanceof stdClass) {
+        if (! $parsed instanceof stdClass) {
             throw new ContentException('invalid_json', 422, 'Expected JSON object root.');
         }
 
@@ -74,7 +77,7 @@ final class StrictJsonDecoder
         if ($value instanceof stdClass) {
             return get_object_vars($value);
         }
-        if (is_array($value) && ($value === [] || !array_is_list($value))) {
+        if (is_array($value) && ($value === [] || ! array_is_list($value))) {
             return $value;
         }
 
@@ -111,11 +114,12 @@ final class StrictJsonDecoder
         $this->pos++; // consume '{'
         $this->skipWhitespace();
 
-        $result = $objectsAsStdClass ? new stdClass() : [];
+        $result = $objectsAsStdClass ? new stdClass : [];
         $seen = [];
 
         if ($this->pos < $this->len && $this->src[$this->pos] === '}') {
             $this->pos++;
+
             return $result;
         }
 
@@ -159,6 +163,7 @@ final class StrictJsonDecoder
             $next = $this->src[$this->pos];
             if ($next === '}') {
                 $this->pos++;
+
                 return $result;
             }
             if ($next !== ',') {
@@ -177,6 +182,7 @@ final class StrictJsonDecoder
         $items = [];
         if ($this->pos < $this->len && $this->src[$this->pos] === ']') {
             $this->pos++;
+
             return $items;
         }
 
@@ -192,6 +198,7 @@ final class StrictJsonDecoder
             $next = $this->src[$this->pos];
             if ($next === ']') {
                 $this->pos++;
+
                 return $items;
             }
             if ($next !== ',') {
@@ -220,10 +227,12 @@ final class StrictJsonDecoder
                 if (str_contains($decoded, "\0")) {
                     throw new ContentException('invalid_json', 422, 'NUL byte forbidden in JSON string.');
                 }
+
                 return $decoded;
             }
             if ($ch === '\\') {
                 $this->pos += 2;
+
                 continue;
             }
             if (ord($ch) < 0x20) {
@@ -292,7 +301,7 @@ final class StrictJsonDecoder
         }
 
         $token = substr($this->src, $start, $this->pos - $start);
-        if (!$isFloat) {
+        if (! $isFloat) {
             $int = filter_var($token, FILTER_VALIDATE_INT);
             if ($int !== false) {
                 return $int;
@@ -308,6 +317,7 @@ final class StrictJsonDecoder
             $ch = $this->src[$this->pos];
             if ($ch === ' ' || $ch === "\t" || $ch === "\n" || $ch === "\r") {
                 $this->pos++;
+
                 continue;
             }
             break;
@@ -321,6 +331,7 @@ final class StrictJsonDecoder
         foreach (get_object_vars($obj) as $k => $v) {
             $out[$k] = $this->convertValue($v);
         }
+
         return $out;
     }
 
@@ -331,21 +342,24 @@ final class StrictJsonDecoder
             // Preserve empty JSON objects `{}` and numeric-list-shaped objects as stdClass so
             // `array_is_list()` / `FieldSchemaValidator::acceptsList()` rejects `{}` where `[]` is required!
             if ($vars === [] || array_is_list($vars)) {
-                $copy = new stdClass();
+                $copy = new stdClass;
                 foreach ($vars as $k => $v) {
                     $copy->{$k} = $this->convertValue($v);
                 }
+
                 return $copy;
             }
             $out = [];
             foreach ($vars as $k => $v) {
                 $out[$k] = $this->convertValue($v);
             }
+
             return $out;
         }
         if (is_array($value)) {
             return array_map(fn (mixed $item): mixed => $this->convertValue($item), $value);
         }
+
         return $value;
     }
 }

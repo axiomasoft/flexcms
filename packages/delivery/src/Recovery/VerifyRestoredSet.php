@@ -19,7 +19,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class VerifyRestoredSet
 {
     public function __construct(
-        private StagingTree $stagingTree = new StagingTree(),
+        private StagingTree $stagingTree = new StagingTree,
     ) {}
 
     /**
@@ -90,7 +90,7 @@ final readonly class VerifyRestoredSet
             if (! is_string($actualSha) || ! hash_equals($expectedSha, $actualSha)) {
                 return $this->fail($intent, $evidence, 'object_digest_mismatch', true, $verifiedObjects);
             }
-            ++$verifiedObjects;
+            $verifiedObjects++;
         }
 
         // Offline cryptographic verification of release + base manifest + real tree (N05).

@@ -12,27 +12,42 @@ use Commerz\Catalog\Products\Data\CreateProduct;
 use Commerz\Catalog\ProductTypes\Data\CreateProductType;
 use Commerz\Catalog\ProductTypes\Exceptions\ProductTypeNotFound;
 use Commerz\Catalog\Routes\Data\AssignCanonicalSlug;
-use Commerz\Catalog\Variants\Data\{ArchiveVariant, CreateVariant, VariantId};
+use Commerz\Catalog\Variants\Data\ArchiveVariant;
+use Commerz\Catalog\Variants\Data\CreateVariant;
+use Commerz\Catalog\Variants\Data\VariantId;
 use Commerz\Catalog\Variants\Enums\VariantStatus;
 use Commerz\Facades\Commerz;
 use Commerz\Identity\SellableRef;
 use Commerz\Inventory\Facades\Inventory;
-use Commerz\Inventory\Items\Data\{CreateStockItem, LinkSellable, ListLinks, StockItemId};
+use Commerz\Inventory\Items\Data\CreateStockItem;
+use Commerz\Inventory\Items\Data\LinkSellable;
+use Commerz\Inventory\Items\Data\ListLinks;
+use Commerz\Inventory\Items\Data\StockItemId;
 use Commerz\Inventory\Locations\Data\LocationId;
-use Commerz\Inventory\Stock\Data\{ListStockLevels, ReceiveStock, StockLevelView};
+use Commerz\Inventory\Stock\Data\ListStockLevels;
+use Commerz\Inventory\Stock\Data\ReceiveStock;
+use Commerz\Inventory\Stock\Data\StockLevelView;
 use Commerz\Measures\LocalizedText;
 use Commerz\Money\Money;
-use Commerz\Operations\Contracts\{SaleTermsGuard, Transactions};
+use Commerz\Operations\Contracts\SaleTermsGuard;
+use Commerz\Operations\Contracts\Transactions;
 use Commerz\Operations\Fingerprint;
 use Commerz\Ports\Prices\Data\ResolvePrice;
 use Commerz\Ports\Sellables\Contracts\Sellables;
 use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\PriceListId;
 use Commerz\Pricing\Prices\Data\SetPrice;
-use CoreX\Context\Contracts\{CurrentWorkScope, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\ActionRequest;
 use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\{ActionRequest, Authorize, Denied, SiteScope, Viewer};
-use FlexStore\Storefront\Data\{CatalogChange, DemoRefs};
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Data\CatalogChange;
+use FlexStore\Storefront\Data\DemoRefs;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ManageCatalog
@@ -46,7 +61,7 @@ final readonly class ManageCatalog
 
     private function authorize(SiteScope $site): void
     {
-        if (!app(\FlexCMS\Sites\Context\SiteDataContext::class)->has() || !app()->bound(Viewer::class)) {
+        if (! app(SiteDataContext::class)->has() || ! app()->bound(Viewer::class)) {
             throw new Denied;
         }
         app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('catalog', 'manage', []))->enforce();
@@ -68,6 +83,7 @@ final readonly class ManageCatalog
     public function rows(SiteScope $site): array
     {
         $this->authorize($site);
+
         return $this->transactions->run(function () use ($site) {
             $this->guard->shared();
             $refs = $this->store($site);
@@ -89,6 +105,7 @@ final readonly class ManageCatalog
                     'price' => $prices[$i]->unit->amountMinor, 'onHand' => $level?->onHand ?? 0,
                     'available' => $level?->available ?? 0, 'active' => $item->purchasable];
             }
+
             return $rows;
         });
     }
@@ -118,7 +135,8 @@ final readonly class ManageCatalog
     public function submit(SiteScope $site, Closure $payload): array
     {
         $this->authorize($site);
-        $scope = app(\FlexCMS\Sites\Context\SiteDataContext::class)->current();
+        $scope = app(SiteDataContext::class)->current();
+
         return $this->transactions->run(fn () => app(WorkScopeRunner::class)->run($scope, function () use ($site, $scope, $payload) {
             app(CurrentWorkScope::class)->assert($scope, DB::connection());
             $this->guard->exclusive();
@@ -130,9 +148,10 @@ final readonly class ManageCatalog
             $digest = Fingerprint::of([$change->action, $change->fields]);
             $saved = DB::table('str_catalog_requests')->where($key)->value('fingerprint');
             if ($saved !== null) {
-                if (!hash_equals($saved, $digest)) {
+                if (! hash_equals($saved, $digest)) {
                     throw new Denied('idempotency_conflict', 409);
                 }
+
                 return [$change, true];
             }
             if ($change->action === 'create') {
@@ -142,6 +161,7 @@ final readonly class ManageCatalog
             }
             $this->binding->assertTransaction();
             DB::table('str_catalog_requests')->insert($key + ['fingerprint' => $digest]);
+
             return [$change, false];
         }));
     }
@@ -177,22 +197,23 @@ final readonly class ManageCatalog
     {
         $data = $change->fields;
         $row = DB::table('str_catalog_links')->where($scopeKey + ['alias' => $data['alias']])->first();
-        if (!$row) {
+        if (! $row) {
             throw new Denied('unknown_alias', 404);
         }
         $ref = SellableRef::fromString($row->sellable);
         $variant = Catalog::variants()->find(new VariantId($ref->id));
         $context = $refs->context();
-        if (!$variant->sellable->equals($ref) || $variant->status !== VariantStatus::Active
-            || !Catalog::listings()->find($variant->product, $context->channel)->isAvailableAt($context->at)) {
+        if (! $variant->sellable->equals($ref) || $variant->status !== VariantStatus::Active
+            || ! Catalog::listings()->find($variant->product, $context->channel)->isAvailableAt($context->at)) {
             throw new Denied('unavailable', 409);
         }
         if ($change->action === 'withdraw') {
             Catalog::variants()->archive(new ArchiveVariant($variant->id));
+
             return;
         }
         $item = new StockItemId($row->item_id);
-        if (!Inventory::items()->links(new ListLinks($ref, $item))->items) {
+        if (! Inventory::items()->links(new ListLinks($ref, $item))->items) {
             throw new Denied('binding_conflict', 409);
         }
         $this->priceAndReceive($refs, $ref, $item, (int) $data['price'], (int) $data['stock']);

@@ -19,6 +19,7 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Studio\Pickup\Blocks\PickupPoints\Definition;
 use Studio\Pickup\Contracts\LinkedPointAdapter;
 use Studio\Pickup\Contracts\LinkedPointAvailability;
 use Studio\Pickup\Contracts\PhotoUsageVerifier;
@@ -67,10 +68,10 @@ final class PointSnapshotTest extends PickupTestCase
         };
     }
 
-    public function testBatchedQueriesOn1And12And24PointsAndThreeRepeatedLists(): void
+    public function test_batched_queries_on1_and12_and24_points_and_three_repeated_lists(): void
     {
         $approvedPhotos = [];
-        for ($i = 1; $i <= 24; ++$i) {
+        for ($i = 1; $i <= 24; $i++) {
             $approvedPhotos[] = sprintf('00000000-0000-7000-8000-%012d', $i * 10 + 1);
             $approvedPhotos[] = sprintf('00000000-0000-7000-8000-%012d', $i * 10 + 2);
         }
@@ -83,7 +84,7 @@ final class PointSnapshotTest extends PickupTestCase
 
         $this->asStaffA(function () use ($rows): void {
             $rows->saveCity($this->siteA, 'c1', 'Новосибирск');
-            for ($i = 1; $i <= 24; ++$i) {
+            for ($i = 1; $i <= 24; $i++) {
                 $id = sprintf('pt%03d', $i);
                 $rows->createPointV2($this->siteA, new PointChange(
                     id: $id,
@@ -129,7 +130,7 @@ final class PointSnapshotTest extends PickupTestCase
 
         // Three repeated lists produce identical deterministic sourceDigest
         $digests = [];
-        for ($r = 0; $r < 3; ++$r) {
+        for ($r = 0; $r < 3; $r++) {
             $snap = $this->asStaffA(fn (): RecordSnapshot => $prepare->handle(
                 $this->siteA,
                 app(Viewer::class),
@@ -144,7 +145,7 @@ final class PointSnapshotTest extends PickupTestCase
         self::assertSame($ticketsBeforeReads, $this->assertCleanScopeTickets());
     }
 
-    public function testPhotoUsageVerifierEnforcesFailClosedSiteAndLocaleApproval(): void
+    public function test_photo_usage_verifier_enforces_fail_closed_site_and_locale_approval(): void
     {
         $approvedUuid = '00000000-0000-7000-8000-000000000501';
         $unapprovedUuid = '00000000-0000-7000-8000-000000000599';
@@ -223,7 +224,7 @@ final class PointSnapshotTest extends PickupTestCase
         self::assertSame($approvedUuid, $snap->items[0]['photos'][0]['fileRef']);
     }
 
-    public function testConfirmDetectsCityRenameEarlierInsertAndPhotoReorderWithoutCreatingWriteTickets(): void
+    public function test_confirm_detects_city_rename_earlier_insert_and_photo_reorder_without_creating_write_tickets(): void
     {
         $siteAKey = $this->siteA->installationId.'|'.$this->siteA->siteId.'|'.$this->siteA->locale;
         $verifier = $this->makePhotoVerifier([
@@ -345,7 +346,7 @@ final class PointSnapshotTest extends PickupTestCase
 
     private const string HISTORICAL_R7_SHA256 = '095337c0f948f917f21ced2c4b5084fd1db0ad3276f4d89c9c726bb23d18173f';
 
-    public function testGuestReadOfConfirmedOldSnapshotNeverTouchesWorkingTablesAndEnforcesGeneratedClosedFields(): void
+    public function test_guest_read_of_confirmed_old_snapshot_never_touches_working_tables_and_enforces_generated_closed_fields(): void
     {
         $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
         self::assertSame(
@@ -380,7 +381,7 @@ final class PointSnapshotTest extends PickupTestCase
         });
 
         // T07-R1-04: hide_field(pickup.hours_text) -> generate PickupPointFields -> read r7 WITHOUT manual closedFields!
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/schema.lock.json');
         $hidePlan = (new ProposalImporter($compiler))->handle(
             new FormProposal(
@@ -404,7 +405,7 @@ final class PointSnapshotTest extends PickupTestCase
         $workingTableQueries = 0;
         DB::listen(static function (QueryExecuted $e) use (&$workingTableQueries): void {
             if (str_contains($e->sql, 'cst_')) {
-                ++$workingTableQueries;
+                $workingTableQueries++;
             }
         });
 
@@ -460,8 +461,8 @@ final class PointSnapshotTest extends PickupTestCase
         self::assertFalse($storeRes->items[1]['canSelect']);
 
         // T07-R1-09: Render real studio.pickup-points (default AND compact) through PickupModule::manifest() + PointListViewAdapter!
-        $moduleManifest = (new PickupModule())->manifest();
-        self::assertContains(\Studio\Pickup\Blocks\PickupPoints\Definition::class, $moduleManifest->components);
+        $moduleManifest = (new PickupModule)->manifest();
+        self::assertContains(Definition::class, $moduleManifest->components);
 
         $compileOut = $this->workDir.'/render-out';
         mkdir($compileOut.'/bootstrap/cache', 0755, true);
@@ -485,7 +486,7 @@ final class PointSnapshotTest extends PickupTestCase
             ],
         ], JSON_THROW_ON_ERROR));
 
-        $registry = (new CompileBlocks())->handle(new ReleaseInputs(
+        $registry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 't07-r2-render',
             baseRelease: 'b1',
             profile: 'cms',
@@ -514,7 +515,7 @@ final class PointSnapshotTest extends PickupTestCase
         ));
 
         $blockView = PointListViewAdapter::toBlockView($storeRes, 'Пункты выдачи');
-        $renderer = new RenderPage();
+        $renderer = new RenderPage;
         foreach (['default', 'compact'] as $variant) {
             $presentation = new PagePresentation(
                 pageId: 'pickup-'.$variant,
@@ -540,7 +541,7 @@ final class PointSnapshotTest extends PickupTestCase
         mkdir($agencyOut.'/storage/framework/views', 0755, true);
         mkdir($agencyOut.'/public/assets', 0755, true);
 
-        $agencyRegistry = (new CompileBlocks())->handle(new ReleaseInputs(
+        $agencyRegistry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 't07-v2-r2-agency-s1',
             baseRelease: 'b1',
             profile: 'cms',
@@ -662,7 +663,7 @@ final class PointSnapshotTest extends PickupTestCase
         }
     }
 
-    public function testHistoricalArchiveBoundaryRejectionsAndDraftIsolation(): void
+    public function test_historical_archive_boundary_rejections_and_draft_isolation(): void
     {
         $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
         $fixtureShaBefore = hash_file('sha256', $fixturePath);
@@ -713,7 +714,7 @@ final class PointSnapshotTest extends PickupTestCase
         $cstQueries = 0;
         DB::listen(static function (QueryExecuted $e) use (&$cstQueries): void {
             if (str_contains($e->sql, 'cst_')) {
-                ++$cstQueries;
+                $cstQueries++;
             }
         });
         $guestList = $this->asGuestA(fn () => $reader->handle(

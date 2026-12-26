@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Delivery\Installation\Contracts;
 
 use FlexCMS\Delivery\Installation\InstallPlan;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /**
  * Host-bound step publishing the initial home page after installation without

@@ -28,7 +28,7 @@ final class CompileRoutes
     public const array SYSTEM_PREFIXES = RouteNormalizer::SYSTEM_PREFIXES;
 
     /**
-     * @param list<string> $extraPrefixes
+     * @param  list<string>  $extraPrefixes
      * @return list<string>
      */
     public static function collectReservedPrefixes(array $extraPrefixes = []): array
@@ -55,7 +55,7 @@ final class CompileRoutes
     }
 
     /**
-     * @param list<string> $supportedLocales
+     * @param  list<string>  $supportedLocales
      */
     public static function detectLocale(string $normalizedPath, string $defaultLocale, array $supportedLocales = ['ru', 'en']): string
     {
@@ -63,9 +63,9 @@ final class CompileRoutes
     }
 
     /**
-     * @param list<RouteEntry> $entries
-     * @param array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}> $catalogVerifications
-     * @param list<string> $reservedSubtrees
+     * @param  list<RouteEntry>  $entries
+     * @param  array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}>  $catalogVerifications
+     * @param  list<string>  $reservedSubtrees
      */
     public static function reverifyCatalogBeforeCommit(
         SiteScope $scope,
@@ -80,7 +80,7 @@ final class CompileRoutes
     /**
      * Compiles the full route table for a candidate generation.
      *
-     * @param array<string, array<string, Revision>> $candidateNodes nodeId => locale => Revision
+     * @param  array<string, array<string, Revision>>  $candidateNodes  nodeId => locale => Revision
      */
     public function handle(
         SiteScope $scope,
@@ -234,7 +234,7 @@ final class CompileRoutes
                     owner: 'cms.content',
                     target: $nodeId,
                     kind: 'canonical',
-                    indexable: !array_key_exists('index', $body->seo) || (bool) $body->seo['index'],
+                    indexable: ! array_key_exists('index', $body->seo) || (bool) $body->seo['index'],
                 ), $byExternalPath, $canonicalByTarget);
             }
         }
@@ -252,7 +252,7 @@ final class CompileRoutes
 
         // 4. Carry forward / shorten redirects from previous generation for updated owners.
         foreach ($contributions->previousRoutes as $prev) {
-            if (!isset($updatedOwners[$prev->owner])) {
+            if (! isset($updatedOwners[$prev->owner])) {
                 continue;
             }
             if ($prev->kind === 'gone') {
@@ -261,9 +261,11 @@ final class CompileRoutes
                     if ($existing->owner !== $prev->owner || $existing->target !== $prev->target || $existing->locale !== $prev->locale) {
                         throw new PublicationException('previous_route_conflict', 409, "Previous gone path '{$prev->normalizedPath}' cannot be silently reassigned from {$prev->owner}:{$prev->target} to {$existing->owner}:{$existing->target}.", ['path' => $prev->normalizedPath]);
                     }
+
                     continue;
                 }
                 $byExternalPath[$prev->normalizedPath] = new RouteEntry($scope->siteId, $prev->locale, $generation, $prev->normalizedPath, $prev->owner, $prev->target, 'gone', false);
+
                 continue;
             }
 
@@ -348,7 +350,7 @@ final class CompileRoutes
             }
             $visited[$cursor] = true;
             $rev = $pages[$cursor] ?? null;
-            if ($rev === null || !$rev->body instanceof PageBody) {
+            if ($rev === null || ! $rev->body instanceof PageBody) {
                 throw new PublicationException('dangling_parent', 422, "Missing page '{$cursor}' while building path.");
             }
             if ($rev->body->slug === 'home' && $rev->body->parentId === null) {
@@ -370,8 +372,8 @@ final class CompileRoutes
     }
 
     /**
-     * @param array<string, RouteEntry> $byExternalPath
-     * @param array<string, RouteEntry> $canonicalByTarget
+     * @param  array<string, RouteEntry>  $byExternalPath
+     * @param  array<string, RouteEntry>  $canonicalByTarget
      */
     private function registerRouteEntry(RouteEntry $entry, array &$byExternalPath, array &$canonicalByTarget): void
     {

@@ -4,27 +4,28 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Documents\ValidatedDocument;
+use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\BlockPalette;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Editing\PageDraftMapper;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Sites\Access\SiteAccessGuard;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
@@ -48,14 +49,14 @@ final class SaveDraft
         private readonly ValidateDocument $validateDocument,
         private readonly PageDraftMapper $mapper,
         private readonly BlockRegistry $registry,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
-        private readonly CollectReferences $collectReferences = new CollectReferences(),
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
+        private readonly CollectReferences $collectReferences = new CollectReferences,
     ) {}
 
     /**
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function handle(
         SiteScope $scope,
@@ -124,7 +125,7 @@ final class SaveDraft
 
             // 5. Exact replay check BEFORE version comparison!
             if ($lockedRow !== null && $lockedRow['operation_key'] === $patch->operationKey) {
-                if (!$lockedRow['discarded'] && $lockedRow['document'] !== null && $lockedRow['author_id'] === $authorId && hash_equals($lockedRow['input_hash'], $inputHash)) {
+                if (! $lockedRow['discarded'] && $lockedRow['document'] !== null && $lockedRow['author_id'] === $authorId && hash_equals($lockedRow['input_hash'], $inputHash)) {
                     // The receipt describes the accepted stored document. Revalidating
                     // against mutable section values would change or reject an exact replay.
                     $validatedExisting = new ValidatedDocument(
@@ -153,11 +154,11 @@ final class SaveDraft
                 );
             }
 
-            $hasActiveDraft = $lockedRow !== null && !$lockedRow['discarded'] && $lockedRow['document'] !== null;
+            $hasActiveDraft = $lockedRow !== null && ! $lockedRow['discarded'] && $lockedRow['document'] !== null;
             $existingRowVersion = null;
 
             // 6. Optimistic concurrency check (expectedVersion) & initialDocument identity verification.
-            if (!$hasActiveDraft) {
+            if (! $hasActiveDraft) {
                 if ($patch->expectedVersion !== 0) {
                     throw new ContentException(
                         'stale_draft',
@@ -232,7 +233,7 @@ final class SaveDraft
                 && $nextDoc->body->parentId !== null) {
                 $targets[] = $nextDoc->body->parentId;
             }
-            if ($nextDoc->body instanceof \FlexCMS\Content\Documents\MenuBody) {
+            if ($nextDoc->body instanceof MenuBody) {
                 foreach ($nextDoc->body->items as $item) {
                     if ($item->targetNodeId !== null) {
                         $targets[] = $item->targetNodeId;
@@ -265,7 +266,7 @@ final class SaveDraft
             if ($nextDoc->body instanceof SectionBody && $this->rows->latestRevisionNumber($scope, $docKey) === 0) {
                 $readSections = [];
                 if (isset($nextDoc->body->values['preset'])) {
-                    $readSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->require(
+                    $readSections = (new SharedSections($this->rows, $this->authorizer))->require(
                         $scope, $viewer, $docKey->locale, $nextDoc->body->values['preset'],
                         forWrite: true, activeDrafts: false,
                     );
@@ -322,6 +323,7 @@ final class SaveDraft
         if (DB::transactionLevel() > 0 && $dataContext->has()) {
             return DB::transaction(function () use ($write): DraftReceipt {
                 app(SiteAccessGuard::class)->assertCurrentWorkScope(DB::connection());
+
                 return $write();
             });
         }
@@ -472,7 +474,7 @@ final class SaveDraft
             );
         }
 
-        if (!$baseDoc->body instanceof PageBody) {
+        if (! $baseDoc->body instanceof PageBody) {
             return;
         }
 
@@ -489,6 +491,7 @@ final class SaveDraft
                         [['field' => 'schemaRef', 'code' => 'schema_ref_mismatch']],
                     );
                 }
+
                 continue;
             }
             $targetId = $opType === 'copy'
@@ -509,7 +512,7 @@ final class SaveDraft
     }
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
+     * @param  array<string, array<string, mixed>>  $sharedSections
      * @return array<string, array<string, mixed>>
      */
     private function resolveSharedSectionsForPatch(
@@ -542,15 +545,15 @@ final class SaveDraft
                 $required[] = $op['values']['preset'];
             }
         }
-        $reader = new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer);
+        $reader = new SharedSections($this->rows, $this->authorizer);
         foreach ([...$optional, ...$required] as $id) {
-            if (!is_string($id) || $id === '') {
+            if (! is_string($id) || $id === '') {
                 throw new ContentException('invalid_preset', 422, 'Section reference must be a non-empty string.');
             }
             // W1 server documents can reference a local section node before its body exists.
             // Preserve that explicit context port, but never accept a foreign/missing node.
             // Every new selection must resolve a real same-site section document.
-            if (!in_array($id, $required, true)) {
+            if (! in_array($id, $required, true)) {
                 $node = $this->rows->findNode($scope, $id);
                 if ($node === null || $node['kind'] !== NodeKind::Section) {
                     throw new ContentException('unknown_section', 422, 'Section is unavailable in this site.');
@@ -569,26 +572,32 @@ final class SaveDraft
     /** @param array<string, array<string, mixed>> $sections */
     private function assertNewSectionBindingsCompatible(DraftDocument $base, DraftDocument $next, array $sections): void
     {
-        if (!$next->body instanceof PageBody) { return; }
+        if (! $next->body instanceof PageBody) {
+            return;
+        }
         $existing = $base->body instanceof PageBody ? $this->indexPlacements($base->body->slots) : [];
         $palette = new BlockPalette($this->registry);
         foreach ($this->indexPlacements($next->body->slots) as $id => $placement) {
-            if ($placement->preset === null || (isset($existing[$id]) && $existing[$id]->preset === $placement->preset)) { continue; }
+            if ($placement->preset === null || (isset($existing[$id]) && $existing[$id]->preset === $placement->preset)) {
+                continue;
+            }
             // A copy retains its source's existing binding; it is not a new selection.
             $sourceId = $placement->origin['copiedFrom'] ?? null;
             if (is_string($sourceId) && isset($existing[$sourceId])
                 && $existing[$sourceId]->type === $placement->type
-                && $existing[$sourceId]->preset === $placement->preset) { continue; }
+                && $existing[$sourceId]->preset === $placement->preset) {
+                continue;
+            }
             $schema = $this->validateDocument->blockSchema($placement->type);
             $values = $sections[$placement->preset]['values'] ?? [];
-            if (!$palette->compatible($schema, $values)) {
+            if (! $palette->compatible($schema, $values)) {
                 throw new ContentException('incompatible_section', 422, 'Section is incompatible with this block.');
             }
         }
     }
 
     /**
-     * @param array<string, Slot> $slots
+     * @param  array<string, Slot>  $slots
      * @return array<string, Placement>
      */
     private function indexPlacements(array $slots): array
@@ -612,6 +621,7 @@ final class SaveDraft
         if (is_array($first) && is_string($first['instance'] ?? null) && is_string($first['fieldId'] ?? null)) {
             return "{$first['instance']}.{$first['fieldId']}";
         }
+
         return $patch->nodeId;
     }
 }

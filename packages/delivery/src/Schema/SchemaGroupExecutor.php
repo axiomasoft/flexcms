@@ -61,7 +61,7 @@ final readonly class SchemaGroupExecutor
         }
 
         $accumulated = [];
-        for ($idx = 0; $idx < $groupCount - 1; ++$idx) {
+        for ($idx = 0; $idx < $groupCount - 1; $idx++) {
             $group = $plan->groups[$idx];
             $groupKey = $group['scope'].':'.$group['lifecycle'];
             $groupSetLookup = array_fill_keys($group['setIds'], true);
@@ -358,7 +358,7 @@ final readonly class SchemaGroupExecutor
         $inMigration = false;
         $currentMigrationName = '';
 
-        $guardState = new stdClass();
+        $guardState = new stdClass;
         $guardState->active = true;
         $guardState->allowedConnection = $db;
         $guardState->expectedDatabase = $plan->database;
@@ -413,7 +413,7 @@ final readonly class SchemaGroupExecutor
                     'sql' => $this->sanitizeSql($sql),
                 ];
                 if ($isDdl) {
-                    ++$obs['ddlCount'];
+                    $obs['ddlCount']++;
                     $obs['ddlPid'] = $foreignId['pid'];
                     $obs['ddlXactId'] = $foreignId['xactId'];
                     $sqlLog[] = '[foreign-connection:'.$event->connectionName.'] '.$this->sanitizeSql($sql);
@@ -444,20 +444,20 @@ final readonly class SchemaGroupExecutor
                 }
 
                 if ($isDdl) {
-                    ++$obs['ddlCount'];
+                    $obs['ddlCount']++;
                     $sqlLog[] = $this->sanitizeSql($sql);
                     if ($mismatch || $obs['ddlPid'] === null) {
                         $obs['ddlPid'] = $id['pid'];
                         $obs['ddlXactId'] = $id['xactId'];
                     }
                 } elseif ($isClaimWrite) {
-                    ++$obs['claimsCount'];
+                    $obs['claimsCount']++;
                     if ($mismatch || $obs['claimsPid'] === null) {
                         $obs['claimsPid'] = $id['pid'];
                         $obs['claimsXactId'] = $id['xactId'];
                     }
                 } elseif ($isJournalInsert) {
-                    ++$obs['journalCount'];
+                    $obs['journalCount']++;
                     $sqlLog[] = $this->sanitizeSql($sql);
                     if ($mismatch || $obs['journalPid'] === null) {
                         $obs['journalPid'] = $id['pid'];

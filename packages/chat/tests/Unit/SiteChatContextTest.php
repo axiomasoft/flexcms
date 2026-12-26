@@ -120,8 +120,8 @@ final class SiteChatContextTest extends TestCase
     {
         $siteA = new SiteChatContext('inst-1', 'acc-1', 'site-a', 'en');
         $siteB = new SiteChatContext('inst-1', 'acc-1', 'site-b', 'en');
-        $spaces = new InMemorySpaces();
-        $channels = new InMemoryChannels();
+        $spaces = new InMemorySpaces;
+        $channels = new InMemoryChannels;
         $service = new SiteChatChannelService($spaces, $channels);
 
         $thread = $service->openSupportThread($siteA, 'order', 'ORD-1001', 'Order #1001 Help');
@@ -178,7 +178,7 @@ final class SiteChatContextTest extends TestCase
 
     public function test_open_support_thread_rejects_invalid_subject_type(): void
     {
-        $service = new SiteChatChannelService(new InMemorySpaces(), new InMemoryChannels());
+        $service = new SiteChatChannelService(new InMemorySpaces, new InMemoryChannels);
         $site = new SiteChatContext('inst-1', 'acc-1', 'site-a', 'en');
 
         $this->expectException(InvalidArgumentException::class);
@@ -218,6 +218,7 @@ final class InMemorySpaces implements Spaces
 final class InMemoryChannels implements Channels
 {
     public ?CreateChannel $lastCreate = null;
+
     public ?QueryChannels $lastQuery = null;
 
     /** @var array<string, ChannelView> */
@@ -226,7 +227,7 @@ final class InMemoryChannels implements Channels
     public function create(CreateChannel $command): ChannelView
     {
         $this->lastCreate = $command;
-        $now = new DateTimeImmutable();
+        $now = new DateTimeImmutable;
         $id = ChannelId::from('chan-'.(count($this->items) + 1));
         $space = $command->space ?? SpaceId::from('default');
         $view = new ChannelView(

@@ -6,7 +6,10 @@ namespace FlexCMS\Sites\Context;
 
 use Closure;
 use CoreX\Context\Laravel\WorkAuthentication;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer, ViewerKind};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexCMS\Sites\ViewerKind;
 
 final readonly class PublicExecution
 {

@@ -7,6 +7,7 @@ namespace FlexCMS\Release;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use RuntimeException;
+use Tests\Support\Publisher\PublisherKeyring;
 
 final readonly class SetupSources
 {
@@ -442,7 +443,7 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
 
     if ($useFixtureTrust) {
         require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
-        $trustRoots = \Tests\Support\Publisher\PublisherKeyring::deterministicTestFixture(1)->trustRoots();
+        $trustRoots = PublisherKeyring::deterministicTestFixture(1)->trustRoots();
     } elseif ($trustRootsFile !== '') {
         $data = CanonicalJson::decodeStrict((string) file_get_contents($trustRootsFile));
         $trustRoots = TrustRoots::fromTrustSetJson(
@@ -464,7 +465,7 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
         );
     }
 
-    $builder = new BuildSetup();
+    $builder = new BuildSetup;
     $sources = SetupSources::discover($repoRoot);
     $artifact = $builder->build($sources, $trustRoots, $outputPath);
 

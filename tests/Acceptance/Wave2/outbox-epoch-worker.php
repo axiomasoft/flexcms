@@ -26,7 +26,7 @@ if ($input['first']) {
     // Stop after the signed GET and both row locks. Only release when PostgreSQL
     // confirms that the other backend is actually waiting on this transaction.
     $db->listen(static function (QueryExecuted $query) use ($db, $input, $pid): void {
-        if (!str_contains($query->sql, 'cmz_outbox_messages') || !str_contains($query->sql, 'for update')) {
+        if (! str_contains($query->sql, 'cmz_outbox_messages') || ! str_contains($query->sql, 'for update')) {
             return;
         }
         file_put_contents($input['ready'], (string) $pid);

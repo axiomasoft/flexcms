@@ -19,7 +19,7 @@ final class ChatModuleBoundaryTest extends TestCase
 {
     public function test_chat_module_manifest_and_permissions(): void
     {
-        $module = new ChatModule();
+        $module = new ChatModule;
         $manifest = $module->manifest();
 
         self::assertSame('flexcms/chat', $manifest->composerName);
@@ -77,7 +77,7 @@ final class ChatModuleBoundaryTest extends TestCase
                 if (! $file->isFile() || $file->getExtension() !== 'php') {
                     continue;
                 }
-                ++$checked;
+                $checked++;
                 $contents = (string) file_get_contents($file->getPathname());
                 if (! str_ends_with($file->getFilename(), '.blade.php')) {
                     self::assertStringContainsString('declare(strict_types=1);', $contents, $file->getPathname());

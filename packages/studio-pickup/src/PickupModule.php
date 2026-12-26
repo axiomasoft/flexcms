@@ -16,7 +16,9 @@ final class PickupModule extends ModuleDefinition implements WithSchema
     use OwnsSchema;
 
     public const string PACKAGE = 'studio/pickup';
+
     public const string PREFIX = 'cst';
+
     public const string SET_ID = 'studio/pickup:tenant';
 
     public function manifest(): ModuleManifest

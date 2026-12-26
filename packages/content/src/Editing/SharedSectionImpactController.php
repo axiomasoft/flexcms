@@ -30,7 +30,7 @@ final class SharedSectionImpactController
         if ($page->form->kind !== NodeKind::Section) {
             throw new ContentException('section_required', 422, 'Section field edits require a loaded section document.');
         }
-        if (!array_key_exists($fieldId, $page->form->sectionValues)) {
+        if (! array_key_exists($fieldId, $page->form->sectionValues)) {
             throw new ContentException(
                 'unknown_field',
                 422,
@@ -66,16 +66,17 @@ final class SharedSectionImpactController
         }
         $firstKey = $page->form !== null ? array_key_first($page->form->sectionValues) : null;
         $targetField = $field ?? $page->activeSectionField ?? (is_string($firstKey) ? $firstKey : null);
-        if (!is_string($targetField) || $targetField === '') {
+        if (! is_string($targetField) || $targetField === '') {
             throw new ContentException('unknown_field', 422, 'Section field is required to compute impact.');
         }
+
         return [$targetSectionId, $targetField];
     }
 
     /**
-     * @param ?array<string, mixed> $beforeSectionValues
-     * @param ?array<string, mixed> $afterSectionValues
-     * @param ?list<DraftDocument> $pagesOverride
+     * @param  ?array<string, mixed>  $beforeSectionValues
+     * @param  ?array<string, mixed>  $afterSectionValues
+     * @param  ?list<DraftDocument>  $pagesOverride
      * @return array{result: array<string, mixed>, before: array<string, mixed>, after: array<string, mixed>, pagesOverride: ?list<DraftDocument>}
      */
     public function computeSectionImpact(
@@ -123,6 +124,7 @@ final class SharedSectionImpactController
         $page->impactSummary = $result;
         $page->scopeConfirmed = false;
         $page->confirmedScopePayload = null;
+
         return [
             'result' => $result,
             'before' => $resolvedBefore,
@@ -132,9 +134,9 @@ final class SharedSectionImpactController
     }
 
     /**
-     * @param ?array<string, mixed> $beforeValues
-     * @param ?array<string, mixed> $afterValues
-     * @param ?list<DraftDocument> $pagesOverride
+     * @param  ?array<string, mixed>  $beforeValues
+     * @param  ?array<string, mixed>  $afterValues
+     * @param  ?list<DraftDocument>  $pagesOverride
      * @return array{before: array<string, mixed>, after: array<string, mixed>, pagesOverride: ?list<DraftDocument>}
      */
     public function confirmScope(
@@ -216,14 +218,15 @@ final class SharedSectionImpactController
             'summary' => (string) $freshImpact['summary'],
         ];
         $page->announcements[] = 'Масштаб подтверждён: '.$page->confirmedScopePayload['summary'];
+
         return ['before' => $freshBefore, 'after' => $freshAfter, 'pagesOverride' => $pagesOverride];
     }
 
     /**
      * Resolve downstream section inheritance before comparing every placement, including local exceptions.
      *
-     * @param array<string, mixed> $before
-     * @param array<string, mixed> $after
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
      * @return array<string, mixed>
      */
     public function sharedImpact(
@@ -255,12 +258,13 @@ final class SharedSectionImpactController
 
         $dependencies = [];
         $resolve = function (string $id, bool $changed, array $chain = []) use (&$resolve, &$dependencies, $versions, $raw, $sectionId, $after): array {
-            if (in_array($id, $chain, true) || !isset($raw[$id])) {
+            if (in_array($id, $chain, true) || ! isset($raw[$id])) {
                 throw new ContentException('section_cycle', 409, 'Section dependency changed.');
             }
             $dependencies[$id] = $versions[$id];
             $values = $changed && $id === $sectionId ? $after : $raw[$id];
             $parent = $values['preset'] ?? null;
+
             return is_string($parent) ? array_replace($resolve($parent, $changed, [...$chain, $id]), $values) : $values;
         };
         $depends = function (string $id, array $chain = []) use (&$depends, $raw, $sectionId): bool {
@@ -271,6 +275,7 @@ final class SharedSectionImpactController
                 throw new ContentException('section_cycle', 409, 'Section dependency changed.');
             }
             $parent = $raw[$id]['preset'] ?? null;
+
             return is_string($parent) && $depends($parent, [...$chain, $id]);
         };
 
@@ -278,7 +283,7 @@ final class SharedSectionImpactController
         $registry = app(BlockRegistry::class);
         $result = null;
         foreach (array_keys($raw) as $id) {
-            if (!$depends($id)) {
+            if (! $depends($id)) {
                 continue;
             }
             $impact = $impactPreview->compareSharedSection(
@@ -293,6 +298,7 @@ final class SharedSectionImpactController
             );
             if ($result === null) {
                 $result = $impact;
+
                 continue;
             }
             foreach (['affectedPlacements', 'exceptions', 'detachedCopies'] as $key) {
@@ -317,11 +323,12 @@ final class SharedSectionImpactController
         sort($result['changedPages'], SORT_STRING);
         $result['section'] = $sectionId;
         $result['summary'] = 'Связано страниц — '.count($result['connectedPages']).', изменится — '.count($result['changedPages']).'.';
+
         return $result;
     }
 
     /**
-     * @param array<string, mixed> $summary
+     * @param  array<string, mixed>  $summary
      * @return array<string, mixed>
      */
     public function comparableImpact(array $summary): array
@@ -341,9 +348,9 @@ final class SharedSectionImpactController
     }
 
     /**
-     * @param array<string, mixed> $beforeValues
-     * @param array<string, mixed> $afterValues
-     * @param ?list<DraftDocument> $pagesOverride
+     * @param  array<string, mixed>  $beforeValues
+     * @param  array<string, mixed>  $afterValues
+     * @param  ?list<DraftDocument>  $pagesOverride
      * @return array<string, mixed>
      */
     private function calculateSectionImpact(
@@ -358,6 +365,7 @@ final class SharedSectionImpactController
         ?array $pagesOverride = null,
     ): array {
         $pages = $pagesOverride ?? $rows->readActivePageDrafts($scope, $page->locale);
+
         return $impactPreview->compareSharedSection(
             sectionId: $sectionId,
             field: $field,

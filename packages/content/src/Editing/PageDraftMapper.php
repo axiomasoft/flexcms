@@ -23,19 +23,21 @@ use FlexCMS\Sites\Viewer;
 final class PageDraftMapper
 {
     private readonly FieldValueNormalizer $normalizer;
+
     private readonly SlotFormMapper $slotFormMapper;
+
     private readonly SlotDiffEngine $slotDiffEngine;
 
     /**
-     * @param array<string, array<string, mixed>> $extraBlockSchemas
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
-     * @param array<string, mixed> $previewSharedSections
+     * @param  array<string, array<string, mixed>>  $extraBlockSchemas
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     * @param  array<string, mixed>  $previewSharedSections
      */
     public function __construct(
         private readonly BlockRegistry $registry,
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly ResolveField $resolveField = new ResolveField,
         private readonly array $extraBlockSchemas = [],
         private readonly array $sharedSections = [],
         private readonly array $lockedValuesByInstance = [],
@@ -60,11 +62,11 @@ final class PageDraftMapper
     /**
      * Converts a server DraftDocument into a sparse FormState DTO for Filament Builder.
      *
-     * @param array<string, list<string>> $visibleFieldsByBlock
-     * @param list<string> $hiddenInstances
-     * @param array<string, array<string, mixed>> $sharedSectionsOverride
-     * @param array<string, array<string, mixed>> $lockedOverride
-     * @param array<string, array<string, mixed>> $previewSharedOverride
+     * @param  array<string, list<string>>  $visibleFieldsByBlock
+     * @param  list<string>  $hiddenInstances
+     * @param  array<string, array<string, mixed>>  $sharedSectionsOverride
+     * @param  array<string, array<string, mixed>>  $lockedOverride
+     * @param  array<string, array<string, mixed>>  $previewSharedOverride
      */
     public function toForm(
         SiteScope $scope,
@@ -147,8 +149,8 @@ final class PageDraftMapper
     /**
      * Diffs edited FormState against server DraftDocument by placement ID and emits a minimal DraftPatch.
      *
-     * @param array<string, array<string, mixed>> $sharedSectionsOverride
-     * @param array<string, array<string, mixed>> $lockedOverride
+     * @param  array<string, array<string, mixed>>  $sharedSectionsOverride
+     * @param  array<string, array<string, mixed>>  $lockedOverride
      */
     public function patch(
         SiteScope $scope,
@@ -179,7 +181,7 @@ final class PageDraftMapper
                 $metadata['slug'] = $form->slug;
             }
             foreach ($form->seo as $field => $value) {
-                if (!array_key_exists($field, $base->body->seo) || $base->body->seo[$field] !== $value) {
+                if (! array_key_exists($field, $base->body->seo) || $base->body->seo[$field] !== $value) {
                     $metadata['seo'][$field] = $value;
                 }
             }
@@ -225,8 +227,8 @@ final class PageDraftMapper
     /**
      * Applies a DraftPatch onto a server DraftDocument by placement ID, preserving untouched server-known fields.
      *
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $sharedSections
      */
     public function applyPatch(
         DraftDocument $base,
@@ -250,6 +252,7 @@ final class PageDraftMapper
                     throw new ContentException('invalid_operation', 422, 'Unsupported operation for menu document.');
                 }
             }
+
             return $base->withBody(new MenuBody($items));
         }
 
@@ -267,8 +270,8 @@ final class PageDraftMapper
      * Browser IDs name operations in this request only. Allocate permanent IDs under
      * SaveDraft's locks, after its replay check, then use the ordinary operation path.
      *
-     * @param array<string, array<string, mixed>> $locked
-     * @param array<string, array<string, mixed>> $sections
+     * @param  array<string, array<string, mixed>>  $locked
+     * @param  array<string, array<string, mixed>>  $sections
      */
     public function applyExternalPatch(DraftDocument $base, DraftPatch $patch, array $locked = [], array $sections = []): DraftDocument
     {
@@ -282,27 +285,28 @@ final class PageDraftMapper
     }
 
     /**
-     * @param list<array<string, mixed>> $operations
-     * @param array<string, mixed> $submittedValues
-     * @param array<string, mixed> $baseValues
+     * @param  list<array<string, mixed>>  $operations
+     * @param  array<string, mixed>  $submittedValues
+     * @param  array<string, mixed>  $baseValues
      */
     private function diffSectionValues(array &$operations, array $submittedValues, array $baseValues): void
     {
         $allowed = $this->normalizer->collectAllowedSectionFields();
         foreach ($submittedValues as $fieldId => $submitted) {
-            if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowed))) {
+            if (! is_string($fieldId) || ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed))) {
                 throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => $fieldId, 'code' => 'unknown_field']]);
             }
             if (is_array($submitted) && ($submitted['mode'] ?? null) === 'reset') {
                 if (array_key_exists($fieldId, $baseValues)) {
                     $operations[] = ['op' => 'unset_section_field', 'fieldId' => $fieldId];
                 }
+
                 continue;
             }
             $val = (is_array($submitted) && array_key_exists('mode', $submitted) && array_key_exists('value', $submitted))
                 ? $submitted['value']
                 : $submitted;
-            if (!array_key_exists($fieldId, $baseValues) || $baseValues[$fieldId] !== $val) {
+            if (! array_key_exists($fieldId, $baseValues) || $baseValues[$fieldId] !== $val) {
                 $operations[] = ['op' => 'set_section_field', 'fieldId' => $fieldId, 'value' => $val];
             }
         }
@@ -317,22 +321,22 @@ final class PageDraftMapper
             $opKind = (string) ($op['op'] ?? '');
             if ($opKind === 'set_section_field') {
                 $fieldId = $op['fieldId'] ?? null;
-                if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowed))) {
+                if (! is_string($fieldId) || ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed))) {
                     throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
                 }
-                if (!array_key_exists('value', $op)) {
+                if (! array_key_exists('value', $op)) {
                     throw new ContentException('invalid_operation', 422, 'set_section_field requires value.');
                 }
                 $values[$fieldId] = $op['value'];
             } elseif ($opKind === 'unset_section_field') {
                 $fieldId = $op['fieldId'] ?? null;
-                if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowed))) {
+                if (! is_string($fieldId) || ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed))) {
                     throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
                 }
                 unset($values[$fieldId]);
             } elseif ($opKind === 'set_section_values' && is_array($op['values'] ?? null)) {
                 foreach ($op['values'] as $fieldId => $val) {
-                    if (!is_string($fieldId) || ($fieldId !== 'preset' && !array_key_exists($fieldId, $allowed))) {
+                    if (! is_string($fieldId) || ($fieldId !== 'preset' && ! array_key_exists($fieldId, $allowed))) {
                         throw new ContentException('unknown_field', 422, "Unknown section field '{$fieldId}'.", [['field' => (string) $fieldId, 'code' => 'unknown_field']]);
                     }
                     $values[$fieldId] = $val;
@@ -341,6 +345,7 @@ final class PageDraftMapper
                 throw new ContentException('invalid_operation', 422, 'Unsupported operation for section document.');
             }
         }
+
         return new SectionBody($values);
     }
 }

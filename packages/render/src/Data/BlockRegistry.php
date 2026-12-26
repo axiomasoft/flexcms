@@ -15,12 +15,12 @@ use JsonException;
 final readonly class BlockRegistry
 {
     /**
-     * @param array<string, BlockSpec> $blocks
-     * @param array<string, array<string, mixed>> $themes
-     * @param array<string, array<string, mixed>> $projects
-     * @param array<string, array<string, array{path: string, sha256: string, bytes: int}>> $compiledViews
-     * @param list<CompatibilityEntry> $compatibility
-     * @param array<string, string> $rootMap Logical root aliases => absolute paths
+     * @param  array<string, BlockSpec>  $blocks
+     * @param  array<string, array<string, mixed>>  $themes
+     * @param  array<string, array<string, mixed>>  $projects
+     * @param  array<string, array<string, array{path: string, sha256: string, bytes: int}>>  $compiledViews
+     * @param  list<CompatibilityEntry>  $compatibility
+     * @param  array<string, string>  $rootMap  Logical root aliases => absolute paths
      */
     public function __construct(
         public string $releaseId,
@@ -39,7 +39,7 @@ final readonly class BlockRegistry
 
     public function require(string $key): BlockSpec
     {
-        if (!isset($this->blocks[$key])) {
+        if (! isset($this->blocks[$key])) {
             throw new DomainException("unknown_block:{$key}");
         }
 
@@ -53,11 +53,11 @@ final readonly class BlockRegistry
     {
         $meta = $this->compiledViews[$mode->value][$logicalKey] ?? null;
         if (
-            !is_array($meta)
-            || !is_string($meta['path'] ?? null)
+            ! is_array($meta)
+            || ! is_string($meta['path'] ?? null)
             || $meta['path'] === ''
-            || !is_string($meta['sha256'] ?? null)
-            || !is_int($meta['bytes'] ?? null)
+            || ! is_string($meta['sha256'] ?? null)
+            || ! is_int($meta['bytes'] ?? null)
         ) {
             throw new DomainException("missing_compiled_view:{$logicalKey}");
         }
@@ -148,7 +148,7 @@ final readonly class BlockRegistry
     /**
      * Loads a previously cached bootstrap/cache/flex-blocks.php registry and verifies its full bundle integrity.
      *
-     * @param array<string, string> $rootMap Logical root aliases => absolute paths
+     * @param  array<string, string>  $rootMap  Logical root aliases => absolute paths
      */
     public static function fromCacheFile(
         string $cacheFile,
@@ -156,7 +156,7 @@ final readonly class BlockRegistry
         string $bladeCacheDir,
         string $publicAssetsDir,
     ): self {
-        if (!is_file($cacheFile) || is_link($cacheFile)) {
+        if (! is_file($cacheFile) || is_link($cacheFile)) {
             throw new DomainException("missing_registry_cache:{$cacheFile}");
         }
 
@@ -167,7 +167,7 @@ final readonly class BlockRegistry
         unset($payload['checksum']);
         $actualChecksum = self::computeChecksum($payload);
 
-        if (!is_string($expectedChecksum) || !hash_equals($actualChecksum, $expectedChecksum)) {
+        if (! is_string($expectedChecksum) || ! hash_equals($actualChecksum, $expectedChecksum)) {
             throw new DomainException('registry_checksum_mismatch');
         }
 
@@ -202,7 +202,7 @@ final readonly class BlockRegistry
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     public static function computeChecksum(array $payload): string
     {
@@ -236,12 +236,12 @@ final readonly class BlockRegistry
 
         foreach ($entries as $variantData) {
             $rootAlias = $variantData['rootAlias'] ?? '';
-            if (!is_string($rootAlias) || !isset($this->rootMap[$rootAlias])) {
+            if (! is_string($rootAlias) || ! isset($this->rootMap[$rootAlias])) {
                 throw new DomainException("unknown_root_alias:{$rootAlias}");
             }
             $trustedRoot = PathGuard::assertAllowedRoot($this->rootMap[$rootAlias], $allowedRoots);
             $resolved = PathGuard::resolveTrustedRelativeFile($trustedRoot, $variantData['relativePath']);
-            if (!hash_equals($variantData['sourceHash'], (string) hash_file('sha256', $resolved))) {
+            if (! hash_equals($variantData['sourceHash'], (string) hash_file('sha256', $resolved))) {
                 throw new DomainException("registry_source_drift:{$variantData['relativePath']}");
             }
         }
@@ -250,7 +250,7 @@ final readonly class BlockRegistry
     private function verifyManifestAndAssets(): void
     {
         $manifestFile = $this->assets->manifestFilePath();
-        if (!is_file($manifestFile) || is_link($manifestFile)) {
+        if (! is_file($manifestFile) || is_link($manifestFile)) {
             throw new DomainException("release_manifest_missing:{$this->releaseId}");
         }
 
@@ -274,7 +274,7 @@ final readonly class BlockRegistry
         $diskIndex = [];
         foreach ($assetGroups as $asset) {
             $publicPath = (string) ($asset['publicPath'] ?? '');
-            if (!str_starts_with($publicPath, $expectedPublicPrefix)) {
+            if (! str_starts_with($publicPath, $expectedPublicPrefix)) {
                 throw new DomainException("release_asset_invalid_path:{$this->releaseId}:{$publicPath}");
             }
             $fileName = basename($publicPath);
@@ -289,17 +289,17 @@ final readonly class BlockRegistry
                 $actualBytes === false
                 || $actualBytes !== (int) ($asset['bytes'] ?? -1)
                 || $actualSha === false
-                || !hash_equals((string) ($asset['sha256'] ?? ''), $actualSha)
+                || ! hash_equals((string) ($asset['sha256'] ?? ''), $actualSha)
             ) {
                 throw new DomainException("release_asset_mismatch:{$this->releaseId}:{$asset['id']}");
             }
-            $diskIndex[(string) $asset['id'] . '@' . (string) $asset['version']] = $asset;
+            $diskIndex[(string) $asset['id'].'@'.(string) $asset['version']] = $asset;
         }
 
         foreach ([...array_values($this->assets->themeAssets), ...array_values($this->assets->entries), ...array_values($this->assets->jsEntries)] as $entry) {
             $key = (string) $entry['key'];
             $diskAsset = $diskIndex[$key] ?? null;
-            if ($diskAsset === null || !hash_equals((string) $entry['sha256'], (string) $diskAsset['sha256'])) {
+            if ($diskAsset === null || ! hash_equals((string) $entry['sha256'], (string) $diskAsset['sha256'])) {
                 throw new DomainException("release_asset_missing:{$this->releaseId}:{$key}");
             }
         }
@@ -310,10 +310,10 @@ final readonly class BlockRegistry
         foreach ([RenderMode::Public, RenderMode::Preview] as $mode) {
             foreach ($this->compiledViews[$mode->value] ?? [] as $logicalKey => $meta) {
                 if (
-                    !is_array($meta)
-                    || !is_string($meta['path'] ?? null)
-                    || !is_string($meta['sha256'] ?? null)
-                    || !is_int($meta['bytes'] ?? null)
+                    ! is_array($meta)
+                    || ! is_string($meta['path'] ?? null)
+                    || ! is_string($meta['sha256'] ?? null)
+                    || ! is_int($meta['bytes'] ?? null)
                 ) {
                     throw new DomainException("compiled_view_mismatch:{$logicalKey}");
                 }
@@ -328,7 +328,7 @@ final readonly class BlockRegistry
                     $actualBytes === false
                     || $actualBytes !== $meta['bytes']
                     || $actualSha === false
-                    || !hash_equals($meta['sha256'], $actualSha)
+                    || ! hash_equals($meta['sha256'], $actualSha)
                 ) {
                     throw new DomainException("compiled_view_mismatch:{$logicalKey}");
                 }

@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
-use FlexCMS\Sites\Access\SiteAccessGuard;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\ReferenceSet;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
@@ -31,15 +32,15 @@ final class SealRevision
     public function __construct(
         private readonly DocumentRows $rows,
         private readonly ValidateDocument $validateDocument,
-        private readonly CollectReferences $collectReferences = new CollectReferences(),
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
+        private readonly CollectReferences $collectReferences = new CollectReferences,
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
     ) {}
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
-     * @param ?Closure(): void $beforeReferencesHook Optional hook for rollback fault-injection tests
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     * @param  ?Closure(): void  $beforeReferencesHook  Optional hook for rollback fault-injection tests
      */
     public function handle(
         SiteScope $scope,
@@ -129,7 +130,7 @@ final class SealRevision
 
             if ($beforeReferencesHook !== null) {
                 // Insert revision first then trigger hook so rollback atomicity is genuinely testable!
-                $this->rows->append($scope, $revision, new \FlexCMS\Content\Documents\ReferenceSet());
+                $this->rows->append($scope, $revision, new ReferenceSet);
                 $beforeReferencesHook();
                 $this->rows->rebuildReferences($scope, $revisionKey, $refs);
             } else {

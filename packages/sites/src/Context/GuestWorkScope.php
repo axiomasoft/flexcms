@@ -23,6 +23,7 @@ final class GuestWorkScope
 
     /**
      * @template T
+     *
      * @param  Closure(): T  $work
      * @return T
      */

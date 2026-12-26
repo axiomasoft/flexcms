@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
-use FlexCMS\MediaPublication\Contracts\{ActiveGrantUses, Retention};
-use FlexCMS\MediaPublication\Internal\{Access, Grants};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
+use FlexCMS\MediaPublication\Contracts\Retention;
+use FlexCMS\MediaPublication\Internal\Access;
+use FlexCMS\MediaPublication\Internal\Grants;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Vaulter\Media\Contracts\Cas\BlobPins;
 
 final readonly class ReleaseGrantPin
@@ -25,7 +29,7 @@ final readonly class ReleaseGrantPin
             if ($grant->released_at) {
                 return false;
             }
-            if ($this->manifest->contains($site, $ref) || !$this->retention->canRelease($site, $ref)) {
+            if ($this->manifest->contains($site, $ref) || ! $this->retention->canRelease($site, $ref)) {
                 throw new Denied('retained', 409);
             }
             $owner = $source->revoked_at ? $source : $grant;
@@ -33,11 +37,12 @@ final readonly class ReleaseGrantPin
             $verified = $owner->revoked_at
                 ? $this->grants->journal->confirmed($site, $owner->change_id, $target, $owner->journal_position)
                 : $this->grants->journal->permits($site, $source->file_ref, $grant->use_id);
-            if (!$verified) {
+            if (! $verified) {
                 throw new Denied('journal_pending', 409);
             }
             $this->pins->unpin($grant->blob_ref, Grants::OWNER, $grant->grant_id);
             $this->grants->query($site, $ref)->update(['released_at' => now()]);
+
             return true;
         });
     }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites\Installation;
 
-use CoreX\Context\Data\{ScopePrincipal, TenantContext};
+use CoreX\Context\Data\ScopePrincipal;
+use CoreX\Context\Data\TenantContext;
 use CoreX\Data\Data\DataScope;
 use CoreX\Foundation\Data\ModuleRef;
 use FlexCMS\Sites\SitesModule;

@@ -29,7 +29,7 @@ final class DocumentRows implements DocumentRepository
 {
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,
-        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
     ) {}
 
     private function db(): ConnectionInterface
@@ -49,6 +49,7 @@ final class DocumentRows implements DocumentRepository
             if ($existing->kind !== $kind->value) {
                 throw new ContentException('node_kind_conflict', 409, "Node '{$nodeId}' already exists with kind '{$existing->kind}'.");
             }
+
             return;
         }
 
@@ -71,6 +72,7 @@ final class DocumentRows implements DocumentRepository
     public function creation(SiteScope $scope, string $nodeId): ?array
     {
         $row = $this->db()->table('cms_drafts')->where($scope->key()->columns())->where('node_id', $nodeId)->first(['document']);
+
         return $row === null ? null : ($this->jsonDecoder->decodeObject((string) $row->document)['_creation'] ?? null);
     }
 
@@ -100,6 +102,7 @@ final class DocumentRows implements DocumentRepository
             ) d USING (installation_id, site_id, node_id)
             WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page' ORDER BY n.node_id, d.locale",
             [$scope->installationId, $scope->siteId]);
+
         return array_map(static fn (object $row): DocumentKey => new DocumentKey($scope, $row->node_id, $row->locale), $keys);
     }
 
@@ -249,7 +252,7 @@ final class DocumentRows implements DocumentRepository
         $docs = [];
         foreach ($rows as $row) {
             $hydrated = $this->hydrateDraftRow($scope, NodeKind::Page, $row);
-            if (!$hydrated['discarded'] && $hydrated['document'] !== null) {
+            if (! $hydrated['discarded'] && $hydrated['document'] !== null) {
                 $docs[] = $hydrated['document'];
             }
         }
@@ -488,7 +491,7 @@ final class DocumentRows implements DocumentRepository
         );
 
         $expectedHash = $draftDoc->canonicalHash($key->label($node['kind']));
-        if (!hash_equals((string) $row->document_hash, $expectedHash)) {
+        if (! hash_equals((string) $row->document_hash, $expectedHash)) {
             throw new ContentException('corrupt_revision', 500, 'Stored revision document_hash mismatch.');
         }
 
@@ -571,7 +574,7 @@ final class DocumentRows implements DocumentRepository
      * Queries incoming references for a specific revision map (exact query from 03-content-publication.md).
      * Never mixes references from historical unselected revisions (e.g. r7 vs r8).
      *
-     * @param list<array{node_id: string, locale: string, revision: int}> $revisionMap
+     * @param  list<array{node_id: string, locale: string, revision: int}>  $revisionMap
      * @return list<array{node_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
      */
     public function incomingReferences(SiteScope $scope, string $kind, string $target, array $revisionMap): array

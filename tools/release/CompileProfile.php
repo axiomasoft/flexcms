@@ -1,10 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
+use Composer\InstalledVersions;
 use FilesystemIterator;
+use FlexCMS\Sites\SitesModule;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -25,7 +28,7 @@ final class CompileProfile
         $root = $input->root;
         $base = __DIR__.'/../../profiles';
         check(isset($input->workspace->roots[$profile]), 'unsupported profile');
-        foreach (['composer.json','composer.lock'] as $file) {
+        foreach (['composer.json', 'composer.lock'] as $file) {
             check(hash_file('sha256', "$base/$profile/$file") === hash_file('sha256', "$root/$file"), "drift $file");
         }
         $lock = readJson("$root/composer.lock");
@@ -41,8 +44,8 @@ final class CompileProfile
         foreach ($installed['packages'] as $p) {
             $name = $p['name'];
             $entry = $expected[$name] ?? null;
-            check((bool)$entry, "unexpected $name");
-            foreach (['version','dist','extra','autoload','require','type'] as $key) {
+            check((bool) $entry, "unexpected $name");
+            foreach (['version', 'dist', 'extra', 'autoload', 'require', 'type'] as $key) {
                 check(($entry[$key] ?? null) == ($p[$key] ?? null), "installed $key $name");
             }
             if (str_starts_with($name, 'axiomasoft/')) {
@@ -60,7 +63,7 @@ final class CompileProfile
                 $modules[$name] = $p['extra']['packman']['module'];
             }
         }
-        check(!$expected, 'missing '.implode(',', array_keys($expected)));
+        check(! $expected, 'missing '.implode(',', array_keys($expected)));
         check(isset($modules['axiomasoft/corex-media']), 'missing media module');
         foreach (readJson("$base/writers.json") as [$key,$owner,$profiles]) {
             if (in_array($profile, $profiles, true)) {
@@ -72,34 +75,35 @@ final class CompileProfile
         if ($profile === 'store') {
             $providers[] = 'FlexStore\\Storefront\\StorefrontServiceProvider';
         }
-        if (!class_exists(\Composer\InstalledVersions::class)) {
+        if (! class_exists(InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';
         }
         require_once __DIR__.'/../../packages/sites/src/SitesModule.php';
         $owner = readJson("$root/composer.json")['name'];
-        $modules[$owner] = \FlexCMS\Sites\SitesModule::class;
+        $modules[$owner] = SitesModule::class;
         self::claim($writers, 'sites', $owner);
         $schemaMapPath = "$base/schema-map.json";
         check(is_file($schemaMapPath), 'missing schema-map.json');
         $schemaMapSha = hash_file('sha256', $schemaMapPath);
         check(is_string($schemaMapSha), 'unreadable schema-map.json');
-        return new ProfileBootPlan($profile, $providers, $modules, [\FlexCMS\Sites\SitesModule::NODE => \FlexCMS\Sites\SitesModule::RIGHTS], $writers, hash_file('sha256', "$root/composer.lock"), $schemaMapSha);
+
+        return new ProfileBootPlan($profile, $providers, $modules, [SitesModule::NODE => SitesModule::RIGHTS], $writers, hash_file('sha256', "$root/composer.lock"), $schemaMapSha);
     }
 
     private static function checkPackageDirectories(string $vendor, array $names): void
     {
-        check(!is_link($vendor), 'symlink vendor');
+        check(! is_link($vendor), 'symlink vendor');
         $known = array_fill_keys($names, true);
         foreach (new FilesystemIterator($vendor) as $publisher) {
             $prefix = $publisher->getFilename();
-            check(!$publisher->isLink(), "symlink $prefix");
-            if (!$publisher->isDir() || in_array($prefix, ['composer', 'bin'], true)) {
+            check(! $publisher->isLink(), "symlink $prefix");
+            if (! $publisher->isDir() || in_array($prefix, ['composer', 'bin'], true)) {
                 continue;
             }
             foreach (new FilesystemIterator($publisher->getPathname()) as $package) {
                 $name = $prefix.'/'.$package->getFilename();
-                check(!$package->isLink(), "symlink $name");
-                check(!$package->isDir() || isset($known[$name]), "unexpected package $name");
+                check(! $package->isLink(), "symlink $name");
+                check(! $package->isDir() || isset($known[$name]), "unexpected package $name");
             }
         }
     }
@@ -109,13 +113,13 @@ final class CompileProfile
         $zip = new ZipArchive;
         check($zip->open("/dist/$digest.zip") === true, "unreadable $name");
         $remaining = [];
-        for ($i = 0; $i < $zip->numFiles; ++$i) {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
             $remaining[substr($zip->getNameIndex($i), strlen('package/'))] = $i;
         }
         $tree = new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS);
         foreach (new RecursiveIteratorIterator($tree, RecursiveIteratorIterator::SELF_FIRST) as $entry) {
             $file = substr($entry->getPathname(), strlen($dir) + 1);
-            check(!$entry->isLink(), "symlink $name/$file");
+            check(! $entry->isLink(), "symlink $name/$file");
             if ($entry->isDir()) {
                 continue;
             }
@@ -126,12 +130,12 @@ final class CompileProfile
             unset($remaining[$file]);
         }
         $zip->close();
-        check(!$remaining, "missing file $name/".array_key_first($remaining));
+        check(! $remaining, "missing file $name/".array_key_first($remaining));
     }
 
     public static function claim(array &$owners, string $key, string $owner): void
     {
-        check(!isset($owners[$key]), "two writers $key");
+        check(! isset($owners[$key]), "two writers $key");
         $owners[$key] = $owner;
     }
 }

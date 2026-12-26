@@ -7,12 +7,17 @@ namespace FlexStore\Storefront\Commerz;
 use Commerz\Money\Money;
 use Commerz\Sales\Carts\Data\CartId;
 use Commerz\Sales\Carts\Enums\CartState;
-use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Checkout\Contracts\ConfirmedCheckout;
-use Commerz\Sales\Checkout\Data\{ConfirmOffer, PlacementReceipt, QuoteOffer};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use Commerz\Sales\Checkout\Data\ConfirmOffer;
+use Commerz\Sales\Checkout\Data\PlacementReceipt;
+use Commerz\Sales\Checkout\Data\QuoteOffer;
+use Commerz\Sales\Facades\Sales;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Access\CartAccess;
-use FlexStore\Storefront\Data\{DemoRefs, PlaceOrderInput};
+use FlexStore\Storefront\Data\DemoRefs;
+use FlexStore\Storefront\Data\PlaceOrderInput;
 
 final readonly class CheckoutAdapter
 {
@@ -30,11 +35,12 @@ final readonly class CheckoutAdapter
             }
             // Commerz otherwise uses the SKU as the alias for an unmapped line.
             foreach ($cart->lines as $line) {
-                if (!isset($aliases[(string) $line->sellable])) {
+                if (! isset($aliases[(string) $line->sellable])) {
                     throw new Denied('unavailable', 409);
                 }
             }
         }
+
         return [
             'scopeRef' => $site->installationId.'/'.$site->siteId,
             'subjectRef' => $subject,
@@ -46,6 +52,7 @@ final readonly class CheckoutAdapter
     public function quote(SiteScope $site, Viewer $viewer, DemoRefs $refs, CartId $cart, int $version): array
     {
         $offer = $this->checkout->quote(new QuoteOffer($cart, $version, ...$this->options($site, $viewer, $refs, $cart), ttlSeconds: 900));
+
         return [
             'cartId' => $cart->value, 'cartVersion' => $offer->cartVersion, 'offerId' => $offer->offerId,
             'issuedAt' => $offer->issuedAt->format(DATE_ATOM), 'expiresAt' => $offer->expiresAt->format(DATE_ATOM),
@@ -56,6 +63,7 @@ final readonly class CheckoutAdapter
     public function confirm(SiteScope $site, Viewer $viewer, DemoRefs $refs, PlaceOrderInput $input): PlacementReceipt
     {
         $cart = new CartId($input->cartId);
+
         return $this->checkout->confirm(new ConfirmOffer(
             $cart, $input->offerId, $input->cartVersion, $input->termsHash,
             Money::ofMinor((int) $input->expectedTotal['minor'], $input->expectedTotal['currency']),

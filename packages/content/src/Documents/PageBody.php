@@ -9,8 +9,8 @@ use FlexCMS\Content\Exceptions\ContentException;
 final readonly class PageBody
 {
     /**
-     * @param array<string, mixed> $seo
-     * @param array<string, Slot> $slots
+     * @param  array<string, mixed>  $seo
+     * @param  array<string, Slot>  $slots
      */
     public function __construct(
         public ?string $parentId,
@@ -21,7 +21,7 @@ final readonly class PageBody
         if ($slug === '' || mb_strlen($slug) > 120 || strpbrk($slug, "/\\\0<>") !== false) {
             throw new ContentException('invalid_slug', 422, "Invalid page slug '{$slug}'.");
         }
-        if ($parentId !== null && !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $parentId)) {
+        if ($parentId !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $parentId)) {
             throw new ContentException('invalid_parent_id', 422, "Invalid parentId '{$parentId}'.");
         }
     }
@@ -30,24 +30,24 @@ final readonly class PageBody
     public static function fromArray(array $data): self
     {
         $parentId = $data['parentId'] ?? null;
-        if ($parentId !== null && !is_string($parentId)) {
+        if ($parentId !== null && ! is_string($parentId)) {
             throw new ContentException('invalid_parent_id', 422, 'parentId must be string or null.');
         }
         $slug = $data['slug'] ?? null;
-        if (!is_string($slug)) {
+        if (! is_string($slug)) {
             throw new ContentException('invalid_slug', 422, 'Page slug must be a string.');
         }
         $seo = StrictJsonDecoder::normalizeMap($data['seo'] ?? [], 'invalid_seo', 'Page seo must be an object.');
         $allowedSeo = ['title', 'description', 'index'];
         foreach (array_keys($seo) as $k) {
-            if (!in_array($k, $allowedSeo, true)) {
+            if (! in_array($k, $allowedSeo, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown seo field '{$k}'.");
             }
         }
         $slotsData = StrictJsonDecoder::normalizeMap($data['slots'] ?? null, 'invalid_slots', 'Page slots must be an object.');
         $slots = [];
         foreach ($slotsData as $slotName => $placementsData) {
-            if (!is_string($slotName) || !is_array($placementsData)) {
+            if (! is_string($slotName) || ! is_array($placementsData)) {
                 throw new ContentException('invalid_slots', 422, 'Invalid page slot entry.');
             }
             $slots[$slotName] = Slot::fromArray($slotName, $placementsData);
@@ -73,8 +73,8 @@ final readonly class PageBody
         return [
             'parentId' => $this->parentId,
             'slug' => $this->slug,
-            'seo' => $this->seo === [] ? new \stdClass() : $this->seo,
-            'slots' => $serializedSlots === [] ? new \stdClass() : $serializedSlots,
+            'seo' => $this->seo === [] ? new \stdClass : $this->seo,
+            'slots' => $serializedSlots === [] ? new \stdClass : $serializedSlots,
         ];
     }
 }

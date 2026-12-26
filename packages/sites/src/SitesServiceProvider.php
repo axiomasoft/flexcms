@@ -5,13 +5,24 @@ declare(strict_types=1);
 namespace FlexCMS\Sites;
 
 use CoreX\Config\Data\CoreOptions;
-use CoreX\Context\Contracts\{ControlStoreIsolation, PhysicalBindingVerifier, WorkPrincipalAuthority};
+use CoreX\Context\Contracts\ControlStoreIsolation;
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\Admin\{AdminPanelPluginRegistry, CmsFilamentSurfaceGate, SitesFilamentPlugin};
-use FlexCMS\Sites\Context\{BoxedTenantContext, GuestWorkScope, IndependentControlStore, InstallationMarker, SiteDataContext, SitePrincipalAuthority};
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use FlexCMS\Sites\Admin\CmsFilamentSurfaceGate;
+use FlexCMS\Sites\Admin\SitesFilamentPlugin;
+use FlexCMS\Sites\Context\BoxedTenantContext;
+use FlexCMS\Sites\Context\GuestWorkScope;
+use FlexCMS\Sites\Context\IndependentControlStore;
+use FlexCMS\Sites\Context\InstallationMarker;
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Context\SitePrincipalAuthority;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Schema\Laravel\SchemaExtensions;
 
 final class SitesServiceProvider extends ServiceProvider
@@ -51,11 +62,11 @@ final class SitesServiceProvider extends ServiceProvider
         if ($this->app->bound('view')) {
             $this->app['view']->addNamespace('sites-admin', dirname(__DIR__).'/resources/views');
         }
-        if (!$this->app->runningInConsole() || !getenv('SITES_INSTALLER_ID')) {
+        if (! $this->app->runningInConsole() || ! getenv('SITES_INSTALLER_ID')) {
             return;
         }
-        $this->app->tag(Installation\SitesActivation::class, \Packman\Modules\Contracts\Lifecycle\ModuleActivationGate::class);
-        $this->app->make(\Illuminate\Contracts\Auth\Access\Gate::class)
+        $this->app->tag(Installation\SitesActivation::class, ModuleActivationGate::class);
+        $this->app->make(Gate::class)
             ->define('corex.lifecycle.enable', [Installation\SitesActivation::class, 'enable']);
     }
 
@@ -72,7 +83,8 @@ final class SitesServiceProvider extends ServiceProvider
             }
             $this->app->scoped($contract, $class);
         }
-        $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $packages) => new class($packages) implements ModuleDiscovery {
+        $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $packages) => new class($packages) implements ModuleDiscovery
+        {
             public function __construct(private ModuleDiscovery $packages) {}
 
             public function discover(): array

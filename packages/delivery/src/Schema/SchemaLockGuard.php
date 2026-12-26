@@ -196,7 +196,7 @@ final class SchemaLockGuard
     public function armBeforeExecutingGuards(stdClass $guardState, ?array &$firstSplitMismatch): array
     {
         if (self::$connectionGuards === null) {
-            self::$connectionGuards = new WeakMap();
+            self::$connectionGuards = new WeakMap;
         }
 
         $armed = [];
@@ -215,10 +215,10 @@ final class SchemaLockGuard
     public function armSingleConnectionGuard(Connection $conn, stdClass $guardState, ?array &$firstSplitMismatch): void
     {
         if (self::$connectionGuards === null) {
-            self::$connectionGuards = new WeakMap();
+            self::$connectionGuards = new WeakMap;
         }
         if (! isset(self::$connectionGuards[$conn])) {
-            $slot = new stdClass();
+            $slot = new stdClass;
             $slot->state = null;
             $slot->onMismatch = null;
             self::$connectionGuards[$conn] = $slot;

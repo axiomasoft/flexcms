@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use App\Providers\Filament\AdminPanelProvider;
+use Filament\Contracts\Plugin;
 use Filament\FilamentManager;
 use Filament\Panel;
+use Filament\PanelRegistry;
 use FlexCMS\Chat\Filament\ChatFilamentPlugin;
 use FlexCMS\Content\Filament\ContentFilamentPlugin;
 use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
@@ -18,18 +20,22 @@ use FlexCMS\Sites\Admin\SitesFilamentPlugin;
 use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Routing\Registrar;
 use Illuminate\Events\Dispatcher;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\View\ViewServiceProvider;
 use Livewire\LivewireServiceProvider;
+use Packman\Filament\Internal\Configuration\FilamentOptions;
 use Packman\Filament\PackmanFilamentPlugin;
 use PHPUnit\Framework\TestCase;
 
 final class AdminPanelSmokeTest extends TestCase
 {
-    public function testCmsAndFullPanelsRegisterAllExpectedFilamentAdminRoutes(): void
+    public function test_cms_and_full_panels_register_all_expected_filament_admin_routes(): void
     {
         $coreRoutes = $this->collectPanelRouteUris([
             SitesFilamentPlugin::make(),
@@ -90,7 +96,7 @@ final class AdminPanelSmokeTest extends TestCase
     }
 
     /**
-     * @param  list<\Filament\Contracts\Plugin>  $plugins
+     * @param  list<Plugin>  $plugins
      * @return list<string>
      */
     private function collectPanelRouteUris(array $plugins): array
@@ -133,15 +139,15 @@ final class AdminPanelSmokeTest extends TestCase
             $app->instance('events', $events);
             $router = new Router($events, $app);
             $app->instance('router', $router);
-            $app->instance(\Illuminate\Contracts\Routing\Registrar::class, $router);
-            $app->singleton('files', static fn () => new \Illuminate\Filesystem\Filesystem());
+            $app->instance(Registrar::class, $router);
+            $app->singleton('files', static fn () => new Filesystem);
 
-            $app->register(\Illuminate\View\ViewServiceProvider::class);
+            $app->register(ViewServiceProvider::class);
             $app->register(LivewireServiceProvider::class);
-            $app->singleton(\Filament\PanelRegistry::class);
+            $app->singleton(PanelRegistry::class);
 
             $app->singleton(PackmanFilamentPlugin::class, static function (): PackmanFilamentPlugin {
-                $ref = new \ReflectionClass(\Packman\Filament\Internal\Configuration\FilamentOptions::class);
+                $ref = new \ReflectionClass(FilamentOptions::class);
                 $options = $ref->newInstanceWithoutConstructor();
                 foreach ([
                     'guardPanel' => null,
@@ -159,7 +165,7 @@ final class AdminPanelSmokeTest extends TestCase
                 return new PackmanFilamentPlugin($options);
             });
 
-            $registry = new AdminPanelPluginRegistry();
+            $registry = new AdminPanelPluginRegistry;
             foreach ($plugins as $plugin) {
                 $registry->register('admin', $plugin);
             }
@@ -167,7 +173,7 @@ final class AdminPanelSmokeTest extends TestCase
 
             $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
 
-            $filament = new FilamentManager();
+            $filament = new FilamentManager;
             $filament->registerPanel($panel);
             $app->instance('filament', $filament);
 

@@ -61,7 +61,7 @@ final class PickupPointsApiProjector implements BlockApiProjector
     {
         $out = [];
         foreach (self::POINT_ALLOWED_FIELDS as $field) {
-            if (isset($closedLookup[$field]) || !array_key_exists($field, $raw) || $raw[$field] === null) {
+            if (isset($closedLookup[$field]) || ! array_key_exists($field, $raw) || $raw[$field] === null) {
                 continue;
             }
             $val = (string) $raw[$field];
@@ -69,7 +69,7 @@ final class PickupPointsApiProjector implements BlockApiProjector
                 $out[$field] = $val;
             }
         }
-        if (!isset($out['id'], $out['title'], $out['address']) || 'point:'.$out['id'] !== $ref) {
+        if (! isset($out['id'], $out['title'], $out['address']) || 'point:'.$out['id'] !== $ref) {
             throw new PublicationException('invalid_entity', 503, "Entity '{$ref}' is missing required public fields.");
         }
 

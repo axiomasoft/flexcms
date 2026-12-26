@@ -10,13 +10,20 @@ use Commerz\Ports\Prices\Contracts\PriceResolver;
 use Commerz\Ports\Prices\Data\ResolvePrice;
 use Commerz\Ports\Sellables\Contracts\Sellables;
 use Commerz\Ports\Stock\Contracts\StockAvailability;
-use Commerz\Ports\Stock\Data\{AvailabilityLine, CheckAvailability};
+use Commerz\Ports\Stock\Data\AvailabilityLine;
+use Commerz\Ports\Stock\Data\CheckAvailability;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
-use FlexStore\Storefront\Commerz\{CheckoutAdapter, StoreBinding};
-use FlexStore\Storefront\Data\{OfferItem, OfferList, OfferSelection};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Commerz\CheckoutAdapter;
+use FlexStore\Storefront\Commerz\StoreBinding;
+use FlexStore\Storefront\Data\OfferItem;
+use FlexStore\Storefront\Data\OfferList;
+use FlexStore\Storefront\Data\OfferSelection;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 final readonly class ListOffers
@@ -36,22 +43,23 @@ final readonly class ListOffers
 
     public function handle(SiteScope $scope, Viewer $viewer, ?OfferSelection $selection = null): OfferList
     {
-        if ($viewer != Viewer::guest() || !app()->bound(SiteScope::class)
+        if ($viewer != Viewer::guest() || ! app()->bound(SiteScope::class)
             || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
             throw new Denied;
         }
-        if ($selection !== null && (count($selection->ids) > 24 || !array_is_list($selection->ids)
-            || !array_all($selection->ids, static fn ($id) => is_string($id) && preg_match('/\A[a-zA-Z0-9._-]{1,64}\z/', $id)))) {
+        if ($selection !== null && (count($selection->ids) > 24 || ! array_is_list($selection->ids)
+            || ! array_all($selection->ids, static fn ($id) => is_string($id) && preg_match('/\A[a-zA-Z0-9._-]{1,64}\z/', $id)))) {
             throw new \InvalidArgumentException;
         }
+
         return $this->read($scope, $viewer, $selection);
     }
 
     /** Editorial entry: retain the authenticated viewer and recheck live preview rights. */
     public function forPreview(SiteScope $scope, Viewer $viewer): array
     {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope
-            || !app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope
+            || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
             throw new Denied('hidden', 404);
         }
         if ($viewer == Viewer::guest() || $viewer != Viewer::authenticated($scope)) {
@@ -59,8 +67,8 @@ final readonly class ListOffers
         }
         $user = auth()->user();
         $principal = app(SiteUserProvider::class)->member($scope, $user->principalId(), $user->version);
-        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())
-            || !app(AccessChecker::class)->allowed($principal, SitesModule::NODE, 'preview')) {
+        if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())
+            || ! app(AccessChecker::class)->allowed($principal, SitesModule::NODE, 'preview')) {
             throw new Denied;
         }
 
@@ -77,7 +85,7 @@ final readonly class ListOffers
                     $variants[$alias] = $allowed[$alias];
                 }
             }
-            if (!$variants) {
+            if (! $variants) {
                 return new OfferList([]);
             }
 
@@ -87,14 +95,14 @@ final readonly class ListOffers
             $visible = $prices = $lines = [];
             foreach ($variants as $alias => $ref) {
                 $item = $snapshots[(string) $ref];
-                if (!$item->purchasable || ($alias === 'v1' && $item->sku !== config('storefront.sku'))) {
+                if (! $item->purchasable || ($alias === 'v1' && $item->sku !== config('storefront.sku'))) {
                     continue;
                 }
                 $visible[$alias] = $item;
                 $prices[] = new ResolvePrice($ref, 1);
                 $lines[] = new AvailabilityLine($ref, 1);
             }
-            if (!$visible) {
+            if (! $visible) {
                 return new OfferList([]);
             }
 
@@ -107,6 +115,7 @@ final readonly class ListOffers
                 $items[] = new OfferItem($alias, $title, CheckoutAdapter::money($units[$i]->unit),
                     config('storefront.salesOpen') === true && $stock->lines[$i]->available > 0);
             }
+
             return new OfferList($items);
         });
     }

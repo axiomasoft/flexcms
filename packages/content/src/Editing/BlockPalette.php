@@ -26,6 +26,7 @@ final readonly class BlockPalette
         if ($schema === null) {
             throw new ContentException('forbidden_block', 422, 'Block is not enabled in this slot.');
         }
+
         return $schema;
     }
 
@@ -35,14 +36,15 @@ final readonly class BlockPalette
         $matches = false;
         foreach ($schema['fields'] as $field => $spec) {
             if (array_key_exists($field, $values)) {
-                if (!in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) || !FieldSchemaValidator::accepts($spec, $values[$field])) {
+                if (! in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) || ! FieldSchemaValidator::accepts($spec, $values[$field])) {
                     return false;
                 }
                 $matches = true;
-            } elseif (($spec['required'] ?? false) && !array_key_exists('default', $spec)) {
+            } elseif (($spec['required'] ?? false) && ! array_key_exists('default', $spec)) {
                 return false;
             }
         }
+
         return $matches;
     }
 
@@ -56,6 +58,7 @@ final readonly class BlockPalette
                 'origin' => ['source' => array_key_exists($id, $shared) ? 'shared' : 'schema', 'locked' => false],
                 'spec' => $spec];
         }
+
         return $fields;
     }
 }

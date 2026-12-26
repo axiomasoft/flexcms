@@ -7,12 +7,14 @@ namespace FlexCMS\Content\Preview;
 use Closure;
 use DateInterval;
 use DateTimeImmutable;
+use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Editing\FieldSchemaValidator;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
@@ -38,25 +40,25 @@ final class IssuePreview
     ];
 
     /**
-     * @param ?Closure(SiteScope, Viewer, Placement): ?object $snapshotProvider
+     * @param  ?Closure(SiteScope, Viewer, Placement): ?object  $snapshotProvider
      */
     public function __construct(
         private readonly DocumentRows $rows,
         private readonly BlockRegistry $registry,
         private readonly PreviewTicketStore $tickets,
-        private readonly RenderPage $renderer = new RenderPage(),
-        private readonly ResolveField $resolveField = new ResolveField(),
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
+        private readonly RenderPage $renderer = new RenderPage,
+        private readonly ResolveField $resolveField = new ResolveField,
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
         private readonly int $ttlSeconds = 300,
         private readonly ?Closure $snapshotProvider = null,
         private readonly ?BlockPreviewRegistry $previewRegistry = null,
     ) {}
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
-     * @param list<string> $hiddenInstances
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     * @param  list<string>  $hiddenInstances
      */
     public function handle(
         SiteScope $scope,
@@ -86,7 +88,7 @@ final class IssuePreview
             );
         }
 
-        $serverSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
+        $serverSections = (new SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
         $sharedSections = array_replace($sharedSections, $serverSections);
 
         $sectionDraftVersions = [];
@@ -289,7 +291,7 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Schema or release changed; issue a new preview.');
         }
 
-        $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
+        $sections = (new SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
         $draftVersions = [];
         foreach (array_keys($sections) as $id) {
             $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
@@ -299,7 +301,7 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Shared section changed; issue a new preview.');
         }
 
-        if (!$this->tickets->consumeOnce($token)) {
+        if (! $this->tickets->consumeOnce($token)) {
             throw new ContentException('preview_ticket_used', 410, 'Preview ticket has already been redeemed.');
         }
 
@@ -310,28 +312,31 @@ final class IssuePreview
     }
 
     /** Mirror the public renderer's decorative-wrapper traversal; never expose hidden descendants.
-     * @param list<Placement> $placements
-     * @param array<string, bool> $hidden
-     * @param list<string> $chain
+     * @param  list<Placement>  $placements
+     * @param  array<string, bool>  $hidden
+     * @param  list<string>  $chain
      * @return \Generator<array{Placement, list<string>, string}>
      */
     private function renderedPlacements(array $placements, array $hidden, string $slotName, array $chain = []): \Generator
     {
         foreach ($placements as $placement) {
-            if (isset($hidden[$placement->instance])) { continue; }
+            if (isset($hidden[$placement->instance])) {
+                continue;
+            }
             $path = [...$chain, $placement->instance];
             $spec = $this->registry->require($placement->type);
             if (($spec->publicData['decorative'] ?? false) === true && $placement->slots !== []) {
                 foreach ($placement->slots as $slot) {
                     yield from $this->renderedPlacements($slot->placements, $hidden, $slot->name, $path);
                 }
+
                 continue;
             }
             yield [$placement, $path, $slotName];
         }
     }
 
-    private function resolvePreviewProvider(string $blockType): ?\FlexCMS\Content\Contracts\BlockPreviewProvider
+    private function resolvePreviewProvider(string $blockType): ?BlockPreviewProvider
     {
         $registry = $this->previewRegistry;
         if ($registry === null && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
@@ -342,10 +347,10 @@ final class IssuePreview
     }
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, mixed> $lockedValues
-     * @param array<string, mixed> $themeDefaults
-     * @param list<string> $renderedItemKeys Output list of item IDs actually rendered (after limit slicing)
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, mixed>  $lockedValues
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  list<string>  $renderedItemKeys  Output list of item IDs actually rendered (after limit slicing)
      */
     private function buildBlockViewData(
         SiteScope $scope,
@@ -355,10 +360,10 @@ final class IssuePreview
         array $lockedValues,
         array $themeDefaults,
         ?object $pickupSnapshot,
-        ?\FlexCMS\Content\Contracts\BlockPreviewProvider $previewProvider,
+        ?BlockPreviewProvider $previewProvider,
         array &$renderedItemKeys = [],
     ): stdClass {
-        $view = new stdClass();
+        $view = new stdClass;
         $spec = $this->registry->require($placement->type);
 
         $shared = [];
@@ -383,13 +388,14 @@ final class IssuePreview
             $view->text = (string) ($effective['text'] ?? '');
             $view->image = null;
             if (is_array($effective['image'] ?? null)) {
-                $img = new stdClass();
+                $img = new stdClass;
                 $img->src = '/preview/media/'.rawurlencode((string) $effective['image']['fileRef']);
                 $img->alt = (string) ($effective['image']['alt'] ?? '');
                 $img->width = 960;
                 $img->height = 640;
                 $view->image = $img;
             }
+
             return $view;
         }
 
@@ -416,13 +422,13 @@ final class IssuePreview
     }
 
     /**
-     * @param list<string> $instanceChain
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, mixed> $lockedValues
-     * @param array<string, mixed> $themeDefaults
-     * @param list<string> $renderedItemKeys Only items actually rendered after limit slicing
-     * @param array<string, array<string, mixed>> $markers
-     * @param list<string> $opaqueTokens
+     * @param  list<string>  $instanceChain
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, mixed>  $lockedValues
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  list<string>  $renderedItemKeys  Only items actually rendered after limit slicing
+     * @param  array<string, array<string, mixed>>  $markers
+     * @param  list<string>  $opaqueTokens
      * @return array{primary: string, fields: array<string, string>, items: array<string, string>}
      */
     private function registerPlacementMarkers(
@@ -437,7 +443,7 @@ final class IssuePreview
         array $renderedItemKeys,
         array &$markers,
         array &$opaqueTokens,
-        ?\FlexCMS\Content\Contracts\BlockPreviewProvider $previewProvider = null,
+        ?BlockPreviewProvider $previewProvider = null,
     ): array {
         $spec = $this->registry->require($placement->type);
         $shared = [];
@@ -538,6 +544,7 @@ final class IssuePreview
     {
         // Disable live forms and submit buttons in preview HTML without altering structure.
         $html = str_ireplace('<form', '<form data-preview-disabled="true" onsubmit="return false"', $html);
+
         return str_ireplace('<button', '<button disabled data-preview-disabled="true"', $html);
     }
 }

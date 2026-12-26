@@ -15,7 +15,7 @@ use FlexCMS\Render\Data\BlockRegistry;
 final class FieldValueNormalizer
 {
     /**
-     * @param array<string, array<string, mixed>> $extraBlockSchemas
+     * @param  array<string, array<string, mixed>>  $extraBlockSchemas
      */
     public function __construct(
         private readonly BlockRegistry $registry,
@@ -50,26 +50,27 @@ final class FieldValueNormalizer
         }
         foreach ($allSchemas as $schema) {
             foreach ((array) ($schema['fields'] ?? []) as $fieldId => $fieldSpec) {
-                if (!is_string($fieldId) || !is_array($fieldSpec)) {
+                if (! is_string($fieldId) || ! is_array($fieldSpec)) {
                     continue;
                 }
-                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && !in_array('shared', $fieldSpec['allowedLayers'], true)) {
+                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && ! in_array('shared', $fieldSpec['allowedLayers'], true)) {
                     continue;
                 }
                 $fields[$fieldId][] = $fieldSpec;
             }
         }
+
         return $fields;
     }
 
     /**
      * Coerces string values coming from HTML inputs according to the block field schema.
      *
-     * @param ?array<string, mixed> $spec
+     * @param  ?array<string, mixed>  $spec
      */
     public static function normalizeUiValue(?array $spec, mixed $value, string $mode = 'local'): mixed
     {
-        if ($mode !== 'local' || !is_string($value) || $spec === null) {
+        if ($mode !== 'local' || ! is_string($value) || $spec === null) {
             return $value;
         }
         $type = $spec['type'] ?? '';
@@ -92,7 +93,7 @@ final class FieldValueNormalizer
      */
     public static function normalizeSectionValue(mixed $existing, mixed $value): mixed
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return $value;
         }
         if (is_int($existing) && preg_match('/^-?[0-9]+$/', $value) === 1) {
@@ -106,9 +107,9 @@ final class FieldValueNormalizer
     }
 
     /**
-     * @param array<string, mixed> $formFields
-     * @param array<string, mixed> $schema
-     * @param array<string, mixed> $lockedFields
+     * @param  array<string, mixed>  $formFields
+     * @param  array<string, mixed>  $schema
+     * @param  array<string, mixed>  $lockedFields
      * @return array<string, mixed>
      */
     public function extractExplicitOverrides(
@@ -120,7 +121,7 @@ final class FieldValueNormalizer
         $allowed = (array) ($schema['fields'] ?? []);
         $overrides = [];
         foreach ($formFields as $fieldId => $entry) {
-            if (!is_string($fieldId) || !array_key_exists($fieldId, $allowed)) {
+            if (! is_string($fieldId) || ! array_key_exists($fieldId, $allowed)) {
                 throw new ContentException('unknown_field', 422, "Unknown field '{$fieldId}' on '{$instance}'.");
             }
             if (is_array($entry) && array_key_exists('mode', $entry)) {
@@ -135,11 +136,12 @@ final class FieldValueNormalizer
             if (array_key_exists($fieldId, $lockedFields)) {
                 throw new ContentException('field_locked', 403, "Field '{$fieldId}' is locked in code.");
             }
-            if (!FieldSchemaValidator::accepts((array) $allowed[$fieldId], $val)) {
+            if (! FieldSchemaValidator::accepts((array) $allowed[$fieldId], $val)) {
                 throw new ContentException('field_out_of_range', 422, "field_out_of_range/local/{$fieldId}");
             }
             $overrides[$fieldId] = $val;
         }
+
         return $overrides;
     }
 
@@ -160,7 +162,7 @@ final class FieldValueNormalizer
     /**
      * Allocates fresh unique IDs for all nested placements inside a copied placement.
      *
-     * @param array<string, bool> $usedIds
+     * @param  array<string, bool>  $usedIds
      * @return array<string, string> oldInstance => newInstance
      */
     public function allocateNestedCopyIds(Placement $source, array &$usedIds): array
@@ -172,11 +174,12 @@ final class FieldValueNormalizer
                 $map += $this->allocateNestedCopyIds($child, $usedIds);
             }
         }
+
         return $map;
     }
 
     /**
-     * @param array<string, mixed> $slots
+     * @param  array<string, mixed>  $slots
      * @return ?array<string, mixed>
      */
     public static function findFieldSpec(array $slots, string $instance, string $fieldId): ?array
@@ -192,6 +195,7 @@ final class FieldValueNormalizer
                 }
             }
         }
+
         return null;
     }
 }

@@ -13,7 +13,7 @@ final class ExtensionsFilamentPlugin implements Plugin
 
     public static function make(): self
     {
-        return new self();
+        return new self;
     }
 
     public function getId(): string

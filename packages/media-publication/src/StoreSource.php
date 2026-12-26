@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
-use CoreX\Media\Data\{MediaContext, UploadFile, UploadInput};
-use CoreX\Media\Exceptions\{MediaAccessDenied, MediaOperationConflict};
+use CoreX\Media\Data\MediaContext;
+use CoreX\Media\Data\UploadFile;
+use CoreX\Media\Data\UploadInput;
+use CoreX\Media\Exceptions\MediaAccessDenied;
+use CoreX\Media\Exceptions\MediaOperationConflict;
 use CoreX\Media\Files\Contracts\MediaLibrary;
-use FlexCMS\MediaPublication\Internal\{Access, UploadAttempt};
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\MediaPublication\Internal\Access;
+use FlexCMS\MediaPublication\Internal\UploadAttempt;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 final readonly class StoreSource
@@ -19,7 +25,7 @@ final readonly class StoreSource
     {
         return Access::write($site, $viewer, 'write', function (MediaContext $context) use ($site, $upload) {
             if ($upload->purpose !== 'attachment' || trim($upload->uploadId) === '' || strlen($upload->uploadId) > 128
-                || !mb_check_encoding([$upload->uploadId, $upload->name], 'UTF-8')
+                || ! mb_check_encoding([$upload->uploadId, $upload->name], 'UTF-8')
                 || $upload->name === '' || strpbrk($upload->name, "/\\\0") !== false) {
                 throw new Denied('upload', 422);
             }
@@ -44,11 +50,12 @@ final readonly class StoreSource
                 throw new Denied('source_mismatch', 409);
             }
             $owner = DB::table('mga_sources')->where('installation_id', $site->installationId)->where('file_ref', $file->id);
-            if ($created && !(clone $owner)->exists()) {
+            if ($created && ! (clone $owner)->exists()) {
                 $owner->insert($identity + ['file_ref' => $file->id]);
-            } elseif ($created || !$owner->where($identity)->whereNull('revoked_at')->lockForUpdate()->first()) {
+            } elseif ($created || ! $owner->where($identity)->whereNull('revoked_at')->lockForUpdate()->first()) {
                 throw new Denied('unbound_source', 409);
             }
+
             return new SourceRef($file->id, 1, $digest);
         });
     }

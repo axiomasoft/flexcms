@@ -13,8 +13,8 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class ReplayRestrictions
 {
     public function __construct(
-        private ApplyRestriction $apply = new ApplyRestriction(),
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ApplyRestriction $apply = new ApplyRestriction,
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**

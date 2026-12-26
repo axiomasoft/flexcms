@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Sites\Internal;
 
 use FlexCMS\Sites\Contracts\SiteDirectory;
-use FlexCMS\Sites\{SiteKey, SiteScope};
+use FlexCMS\Sites\SiteKey;
+use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 

@@ -9,9 +9,9 @@ use FlexCMS\Content\Exceptions\ContentException;
 final readonly class Placement
 {
     /**
-     * @param array<string, mixed> $overrides
-     * @param array<string, Slot> $slots
-     * @param ?array<string, mixed> $origin
+     * @param  array<string, mixed>  $overrides
+     * @param  array<string, Slot>  $slots
+     * @param  ?array<string, mixed>  $origin
      */
     public function __construct(
         public string $instance,
@@ -23,10 +23,10 @@ final readonly class Placement
         public array $slots = [],
         public ?array $origin = null,
     ) {
-        if ($instance === '' || strlen($instance) > 96 || !preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $instance)) {
+        if ($instance === '' || strlen($instance) > 96 || ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $instance)) {
             throw new ContentException('invalid_instance', 422, "Invalid placement instance '{$instance}'.");
         }
-        if ($type === '' || !preg_match('/^[a-z][a-z0-9._-]{1,95}$/', $type)) {
+        if ($type === '' || ! preg_match('/^[a-z][a-z0-9._-]{1,95}$/', $type)) {
             throw new ContentException('invalid_block_type', 422, "Invalid block type '{$type}'.");
         }
         if ($schemaVersion < 1) {
@@ -83,20 +83,20 @@ final readonly class Placement
     {
         $allowedKeys = ['instance', 'type', 'schemaVersion', 'variant', 'preset', 'overrides', 'slots', 'origin'];
         foreach (array_keys($data) as $key) {
-            if (!in_array($key, $allowedKeys, true)) {
+            if (! in_array($key, $allowedKeys, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown placement property '{$key}'.");
             }
         }
-        if (!is_string($data['instance'] ?? null) || !is_string($data['type'] ?? null) || !is_int($data['schemaVersion'] ?? null)) {
+        if (! is_string($data['instance'] ?? null) || ! is_string($data['type'] ?? null) || ! is_int($data['schemaVersion'] ?? null)) {
             throw new ContentException('invalid_placement', 422, 'Placement requires string instance, string type, and int schemaVersion.');
         }
 
         $variant = $data['variant'] ?? null;
-        if ($variant !== null && !is_string($variant)) {
+        if ($variant !== null && ! is_string($variant)) {
             throw new ContentException('invalid_variant', 422, 'Placement variant must be string or null.');
         }
         $preset = $data['preset'] ?? null;
-        if ($preset !== null && !is_string($preset)) {
+        if ($preset !== null && ! is_string($preset)) {
             throw new ContentException('invalid_preset', 422, 'Placement preset must be string or null.');
         }
 
@@ -106,7 +106,7 @@ final readonly class Placement
         if (array_key_exists('slots', $data) && $data['slots'] !== null) {
             $rawSlots = StrictJsonDecoder::normalizeMap($data['slots'], 'invalid_slots', 'Placement slots must be an object map.');
             foreach ($rawSlots as $slotName => $placementsData) {
-                if (!is_string($slotName) || !is_array($placementsData)) {
+                if (! is_string($slotName) || ! is_array($placementsData)) {
                     throw new ContentException('invalid_slots', 422, 'Invalid nested slot entry.');
                 }
                 $slots[$slotName] = Slot::fromArray($slotName, $placementsData);
@@ -145,7 +145,7 @@ final readonly class Placement
             $out['preset'] = $this->preset;
         }
         // Always serialize overrides as a JSON object (stdClass when empty) so {} vs [] is preserved.
-        $out['overrides'] = $this->overrides === [] ? new \stdClass() : $this->overrides;
+        $out['overrides'] = $this->overrides === [] ? new \stdClass : $this->overrides;
         if ($this->slots !== []) {
             $serializedSlots = [];
             foreach ($this->slots as $name => $slot) {

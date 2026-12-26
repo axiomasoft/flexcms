@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication\Internal;
 
-use FlexCMS\MediaPublication\Contracts\{MediaGrantRepository, RestrictionJournal};
+use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer, ViewerKind};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexCMS\Sites\ViewerKind;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 final readonly class Grants implements MediaGrantRepository
 {
     public const OWNER = 'cms.publication.image';
+
     public const PROFILE = 'thumbnail/gd-v1';
 
     public function __construct(public RestrictionJournal $journal) {}
@@ -41,15 +46,16 @@ final readonly class Grants implements MediaGrantRepository
         }
         $owner = $source->first();
         $row = $query->where('file_ref', $file)->first();
-        if (!$owner || !$row || $owner->source_version !== $row->source_version) {
+        if (! $owner || ! $row || $owner->source_version !== $row->source_version) {
             throw new Denied('hidden', 404);
         }
+
         return [$owner, $row];
     }
 
     public function allowed(SiteScope $site, object $source, object $grant): void
     {
-        if ($source->revoked_at || $grant->revoked_at || !$source->publish_allowed) {
+        if ($source->revoked_at || $grant->revoked_at || ! $source->publish_allowed) {
             throw new Denied('revoked', 410);
         }
         if ($grant->released_at) {
@@ -58,7 +64,7 @@ final readonly class Grants implements MediaGrantRepository
                 : new Denied('released', 409);
         }
         if ($source->conversion_ref !== $grant->conversion_ref || $grant->profile !== self::PROFILE
-            || !$this->journal->permits($site, $source->file_ref, $grant->use_id)) {
+            || ! $this->journal->permits($site, $source->file_ref, $grant->use_id)) {
             throw new Denied('unverified', 503);
         }
     }
@@ -72,7 +78,7 @@ final readonly class Grants implements MediaGrantRepository
         ?ConnectionInterface $connection = null,
     ): bool {
         try {
-            if (!$this->journal->permits($scope, $fileRef, $useId)) {
+            if (! $this->journal->permits($scope, $fileRef, $useId)) {
                 return false;
             }
         } catch (\Throwable) {
@@ -102,12 +108,12 @@ final readonly class Grants implements MediaGrantRepository
                 's.conversion_ref as s_conversion_ref',
             ]);
 
-        return !(
+        return ! (
             $row === null
             || $row->g_revoked !== null
             || $row->g_released !== null
             || $row->s_revoked !== null
-            || !$row->publish_allowed
+            || ! $row->publish_allowed
             || (int) $row->g_source_version !== (int) $row->s_source_version
             || (string) $row->g_conversion_ref !== (string) $row->s_conversion_ref
             || (string) $row->g_profile !== self::PROFILE

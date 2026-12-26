@@ -5,25 +5,32 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Recovery\Data\{ClosedRoute, EpochReservation};
-use FlexCMS\Delivery\Recovery\{ReadInstallationMarker, RotateRestoreEpoch};
+use FlexCMS\Delivery\Recovery\Data\ClosedRoute;
+use FlexCMS\Delivery\Recovery\Data\EpochReservation;
+use FlexCMS\Delivery\Recovery\ReadInstallationMarker;
+use FlexCMS\Delivery\Recovery\RotateRestoreEpoch;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Sites\Denied;
-use FlexStore\Storefront\Events\{DeliveryException, OutboxDispatcher};
+use FlexStore\Storefront\Events\DeliveryException;
+use FlexStore\Storefront\Events\OutboxDispatcher;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
-use Tests\Support\{RetryTestCase, RetryTimeline};
+use Tests\Support\RetryTestCase;
+use Tests\Support\RetryTimeline;
 
 require_once dirname(__DIR__, 2).'/Support/RetryTestCase.php';
 
 final class OutboxEpochFenceTest extends RetryTestCase
 {
     private string $order;
+
     private string $event;
+
     private DateTimeImmutable $start;
+
     private OutboxDispatcher $dispatcher;
 
     protected function setUp(): void
@@ -39,7 +46,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->dispatcher = app(OutboxDispatcher::class);
     }
 
-    public function testManualGetCannotStealLiveLease(): void
+    public function test_manual_get_cannot_steal_live_lease(): void
     {
         $this->setReceiverFaults(['fixedNow' => $this->start->getTimestamp()]);
         $worker = $this->dispatcher->relay(1, $this->start, beforeWriteBack: function (): void {
@@ -54,7 +61,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testWriteTimeFollowsNetworkResponse(): void
+    public function test_write_time_follows_network_response(): void
     {
         $after = null;
         $worker = $this->dispatcher->relay(1, beforeWriteBack: function () use (&$after): void {
@@ -75,7 +82,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
     }
 
     #[DataProvider('outcomes')]
-    public function testRotationFencesEveryRelayOutcome(string $expected, array $faults): void
+    public function test_rotation_fences_every_relay_outcome(string $expected, array $faults): void
     {
         $this->setReceiverFaults($faults + ['fixedNow' => $this->start->getTimestamp()]);
         $worker = $this->dispatcher->relay(1, $this->start, beforeWriteBack: function ($claim, $kind) use ($expected): void {
@@ -89,21 +96,23 @@ final class OutboxEpochFenceTest extends RetryTestCase
     }
 
     #[DataProvider('outcomes')]
-    public function testExpiredWorkerCannotWriteWithoutSuccessor(string $expected, array $faults): void
+    public function test_expired_worker_cannot_write_without_successor(string $expected, array $faults): void
     {
         $this->setReceiverFaults($faults + ['fixedNow' => $this->start->getTimestamp()]);
         $worker = $this->dispatcher->relay(1, $this->start, beforeWriteBack: function ($claim, $kind) use ($expected): DateTimeImmutable {
             self::assertSame($expected, $kind);
+
             return $this->start->modify('+300 seconds');
         });
         self::assertSame(1, $worker['ownershipLost']);
         $this->assertUntouchedLease();
     }
 
-    public function testEpochCapturedAtClaimBeforeDispatch(): void
+    public function test_epoch_captured_at_claim_before_dispatch(): void
     {
         $worker = $this->dispatcher->relay(1, $this->start, simulateCrashAfterClaim: function (): bool {
             $this->rotate();
+
             return false;
         });
         self::assertSame(1, $worker['ownershipLost']);
@@ -111,7 +120,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertUntouchedLease();
     }
 
-    public function testChannelMustBelongToAcceptedCartSite(): void
+    public function test_channel_must_belong_to_accepted_cart_site(): void
     {
         $step = DB::table('dlv_steps')->where('step', 'storefront.v1')->where('site_id', self::SITE_A)->sole();
         $other = (array) $step;
@@ -129,7 +138,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testGuestBCannotClaimSiteAEvent(): void
+    public function test_guest_b_cannot_claim_site_a_event(): void
     {
         $before = $this->row();
         self::assertSame(0, (int) $before->attempts);
@@ -140,7 +149,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testEditorBCannotReapExpiredSiteALease(): void
+    public function test_editor_b_cannot_reap_expired_site_a_lease(): void
     {
         DB::table('cmz_outbox_messages')->where('event_id', $this->event)
             ->update(['attempts' => OutboxDispatcher::MAX_ATTEMPTS]);
@@ -161,7 +170,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         }
     }
 
-    public function testAnotherSiteCannotLookUpTheReceipt(): void
+    public function test_another_site_cannot_look_up_the_receipt(): void
     {
         $time = $this->lostReply();
         try {
@@ -175,7 +184,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRelayCannotConfirmReplacedEvent(): void
+    public function test_relay_cannot_confirm_replaced_event(): void
     {
         $replacement = (string) Str::uuid();
         $worker = $this->dispatcher->relay(1, $this->start, beforeWriteBack: function () use ($replacement): void {
@@ -187,7 +196,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testSignedReceiptCannotConfirmDifferentLocalOrder(): void
+    public function test_signed_receipt_cannot_confirm_different_local_order(): void
     {
         $time = $this->lostReply();
         $other = (string) Str::uuid();
@@ -200,7 +209,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRollbackAndZeroRowCasAllowFreshGet(): void
+    public function test_rollback_and_zero_row_cas_allow_fresh_get(): void
     {
         $time = $this->lostReply();
         $before = $this->row();
@@ -244,7 +253,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRotateCommitsBeforeGetWrite(): void
+    public function test_rotate_commits_before_get_write(): void
     {
         $time = $this->lostReply();
         [$get, $epoch] = $this->race($time, false, fn () => $this->rotate());
@@ -260,7 +269,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testGetCommitsBeforeRotate(): void
+    public function test_get_commits_before_rotate(): void
     {
         [$get, $epoch] = $this->race($this->lostReply(), true, fn () => $this->rotate());
         self::assertSame('reconciled', $get['code']);
@@ -271,7 +280,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testTwoGetsConfirmOnce(): void
+    public function test_two_gets_confirm_once(): void
     {
         $time = $this->lostReply();
         [$first, $second] = $this->race($time, true, fn () => $this->dispatcher->reconcile($this->event, $this->order, $time));
@@ -295,7 +304,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
             'receiver' => config('storefront.receiver'), 'event' => $this->event, 'order' => $this->order,
             'time' => $time->format(DATE_ATOM),
         ], JSON_THROW_ON_ERROR));
-        if (!$getFirst) {
+        if (! $getFirst) {
             DB::beginTransaction();
             DB::table('dlv_installations')->where('installation_id', self::INSTALL)->lockForUpdate()->sole();
         }
@@ -316,7 +325,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
             self::assertNotSame($parent, $pid);
             self::assertSame(1, $this->receiverInbox->counts()['getRequests']);
             $other = $compete();
-            if (!$getFirst) {
+            if (! $getFirst) {
                 DB::commit();
             }
             self::assertSame(0, $worker->wait(), $worker->getErrorOutput().$worker->getOutput());
@@ -326,6 +335,7 @@ final class OutboxEpochFenceTest extends RetryTestCase
                 'parent' => $parent, 'worker' => $pid, 'eventId' => $this->event, 'time' => $time->format(DATE_ATOM),
                 'getFirst' => $getFirst, 'code' => $get['code'], 'casUpdated' => $get['casUpdated'],
             ], JSON_THROW_ON_ERROR));
+
             return [$get, $other];
         } finally {
             if (DB::transactionLevel() > 0) {
@@ -338,13 +348,13 @@ final class OutboxEpochFenceTest extends RetryTestCase
     private function rotate(): string
     {
         $db = DB::connection();
-        $marker = (new ReadInstallationMarker())->on($db);
+        $marker = (new ReadInstallationMarker)->on($db);
         $closed = new ClosedRoute($marker->accountId, $marker->deploymentId, $marker->bindingId,
             $marker->bindingGeneration, $marker->accountIncarnation, $marker->restoreEpoch, 2, 3, 0);
         $reservation = new EpochReservation((string) Str::uuid(), $marker->installationId, $marker->accountId,
             $marker->deploymentId, 'restored', $marker->bindingGeneration + 1, 'second', bin2hex(random_bytes(32)), 0);
 
-        return (new RotateRestoreEpoch())->apply($db, $closed, $reservation)->restoreEpoch;
+        return (new RotateRestoreEpoch)->apply($db, $closed, $reservation)->restoreEpoch;
     }
 
     private function lostReply(): DateTimeImmutable

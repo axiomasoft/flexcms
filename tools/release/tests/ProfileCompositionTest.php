@@ -1,12 +1,16 @@
 <?php
+
 declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
+use Commerz\Sales\Checkout\Contracts\Checkout;
+use Illuminate\Foundation\Support\Providers\AuthServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Process\Process;
+use Symfony\Component\Yaml\Yaml;
 
 require_once dirname(__DIR__).'/InspectBoot.php';
 
@@ -24,40 +28,41 @@ final class ProfileCompositionTest extends TestCase
     {
         $process = new Process([PHP_BINARY, dirname(__DIR__)."/$script.php"], getcwd(), $env);
         $process->mustRun();
+
         return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    public function testRealBootAndSchema(): void
+    public function test_real_boot_and_schema(): void
     {
         $plan = (new CompileProfile)->handle($this->input);
         $actual = $this->probe();
         self::assertSame([], (new InspectBoot)->handle($plan, new BootCapture($actual))->errors);
         self::assertSame(['axiomasoft/corex-media', 'flexcms/'.$this->input->profile], $actual['modules']);
         self::assertSame($this->input->profile === 'store', isset($plan->writers['price']));
-        self::assertSame($this->input->profile === 'studio', class_exists(\Symfony\Component\Yaml\Yaml::class));
-        self::assertSame($this->input->profile === 'store', interface_exists(\Commerz\Sales\Checkout\Contracts\Checkout::class));
+        self::assertSame($this->input->profile === 'studio', class_exists(Yaml::class));
+        self::assertSame($this->input->profile === 'store', interface_exists(Checkout::class));
     }
 
-    public function testDiscoveryChangesActualLoadWithoutLockDrift(): void
+    public function test_discovery_changes_actual_load_without_lock_drift(): void
     {
         $plan = (new CompileProfile)->handle($this->input);
         $normal = $this->probe();
-        $extra = \Illuminate\Foundation\Support\Providers\AuthServiceProvider::class;
+        $extra = AuthServiceProvider::class;
         $tmp = sys_get_temp_dir().'/t01-'.bin2hex(random_bytes(6));
         mkdir($tmp);
         $packages = "$tmp/packages.php";
         $services = "$tmp/services.php";
         try {
-            file_put_contents($packages, '<?php return '.var_export(['probe'=>['providers'=>[$extra]]], true).';');
-            $changed = $this->probe(['APP_PACKAGES_CACHE'=>$packages,'APP_SERVICES_CACHE'=>$services]);
+            file_put_contents($packages, '<?php return '.var_export(['probe' => ['providers' => [$extra]]], true).';');
+            $changed = $this->probe(['APP_PACKAGES_CACHE' => $packages, 'APP_SERVICES_CACHE' => $services]);
             $diff = (new InspectBoot)->handle($plan, new BootCapture($changed));
-            self::assertSame($plan->lock, hash_file('sha256','composer.lock'));
+            self::assertSame($plan->lock, hash_file('sha256', 'composer.lock'));
             $expected = [...$normal['loaded'], $extra];
             sort($expected);
             self::assertSame($expected, $changed['loaded']);
             self::assertStringContainsString("unexpected $extra", implode(' ', $diff->errors));
             file_put_contents('reports/discovery.json', json_encode([
-                'lock'=>$plan->lock,'normal'=>$normal['loaded'],'changed'=>$changed['loaded'],'diff'=>$diff->errors,
+                'lock' => $plan->lock, 'normal' => $normal['loaded'], 'changed' => $changed['loaded'], 'diff' => $diff->errors,
             ], JSON_PRETTY_PRINT));
             self::assertSame($normal, $this->probe());
         } finally {
@@ -76,7 +81,7 @@ final class ProfileCompositionTest extends TestCase
     }
 
     #[DataProvider('storeCaches')]
-    public function testDirectBootWithStoreCache(string $variant): void
+    public function test_direct_boot_with_store_cache(string $variant): void
     {
         $config = require '/store-cache/config.php';
         self::assertArrayHasKey('storefront', $config);
@@ -84,7 +89,7 @@ final class ProfileCompositionTest extends TestCase
         if ($variant === 'commerz') {
             unset($config['storefront']);
         } elseif ($variant === 'storefront') {
-            $config = array_filter($config, fn ($key) => !preg_match('/^commerz\b/i', $key), ARRAY_FILTER_USE_KEY);
+            $config = array_filter($config, fn ($key) => ! preg_match('/^commerz\b/i', $key), ARRAY_FILTER_USE_KEY);
         }
         $cache = tempnam(sys_get_temp_dir(), 'config-');
         try {
@@ -99,7 +104,7 @@ final class ProfileCompositionTest extends TestCase
                     fwrite(STDERR, $error->getMessage());
                     exit(1);
                 }
-                PHP], getcwd(), ['APP_CONFIG_CACHE'=>$cache]);
+                PHP], getcwd(), ['APP_CONFIG_CACHE' => $cache]);
             $boot->run();
             if ($this->input->profile === 'store') {
                 self::assertSame(0, $boot->getExitCode(), $boot->getErrorOutput());
@@ -122,15 +127,15 @@ final class ProfileCompositionTest extends TestCase
     }
 
     #[DataProvider('extraFiles')]
-    public function testRejectUnlistedFiles(string $case, string $reason): void
+    public function test_reject_unlisted_files(string $case, string $reason): void
     {
         $root = getcwd().'/.tree-'.bin2hex(random_bytes(6));
         mkdir($root);
         $marker = bin2hex(random_bytes(16));
         file_put_contents("$root/.disposable", $marker);
         $dispose = static function (string $token) use ($root): void {
-            if (realpath($root) !== $root || !is_file("$root/.disposable")
-                || !hash_equals($token, file_get_contents("$root/.disposable"))) {
+            if (realpath($root) !== $root || ! is_file("$root/.disposable")
+                || ! hash_equals($token, file_get_contents("$root/.disposable"))) {
                 throw new RuntimeException('disposable tree required', 403);
             }
             (new Process(['rm', '-rf', '--', $root]))->mustRun();
@@ -181,26 +186,33 @@ final class ProfileCompositionTest extends TestCase
     }
 
     #[DataProvider('corruptions')]
-    public function testRejectBeforeInstall(string $case, string $reason): void
+    public function test_reject_before_install(string $case, string $reason): void
     {
         $packages = array_column(readJson('/repo/profiles/cms/composer.lock')['packages'], null, 'name');
         $root = $this->input->workspace->roots['cms'];
         $pack = &$packages['axiomasoft/packman'];
         switch ($case) {
-            case 'sha': $pack['dist']['reference'] = str_repeat('a',40); break;
-            case 'path': $pack['dist']['type'] = 'path'; break;
+            case 'sha': $pack['dist']['reference'] = str_repeat('a', 40);
+                break;
+            case 'path': $pack['dist']['type'] = 'path';
+                break;
             case 'both':
             case 'source':
-                $packages['psr/log']['source'] = ['type'=>'path', 'url'=>'../local'];
+                $packages['psr/log']['source'] = ['type' => 'path', 'url' => '../local'];
                 if ($case === 'source') {
                     break;
                 }
                 // Fall through to combine both local inputs.
-            case 'local': $packages['psr/log']['dist']['url'] = 'file:///tmp/local.zip'; break;
-            case 'shasum': $pack['dist']['shasum'] = str_repeat('f', 40); break;
-            case 'zero': $pack['version'] = '0.0.0'; break;
-            case 'cycle': $pack['require']['axiomasoft/corex'] = '^2'; break;
-            case 'crm': $pack['name'] = 'products/flex-crm'; break;
+            case 'local': $packages['psr/log']['dist']['url'] = 'file:///tmp/local.zip';
+                break;
+            case 'shasum': $pack['dist']['shasum'] = str_repeat('f', 40);
+                break;
+            case 'zero': $pack['version'] = '0.0.0';
+                break;
+            case 'cycle': $pack['require']['axiomasoft/corex'] = '^2';
+                break;
+            case 'crm': $pack['name'] = 'products/flex-crm';
+                break;
             case 'store':
                 $store = array_column(readJson('/repo/profiles/store/composer.lock')['packages'], null, 'name');
                 $packages[] = $store['axiomasoft/commerz'];
@@ -211,7 +223,7 @@ final class ProfileCompositionTest extends TestCase
         ReadWorkspace::validate('cms', $packages, $this->input->workspace->origins, $root);
     }
 
-    public function testIncompleteDiscoveryAndHiddenRegistration(): void
+    public function test_incomplete_discovery_and_hidden_registration(): void
     {
         $plan = (new CompileProfile)->handle($this->input);
         $facts = $this->probe();
@@ -224,17 +236,17 @@ final class ProfileCompositionTest extends TestCase
         self::assertContains('registration trace drift', $errors);
     }
 
-    public function testSingleWriter(): void
+    public function test_single_writer(): void
     {
         $owners = (new CompileProfile)->handle($this->input)->writers;
         $this->expectExceptionMessage('two writers media');
-        CompileProfile::claim($owners,'media','studio/other');
+        CompileProfile::claim($owners, 'media', 'studio/other');
     }
 
-    public function testTemplateAndTaggedActivation(): void
+    public function test_template_and_tagged_activation(): void
     {
         $result = $this->probe([], 'module');
-        self::assertSame([false,true,false], $result['gate']);
+        self::assertSame([false, true, false], $result['gate']);
         self::assertFalse($result['before']);
         self::assertSame('inspectPickup', $result['button']);
         self::assertSame('studio/pickup:tenant', $result['read']['schema']);

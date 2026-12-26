@@ -11,6 +11,7 @@ use stdClass;
 final class CanonicalJson
 {
     public const int DEFAULT_MAX_BYTES = 1_048_576;
+
     public const int DEFAULT_MAX_DEPTH = 32;
 
     /**
@@ -206,11 +207,11 @@ final class CanonicalJson
         if ($value instanceof stdClass) {
             $props = get_object_vars($value);
             if ($props === []) {
-                return new stdClass();
+                return new stdClass;
             }
             $keys = array_keys($props);
             usort($keys, static fn (int|string $a, int|string $b): int => strcmp((string) $a, (string) $b));
-            $sorted = new stdClass();
+            $sorted = new stdClass;
             foreach ($keys as $key) {
                 $sorted->{(string) $key} = self::sortRecursive($props[$key]);
             }
@@ -426,6 +427,7 @@ final class CanonicalJson
             if ($ch !== '\\') {
                 $out .= $ch;
                 $pos++;
+
                 continue;
             }
 

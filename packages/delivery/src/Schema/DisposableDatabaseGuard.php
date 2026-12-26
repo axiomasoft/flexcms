@@ -14,6 +14,7 @@ use Illuminate\Database\Connection;
 final readonly class DisposableDatabaseGuard
 {
     public const string ENV_MARKER = 'FLEXCMS_DISPOSABLE_DB_MARKER';
+
     public const string ENV_ALLOWLIST = 'FLEXCMS_DISPOSABLE_DBS';
 
     /** @param list<string> $allowedDatabases */

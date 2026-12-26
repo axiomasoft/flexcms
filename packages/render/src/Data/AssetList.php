@@ -10,8 +10,8 @@ namespace FlexCMS\Render\Data;
 final readonly class AssetList
 {
     /**
-     * @param list<array<string, mixed>> $styles
-     * @param list<array<string, mixed>> $scripts
+     * @param  list<array<string, mixed>>  $styles
+     * @param  list<array<string, mixed>>  $scripts
      */
     public function __construct(
         public array $styles,

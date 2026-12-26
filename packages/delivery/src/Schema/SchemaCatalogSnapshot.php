@@ -107,11 +107,11 @@ final readonly class SchemaCatalogSnapshot
     /** The external reference binds the payload even when it omits catalogDigest. */
     public static function pinned(array $data, mixed $pin, string $connection = '', string $database = '', string $schema = 'public'): self
     {
-        if (!is_string($pin) || $pin === '' || (isset($data['catalogDigest']) && $data['catalogDigest'] !== $pin)) {
+        if (! is_string($pin) || $pin === '' || (isset($data['catalogDigest']) && $data['catalogDigest'] !== $pin)) {
             throw new Exceptions\SchemaPlanException('catalog_baseline_corrupt', 'Missing or inconsistent catalog pin.');
         }
         foreach (['relations', 'columns', 'constraints', 'indexes', 'triggers', 'functions', 'moduleRecords'] as $section) {
-            if (!is_array($data[$section] ?? null)) {
+            if (! is_array($data[$section] ?? null)) {
                 throw new Exceptions\SchemaPlanException('catalog_baseline_corrupt', "Missing catalog section '{$section}'.");
             }
         }
@@ -124,7 +124,7 @@ final readonly class SchemaCatalogSnapshot
     {
         $app = $map['profiles'][$profile]['connections']['app'] ?? [];
         $pin = $app['coreBaseline'] ?? $app['expectedCatalog'] ?? null;
-        if (!is_string($pin) || !is_array($map['catalogBaselines'][$pin] ?? null)) {
+        if (! is_string($pin) || ! is_array($map['catalogBaselines'][$pin] ?? null)) {
             throw new Exceptions\SchemaPlanException('catalog_baseline_missing', "Missing core baseline for '{$profile}'.");
         }
 
@@ -167,14 +167,14 @@ final readonly class SchemaCatalogSnapshot
             foreach ($delta->moduleRecords as $record) {
                 $type = $record['record_type'];
                 $ref = $record['reference'];
-                if (isset($claims[$type][$ref]) || $record['module_name'] !== $owner || !isset($objects[$type][$ref])) {
+                if (isset($claims[$type][$ref]) || $record['module_name'] !== $owner || ! isset($objects[$type][$ref])) {
                     throw new Exceptions\SchemaPlanException('owner_mismatch', "Invalid or duplicate claim '{$type}:{$ref}' by '{$owner}'.");
                 }
                 $claims[$type][$ref] = true;
                 $merged['moduleRecords'][] = $record;
             }
             foreach ($delta->schemaTables() as $table) {
-                if (!isset($claims['table'][$table])) {
+                if (! isset($claims['table'][$table])) {
                     throw new Exceptions\SchemaPlanException('owner_mismatch', "Missing claim for '{$table}'.");
                 }
             }
@@ -183,7 +183,7 @@ final readonly class SchemaCatalogSnapshot
                     if (isset($merged[$section][$name])) {
                         throw new Exceptions\SchemaPlanException('catalog_conflict', "Duplicate {$section} entry '{$name}'.");
                     }
-                    if ($section !== 'functions' && !isset($delta->relations[$name])) {
+                    if ($section !== 'functions' && ! isset($delta->relations[$name])) {
                         throw new Exceptions\SchemaPlanException('owner_mismatch', "Foreign {$section} target '{$name}'.");
                     }
                     $merged[$section][$name] = $value;
@@ -220,8 +220,7 @@ final readonly class SchemaCatalogSnapshot
         ksort($indexes, SORT_STRING);
         ksort($triggers, SORT_STRING);
         ksort($functions, SORT_STRING);
-        usort($moduleRecords, static fn (array $a, array $b): int =>
-            strcmp($a['record_type'], $b['record_type'])
+        usort($moduleRecords, static fn (array $a, array $b): int => strcmp($a['record_type'], $b['record_type'])
             ?: strcmp($a['reference'], $b['reference'])
             ?: strcmp($a['module_name'], $b['module_name']));
 

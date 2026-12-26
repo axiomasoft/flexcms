@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Packman;
 
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\{ScopePrincipal, TenantContext};
+use CoreX\Context\Data\ScopePrincipal;
+use CoreX\Context\Data\TenantContext;
 use CoreX\Data\Data\DataScope;
 use CoreX\Foundation\Data\ModuleRef;
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\Installation\SitesActivation;
 use FlexCMS\Sites\SitesModule;
 use Packman\Context\Contracts\ContextScopeInterface;
@@ -25,6 +26,7 @@ final class HandlerPolicy implements ModuleActivationGate
         if ($module === SitesModule::owner()) {
             return app(SitesActivation::class)->check($ctx, $module, $edition);
         }
+
         return $module === self::MODULE && $edition === 'standard'
             && in_array(app(ProfileRuntimeContext::class)->profile(), ['cms', 'store'], true)
             && $ctx instanceof TenantContext && $ctx->isBoxed() && $ctx->workspace === null

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Delivery\Installation;
 
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
+use FlexCMS\Delivery\Bootstrap\PrivateState;
 use Symfony\Component\Process\Process;
 
 /** Dedicated, non-public FPM pool. Only the local installer can open this socket. */
@@ -25,6 +26,7 @@ final class Fpm
         $host = json_decode(InstallIntent::file($dir.'/host.json'), true, flags: JSON_THROW_ON_ERROR);
         InstallFailure::check(realpath($location->currentLink) === $host['tree']
             && str_starts_with($host['tree'], $location->stagingDir.'/'), 'current_mismatch');
+
         return self::pool($dir, $location->currentLink, $host['domain'], $probe);
     }
 
@@ -42,15 +44,15 @@ final class Fpm
     {
         $socket = $dir.'/probe.sock';
         $config = "$dir/probe.conf";
-        InstallFailure::check(strlen($socket) < 104 && !strpbrk($dir, "\n\r;[]\"$") && !is_link($config), 'probe_path');
+        InstallFailure::check(strlen($socket) < 104 && ! strpbrk($dir, "\n\r;[]\"$") && ! is_link($config), 'probe_path');
         $pool = "[global]\nerror_log = /proc/self/fd/2\n[closed]\nlisten = \"$socket\"\nlisten.mode = 0600\n"
             ."pm = static\npm.max_children = 1\nclear_env = yes\nenv[FLEXCMS_CLOSED_POOL] = \$FLEXCMS_CLOSED_POOL\nphp_admin_value[memory_limit] = 512M\n";
-        (new \FlexCMS\Delivery\Bootstrap\PrivateState())->atomicWriteAndVerify($config, $pool, 0600);
-        $process = new Process(['php-fpm','-F','-y',$config], $root,
-            ['FLEXCMS_CLOSED_POOL'=>$dir,'FLEXCMS_LOCK_TOKEN'=>false,'SITES_INSTALLER_ID'=>false]);
+        (new PrivateState)->atomicWriteAndVerify($config, $pool, 0600);
+        $process = new Process(['php-fpm', '-F', '-y', $config], $root,
+            ['FLEXCMS_CLOSED_POOL' => $dir, 'FLEXCMS_LOCK_TOKEN' => false, 'SITES_INSTALLER_ID' => false]);
         $process->start();
         try {
-            for ($i=0; $i<100 && $process->isRunning(); ++$i) {
+            for ($i = 0; $i < 100 && $process->isRunning(); $i++) {
                 if (file_exists($socket)) {
                     return $probe(new self($socket, $root, $domain));
                 }
@@ -75,16 +77,16 @@ final class Fpm
     public function request(string $path, #[\SensitiveParameter] array $fields = [], ?string $host = null): array
     {
         $body = http_build_query($fields);
-        $params = ['SCRIPT_FILENAME'=>$this->root.'/public/index.php', 'DOCUMENT_ROOT'=>$this->root.'/public',
-            'SCRIPT_NAME'=>'/index.php', 'REQUEST_URI'=>$path, 'QUERY_STRING'=>(string)parse_url($path, PHP_URL_QUERY), 'SERVER_PROTOCOL'=>'HTTP/1.1', 'HTTPS'=>'on',
-            'REQUEST_METHOD'=>$fields ? 'POST' : 'GET', 'SERVER_PORT'=>'443', 'SERVER_NAME'=>$this->domain,
-            'REMOTE_ADDR'=>'127.0.0.1','HTTP_HOST'=>$host ?? $this->domain,'CONTENT_LENGTH'=>(string)strlen($body),
-            'CONTENT_TYPE'=>'application/x-www-form-urlencoded', 'HTTP_COOKIE'=>implode('; ', $this->cookies)];
+        $params = ['SCRIPT_FILENAME' => $this->root.'/public/index.php', 'DOCUMENT_ROOT' => $this->root.'/public',
+            'SCRIPT_NAME' => '/index.php', 'REQUEST_URI' => $path, 'QUERY_STRING' => (string) parse_url($path, PHP_URL_QUERY), 'SERVER_PROTOCOL' => 'HTTP/1.1', 'HTTPS' => 'on',
+            'REQUEST_METHOD' => $fields ? 'POST' : 'GET', 'SERVER_PORT' => '443', 'SERVER_NAME' => $this->domain,
+            'REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => $host ?? $this->domain, 'CONTENT_LENGTH' => (string) strlen($body),
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'HTTP_COOKIE' => implode('; ', $this->cookies)];
         if ($path === '/_deployment') {
             $params['FLEXCMS_LOCAL_PROBE'] = '1';
         }
         $input = '';
-        foreach ($params as $key=>$value) {
+        foreach ($params as $key => $value) {
             $input .= $this->length($key).$this->length($value).$key.$value;
         }
         $wire = $this->frame(1, pack('nCxxxxx', 1, 0)).$this->frame(4, $input).$this->frame(4, '')
@@ -117,10 +119,11 @@ final class Fpm
                 $this->cookies[explode('=', $value, 2)[0]] = explode(';', $value, 2)[0];
             }
         }
-        $status = (int)($headers['status'] ?? 200);
+        $status = (int) ($headers['status'] ?? 200);
         if (app()->bound('events')) {
             event('installation.http', [$params['REQUEST_METHOD'], 'https://'.$params['HTTP_HOST'].$path, $status, $html]);
         }
+
         return [$status, $html, $headers];
     }
 }

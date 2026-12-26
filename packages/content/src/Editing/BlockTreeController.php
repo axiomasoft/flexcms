@@ -38,6 +38,7 @@ final class BlockTreeController
 
         if ($page->status === 'submitting' || $page->status === 'unknown') {
             $page->hasUnsavedChanges = true;
+
             return [
                 'kind' => 'set_field',
                 'instance' => $instance,
@@ -53,6 +54,7 @@ final class BlockTreeController
         $page->focusControl = "field:{$instance}:{$fieldId}";
         $page->status = 'changed';
         $page->hasUnsavedChanges = true;
+
         return null;
     }
 
@@ -74,6 +76,7 @@ final class BlockTreeController
                             'origin' => $item['fields'][$fieldId]['origin'] ?? [],
                         ]);
                         $found = true;
+
                         return;
                     }
                     if (isset($item['slots'])) {
@@ -87,7 +90,7 @@ final class BlockTreeController
         };
         $edit($slots);
 
-        if (!$found) {
+        if (! $found) {
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in form.");
         }
         $page->form = $page->form->withSlots($slots);
@@ -95,7 +98,7 @@ final class BlockTreeController
 
     public function setVariant(EditPage $page, string $slotName, string $instance, ?string $variant): void
     {
-        if ($page->form === null || !isset($page->form->slots[$slotName])) {
+        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -110,7 +113,7 @@ final class BlockTreeController
         }
         unset($item);
 
-        if (!$found) {
+        if (! $found) {
             throw new ContentException('unknown_instance', 422, "Placement '{$instance}' not found in '{$slotName}'.");
         }
 
@@ -132,7 +135,7 @@ final class BlockTreeController
         ?string $sectionId = null,
     ): void {
         $this->assertStructuralEdit($page);
-        if (!$base->body instanceof PageBody || !isset($base->body->slots[$slotName])) {
+        if (! $base->body instanceof PageBody || ! isset($base->body->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, 'Slot is not declared on this page.');
         }
         $palette = app(BlockPalette::class);
@@ -141,7 +144,7 @@ final class BlockTreeController
         if ($sectionId !== null) {
             $sections = app(SharedSections::class)->require($scope, $viewer, $page->locale, $sectionId);
             $shared = $sections[$sectionId]['values'];
-            if (!$palette->compatible($schema, $shared)) {
+            if (! $palette->compatible($schema, $shared)) {
                 throw new ContentException('incompatible_section', 422, 'Section is incompatible with this block.');
             }
         }
@@ -169,7 +172,7 @@ final class BlockTreeController
             foreach ($items as $item) {
                 if ($item['instance'] === $instance) {
                     $schema = app(BlockRegistry::class)->require($item['type']);
-                    if (($schema->fields[$fieldId]['type'] ?? '') !== 'link' || !in_array($part, ['label', 'href', 'nodeId'], true)) {
+                    if (($schema->fields[$fieldId]['type'] ?? '') !== 'link' || ! in_array($part, ['label', 'href', 'nodeId'], true)) {
                         throw new ContentException('unknown_field', 422, 'Unknown link field.');
                     }
                     $link = is_array($item['fields'][$fieldId]['value']) ? $item['fields'][$fieldId]['value'] : [];
@@ -181,6 +184,7 @@ final class BlockTreeController
                     }
                     $link[$part] = $value;
                     $this->setLocalField($page, $instance, $fieldId, $link);
+
                     return;
                 }
             }
@@ -199,6 +203,7 @@ final class BlockTreeController
                 $page->form = $page->form->withSlots($slots);
                 $page->status = 'changed';
                 $page->hasUnsavedChanges = true;
+
                 return;
             }
         }
@@ -252,6 +257,7 @@ final class BlockTreeController
                         $initial,
                     );
                     $page->announcements[] = 'Создана общая секция '.$id;
+
                     return;
                 }
                 throw new ContentException('unknown_instance', 422, 'Saved placement not found.');
@@ -261,7 +267,7 @@ final class BlockTreeController
 
     public function copyBlock(EditPage $page, DraftDocument $draft, string $slotName, string $instance): void
     {
-        if ($page->form === null || !isset($page->form->slots[$slotName])) {
+        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -279,9 +285,10 @@ final class BlockTreeController
                     }
                 }
             }
+
             return false;
         };
-        if (!$draft->body instanceof PageBody || !$find($draft->body->slots)) {
+        if (! $draft->body instanceof PageBody || ! $find($draft->body->slots)) {
             throw new ContentException('unsaved_source', 422, 'Сохраните блок перед копированием.');
         }
 
@@ -307,7 +314,7 @@ final class BlockTreeController
 
     public function moveBlock(EditPage $page, string $slotName, string $instance, int $delta): void
     {
-        if ($page->form === null || !isset($page->form->slots[$slotName])) {
+        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -335,7 +342,7 @@ final class BlockTreeController
 
     public function removeBlock(EditPage $page, string $slotName, string $instance): void
     {
-        if ($page->form === null || !isset($page->form->slots[$slotName])) {
+        if ($page->form === null || ! isset($page->form->slots[$slotName])) {
             throw new ContentException('unknown_slot', 422, "Slot '{$slotName}' not loaded.");
         }
 
@@ -383,8 +390,10 @@ final class BlockTreeController
                     }
                 }
             }
+
             return false;
         };
+
         return $contains($page->form->slots);
     }
 
@@ -398,6 +407,7 @@ final class BlockTreeController
             $page->focusInstance = null;
             $page->focusFieldId = $firstField;
             $page->focusControl = "section:{$page->nodeId}:{$firstField}";
+
             return;
         }
         foreach ($page->form->slots as $items) {
@@ -405,6 +415,7 @@ final class BlockTreeController
                 $page->focusInstance = (string) $items[0]['instance'];
                 $page->focusFieldId = null;
                 $page->focusControl = 'block:'.$page->focusInstance;
+
                 return;
             }
         }

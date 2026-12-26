@@ -8,7 +8,8 @@ use Closure;
 use FlexCMS\Publication\Contracts\PublicBlockPresenter;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,12 +37,15 @@ final class PresentForm implements PublicBlockPresenter
     {
         $result = [];
         foreach ($page->presentations as $block) {
-            if ($block->blockKey !== 'forms.contact' || !request()->hasSession() || app(Viewer::class) != Viewer::guest()) {
+            if ($block->blockKey !== 'forms.contact' || ! request()->hasSession() || app(Viewer::class) != Viewer::guest()) {
                 $result[] = $block;
+
                 continue;
             }
             $session = request()->session();
-            if (!$session->has('forms.sender')) { $session->put('forms.sender', bin2hex(random_bytes(32))); }
+            if (! $session->has('forms.sender')) {
+                $session->put('forms.sender', bin2hex(random_bytes(32)));
+            }
             $permit = [
                 'installation' => $site->installationId, 'site' => $site->siteId, 'epoch' => $site->physical->restoreEpoch,
                 'page' => $page->nodeId, 'locale' => $page->locale, 'generation' => $page->generation, 'revision' => $page->revision,
@@ -52,6 +56,7 @@ final class PresentForm implements PublicBlockPresenter
             $result[] = new BlockPresentation($block->instanceId, $block->blockKey, $block->variant, $block->slot,
                 (object) [...get_object_vars($block->viewData), 'action' => '/forms/contact/'.$token, 'csrf' => $session->token()]);
         }
+
         return $result;
     }
 }

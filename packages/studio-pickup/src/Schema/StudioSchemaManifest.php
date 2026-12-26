@@ -138,7 +138,7 @@ final readonly class StudioSchemaManifest
         $release = $this->releaseSpec($version);
         $delta = $release['studioCatalogDelta'] ?? null;
         $pin = $release['deltaDigest'] ?? null;
-        if (!is_array($delta) || !is_string($pin) || $pin === '') {
+        if (! is_array($delta) || ! is_string($pin) || $pin === '') {
             throw new SchemaPlanException('studio_schema_map_corrupt', "Missing studio catalog delta or pin for v{$version}.");
         }
 

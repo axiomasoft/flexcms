@@ -17,6 +17,7 @@ use PDO;
 final readonly class CompareSchema
 {
     private PgCatalogIntrospector $introspector;
+
     private CatalogSnapshotDiffer $differ;
 
     public function __construct(
@@ -24,7 +25,7 @@ final readonly class CompareSchema
         private SchemaMigrator $migrator,
     ) {
         $this->introspector = new PgCatalogIntrospector($this->db);
-        $this->differ = new CatalogSnapshotDiffer();
+        $this->differ = new CatalogSnapshotDiffer;
     }
 
     /**

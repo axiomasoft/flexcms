@@ -7,7 +7,6 @@ namespace FlexCMS\Publication;
 use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
 use CoreX\Messaging\Data\MessageContract;
-use CoreX\Messaging\Exceptions\UnknownMessageContract;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
@@ -117,7 +116,7 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(BlockApiProjectorRegistry::class);
         $this->app->singleton(ReservedSubtreeRegistry::class);
         $this->app->singleton(PublicBlockPresenterRegistry::class);
-        $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore());
+        $this->app->singleton(CandidateStore::class, static fn (): CandidateStore => new CandidateStore);
         $this->app->singletonIf(PageCache::class, static function ($app): PageCache {
             $storeName = config('publication.page_cache_store');
             $ttl = (int) config('publication.page_cache_ttl', LaravelPageCache::DEFAULT_TTL_SECONDS);
@@ -153,7 +152,7 @@ final class PublicationServiceProvider extends ServiceProvider
             candidates: $app->make(CandidateStore::class),
             authorizer: $app->make(PublicationAuthorizer::class),
             collectReferences: $app->make(CollectReferences::class),
-            buildLayers: new BuildLayers(),
+            buildLayers: new BuildLayers,
             snapshotVerifier: $app->bound(SnapshotVerifier::class) ? $app->make(SnapshotVerifier::class) : null,
             releaseStore: $app->make(ReleaseStore::class),
         ));
@@ -215,7 +214,7 @@ final class PublicationServiceProvider extends ServiceProvider
             registry: $app->make(BlockRegistry::class),
             cache: $app->make(PageCache::class),
             resolveField: $app->make(ResolveField::class),
-            renderPage: new RenderPage(),
+            renderPage: new RenderPage,
             publicBlocks: (static function ($app): ?Contracts\PublicBlockPresenter {
                 $registry = $app->make(PublicBlockPresenterRegistry::class);
                 if ($registry->hasAny()) {

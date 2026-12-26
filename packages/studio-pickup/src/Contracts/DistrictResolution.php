@@ -7,7 +7,9 @@ namespace Studio\Pickup\Contracts;
 final readonly class DistrictResolution
 {
     public const string STATUS_RESOLVED = 'resolved';
+
     public const string STATUS_AMBIGUOUS = 'ambiguous';
+
     public const string STATUS_UNRESOLVED = 'unresolved';
 
     /**

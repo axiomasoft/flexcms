@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace App\Publication;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\{DocumentKey, PageBody, RevisionKey, SectionBody};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\PrepareImages;
-use FlexCMS\Content\{SealRequest, SealRevision};
-use FlexCMS\MediaPublication\{GrantRef, PreparedGrant};
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
+use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\MediaPublication\PreparedGrant;
 use FlexCMS\Publication\BlockSnapshotRegistry;
-use FlexCMS\Publication\Data\{ChangeSet, Manifest};
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 final readonly class PanelChanges
 {
@@ -35,18 +42,19 @@ final readonly class PanelChanges
     /** @return array{DocumentKey, string} */
     private function selection(SiteScope $site, array $locales, mixed $choice): array
     {
-        if (!is_string($choice) || !preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match)
-            || !in_array($match[2], $locales, true)) {
+        if (! is_string($choice) || ! preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match)
+            || ! in_array($match[2], $locales, true)) {
             throw new PublicationException('invalid_selection');
         }
+
         return [new DocumentKey($site, $match[1], $match[2]), $match[3]];
     }
 
     /** @param list<string> $drafts  @param list<string> $withdraw */
     public function drafts(SiteScope $site, Viewer $viewer, ?Manifest $base, string $theme, array $drafts, array $withdraw): ChangeSet
     {
-        if (!isset($this->registry->themes[$theme]) || !array_is_list($drafts) || !array_is_list($withdraw)
-            || (!$drafts && !$withdraw && (!$base || $theme === $base->theme))) {
+        if (! isset($this->registry->themes[$theme]) || ! array_is_list($drafts) || ! array_is_list($withdraw)
+            || (! $drafts && ! $withdraw && (! $base || $theme === $base->theme))) {
             throw new PublicationException('invalid_selection');
         }
 
@@ -84,7 +92,7 @@ final readonly class PanelChanges
                 throw new PublicationException('stale_revision', 409);
             }
             $key = new RevisionKey($document, $revision);
-            if (!$this->rows->read($site, $key)->body instanceof PageBody) {
+            if (! $this->rows->read($site, $key)->body instanceof PageBody) {
                 throw new PublicationException('invalid_withdrawal');
             }
             $removed[$id][$locale] = $key->revision;
@@ -98,7 +106,7 @@ final readonly class PanelChanges
             $key = $this->seal->handle($site, $viewer, new SealRequest($id, $locale, $draft->version),
                 $sections[$locale] ?? [], $base?->lockedValues ?? [], $defaults);
             $revisions[$id][$locale] = $key->revision;
-            if (!$draft->body instanceof PageBody) {
+            if (! $draft->body instanceof PageBody) {
                 continue;
             }
             // Conversion and snapshot preparation run after SealRevision has committed.
@@ -118,6 +126,7 @@ final readonly class PanelChanges
         $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
             ? app(ReservedSubtreeRegistry::class)->all()
             : [];
+
         return new ChangeSet($base?->generation, $revisions, $snapshots, $grants, $theme, $this->registry->releaseId,
             reservedSubtrees: $reservedSubtrees, supportedLocales: $locales,
             withdrawals: $removed);

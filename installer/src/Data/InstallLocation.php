@@ -7,10 +7,15 @@ namespace FlexCMS\Delivery\Bootstrap\Data;
 final readonly class InstallLocation
 {
     public string $rootDir;
+
     public string $privateDir;
+
     public string $releasesDir;
+
     public string $sharedDir;
+
     public string $stagingDir;
+
     public string $currentLink;
 
     public function __construct(

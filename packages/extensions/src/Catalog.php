@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -31,10 +32,11 @@ final class Catalog
             'version' => $request->desired_version, 'digest' => $request->digest,
         ])->sharedLock()->first();
         $grant = self::grant($site, $request->package_id)->lockForUpdate()->first();
-        if (!$purchase || $request->release_id !== $release || ($grant->version ?? 0) !== $request->expected_version
+        if (! $purchase || $request->release_id !== $release || ($grant->version ?? 0) !== $request->expected_version
             || $grant?->revoked_at !== null || $request->subject_id !== auth()->user()->principalId()) {
             throw new Denied('grant');
         }
+
         return $purchase;
     }
 }

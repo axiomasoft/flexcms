@@ -12,21 +12,21 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 final readonly class ChangeSet
 {
     /**
-     * @param array<string, array<string, int>> $revisions nodeId => locale => revision
-     * @param array<string, array<string, mixed>> $snapshots collectionKey => serialized RecordSnapshot array
-     * @param list<PreparedGrant> $grants selected prepared grants for confirmation
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance instance => field => value
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock blockType => field => value
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<RouteContribution> $routeContributions
-     * @param list<string> $reservedPrefixes
-     * @param list<string> $reservedSubtrees
-     * @param list<array{path: string, locale: string, owner: string, target: string}> $goneEntries
-     * @param list<string> $domainAliases
-     * @param array<string, mixed> $assets
-     * @param list<string> $supportedLocales
-     * @param array<string, array<string, int>> $withdrawals node => locale => expected active revision
-     * @param list<string> $replacedRouteOwners
+     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
+     * @param  array<string, array<string, mixed>>  $snapshots  collectionKey => serialized RecordSnapshot array
+     * @param  list<PreparedGrant>  $grants  selected prepared grants for confirmation
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance  instance => field => value
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock  blockType => field => value
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<RouteContribution>  $routeContributions
+     * @param  list<string>  $reservedPrefixes
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<array{path: string, locale: string, owner: string, target: string}>  $goneEntries
+     * @param  list<string>  $domainAliases
+     * @param  array<string, mixed>  $assets
+     * @param  list<string>  $supportedLocales
+     * @param  array<string, array<string, int>>  $withdrawals  node => locale => expected active revision
+     * @param  list<string>  $replacedRouteOwners
      */
     public function __construct(
         public ?int $baseGeneration,
@@ -53,7 +53,7 @@ final readonly class ChangeSet
         public bool $releaseReservedSubtrees = false,
         public array $withdrawals = [],
     ) {
-        if (!in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
+        if (! in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
         }
         if ($baseGeneration !== null && $baseGeneration < 1) {
@@ -140,7 +140,7 @@ final readonly class ChangeSet
     {
         $grants = [];
         foreach (($data['grants'] ?? []) as $g) {
-            if (!is_array($g)) {
+            if (! is_array($g)) {
                 continue;
             }
             $grants[] = new PreparedGrant(
@@ -158,7 +158,7 @@ final readonly class ChangeSet
 
         $contribs = [];
         foreach (($data['routeContributions'] ?? []) as $c) {
-            if (!is_array($c)) {
+            if (! is_array($c)) {
                 continue;
             }
             $contribs[] = new RouteContribution(

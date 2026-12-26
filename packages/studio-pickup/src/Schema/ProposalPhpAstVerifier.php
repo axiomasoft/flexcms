@@ -79,7 +79,7 @@ final readonly class ProposalPhpAstVerifier
 
     private function parseTypeDefinition(string $phpSource, int $targetVersion): TypeDefinition
     {
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
         try {
             $ast = $parser->parse($phpSource);
         } catch (PhpParserError $e) {
@@ -94,7 +94,7 @@ final readonly class ProposalPhpAstVerifier
             throw new SchemaCompileException('proposal_patch_roundtrip_mismatch', 'Patched PHP source produced an empty AST.');
         }
 
-        $finder = new NodeFinder();
+        $finder = new NodeFinder;
         foreach ([Node\Expr\Eval_::class, Node\Expr\Include_::class, Node\Expr\ShellExec::class] as $forbidden) {
             if ($finder->findFirstInstanceOf($ast, $forbidden) !== null) {
                 throw new SchemaCompileException(
@@ -133,6 +133,7 @@ final readonly class ProposalPhpAstVerifier
                         }
                         $fields[] = $this->evaluateFieldExpr($item->value);
                     }
+
                     continue;
                 }
             }
@@ -158,6 +159,7 @@ final readonly class ProposalPhpAstVerifier
                         }
                     }
                 }
+
                 continue;
             }
 

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-use PhpParser\{Node, NodeFinder, NodeTraverser, ParserFactory};
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 final class PackageDependencyArchTest extends TestCase
@@ -45,11 +48,11 @@ final class PackageDependencyArchTest extends TestCase
         'FlexCMS\\Chat\\',
     ];
 
-    public function testPackageDependencyGraphIsAcyclicAndRespectsLayerBoundaries(): void
+    public function test_package_dependency_graph_is_acyclic_and_respects_layer_boundaries(): void
     {
         $root = dirname(__DIR__, 2);
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $finder = new NodeFinder();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
 
         /** @var array<string, array<string, true>> $graph */
         $graph = [];
@@ -60,7 +63,7 @@ final class PackageDependencyArchTest extends TestCase
         foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
-            if (!is_dir($src)) {
+            if (! is_dir($src)) {
                 continue;
             }
             $graph[$pkg] = [];
@@ -71,7 +74,7 @@ final class PackageDependencyArchTest extends TestCase
                 if ($ast === null) {
                     continue;
                 }
-                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
 
                 foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
                     $fqcn = $nameNode->toString();
@@ -109,15 +112,15 @@ final class PackageDependencyArchTest extends TestCase
         self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));
     }
 
-    public function testInstallerAndDeliveryTrustHaveZeroFrameworkImports(): void
+    public function test_installer_and_delivery_trust_have_zero_framework_imports(): void
     {
         $root = dirname(__DIR__, 2);
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $finder = new NodeFinder();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
         $violations = [];
 
         foreach ([$root.'/installer/src', $root.'/packages/delivery/src/Trust'] as $dir) {
-            if (!is_dir($dir)) {
+            if (! is_dir($dir)) {
                 continue;
             }
             foreach (self::phpFiles($dir) as $file) {
@@ -126,7 +129,7 @@ final class PackageDependencyArchTest extends TestCase
                 if ($ast === null) {
                     continue;
                 }
-                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
 
                 foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
                     $fqcn = $nameNode->toString();

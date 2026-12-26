@@ -20,15 +20,15 @@ use FlexCMS\Render\Themes\CheckOverride;
 final class CompileBlocks
 {
     public function __construct(
-        private readonly CheckOverride $checkOverride = new CheckOverride(),
-        private readonly BlockCompilePolicy $policy = new BlockCompilePolicy(),
+        private readonly CheckOverride $checkOverride = new CheckOverride,
+        private readonly BlockCompilePolicy $policy = new BlockCompilePolicy,
     ) {}
 
     public function handle(ReleaseInputs $inputs): BlockRegistry
     {
         $this->validateInputs($inputs);
 
-        $writer = new RegistryCacheWriter();
+        $writer = new RegistryCacheWriter;
         $writer->assertReleaseNotExists($inputs);
 
         if ($inputs->oldAssetsRequired) {
@@ -62,10 +62,10 @@ final class CompileBlocks
 
     private function validateInputs(ReleaseInputs $inputs): void
     {
-        if (!preg_match('/^[a-z0-9][a-z0-9._-]*$/i', $inputs->releaseId)) {
+        if (! preg_match('/^[a-z0-9][a-z0-9._-]*$/i', $inputs->releaseId)) {
             throw new DomainException("invalid_release_id:{$inputs->releaseId}");
         }
-        if (!in_array($inputs->profile, ['cms', 'store', 'studio'], true)) {
+        if (! in_array($inputs->profile, ['cms', 'store', 'studio'], true)) {
             throw new DomainException("unsupported_profile:{$inputs->profile}");
         }
         if ($inputs->allowedRoots === []) {

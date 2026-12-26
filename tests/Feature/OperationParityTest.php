@@ -6,23 +6,36 @@ namespace Tests\Feature;
 
 use Composer\Autoload\ClassLoader;
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Data\{AccountRef, TenantContext};
+use CoreX\Context\Data\AccountRef;
+use CoreX\Context\Data\TenantContext;
 use CoreX\Context\Laravel\WorkAuthentication;
 use CoreX\Invocation\Data\InvocationMetadata;
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
+use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
-use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
-use FlexCMS\Sites\{Authorize, Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
-use Illuminate\Routing\{Route, Router};
+use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Feature\Sites\SiteCase;
-use Tests\Support\{CoreXPointHandler, DraftPatch, ListPickupPoints, PointList, PointSelection, PointTransport, PublishedPointFixture};
+use Tests\Support\CoreXPointHandler;
+use Tests\Support\DraftPatch;
+use Tests\Support\ListPickupPoints;
+use Tests\Support\PointList;
+use Tests\Support\PointSelection;
+use Tests\Support\PointTransport;
+use Tests\Support\PublishedPointFixture;
 
 require_once __DIR__.'/Sites/SiteCase.php';
 require_once __DIR__.'/ChannelParityTest.php';
@@ -33,26 +46,34 @@ final class OperationParityTest extends SiteCase
     use ChannelParityTest;
 
     private const array PAGES = [self::A => self::NODE, self::B => self::FOREIGN];
+
     private static ClassLoader $loader;
+
     private PublishedPointFixture $source;
+
     private ListPickupPoints $read;
+
     private Router $router;
+
     private array $facts;
+
     private array $errors;
+
     private array $deniedInput;
+
     private array $messages = [];
 
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
         // The optional operations control is mounted from the same CoreX commit as the profile.
-        self::$loader = new ClassLoader();
+        self::$loader = new ClassLoader;
         self::$loader->addPsr4('Tests\\Support\\', __DIR__.'/../Support');
         if ($path = getenv('T12_COREX_OPERATIONS')) {
             self::$loader->addPsr4('CoreX\\Operations\\', $path);
         }
         self::$loader->register();
-        self::assertTrue(class_exists(\CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext::class),
+        self::assertTrue(class_exists(AuthenticatedOperationContext::class),
             'Set T12_COREX_OPERATIONS to the read-only packages/operations/src from the profile CoreX revision.');
     }
 
@@ -93,10 +114,12 @@ final class OperationParityTest extends SiteCase
     private function local(SiteScope $scope, array $input): PointList
     {
         $guest = Viewer::guest();
+
         return app(PublicExecution::class)->run($scope, $guest, PublicAction::Read, function () use ($scope, $guest, $input) {
             self::assertNull(auth()->user());
             self::assertNull($guest->subject());
             self::assertFalse(app()->bound('sites.data'));
+
             return $this->read->handle($scope, $guest, PointSelection::validated($input));
         });
     }
@@ -107,6 +130,7 @@ final class OperationParityTest extends SiteCase
         if ($client !== null) {
             $request->attributes->set('corex.client_id', $client);
         }
+
         return $request;
     }
 
@@ -118,6 +142,7 @@ final class OperationParityTest extends SiteCase
         try {
             $response = (clone $this->router)->dispatch($request);
             $this->clean($response->getContent());
+
             return $response;
         } finally {
             app()->instance('request', $outer);
@@ -132,6 +157,7 @@ final class OperationParityTest extends SiteCase
     {
         $request = $this->requestFor('staff/points');
         $context = PointTransport::context($request, new InvocationMetadata('probe', 'v1', 'points.read', 'GET'));
+
         return (new CoreXPointHandler($request, $this->read, self::PAGES))->handle($context, $input, $parameters);
     }
 
@@ -203,7 +229,7 @@ final class OperationParityTest extends SiteCase
         }
     }
 
-    public function testGuestAndExpiredContext(): void
+    public function test_guest_and_expired_context(): void
     {
         $this->register();
         $input = $this->facts['input'];
@@ -257,7 +283,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testRevokedRoleCannotReadOrPatch(): void
+    public function test_revoked_role_cannot_read_or_patch(): void
     {
         $this->register();
         $input = $this->facts['input'];
@@ -284,7 +310,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testStaffAccessPrecedesWireValidation(): void
+    public function test_staff_access_precedes_wire_validation(): void
     {
         $this->register();
         $patch = ['version' => 1, 'title' => 'ok'];
@@ -307,7 +333,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testScopeAndInputAreSeparate(): void
+    public function test_scope_and_input_are_separate(): void
     {
         $this->register();
         $before = $this->state();
@@ -338,7 +364,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testContextSubstitution(): void
+    public function test_context_substitution(): void
     {
         $before = $this->state();
         $request = $this->requestFor('staff/points?ids=info1');
@@ -360,7 +386,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testSnapshotAndDisposableGuard(): void
+    public function test_snapshot_and_disposable_guard(): void
     {
         $before = $this->state();
         foreach (['pgsql', 'control'] as $name) {
@@ -397,7 +423,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testBladeFailureDoesNotReadClosedData(): void
+    public function test_blade_failure_does_not_read_closed_data(): void
     {
         $this->register();
         $before = $this->state();
@@ -417,7 +443,7 @@ final class OperationParityTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testUnregisterTransportKeepsLocalRead(): void
+    public function test_unregister_transport_keeps_local_read(): void
     {
         $local = $this->local($this->a, $this->facts['input']);
         $routes = clone $this->router->getRoutes();

@@ -24,6 +24,7 @@ final class Preflight
         'cms' => ['archive' => 21_555_734, 'expanded' => 69_143_154],
         'store' => ['archive' => 22_989_237, 'expanded' => 75_907_586],
     ];
+
     public const array BASE_EXTENSIONS = [
         'json',
         'hash',
@@ -275,7 +276,7 @@ final class Preflight
             $existingTables = (array) ($appProbe['userTables'] ?? []);
             if (is_file($loc->statePath())) {
                 try {
-                    $existingState = (new PrivateState())->load($loc);
+                    $existingState = (new PrivateState)->load($loc);
                     if ($existingState !== null) {
                         if (($existingState->appDbIdentity !== null && $existingState->appDbIdentity !== $appDbIdentity)
                             || ($existingState->controlDbIdentity !== null && $existingState->controlDbIdentity !== $controlDbIdentity)) {

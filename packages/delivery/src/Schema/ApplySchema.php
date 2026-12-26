@@ -19,6 +19,7 @@ use Packman\Schema\Contracts\Migration\SchemaMigrator;
 final class ApplySchema
 {
     private readonly SchemaLockGuard $lockGuard;
+
     private readonly SchemaGroupExecutor $groupExecutor;
 
     public function __construct(

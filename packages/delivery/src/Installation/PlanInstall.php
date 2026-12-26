@@ -5,31 +5,32 @@ declare(strict_types=1);
 namespace FlexCMS\Delivery\Installation;
 
 use FlexCMS\Delivery\Bootstrap\PrivateState;
+use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 use FlexCMS\Delivery\Schema\SchemaDiff;
 use FlexCMS\Delivery\Trust\CanonicalJson as Json;
 use Illuminate\Database\Connection;
-use Illuminate\Support\Facades\{Artisan, DB};
-use FlexCMS\Delivery\Installation\InstallFailure as Guard;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 final class PlanInstall
 {
-    public const array CONNECTIONS = ['control'=>'control', 'pgsql'=>'app'];
+    public const array CONNECTIONS = ['control' => 'control', 'pgsql' => 'app'];
 
     public const string LOCK = 'flexcms.install.v1';
 
     public function handle(InstallIntent $intent): InstallPlan
     {
-        foreach (self::CONNECTIONS as $alias=>$name) {
+        foreach (self::CONNECTIONS as $alias => $name) {
             $this->identity($intent, DB::connection($alias), $name);
             $this->runtime($intent, $alias, $name, false);
         }
         $schemas = [];
-        foreach (self::CONNECTIONS as $alias=>$name) {
+        foreach (self::CONNECTIONS as $alias => $name) {
             $plan = $this->schema($intent, $alias, 'plan');
             $diff = $this->schema($intent, $alias, 'compare');
             Guard::check(in_array($diff['state'], [SchemaDiff::STATE_BEFORE_CLEAN, SchemaDiff::STATE_APPLIED_CLEAN,
                 SchemaDiff::STATE_PARTIAL_PREFIX], true), 'schema_drift');
-            $schemas[$alias] = ['planDigest'=>$plan['planDigest'], 'state'=>$diff['state']];
+            $schemas[$alias] = ['planDigest' => $plan['planDigest'], 'state' => $diff['state']];
         }
         $plan = new InstallPlan($intent, $schemas);
         $path = $intent->location->privateDir.'/schema-intent.json';
@@ -41,7 +42,7 @@ final class PlanInstall
                 Guard::check($schema['state'] === SchemaDiff::STATE_BEFORE_CLEAN, 'unowned_schema');
             }
             foreach (array_keys(self::CONNECTIONS) as $alias) {
-                Guard::check(!DB::connection($alias)->scalar("select exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public')"), 'unowned_schema');
+                Guard::check(! DB::connection($alias)->scalar("select exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public')"), 'unowned_schema');
             }
         }
         if ($schemas['pgsql']['state'] !== SchemaDiff::STATE_BEFORE_CLEAN) {
@@ -57,6 +58,7 @@ final class PlanInstall
                 app(ProvisionRoute::class)->verify($plan);
             }
         }
+
         return $plan;
     }
 
@@ -72,7 +74,7 @@ final class PlanInstall
         $target = $switch ? $alias : 'runtime_'.$name;
         $config = $intent->runtime[$name] + config("database.connections.$alias");
         DB::purge($target);
-        config(["database.connections.$target"=>$config]);
+        config(["database.connections.$target" => $config]);
         $db = DB::connection($target);
         $this->identity($intent, $db, $name);
         $row = $db->selectOne("select current_user as login, rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls
@@ -80,8 +82,8 @@ final class PlanInstall
             or exists(select from pg_auth_members where member=pg_roles.oid and roleid not in ('pg_read_all_data'::regrole, 'pg_write_all_data'::regrole))
             or exists(select from pg_tables where schemaname='public' and tableowner=current_user) as ddl
             from pg_roles where rolname=current_user");
-        Guard::check($row && $row->login === $config['username'] && !$row->ddl, 'runtime_ddl');
-        if (!$switch) {
+        Guard::check($row && $row->login === $config['username'] && ! $row->ddl, 'runtime_ddl');
+        if (! $switch) {
             $db->beginTransaction();
             Guard::check($db->scalar('select pg_try_advisory_xact_lock(hashtext(?))', [self::LOCK]), 'install_busy');
         }
@@ -102,27 +104,28 @@ final class PlanInstall
     {
         $name = self::CONNECTIONS[$alias];
         $this->identity($intent, DB::connection($alias), $name);
-        $code = Artisan::call('flexcms:schema', ['--mode'=>$mode, '--connection'=>$alias,
-            '--database'=>$intent->config[$name.'Db']['database'], '--profile'=>$intent->receipt->profile,
-            '--release'=>$intent->state->desiredRelease, '--json'=>true]);
+        $code = Artisan::call('flexcms:schema', ['--mode' => $mode, '--connection' => $alias,
+            '--database' => $intent->config[$name.'Db']['database'], '--profile' => $intent->receipt->profile,
+            '--release' => $intent->state->desiredRelease, '--json' => true]);
         $output = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
         Guard::check($code === 0 || ($mode === 'compare' && isset($output['state'])), 'schema_'.$mode);
+
         return $output;
     }
 
     private function journal(InstallPlan $plan): string
     {
-        return Json::encode(['format'=>'schema-intent.v1','operationId'=>$plan->operation,'input'=>$plan->digest]);
+        return Json::encode(['format' => 'schema-intent.v1', 'operationId' => $plan->operation, 'input' => $plan->digest]);
     }
 
     public function apply(InstallPlan $plan): void
     {
         $intent = $plan->intent;
         $path = $intent->location->privateDir.'/schema-intent.json';
-        if (!file_exists($path)) {
-            (new PrivateState())->atomicWriteAndVerify($path, $this->journal($plan), 0600);
+        if (! file_exists($path)) {
+            (new PrivateState)->atomicWriteAndVerify($path, $this->journal($plan), 0600);
         }
-        foreach (self::CONNECTIONS as $alias=>$name) {
+        foreach (self::CONNECTIONS as $alias => $name) {
             $plan->boundary("before.$name");
             if ($plan->schemas[$alias]['state'] !== SchemaDiff::STATE_APPLIED_CLEAN) {
                 $this->schema($intent, $alias, 'apply');

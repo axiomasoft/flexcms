@@ -5,24 +5,33 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use Commerz\Catalog\Facades\Catalog;
-use Commerz\Catalog\Listings\Data\{PublishProduct, UnpublishProduct};
+use Commerz\Catalog\Listings\Data\PublishProduct;
+use Commerz\Catalog\Listings\Data\UnpublishProduct;
 use Commerz\Facades\Commerz;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Locations\Data\LocationId;
-use Commerz\Operations\Contracts\{SaleTermsGuard, Transactions};
+use Commerz\Operations\Contracts\SaleTermsGuard;
+use Commerz\Operations\Contracts\Transactions;
 use Commerz\Sales\Carts\Data\CartId;
 use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\OrderId;
-use Commerz\Stores\Data\{CreateChannel, StoreId};
+use Commerz\Stores\Data\CreateChannel;
+use Commerz\Stores\Data\StoreId;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use Dom\HTMLDocument;
-use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
-use FlexCMS\Content\Preview\{DraftVersion, IssuePreview};
-use FlexCMS\Sites\{SitesModule, Viewer};
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Content\Preview\DraftVersion;
+use FlexCMS\Content\Preview\IssuePreview;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Commerz\ManageCatalog;
-use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
+use FlexStore\Storefront\Data\DemoRefs;
+use FlexStore\Storefront\Data\OfferSelection;
 use FlexStore\Storefront\Queries\ListOffers;
 use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +47,9 @@ final class OfferVariantsTest extends PublicationTestCase
     use SeedsStorefront;
 
     private const string API = 'https://a.test/api/v1/';
+
     private DemoRefs $refs;
+
     private string $csrf;
 
     private function pair(string $secondPrice = '19000'): void
@@ -83,6 +94,7 @@ final class OfferVariantsTest extends PublicationTestCase
         $this->quantity($cart, 1, $alias)->assertStatus(200)->assertJsonPath('version', 2);
         $this->send("carts/$cart/pickup", ['expectedVersion' => 2, 'pickupRef' => ['provider' => 'local', 'code' => 'p1']])
             ->assertStatus(200)->assertJsonPath('version', 3);
+
         return $this->send("carts/$cart/quotes", ['expectedVersion' => 3])->assertStatus(201)
             ->assertJsonPath('terms.lines.0.alias', $alias)->json();
     }
@@ -98,11 +110,12 @@ final class OfferVariantsTest extends PublicationTestCase
         return array_map(function ($sku) {
             $item = Inventory::items()->findBySku($sku);
             $level = Inventory::stock()->level($item->id, new LocationId($this->refs->location));
+
             return [$level->available, $level->reserved];
         }, ['TEA-01', 'TEA-02']);
     }
 
-    public function testGridPreviewAndBrowserKeepSelectionInOneBatch(): void
+    public function test_grid_preview_and_browser_keep_selection_in_one_batch(): void
     {
         $this->pair();
         $ids = ['v1', 'tea-a', 'tea-b'];
@@ -123,6 +136,7 @@ final class OfferVariantsTest extends PublicationTestCase
             $viewer = Viewer::authenticated($this->siteA);
             $issuer = app(IssuePreview::class);
             $ticket = $issuer->handle($this->siteA, $viewer, new DraftVersion('delivery', 'ru', 1, 'agency', 's1'), 'editor');
+
             return $issuer->redeemHtml($this->siteA, $viewer, $ticket->token, 'editor')['html'];
         });
         foreach (['tea-a', 'tea-b'] as $alias) {
@@ -135,7 +149,7 @@ final class OfferVariantsTest extends PublicationTestCase
         $reads = 0;
         DB::listen(static function ($event) use (&$reads) {
             if (str_contains($event->sql, 'cmz_') || str_contains($event->sql, 'str_catalog_links')) {
-                ++$reads;
+                $reads++;
             }
         });
         $counts = [];
@@ -148,7 +162,7 @@ final class OfferVariantsTest extends PublicationTestCase
         }
         self::assertGreaterThan(0, $counts[0]);
         self::assertSame([$counts[0], $counts[0], $counts[0]], $counts);
-        fwrite(STDERR, "T41 queries (1,2,24) ".implode(',', $counts)."\n");
+        fwrite(STDERR, 'T41 queries (1,2,24) '.implode(',', $counts)."\n");
 
         $html = $this->get('https://a.test/shop')->assertStatus(200)
             ->assertSeeInOrder(['data-variant-id="tea-a"', 'data-variant-id="tea-b"'], false)->getContent();
@@ -171,7 +185,7 @@ final class OfferVariantsTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testReservationRollbackWithdrawalAndAcceptedReplay(): void
+    public function test_reservation_rollback_withdrawal_and_accepted_replay(): void
     {
         $this->pair();
         $quote = $this->quote('tea-b');
@@ -236,7 +250,7 @@ final class OfferVariantsTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testEqualPriceSwapAndForeignChannel(): void
+    public function test_equal_price_swap_and_foreign_channel(): void
     {
         $this->pair('15000');
         $first = $this->quote('tea-a');
@@ -250,16 +264,15 @@ final class OfferVariantsTest extends PublicationTestCase
         $this->send('orders', $this->confirmation($first))->assertStatus(409)->assertJsonPath('error', 'cart_changed');
         self::assertSame([[4, 0], [1, 0]], $this->stock());
 
-        $this->asAdminA(fn ($scope) => app(Transactions::class)->run(fn () =>
-            app(WorkScopeRunner::class)->run($scope, function () {
-                app(SaleTermsGuard::class)->exclusive();
-                $context = $this->refs->context();
-                $product = Catalog::variants()->findBySku('TEA-02')->product;
-                $other = Commerz::channels()->create(new CreateChannel(new StoreId($this->refs->store),
-                    'other', 'Другой канал', [$context->currency], ['ru']))->id;
-                Catalog::listings()->publish(new PublishProduct($product, $other));
-                Catalog::listings()->unpublish(new UnpublishProduct($product, $context->channel));
-            })));
+        $this->asAdminA(fn ($scope) => app(Transactions::class)->run(fn () => app(WorkScopeRunner::class)->run($scope, function () {
+            app(SaleTermsGuard::class)->exclusive();
+            $context = $this->refs->context();
+            $product = Catalog::variants()->findBySku('TEA-02')->product;
+            $other = Commerz::channels()->create(new CreateChannel(new StoreId($this->refs->store),
+                'other', 'Другой канал', [$context->currency], ['ru']))->id;
+            Catalog::listings()->publish(new PublishProduct($product, $other));
+            Catalog::listings()->unpublish(new UnpublishProduct($product, $context->channel));
+        })));
         auth()->guard()->forgetUser();
         $this->get(self::API.'offers?ids=hidden,tea-b,v1,tea-a')->assertStatus(200)
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.variantId', 'v1')->assertDontSee('tea-');

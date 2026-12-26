@@ -13,8 +13,8 @@ use FlexCMS\Sites\SiteScope;
 final readonly class PublicationCandidate
 {
     /**
-     * @param array<string, array<string, string>> $revisionHashes nodeId => locale => document_hash
-     * @param array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}> $catalogVerifications
+     * @param  array<string, array<string, string>>  $revisionHashes  nodeId => locale => document_hash
+     * @param  array<string, array{entityType: string, entityId: string, locale: string, canonicalSlug: string}>  $catalogVerifications
      */
     public function __construct(
         public string $candidateId,

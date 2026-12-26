@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+use ShipMonk\ComposerDependencyAnalyser\Config\Configuration;
+use ShipMonk\ComposerDependencyAnalyser\Config\ErrorType;
+
+$config = new Configuration;
+
+return $config
+    ->addPathsToScan([
+        __DIR__.'/app',
+        __DIR__.'/installer/src',
+        __DIR__.'/packages/chat/src',
+        __DIR__.'/packages/chat/blocks',
+        __DIR__.'/packages/content/src',
+        __DIR__.'/packages/content/blocks',
+        __DIR__.'/packages/delivery/src',
+        __DIR__.'/packages/extensions/src',
+        __DIR__.'/packages/extensions/blocks',
+        __DIR__.'/packages/forms/src',
+        __DIR__.'/packages/forms/blocks',
+        __DIR__.'/packages/media-publication/src',
+        __DIR__.'/packages/publication/src',
+        __DIR__.'/packages/render/src',
+        __DIR__.'/packages/sites/src',
+        __DIR__.'/packages/storefront/src',
+        __DIR__.'/packages/storefront/blocks',
+        __DIR__.'/packages/studio-pickup/src',
+        __DIR__.'/packages/studio-pickup/blocks',
+        __DIR__.'/tools/release',
+        __DIR__.'/tools/schema',
+    ], isDev: false)
+    ->addPathsToScan([
+        __DIR__.'/tools/release/tests',
+        __DIR__.'/tests',
+    ], isDev: true)
+    ->addPathRegexToExclude('#/database/migrations/#')
+    ->addPathRegexToExclude('#/migrations/#')
+    ->addPathRegexToExclude('#/Fixtures/#')
+    ->addPathRegexToExclude('#/Generated/#')
+    ->addPathRegexToExclude('#^'.preg_quote(__DIR__.'/build/', '#').'#')
+    ->ignoreErrorsOnExtensions([
+        'ext-pdo_pgsql',
+        'ext-bcmath',
+    ], [ErrorType::UNUSED_DEPENDENCY])
+    ->ignoreErrorsOnPackages([
+        'axiomasoft/packman-testkit',
+    ], [ErrorType::UNUSED_DEPENDENCY]);

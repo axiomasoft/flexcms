@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Publication;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\{DocumentKey, PageBody, RevisionKey};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Contracts\{GenerationRepository, PublicationGuard};
-use FlexCMS\Publication\Data\{ExpectedHead, Manifest};
+use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\PublicationGuard;
+use FlexCMS\Publication\Data\ExpectedHead;
+use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\SiteScope;
@@ -29,7 +33,7 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
 
     public function assertCanAdvance(SiteScope $scope, ExpectedHead $expected, Manifest $manifest): void
     {
-        if (!isset($this->blocks->blocks['extension.notice'])) {
+        if (! isset($this->blocks->blocks['extension.notice'])) {
             return;
         }
 
@@ -65,13 +69,13 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
                     $version = $bindings[0]['grantVersion'] ?? null;
                     if (
                         count($bindings) !== 1
-                        || !is_string($id)
-                        || !is_string($digest)
-                        || !is_int($version)
+                        || ! is_string($id)
+                        || ! is_string($digest)
+                        || ! is_int($version)
                         || ($bindings[0]['packageId'] ?? null) !== $id
                         || ($bindings[0]['digest'] ?? null) !== $digest
                         || ($bindings[0]['package'] ?? null) !== ReadGrant::reference($id, $digest, $version)
-                        || !$this->grants->forRender($site, $bindings[0]['package'], $version)['allowed']
+                        || ! $this->grants->forRender($site, $bindings[0]['package'], $version)['allowed']
                     ) {
                         throw new PublicationException('extension_unavailable', 409, 'Confirm the current notice binding.');
                     }

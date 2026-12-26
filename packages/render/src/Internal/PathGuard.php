@@ -32,7 +32,7 @@ final class PathGuard
     public static function resolveTrustedRelativeFile(string $root, string $relativePath): string
     {
         $clean = self::assertSafeRelativePath($relativePath);
-        if ($root === '' || is_link($root) || !is_dir($root)) {
+        if ($root === '' || is_link($root) || ! is_dir($root)) {
             throw new DomainException("invalid_root:{$root}");
         }
 
@@ -43,18 +43,18 @@ final class PathGuard
 
         $current = $realRoot;
         foreach (explode('/', $clean) as $segment) {
-            $current .= DIRECTORY_SEPARATOR . $segment;
+            $current .= DIRECTORY_SEPARATOR.$segment;
             if (is_link($current)) {
                 throw new DomainException("symlink_forbidden:{$relativePath}");
             }
         }
 
-        if (!is_file($current)) {
+        if (! is_file($current)) {
             throw new DomainException("missing_file:{$relativePath}");
         }
 
         $realTarget = realpath($current);
-        if ($realTarget === false || !str_starts_with($realTarget, $realRoot . DIRECTORY_SEPARATOR)) {
+        if ($realTarget === false || ! str_starts_with($realTarget, $realRoot.DIRECTORY_SEPARATOR)) {
             throw new DomainException("path_escape:{$relativePath}");
         }
 
@@ -84,11 +84,11 @@ final class PathGuard
     }
 
     /**
-     * @param list<string> $allowedRoots
+     * @param  list<string>  $allowedRoots
      */
     public static function assertAllowedRoot(string $root, array $allowedRoots): string
     {
-        if ($root === '' || is_link($root) || !is_dir($root)) {
+        if ($root === '' || is_link($root) || ! is_dir($root)) {
             throw new DomainException("invalid_root:{$root}");
         }
 
@@ -98,14 +98,14 @@ final class PathGuard
         }
 
         foreach ($allowedRoots as $allowed) {
-            if (is_link($allowed) || !is_dir($allowed)) {
+            if (is_link($allowed) || ! is_dir($allowed)) {
                 continue;
             }
             $realAllowed = realpath($allowed);
             if ($realAllowed === false) {
                 continue;
             }
-            if ($realRoot === $realAllowed || str_starts_with($realRoot, $realAllowed . DIRECTORY_SEPARATOR)) {
+            if ($realRoot === $realAllowed || str_starts_with($realRoot, $realAllowed.DIRECTORY_SEPARATOR)) {
                 return $realRoot;
             }
         }
@@ -114,7 +114,7 @@ final class PathGuard
     }
 
     /**
-     * @param list<string> $allowedRoots
+     * @param  list<string>  $allowedRoots
      */
     public static function resolveWithinRoot(string $root, string $relativePath, array $allowedRoots): string
     {
@@ -123,9 +123,9 @@ final class PathGuard
         $current = $realRoot;
 
         foreach (explode('/', $clean) as $segment) {
-            ++self::$directoryScans;
+            self::$directoryScans++;
             $entries = scandir($current);
-            if ($entries === false || !in_array($segment, $entries, true)) {
+            if ($entries === false || ! in_array($segment, $entries, true)) {
                 $lower = strtolower($segment);
                 foreach ($entries ?: [] as $candidate) {
                     if ($candidate !== '.' && $candidate !== '..' && strtolower($candidate) === $lower) {
@@ -135,18 +135,18 @@ final class PathGuard
                 throw new DomainException("missing_file:{$relativePath}");
             }
 
-            $current .= DIRECTORY_SEPARATOR . $segment;
+            $current .= DIRECTORY_SEPARATOR.$segment;
             if (is_link($current)) {
                 throw new DomainException("symlink_forbidden:{$relativePath}");
             }
         }
 
-        if (!is_file($current)) {
+        if (! is_file($current)) {
             throw new DomainException("missing_file:{$relativePath}");
         }
 
         $realTarget = realpath($current);
-        if ($realTarget === false || !str_starts_with($realTarget, $realRoot . DIRECTORY_SEPARATOR)) {
+        if ($realTarget === false || ! str_starts_with($realTarget, $realRoot.DIRECTORY_SEPARATOR)) {
             throw new DomainException("path_escape:{$relativePath}");
         }
 
@@ -156,7 +156,7 @@ final class PathGuard
     /**
      * Recursively enumerates relative file paths in $dir while rejecting symlinks and case collisions.
      *
-     * @param list<string> $allowedRoots
+     * @param  list<string>  $allowedRoots
      * @return list<string>
      */
     public static function scanFiles(string $dir, string $root, array $allowedRoots): array
@@ -165,18 +165,18 @@ final class PathGuard
         if (is_link($dir)) {
             throw new DomainException("symlink_forbidden:{$dir}");
         }
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             return [];
         }
 
         $realDir = realpath($dir);
-        if ($realDir === false || ($realDir !== $realRoot && !str_starts_with($realDir, $realRoot . DIRECTORY_SEPARATOR))) {
+        if ($realDir === false || ($realDir !== $realRoot && ! str_starts_with($realDir, $realRoot.DIRECTORY_SEPARATOR))) {
             throw new DomainException("path_escape:{$dir}");
         }
 
         $files = [];
         $seenLower = [];
-        ++self::$directoryScans;
+        self::$directoryScans++;
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($realDir, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::SELF_FIRST,
@@ -185,10 +185,11 @@ final class PathGuard
         foreach ($iterator as $entry) {
             $pathname = $entry->getPathname();
             if ($entry->isLink() || is_link($pathname)) {
-                throw new DomainException('symlink_forbidden:' . substr($pathname, strlen($realDir) + 1));
+                throw new DomainException('symlink_forbidden:'.substr($pathname, strlen($realDir) + 1));
             }
             if ($entry->isDir()) {
-                ++self::$directoryScans;
+                self::$directoryScans++;
+
                 continue;
             }
             $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($pathname, strlen($realDir) + 1));

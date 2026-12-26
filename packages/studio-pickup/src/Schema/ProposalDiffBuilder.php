@@ -136,7 +136,7 @@ final class ProposalDiffBuilder
         $total = count($ops);
 
         $changedIndices = [];
-        for ($i = 0; $i < $total; ++$i) {
+        for ($i = 0; $i < $total; $i++) {
             if ($ops[$i]['type'] !== ' ') {
                 $changedIndices[] = $i;
             }
@@ -168,7 +168,7 @@ final class ProposalDiffBuilder
             $newCount = 0;
             $body = [];
 
-            for ($i = $win['start']; $i <= $win['end']; ++$i) {
+            for ($i = $win['start']; $i <= $win['end']; $i++) {
                 $op = $ops[$i];
                 if ($oldStart === null) {
                     $oldStart = $op['oldLine'];
@@ -177,14 +177,14 @@ final class ProposalDiffBuilder
                     $newStart = $op['newLine'];
                 }
                 if ($op['type'] === ' ') {
-                    ++$oldCount;
-                    ++$newCount;
+                    $oldCount++;
+                    $newCount++;
                     $body[] = ' '.$op['text'];
                 } elseif ($op['type'] === '-') {
-                    ++$oldCount;
+                    $oldCount++;
                     $body[] = '-'.$op['text'];
                 } else {
-                    ++$newCount;
+                    $newCount++;
                     $body[] = '+'.$op['text'];
                 }
             }
@@ -282,7 +282,7 @@ final class ProposalDiffBuilder
         $edits = [];
         $count = count($tokens);
 
-        for ($i = 0; $i < $count; ++$i) {
+        for ($i = 0; $i < $count; $i++) {
             if ($tokens[$i]['id'] !== T_FUNCTION) {
                 continue;
             }
@@ -306,7 +306,7 @@ final class ProposalDiffBuilder
                         }
                     }
                 }
-                ++$j;
+                $j++;
             }
 
             while ($j < $count) {
@@ -316,7 +316,7 @@ final class ProposalDiffBuilder
                     if ($varIdx !== null && $tokens[$varIdx]['text'] === '$version') {
                         $k = $varIdx + 1;
                         while ($k < $count && $tokens[$k]['text'] !== '[') {
-                            ++$k;
+                            $k++;
                         }
                         if ($k < $count) {
                             $openBr = $k;
@@ -326,7 +326,7 @@ final class ProposalDiffBuilder
                                 if ($tokens[$closeBr]['id'] === T_LNUMBER) {
                                     $versions[] = (int) $tokens[$closeBr]['text'];
                                 }
-                                ++$closeBr;
+                                $closeBr++;
                             }
                             if ($closeBr < $count && ! in_array($nextVersion, $versions, true)) {
                                 $versions[] = $nextVersion;
@@ -341,7 +341,7 @@ final class ProposalDiffBuilder
                     }
                     break;
                 }
-                ++$j;
+                $j++;
             }
 
             break;
@@ -357,7 +357,7 @@ final class ProposalDiffBuilder
     private function findFieldsArrayBounds(array $tokens): array
     {
         $count = count($tokens);
-        for ($i = 0; $i < $count; ++$i) {
+        for ($i = 0; $i < $count; $i++) {
             if ($tokens[$i]['id'] !== T_VARIABLE || $tokens[$i]['text'] !== '$fields') {
                 continue;
             }
@@ -370,11 +370,11 @@ final class ProposalDiffBuilder
                 continue;
             }
             $depth = 0;
-            for ($j = $open; $j < $count; ++$j) {
+            for ($j = $open; $j < $count; $j++) {
                 if ($tokens[$j]['text'] === '[') {
-                    ++$depth;
+                    $depth++;
                 } elseif ($tokens[$j]['text'] === ']') {
-                    --$depth;
+                    $depth--;
                     if ($depth === 0) {
                         return [
                             'openIdx' => $open,
@@ -401,12 +401,12 @@ final class ProposalDiffBuilder
         $itemStart = $bounds['openIdx'] + 1;
         $depth = 0;
 
-        for ($i = $bounds['openIdx'] + 1; $i < $bounds['closeIdx']; ++$i) {
+        for ($i = $bounds['openIdx'] + 1; $i < $bounds['closeIdx']; $i++) {
             $t = $tokens[$i]['text'];
             if ($t === '(' || $t === '[' || $t === '{') {
-                ++$depth;
+                $depth++;
             } elseif ($t === ')' || $t === ']' || $t === '}') {
-                --$depth;
+                $depth--;
             } elseif ($t === ',' && $depth === 0) {
                 $items[] = ['startIdx' => $itemStart, 'endIdx' => $i - 1];
                 $itemStart = $i + 1;
@@ -417,7 +417,7 @@ final class ProposalDiffBuilder
         }
 
         foreach ($items as $span) {
-            for ($i = $span['startIdx']; $i <= $span['endIdx']; ++$i) {
+            for ($i = $span['startIdx']; $i <= $span['endIdx']; $i++) {
                 if ($tokens[$i]['id'] === T_STRING && $tokens[$i]['text'] === 'id') {
                     $colon = $this->nextSignificant($tokens, $i + 1);
                     if ($colon !== null && $colon <= $span['endIdx'] && $tokens[$colon]['text'] === ':') {
@@ -441,7 +441,7 @@ final class ProposalDiffBuilder
      */
     private function findChainedMethodCall(array $tokens, int $startIdx, int $endIdx, string $methodName): ?array
     {
-        for ($i = $startIdx; $i <= $endIdx; ++$i) {
+        for ($i = $startIdx; $i <= $endIdx; $i++) {
             if ($tokens[$i]['id'] !== T_OBJECT_OPERATOR) {
                 continue;
             }
@@ -454,11 +454,11 @@ final class ProposalDiffBuilder
                 continue;
             }
             $depth = 0;
-            for ($j = $openParen; $j <= $endIdx; ++$j) {
+            for ($j = $openParen; $j <= $endIdx; $j++) {
                 if ($tokens[$j]['text'] === '(') {
-                    ++$depth;
+                    $depth++;
                 } elseif ($tokens[$j]['text'] === ')') {
-                    --$depth;
+                    $depth--;
                     if ($depth === 0) {
                         return [
                             'arrowStartOffset' => $tokens[$i]['offset'],
@@ -479,7 +479,7 @@ final class ProposalDiffBuilder
     private function nextSignificant(array $tokens, int $from): ?int
     {
         $count = count($tokens);
-        for ($i = $from; $i < $count; ++$i) {
+        for ($i = $from; $i < $count; $i++) {
             if ($tokens[$i]['id'] === T_WHITESPACE || $tokens[$i]['id'] === T_COMMENT || $tokens[$i]['id'] === T_DOC_COMMENT) {
                 continue;
             }
@@ -546,8 +546,8 @@ final class ProposalDiffBuilder
         $m = count($new);
         $dp = array_fill(0, $n + 1, array_fill(0, $m + 1, 0));
 
-        for ($i = $n - 1; $i >= 0; --$i) {
-            for ($j = $m - 1; $j >= 0; --$j) {
+        for ($i = $n - 1; $i >= 0; $i--) {
+            for ($j = $m - 1; $j >= 0; $j--) {
                 if ($old[$i] === $new[$j]) {
                     $dp[$i][$j] = $dp[$i + 1][$j + 1] + 1;
                 } else {
@@ -562,23 +562,23 @@ final class ProposalDiffBuilder
         while ($i < $n && $j < $m) {
             if ($old[$i] === $new[$j]) {
                 $ops[] = ['type' => ' ', 'text' => $old[$i], 'oldLine' => $i + 1, 'newLine' => $j + 1];
-                ++$i;
-                ++$j;
+                $i++;
+                $j++;
             } elseif ($dp[$i + 1][$j] >= $dp[$i][$j + 1]) {
                 $ops[] = ['type' => '-', 'text' => $old[$i], 'oldLine' => $i + 1, 'newLine' => $j + 1];
-                ++$i;
+                $i++;
             } else {
                 $ops[] = ['type' => '+', 'text' => $new[$j], 'oldLine' => $i + 1, 'newLine' => $j + 1];
-                ++$j;
+                $j++;
             }
         }
         while ($i < $n) {
             $ops[] = ['type' => '-', 'text' => $old[$i], 'oldLine' => $i + 1, 'newLine' => $j + 1];
-            ++$i;
+            $i++;
         }
         while ($j < $m) {
             $ops[] = ['type' => '+', 'text' => $new[$j], 'oldLine' => $i + 1, 'newLine' => $j + 1];
-            ++$j;
+            $j++;
         }
 
         return $ops;

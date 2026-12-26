@@ -33,7 +33,7 @@ final class RouteNormalizer
     /**
      * Collects all reserved system prefixes including mounted static Laravel route prefixes (T11-R1-12).
      *
-     * @param list<string> $extraPrefixes
+     * @param  list<string>  $extraPrefixes
      * @return list<string>
      */
     public static function collectReservedPrefixes(array $extraPrefixes = []): array
@@ -52,7 +52,7 @@ final class RouteNormalizer
                         continue;
                     }
                     $first = strtolower(explode('/', $uri, 2)[0]);
-                    if ($first !== '' && !str_contains($first, '{')) {
+                    if ($first !== '' && ! str_contains($first, '{')) {
                         $prefixes[] = $first;
                     }
                 }
@@ -120,7 +120,7 @@ final class RouteNormalizer
 
             $decoded = rawurldecode($rawSeg);
 
-            if (!mb_check_encoding($decoded, 'UTF-8')) {
+            if (! mb_check_encoding($decoded, 'UTF-8')) {
                 throw new PublicationException('invalid_utf8', 400, 'Invalid UTF-8 sequence in path segment.');
             }
             if (str_contains($decoded, '/') || str_contains($decoded, '\\') || str_contains($decoded, "\0") || preg_match('/[\x00-\x1f\x7f]/', $decoded) === 1) {
@@ -131,7 +131,7 @@ final class RouteNormalizer
             }
 
             $nfc = Normalizer::normalize($decoded, Normalizer::FORM_C);
-            if (!is_string($nfc) || $nfc === '') {
+            if (! is_string($nfc) || $nfc === '') {
                 throw new PublicationException('nfc_normalization_failed', 400, 'NFC normalization failed.');
             }
             if ($nfc !== $decoded) {
@@ -161,11 +161,11 @@ final class RouteNormalizer
         if ($segment === '') {
             throw new PublicationException('invalid_cms_segment', 422, 'CMS segment cannot be empty.');
         }
-        if (!mb_check_encoding($segment, 'UTF-8')) {
+        if (! mb_check_encoding($segment, 'UTF-8')) {
             throw new PublicationException('invalid_utf8', 422, 'Invalid UTF-8 in CMS slug.');
         }
         $nfc = Normalizer::normalize($segment, Normalizer::FORM_C);
-        if (!is_string($nfc) || $nfc === '') {
+        if (! is_string($nfc) || $nfc === '') {
             throw new PublicationException('nfc_normalization_failed', 422, 'NFC normalization failed.');
         }
         if (preg_match('/\A[\p{L}\p{N}-]+\z/u', $nfc) !== 1) {
@@ -193,7 +193,7 @@ final class RouteNormalizer
     /**
      * Resolves locale from external path BEFORE DB lookup (C4).
      *
-     * @param list<string> $supportedLocales
+     * @param  list<string>  $supportedLocales
      */
     public static function detectLocale(string $normalizedPath, string $defaultLocale, array $supportedLocales = ['ru', 'en']): string
     {
@@ -211,7 +211,7 @@ final class RouteNormalizer
     /**
      * Ensures every compiled external path resolves back to its exact declared locale (T11-R1-12).
      *
-     * @param list<string> $supportedLocales
+     * @param  list<string>  $supportedLocales
      */
     public static function assertUnambiguousLocale(
         string $normalizedPath,
@@ -235,7 +235,7 @@ final class RouteNormalizer
     }
 
     /**
-     * @param list<string> $reservedPrefixes
+     * @param  list<string>  $reservedPrefixes
      */
     public static function assertNotSystemPrefix(string $normalizedPath, array $reservedPrefixes): void
     {
@@ -254,7 +254,7 @@ final class RouteNormalizer
     }
 
     /**
-     * @param list<string> $reservedSubtrees
+     * @param  list<string>  $reservedSubtrees
      */
     public static function assertNotReservedSubtree(string $normalizedPath, array $reservedSubtrees): void
     {

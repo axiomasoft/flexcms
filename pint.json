@@ -1,0 +1,39 @@
+{
+    "preset": "laravel",
+    "rules": {
+        "declare_strict_types": true,
+        "final_class": false,
+        "ordered_imports": {
+            "sort_algorithm": "alpha",
+            "imports_order": [
+                "class",
+                "function",
+                "const"
+            ]
+        }
+    },
+    "exclude": [
+        "build",
+        "vendor",
+        "packages/chat/database/migrations",
+        "packages/content/database/migrations",
+        "packages/delivery/database/migrations",
+        "packages/extensions/database/migrations",
+        "packages/forms/database/migrations",
+        "packages/media-publication/database/migrations",
+        "packages/publication/database/migrations",
+        "packages/sites/database/migrations",
+        "packages/storefront/database/migrations",
+        "packages/studio-pickup/database/migrations",
+        "packages/studio-pickup/src/Generated",
+        "packages/studio-pickup/tests/Fixtures",
+        "tests/Fixtures",
+        "tests/Feature/Schema/Fixtures"
+    ],
+    "notPath": [
+        "#database/migrations/#",
+        "#(^|/)migrations/#",
+        "#(^|/)Fixtures/#",
+        "#(^|/)Generated/#"
+    ]
+}

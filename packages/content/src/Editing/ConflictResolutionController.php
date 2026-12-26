@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 final class ConflictResolutionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController(),
+        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
     ) {}
 
     /** @param array<string, array<string, mixed>> $originalSections */
@@ -85,7 +85,7 @@ final class ConflictResolutionController
         if ($page->editorBinding !== $bindingOf($scope, $principal)) {
             throw new ContentException('hidden', 404, 'Editor is unavailable.');
         }
-        if (!isset($page->conflictDetails['fields'])) {
+        if (! isset($page->conflictDetails['fields'])) {
             throw new ContentException('confirmation_required', 409, 'Сначала сравните версии.');
         }
         foreach ($page->conflictDetails['fields'] as $row) {
@@ -111,7 +111,7 @@ final class ConflictResolutionController
         if ($this->refreshComparison($page, $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf))) {
             return;
         }
-        if (!isset($page->conflictDetails['fields'][$index]) || !in_array($choice, ['mine', 'current'], true)) {
+        if (! isset($page->conflictDetails['fields'][$index]) || ! in_array($choice, ['mine', 'current'], true)) {
             throw new ContentException('invalid_input', 422, 'Выберите один из вариантов поля.');
         }
         $page->conflictDetails['choices'][$index] = $choice;
@@ -141,7 +141,7 @@ final class ConflictResolutionController
     ): void {
         $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
         $plan = $page->conflictDetails['plan'];
-        if ($plan === null || !hash_equals($plan['key'], $reviewKey)) {
+        if ($plan === null || ! hash_equals($plan['key'], $reviewKey)) {
             throw new ContentException('confirmation_required', 409, 'Сначала выберите варианты полей.');
         }
         $patch = $this->chosenPatch($page, $plan['key']);
@@ -181,6 +181,7 @@ final class ConflictResolutionController
                     if ($saved->version !== $receipt->version) {
                         throw new ContentException('stale_draft', 409, 'Версия сохранённого черновика изменилась.');
                     }
+
                     return new DraftReceipt(
                         nodeId: $receipt->nodeId,
                         locale: $receipt->locale,
@@ -199,6 +200,7 @@ final class ConflictResolutionController
                 throw $e;
             }
             $this->invalidateChoices($page);
+
             return;
         }
         $page->mount($page->nodeId, $page->locale);
@@ -252,7 +254,7 @@ final class ConflictResolutionController
             $row['current'] = $now;
             $row['overlap'] = $row['base'] !== $now;
             $id = $now['binding'][2] ?? null;
-            while ($id !== null && !isset($dependencies[$id])) {
+            while ($id !== null && ! isset($dependencies[$id])) {
                 $authorizer->assertAllowed($scope, $viewer, 'read', $id);
                 $key = new DocumentKey($scope, $id, $page->locale);
                 $active = $rows->readDraft($scope, $key);
@@ -261,6 +263,7 @@ final class ConflictResolutionController
             }
         }
         unset($row);
+
         return ['fields' => $fields, 'version' => $draft->version, 'revision' => $draft->baseRevision, 'dependencies' => $dependencies];
     }
 
@@ -278,6 +281,7 @@ final class ConflictResolutionController
         if ($changed) {
             $this->invalidateChoices($page);
         }
+
         return true;
     }
 
@@ -299,6 +303,7 @@ final class ConflictResolutionController
                 throw new ContentException('confirmation_required', 409, 'Выберите вариант каждого поля.');
             }
         }
+
         return new DraftPatch($page->nodeId, $page->locale, $review['version'], $review['schema'], $key, $operations, $review['revision']);
     }
 
@@ -350,6 +355,7 @@ final class ConflictResolutionController
                 $impact[] = ['summary' => 'Только на этой странице · '.($op['instance'] ?? $page->nodeId).'.'.$field, 'placements' => []];
             }
         }
+
         return $impact;
     }
 }

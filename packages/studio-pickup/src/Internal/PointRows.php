@@ -9,6 +9,7 @@ use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Connection;
@@ -29,6 +30,7 @@ use Studio\Pickup\Types\Field;
 final readonly class PointRows
 {
     public const string PROVIDER_PATTERN = '/^[a-z0-9][a-z0-9_.-]{0,63}$/';
+
     public const string POINT_CODE_PATTERN = '/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$/';
 
     public function __construct(
@@ -496,13 +498,14 @@ final readonly class PointRows
      * Zero SQL queries run before DB::transaction().
      *
      * @template T
+     *
      * @param  Closure(Connection): T  $work
      * @return T
      */
     public function runScopedWrite(SiteScope $scope, Closure $work): mixed
     {
         $this->assertActiveScope($scope);
-        if (! app(\FlexCMS\Sites\Context\SiteDataContext::class)->has()) {
+        if (! app(SiteDataContext::class)->has()) {
             throw new Denied('principal', 403);
         }
 
@@ -773,7 +776,7 @@ final readonly class PointRows
         if ($change->photos !== null) {
             foreach ($change->photos as $idx => $photo) {
                 if (! Str::isUuid($photo->fileRef)) {
-                    throw new PickupDomainException('invalid_photo_ref', "Photo at position ".($idx + 1).' must reference a valid UUID.', 422);
+                    throw new PickupDomainException('invalid_photo_ref', 'Photo at position '.($idx + 1).' must reference a valid UUID.', 422);
                 }
                 if ($photo->decorative && $photo->alt !== '') {
                     throw new PickupDomainException('invalid_photo_alt', 'Decorative photo must have an empty alt text.', 422);

@@ -1,11 +1,26 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Bridge\Boot;
 
+use App\Bridge\Admin\AdminPanel;
+use App\Bridge\Admin\RequireSite;
+use App\Bridge\Admin\SitePanel;
+use App\Bridge\Admin\SiteRoutes;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use FlexCMS\Delivery\Release\DeploymentHealth;
+use FlexCMS\Delivery\Release\WriteBarrier;
+use FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider;
+use FlexCMS\Render\BlockCompilePolicy;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
+use FlexCMS\Sites\SitesServiceProvider;
+use Illuminate\Queue\Events\WorkerStarting;
 use Illuminate\Support\ServiceProvider;
-use Packman\Modules\Contracts\Lifecycle\{ModuleActivationGate, ModuleLifecycle};
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
+use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
+use Packman\Panels\Contracts\Registry\PanelRegistry;
 use RuntimeException;
 
 final class ProfileServiceProvider extends ServiceProvider
@@ -15,17 +30,17 @@ final class ProfileServiceProvider extends ServiceProvider
         $plan = $this->app->make(ProfileBootPlan::class);
         if ($plan->profile !== 'store') {
             foreach (array_keys($this->app['config']->all()) as $key) {
-                if ($key === 'storefront' || preg_match('/^commerz\b/i', (string)$key)) {
+                if ($key === 'storefront' || preg_match('/^commerz\b/i', (string) $key)) {
                     throw new RuntimeException("foreign Store config cache: $key");
                 }
             }
         }
-        foreach (['corex','corex-access','packman','modules'] as $key) {
-            if (!$this->app['config']->has($key)) {
+        foreach (['corex', 'corex-access', 'packman', 'modules'] as $key) {
+            if (! $this->app['config']->has($key)) {
                 throw new RuntimeException("missing config $key");
             }
         }
-        if (!$this->app['config']->has('packman.schema.auto_load_migrations')) {
+        if (! $this->app['config']->has('packman.schema.auto_load_migrations')) {
             $this->app['config']->set('packman.schema.auto_load_migrations', false);
         }
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
@@ -33,28 +48,28 @@ final class ProfileServiceProvider extends ServiceProvider
                 throw new RuntimeException("early resolve $contract");
             }
         }
-        if (!class_exists(ProfileRuntimeContextAdapter::class, false) && is_file(__DIR__.'/ProfileRuntimeContextAdapter.php')) {
+        if (! class_exists(ProfileRuntimeContextAdapter::class, false) && is_file(__DIR__.'/ProfileRuntimeContextAdapter.php')) {
             require_once __DIR__.'/ProfileRuntimeContextAdapter.php';
         }
-        $this->app->bind(\FlexCMS\Sites\Contracts\ProfileRuntimeContext::class, static fn ($app) => new ProfileRuntimeContextAdapter($app));
-        if (class_exists(\FlexCMS\Render\BlockCompilePolicy::class)) {
+        $this->app->bind(ProfileRuntimeContext::class, static fn ($app) => new ProfileRuntimeContextAdapter($app));
+        if (class_exists(BlockCompilePolicy::class)) {
             $forbidden = $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'];
-            $this->app->singleton(\FlexCMS\Render\BlockCompilePolicy::class, static fn () => new \FlexCMS\Render\BlockCompilePolicy($forbidden));
+            $this->app->singleton(BlockCompilePolicy::class, static fn () => new BlockCompilePolicy($forbidden));
         }
-        $this->app->register(\FlexCMS\Sites\SitesServiceProvider::class);
+        $this->app->register(SitesServiceProvider::class);
         foreach ($plan->providers() as $class) {
             $this->app->register($class);
         }
-        $this->app->getProvider(\FlexCMS\Sites\SitesServiceProvider::class)->bindContext();
+        $this->app->getProvider(SitesServiceProvider::class)->bindContext();
         if (is_dir($this->app->basePath('packages/delivery/src/Schema'))) {
-            $this->app->register(\FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider::class);
+            $this->app->register(DeliverySchemaServiceProvider::class);
         }
         if ($plan->release !== []) {
             require_once __DIR__.'/CurrentHost.php';
             CurrentHost::register($this->app, $plan);
         }
-        $this->app->make(\Packman\Panels\Contracts\Registry\PanelRegistry::class)->register(\App\Bridge\Admin\AdminPanel::class);
-        Filament::registerPanel(\App\Bridge\Admin\SitePanel::configure(Panel::make()->default()->id('admin')->path('admin')));
+        $this->app->make(PanelRegistry::class)->register(AdminPanel::class);
+        Filament::registerPanel(SitePanel::configure(Panel::make()->default()->id('admin')->path('admin')));
     }
 
     public function boot(): void
@@ -63,7 +78,7 @@ final class ProfileServiceProvider extends ServiceProvider
             $this->app['view']->addLocation($this->app->basePath('app/Filament/views'));
         }
         if ($this->app->bound('router')) {
-            $this->app['router']->aliasMiddleware('flexcms.admin.site', \App\Bridge\Admin\RequireSite::class);
+            $this->app['router']->aliasMiddleware('flexcms.admin.site', RequireSite::class);
         }
         $isRelease = $this->app->make(ProfileBootPlan::class)->release !== [];
         if ($isRelease) {
@@ -73,17 +88,17 @@ final class ProfileServiceProvider extends ServiceProvider
             });
         }
         if (PHP_SAPI === 'cli' && $isRelease) {
-            $this->app['events']->listen(\Illuminate\Queue\Events\WorkerStarting::class, static function () {
-                $file = (new \FlexCMS\Delivery\Release\WriteBarrier())->resolveBarrierFile();
+            $this->app['events']->listen(WorkerStarting::class, static function () {
+                $file = (new WriteBarrier)->resolveBarrierFile();
                 if ($file !== null && function_exists('cli_set_process_title')) {
-                    cli_set_process_title(\FlexCMS\Delivery\Release\DeploymentHealth::workerTitle(
-                        (string)getenv('PROFILE_PLAN_SHA256'), $file));
+                    cli_set_process_title(DeploymentHealth::workerTitle(
+                        (string) getenv('PROFILE_PLAN_SHA256'), $file));
                 }
             });
         }
-        \App\Bridge\Admin\SiteRoutes::register();
+        SiteRoutes::register();
         foreach ([ModuleActivationGate::class, ModuleLifecycle::class] as $contract) {
-            if (!$this->app->bound($contract)) {
+            if (! $this->app->bound($contract)) {
                 throw new RuntimeException("missing binding $contract");
             }
         }

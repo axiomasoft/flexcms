@@ -8,6 +8,7 @@ use FlexCMS\Delivery\Bootstrap\ArtifactVerifier;
 use FlexCMS\Delivery\Bootstrap\BootstrapException;
 use FlexCMS\Delivery\Bootstrap\Data\DownloadResult;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
+use FlexCMS\Delivery\Bootstrap\Setup;
 use FlexCMS\Delivery\Bootstrap\StagingTree;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
@@ -15,15 +16,16 @@ use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\EnvelopeVerifier;
 use FlexCMS\Delivery\Trust\ReleaseVerifier;
 use FlexCMS\Release\BuildSetup;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Release\SetupSources;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 
-if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+if (! class_exists(Setup::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 require_once dirname(__DIR__, 3).'/tools/release/BuildSetup.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
@@ -31,7 +33,9 @@ require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 final class CurrentArchiveTest extends TestCase
 {
     private string $work;
+
     private const array PHP = [PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr'];
+
     private const string MIGRATION = 'packages/content/database/migrations/tenant/2026_12_16_000100_create_cms_content_tables.php';
 
     protected function setUp(): void
@@ -45,7 +49,7 @@ final class CurrentArchiveTest extends TestCase
         (new StagingTree)->cleanupAttempt($this->work);
     }
 
-    public function testStandaloneSetup(): void
+    public function test_standalone_setup(): void
     {
         $keys = PublisherKeyring::deterministicTestFixture();
         $setup = (new BuildSetup)->build(SetupSources::discover(dirname(__DIR__, 3)),
@@ -58,7 +62,7 @@ final class CurrentArchiveTest extends TestCase
         self::assertSame($keys->trustRoots()->trustSetDigest, $result['trustSetDigest']);
     }
 
-    public function testSignedCompositionRejectionAndOfflineBoot(): void
+    public function test_signed_composition_rejection_and_offline_boot(): void
     {
         $profile = getenv('PROFILE');
         $store = $profile === 'store';
@@ -67,7 +71,7 @@ final class CurrentArchiveTest extends TestCase
         $manifest = (new ReleaseVerifier($env))->verify($payload, new ReleaseExpectation(
             $store ? 'flexstore' : 'flexcms', $profile,
             ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => php_uname('m')],
-            new \DateTimeImmutable(), desiredRelease: 'b1',
+            new \DateTimeImmutable, desiredRelease: 'b1',
         ));
         self::assertSame(getenv('CANDIDATE_SHA'), $manifest->sourceCommit);
         self::assertSame($manifest->packageSetDigest, hash_file('sha256', '/release/plan.json'));
@@ -77,7 +81,7 @@ final class CurrentArchiveTest extends TestCase
         $download = new DownloadResult($saved, $manifest->size, $manifest->artifactDigest, 'local');
         $archive = (new ArtifactVerifier)->verify($manifest, $download);
         $target = new InstallLocation($this->work);
-        $staging = new StagingTree();
+        $staging = new StagingTree;
         $active = $staging->prepare($archive, $manifest, $target, 'first');
         symlink($active->treeDir, $target->currentLink);
         $root = $active->treeDir;
@@ -103,7 +107,7 @@ final class CurrentArchiveTest extends TestCase
         copy($saved, $changed);
         $badDownload = new DownloadResult($changed, $manifest->size, $manifest->artifactDigest, 'local');
         $prior = (new ArtifactVerifier)->verify($manifest, $badDownload);
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         self::assertTrue($zip->open($changed));
         $marker = $this->work.'/executed';
         $code = str_pad("<?php touch('$marker');", filesize("$root/".self::MIGRATION));
@@ -140,6 +144,7 @@ final class CurrentArchiveTest extends TestCase
         $probe = function () use ($dir, $vars): Process {
             $process = new Process([...self::PHP, "$this->work/probe.php"], $dir, $vars);
             $process->run();
+
             return $process;
         };
         foreach (['public/build/manifest.json' => null, self::MIGRATION => $code] as $path => $replacement) {

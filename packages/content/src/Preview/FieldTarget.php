@@ -14,7 +14,7 @@ use Livewire\Wireable;
 final readonly class FieldTarget implements Wireable
 {
     /**
-     * @param list<string> $instanceChain
+     * @param  list<string>  $instanceChain
      */
     public function __construct(
         public bool $matched,
@@ -60,7 +60,7 @@ final readonly class FieldTarget implements Wireable
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        if (!$this->matched) {
+        if (! $this->matched) {
             return [
                 'matched' => false,
                 'reason' => $this->reason,

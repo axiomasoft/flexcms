@@ -6,7 +6,8 @@ namespace App\Publication;
 
 use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /**
  * Host adapter bridging `FlexCMS\Extensions\ReadGrant` to `Publication`'s
@@ -27,7 +28,7 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
 
     public function forRender(SiteScope $scope, string $package, int $grantVersion): array
     {
-        if (!str_contains($package, '@') && $this->prior !== null) {
+        if (! str_contains($package, '@') && $this->prior !== null) {
             return $this->prior->forRender($scope, $package, $grantVersion);
         }
 

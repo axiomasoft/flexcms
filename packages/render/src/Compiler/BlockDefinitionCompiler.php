@@ -27,7 +27,7 @@ final class BlockDefinitionCompiler
     /**
      * Compiles all discovered package sources into a key-sorted map of BlockSpec instances.
      *
-     * @param list<array{source: BlockPackageSource, realRoot: string, rootAlias: string}> $discoveredSources
+     * @param  list<array{source: BlockPackageSource, realRoot: string, rootAlias: string}>  $discoveredSources
      * @return array<string, BlockSpec>
      */
     public function compileAll(ReleaseInputs $inputs, array $discoveredSources): array
@@ -54,7 +54,7 @@ final class BlockDefinitionCompiler
     }
 
     /**
-     * @param array<string, mixed> $publicData
+     * @param  array<string, mixed>  $publicData
      * @return list<string>
      */
     public static function contractVariablesFor(array $publicData): array
@@ -73,17 +73,17 @@ final class BlockDefinitionCompiler
         string $rootAlias,
         string $componentClass,
     ): BlockSpec {
-        if (!str_starts_with($componentClass, $source->namespacePrefix)) {
+        if (! str_starts_with($componentClass, $source->namespacePrefix)) {
             throw new DomainException("foreign_component_namespace:{$componentClass}");
         }
-        if (!class_exists($componentClass) || !method_exists($componentClass, 'describe')) {
+        if (! class_exists($componentClass) || ! method_exists($componentClass, 'describe')) {
             throw new DomainException("missing_definition:{$componentClass}");
         }
 
         /** @var array<string, mixed> $raw */
         $raw = $componentClass::describe();
         $key = $raw['key'] ?? '';
-        if (!is_string($key) || !preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key)) {
+        if (! is_string($key) || ! preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/', $key)) {
             throw new DomainException("invalid_block_key:{$key}");
         }
 
@@ -136,7 +136,7 @@ final class BlockDefinitionCompiler
         $baseJsIds = array_column($baseJsEntries, 'id');
 
         $rawVariants = $raw['variants'] ?? [];
-        if (!is_array($rawVariants) || !isset($rawVariants['default'])) {
+        if (! is_array($rawVariants) || ! isset($rawVariants['default'])) {
             throw new DomainException("missing_default_variant:{$key}");
         }
 
@@ -180,11 +180,12 @@ final class BlockDefinitionCompiler
                     }
                     $requiredSlotsByVariant[$variantName] = $slots;
                 }
+
                 continue;
             }
 
             $viewRel = PathGuard::assertSafeRelativePath((string) $viewValue);
-            $pkgRelView = $blockSubPath . '/' . $viewRel;
+            $pkgRelView = $blockSubPath.'/'.$viewRel;
             $resolvedView = PathGuard::resolveWithinRoot($realRoot, $pkgRelView, $inputs->allowedRoots);
             $sourceCode = (string) file_get_contents($resolvedView);
             TemplateGuard::assertSafeTemplate($sourceCode, $pkgRelView);
@@ -205,7 +206,7 @@ final class BlockDefinitionCompiler
                 'owner' => $source->manifest->composerName,
                 'rootAlias' => $rootAlias,
                 'relativePath' => $pkgRelView,
-                'path' => 'packages/' . basename($realRoot) . '/' . $pkgRelView,
+                'path' => 'packages/'.basename($realRoot).'/'.$pkgRelView,
                 'sourceHash' => hash('sha256', $sourceCode),
                 'viewContract' => $viewContract,
                 'assetsReady' => true,
@@ -217,7 +218,7 @@ final class BlockDefinitionCompiler
 
         if (isset($requiredSlotsByVariant['default'])) {
             foreach (array_keys($allowFallback) as $variantName) {
-                if (!isset($requiredSlotsByVariant[$variantName])) {
+                if (! isset($requiredSlotsByVariant[$variantName])) {
                     $requiredSlotsByVariant[$variantName] = $requiredSlotsByVariant['default'];
                 }
             }
@@ -255,7 +256,7 @@ final class BlockDefinitionCompiler
     }
 
     /**
-     * @param array<string, mixed> $raw
+     * @param  array<string, mixed>  $raw
      * @return list<string>
      */
     private function normalizeSlots(array $raw, string $key): array
@@ -271,17 +272,17 @@ final class BlockDefinitionCompiler
     }
 
     /**
-     * @param array<string, mixed> $raw
+     * @param  array<string, mixed>  $raw
      * @return list<string>
      */
     private function validateChildSlots(array $raw, string $key): array
     {
         $childSlots = $raw['childSlots'] ?? [];
-        if (!is_array($childSlots) || !array_is_list($childSlots)) {
+        if (! is_array($childSlots) || ! array_is_list($childSlots)) {
             throw new DomainException("invalid_child_slots:{$key}");
         }
         foreach ($childSlots as $childSlot) {
-            if (!is_string($childSlot) || preg_match('/^[a-z][a-z0-9-]*$/', $childSlot) !== 1) {
+            if (! is_string($childSlot) || preg_match('/^[a-z][a-z0-9-]*$/', $childSlot) !== 1) {
                 throw new DomainException("invalid_child_slots:{$key}");
             }
         }
@@ -290,13 +291,13 @@ final class BlockDefinitionCompiler
     }
 
     /**
-     * @param array<string, mixed> $raw
+     * @param  array<string, mixed>  $raw
      * @return array<string, mixed>
      */
     private function validatePublicData(array $raw, string $profile, string $key): array
     {
         $publicData = $raw['publicData'] ?? [];
-        if (!is_array($publicData) || empty($publicData['required'])) {
+        if (! is_array($publicData) || empty($publicData['required'])) {
             throw new DomainException("invalid_public_data:{$key}");
         }
         $reader = $publicData['reader'] ?? null;
@@ -316,9 +317,9 @@ final class BlockDefinitionCompiler
     /**
      * Derives versioned required slots from the provider Definition and verifies the package template satisfies them.
      *
-     * @param array<string, mixed> $raw
-     * @param array<string, mixed> $variantCfg
-     * @param array<string, mixed> $publicData
+     * @param  array<string, mixed>  $raw
+     * @param  array<string, mixed>  $variantCfg
+     * @param  array<string, mixed>  $publicData
      * @return list<string>
      */
     private function resolveVariantRequiredSlots(
@@ -339,7 +340,7 @@ final class BlockDefinitionCompiler
             }
             $missingPkgSlots = TemplateGuard::missingRequiredSlots($templateSource, $slots, $entityVars);
             if ($missingPkgSlots !== []) {
-                throw new DomainException('view_contract_mismatch:missing_required_slot:' . implode(',', $missingPkgSlots) . ':' . $pkgRelView);
+                throw new DomainException('view_contract_mismatch:missing_required_slot:'.implode(',', $missingPkgSlots).':'.$pkgRelView);
             }
 
             return $slots;
@@ -348,7 +349,7 @@ final class BlockDefinitionCompiler
         $optionalData = array_flip(array_values(array_map('strval', $publicData['optional'] ?? [])));
         $slots = [];
         foreach (TemplateGuard::extractPropertiesForVariables($templateSource, $entityVars) as $prop) {
-            if (!isset($optionalData[$prop])) {
+            if (! isset($optionalData[$prop])) {
                 $slots[] = $prop;
             }
         }
@@ -362,22 +363,22 @@ final class BlockDefinitionCompiler
     }
 
     /**
-     * @param array<string, mixed> $raw
-     * @param array<string, bool> $allowFallback
+     * @param  array<string, mixed>  $raw
+     * @param  array<string, bool>  $allowFallback
      */
     private function mergeFallbackVariants(array $raw, string $key, array &$allowFallback): void
     {
-        if (!isset($raw['fallbackVariants']) || !is_array($raw['fallbackVariants'])) {
+        if (! isset($raw['fallbackVariants']) || ! is_array($raw['fallbackVariants'])) {
             return;
         }
 
         foreach ($raw['fallbackVariants'] as $fallbackKey => $fallbackFlag) {
             $name = is_int($fallbackKey) ? (string) $fallbackFlag : (string) $fallbackKey;
             $enabled = is_int($fallbackKey) ? true : (bool) $fallbackFlag;
-            if (!preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name)) {
+            if (! preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $name)) {
                 throw new DomainException("invalid_fallback_variant:{$key}:{$name}");
             }
-            if (!isset($allowFallback[$name])) {
+            if (! isset($allowFallback[$name])) {
                 $allowFallback[$name] = $enabled;
             }
         }

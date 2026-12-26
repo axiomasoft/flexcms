@@ -19,13 +19,24 @@ final readonly class Viewer
     public static function authenticated(SiteScope $scope): self
     {
         $user = auth()->user();
-        if (!$user instanceof SiteUser || $user->scope != $scope) {
+        if (! $user instanceof SiteUser || ! $user->scope->equals($scope)) {
             throw new Denied('membership');
         }
+
         return new self(app()->bound(Queue\SiteJobPayload::class) ? ViewerKind::Job : ViewerKind::Staff, $user->principalId(), $user->version);
     }
 
-    public function kind(): ViewerKind { return $this->kind; }
+    public function equals(self $other): bool
+    {
+        return $this->kind === $other->kind
+            && $this->id === $other->id
+            && $this->version === $other->version;
+    }
+
+    public function kind(): ViewerKind
+    {
+        return $this->kind;
+    }
 
     public function subject(): ?SubjectRef
     {

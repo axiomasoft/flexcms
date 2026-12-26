@@ -39,7 +39,7 @@ foreach ($artifact['artifacts'] as $file => $digest) {
     check(basename($file) === $file && hash_file('sha256', "$out/$file") === $digest, "artifact drift $file");
 }
 $tree = readJson("$out/tree.json");
-$zip = new ZipArchive();
+$zip = new ZipArchive;
 check($zip->open($archive, ZipArchive::CHECKCONS) === true && $zip->numFiles === count($tree), 'archive inventory');
 $expanded = 0;
 foreach ($tree as $path => $file) {
@@ -65,14 +65,16 @@ $digest = hash_file('sha256', $archive);
 $envelope = $keys->signEnvelope('release', [
     'format' => 'release.v1', 'issuer' => $key['issuer'], 'kid' => $key['kid'],
     'product' => $product, 'profile' => $plan->profile, 'releaseId' => $plan->release['id'],
-    'sequence' => match ($plan->release['id']) { 'b0' => 1, 'b1' => 2 },
+    'sequence' => match ($plan->release['id']) {
+        'b0' => 1, 'b1' => 2
+    },
     'sourceCommit' => $commit, ...$digests, 'platform' => $platform,
     'readRange' => [1, 2], 'writeRange' => [1, 2], 'artifactDigest' => $digest,
     'size' => filesize($archive), 'expandedSize' => $expanded, 'expiresAt' => '2027-12-31T23:59:59Z',
 ]);
 $verifier = new EnvelopeVerifier($roots);
 (new ReleaseVerifier($verifier))->verify($verifier->verify($envelope, VerificationPurpose::Release),
-    new ReleaseExpectation($product, $plan->profile, $platform, new \DateTimeImmutable(), desiredRelease: $plan->release['id']));
+    new ReleaseExpectation($product, $plan->profile, $platform, new \DateTimeImmutable, desiredRelease: $plan->release['id']));
 check(file_put_contents("$out/manifest.json", $envelope) === strlen($envelope), 'manifest');
 $checksum = "$digest  application.zip\n";
 check(file_put_contents("$out/application.zip.sha256", $checksum) === strlen($checksum), 'digest');

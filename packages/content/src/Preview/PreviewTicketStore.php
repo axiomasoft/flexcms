@@ -28,8 +28,8 @@ final class PreviewTicketStore
     private Closure $clock;
 
     /**
-     * @param ?Closure(): DateTimeImmutable $clock
-     * @param ?CacheRepository $cache Optional explicit Laravel cache repository (defaults to shared cache store)
+     * @param  ?Closure(): DateTimeImmutable  $clock
+     * @param  ?CacheRepository  $cache  Optional explicit Laravel cache repository (defaults to shared cache store)
      */
     public function __construct(
         ?Closure $clock = null,
@@ -57,6 +57,7 @@ final class PreviewTicketStore
         $repo = $this->resolveCache();
         if ($repo !== null) {
             $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $ttl);
+
             return;
         }
         $this->tickets[$token] = $record;
@@ -68,8 +69,10 @@ final class PreviewTicketStore
         $repo = $this->resolveCache();
         if ($repo !== null) {
             $val = $repo->get(self::KEY_PREFIX.'ticket:'.$token);
+
             return is_array($val) ? $val : null;
         }
+
         return $this->tickets[$token] ?? null;
     }
 
@@ -90,11 +93,12 @@ final class PreviewTicketStore
                     }
                     $record['consumed'] = true;
                     $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $this->defaultTtlSeconds);
+
                     return true;
                 });
             }
 
-            if (!$repo->add(self::KEY_PREFIX.'redeemed:'.$token, true, $this->defaultTtlSeconds)) {
+            if (! $repo->add(self::KEY_PREFIX.'redeemed:'.$token, true, $this->defaultTtlSeconds)) {
                 return false;
             }
             $record = $this->get($token);
@@ -103,13 +107,15 @@ final class PreviewTicketStore
             }
             $record['consumed'] = true;
             $repo->put(self::KEY_PREFIX.'ticket:'.$token, $record, $this->defaultTtlSeconds);
+
             return true;
         }
 
-        if (!isset($this->tickets[$token]) || ($this->tickets[$token]['consumed'] ?? false) === true) {
+        if (! isset($this->tickets[$token]) || ($this->tickets[$token]['consumed'] ?? false) === true) {
             return false;
         }
         $this->tickets[$token]['consumed'] = true;
+
         return true;
     }
 
@@ -124,6 +130,7 @@ final class PreviewTicketStore
         if ($repo !== null) {
             $repo->forget(self::KEY_PREFIX.'ticket:'.$token);
             $repo->forget(self::KEY_PREFIX.'redeemed:'.$token);
+
             return;
         }
         unset($this->tickets[$token]);
@@ -139,7 +146,7 @@ final class PreviewTicketStore
         if ($this->cache !== null) {
             return $this->cache;
         }
-        if (!function_exists('app') || !app()->bound('cache')) {
+        if (! function_exists('app') || ! app()->bound('cache')) {
             return null;
         }
 

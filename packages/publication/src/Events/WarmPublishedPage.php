@@ -28,7 +28,7 @@ final readonly class WarmPublishedPage
     public function __construct(
         private GenerationRepository $generations,
         private PageCache $cache,
-        private PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, MessageEnvelope $envelope): WarmResult
@@ -46,7 +46,7 @@ final readonly class WarmPublishedPage
         $eventGenStr = (string) ($payload['generation'] ?? '');
         $eventHash = (string) ($payload['manifestHash'] ?? '');
 
-        if (!preg_match('/^g([1-9][0-9]*)$/', $eventGenStr, $m)) {
+        if (! preg_match('/^g([1-9][0-9]*)$/', $eventGenStr, $m)) {
             throw new PublicationException('invalid_event_generation', 422, "Invalid generation label '{$eventGenStr}'.");
         }
         $eventGen = (int) $m[1];
@@ -84,7 +84,7 @@ final readonly class WarmPublishedPage
 
         // 4. Load confirmed manifest & verify manifestHash.
         $manifest = $this->generations->load($scope, new GenerationRef($scope->installationId, $scope->siteId, $eventGen));
-        if ($manifest === null || !hash_equals($manifest->manifestHash, $eventHash)) {
+        if ($manifest === null || ! hash_equals($manifest->manifestHash, $eventHash)) {
             return new WarmResult('skipped_hash_mismatch', $eventGen, 0, []);
         }
 

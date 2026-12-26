@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace App\Bridge\Admin;
 
+use App\Bridge\Boot\ProfileBootPlan;
 use App\Providers\Filament\AdminPanelProvider;
 use Filament\Panel;
+use FlexCMS\Content\ContentServiceProvider;
+use FlexCMS\Content\Editing\PageMetadataInput;
+use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Extensions\ExtensionsServiceProvider;
+use FlexCMS\Forms\FormsServiceProvider;
+use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Routes\CompileRoutes;
 
 /**
  * Compatibility delegator forwarding host panel configuration to
@@ -15,32 +23,32 @@ final class SitePanel
 {
     public static function configure(Panel $panel): Panel
     {
-        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/content'])
-            && app()->getProvider(\FlexCMS\Content\ContentServiceProvider::class) === null) {
-            app()->register(\FlexCMS\Content\ContentServiceProvider::class);
+        if (isset(app(ProfileBootPlan::class)->schemaModules['flexcms/content'])
+            && app()->getProvider(ContentServiceProvider::class) === null) {
+            app()->register(ContentServiceProvider::class);
         }
 
-        if (class_exists(\FlexCMS\Content\Editing\PageMetadataInput::class)
-            && class_exists(\FlexCMS\Publication\Routes\CompileRoutes::class)) {
-            app()->bind(\FlexCMS\Content\Editing\PageMetadataInput::class, static function () {
-                return new \FlexCMS\Content\Editing\PageMetadataInput(static function (string $slug): string {
+        if (class_exists(PageMetadataInput::class)
+            && class_exists(CompileRoutes::class)) {
+            app()->bind(PageMetadataInput::class, static function () {
+                return new PageMetadataInput(static function (string $slug): string {
                     try {
-                        return \FlexCMS\Publication\Routes\CompileRoutes::normalizeCmsSegment($slug);
-                    } catch (\FlexCMS\Publication\Exceptions\PublicationException $error) {
-                        throw new \FlexCMS\Content\Exceptions\ContentException('invalid_slug', 422, $error->getMessage());
+                        return CompileRoutes::normalizeCmsSegment($slug);
+                    } catch (PublicationException $error) {
+                        throw new ContentException('invalid_slug', 422, $error->getMessage());
                     }
                 });
             });
         }
 
         if (is_dir(base_path('packages/extensions/src'))
-            && app()->getProvider(\FlexCMS\Extensions\ExtensionsServiceProvider::class) === null) {
-            app()->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
+            && app()->getProvider(ExtensionsServiceProvider::class) === null) {
+            app()->register(ExtensionsServiceProvider::class);
         }
 
-        if (isset(app(\App\Bridge\Boot\ProfileBootPlan::class)->schemaModules['flexcms/forms'])
-            && app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class) === null) {
-            app()->register(\FlexCMS\Forms\FormsServiceProvider::class);
+        if (isset(app(ProfileBootPlan::class)->schemaModules['flexcms/forms'])
+            && app()->getProvider(FormsServiceProvider::class) === null) {
+            app()->register(FormsServiceProvider::class);
         }
 
         return AdminPanelProvider::configurePanel($panel);

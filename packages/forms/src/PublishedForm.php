@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\{DocumentKey, PageBody, RevisionKey};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
 
 final class PublishedForm
 {
@@ -25,7 +28,7 @@ final class PublishedForm
         }
         $body = app(DocumentRepository::class)->read($site, new RevisionKey(
             new DocumentKey($site, $permit['page'], $permit['locale']), $permit['revision']))->body;
-        if (!$body instanceof PageBody || !$this->contains($body->slots, $permit['form'])) {
+        if (! $body instanceof PageBody || ! $this->contains($body->slots, $permit['form'])) {
             throw new Denied('form_changed', 409);
         }
     }
@@ -37,9 +40,12 @@ final class PublishedForm
                 if ($placement->instance === $instance && $placement->type === 'forms.contact' && $placement->schemaVersion === 1) {
                     return true;
                 }
-                if ($this->contains($placement->slots, $instance)) { return true; }
+                if ($this->contains($placement->slots, $instance)) {
+                    return true;
+                }
             }
         }
+
         return false;
     }
 }

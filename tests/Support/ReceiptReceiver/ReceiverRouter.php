@@ -7,6 +7,7 @@ namespace Tests\Support\ReceiptReceiver;
 final readonly class ReceiverRouter
 {
     private EventEndpoint $eventEndpoint;
+
     private ReceiptEndpoint $receiptEndpoint;
 
     public function __construct(

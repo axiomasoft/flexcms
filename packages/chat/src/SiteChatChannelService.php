@@ -21,8 +21,11 @@ use InvalidArgumentException;
 final readonly class SiteChatChannelService
 {
     public const string DEFAULT_CHANNEL_TYPE = 'support';
+
     public const string DEFAULT_ACTOR_TYPE = 'system';
+
     public const string DEFAULT_ACTOR_ID = 'site-chat';
+
     private const string SUBJECT_TYPE_PATTERN = '/^[a-z][a-z0-9_.-]{0,63}$/';
 
     public function __construct(

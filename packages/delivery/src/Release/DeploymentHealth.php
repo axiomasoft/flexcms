@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Release;
 
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
-use FlexCMS\Delivery\Installation\{Fpm, InstallIntent};
-use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\ScopeAuthority;
+use CoreX\Context\Contracts\TenantContextResolver;
+use FlexCMS\Delivery\Installation\Fpm;
+use FlexCMS\Delivery\Installation\InstallIntent;
 use FlexCMS\Delivery\Recovery\RecoverRoute;
-use FlexCMS\Delivery\Schema\{SchemaComposition, SchemaDiff};
-use FlexCMS\Sites\Context\{IndependentControlStore, InstallationMarker};
-use Illuminate\Support\Facades\{Artisan, DB};
+use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
+use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Delivery\Schema\SchemaDiff;
+use FlexCMS\Sites\Context\IndependentControlStore;
+use FlexCMS\Sites\Context\InstallationMarker;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /** Local status only. Never constructs ReadyEvidence or a recovery decision. */
@@ -32,14 +38,14 @@ final readonly class DeploymentHealth
     {
         $root = dirname($private);
         $tree = base_path();
-        $pin = (string)getenv('PROFILE_PLAN_SHA256');
+        $pin = (string) getenv('PROFILE_PLAN_SHA256');
         $file = $root.'/shared/write-barrier.json';
         $blocked = $this->barrier->isWriteBlocked($file);
         $profile = $this->plan->profile();
         $release = $this->plan->release()['id'] ?? '';
         $errors = [];
-        $metrics = ['profile'=>in_array($profile, ['cms','store'], true) ? $profile : 'invalid',
-            'blocked'=>(int)$blocked, 'php'=>PHP_VERSION_ID];
+        $metrics = ['profile' => in_array($profile, ['cms', 'store'], true) ? $profile : 'invalid',
+            'blocked' => (int) $blocked, 'php' => PHP_VERSION_ID];
         $check = static function (string $code, callable $probe) use (&$errors): void {
             try {
                 if ($probe() === true) {
@@ -53,21 +59,24 @@ final readonly class DeploymentHealth
 
         $check('cli', fn () => $release !== '' && $profile === $host['profile']
             && $this->plan->schemaModules() === SchemaComposition::CURRENT
-            && in_array($profile, ['cms','store'], true) && $tree === realpath($root.'/current') && is_link($root.'/current')
+            && in_array($profile, ['cms', 'store'], true) && $tree === realpath($root.'/current') && is_link($root.'/current')
             && $this->barrier->resolveBarrierFile() === $file && is_readable(dirname($file)));
         $check('host', static fn () => $host['tree'] === $tree && $release === $host['release'] && $pin === $host['plan']);
         $check('disk', static function () use ($root, $tree, &$metrics) {
-            $metrics['freeMiB'] = (int)(min(disk_free_space($root.'/shared'), disk_free_space($tree)) / 1048576);
+            $metrics['freeMiB'] = (int) (min(disk_free_space($root.'/shared'), disk_free_space($tree)) / 1048576);
+
             return $metrics['freeMiB'] >= 128;
         });
         $check('fpm', static function () use ($private, $host, $pin, $blocked) {
             [$status, $body] = Fpm::live($private, $host)->request('/_deployment');
             $pool = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+
             return $status === 200 && $pool['php'] === PHP_VERSION_ID && $pool['pid'] > 0
-                && $pool['plan'] === $pin && $pool['barrier'] === (int)$blocked;
+                && $pool['plan'] === $pin && $pool['barrier'] === (int) $blocked;
         });
         $check('worker', static function () use ($worker, $pin, $file, $tree) {
             $proc = "/proc/$worker";
+
             return $worker > 0 && readlink("$proc/cwd") === $tree && readlink("$proc/exe") === PHP_BINARY
                 && explode("\0", file_get_contents("$proc/cmdline"))[0] === self::workerTitle($pin, $file)
                 && preg_match('/^State:\s+[RS]/m', file_get_contents("$proc/status")) === 1;
@@ -75,7 +84,7 @@ final readonly class DeploymentHealth
 
         $connected = [];
         $topology = null;
-        foreach (['pgsql'=>'app', 'control'=>'control'] as $alias=>$name) {
+        foreach (['pgsql' => 'app', 'control' => 'control'] as $alias => $name) {
             $check($name, function () use ($alias, $name, &$topology, &$connected) {
                 $db = DB::connection($alias);
                 $db->beginTransaction();
@@ -87,21 +96,23 @@ final readonly class DeploymentHealth
                 } else {
                     $this->isolation->verify($db, $this->isolation->topology()['deployment']);
                 }
+
                 return $db->scalar("select current_setting('server_version_num')::int / 10000 = 17 and not pg_is_in_recovery()");
             });
         }
         try {
-            if (!array_intersect($errors, ['app','control'])) {
+            if (! array_intersect($errors, ['app', 'control'])) {
                 $check('schema', function () use ($topology, $profile, $release, &$metrics) {
-                    foreach (['pgsql'=>'app', 'control'=>'control'] as $alias=>$name) {
-                        $code = Artisan::call('flexcms:schema', ['--mode'=>'compare', '--connection'=>$alias,
-                            '--database'=>$topology[$name.'Database'], '--profile'=>$profile, '--release'=>$release, '--json'=>true]);
+                    foreach (['pgsql' => 'app', 'control' => 'control'] as $alias => $name) {
+                        $code = Artisan::call('flexcms:schema', ['--mode' => 'compare', '--connection' => $alias,
+                            '--database' => $topology[$name.'Database'], '--profile' => $profile, '--release' => $release, '--json' => true]);
                         $diff = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
-                        if ($code !== 0 || $diff['state'] !== SchemaDiff::STATE_APPLIED_CLEAN || !$diff['matches']) {
+                        if ($code !== 0 || $diff['state'] !== SchemaDiff::STATE_APPLIED_CLEAN || ! $diff['matches']) {
                             return false;
                         }
                         $metrics[$name.'Migrations'] = count($diff['journalApplied']);
                     }
+
                     return true;
                 });
                 $check('installation', function () use ($release, &$metrics) {
@@ -110,8 +121,9 @@ final readonly class DeploymentHealth
                     $tenant = app(TenantContextResolver::class)->current();
                     $route = app(ScopeAuthority::class)->resolve($tenant->account);
                     app(PhysicalBindingVerifier::class)->verify($route, $tenant, $db);
-                    $metrics['openTickets'] = (new RecoverRoute())->countUnresolvedTickets(
+                    $metrics['openTickets'] = (new RecoverRoute)->countUnresolvedTickets(
                         DB::connection('control'), $route->deploymentId, $tenant->account->id);
+
                     return $marker->active_release === $release && $route->mode === 'open';
                 });
                 $check('tickets', static fn () => ($metrics['openTickets'] ?? null) === 0);
@@ -120,18 +132,19 @@ final readonly class DeploymentHealth
                     $raw = InstallIntent::file($private.'/backup_manifest');
                     $manifest = json_decode($raw, true, flags: JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
                     $range = $manifest['WAL-Ranges'][0];
-                    $wal = DB::connection('pgsql')->selectOne("select timeline_id,
+                    $wal = DB::connection('pgsql')->selectOne('select timeline_id,
                         pg_wal_lsn_diff(pg_current_wal_lsn(), ?::pg_lsn)::bigint as lag,
-                        ?::pg_lsn < ?::pg_lsn as ordered from pg_control_checkpoint()",
+                        ?::pg_lsn < ?::pg_lsn as ordered from pg_control_checkpoint()',
                         [$range['End-LSN'], $range['Start-LSN'], $range['End-LSN']]);
-                    $metrics['backupWalBytes'] = (int)$wal->lag;
+                    $metrics['backupWalBytes'] = (int) $wal->lag;
                     $metrics['backupAgeSeconds'] = time() - filemtime($private.'/backup_manifest');
+
                     return $manifest['PostgreSQL-Backup-Manifest-Version'] === 2
-                        && (string)$manifest['System-Identifier'] === $topology['appCluster']
+                        && (string) $manifest['System-Identifier'] === $topology['appCluster']
                         && count($manifest['WAL-Ranges']) === 1 && $range['Timeline'] === $wal->timeline_id
                         && $wal->ordered && $wal->lag >= 0 && $metrics['backupAgeSeconds'] >= 0
                         && in_array('global/pg_control', array_column($manifest['Files'], 'Path'), true)
-                        && hash_equals($manifest['Manifest-Checksum'], hash('sha256', substr($raw, 0, strrpos(rtrim($raw), "\n")+1)));
+                        && hash_equals($manifest['Manifest-Checksum'], hash('sha256', substr($raw, 0, strrpos(rtrim($raw), "\n") + 1)));
                 });
                 foreach (app()->tagged(HealthProbeContributor::class) as $contributor) {
                     if ($contributor instanceof HealthProbeContributor) {
@@ -149,6 +162,6 @@ final readonly class DeploymentHealth
         clearstatcache(true);
         $check('transition', fn () => realpath($root.'/current') === $tree && $blocked === $this->barrier->isWriteBlocked($file));
 
-        return ['state'=>$errors ? 'failed' : ($blocked ? 'paused' : 'ready'), 'errors'=>$errors] + $metrics;
+        return ['state' => $errors ? 'failed' : ($blocked ? 'paused' : 'ready'), 'errors' => $errors] + $metrics;
     }
 }

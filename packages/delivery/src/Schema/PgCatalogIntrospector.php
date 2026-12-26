@@ -122,13 +122,13 @@ final readonly class PgCatalogIntrospector
 
         $relations = [];
         foreach ($db->select(
-            "SELECT n.nspname, c.relname, c.relkind::text AS relkind, pg_get_userbyid(c.relowner) AS role_name,
+            'SELECT n.nspname, c.relname, c.relkind::text AS relkind, pg_get_userbyid(c.relowner) AS role_name,
                     c.relpersistence::text AS relpersistence, c.relrowsecurity, c.relforcerowsecurity,
                     COALESCE(ARRAY(SELECT x::text FROM unnest(c.relacl) AS x ORDER BY 1), ARRAY[]::text[]) AS acl_sorted
                FROM pg_catalog.pg_class c
                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               WHERE n.nspname = ?
-              ORDER BY n.nspname, c.relkind, c.relname",
+              ORDER BY n.nspname, c.relkind, c.relname',
             [$schema],
             false,
         ) as $row) {
@@ -178,13 +178,13 @@ final readonly class PgCatalogIntrospector
 
         $constraints = [];
         foreach ($db->select(
-            "SELECT c.relname, k.conname, k.contype::text AS contype, k.convalidated, k.condeferrable, k.condeferred,
+            'SELECT c.relname, k.conname, k.contype::text AS contype, k.convalidated, k.condeferrable, k.condeferred,
                     pg_get_constraintdef(k.oid, false) AS definition
                FROM pg_catalog.pg_constraint k
                JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               WHERE n.nspname = ?
-              ORDER BY c.relname, k.conname",
+              ORDER BY c.relname, k.conname',
             [$schema],
             false,
         ) as $row) {
@@ -200,7 +200,7 @@ final readonly class PgCatalogIntrospector
 
         $indexes = [];
         foreach ($db->select(
-            "SELECT c.relname, i.relname AS index_name,
+            'SELECT c.relname, i.relname AS index_name,
                     x.indisprimary, x.indisunique, x.indnullsnotdistinct, x.indisready, x.indisvalid,
                     pg_get_indexdef(i.oid) AS definition, pg_get_expr(x.indpred, x.indrelid) AS predicate
                FROM pg_catalog.pg_index x
@@ -208,7 +208,7 @@ final readonly class PgCatalogIntrospector
                JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               WHERE n.nspname = ?
-              ORDER BY c.relname, i.relname",
+              ORDER BY c.relname, i.relname',
             [$schema],
             false,
         ) as $row) {
@@ -226,12 +226,12 @@ final readonly class PgCatalogIntrospector
 
         $triggers = [];
         foreach ($db->select(
-            "SELECT c.relname, t.tgname, t.tgenabled::text AS tgenabled, pg_get_triggerdef(t.oid, false) AS definition
+            'SELECT c.relname, t.tgname, t.tgenabled::text AS tgenabled, pg_get_triggerdef(t.oid, false) AS definition
                FROM pg_catalog.pg_trigger t
                JOIN pg_catalog.pg_class c ON c.oid = t.tgrelid
                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
               WHERE n.nspname = ? AND NOT t.tgisinternal
-              ORDER BY c.relname, t.tgname",
+              ORDER BY c.relname, t.tgname',
             [$schema],
             false,
         ) as $row) {

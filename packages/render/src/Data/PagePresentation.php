@@ -10,7 +10,7 @@ namespace FlexCMS\Render\Data;
 final readonly class PagePresentation
 {
     /**
-     * @param list<BlockPresentation> $blocks
+     * @param  list<BlockPresentation>  $blocks
      */
     public function __construct(
         public string $pageId,

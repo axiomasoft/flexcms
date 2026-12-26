@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Editing;
 
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /** Host supplies W1 grant receipts for the immutable revision selected for publication. */
 interface PrepareImages

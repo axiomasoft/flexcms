@@ -14,12 +14,8 @@ use CoreX\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
-use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
-use FlexCMS\Content\Documents\PageBody;
-use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Delivery\Schema\ApplySchema;
@@ -28,6 +24,8 @@ use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\Delivery\Schema\SchemaReport;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -62,37 +60,58 @@ use RuntimeException;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
 use Studio\Pickup\Queries\RecordSnapshot;
 
-if (!class_exists(\FlexCMS\Content\ContentModule::class)) {
+if (! class_exists(ContentModule::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 abstract class ContentTestCase extends TestCase
 {
     protected const string INSTALL = '00000000-0000-7000-8000-000000000001';
+
     protected const string ACCOUNT = '00000000-0000-7000-8000-000000000002';
+
     protected const string EDITOR = '00000000-0000-7000-8000-000000000003';
+
     protected const string ADMIN = '00000000-0000-7000-8000-000000000004';
+
     protected const string OTHER = '00000000-0000-7000-8000-000000000005';
+
     protected const string SITE_A = '00000000-0000-7000-8000-000000000006';
+
     protected const string SITE_B = '00000000-0000-7000-8000-000000000007';
 
     protected string $repoRoot;
+
     protected string $profile;
+
     protected string $topology = '';
+
     protected string $workDir = '';
+
     protected string $workMarker = '';
+
     protected SiteScope $siteA;
+
     protected SiteScope $siteB;
+
     protected SiteUser $editorA;
+
     protected SiteUser $editorB;
+
     protected SiteUser $adminA;
+
     protected string $editorRoleId;
+
     protected DisposableDatabaseGuard $guard;
+
     protected ContentSchemaManifest $contentManifest;
+
     protected BlockRegistry $registry;
+
     /** @var array<string, mixed> */
     protected array $schemaMap = [];
+
     /** @var array<string, array<string, mixed>> */
     private static array $schemaMapCache = [];
 
@@ -105,7 +124,7 @@ abstract class ContentTestCase extends TestCase
             $app->register(ContentServiceProvider::class);
         });
         $app->make(Kernel::class)->bootstrap();
-        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+        if (! is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
             $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
         }
 
@@ -122,7 +141,7 @@ abstract class ContentTestCase extends TestCase
 
         $builtMap = getcwd().'/profiles/schema-map.json';
         $mapPath = is_file($builtMap) ? $builtMap : $this->repoRoot.'/profiles/schema-map.json';
-        if (!isset(self::$schemaMapCache[$mapPath])) {
+        if (! isset(self::$schemaMapCache[$mapPath])) {
             self::$schemaMapCache[$mapPath] = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
         }
         $this->schemaMap = self::$schemaMapCache[$mapPath];
@@ -154,7 +173,7 @@ abstract class ContentTestCase extends TestCase
     {
         $real = realpath($dir);
         $markerFile = $dir.'/.t09-disposable';
-        if ($real === false || $real !== $dir || !is_file($markerFile) || !hash_equals($token, (string) file_get_contents($markerFile))) {
+        if ($real === false || $real !== $dir || ! is_file($markerFile) || ! hash_equals($token, (string) file_get_contents($markerFile))) {
             throw new RuntimeException('disposable work directory marker required', 403);
         }
         $it = new \RecursiveIteratorIterator(
@@ -194,7 +213,7 @@ abstract class ContentTestCase extends TestCase
      * Applies `flexcms/content:tenant` through REAL T02 PlanSchema + ApplySchema + CompareSchema
      * using ONLY pinned `packages/content/schema-map.json`.
      *
-     * @return array{report: \FlexCMS\Delivery\Schema\SchemaReport, snapshot: SchemaCatalogSnapshot}
+     * @return array{report: SchemaReport, snapshot: SchemaCatalogSnapshot}
      */
     protected function applyContentSchemaSet(?ContentSchemaManifest $manifestOverride = null): array
     {
@@ -425,7 +444,7 @@ abstract class ContentTestCase extends TestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
 
     protected function resolveSite(string $host): SiteScope
@@ -495,7 +514,7 @@ abstract class ContentTestCase extends TestCase
 
     protected function seedStandardNodes(SiteScope $scope): void
     {
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $rows->createNode($scope, 'delivery', NodeKind::Page);
         $rows->createNode($scope, 'promo', NodeKind::Page);
         $rows->createNode($scope, 'weekly', NodeKind::Section);
@@ -552,7 +571,7 @@ abstract class ContentTestCase extends TestCase
     /**
      * Reads rows from a fresh independent PostgreSQL connection verifying a distinct backend PID.
      *
-     * @param array<string, mixed> $where
+     * @param  array<string, mixed>  $where
      * @return list<array<string, mixed>>
      */
     protected function readRowsInFreshConnection(string $table, array $where): array
@@ -605,6 +624,7 @@ abstract class ContentTestCase extends TestCase
 
         $verify = static function (PhysicalBinding $next): bool {
             app(PhysicalBindingVerifier::class)->verify($next, app(TenantContextResolver::class)->current(), DB::connection());
+
             return true;
         };
 

@@ -46,7 +46,7 @@ final class SchemaComposition
         $data = self::read($path);
         $moduleClass = $data['module'] ?? null;
         if (is_string($moduleClass) && class_exists($moduleClass)) {
-            $module = new $moduleClass();
+            $module = new $moduleClass;
             if (method_exists($module, 'schemaSetProviders')) {
                 return array_values($module->schemaSetProviders());
             }
@@ -56,7 +56,7 @@ final class SchemaComposition
 
     public static function directory(string $owner): string
     {
-        if (!isset(self::DIRECTORIES[$owner])) {
+        if (! isset(self::DIRECTORIES[$owner])) {
             throw new SchemaPlanException('unknown_owner', "Unknown local schema owner '{$owner}'.");
         }
 
@@ -77,7 +77,7 @@ final class SchemaComposition
             if (isset($rawSet['releases']) && is_array($rawSet['releases'])) {
                 $releaseKey = 'v'.$version;
                 $release = $rawSet['releases'][$releaseKey] ?? null;
-                if (!is_array($release)) {
+                if (! is_array($release)) {
                     throw new SchemaPlanException('set_metadata_mismatch', "Missing release '{$releaseKey}' for '{$owner}'.");
                 }
                 $prefix = (string) ($rawSet['tablePrefix'] ?? '');
@@ -112,11 +112,11 @@ final class SchemaComposition
                 || ($set['version'] ?? null) !== $version || ($set['connection'] ?? null) !== 'app'
                 || ($set['lifecycle'] ?? null) !== 'module' || ($set['scope'] ?? null) !== 'tenant'
                 || ($set['name'] ?? null) !== 'tenant' || ($set['drivers'] ?? null) !== ['pgsql']
-                || ($set['requires'] ?? null) !== [] || !is_array($set['prerequisiteSets'] ?? null)
+                || ($set['requires'] ?? null) !== [] || ! is_array($set['prerequisiteSets'] ?? null)
                 || empty($set['migrations']) || isset($spec['sets'][$id]) || in_array($id, $app['allowedSetIds'], true)) {
                 throw new SchemaPlanException('set_metadata_mismatch', "Invalid or duplicate module '{$id}'.");
             }
-            if (!preg_match('/^[a-z]{2,3}$/D', $prefix)
+            if (! preg_match('/^[a-z]{2,3}$/D', $prefix)
                 || ($spec['ownerPrefixes'][$owner] ?? $prefix) !== $prefix
                 || ($spec['packageTablePrefixes'][$owner] ?? [$prefix.'_']) !== [$prefix.'_']) {
                 throw new SchemaPlanException('prefix_conflict', "Invalid prefix for '{$owner}'.");
@@ -129,7 +129,7 @@ final class SchemaComposition
             foreach ($set['migrations'] as $migration) {
                 $name = $migration['migration'] ?? '';
                 $hash = $migration['sha256'] ?? '';
-                if ($name === '' || !preg_match('/^[a-f0-9]{64}$/D', $hash) || isset($app['migrationHashes'][$name])) {
+                if ($name === '' || ! preg_match('/^[a-f0-9]{64}$/D', $hash) || isset($app['migrationHashes'][$name])) {
                     throw new SchemaPlanException('migration_hash_mismatch', "Invalid or duplicate migration pin '{$name}'.");
                 }
                 $app['migrationHashes'][$name] = $hash;
@@ -150,12 +150,12 @@ final class SchemaComposition
         foreach ($deltas as $owner => $delta) {
             $id = $owner.':tenant';
             foreach ($delta->schemaTables() as $table) {
-                if (!str_starts_with($table, $spec['ownerPrefixes'][$owner].'_')) {
+                if (! str_starts_with($table, $spec['ownerPrefixes'][$owner].'_')) {
                     throw new SchemaPlanException('foreign_prefix', "Foreign table '{$table}' in '{$id}'.");
                 }
             }
             foreach ($spec['sets'][$id]['prerequisiteSets'] as $required) {
-                if (!in_array($required, $app['allowedSetIds'], true)) {
+                if (! in_array($required, $app['allowedSetIds'], true)) {
                     throw new SchemaPlanException('missing_prerequisite', "Missing '{$required}' required by '{$id}'.");
                 }
             }
@@ -170,7 +170,7 @@ final class SchemaComposition
     public static function verifyFiles(array $modules, string $root): void
     {
         foreach ($modules as $owner => $module) {
-            if (!preg_match('/^[a-f0-9]{64}$/D', $module['deltaDigest'] ?? '')
+            if (! preg_match('/^[a-f0-9]{64}$/D', $module['deltaDigest'] ?? '')
                 || ($module['files'] ?? null) !== self::filePins($root, $owner)) {
                 throw new SchemaPlanException('catalog_baseline_corrupt', "Package map mismatch for '{$owner}'.");
             }
@@ -182,13 +182,13 @@ final class SchemaComposition
     {
         $directory = $root.'/'.self::directory($owner);
         $files = ['schema-map.json'];
-        if (!in_array($owner, ['flexcms/content', 'studio/pickup'], true)) {
+        if (! in_array($owner, ['flexcms/content', 'studio/pickup'], true)) {
             $files[] = 'schema-delta.json';
         }
         $pins = [];
         foreach ($files as $file) {
             $path = $directory.'/'.$file;
-            if (!is_file($path) || !is_string($pin = hash_file('sha256', $path))) {
+            if (! is_file($path) || ! is_string($pin = hash_file('sha256', $path))) {
                 throw new SchemaPlanException('catalog_baseline_corrupt', "Missing map for '{$owner}'.");
             }
             $pins[$file] = $pin;
@@ -199,7 +199,7 @@ final class SchemaComposition
 
     private static function read(string $path): array
     {
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             throw new SchemaPlanException('catalog_baseline_missing', "Missing package map '{$path}'.");
         }
 

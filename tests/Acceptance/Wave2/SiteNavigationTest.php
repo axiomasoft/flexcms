@@ -6,25 +6,56 @@ namespace Tests\Acceptance\Wave2;
 
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
-use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
-use FlexCMS\Sites\{ResolveSite, SiteInput, SitesModule};
-use Illuminate\Database\Events\QueryExecuted;
-use Packman\Schema\Contracts\Migration\SchemaMigrator;
-use FlexCMS\Content\{CreateMenu, CreatePage, SaveDraft, SealRequest, SealRevision};
-use FlexCMS\Content\Documents\{DocumentKey, InternalLink, MenuBody, NodeKind, PageBody, Slot};
+use CoreX\Context\Laravel\DatabaseScopeControl;
+use FlexCMS\Content\CreateMenu;
+use FlexCMS\Content\CreatePage;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\InternalLink;
+use FlexCMS\Content\Documents\MenuBody;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\ReferenceSet;
+use FlexCMS\Content\Documents\Revision;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\DraftPatch;
+use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Publication\Data\{ChangeSet, PublicationCandidate, PublishInput, RouteContributions, RouteEntry};
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\ExpectedHead;
+use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\PublicationCandidate;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\Data\RouteContributions;
+use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Sites\Auth\SiteUserProvider;
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 
@@ -42,6 +73,7 @@ final class SiteNavigationTest extends PublicationTestCase
     {
         return $this->asPublisherA(function () use ($id): int {
             $draft = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, $id, 'ru'));
+
             return app(SealRevision::class)->handle($this->siteA, app(Viewer::class),
                 new SealRequest($id, 'ru', $draft->version))->revision;
         });
@@ -64,7 +96,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->asPublisherA(fn () => $work(Livewire::test(EditPage::class, ['nodeId' => $id])));
     }
 
-    public function testParentChoiceSurvivesFormRoundTripAndDirectPatch(): void
+    public function test_parent_choice_survives_form_round_trip_and_direct_patch(): void
     {
         $parent = $this->createPage('Parent', 'parent');
         $child = $this->createPage('Child', 'child');
@@ -80,7 +112,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testHomeNestedMenuRenameSingleHopAndRollbackGeneration(): void
+    public function test_home_nested_menu_rename_single_hop_and_rollback_generation(): void
     {
         $home = $this->createPage('Home', 'landing');
         $parent = $this->createPage('Company', 'company');
@@ -139,7 +171,7 @@ final class SiteNavigationTest extends PublicationTestCase
                 $nodes = [];
                 foreach (array_replace($g3->manifest->nodes, $replacement) as $id => $revisions) {
                     $nodes[$id][$locale] = $rows->read($this->siteA,
-                        new \FlexCMS\Content\Documents\RevisionKey(new DocumentKey($this->siteA, $id, 'ru'), $revisions['ru']));
+                        new RevisionKey(new DocumentKey($this->siteA, $id, 'ru'), $revisions['ru']));
                 }
                 $previous = array_map(fn (RouteEntry $entry) => new RouteEntry(
                     siteId: $entry->siteId, locale: $locale, generation: $entry->generation,
@@ -181,7 +213,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testFirstMenuDiscardBeforeSealCanReopenAndSave(): void
+    public function test_first_menu_discard_before_seal_can_reopen_and_save(): void
     {
         $home = $this->createPage('Home', 'home');
         $this->edit($home, fn ($ui) => $ui->call('openMenu')->assertStatus(200)
@@ -220,7 +252,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testMenuResumeAfterDiscardPreservesAndReordersSelectedRevision(): void
+    public function test_menu_resume_after_discard_preserves_and_reorders_selected_revision(): void
     {
         $home = $this->createPage('Home', 'home');
         $child = $this->createPage('Child', 'child');
@@ -241,7 +273,7 @@ final class SiteNavigationTest extends PublicationTestCase
             $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
             self::assertSame([$child, $home], array_map(fn ($item) => $item->targetNodeId, $rows->readDraft($this->siteA, $key)->body->items));
             self::assertSame([$home, $child], array_map(fn ($item) => $item->targetNodeId,
-                $rows->read($this->siteA, new \FlexCMS\Content\Documents\RevisionKey($key, $revision))->body->items));
+                $rows->read($this->siteA, new RevisionKey($key, $revision))->body->items));
         });
         $this->seal('main-menu');
         $this->flushSession();
@@ -256,7 +288,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testLegacyMenuCanBeReadRepairedAndPublishedWithoutUnsafeHref(): void
+    public function test_legacy_menu_can_be_read_repaired_and_published_without_unsafe_href(): void
     {
         $home = $this->createPage('Home', 'home');
         $homeRevision = $this->seal($home);
@@ -266,18 +298,19 @@ final class SiteNavigationTest extends PublicationTestCase
             $rows = app(DocumentRows::class);
             $rows->createNode($this->siteA, 'main-menu', NodeKind::Menu);
             $key = new DocumentKey($this->siteA, 'main-menu', 'ru');
-            $revisionKey = new \FlexCMS\Content\Documents\RevisionKey($key, 1);
+            $revisionKey = new RevisionKey($key, 1);
             $body = new MenuBody([new InternalLink('Safe', null, 'https://docs.example.test/help'),
                 new InternalLink('Legacy unsafe', null, 'https://docs.example.test/help center')]);
-            $document = new \FlexCMS\Content\Documents\DraftDocument(1, 1, NodeKind::Menu, $key, 1, null, $body);
+            $document = new DraftDocument(1, 1, NodeKind::Menu, $key, 1, null, $body);
             $hash = $document->canonicalHash();
             $rows->save($this->siteA, $document,
-                new \FlexCMS\Content\Editing\DraftReceipt('main-menu', 'ru', 1, null, 'legacy-seed', $hash, $hash, false),
+                new DraftReceipt('main-menu', 'ru', 1, null, 'legacy-seed', $hash, $hash, false),
                 $this->publisherA->principalId(), 0);
             self::assertSame($body->toArray(), $rows->readDraft($this->siteA, $key)->body->toArray());
-            $rows->append($this->siteA, new \FlexCMS\Content\Documents\Revision($revisionKey, 1, 1, NodeKind::Menu,
+            $rows->append($this->siteA, new Revision($revisionKey, 1, 1, NodeKind::Menu,
                 $body, $this->publisherA->principalId(), 'legacy-fixture', $document->canonicalHash($revisionKey->label(NodeKind::Menu)),
-                new \DateTimeImmutable()), new \FlexCMS\Content\Documents\ReferenceSet());
+                new \DateTimeImmutable), new ReferenceSet);
+
             return $revisionKey;
         });
         $historical = DB::table('cms_revisions')->where('node_id', 'main-menu')->get()->toJson();
@@ -308,14 +341,14 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->asPublisherA(function () use ($candidate): void {
             $data = $candidate->manifest->toArray();
             $data['nodes']['main-menu']['ru'] = 1;
-            $manifest = \FlexCMS\Publication\Data\Manifest::fromArray($data);
+            $manifest = Manifest::fromArray($data);
             DB::transaction(function () use ($candidate, $manifest): void {
-                $rows = app(\FlexCMS\Publication\Internal\GenerationRows::class);
+                $rows = app(GenerationRows::class);
                 $rows->ensureHead($this->siteA);
                 $rows->insertGeneration($this->siteA, $manifest, 'legacy-generation', str_repeat('1', 64),
-                    $this->publisherA->principalId(), str_repeat('2', 64), (string) \Illuminate\Support\Str::uuid7(), new \DateTimeImmutable());
+                    $this->publisherA->principalId(), str_repeat('2', 64), (string) Str::uuid7(), new \DateTimeImmutable);
                 $rows->insertRoutes($this->siteA, 1, $candidate->routeMap);
-                self::assertTrue($rows->advance($this->siteA, new \FlexCMS\Publication\Data\ExpectedHead(null), $manifest));
+                self::assertTrue($rows->advance($this->siteA, new ExpectedHead(null), $manifest));
             });
         });
         $this->get('https://a.test/')->assertStatus(200)->assertSee('https://docs.example.test/help', false)
@@ -335,7 +368,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testInvalidTargetsDangerousLinksAndAuthorizationBeforePayload(): void
+    public function test_invalid_targets_dangerous_links_and_authorization_before_payload(): void
     {
         $id = $this->createPage('Home', 'home');
         $this->asPublisherA(fn () => app(CreateMenu::class)->handle($this->siteA, app(Viewer::class), 'ru'));
@@ -375,7 +408,7 @@ final class SiteNavigationTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testPreparationRejectsCyclesDanglingMenusAndAllReservedOwners(): void
+    public function test_preparation_rejects_cycles_dangling_menus_and_all_reserved_owners(): void
     {
         $a = $this->sealDocument('a', NodeKind::Page, new PageBody('b', 'a', [], ['main' => new Slot('main', [])]));
         $b = $this->sealDocument('b', NodeKind::Page, new PageBody('a', 'b', [], ['main' => new Slot('main', [])]));
@@ -415,7 +448,7 @@ final class SiteNavigationTest extends PublicationTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testTwoInstallationsWithSameIdsAndPathsStayIsolatedInOneProcess(): void
+    public function test_two_installations_with_same_ids_and_paths_stay_isolated_in_one_process(): void
     {
         $originalDb = config('database.connections.pgsql.database');
         $otherDb = (string) getenv('T36_OTHER_DATABASE');
@@ -450,7 +483,7 @@ final class SiteNavigationTest extends PublicationTestCase
                 'studio/pickup:tenant', 'flexcms/publication:tenant'], 'pgsql');
             $otherInstall = '00000000-0000-7000-8000-000000000099';
             $otherAccount = '00000000-0000-7000-8000-000000000098';
-            app(\CoreX\Context\Laravel\DatabaseScopeControl::class)->register($otherAccount, $binding);
+            app(DatabaseScopeControl::class)->register($otherAccount, $binding);
             $topology = json_decode($originalTopology, true, flags: JSON_THROW_ON_ERROR);
             $topology['installation'] = $otherInstall;
             $topology['appDatabase'] = $otherDb;
@@ -463,7 +496,7 @@ final class SiteNavigationTest extends PublicationTestCase
                 'account_incarnation' => $binding->accountIncarnation, 'restore_epoch' => $binding->restoreEpoch,
                 'stage' => 'installing', 'desired_release' => 'b1', 'active_release' => 'b1']);
             // Use the real install port and real role administration, retaining physical verification.
-            app()->instance('request', \Illuminate\Http\Request::create('https://c.test/'));
+            app()->instance('request', Request::create('https://c.test/'));
             VerifiedInstall::run(function ($install): void {
                 $receipt = app(CreateFirstSite::class)->handle($install, new SiteSeed(self::SITE_A, 'c.test'));
                 app(CreateFirstAdmin::class)->handle($install, new FirstAdminInput($receipt->key, 'admin-c', 'synthetic-c'));
@@ -514,7 +547,7 @@ final class SiteNavigationTest extends PublicationTestCase
         }
     }
 
-    public function testMenuCreationRollbackUsesRealPostgresAndLeavesNoTickets(): void
+    public function test_menu_creation_rollback_uses_real_postgres_and_leaves_no_tickets(): void
     {
         $armed = true;
         $failure = new \RuntimeException('t36-rollback');

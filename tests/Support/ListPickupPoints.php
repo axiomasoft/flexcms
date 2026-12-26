@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use FlexCMS\Sites\{ActionRequest, Authorize, Denied, SiteScope, Viewer, ViewerKind};
+use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexCMS\Sites\ViewerKind;
 
 final readonly class ListPickupPoints
 {
@@ -24,7 +29,7 @@ final readonly class ListPickupPoints
         $decision = $this->authorize->handle($scope, $viewer, $action);
         $decision->enforce();
         if ($decision->permittedFields !== $action->fields) {
-            throw new Denied();
+            throw new Denied;
         }
 
         return new PointList($this->source->read($scope, $selection->ids, ['id', 'title', 'address']));

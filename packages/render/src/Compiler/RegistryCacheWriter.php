@@ -29,8 +29,8 @@ final class RegistryCacheWriter
 {
     public function assertReleaseNotExists(ReleaseInputs $inputs): void
     {
-        $assetsDir = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
-        $bladeDir = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
+        $assetsDir = $inputs->publicAssetsDir.DIRECTORY_SEPARATOR.$inputs->releaseId;
+        $bladeDir = $inputs->bladeCacheDir.DIRECTORY_SEPARATOR.$inputs->releaseId;
 
         if (file_exists($inputs->cacheFile) || is_dir($assetsDir) || is_dir($bladeDir)) {
             throw new DomainException("release_already_exists:{$inputs->releaseId}");
@@ -47,10 +47,10 @@ final class RegistryCacheWriter
     }
 
     /**
-     * @param array<string, BlockSpec> $blocks
-     * @param array<string, array<string, mixed>> $themes
-     * @param array<string, array<string, mixed>> $projects
-     * @param array<string, mixed> $themeply
+     * @param  array<string, BlockSpec>  $blocks
+     * @param  array<string, array<string, mixed>>  $themes
+     * @param  array<string, array<string, mixed>>  $projects
+     * @param  array<string, mixed>  $themeply
      * @param array{
      *     themeAssets: array<string, array<string, mixed>>,
      *     assetEntries: array<string, array<string, mixed>>,
@@ -60,8 +60,8 @@ final class RegistryCacheWriter
      *     orderedAssetKeys: list<string>,
      *     orderedJsKeys: list<string>
      * } $collectedAssets
-     * @param list<CompatibilityEntry> $compatibility
-     * @param array<string, string> $rootMap
+     * @param  list<CompatibilityEntry>  $compatibility
+     * @param  array<string, string>  $rootMap
      */
     public function publish(
         ReleaseInputs $inputs,
@@ -74,11 +74,11 @@ final class RegistryCacheWriter
         array $rootMap,
     ): BlockRegistry {
         $nonce = bin2hex(random_bytes(6));
-        $bladeTarget = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
-        $assetsTarget = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . $inputs->releaseId;
-        $bladeStaging = $inputs->bladeCacheDir . DIRECTORY_SEPARATOR . '.staging-' . $inputs->releaseId . '-' . $nonce;
-        $assetsStaging = $inputs->publicAssetsDir . DIRECTORY_SEPARATOR . '.staging-' . $inputs->releaseId . '-' . $nonce;
-        $cacheStaging = $inputs->cacheFile . '.staging-' . $nonce;
+        $bladeTarget = $inputs->bladeCacheDir.DIRECTORY_SEPARATOR.$inputs->releaseId;
+        $assetsTarget = $inputs->publicAssetsDir.DIRECTORY_SEPARATOR.$inputs->releaseId;
+        $bladeStaging = $inputs->bladeCacheDir.DIRECTORY_SEPARATOR.'.staging-'.$inputs->releaseId.'-'.$nonce;
+        $assetsStaging = $inputs->publicAssetsDir.DIRECTORY_SEPARATOR.'.staging-'.$inputs->releaseId.'-'.$nonce;
+        $cacheStaging = $inputs->cacheFile.'.staging-'.$nonce;
 
         $movedBlade = false;
         $movedAssets = false;
@@ -132,7 +132,7 @@ final class RegistryCacheWriter
                     themeply: $releaseAssets->themeply,
                     themeAssets: $releaseAssets->themeAssets,
                     entries: $releaseAssets->entries,
-                    manifestRelativePath: basename($assetsStaging) . '/manifest.json',
+                    manifestRelativePath: basename($assetsStaging).'/manifest.json',
                     publicAssetsDir: $inputs->publicAssetsDir,
                     manifest: $releaseAssets->manifest,
                     jsEntries: $releaseAssets->jsEntries,
@@ -149,12 +149,12 @@ final class RegistryCacheWriter
             $lockHandle = $this->acquirePublishLock($inputs);
             $this->assertReleaseNotExists($inputs);
 
-            if (!@rename($bladeStaging, $bladeTarget)) {
+            if (! @rename($bladeStaging, $bladeTarget)) {
                 throw new RuntimeException("release_write_failed:rename_blade:{$bladeTarget}");
             }
             $movedBlade = true;
 
-            if (!@rename($assetsStaging, $assetsTarget)) {
+            if (! @rename($assetsStaging, $assetsTarget)) {
                 throw new RuntimeException("release_write_failed:rename_assets:{$assetsTarget}");
             }
             $movedAssets = true;
@@ -202,10 +202,10 @@ final class RegistryCacheWriter
     /**
      * Precompiles every reachable template into staging for both Public and Preview modes and verifies PHP tokens.
      *
-     * @param array<string, BlockSpec> $blocks
-     * @param array<string, array<string, mixed>> $themes
-     * @param array<string, array<string, mixed>> $projects
-     * @param array<string, string> $rootMap
+     * @param  array<string, BlockSpec>  $blocks
+     * @param  array<string, array<string, mixed>>  $themes
+     * @param  array<string, array<string, mixed>>  $projects
+     * @param  array<string, string>  $rootMap
      * @return array<string, array<string, array{path: string, sha256: string, bytes: int}>>
      */
     private function warmBladeTemplates(
@@ -237,12 +237,12 @@ final class RegistryCacheWriter
             }
         }
 
-        $compiler = new BladeCompiler(new Filesystem(), $inputs->bladeCacheDir);
+        $compiler = new BladeCompiler(new Filesystem, $inputs->bladeCacheDir);
         $compiled = [];
 
         foreach ([RenderMode::Public, RenderMode::Preview] as $mode) {
-            $relModeDir = $inputs->releaseId . '/' . $mode->value;
-            $stagingModeDir = $bladeStaging . DIRECTORY_SEPARATOR . $mode->value;
+            $relModeDir = $inputs->releaseId.'/'.$mode->value;
+            $stagingModeDir = $bladeStaging.DIRECTORY_SEPARATOR.$mode->value;
             $this->ensureDirectory($stagingModeDir);
             $compiled[$mode->value] = [];
 
@@ -254,20 +254,20 @@ final class RegistryCacheWriter
                 );
                 $expectedHash = $entry['sourceHash'];
                 $actualSource = (string) file_get_contents($abs);
-                if (!hash_equals($expectedHash, hash('sha256', $actualSource))) {
+                if (! hash_equals($expectedHash, hash('sha256', $actualSource))) {
                     throw new DomainException("template_digest_mismatch:{$entry['path']}");
                 }
 
-                $id = sha1($inputs->releaseId . '|' . $mode->value . '|' . $entry['rootAlias'] . '|' . $entry['path'] . '|' . $expectedHash);
-                $relFile = $relModeDir . '/' . $id . '.php';
-                $target = $stagingModeDir . DIRECTORY_SEPARATOR . $id . '.php';
+                $id = sha1($inputs->releaseId.'|'.$mode->value.'|'.$entry['rootAlias'].'|'.$entry['path'].'|'.$expectedHash);
+                $relFile = $relModeDir.'/'.$id.'.php';
+                $target = $stagingModeDir.DIRECTORY_SEPARATOR.$id.'.php';
                 $php = "<?php /* release={$inputs->releaseId} mode={$mode->value} hash={$expectedHash} */ ?>\n"
-                    . $compiler->compileString($actualSource);
+                    .$compiler->compileString($actualSource);
 
                 PhpToken::tokenize($php, TOKEN_PARSE);
                 $this->writeCheckedFile($target, $php);
 
-                $compiled[$mode->value][$entry['rootAlias'] . ':' . $entry['path']] = [
+                $compiled[$mode->value][$entry['rootAlias'].':'.$entry['path']] = [
                     'path' => $relFile,
                     'sha256' => hash('sha256', $php),
                     'bytes' => strlen($php),
@@ -279,7 +279,7 @@ final class RegistryCacheWriter
     }
 
     /**
-     * @param array<string, mixed> $themeply
+     * @param  array<string, mixed>  $themeply
      * @param array{
      *     themeAssets: array<string, array<string, mixed>>,
      *     assetEntries: array<string, array<string, mixed>>,
@@ -310,7 +310,7 @@ final class RegistryCacheWriter
 
         foreach ($themeAssets as $themeKey => $entry) {
             $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
-            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $targetFile = $assetsStaging.DIRECTORY_SEPARATOR.$entry['fileName'];
             $this->writeCheckedFile($targetFile, $entry['inlineContent'], $entry['sha256']);
             unset($entry['inlineContent']);
             $entry['publicPath'] = $publicPath;
@@ -323,7 +323,7 @@ final class RegistryCacheWriter
         foreach ($collected['orderedAssetKeys'] as $key) {
             $entry = $assetEntries[$key];
             $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
-            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $targetFile = $assetsStaging.DIRECTORY_SEPARATOR.$entry['fileName'];
             $this->copyCheckedFile($assetSourcePaths[$key], $targetFile, $entry['sha256'], (int) $entry['bytes']);
             $entry['publicPath'] = $publicPath;
             $entry['order'] = $order++;
@@ -338,7 +338,7 @@ final class RegistryCacheWriter
         foreach ($collected['orderedJsKeys'] as $key) {
             $entry = $jsEntries[$key];
             $publicPath = "/assets/{$inputs->releaseId}/{$entry['fileName']}";
-            $targetFile = $assetsStaging . DIRECTORY_SEPARATOR . $entry['fileName'];
+            $targetFile = $assetsStaging.DIRECTORY_SEPARATOR.$entry['fileName'];
             $this->copyCheckedFile($assetSourcePaths[$key], $targetFile, $entry['sha256'], (int) $entry['bytes']);
             $entry['publicPath'] = $publicPath;
             $entry['order'] = $jsOrder++;
@@ -362,8 +362,8 @@ final class RegistryCacheWriter
             'javascript' => $publicJsEntries,
         ];
 
-        $manifestJson = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
-        $this->writeCheckedFile($assetsStaging . DIRECTORY_SEPARATOR . 'manifest.json', $manifestJson);
+        $manifestJson = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+        $this->writeCheckedFile($assetsStaging.DIRECTORY_SEPARATOR.'manifest.json', $manifestJson);
 
         return new ReleaseAssets(
             releaseId: $inputs->releaseId,
@@ -372,7 +372,7 @@ final class RegistryCacheWriter
             themeply: $manifest['themeply'],
             themeAssets: $themeAssets,
             entries: $resolvedEntries,
-            manifestRelativePath: $inputs->releaseId . '/manifest.json',
+            manifestRelativePath: $inputs->releaseId.'/manifest.json',
             publicAssetsDir: $inputs->publicAssetsDir,
             manifest: $manifest,
             jsEntries: $resolvedJsEntries,
@@ -382,7 +382,7 @@ final class RegistryCacheWriter
     /**
      * Strips server paths so public/assets/<release>/manifest.json exposes only public asset metadata.
      *
-     * @param array<string, mixed> $entry
+     * @param  array<string, mixed>  $entry
      * @return array<string, mixed>
      */
     private function toPublicAssetRecord(array $entry): array
@@ -401,12 +401,12 @@ final class RegistryCacheWriter
     }
 
     /**
-     * @param array<string, mixed> $payload
+     * @param  array<string, mixed>  $payload
      */
     private function writeRegistryCache(string $cacheFile, array $payload): void
     {
         $this->ensureDirectory(dirname($cacheFile));
-        $export = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($payload, true) . ";\n";
+        $export = "<?php\n\ndeclare(strict_types=1);\n\nreturn ".var_export($payload, true).";\n";
         $this->writeCheckedFile($cacheFile, $export);
     }
 
@@ -420,13 +420,13 @@ final class RegistryCacheWriter
         $cacheDir = dirname($inputs->cacheFile);
         $this->ensureDirectory($cacheDir);
         $realCacheDir = realpath($cacheDir) ?: $cacheDir;
-        $lockKey = hash('sha256', $realCacheDir . '|' . basename($inputs->cacheFile));
-        $lockPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'flexcms-publish-' . $lockKey . '.lock';
+        $lockKey = hash('sha256', $realCacheDir.'|'.basename($inputs->cacheFile));
+        $lockPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'flexcms-publish-'.$lockKey.'.lock';
         $handle = @fopen($lockPath, 'c+');
-        if (!is_resource($handle)) {
+        if (! is_resource($handle)) {
             throw new RuntimeException("release_write_failed:lock_open:{$lockPath}");
         }
-        if (!@flock($handle, LOCK_EX)) {
+        if (! @flock($handle, LOCK_EX)) {
             @fclose($handle);
             throw new RuntimeException("release_write_failed:lock_acquire:{$lockPath}");
         }
@@ -438,6 +438,7 @@ final class RegistryCacheWriter
     {
         if (@link($cacheStaging, $cacheTarget)) {
             @unlink($cacheStaging);
+
             return;
         }
 
@@ -445,7 +446,7 @@ final class RegistryCacheWriter
             throw new DomainException("release_already_exists:{$cacheTarget}");
         }
 
-        if (!@rename($cacheStaging, $cacheTarget)) {
+        if (! @rename($cacheStaging, $cacheTarget)) {
             throw new RuntimeException("release_write_failed:rename_cache:{$cacheTarget}");
         }
     }
@@ -455,7 +456,7 @@ final class RegistryCacheWriter
         if (is_dir($dir)) {
             return;
         }
-        if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
+        if (! @mkdir($dir, 0755, true) && ! is_dir($dir)) {
             throw new RuntimeException("release_write_failed:mkdir:{$dir}");
         }
     }
@@ -468,7 +469,7 @@ final class RegistryCacheWriter
         }
         if ($expectedSha !== null) {
             $actual = hash_file('sha256', $target);
-            if ($actual === false || !hash_equals($expectedSha, $actual)) {
+            if ($actual === false || ! hash_equals($expectedSha, $actual)) {
                 throw new RuntimeException("release_write_failed:digest:{$target}");
             }
         }
@@ -476,27 +477,27 @@ final class RegistryCacheWriter
 
     private function copyCheckedFile(string $source, string $target, string $expectedSha, int $expectedBytes): void
     {
-        if (!@copy($source, $target)) {
+        if (! @copy($source, $target)) {
             throw new RuntimeException("release_write_failed:copy:{$target}");
         }
         $actualBytes = @filesize($target);
         $actualSha = @hash_file('sha256', $target);
-        if ($actualBytes !== $expectedBytes || $actualSha === false || !hash_equals($expectedSha, $actualSha)) {
+        if ($actualBytes !== $expectedBytes || $actualSha === false || ! hash_equals($expectedSha, $actualSha)) {
             throw new RuntimeException("release_write_failed:verify_copy:{$target}");
         }
     }
 
     /**
-     * @param array<string, array<string, array{path: string, sha256: string, bytes: int}>> $compiledViews
+     * @param  array<string, array<string, array{path: string, sha256: string, bytes: int}>>  $compiledViews
      * @return array<string, array<string, array{path: string, sha256: string, bytes: int}>>
      */
     private function remapCompiledPathsForStaging(array $compiledViews, string $releaseId, string $stagingDirName): array
     {
-        $prefix = $releaseId . '/';
+        $prefix = $releaseId.'/';
         $remapped = [];
         foreach ($compiledViews as $mode => $entries) {
             foreach ($entries as $key => $meta) {
-                $meta['path'] = $stagingDirName . '/' . substr($meta['path'], strlen($prefix));
+                $meta['path'] = $stagingDirName.'/'.substr($meta['path'], strlen($prefix));
                 $remapped[$mode][$key] = $meta;
             }
         }
@@ -506,7 +507,7 @@ final class RegistryCacheWriter
 
     private function removeDirectory(string $dir): void
     {
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             return;
         }
         $iterator = new RecursiveIteratorIterator(
@@ -514,7 +515,7 @@ final class RegistryCacheWriter
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($iterator as $item) {
-            if ($item->isLink() || !$item->isDir()) {
+            if ($item->isLink() || ! $item->isDir()) {
                 @unlink($item->getPathname());
             } else {
                 @rmdir($item->getPathname());

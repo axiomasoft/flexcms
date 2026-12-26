@@ -1,8 +1,12 @@
 <?php
+
 declare(strict_types=1);
+
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
+use App\Bridge\Boot\ProfileServiceProvider;
+use FlexCMS\Extensions\ExtensionsServiceProvider;
 
 require_once __DIR__.'/CompileProfile.php';
 
@@ -28,7 +32,7 @@ final class InspectBoot
         $registrations = $facts['registrations'];
         if ($plan->release !== []) {
             $optional = is_array($plan->release['optionalProviders'] ?? null) ? $plan->release['optionalProviders'] : [];
-            $host = [...$plan->release['providers'], ...$optional, \FlexCMS\Extensions\ExtensionsServiceProvider::class];
+            $host = [...$plan->release['providers'], ...$optional, ExtensionsServiceProvider::class];
             array_push($loaded, ...$host);
             foreach (array_keys($plan->schemaModules) as $owner) {
                 $schema[] = $owner.':tenant';
@@ -36,7 +40,7 @@ final class InspectBoot
             sort($schema, SORT_STRING);
             // Check the additional registrations separately and keep the pinned framework trace intact.
             $extra = array_filter($registrations, static fn ($row) => in_array($row[1], $host, true));
-            if (array_values($extra) !== array_map(static fn ($class) => [\App\Bridge\Boot\ProfileServiceProvider::class, $class, false], $host)) {
+            if (array_values($extra) !== array_map(static fn ($class) => [ProfileServiceProvider::class, $class, false], $host)) {
                 $errors[] = 'host registration trace drift';
             }
             $registrations = array_values(array_diff_key($registrations, $extra));
@@ -58,10 +62,10 @@ final class InspectBoot
             $expectedPlugins += $expected['releasePlugins'] ?? [];
         }
         foreach ([
-            'profile'=>$plan->profile, 'modules'=>$modules, 'discovery'=>$modules,
-            'allowed'=>false, 'gate'=>$expected['gate'], 'lifecycle'=>$expected['lifecycle'],
-            'plugins'=>$expectedPlugins, 'deferred'=>[],
-            'schema'=>$schema,
+            'profile' => $plan->profile, 'modules' => $modules, 'discovery' => $modules,
+            'allowed' => false, 'gate' => $expected['gate'], 'lifecycle' => $expected['lifecycle'],
+            'plugins' => $expectedPlugins, 'deferred' => [],
+            'schema' => $schema,
         ] as $key => $value) {
             if (($facts[$key] ?? null) !== $value) {
                 $errors[] = "unexpected $key";
@@ -79,7 +83,7 @@ final class InspectBoot
             'commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing',
             'commerz-sales', 'commerz-shipping', 'storefront',
         ] : [];
-        if (!is_array($keys) || array_diff(['corex','corex-access','packman','modules'], $keys)
+        if (! is_array($keys) || array_diff(['corex', 'corex-access', 'packman', 'modules'], $keys)
             || array_values(preg_grep('/^commerz\b|^storefront$/i', $keys)) !== $commerce) {
             $errors[] = 'unexpected configKeys';
         }
@@ -87,6 +91,7 @@ final class InspectBoot
         if ($plan->profile !== 'store' && preg_match('~commerz|storefront~i', json_encode($facts))) {
             $errors[] = 'commerce outside store';
         }
+
         return new BootDiff($errors);
     }
 }

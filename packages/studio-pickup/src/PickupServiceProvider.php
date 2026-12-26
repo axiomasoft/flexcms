@@ -24,11 +24,11 @@ final class PickupServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        SchemaExtensions::registerProviders($this->app, ...(new PickupModule())->schemaSetProviders());
+        SchemaExtensions::registerProviders($this->app, ...(new PickupModule)->schemaSetProviders());
 
         if (interface_exists(BlockPreviewProvider::class) && class_exists(BlockPreviewRegistry::class)) {
             $this->app->afterResolving(BlockPreviewRegistry::class, static function (BlockPreviewRegistry $registry): void {
-                $registry->register(new PickupPointsPreviewProvider());
+                $registry->register(new PickupPointsPreviewProvider);
             });
         }
         if (interface_exists(BlockSnapshotProvider::class) && class_exists(BlockSnapshotRegistry::class)) {
@@ -39,7 +39,7 @@ final class PickupServiceProvider extends ServiceProvider
         }
         if (interface_exists(BlockApiProjector::class) && class_exists(BlockApiProjectorRegistry::class)) {
             $this->app->afterResolving(BlockApiProjectorRegistry::class, static function (BlockApiProjectorRegistry $registry): void {
-                $registry->register(new PickupPointsApiProjector());
+                $registry->register(new PickupPointsApiProjector);
             });
         }
     }

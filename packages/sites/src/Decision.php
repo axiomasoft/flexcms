@@ -15,7 +15,7 @@ final readonly class Decision
 
     public function enforce(): void
     {
-        if (!$this->allowed) {
+        if (! $this->allowed) {
             throw new Denied($this->reason, $this->reason === 'hidden' ? 404 : 403);
         }
     }

@@ -22,7 +22,6 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
-use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 /**
@@ -38,7 +37,7 @@ final class PublicationAuthorizer
         Viewer $viewer,
         string $right = 'publish',
     ): SiteUser {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || !app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
             throw new PublicationException('hidden', 404, 'SiteScope binding mismatch.');
         }
 
@@ -48,7 +47,7 @@ final class PublicationAuthorizer
             throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Site scope is no longer current.', previous: $e);
         }
 
-        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
+        if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
             throw new PublicationException('forbidden', 403, 'Sites module is inactive.');
         }
 
@@ -65,12 +64,12 @@ final class PublicationAuthorizer
         }
 
         $principal = auth()->user();
-        if (!$principal instanceof SiteUser || $principal->scope != $scope) {
+        if (! $principal instanceof SiteUser || $principal->scope != $scope) {
             throw new PublicationException('forbidden', 403, 'Authenticated principal does not belong to current site.');
         }
 
         $checker = app(AccessChecker::class);
-        if (!$checker->allowed($principal, SitesModule::NODE, $right)) {
+        if (! $checker->allowed($principal, SitesModule::NODE, $right)) {
             throw new PublicationException('forbidden', 403, "Right '{$right}' is denied for principal.");
         }
 
@@ -85,7 +84,7 @@ final class PublicationAuthorizer
      * - Under Scope::Own, every affected document MUST belong to the principal (authorId === principalId).
      * - Under Dept / DeptTree (no supported record mapping), fails closed with 403.
      *
-     * @param list<Revision> $affectedRevisions
+     * @param  list<Revision>  $affectedRevisions
      */
     public function assertDocumentsAllowed(
         SiteScope $scope,
@@ -122,7 +121,7 @@ final class PublicationAuthorizer
             if ($siteNode === null && preg_match('/^page-[a-f0-9]{64}$/D', $nodeId)) {
                 throw new PublicationException('media_consumer_unbound', 409, 'Content page has no Sites consumer binding.');
             }
-            if ($siteNode !== null && !$checker->canOnRecord($principal, $right, $siteNode)) {
+            if ($siteNode !== null && ! $checker->canOnRecord($principal, $right, $siteNode)) {
                 throw new PublicationException(
                     'forbidden',
                     403,
@@ -152,7 +151,7 @@ final class PublicationAuthorizer
      */
     public function assertPublicReadContext(SiteScope $scope, Viewer $viewer): void
     {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || !app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
             throw new PublicationException('hidden', 404, 'SiteScope or Viewer binding mismatch.');
         }
 
@@ -162,7 +161,7 @@ final class PublicationAuthorizer
             throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Site scope is no longer current.', previous: $e);
         }
 
-        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
+        if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
             throw new PublicationException('forbidden', 403, 'Sites module is inactive.');
         }
 
@@ -172,7 +171,7 @@ final class PublicationAuthorizer
                 $viewer,
                 new ActionRequest('pages', 'read_public', ['slug', 'title']),
             );
-            if (!$decision->allowed) {
+            if (! $decision->allowed) {
                 throw new PublicationException(
                     $decision->reason ?: 'hidden',
                     $decision->reason === 'hidden' ? 404 : 403,
@@ -201,7 +200,7 @@ final class PublicationAuthorizer
      */
     public function assertWorkerContext(SiteScope $scope, Viewer $viewer): void
     {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || !app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || ! app()->bound(Viewer::class) || app(Viewer::class) != $viewer) {
             throw new PublicationException('hidden', 404, 'Worker SiteScope or Viewer binding mismatch.');
         }
 
@@ -211,7 +210,7 @@ final class PublicationAuthorizer
             throw new PublicationException($e->getMessage(), $e->getCode() ?: 403, 'Worker site scope is no longer current.', previous: $e);
         }
 
-        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
+        if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
             throw new PublicationException('forbidden', 403, 'Sites module is inactive.');
         }
 

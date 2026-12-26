@@ -5,21 +5,32 @@ declare(strict_types=1);
 namespace App\Publication;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\{DocumentKey, MenuBody, PageBody, RevisionKey};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\MenuBody;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\PageWorkspace;
 use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Publication\Data\{GenerationRef, Manifest, PublicationCandidate, PublishInput};
+use FlexCMS\Publication\Data\GenerationRef;
+use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\PublicationCandidate;
+use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\{PreparePublication, Publish};
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, SiteScope, Viewer};
-use Illuminate\Http\Request;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,12 +39,12 @@ final class PublicationPanel
     public static function hostAllowed(string $domain): bool
     {
         $allowed = config('flexcms.publication.allowed_hosts', ['*']);
-        if (!is_array($allowed) || $allowed === []) {
+        if (! is_array($allowed) || $allowed === []) {
             return false;
         }
         $normalized = strtolower(trim($domain));
         foreach ($allowed as $pattern) {
-            if (!is_string($pattern) || $pattern === '') {
+            if (! is_string($pattern) || $pattern === '') {
                 continue;
             }
             $pattern = strtolower(trim($pattern));
@@ -57,21 +68,22 @@ final class PublicationPanel
     {
         try {
             $input = SiteInput::http($request);
-            if (!self::hostAllowed($input->domain)) {
+            if (! self::hostAllowed($input->domain)) {
                 throw new Denied('domain', 404);
             }
             $site = app(ResolveSite::class)->handle($input);
-            if (!auth()->user() instanceof SiteUser) {
+            if (! auth()->user() instanceof SiteUser) {
                 throw new Denied('authentication_required', 401);
             }
             $viewer = Viewer::authenticated($site);
+
             return app(SiteExecution::class)->run($site, $viewer, function () use ($request, $site, $viewer): Response {
                 $access = app(PublicationAuthorizer::class);
                 foreach (['panel', 'read', 'preview'] as $right) {
                     $access->assertAllowed($site, $viewer, $right);
                 }
                 $principal = $access->assertAllowed($site, $viewer, 'publish');
-                if (!$request->hasSession() || $request->session()->getId() === '') {
+                if (! $request->hasSession() || $request->session()->getId() === '') {
                     throw new Denied('session');
                 }
                 $session = $request->session()->getId();
@@ -79,7 +91,7 @@ final class PublicationPanel
                     'publication.confirm', $site->installationId, $site->siteId, $principal->getAuthIdentifier(), $session,
                 ], JSON_THROW_ON_ERROR));
                 $rows = app(GenerationRepository::class);
-                if (!$request->isMethod('POST')) {
+                if (! $request->isMethod('POST')) {
                     return $this->index($site, $viewer, $rows);
                 }
                 $data = $request->post();
@@ -91,11 +103,12 @@ final class PublicationPanel
                     } catch (DecryptException|\JsonException) {
                         throw new PublicationException('invalid_confirmation', 409);
                     }
-                    if (($sealed['binding'] ?? null) !== $binding || !is_array($sealed['command'] ?? null)) {
+                    if (($sealed['binding'] ?? null) !== $binding || ! is_array($sealed['command'] ?? null)) {
                         throw new PublicationException('invalid_confirmation', 409);
                     }
                     $command = new PublishInput(...$sealed['command']);
                     $receipt = app(Publish::class)->handle($site, $viewer, $command);
+
                     return $this->screen(compact('receipt'));
                 }
 
@@ -108,7 +121,7 @@ final class PublicationPanel
                     && preg_match('/^[1-9][0-9]*$/D', $data['restore'])) {
                     $source = $this->generation($site, $rows, (int) $data['restore']);
                     $changes = $adapter->restore($base, $source);
-                } elseif (!array_diff(array_keys($data), ['base', 'theme', 'drafts', 'withdraw'])
+                } elseif (! array_diff(array_keys($data), ['base', 'theme', 'drafts', 'withdraw'])
                     && is_string($data['theme'] ?? null) && is_array($data['drafts'] ?? []) && is_array($data['withdraw'] ?? [])) {
                     $changes = $adapter->drafts($site, $viewer, $base, $data['theme'], $data['drafts'] ?? [], $data['withdraw'] ?? []);
                 } else {
@@ -120,6 +133,7 @@ final class PublicationPanel
                     'binding' => $binding,
                     'command' => PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))),
                 ], JSON_THROW_ON_ERROR));
+
                 return $this->screen(compact('candidate', 'review', 'token') + ['restore' => $data['restore'] ?? null]);
             });
         } catch (PublicationException|ContentException $e) {
@@ -169,6 +183,7 @@ final class PublicationPanel
             }
         }
         $themes = array_keys(app(BlockRegistry::class)->themes);
+
         return $this->screen(compact('base', 'themes', 'drafts', 'paths', 'history'));
     }
 
@@ -202,6 +217,7 @@ final class PublicationPanel
         if ($before?->theme !== $after->theme) {
             $changes[] = 'Тема '.($before?->theme ?? '—').' → '.$after->theme;
         }
+
         return $changes;
     }
 
@@ -230,6 +246,7 @@ final class PublicationPanel
                 }
             }
         }
+
         return compact('pages', 'links') + ['changes' => $this->diff($base, $manifest)];
     }
 

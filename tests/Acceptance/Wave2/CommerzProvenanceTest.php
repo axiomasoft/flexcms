@@ -10,8 +10,11 @@ use Commerz\Identity\IdempotencyKey;
 use Commerz\Measures\LocalizedText;
 use Commerz\Ports\Delivery\Data\PickupChoice;
 use Commerz\Ports\Delivery\Enums\DeliveryMode;
+use Commerz\Sales\Carts\Contracts\ConditionalCartChanges;
 use Commerz\Sales\Carts\Data\AddCartLine;
 use Commerz\Sales\Carts\Data\ChangePickup;
+use Commerz\Sales\Checkout\BeforeCheckout;
+use Commerz\Sales\Checkout\Contracts\ConfirmedCheckout;
 use Commerz\Sales\Checkout\Data\ConfirmOffer;
 use Commerz\Sales\Checkout\Data\QuoteOffer;
 use Commerz\Sales\Facades\Sales;
@@ -38,7 +41,9 @@ require_once dirname(__DIR__, 3).'/tools/release/CompileProfile.php';
 final class CommerzProvenanceTest extends TestCase
 {
     private const PIN = 'f29f9fdecae70edb51129806df8e60106b707f67';
+
     private const VERSION = '0.1.20261217';
+
     private const PACKAGES = [
         'axiomasoft/commerz', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz-inventory',
         'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
@@ -69,7 +74,7 @@ final class CommerzProvenanceTest extends TestCase
         return ShopFixture::build();
     }
 
-    public function testPinnedDistLockVendorAndActuallyLoadedProvidersAgree(): void
+    public function test_pinned_dist_lock_vendor_and_actually_loaded_providers_agree(): void
     {
         $repo = dirname(__DIR__, 3);
         $profile = $this->profile();
@@ -119,7 +124,7 @@ final class CommerzProvenanceTest extends TestCase
     }
 
     #[DataProvider('substitutedPackages')]
-    public function testSameVersionDifferentArchiveIsRejectedBeforeBoot(string $name): void
+    public function test_same_version_different_archive_is_rejected_before_boot(string $name): void
     {
         $repo = dirname(__DIR__, 3);
         $workspace = (new ReadWorkspace)->read($repo.'/profiles/workspace.json');
@@ -134,11 +139,12 @@ final class CommerzProvenanceTest extends TestCase
         ReadWorkspace::validate('store', $packages, $workspace->origins, $workspace->roots['store']);
     }
 
-    public function testPinnedP6HasWholeItemCartAndLocalConfirmedCheckout(): void
+    public function test_pinned_p6_has_whole_item_cart_and_local_confirmed_checkout(): void
     {
         if ($this->profile() === 'cms') {
             self::assertFalse(class_exists(AddCartLine::class));
-            self::assertFalse(interface_exists(\Commerz\Sales\Checkout\Contracts\ConfirmedCheckout::class));
+            self::assertFalse(interface_exists(ConfirmedCheckout::class));
+
             return;
         }
 
@@ -146,9 +152,9 @@ final class CommerzProvenanceTest extends TestCase
             static fn ($parameter): string => $parameter->getName(),
             (new ReflectionMethod(AddCartLine::class, '__construct'))->getParameters(),
         ));
-        self::assertTrue(interface_exists(\Commerz\Sales\Carts\Contracts\ConditionalCartChanges::class));
-        self::assertTrue(interface_exists(\Commerz\Sales\Checkout\Contracts\ConfirmedCheckout::class));
-        self::assertFalse(class_exists(\Commerz\Sales\Checkout\BeforeCheckout::class));
+        self::assertTrue(interface_exists(ConditionalCartChanges::class));
+        self::assertTrue(interface_exists(ConfirmedCheckout::class));
+        self::assertFalse(class_exists(BeforeCheckout::class));
     }
 
     public static function equalTotalChanges(): iterable
@@ -157,10 +163,11 @@ final class CommerzProvenanceTest extends TestCase
         yield 'change catalog terms' => ['catalog', 'quote_changed'];
     }
 
-    public function testVerifiedDistRebootKeepsReceiptAndSingleReservation(): void
+    public function test_verified_dist_reboot_keeps_receipt_and_single_reservation(): void
     {
         if ($this->profile() === 'cms') {
             self::assertFalse(class_exists(Sales::class));
+
             return;
         }
 
@@ -218,10 +225,11 @@ final class CommerzProvenanceTest extends TestCase
     }
 
     #[DataProvider('equalTotalChanges')]
-    public function testOldOfferCannotPlaceAfterEqualTotalChange(string $change, string $rejection): void
+    public function test_old_offer_cannot_place_after_equal_total_change(string $change, string $rejection): void
     {
         if ($this->profile() === 'cms') {
             self::assertFalse(class_exists(Sales::class));
+
             return;
         }
 

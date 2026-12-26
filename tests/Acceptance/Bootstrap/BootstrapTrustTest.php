@@ -6,8 +6,11 @@ namespace Tests\Acceptance\Bootstrap;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Delivery\Bootstrap\ActivationClient;
 use FlexCMS\Delivery\Bootstrap\ArtifactVerifier;
 use FlexCMS\Delivery\Bootstrap\BootstrapException;
+use FlexCMS\Delivery\Bootstrap\Data\ActivationProof;
+use FlexCMS\Delivery\Bootstrap\Data\ActivationRequest;
 use FlexCMS\Delivery\Bootstrap\Data\DatabaseConnectionSpec;
 use FlexCMS\Delivery\Bootstrap\Data\DownloadResult;
 use FlexCMS\Delivery\Bootstrap\Data\InputStream;
@@ -16,6 +19,7 @@ use FlexCMS\Delivery\Bootstrap\Data\LocalState;
 use FlexCMS\Delivery\Bootstrap\Data\SetupInput;
 use FlexCMS\Delivery\Bootstrap\Data\VerifiedFallback;
 use FlexCMS\Delivery\Bootstrap\EmergencySwitch;
+use FlexCMS\Delivery\Bootstrap\HttpTransport;
 use FlexCMS\Delivery\Bootstrap\Input;
 use FlexCMS\Delivery\Bootstrap\Preflight;
 use FlexCMS\Delivery\Bootstrap\PrivateState;
@@ -33,7 +37,6 @@ use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
 use FlexCMS\Delivery\Trust\Data\RequestedAction;
 use FlexCMS\Delivery\Trust\Data\RootProposal;
 use FlexCMS\Delivery\Trust\Data\SequenceDecision;
-use FlexCMS\Delivery\Trust\Data\SequenceFloor;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\DeliveryVerifier;
@@ -45,19 +48,21 @@ use FlexCMS\Delivery\Trust\RotateTrust;
 use FlexCMS\Delivery\Trust\SequenceGuard;
 use FlexCMS\Delivery\Trust\TrustException;
 use FlexCMS\Release\BuildSetup;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Release\SetupSources;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Tests\Support\Publisher\ActivationEndpoint;
 use Tests\Support\Publisher\PublisherKeyring;
 use Tests\Support\Publisher\PublisherStore;
 use Tests\Support\Publisher\TestReleasePackager;
 use ZipArchive;
 
-if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+if (! class_exists(Setup::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 require_once dirname(__DIR__, 3).'/tools/release/BuildSetup.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
@@ -70,30 +75,46 @@ require_once dirname(__DIR__, 2).'/Issuer/Router.php';
 final class BootstrapTrustTest extends TestCase
 {
     private string $repoRoot;
+
     private string $examplesDir;
+
     private string $profile;
+
     private string $product;
+
     private string $tempRoot;
 
     /** @var list<resource> */
     private array $runningServers = [];
 
     private string $pgAppHost;
+
     private int $pgAppPort;
+
     private string $pgAppDb;
+
     private string $pgAppUser;
+
     private string $pgAppPass;
 
     private string $pgCtrlHost;
+
     private int $pgCtrlPort;
+
     private string $pgCtrlDb;
+
     private string $pgCtrlUser;
+
     private string $pgCtrlPass;
 
     private string $pgIssuerHost;
+
     private int $pgIssuerPort;
+
     private string $pgIssuerDb;
+
     private string $pgIssuerUser;
+
     private string $pgIssuerPass;
 
     protected function setUp(): void
@@ -138,7 +159,7 @@ final class BootstrapTrustTest extends TestCase
         parent::tearDown();
     }
 
-    public function testCanonicalJsonAndAll14SignedInstallerVectorsAnd10PolicyCases(): void
+    public function test_canonical_json_and_all14_signed_installer_vectors_and10_policy_cases(): void
     {
         // 1. Canonical JSON exact match with installer examples
         $intent = CanonicalJson::decodeStrict((string) file_get_contents($this->examplesDir.'/install/intent.json'));
@@ -149,10 +170,10 @@ final class BootstrapTrustTest extends TestCase
         $roots = $this->loadExampleTrustRoots();
         $envVerifier = new EnvelopeVerifier($roots);
         $relVerifier = new ReleaseVerifier($envVerifier);
-        $recVerifier = new ReceiptVerifier();
-        $dlvVerifier = new DeliveryVerifier();
-        $applyReceipt = new ApplyReceipt(new SequenceGuard());
-        $policy = new LocalPolicy();
+        $recVerifier = new ReceiptVerifier;
+        $dlvVerifier = new DeliveryVerifier;
+        $applyReceipt = new ApplyReceipt(new SequenceGuard);
+        $policy = new LocalPolicy;
 
         // 2. All 14 signed vectors pass verification and ALL 14 fail on 1-bit flip
         $signedFiles = glob($this->examplesDir.'/signed/*.json') ?: [];
@@ -339,7 +360,7 @@ final class BootstrapTrustTest extends TestCase
         self::assertSame('store_restricted', $decNewSale->code);
 
         // Case 8 (T05-R1-16): forbidden-data (pickup-invalid-field has forbidden "script" field -> unknown_field; valid pickup-terms accepted)
-        $blockVerifier = new BlockDataVerifier();
+        $blockVerifier = new BlockDataVerifier;
         $pickupValidRaw = (string) file_get_contents($this->examplesDir.'/signed/pickup-terms.json');
         $pickupValidData = $blockVerifier->verify($envVerifier->verify($pickupValidRaw, VerificationPurpose::BlockData));
         self::assertSame('pickup.terms', $pickupValidData['packageId']);
@@ -367,12 +388,12 @@ final class BootstrapTrustTest extends TestCase
         self::assertSame('verify_local_copy', $decOffline->code);
     }
 
-    public function testTrustRootRotationVectorAndAllNegativeMutations(): void
+    public function test_trust_root_rotation_vector_and_all_negative_mutations(): void
     {
         $rot = CanonicalJson::decodeStrict((string) file_get_contents($this->examplesDir.'/rotation.json'));
         $trustSetBytes = (string) file_get_contents($this->examplesDir.'/trust-test.json');
         $initialRoots = $this->loadExampleTrustRoots();
-        $rotator = new RotateTrust();
+        $rotator = new RotateTrust;
         $now = new DateTimeImmutable('2026-12-15T06:00:00Z');
 
         // 1. accept_exact_successor (v1 -> v2)
@@ -438,9 +459,9 @@ final class BootstrapTrustTest extends TestCase
         self::assertSame('b2', $payloadV2->data['releaseId']);
     }
 
-    public function testInputNormalizerDialogueAndStdinEquivalenceAndSecretRefusal(): void
+    public function test_input_normalizer_dialogue_and_stdin_equivalence_and_secret_refusal(): void
     {
-        $reader = new Input();
+        $reader = new Input;
         $targetDir = $this->tempRoot.'/input-equiv';
 
         $jsonPayload = [
@@ -537,7 +558,7 @@ final class BootstrapTrustTest extends TestCase
         }
     }
 
-    public function testPreflightRejectsUnsupportedEnvironmentBeforeAnyNetworkCall(): void
+    public function test_preflight_rejects_unsupported_environment_before_any_network_call(): void
     {
         $store = $this->freshIssuerStore();
         $beforeActivations = $store->countActivations();
@@ -624,10 +645,10 @@ final class BootstrapTrustTest extends TestCase
         self::assertSame($beforeActivations, $store->countActivations());
     }
 
-    public function testExclusiveLockBlocksSecondConcurrentProcess(): void
+    public function test_exclusive_lock_blocks_second_concurrent_process(): void
     {
         $loc = new InstallLocation($this->tempRoot.'/lock-test');
-        $lockService = new ReleaseLock();
+        $lockService = new ReleaseLock;
         $handle = $lockService->acquire($loc, 'op-lock-1');
 
         try {
@@ -656,7 +677,7 @@ PHP;
         }
     }
 
-    public function testStandaloneFlexSetupInEmptyDirDroppedResponseSingleActivationAndZeroAutoload(): void
+    public function test_standalone_flex_setup_in_empty_dir_dropped_response_single_activation_and_zero_autoload(): void
     {
         $store = $this->freshIssuerStore();
         // T05-R1-16 (option 1): Unified reproducible fixture keyring matching BuildSetup --fixture-trust!
@@ -702,7 +723,7 @@ PHP;
         // If T05_DELIVERED_FLEX_SETUP is provided, run e2e on its EXACT bytes and assert SHA-256 identity!
         $emptyDir = $this->tempRoot.'/empty-host';
         mkdir($emptyDir, 0700, true);
-        $builder = new BuildSetup();
+        $builder = new BuildSetup;
         $sources = SetupSources::discover($this->repoRoot);
         $artCheck = $builder->build($sources, $keyring->trustRoots(), $this->tempRoot.'/flex-setup-check.php');
         $deliveredPath = (string) (getenv('T05_DELIVERED_FLEX_SETUP') ?: '');
@@ -865,7 +886,7 @@ PHP;
         }
     }
 
-    public function testStudioReleaseDualSignatureVerificationAndRejections(): void
+    public function test_studio_release_dual_signature_verification_and_rejections(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'studio');
@@ -942,15 +963,15 @@ PHP;
         self::assertFileExists($dirOk.'/private/verified/base-manifest.json');
     }
 
-    public function testArchiveAndStagingNegativesRollbackOnlyIncompleteTreeAndPreserveEntitlement(): void
+    public function test_archive_and_staging_negatives_rollback_only_incomplete_tree_and_preserve_entitlement(): void
     {
         $keyring = PublisherKeyring::generate(1, 'stage');
         $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
         $relVerifier = new ReleaseVerifier($envVerifier);
-        $recVerifier = new ReceiptVerifier();
-        $artVerifier = new ArtifactVerifier();
-        $staging = new StagingTree();
-        $privateState = new PrivateState();
+        $recVerifier = new ReceiptVerifier;
+        $artVerifier = new ArtifactVerifier;
+        $staging = new StagingTree;
+        $privateState = new PrivateState;
 
         $loc = new InstallLocation($this->tempRoot.'/stage-neg');
         mkdir($loc->rootDir, 0700, true);
@@ -1065,7 +1086,7 @@ PHP;
 
         // 3. Symlink entry in ZIP
         $zipSym = $this->tempRoot.'/sym.zip';
-        $z = new ZipArchive();
+        $z = new ZipArchive;
         $z->open($zipSym, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $z->addFromString('link.php', '/etc/passwd');
         $z->setExternalAttributesName('link.php', ZipArchive::OPSYS_UNIX, (0120777 << 16));
@@ -1165,7 +1186,7 @@ PHP;
         self::assertFileDoesNotExist($cfg1->appKeyPath);
     }
 
-    public function testExpiredDeliveryRenewsWithoutSecondActivation(): void
+    public function test_expired_delivery_renews_without_second_activation(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'exp');
@@ -1219,7 +1240,7 @@ PHP;
         self::assertSame(2, $store->countDeliveries(), 'Exactly 2 deliveries total (1 expired + 1 renewed after staging restored).');
     }
 
-    public function testInvalidActivationKeyOnStandaloneCliLeavesSiteClosedAndZeroSecretsLeaked(): void
+    public function test_invalid_activation_key_on_standalone_cli_leaves_site_closed_and_zero_secrets_leaked(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'badkey');
@@ -1229,7 +1250,7 @@ PHP;
 
         $emptyDir = $this->tempRoot.'/badkey-empty';
         mkdir($emptyDir, 0700, true);
-        (new BuildSetup())->build(SetupSources::discover($this->repoRoot), $keyring->trustRoots(), $emptyDir.'/flex-setup.php');
+        (new BuildSetup)->build(SetupSources::discover($this->repoRoot), $keyring->trustRoots(), $emptyDir.'/flex-setup.php');
 
         $wrongKeyCanary = 'WRONG-CANARY-KEY-998877';
         $payload = [
@@ -1292,7 +1313,7 @@ PHP;
         }
     }
 
-    public function testDirectoryUnavailabilityFaultDoesNotReconsumeActivationKey(): void
+    public function test_directory_unavailability_fault_does_not_reconsume_activation_key(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'unavail');
@@ -1326,7 +1347,7 @@ PHP;
         self::assertSame(1, $store->countActivations());
     }
 
-    public function testN03CloneDetectionAndCopyToDifferentEnvironment(): void
+    public function test_n03_clone_detection_and_copy_to_different_environment(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'n03');
@@ -1335,8 +1356,8 @@ PHP;
         $store->seedLicense('lic-n03', $key, $this->product, $this->profile, $domain, ['b1']);
 
         $serverUrl = $this->startIssuerServer($keyring);
-        $transport = new \FlexCMS\Delivery\Bootstrap\HttpTransport();
-        $client = new \FlexCMS\Delivery\Bootstrap\ActivationClient($serverUrl, $transport);
+        $transport = new HttpTransport;
+        $client = new ActivationClient($serverUrl, $transport);
 
         $kp1 = sodium_crypto_sign_keypair();
         $pub1 = base64_encode(sodium_crypto_sign_publickey($kp1));
@@ -1349,8 +1370,8 @@ PHP;
         $hDb1 = hash('sha256', 'intent-db1');
         $hDb2 = hash('sha256', 'intent-db2');
 
-        $proof1 = new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, null);
-        $reqBase = new \FlexCMS\Delivery\Bootstrap\Data\ActivationRequest('a1-n03', 'i1-n03', $this->product, $this->profile, $domain, $hDb1);
+        $proof1 = new ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, null);
+        $reqBase = new ActivationRequest('a1-n03', 'i1-n03', $this->product, $this->profile, $domain, $hDb1);
 
         // Initial activation
         $init = $client->activate($reqBase, $proof1);
@@ -1364,14 +1385,14 @@ PHP;
         self::assertSame('retry_idempotent', $row1->outcomeCode);
 
         // N03 Row 2: Crash after Stage 1 DB commit (pk-i1, h-db1, tok-9a) -> 200 retry_confirmed
-        $proofTok9a = new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, 'tok-9a');
+        $proofTok9a = new ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, 'tok-9a');
         $row2 = $client->lookup('a1-n03', $proofTok9a, $domain);
         self::assertTrue($row2->found);
         self::assertSame(200, $row2->httpStatus);
         self::assertSame('retry_confirmed', $row2->outcomeCode);
 
         // N03 Row 3: Clone without original keypair (pk-i2 foreign, h-db1, empty) -> 409 clone_key_mismatch
-        $proofForeignKey = new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i1-n03', $pub2, $sec2, $hDb1, null);
+        $proofForeignKey = new ActivationProof($key, 'i1-n03', $pub2, $sec2, $hDb1, null);
         $this->assertBootstrapExceptionCode(
             'clone_key_mismatch',
             static fn () => $client->lookup('a1-n03', $proofForeignKey, $domain),
@@ -1379,7 +1400,7 @@ PHP;
         );
 
         // N03 Row 4: Clone copied onto new DB (pk-i1, h-db2 different, empty) -> 409 clone_db_mismatch
-        $proofNewDb = new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb2, null);
+        $proofNewDb = new ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb2, null);
         $this->assertBootstrapExceptionCode(
             'clone_db_mismatch',
             static fn () => $client->lookup('a1-n03', $proofNewDb, $domain),
@@ -1387,7 +1408,7 @@ PHP;
         );
 
         // N03 Row 5: Snapshot before Stage 1 with competing commit token (pk-i1, h-db1, tok-7c != tok-9a) -> 409 clone_split_brain
-        $proofSplitBrain = new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, 'tok-7c');
+        $proofSplitBrain = new ActivationProof($key, 'i1-n03', $pub1, $sec1, $hDb1, 'tok-7c');
         $this->assertBootstrapExceptionCode(
             'clone_split_brain',
             static fn () => $client->lookup('a1-n03', $proofSplitBrain, $domain),
@@ -1403,14 +1424,14 @@ PHP;
      * real signed manifest, and real compatibility proof; refuses missing/tampered/incompatible evidence
      * while preserving current symlink unchanged.
      */
-    public function testEmergencySwitchAtomicRollbackAndIncompleteProofRefusal(): void
+    public function test_emergency_switch_atomic_rollback_and_incomplete_proof_refusal(): void
     {
         $keyring = PublisherKeyring::generate(1, 'emg');
         $roots = $keyring->trustRoots();
         $envVerifier = new EnvelopeVerifier($roots);
         $relVerifier = new ReleaseVerifier($envVerifier);
-        $artVerifier = new ArtifactVerifier();
-        $staging = new StagingTree();
+        $artVerifier = new ArtifactVerifier;
+        $staging = new StagingTree;
         $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => 'x86_64'];
         $now = new DateTimeImmutable('2026-12-17T00:00:00Z');
 
@@ -1451,7 +1472,7 @@ PHP;
         symlink($b2, $current);
         self::assertNotSame($beforeTarget, readlink($current));
 
-        $lockService = new ReleaseLock();
+        $lockService = new ReleaseLock;
         $lock = $lockService->acquire($loc, 'op-emg');
         $switcher = new EmergencySwitch($lockService, $roots);
 
@@ -1530,7 +1551,7 @@ PHP;
      * recover saved IDs + GET lookup after dropped POST, and halt if state.json disappears
      * while previous operation evidence exists.
      */
-    public function testOmittedIdsResumeAfterDroppedPostAndMissingStateWithEvidenceHalts(): void
+    public function test_omitted_ids_resume_after_dropped_post_and_missing_state_with_evidence_halts(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'auto-id');
@@ -1543,7 +1564,7 @@ PHP;
 
         $targetDir = $this->tempRoot.'/autoid-target';
         mkdir($targetDir, 0700, true);
-        $reader = new Input();
+        $reader = new Input;
         $setup = new Setup($keyring->trustRoots(), new Preflight(enforceNoAutoload: false));
 
         // 1. First run via stdin WITHOUT installationId/activationId/operationId + dropped response after PG commit
@@ -1652,7 +1673,7 @@ PHP;
      * and 409 clone_db_mismatch at publisher, and C8 authorized transfer freezes old binding and
      * issues signed replacement at higher sequence while keeping 1 active binding).
      */
-    public function testRealDbEnvironmentMismatchSameClusterAndC8AuthorizedTransfer(): void
+    public function test_real_db_environment_mismatch_same_cluster_and_c8_authorized_transfer(): void
     {
         // 1. Two databases on the SAME PostgreSQL cluster -> db_same_cluster
         $adminPdo = new PDO(
@@ -1739,15 +1760,15 @@ PHP;
             $kpData = CanonicalJson::decodeStrict((string) file_get_contents($copyDir.'/private/install.key'));
             $cloneEnvReport = (new Preflight(enforceNoAutoload: false))->inspect($inClone);
             $clonePubHash = Setup::computePublisherIntentHash($inClone->intentHash(), $cloneEnvReport->appDbIdentity, $cloneEnvReport->controlDbIdentity);
-            $client = new \FlexCMS\Delivery\Bootstrap\ActivationClient($serverUrl, new \FlexCMS\Delivery\Bootstrap\HttpTransport());
+            $client = new ActivationClient($serverUrl, new HttpTransport);
             $this->assertBootstrapExceptionCode(
                 'clone_db_mismatch',
-                static fn () => $client->lookup('a-copy-1', new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $clonePubHash, null), $domain),
+                static fn () => $client->lookup('a-copy-1', new ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $clonePubHash, null), $domain),
                 409,
             );
 
             // 3. C8 authorized transfer: freeze i-copy-1 (seq 1) and issue signed replacement for i-transfer-2 (seq 2)
-            $actEndpoint = new \Tests\Support\Publisher\ActivationEndpoint($store, $keyring);
+            $actEndpoint = new ActivationEndpoint($store, $keyring);
             $newKp = sodium_crypto_sign_keypair();
             $transfer = $actEndpoint->authorizeTransfer(
                 licenseRef: 'lic-envcopy',
@@ -1761,18 +1782,18 @@ PHP;
             self::assertSame(1, $store->countActiveActivations('lic-envcopy'), 'Only ONE active binding after C8 transfer.');
 
             // Old frozen activation cannot resume or request delivery anymore (409 activation_frozen)
-            $origState = (new PrivateState())->load(new InstallLocation($origDir));
+            $origState = (new PrivateState)->load(new InstallLocation($origDir));
             self::assertNotNull($origState);
             $origPubHash = Setup::computePublisherIntentHash($origState->intentHash, $origState->appDbIdentity, $origState->controlDbIdentity);
             $this->assertBootstrapExceptionCode(
                 'activation_frozen',
-                static fn () => $client->lookup('a-copy-1', new \FlexCMS\Delivery\Bootstrap\Data\ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $origPubHash, null), $domain),
+                static fn () => $client->lookup('a-copy-1', new ActivationProof($key, 'i-copy-1', $kpData['publicKeyB64'], $kpData['secretKeyB64'], $origPubHash, null), $domain),
                 409,
             );
 
             // New replacement receipt verifies cleanly at sequence 2 for i-transfer-2!
             $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
-            $recVerifier = new ReceiptVerifier();
+            $recVerifier = new ReceiptVerifier;
             $newReceipt = $recVerifier->verify(
                 $envVerifier->verify($transfer['receiptEnvelope'], VerificationPurpose::Entitlement),
                 new InstallationIdentity('i-transfer-2', $this->product, $this->profile, $domain, 'issuer-test'),
@@ -1789,7 +1810,7 @@ PHP;
      * T05-R1-06: Disk budget tied to T01 profile sizes BEFORE activation (>10 MiB but < profile budget fails)
      * and recalculated against verified manifest size + 2*expandedSize + reserve BEFORE delivery grant/download.
      */
-    public function testDiskBudgetEnforcedBeforeActivationAndRecalculatedAfterManifest(): void
+    public function test_disk_budget_enforced_before_activation_and_recalculated_after_manifest(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'disk');
@@ -1847,7 +1868,7 @@ PHP;
      * T05-R1-07: Injectable clock advances past delivery validUntil DURING download ->
      * fails immediately after download with renew_delivery, no extraction, no Stage 1, receipt preserved.
      */
-    public function testDeliveryGrantExpiringDuringDownloadRejectsBeforeExtraction(): void
+    public function test_delivery_grant_expiring_during_download_rejects_before_extraction(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'clock');
@@ -1901,13 +1922,13 @@ PHP;
      * T05-R1-08: Exact desiredRelease binding, real P5 migration & composition digests,
      * rejection of validly signed incomplete archive, and studio base immutability enforcement.
      */
-    public function testReleaseCompositionDesiredReleaseMigrationAndStudioBaseImmutability(): void
+    public function test_release_composition_desired_release_migration_and_studio_base_immutability(): void
     {
         $keyring = PublisherKeyring::generate(1, 'comp');
         $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
         $relVerifier = new ReleaseVerifier($envVerifier);
-        $artVerifier = new ArtifactVerifier();
-        $staging = new StagingTree();
+        $artVerifier = new ArtifactVerifier;
+        $staging = new StagingTree;
         $platform = ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => 'x86_64'];
         $now = new DateTimeImmutable('2026-12-17T00:00:00Z');
         $loc = new InstallLocation($this->tempRoot.'/comp-loc');
@@ -2011,7 +2032,7 @@ PHP;
      * isolates ONLY the broken attempt directory while preserving receipt & state, and allows clean re-download
      * with 0 new activations.
      */
-    public function testTamperedOrDeletedVerifiedTreeInvalidatesAttemptAndAllowsRedownload(): void
+    public function test_tampered_or_deleted_verified_tree_invalidates_attempt_and_allows_redownload(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'tree');
@@ -2076,7 +2097,7 @@ PHP;
      * T05-R1-10: Real Setup offline behavior: fails before first activation when network unreachable;
      * continues offline with ZERO catalog/publisher calls once receipt + manifest + verified tree are saved!
      */
-    public function testOfflineContinuationAfterVerifiedTreeAndOfflineFailureBeforeActivation(): void
+    public function test_offline_continuation_after_verified_tree_and_offline_failure_before_activation(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 'offline');
@@ -2124,7 +2145,7 @@ PHP;
      * download (rejecting older sequence after crash), studio base floor updates, ApplyReceipt on cached
      * receipt, and sequence_history_gap halt on incomplete history.
      */
-    public function testPersistentTrustRotationSequenceFloorsStudioBaseFloorAndHistoryGapHalt(): void
+    public function test_persistent_trust_rotation_sequence_floors_studio_base_floor_and_history_gap_halt(): void
     {
         $store = $this->freshIssuerStore();
         $kr1 = PublisherKeyring::generate(1, 'r1');
@@ -2181,7 +2202,7 @@ PHP;
         self::assertFalse($resCrash->ok);
         self::assertSame('simulated_crash_after_manifest', $resCrash->errorCode);
 
-        $persistedState = (new PrivateState())->load($loc);
+        $persistedState = (new PrivateState)->load($loc);
         self::assertNotNull($persistedState);
         self::assertSame(2, $persistedState->trustVersion);
         self::assertSame(2, $persistedState->maxSequence['release:issuer-test:'.$this->profile] ?? null, 'Studio branch must persist base publisher floor too.');
@@ -2207,7 +2228,7 @@ PHP;
         self::assertSame('sequence_regression', $resRegr->errorCode);
 
         // 3. Cached receipt branch MUST call ApplyReceipt: tampering floor to sequence 5 on state while cached receipt has sequence 1 -> sequence_regression!
-        $privateState = new PrivateState();
+        $privateState = new PrivateState;
         $entStream = 'entitlement:issuer-test:i-fl-1';
         $tamperedMax = $persistedState->maxSequence;
         $tamperedDig = $persistedState->sequenceDigests;
@@ -2244,7 +2265,7 @@ PHP;
      * installation.json or logs), plus strict StageOne structured result, operationId, postconditionDigest,
      * and commit token negative probes.
      */
-    public function testStageOneStructuredResultAdminBootstrapHandoffAndNegativeProbes(): void
+    public function test_stage_one_structured_result_admin_bootstrap_handoff_and_negative_probes(): void
     {
         $store = $this->freshIssuerStore();
         $keyring = PublisherKeyring::generate(1, 's1');
@@ -2326,7 +2347,7 @@ PHP;
 
         // Competing split-brain commit token on publisher detected -> 409 clone_split_brain
         $locS1 = new InstallLocation($dir);
-        $ps = new PrivateState();
+        $ps = new PrivateState;
         $st = $ps->load($locS1);
         self::assertNotNull($st);
         $ps->persist($locS1, $st->with(stage1CommitToken: 'tok-splitbrain-9999'));
@@ -2339,11 +2360,11 @@ PHP;
      * T05-R1-15: Strict JSON `{}` vs `[]` distinction on validly signed documents AND strict
      * schema/stage/consistency validation in LocalState::fromArray() before resume.
      */
-    public function testStrictJsonObjectVsArrayDistinctionAndLocalStateValidation(): void
+    public function test_strict_json_object_vs_array_distinction_and_local_state_validation(): void
     {
         $keyring = PublisherKeyring::generate(1, 'strict');
         $envVerifier = new EnvelopeVerifier($keyring->trustRoots());
-        $recVerifier = new ReceiptVerifier();
+        $recVerifier = new ReceiptVerifier;
         $entKey = $keyring->keyForRole('entitlement');
         $identity = new InstallationIdentity('i-strict', $this->product, $this->profile, 'strict.example.test', $entKey['issuer']);
 
@@ -2394,7 +2415,7 @@ PHP;
         file_put_contents($loc->statePath(), $badStateJson);
         $this->assertTrustExceptionCode(
             'invalid_local_state',
-            static fn () => (new PrivateState())->load($loc),
+            static fn () => (new PrivateState)->load($loc),
         );
     }
 
@@ -2518,7 +2539,7 @@ PHP;
     private function createCustomZip(string $path, array $files): string
     {
         @unlink($path);
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         self::assertTrue($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE));
         foreach ($files as $name => $content) {
             $zip->addFromString($name, $content);

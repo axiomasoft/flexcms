@@ -8,19 +8,24 @@ use App\Bridge\Boot\CurrentHost;
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Delivery\Installation\ReleaseFiles;
+use FlexCMS\Delivery\Trust\TrustRoots;
 use FlexCMS\Extensions\Blocks\Notice\Definition as Notice;
+use FlexCMS\Forms\FormsModule;
+use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexStore\Storefront\Blocks\OfferGrid\Definition as OfferGrid;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Studio\Pickup\PickupModule;
+use Studio\Pickup\PickupServiceProvider;
 use Tests\Support\Publisher\PublisherKeyring;
 
 /** Complete the T26 composition in a fresh publisher root, before modules:compile. */
 function prepareCurrent(ProfileBootPlan $plan, callable $copyTree, string $theme, string $id): ProfileBootPlan
 {
     check(readJson('vendor/composer/installed.json')['dev'] === false, 'production vendor required');
+
     return composeHost($plan, $copyTree, $theme, $id);
 }
 
@@ -50,7 +55,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     check(hash('sha256', $lock) === $assets['lock'], 'theme lock');
     $sources = [
         new BlockPackageSource((new ContentModule)->manifest(), "$root/packages/content", 'FlexCMS\\Content\\Blocks\\'),
-        new BlockPackageSource((new \FlexCMS\Forms\FormsModule)->manifest(), "$root/packages/forms", 'FlexCMS\\Forms\\Blocks\\'),
+        new BlockPackageSource((new FormsModule)->manifest(), "$root/packages/forms", 'FlexCMS\\Forms\\Blocks\\'),
         new BlockPackageSource((new PickupModule)->manifest(), "$root/packages/studio-pickup", 'Studio\\Pickup\\Blocks\\'),
         new BlockPackageSource(ModuleManifest::make('flexcms/extensions')->components([Notice::class]),
             "$root/packages/extensions", 'FlexCMS\\Extensions\\Blocks\\'),
@@ -61,7 +66,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
             "$root/packages/storefront", 'FlexStore\\Storefront\\Blocks\\');
     }
     $themes = ["$root/themes/agency", "$root/themes/showcase"];
-    $policy = new \FlexCMS\Render\BlockCompilePolicy(
+    $policy = new BlockCompilePolicy(
         $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
     );
     $registry = (new CompileBlocks(policy: $policy))->handle(new ReleaseInputs(
@@ -86,7 +91,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     $dirs = [...glob('packages/*/database/migrations'), ...glob('vendor/axiomasoft/*/database/migrations'), 'public/assets'];
     foreach ($dirs as $dir) {
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            check(!$file->isLink() && $file->isFile(), 'invalid release file');
+            check(! $file->isLink() && $file->isFile(), 'invalid release file');
             $files[$file->getPathname()] = file_get_contents($file->getPathname());
         }
     }
@@ -100,7 +105,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     }
     if ($signingKeyFile !== null && $signingKeyFile !== '') {
         $trustData = readJson($signingKeyFile);
-        $trustRoots = \FlexCMS\Delivery\Trust\TrustRoots::fromTrustSetJson(
+        $trustRoots = TrustRoots::fromTrustSetJson(
             rawTrustSetJson: json_encode($trustData['trustSet'] ?? $trustData, JSON_THROW_ON_ERROR),
             version: (int) ($trustData['version'] ?? 1),
             rootKid: (string) ($trustData['rootKid'] ?? ''),
@@ -114,7 +119,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         throw new \RuntimeException('Explicit --signing-key-file=<path> or --fixture-trust is required to sign release metadata.');
     }
     foreach (ReleaseFiles::metadata($files, $trustRoots, $lock, $plan->modules) as $path => $bytes) {
-        if (!is_dir(dirname($path))) {
+        if (! is_dir(dirname($path))) {
             mkdir(dirname($path), 0755, true);
         }
         check(file_put_contents($path, $bytes) === strlen($bytes), "write $path");
@@ -123,7 +128,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
 
     return new ProfileBootPlan(...[...get_object_vars($plan), 'release' => [
         'id' => $id, 'providers' => CurrentHost::PROVIDERS,
-        'optionalProviders' => [\Studio\Pickup\PickupServiceProvider::class],
+        'optionalProviders' => [PickupServiceProvider::class],
         'roots' => $roots,
         'schemaPlan' => hash_file('sha256', 'bootstrap/schema-plan.json'),
         'blocks' => hash_file('sha256', 'bootstrap/cache/flex-blocks.php'),

@@ -7,8 +7,11 @@ namespace FlexCMS\Delivery\Trust\Data;
 final readonly class SequenceDecision
 {
     public const string STATUS_NEW = 'new';
+
     public const string STATUS_EXACT_REPLAY = 'exact_replay';
+
     public const string STATUS_REGRESSION = 'sequence_regression';
+
     public const string STATUS_CONFLICT = 'sequence_conflict';
 
     public function __construct(

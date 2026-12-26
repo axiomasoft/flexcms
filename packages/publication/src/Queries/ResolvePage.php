@@ -40,7 +40,9 @@ use PDOException;
 final class ResolvePage
 {
     private readonly PageBlockHydrator $hydrator;
+
     private readonly MediaGrantVisibilityFilter $mediaFilter;
+
     private readonly PageResponseAssembler $assembler;
 
     public function __construct(
@@ -48,9 +50,9 @@ final class ResolvePage
         private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly ResolveField $resolveField = new ResolveField,
         private readonly ?ExtensionGate $extensionGate = null,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?ReleaseStore $releaseStore = null,
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
@@ -196,7 +198,7 @@ final class ResolvePage
         }
 
         $expectedChecksum = $manifest->assets['registryChecksum'] ?? null;
-        if (is_string($expectedChecksum) && $expectedChecksum !== '' && !hash_equals($expectedChecksum, $pinnedRegistry->checksum)) {
+        if (is_string($expectedChecksum) && $expectedChecksum !== '' && ! hash_equals($expectedChecksum, $pinnedRegistry->checksum)) {
             return new PageView(
                 status: 503,
                 code: 'release_checksum_mismatch',
@@ -239,7 +241,7 @@ final class ResolvePage
         $cacheHit = $cachedEntry !== null && ($cachedEntry['generation'] ?? null) === $pinnedGen;
 
         $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), (int) $pageRevNum));
-        if (!$pageRev->body instanceof PageBody) {
+        if (! $pageRev->body instanceof PageBody) {
             return new PageView(
                 status: 404,
                 code: 'not_found',
@@ -293,7 +295,7 @@ final class ResolvePage
 
         $menuLinks = $this->assembler->buildPinnedMenus($scope, $manifest, $locale);
 
-        if (!$cacheHit) {
+        if (! $cacheHit) {
             $this->cache->put($cacheKey, [
                 'generation' => $pinnedGen,
                 'manifestHash' => $manifest->manifestHash,

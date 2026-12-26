@@ -16,7 +16,7 @@ final readonly class SiteContext
         public string $locale = 'ru',
         public string $installationId = 'i1',
     ) {
-        if (!preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $this->siteId)) {
+        if (! preg_match('/^[a-z0-9][a-z0-9_-]*$/i', $this->siteId)) {
             throw new InvalidArgumentException("invalid_site_id:{$this->siteId}");
         }
     }

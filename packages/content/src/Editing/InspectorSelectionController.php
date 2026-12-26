@@ -6,6 +6,7 @@ namespace FlexCMS\Content\Editing;
 
 use CoreX\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\SectionBody;
@@ -32,14 +33,14 @@ use Illuminate\Support\Facades\DB;
 final class InspectorSelectionController
 {
     public function __construct(
-        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController(),
+        private readonly SharedSectionImpactController $impactController = new SharedSectionImpactController,
     ) {}
 
     public function preview(
         EditPage $page,
         SiteScope $scope,
         Viewer $viewer,
-        \FlexCMS\Content\Documents\DraftDocument $draft,
+        DraftDocument $draft,
         IssuePreview $issuePreview,
         ResolveSelection $resolveSelection,
         ?object $pickupSnapshot,
@@ -67,7 +68,7 @@ final class InspectorSelectionController
         $page->selectionChoices = [];
         foreach ($page->activePreview->opaqueMarkers as $marker) {
             $target = $resolveSelection->handle($scope, $viewer, new PreviewSelection($page->activePreview->token, $marker, $sessionId));
-            if (!$target->editable) {
+            if (! $target->editable) {
                 continue;
             }
             $page->selectionChoices[$marker] = $target->slot.' · '.implode(' → ', $target->instanceChain)
@@ -116,7 +117,7 @@ final class InspectorSelectionController
         EditPage $page,
         SiteScope $scope,
         Viewer $viewer,
-        \FlexCMS\Content\Documents\DraftDocument $draft,
+        DraftDocument $draft,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         ResolveSelection $resolveSelection,
@@ -138,6 +139,7 @@ final class InspectorSelectionController
                     }
                 }
             }
+
             return null;
         };
         $placement = $draft->body instanceof PageBody ? $find($draft->body->slots) : null;
@@ -147,7 +149,7 @@ final class InspectorSelectionController
         $fieldSpec = FieldValueNormalizer::findFieldSpec($page->form?->slots ?? [], $target->instance, $target->fieldId);
         $value = FieldValueNormalizer::normalizeUiValue($fieldSpec, $page->selectionValue, 'local');
         $spec = app(BlockRegistry::class)->require($target->definition)->fields[$target->fieldId];
-        if (!FieldSchemaValidator::accepts($spec, $value)) {
+        if (! FieldSchemaValidator::accepts($spec, $value)) {
             throw new ContentException('invalid_field', 422, 'Value does not match the selected field schema.');
         }
         $command = [
@@ -164,7 +166,7 @@ final class InspectorSelectionController
             }
             $authorizer->assertAllowed($scope, $viewer, 'section_write', $placement->preset);
             $section = $rows->readDraft($scope, new DocumentKey($scope, $placement->preset, $page->locale));
-            if (!$section?->body instanceof SectionBody) {
+            if (! $section?->body instanceof SectionBody) {
                 throw new ContentException('section_required', 409, 'Open a section draft before editing it.');
             }
             $after = array_replace($section->body->values, [$target->fieldId => $value]);
@@ -231,7 +233,7 @@ final class InspectorSelectionController
                     $node = $command['section'];
                     $authorizer->assertAllowed($scope, $viewer, 'section_write', $node);
                     $section = $rows->readDraft($scope, new DocumentKey($scope, $node, $page->locale));
-                    if (!$section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
+                    if (! $section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
                         throw new ContentException('stale_selection', 409, 'Section changed; prepare again.');
                     }
                     $fresh = $this->impactController->sharedImpact(
@@ -286,9 +288,10 @@ final class InspectorSelectionController
             $viewer,
             new PreviewSelection($page->activePreview->token, $page->selectedMarker, PreviewSession::current(), $page->selectedOrigin),
         );
-        if (!$target->matched || !$target->editable || $target->nodeId !== $page->nodeId) {
+        if (! $target->matched || ! $target->editable || $target->nodeId !== $page->nodeId) {
             throw new ContentException('forbidden', 403, 'Selected field is not writable here.');
         }
+
         return $target;
     }
 }

@@ -120,7 +120,7 @@ final readonly class StagingTree
             );
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $openResult = $zip->open($archive->archivePath, ZipArchive::CHECKCONS);
         if ($openResult !== true) {
             $this->cleanupAttempt($attemptDir);
@@ -151,6 +151,7 @@ final readonly class StagingTree
                     if (! is_dir($dirTarget) && ! @mkdir($dirTarget, 0750, true) && ! is_dir($dirTarget)) {
                         throw new BootstrapException('staging', 'extract_mkdir_failed', 'Failed to create directory in staging tree.', 'check_disk_space');
                     }
+
                     continue;
                 }
 
@@ -243,6 +244,7 @@ final readonly class StagingTree
                 if ($relative === '.git' || str_starts_with($relative, '.git/')) {
                     throw new BootstrapException('verify_tree', 'archive_forbidden_file', 'Forbidden .git directory inside release tree.', 'reject_untrusted_archive');
                 }
+
                 continue;
             }
             if (! $item->isFile()) {

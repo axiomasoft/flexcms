@@ -12,29 +12,39 @@ use Commerz\Outbox\Contracts\OutboxConsumer;
 use Commerz\Sales\Carts\Data\CartId;
 use Commerz\Sales\Carts\Enums\CartState;
 use Commerz\Sales\Facades\Sales;
-use Commerz\Sales\Orders\Data\{CancelOrder, OrderId};
-use Commerz\Sales\Orders\Enums\{CancelReason, OrderState};
+use Commerz\Sales\Orders\Data\CancelOrder;
+use Commerz\Sales\Orders\Data\OrderId;
+use Commerz\Sales\Orders\Enums\CancelReason;
 use Commerz\Shipping\Facades\Shipping;
 use DateTimeImmutable;
-use FlexCMS\Sites\{Denied, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Access\CartAccess;
 use FlexStore\Storefront\Commands\PlaceOrder;
 use FlexStore\Storefront\Data\PlaceOrderInput;
-use FlexStore\Storefront\Events\{DeliveryContext, DeliveryException, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
+use FlexStore\Storefront\Events\DeliveryContext;
+use FlexStore\Storefront\Events\DeliveryException;
+use FlexStore\Storefront\Events\OrderPlacedConsumer;
+use FlexStore\Storefront\Events\OutboxDispatcher;
+use FlexStore\Storefront\Events\SignedExchange;
 use FlexStore\Storefront\Queries\ReadOrder;
-use Illuminate\Support\Facades\{Artisan, DB};
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Packman\Plugins\Contracts\Contributions\Contributions;
 use Symfony\Component\Process\Process;
-use Tests\Support\ReceiptReceiver\{Inbox, ReceiverRouter, Signer};
+use Tests\Support\ReceiptReceiver\Inbox;
+use Tests\Support\ReceiptReceiver\ReceiverRouter;
+use Tests\Support\ReceiptReceiver\Signer;
+use Tests\Support\RetryTestCase;
 use Tests\Support\RetryTimeline;
 
 require_once dirname(__DIR__, 4).'/tests/Feature/Publication/PublicationTestCase.php';
 require_once dirname(__DIR__, 4).'/tests/Support/RetryTestCase.php';
 
-final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
+final class CheckoutRetryTest extends RetryTestCase
 {
-    public function testTwoIndependentReplyLossesAndPastAcceptance(): void
+    public function test_two_independent_reply_losses_and_past_acceptance(): void
     {
         // S: Verify single Packman OutboxConsumer contribution & physically isolated receiver PG cluster/DB.
         $contributions = app(Contributions::class);
@@ -220,7 +230,7 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testWrongSubjectAndN14SavedRejectionAfterRefill(): void
+    public function test_wrong_subject_and_n14_saved_rejection_after_refill(): void
     {
         $refs = $this->installDemo();
 
@@ -380,7 +390,7 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testBeforeInboxReceiverSecurityAndTwoProcessConcurrency(): void
+    public function test_before_inbox_receiver_security_and_two_process_concurrency(): void
     {
         $this->installDemo();
         $flow = $this->prepareQuotedOrder();
@@ -533,7 +543,7 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $p2->start();
 
         $deadline = microtime(true) + 5.0;
-        while ((!is_file($ready1) || !is_file($ready2)) && microtime(true) < $deadline) {
+        while ((! is_file($ready1) || ! is_file($ready2)) && microtime(true) < $deadline) {
             usleep(10_000);
         }
         self::assertFileExists($ready1);
@@ -555,7 +565,7 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testWrongReceiptLateWorkerExhaustionLostThirdLeaseAndPolicyChange(): void
+    public function test_wrong_receipt_late_worker_exhaustion_lost_third_lease_and_policy_change(): void
     {
         $refs = $this->installDemo();
         /** @var OutboxDispatcher $dispatcher */
@@ -702,7 +712,7 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testN15StaleEpochManualReconciliationAndWalGap(): void
+    public function test_n15_stale_epoch_manual_reconciliation_and_wal_gap(): void
     {
         $this->installDemo();
         $flow = $this->prepareQuotedOrder();
@@ -821,11 +831,11 @@ final class CheckoutRetryTest extends \Tests\Support\RetryTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testT15G43FixtureRestoreHandover(): void
+    public function test_t15_g43_fixture_restore_handover(): void
     {
         $fixturePath = (string) getenv('T16_G43_FIXTURE');
         $fixtureSql = (string) getenv('T16_G43_SQL');
-        if ($fixturePath === '' || !is_file($fixturePath)) {
+        if ($fixturePath === '' || ! is_file($fixturePath)) {
             self::markTestSkipped('T16_G43_FIXTURE not provided in environment.');
         }
 

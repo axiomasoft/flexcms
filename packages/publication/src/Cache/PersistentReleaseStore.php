@@ -102,10 +102,10 @@ final class PersistentReleaseStore
         }
 
         $envelope = $this->cacheStore()?->get($this->releaseCacheKey($releaseId));
-        if (!is_array($envelope)) {
+        if (! is_array($envelope)) {
             $envelope = $this->readDiskFile($this->releaseDiskPath($releaseId));
         }
-        if (!is_array($envelope)) {
+        if (! is_array($envelope)) {
             return null;
         }
 
@@ -172,7 +172,7 @@ final class PersistentReleaseStore
     {
         $meta = $envelope['meta'] ?? null;
         $expectedMetaSha = $envelope['metaSha256'] ?? null;
-        if (!is_array($meta) || !is_string($expectedMetaSha)) {
+        if (! is_array($meta) || ! is_string($expectedMetaSha)) {
             return null;
         }
 
@@ -181,7 +181,7 @@ final class PersistentReleaseStore
         } catch (JsonException) {
             return null;
         }
-        if (!hash_equals($expectedMetaSha, $actualMetaSha)) {
+        if (! hash_equals($expectedMetaSha, $actualMetaSha)) {
             return null;
         }
 
@@ -189,12 +189,12 @@ final class PersistentReleaseStore
         $rootMap = $meta['rootMap'] ?? null;
         $bladeCacheDir = $meta['bladeCacheDir'] ?? null;
         $publicAssetsDir = $meta['publicAssetsDir'] ?? null;
-        if (!is_array($data) || !is_array($rootMap) || !is_string($bladeCacheDir) || !is_string($publicAssetsDir)) {
+        if (! is_array($data) || ! is_array($rootMap) || ! is_string($bladeCacheDir) || ! is_string($publicAssetsDir)) {
             return null;
         }
 
         $expectedChecksum = $data['checksum'] ?? null;
-        if (!is_string($expectedChecksum) || $expectedChecksum === '') {
+        if (! is_string($expectedChecksum) || $expectedChecksum === '') {
             return null;
         }
 
@@ -205,7 +205,7 @@ final class PersistentReleaseStore
         } catch (JsonException) {
             return null;
         }
-        if (!hash_equals($expectedChecksum, $actualChecksum)) {
+        if (! hash_equals($expectedChecksum, $actualChecksum)) {
             return null;
         }
 
@@ -245,7 +245,7 @@ final class PersistentReleaseStore
     private function writeDiskFile(string $path, array $payload): void
     {
         $dir = dirname($path);
-        if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
             return;
         }
 
@@ -261,7 +261,7 @@ final class PersistentReleaseStore
 
             return;
         }
-        if (!@rename($tmp, $path)) {
+        if (! @rename($tmp, $path)) {
             @unlink($tmp);
         }
     }
@@ -269,11 +269,11 @@ final class PersistentReleaseStore
     /** @return ?array<string, mixed> */
     private function readDiskFile(string $path): ?array
     {
-        if (!is_file($path) || is_link($path)) {
+        if (! is_file($path) || is_link($path)) {
             return null;
         }
         $raw = @file_get_contents($path);
-        if (!is_string($raw) || $raw === '') {
+        if (! is_string($raw) || $raw === '') {
             return null;
         }
         try {
@@ -315,7 +315,7 @@ final class PersistentReleaseStore
         if ($this->cache !== null) {
             return $this->cache;
         }
-        if (!function_exists('app') || !app()->bound('cache')) {
+        if (! function_exists('app') || ! app()->bound('cache')) {
             return null;
         }
         $configured = $this->storeName ?? (function_exists('config') ? config('publication.release_cache_store') : null);

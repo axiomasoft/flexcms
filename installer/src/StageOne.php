@@ -15,7 +15,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class StageOne
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
     ) {}
 
     /**

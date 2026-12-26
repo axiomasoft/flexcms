@@ -30,7 +30,9 @@ final readonly class ReceiptVerifier
     ];
 
     private const array ALLOWED_MODES = ['active', 'sales_restricted', 'read_only'];
+
     private const array ALLOWED_RUN_GRANTS = ['perpetual', 'subscription'];
+
     private const array ALLOWED_PROFILES = ['cms', 'store'];
 
     public function verify(VerifiedPayload $payload, InstallationIdentity $identity): VerifiedReceipt

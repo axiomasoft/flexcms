@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace FlexCMS\Delivery\Installation;
 
 use Closure;
-use CoreX\Context\Contracts\{CurrentWorkScope, DataScopeFactory, TenantContextResolver, WorkScopeRunner};
+use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Context\Contracts\DataScopeFactory;
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 use FlexCMS\Delivery\Trust\CanonicalJson as Json;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
-use FlexCMS\Delivery\Installation\InstallFailure as Guard;
 
 /** Only an ordered prefix of the selected operation is resumable. */
 final class RunStep
@@ -19,13 +22,13 @@ final class RunStep
         $rows = DB::table('dlv_steps')->get()->keyBy('step');
         Guard::check($rows->count() === DB::table('dlv_steps')->count(), 'duplicate_step');
         $done = [];
-        foreach (Step::cases() as $index=>$step) {
+        foreach (Step::cases() as $index => $step) {
             $key = $step->key($plan);
-            if (!$row = $rows->get($key['step'])) {
+            if (! $row = $rows->get($key['step'])) {
                 break;
             }
-            foreach ($key as $field=>$value) {
-                Guard::check($row->$field === $value, 'stale_step');
+            foreach ($key as $field => $value) {
+                Guard::check($value === $row->$field, 'stale_step');
             }
             if ($row->stage === 'started' && $step === Step::Module && $rows->count() === $index + 1) {
                 $done[$step->value] = null;
@@ -38,7 +41,7 @@ final class RunStep
         }
         $store = $plan->intent->receipt->profile === 'store';
         $tail = $store ? $rows->pull('storefront.v1') : null;
-        Guard::check(count($done) === $rows->count() && (!$store || !isset($done['page']) || $tail !== null), 'step_order');
+        Guard::check(count($done) === $rows->count() && (! $store || ! isset($done['page']) || $tail !== null), 'step_order');
         if ($tail !== null) {
             Guard::check(isset($done['role']) && $tail->installation_id === $plan->installation
                 && $tail->site_id === $plan->site && $tail->operation_id === $plan->operation
@@ -46,17 +49,18 @@ final class RunStep
                 && $tail->input_hash === hash('sha256', $plan->digest.'/storefront.v1')
                 && $tail->postcondition_digest === Json::digest(Json::decodeStrict($tail->result_refs)), 'stale_step');
         }
-        if (!$done) {
-            Guard::check(!DB::table('dlv_installations')->exists() && !DB::table('dlv_receipts')->exists(), 'foreign_marker');
+        if (! $done) {
+            Guard::check(! DB::table('dlv_installations')->exists() && ! DB::table('dlv_receipts')->exists(), 'foreign_marker');
         } else {
             $this->verify($done[Step::Marker->value], app(InstallationMarker::class)->verify($plan));
         }
-        foreach (['sit_sites'=>Step::Site, 'sit_domains'=>Step::Site, 'sit_users'=>Step::Admin,
-            'mod_modules'=>Step::Module, 'aut_roles'=>Step::Role, 'aut_role_assignments'=>Step::Role,
-            'aut_role_matrix'=>Step::Role] as $table=>$step) {
-            Guard::check(array_key_exists($step->value, $done) || !DB::table($table)->exists(), 'unowned_effect');
+        foreach (['sit_sites' => Step::Site, 'sit_domains' => Step::Site, 'sit_users' => Step::Admin,
+            'mod_modules' => Step::Module, 'aut_roles' => Step::Role, 'aut_role_assignments' => Step::Role,
+            'aut_role_matrix' => Step::Role] as $table => $step) {
+            Guard::check(array_key_exists($step->value, $done) || ! DB::table($table)->exists(), 'unowned_effect');
         }
-        Guard::check(!DB::table('aut_direct_grants')->exists(), 'unowned_effect');
+        Guard::check(! DB::table('aut_direct_grants')->exists(), 'unowned_effect');
+
         return $done;
     }
 
@@ -71,15 +75,16 @@ final class RunStep
         $history = $this->history($plan);
         if (isset($history[$name])) {
             $this->verify($history[$name], $verify());
+
             return $history[$name];
         }
         $started = array_key_exists($name, $history);
-        Guard::check(Step::cases()[count($history) - (int)$started] === $step, 'step_order');
+        Guard::check(Step::cases()[count($history) - (int) $started] === $step, 'step_order');
         $plan->boundary("before.$name");
         if ($step === Step::Module) {
-            if (!$started) {
+            if (! $started) {
                 $this->transaction($plan, $step, function ($db) use ($plan, $step) {
-                    $db->table('dlv_steps')->insert($step->key($plan) + ['stage'=>'started','updated_at'=>now()]);
+                    $db->table('dlv_steps')->insert($step->key($plan) + ['stage' => 'started', 'updated_at' => now()]);
                 });
                 $plan->boundary('intent.module');
             }
@@ -89,16 +94,16 @@ final class RunStep
             $effect();
         }
         $this->transaction($plan, $step, function ($db) use ($plan, $step, $name, $effect, $verify) {
-            if (!in_array($step, [Step::Route, Step::Module], true)) {
+            if (! in_array($step, [Step::Route, Step::Module], true)) {
                 $effect();
                 $plan->boundary("effect.$name");
             }
             $refs = $verify();
             $key = $step->key($plan);
-            $values = ['stage'=>'done', 'result_refs'=>Json::encode($refs),
-                'postcondition_digest'=>Json::digest($refs),'updated_at'=>now()];
+            $values = ['stage' => 'done', 'result_refs' => Json::encode($refs),
+                'postcondition_digest' => Json::digest($refs), 'updated_at' => now()];
             if ($step === Step::Module) {
-                Guard::check($db->table('dlv_steps')->where($key)->where('stage','started')->update($values) === 1, 'step_state');
+                Guard::check($db->table('dlv_steps')->where($key)->where('stage', 'started')->update($values) === 1, 'step_state');
             } else {
                 $db->table('dlv_steps')->insert($key + $values);
             }
@@ -108,6 +113,7 @@ final class RunStep
         $refs = $this->history($plan)[$name];
         $this->verify($refs, $verify());
         $plan->boundary("after.$name");
+
         return $refs;
     }
 
@@ -121,7 +127,7 @@ final class RunStep
             $check = static function () use ($db, $pdo, $pid) {
                 if (DB::connection() !== $db) {
                     DB::setDefaultConnection($db->getName());
-                    throw new InstallFailure('split_connection');
+                    throw new Guard('split_connection');
                 }
                 Guard::check($db->getPdo() === $pdo && $db->transactionLevel() === 1
                     && $pdo->inTransaction() && $db->scalar('select pg_backend_pid()', [], false) === $pid, 'split_connection');

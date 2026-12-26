@@ -37,10 +37,10 @@ final class ExtensionDisplay implements ExtensionGate
             ];
         }
 
-        if (!$entry['enabled'] || $entry['grantVersion'] !== $grantVersion) {
+        if (! $entry['enabled'] || $entry['grantVersion'] !== $grantVersion) {
             return [
                 'allowed' => false,
-                'reason' => !$entry['enabled'] ? 'disabled' : 'grant_version_mismatch',
+                'reason' => ! $entry['enabled'] ? 'disabled' : 'grant_version_mismatch',
                 'grantVersion' => $entry['grantVersion'],
                 'fallback' => true,
             ];

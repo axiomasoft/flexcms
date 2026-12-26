@@ -65,6 +65,7 @@ final class SecretScrubber
                 || str_contains($lk, 'activation_key') || str_contains($lk, 'privatekey') || $lk === 'appkey'
                 || $lk === 'authorization') {
                 $out[$k] = '[REDACTED]';
+
                 continue;
             }
             if (is_string($v)) {

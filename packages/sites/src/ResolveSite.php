@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Sites;
 
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\ScopeAuthority;
+use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Context\IndependentControlStore;
-use FlexCMS\Sites\Contracts\{ProfileRuntimeContext, SiteChannelValidator};
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
+use FlexCMS\Sites\Contracts\SiteChannelValidator;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 
@@ -46,7 +49,7 @@ final readonly class ResolveSite
             ->whereNull('s.workspace_id')->where('s.active', true);
 
         if ($input->key !== null) {
-            if ($input->key->installationId !== $topology['installation'] || !Str::isUuid($input->key->siteId)) {
+            if ($input->key->installationId !== $topology['installation'] || ! Str::isUuid($input->key->siteId)) {
                 throw new Denied('hidden', 404);
             }
             $query->where('s.site_id', $input->key->siteId);
@@ -70,6 +73,7 @@ final readonly class ResolveSite
         } elseif ($topology['channels'] !== []) {
             throw new Denied('channel');
         }
+
         return new SiteScope($site->installation_id, $site->account_id, null, $site->site_id,
             $site->locale, $binding, $site->version, $channel, $attributes);
     }

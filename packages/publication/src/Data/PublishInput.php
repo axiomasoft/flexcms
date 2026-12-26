@@ -9,7 +9,7 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 final readonly class PublishInput
 {
     /**
-     * @param array<string, array<string, int>> $revisions nodeId => locale => revision
+     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
      */
     public function __construct(
         public string $operationKey,

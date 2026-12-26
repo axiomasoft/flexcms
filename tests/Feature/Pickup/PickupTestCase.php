@@ -16,6 +16,8 @@ use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaPlan;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\Delivery\Schema\SchemaReport;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\PublicAction;
@@ -50,36 +52,55 @@ use Studio\Pickup\PickupModule;
 use Studio\Pickup\Schema\PickupSchemaSets;
 use Studio\Pickup\Schema\StudioSchemaManifest;
 
-if (!class_exists(\Studio\Pickup\PickupModule::class)) {
+if (! class_exists(PickupModule::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 3));
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 abstract class PickupTestCase extends TestCase
 {
     protected const string INSTALL = '00000000-0000-7000-8000-000000000001';
+
     protected const string ACCOUNT = '00000000-0000-7000-8000-000000000002';
+
     protected const string EDITOR = '00000000-0000-7000-8000-000000000003';
+
     protected const string ADMIN = '00000000-0000-7000-8000-000000000004';
+
     protected const string OTHER = '00000000-0000-7000-8000-000000000005';
+
     protected const string SITE_A = '00000000-0000-7000-8000-000000000006';
+
     protected const string SITE_B = '00000000-0000-7000-8000-000000000007';
 
     protected string $repoRoot;
+
     protected string $profile;
+
     protected string $topology = '';
+
     protected string $workDir = '';
+
     protected string $workMarker = '';
+
     protected SiteScope $siteA;
+
     protected SiteScope $siteB;
+
     protected SiteUser $editorA;
+
     protected SiteUser $editorB;
+
     protected DisposableDatabaseGuard $guard;
+
     /** @var array<string, mixed> */
     protected array $schemaMap = [];
+
     protected StudioSchemaManifest $studioManifest;
+
     /** @var list<Application> */
     protected array $extraBootedAppInstances = [];
+
     /** @var array<string, array<string, mixed>> */
     private static array $schemaMapCache = [];
 
@@ -403,7 +424,7 @@ abstract class PickupTestCase extends TestCase
      * Applies Studio Pickup (and optionally core profile sets) through the real T02 PlanSchema + ApplySchema pipeline
      * using ONLY the pinned `packages/studio-pickup/schema-map.json` manifest (ZERO runtime file hashing, ZERO scratch DB).
      *
-     * @return array{plan: SchemaPlan, report: \FlexCMS\Delivery\Schema\SchemaReport, snapshot: SchemaCatalogSnapshot}
+     * @return array{plan: SchemaPlan, report: SchemaReport, snapshot: SchemaCatalogSnapshot}
      */
     protected function applyStudioSetOnConnection(
         Application $app,
@@ -659,6 +680,7 @@ abstract class PickupTestCase extends TestCase
      * Executes a callback on an independent PG connection (different PID) to simulate an independent N-1 or N writer.
      *
      * @template T
+     *
      * @param  \Closure(Connection, int): T  $fn
      * @return T
      */
@@ -701,9 +723,9 @@ abstract class PickupTestCase extends TestCase
         }
 
         $conn->statement(
-            "INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
+            'INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
              VALUES (?, ?, ?, ?, ?, 1)
-             ON CONFLICT DO NOTHING",
+             ON CONFLICT DO NOTHING',
             [$scope->installationId, $scope->siteId, $cityId, $scope->locale, 'Новосибирск'],
         );
 
@@ -747,9 +769,9 @@ abstract class PickupTestCase extends TestCase
     protected function seedCleanV2FinalDatasetPg(Connection $conn, SiteScope $scope, string $cityId, int $count = 100000): void
     {
         $conn->statement(
-            "INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
+            'INSERT INTO cst_cities (installation_id, site_id, id, locale, title, version)
              VALUES (?, ?, ?, ?, ?, 1)
-             ON CONFLICT DO NOTHING",
+             ON CONFLICT DO NOTHING',
             [$scope->installationId, $scope->siteId, $cityId, $scope->locale, 'Новосибирск'],
         );
 

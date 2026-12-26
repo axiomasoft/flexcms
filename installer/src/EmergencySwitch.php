@@ -20,9 +20,9 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class EmergencySwitch
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
         private ?TrustRoots $trustRoots = null,
-        private StagingTree $stagingTree = new StagingTree(),
+        private StagingTree $stagingTree = new StagingTree,
     ) {}
 
     /**

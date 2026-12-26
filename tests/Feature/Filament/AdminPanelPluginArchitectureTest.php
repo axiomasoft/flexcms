@@ -11,6 +11,8 @@ use AzGuard\Contracts\Panels\PanelRegistry as AzGuardPanelRegistry;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Panels\Panel as AzGuardPanel;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\Data\PhysicalBinding;
 use Filament\Contracts\Plugin;
 use Filament\Navigation\NavigationGroup;
 use Filament\Pages\Page;
@@ -37,17 +39,19 @@ use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\Admin\EditorsPage;
 use FlexCMS\Sites\Admin\SitesFilamentPlugin;
 use FlexCMS\Sites\Auth\SiteUser;
-use CoreX\Context\Data\PhysicalBinding;
 use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Filament\StoreCatalogPage;
 use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
 use FlexStore\Storefront\Filament\StoreOrdersPage;
+use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 use Packman\Filament\Concerns\Authorization\AuthorizesWidget;
 use Packman\Filament\Contracts\FilamentSurfaceGate;
+use Packman\Filament\Internal\Configuration\FilamentOptions;
 use Packman\Filament\PackmanFilamentPlugin;
 use PHPUnit\Framework\TestCase;
 
@@ -63,13 +67,13 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication($this->app);
 
-        $this->app->singleton('config', static fn () => new \Illuminate\Config\Repository([
+        $this->app->singleton('config', static fn () => new Repository([
             'app' => ['locale' => 'en', 'fallback_locale' => 'en'],
             'flexcms' => ['brand_name' => 'FlexCMS'],
             'packman-filament' => [],
         ]));
         $this->app->singleton(PackmanFilamentPlugin::class, static function (): PackmanFilamentPlugin {
-            $ref = new \ReflectionClass(\Packman\Filament\Internal\Configuration\FilamentOptions::class);
+            $ref = new \ReflectionClass(FilamentOptions::class);
             $options = $ref->newInstanceWithoutConstructor();
             foreach ([
                 'guardPanel' => null,
@@ -97,9 +101,9 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         parent::tearDown();
     }
 
-    public function testPluginRegistryIsolatesCmsFromOptionalStorefrontAndChat(): void
+    public function test_plugin_registry_isolates_cms_from_optional_storefront_and_chat(): void
     {
-        $registry = new AdminPanelPluginRegistry();
+        $registry = new AdminPanelPluginRegistry;
         $registry->register('admin', SitesFilamentPlugin::make());
         $registry->register('admin', ContentFilamentPlugin::make());
         $registry->register('admin', PublicationFilamentPlugin::make());
@@ -123,7 +127,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertTrue($registry->has('admin', ChatFilamentPlugin::ID));
     }
 
-    public function testEveryPluginRegistersRealAuthorizedFilament5PagesAndWidgets(): void
+    public function test_every_plugin_registers_real_authorized_filament5_pages_and_widgets(): void
     {
         $pages = [
             Dashboard::class,
@@ -187,9 +191,9 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         ], $panel->getPages());
     }
 
-    public function testSurfaceGateImplementsContractAndFailsClosed(): void
+    public function test_surface_gate_implements_contract_and_fails_closed(): void
     {
-        $gate = new CmsFilamentSurfaceGate();
+        $gate = new CmsFilamentSurfaceGate;
         self::assertInstanceOf(FilamentSurfaceGate::class, $gate);
 
         $plugin = $this->app->make(PackmanFilamentPlugin::class)->guardPanel('admin')->enforce();
@@ -204,7 +208,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $physical = new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64));
         $scope = new SiteScope('inst-1', 'acc-1', null, 'site-a', 'en', $physical, 1);
         $this->app->instance(SiteScope::class, $scope);
-        $authFactory = new class implements \Illuminate\Contracts\Auth\Factory
+        $authFactory = new class implements Factory
         {
             public ?object $user = null;
 
@@ -221,7 +225,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
             }
         };
         $this->app->instance('auth', $authFactory);
-        $this->app->instance(\Illuminate\Contracts\Auth\Factory::class, $authFactory);
+        $this->app->instance(Factory::class, $authFactory);
 
         $guestResponse = $gate->authorizePage(PagesPage::class, $plugin);
         self::assertFalse($guestResponse->allowed());
@@ -239,12 +243,12 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $authFactory->user = $siteUser;
         $this->app->instance(AccessChecker::class, new class implements AccessChecker
         {
-            public function allowed(\CoreX\Context\Contracts\Principal $p, string $entityKey, string $action): bool
+            public function allowed(Principal $p, string $entityKey, string $action): bool
             {
                 return $action === 'read';
             }
 
-            public function canOnRecord(\CoreX\Context\Contracts\Principal $p, string $action, object $record): bool
+            public function canOnRecord(Principal $p, string $action, object $record): bool
             {
                 return false;
             }
@@ -256,9 +260,9 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertFalse($gate->authorizePage(PublicationPage::class, $plugin)->allowed());
     }
 
-    public function testAdminPanelProviderWiresPackmanLoginGroupsAndOptionalAzGuard(): void
+    public function test_admin_panel_provider_wires_packman_login_groups_and_optional_az_guard(): void
     {
-        $registry = new AdminPanelPluginRegistry();
+        $registry = new AdminPanelPluginRegistry;
         $registry->register('admin', SitesFilamentPlugin::make());
         $this->app->instance(AdminPanelPluginRegistry::class, $registry);
 
@@ -287,16 +291,44 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         $this->app->instance(AzGuardPanelRegistry::class, new class($azPanel) implements AzGuardPanelRegistry
         {
             public function __construct(private AzGuardPanel $panel) {}
-            public function get(string $id): AzGuardPanel { return $this->panel; }
-            public function find(string $id): ?AzGuardPanel { return $id === 'admin' ? $this->panel : null; }
-            public function all(): array { return ['admin' => $this->panel]; }
-            public function forModel(string $modelClass): array { return []; }
-            public function defaultFor(string $modelClass): ?AzGuardPanel { return null; }
+
+            public function get(string $id): AzGuardPanel
+            {
+                return $this->panel;
+            }
+
+            public function find(string $id): ?AzGuardPanel
+            {
+                return $id === 'admin' ? $this->panel : null;
+            }
+
+            public function all(): array
+            {
+                return ['admin' => $this->panel];
+            }
+
+            public function forModel(string $modelClass): array
+            {
+                return [];
+            }
+
+            public function defaultFor(string $modelClass): ?AzGuardPanel
+            {
+                return null;
+            }
+
             public function register(string $providerClass): void {}
+
             public function replace(string $providerClass): void {}
+
             public function configure(string $id, \Closure $callback): void {}
+
             public function configureAll(\Closure $callback): void {}
-            public function isFrozen(): bool { return true; }
+
+            public function isFrozen(): bool
+            {
+                return true;
+            }
         });
         $this->app->singleton(AzGuardPlugin::class, fn (): AzGuardPlugin => new AzGuardPlugin($this->app['config']));
 

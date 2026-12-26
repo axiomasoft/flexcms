@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Contracts;
 
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /**
  * Allows the host composition root to decorate extension disabling with

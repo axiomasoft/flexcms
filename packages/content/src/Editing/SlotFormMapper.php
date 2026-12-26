@@ -14,7 +14,7 @@ use FlexCMS\Content\Preview\BlockPreviewRegistry;
 final class SlotFormMapper
 {
     /**
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function __construct(
         private readonly FieldValueNormalizer $normalizer,
@@ -24,12 +24,12 @@ final class SlotFormMapper
     ) {}
 
     /**
-     * @param array<string, list<string>> $visibleFieldsByBlock
-     * @param array<string, bool> $hiddenSet
-     * @param array<string, array<string, mixed>> $sections
-     * @param array<string, array<string, mixed>> $locked
-     * @param array<string, array<string, mixed>> $previewSections
-     * @param array<string, array<string, mixed>> $pickupSnapshots
+     * @param  array<string, list<string>>  $visibleFieldsByBlock
+     * @param  array<string, bool>  $hiddenSet
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  array<string, array<string, mixed>>  $locked
+     * @param  array<string, array<string, mixed>>  $previewSections
+     * @param  array<string, array<string, mixed>>  $pickupSnapshots
      * @return list<array<string, mixed>>
      */
     public function mapSlotToForm(
@@ -68,7 +68,7 @@ final class SlotFormMapper
 
             $mappedFields = [];
             foreach ($visibleList as $fieldId) {
-                if (!array_key_exists($fieldId, $allFields)) {
+                if (! array_key_exists($fieldId, $allFields)) {
                     continue;
                 }
                 $fieldSpec = (array) $allFields[$fieldId];

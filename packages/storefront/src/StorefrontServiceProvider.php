@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront;
 
+use Commerz\CommerzServiceProvider;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
@@ -19,10 +20,17 @@ use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\Contracts\SiteChannelValidator;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Capabilities\StoreChannelValidator;
 use FlexStore\Storefront\Capabilities\StorePermissionContributor;
 use FlexStore\Storefront\Contracts\OfferSource;
-use FlexStore\Storefront\Events\{CurlExchangeTransport, DeliveryContext, ExchangeTransport, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
+use FlexStore\Storefront\Events\CurlExchangeTransport;
+use FlexStore\Storefront\Events\DeliveryContext;
+use FlexStore\Storefront\Events\ExchangeTransport;
+use FlexStore\Storefront\Events\OrderPlacedConsumer;
+use FlexStore\Storefront\Events\OutboxDispatcher;
+use FlexStore\Storefront\Events\SignedExchange;
 use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
 use FlexStore\Storefront\Health\ReceiverLagHealthProbe;
 use FlexStore\Storefront\Installation\StorefrontInstallStep;
@@ -41,7 +49,7 @@ class StorefrontServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        if (!class_exists(\Commerz\CommerzServiceProvider::class)) {
+        if (! class_exists(CommerzServiceProvider::class)) {
             throw new \RuntimeException('Commerz package is required when StorefrontServiceProvider is enabled.');
         }
 
@@ -55,9 +63,7 @@ class StorefrontServiceProvider extends ServiceProvider
         ]);
         $this->app->bind(OfferSource::class, ConfiguredOffers::class);
         $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
-        $this->app->bind('store.offer-grid.preview', fn ($app) =>
-            fn (\FlexCMS\Sites\SiteScope $scope, \FlexCMS\Sites\Viewer $viewer): array =>
-                $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
+        $this->app->bind('store.offer-grid.preview', fn ($app) => fn (SiteScope $scope, Viewer $viewer): array => $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
         $this->app->singleton(DeliveryContext::class);
         $this->app->bind(ExchangeTransport::class, CurlExchangeTransport::class);
         $this->app->singleton(SignedExchange::class);
@@ -109,12 +115,12 @@ class StorefrontServiceProvider extends ServiceProvider
         }
         if (interface_exists(BlockApiProjector::class) && class_exists(BlockApiProjectorRegistry::class)) {
             $this->app->afterResolving(BlockApiProjectorRegistry::class, static function (BlockApiProjectorRegistry $registry): void {
-                $registry->register(new OfferGridApiProjector());
+                $registry->register(new OfferGridApiProjector);
             });
         }
         if (interface_exists(ReservedSubtreeContributor::class) && class_exists(ReservedSubtreeRegistry::class)) {
             $this->app->afterResolving(ReservedSubtreeRegistry::class, static function (ReservedSubtreeRegistry $registry): void {
-                $registry->register(new ShopReservedSubtreeContributor());
+                $registry->register(new ShopReservedSubtreeContributor);
             });
         }
 

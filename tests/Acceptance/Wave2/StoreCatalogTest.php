@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use Commerz\Catalog\Facades\Catalog;
-use Commerz\Identity\{IdempotencyKey, SellableRef};
+use Commerz\Identity\IdempotencyKey;
+use Commerz\Identity\SellableRef;
 use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Locations\Data\LocationId;
 use Commerz\Operations\Contracts\Transactions;
@@ -14,18 +15,29 @@ use Commerz\Ports\Delivery\Enums\DeliveryMode;
 use Commerz\Ports\Prices\Data\ResolvePrice;
 use Commerz\Ports\Sellables\Contracts\Sellables;
 use Commerz\Pricing\Facades\Pricing;
-use Commerz\Sales\Carts\Data\{ChangePickup, ChangeQuantity, CreateCart};
+use Commerz\Sales\Carts\Data\ChangePickup;
+use Commerz\Sales\Carts\Data\ChangeQuantity;
+use Commerz\Sales\Carts\Data\CreateCart;
 use Commerz\Sales\Carts\Exceptions\SellableNotPurchasable;
-use Commerz\Sales\Checkout\Data\{ConfirmOffer, QuoteOffer};
+use Commerz\Sales\Checkout\Data\ConfirmOffer;
+use Commerz\Sales\Checkout\Data\QuoteOffer;
 use Commerz\Sales\Facades\Sales;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\Laravel\{DatabaseScopeControl, WorkAuthentication};
+use CoreX\Context\Laravel\DatabaseScopeControl;
+use CoreX\Context\Laravel\WorkAuthentication;
+use Dom\HTMLDocument;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
-use FlexCMS\Sites\{Denied, Viewer};
-use FlexStore\Storefront\Commerz\{ManageCatalog, StoreBinding};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Commerz\ManageCatalog;
+use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
 use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +58,7 @@ final class StoreCatalogTest extends PublicationTestCase
         // The W1 fixture grants orders but has never been upgraded to the T31 owner.
         if ($this->name() === 'testOrdersDoNotGrantCatalog') {
             parent::provisionSitesAndRoles();
+
             return;
         }
         $this->topology = tempnam(sys_get_temp_dir(), 't40-');
@@ -72,12 +85,11 @@ final class StoreCatalogTest extends PublicationTestCase
             $admin->subject($install, new FirstAdminInput($site->key, 'admin', 'admin-pass'));
             $this->siteA = $this->resolveSite('a');
             $this->adminA = app(SiteUserProvider::class)->member($this->siteA, self::ADMIN, 1);
-            app(WorkAuthentication::class)->run($this->adminA, fn () =>
-                app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function ($data) use ($admin, $install) {
-                    $admin->activate($install);
-                    DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
-                        fn () => $admin->assign($install, $this->adminA)));
-                }));
+            app(WorkAuthentication::class)->run($this->adminA, fn () => app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function ($data) use ($admin, $install) {
+                $admin->activate($install);
+                DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
+                    fn () => $admin->assign($install, $this->adminA)));
+            }));
         });
         DB::table('dlv_installations')->update(['stage' => 'ready']);
         DB::purge('pgsql');
@@ -87,10 +99,11 @@ final class StoreCatalogTest extends PublicationTestCase
     {
         $refs = $this->installDemo();
         $this->post('https://a.test/admin/login', ['login_key' => 'admin', 'password' => 'admin-pass'])->assertStatus(302);
+
         return $refs;
     }
 
-    public function testOrdersDoNotGrantCatalog(): void
+    public function test_orders_do_not_grant_catalog(): void
     {
         $this->login();
         $this->get('https://a.test/admin/orders')->assertStatus(200);
@@ -124,10 +137,11 @@ final class StoreCatalogTest extends PublicationTestCase
         $price = Pricing::prices()->resolveMany([new ResolvePrice($variant->sellable, 1)], $refs->context())[0]->unit;
         $movements = DB::table('cmz_stock_movements')->where('stock_item_id', $item->id->value)
             ->where('location_id', $refs->location)->where('kind', 'receipt')->orderBy('balance_after')->pluck('delta')->all();
+
         return [$price->amountMinor, $price->currency->code, $stock->onHand, $movements];
     }
 
-    public function testPanelAndAcceptedHistory(): void
+    public function test_panel_and_accepted_history(): void
     {
         $this->post('https://foreign.test/admin/catalog', ['action' => []])->assertStatus(404);
         $this->get(self::URL)->assertStatus(403);
@@ -135,7 +149,7 @@ final class StoreCatalogTest extends PublicationTestCase
         $receipt = DB::table('dlv_steps')->where('step', 'storefront.v1')->sole();
         $this->get('https://a.test/admin')->assertStatus(200)->assertSee('/admin/catalog');
         $html = $this->get(self::URL)->assertStatus(200)->assertSee('name="sku_b"', false)->getContent();
-        $form = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('details form');
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('details form');
         self::assertSame('/admin/catalog', $form->getAttribute('action'));
         $create = $this->product();
         $create['key'] = $form->querySelector('input[name="key"]')->getAttribute('value');
@@ -165,8 +179,7 @@ final class StoreCatalogTest extends PublicationTestCase
         self::assertTrue(app(Sellables::class)->resolve($a->sellable, $refs->context())->purchasable);
         self::assertFalse(app(Sellables::class)->resolve($b->sellable, $refs->context())->purchasable);
         try {
-            $this->asAdminA(fn () => app(Transactions::class)->run(fn () =>
-                app(WorkScopeRunner::class)->run(app('sites.data'), fn () => $checkout->quote($pending))));
+            $this->asAdminA(fn () => app(Transactions::class)->run(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), fn () => $checkout->quote($pending))));
             self::fail('A withdrawn SKU was quoted');
         } catch (SellableNotPurchasable $error) {
             self::assertEquals($b->sellable, $error->sellable);
@@ -180,27 +193,27 @@ final class StoreCatalogTest extends PublicationTestCase
     /** T40 checks the owner's accepted snapshot directly. Public basket selection belongs to T41. */
     private function accept(DemoRefs $refs, SellableRef $second): array
     {
-        return $this->asAdminA(fn () => app(Transactions::class)->run(fn () =>
-            app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($refs, $second) {
-                $cart = Sales::carts()->create(new CreateCart($refs->context()));
-                $changes = Sales::conditionalCartChanges();
-                $cart = $changes->quantity(new ChangeQuantity($cart->id, $cart->version, $second, 1));
-                $cart = $changes->pickup(new ChangePickup($cart->id, $cart->version,
-                    new PickupChoice('pickup', DeliveryMode::LocalPickup, 'local', 'p1')));
-                $options = ['scopeRef' => self::INSTALL.'/'.self::SITE_A, 'subjectRef' => hash('sha256', 't40'),
-                    'testMode' => true, 'aliases' => [(string) $second => 'tea-b'], 'sellerRef' => config('storefront.seller')];
-                $checkout = Sales::confirmedCheckout();
-                $quote = $checkout->quote(new QuoteOffer($cart->id, $cart->version, ...$options));
-                $receipt = $checkout->confirm(new ConfirmOffer($cart->id, $quote->offerId, $quote->cartVersion,
-                    $quote->termsHash, $quote->total, IdempotencyKey::of((string) Str::uuid()), ...$options));
-                self::assertTrue($receipt->isPlaced(), $receipt->rejectionCode ?? '');
-                $pending = Sales::carts()->create(new CreateCart($refs->context()));
-                $pending = $changes->quantity(new ChangeQuantity($pending->id, $pending->version, $second, 1));
-                return [$receipt->orderId, new QuoteOffer($pending->id, $pending->version, ...$options)];
-            })));
+        return $this->asAdminA(fn () => app(Transactions::class)->run(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($refs, $second) {
+            $cart = Sales::carts()->create(new CreateCart($refs->context()));
+            $changes = Sales::conditionalCartChanges();
+            $cart = $changes->quantity(new ChangeQuantity($cart->id, $cart->version, $second, 1));
+            $cart = $changes->pickup(new ChangePickup($cart->id, $cart->version,
+                new PickupChoice('pickup', DeliveryMode::LocalPickup, 'local', 'p1')));
+            $options = ['scopeRef' => self::INSTALL.'/'.self::SITE_A, 'subjectRef' => hash('sha256', 't40'),
+                'testMode' => true, 'aliases' => [(string) $second => 'tea-b'], 'sellerRef' => config('storefront.seller')];
+            $checkout = Sales::confirmedCheckout();
+            $quote = $checkout->quote(new QuoteOffer($cart->id, $cart->version, ...$options));
+            $receipt = $checkout->confirm(new ConfirmOffer($cart->id, $quote->offerId, $quote->cartVersion,
+                $quote->termsHash, $quote->total, IdempotencyKey::of((string) Str::uuid()), ...$options));
+            self::assertTrue($receipt->isPlaced(), $receipt->rejectionCode ?? '');
+            $pending = Sales::carts()->create(new CreateCart($refs->context()));
+            $pending = $changes->quantity(new ChangeQuantity($pending->id, $pending->version, $second, 1));
+
+            return [$receipt->orderId, new QuoteOffer($pending->id, $pending->version, ...$options)];
+        })));
     }
 
-    public function testConflictsRollbackAndLostReceipt(): void
+    public function test_conflicts_rollback_and_lost_receipt(): void
     {
         $refs = $this->login();
         config(['storefront.testMode' => false]);

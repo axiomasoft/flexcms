@@ -31,7 +31,7 @@ final class RetryTimelineTest extends RetryTestCase
     }
 
     #[DataProvider('midnightCases')]
-    public function testFreshEventsAcrossMidnightAndAfterB0(int $offset, int $cleanRun): void
+    public function test_fresh_events_across_midnight_and_after_b0(int $offset, int $cleanRun): void
     {
         self::assertSame(17, (int) DB::selectOne("SELECT current_setting('server_version_num')::int / 10000 AS major")->major);
         $refs = $this->installDemo();
@@ -45,7 +45,7 @@ final class RetryTimelineTest extends RetryTestCase
         // Each data set uses the normal fixture setup to reset both owner schemas and receiver.
         $outcomes = [];
         $b0Lsn = null;
-        for ($eventNumber = 0; $eventNumber < 2; ++$eventNumber) {
+        for ($eventNumber = 0; $eventNumber < 2; $eventNumber++) {
             if ($eventNumber > 0) {
                 // Fresh checkout after the WAL checkpoint B0; T18 I exercises release rollback/recovery.
                 // No outbox inserts or updates by the test.
@@ -105,7 +105,7 @@ final class RetryTimelineTest extends RetryTestCase
         $this->writeEvidence('retry-timeline-'.($offset < 0 ? 'before' : 'after').'-'.$cleanRun.'.json', json_encode($evidence, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
     }
 
-    public function testExactBackoffAndExpiredThirdLeaseNeverSendsFourthRequest(): void
+    public function test_exact_backoff_and_expired_third_lease_never_sends_fourth_request(): void
     {
         $this->installDemo();
         $flow = $this->prepareQuotedOrder();

@@ -17,8 +17,9 @@ use CoreX\Messaging\Exceptions\InvalidMessage;
 use CoreX\Messaging\Exceptions\UnknownMessageContract;
 use CoreX\Messaging\Internal\ArrayMessageContractRegistry;
 use DateTimeImmutable;
-use DateTimeZone;
+use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
@@ -28,10 +29,12 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
+use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
+use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
 use FlexCMS\MediaPublication\RevokeGrant;
 use FlexCMS\Publication\CompareImpact;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
@@ -63,16 +66,20 @@ use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\DB;
+use Studio\Pickup\Queries\CollectionKey;
+use Studio\Pickup\Queries\PreparePointSnapshot;
 use Tests\Feature\Publication\PublicationTestCase;
 
 require_once __DIR__.'/Publication/PublicationTestCase.php';
 
 final class PublishGenerationTest extends PublicationTestCase
 {
-    public function testSchemaBoundariesPureCmsNoCommerzAndDisposableGuard(): void
+    public function test_schema_boundaries_pure_cms_no_commerz_and_disposable_guard(): void
     {
         // 1. Verify pinned schema-map.json exact keys & table ownership.
         $spec = json_decode((string) file_get_contents($this->repoRoot.'/packages/publication/schema-map.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -125,14 +132,14 @@ final class PublishGenerationTest extends PublicationTestCase
             if ($file->getExtension() !== 'php') {
                 continue;
             }
-            ++$checkedFiles;
+            $checkedFiles++;
             $src = (string) file_get_contents($file->getPathname());
             self::assertStringNotContainsString('Commerz\\', $src, 'Publication package must never import Commerz: '.$file->getPathname());
         }
         self::assertGreaterThan(10, $checkedFiles);
     }
 
-    public function testManifestG42CanonicalHashAndCoreXMessageContractAndUnregisteredRejection(): void
+    public function test_manifest_g42_canonical_hash_and_core_x_message_contract_and_unregistered_rejection(): void
     {
         // 1. Canonical JSON SHA-256 of educational fixture manifest-g42.json must match 04-publication.md exactly.
         $g42 = json_decode(
@@ -234,7 +241,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testJ2PublishDeliveryWithRealGdGrantHtmlActiveOverridesAndIdempotentReplay(): void
+    public function test_j2_publish_delivery_with_real_gd_grant_html_active_overrides_and_idempotent_replay(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
@@ -468,7 +475,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ]);
     }
 
-    public function testJ3SharedSectionImpact46To48To88DoublePlacementDetachedCopyAnd100LostEventReads(): void
+    public function test_j3_shared_section_impact46_to48_to88_double_placement_detached_copy_and100_lost_event_reads(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
@@ -546,11 +553,11 @@ final class PublishGenerationTest extends PublicationTestCase
 
         // Save an UNPUBLISHED draft d8 ("Черновик") on /promo to verify it is NEVER promoted!
         $this->asEditorA(function (): void {
-            $rows = new DocumentRows();
+            $rows = new DocumentRows;
             $docKey = new DocumentKey($this->siteA, 'promo', 'ru');
             $existing = $rows->readDraft($this->siteA, $docKey);
             $nextVer = ($existing?->version ?? 0) + 1;
-            $draft = new \FlexCMS\Content\Documents\DraftDocument(
+            $draft = new DraftDocument(
                 format: 1,
                 schemaVersion: 1,
                 kind: NodeKind::Page,
@@ -569,7 +576,7 @@ final class PublishGenerationTest extends PublicationTestCase
             $rows->save(
                 $this->siteA,
                 $draft,
-                new \FlexCMS\Content\Editing\DraftReceipt(
+                new DraftReceipt(
                     nodeId: 'promo',
                     locale: 'ru',
                     version: $nextVer,
@@ -643,11 +650,11 @@ final class PublishGenerationTest extends PublicationTestCase
         ];
         $httpReadCount = 0;
         $stale304Count = 0;
-        for ($i = 0; $i < 100; ++$i) {
+        for ($i = 0; $i < 100; $i++) {
             $dResp = $this->withHeaders($httpCondHeaders)->get('https://a.test/delivery');
             $pResp = $this->withHeaders($httpCondHeaders)->get('https://a.test/promo');
             if ($dResp->getStatusCode() === 304 || $pResp->getStatusCode() === 304) {
-                ++$stale304Count;
+                $stale304Count++;
             }
             $dResp->assertStatus(200);
             $pResp->assertStatus(200);
@@ -662,7 +669,7 @@ final class PublishGenerationTest extends PublicationTestCase
             self::assertSame(8, substr_count($pHtml, 'pickup__row'));
             self::assertStringNotContainsString('Черновик', $pHtml);
             self::assertStringContainsString('<title>Где получить</title>', $pHtml);
-            ++$httpReadCount;
+            $httpReadCount++;
         }
         self::assertSame(100, $httpReadCount);
         self::assertSame(0, $stale304Count);
@@ -737,7 +744,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ]);
     }
 
-    public function testXDetachedReferenceCaughtByIndependentTraversalWithWarmedCache(): void
+    public function test_x_detached_reference_caught_by_independent_traversal_with_warmed_cache(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -799,13 +806,13 @@ final class PublishGenerationTest extends PublicationTestCase
 
         // Rebuild references via Content owner, then inject an EXTRA duplicate row and prove it is ALSO caught!
         $promoKey = new RevisionKey(new DocumentKey($this->siteA, 'promo', 'ru'), $revs['promo']);
-        $promoRev = (new DocumentRows())->read($this->siteA, $promoKey);
-        $rebuiltRefs = (new \FlexCMS\Content\Documents\CollectReferences())->handle(
+        $promoRev = (new DocumentRows)->read($this->siteA, $promoKey);
+        $rebuiltRefs = (new CollectReferences)->handle(
             $this->siteA,
             new ValidatedDocument($promoRev->toDraftDocument(0), $promoRev->documentHash),
             $promoKey,
         );
-        (new DocumentRows())->rebuildReferences($this->siteA, $promoKey, $rebuiltRefs);
+        (new DocumentRows)->rebuildReferences($this->siteA, $promoKey, $rebuiltRefs);
 
         // Insert an extra duplicate row in cms_references (ordinal 99).
         DB::table('cms_references')->insert([
@@ -837,7 +844,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($beforeExtra, $this->dbSnapshot());
 
         // Rebuild cleanly -> parity restored, publish succeeds!
-        (new DocumentRows())->rebuildReferences($this->siteA, $promoKey, $rebuiltRefs);
+        (new DocumentRows)->rebuildReferences($this->siteA, $promoKey, $rebuiltRefs);
         $cand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
@@ -868,7 +875,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ]);
     }
 
-    public function testNegativeGraphIntegrityDanglingLinksCyclesAndDuplicates(): void
+    public function test_negative_graph_integrity_dangling_links_cycles_and_duplicates(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
@@ -920,7 +927,7 @@ final class PublishGenerationTest extends PublicationTestCase
 
         // 6. Dedicated duplicate_instance negative test (T11-R1-16): insert a revision row containing
         // two placements with identical instance ID `dup-1` and verify CompareImpact rejects with 422 duplicate_instance!
-        $dupDoc = new \FlexCMS\Content\Documents\DraftDocument(
+        $dupDoc = new DraftDocument(
             format: 1,
             schemaVersion: 1,
             kind: NodeKind::Page,
@@ -935,14 +942,14 @@ final class PublishGenerationTest extends PublicationTestCase
             ]),
         );
         $dupJson = $dupDoc->canonicalJson('r1');
-        $dupNormalized = \FlexCMS\Content\Documents\DraftDocument::fromEnvelopeArray(
+        $dupNormalized = DraftDocument::fromEnvelopeArray(
             $this->siteA,
             NodeKind::Page,
             json_decode($dupJson, true, flags: JSON_THROW_ON_ERROR),
             0,
             1,
         );
-        (new DocumentRows())->createNode($this->siteA, 'dup-page', NodeKind::Page);
+        (new DocumentRows)->createNode($this->siteA, 'dup-page', NodeKind::Page);
         DB::table('cms_revisions')->insert([
             'installation_id' => $this->siteA->installationId,
             'site_id' => $this->siteA->siteId,
@@ -963,7 +970,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
     }
 
-    public function testNegativeVersionMismatchSourceChangedMediaRevokedPermissionsAndRelease(): void
+    public function test_negative_version_mismatch_source_changed_media_revoked_permissions_and_release(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
@@ -1063,10 +1070,10 @@ final class PublishGenerationTest extends PublicationTestCase
             slot: 'image',
             existingSource: $media['source'],
         );
-        $freshSnap = $this->asPublisherA(fn () => app(\Studio\Pickup\Queries\PreparePointSnapshot::class)->handle(
+        $freshSnap = $this->asPublisherA(fn () => app(PreparePointSnapshot::class)->handle(
             $this->siteA,
             Viewer::authenticated($this->siteA),
-            new \Studio\Pickup\Queries\CollectionKey('c1', 12, null, 2),
+            new CollectionKey('c1', 12, null, 2),
             'r8',
         ));
         $imgCand = $this->asPublisherA(fn () => app(PreparePublication::class)->handle(
@@ -1184,7 +1191,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertStringNotContainsString('/assets/b1-studio-1/', $afterSwitch['html']);
     }
 
-    public function testNegativeHttpSecurityOrderBeforePayloadAndDeniedSiteLog(): void
+    public function test_negative_http_security_order_before_payload_and_denied_site_log(): void
     {
         $deniedSites = [];
         app('events')->listen(MessageLogged::class, static function (MessageLogged $event) use (&$deniedSites): void {
@@ -1234,7 +1241,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testNegativeRoutesJ4TwentyEntryMatrix100DescendantsAndReverseAlias(): void
+    public function test_negative_routes_j4_twenty_entry_matrix100_descendants_and_reverse_alias(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
@@ -1262,7 +1269,7 @@ final class PublishGenerationTest extends PublicationTestCase
         // Negative 3: Cross-locale externalPath collision -> 409 cross_locale_path_conflict.
         $enDelivery = $this->sealDocument('delivery-en', NodeKind::Page, new PageBody(null, 'delivery', ['title' => 'Delivery EN', 'index' => true], ['main' => new Slot('main', [])]), locale: 'en');
         try {
-            (new CompileRoutes())->handle(
+            (new CompileRoutes)->handle(
                 $this->siteA,
                 [],
                 new RouteContributions(
@@ -1282,7 +1289,7 @@ final class PublishGenerationTest extends PublicationTestCase
 
         // Negative 4: Explicit redirect cycle /catalog -> /shop -> /catalog -> 409 redirect_cycle.
         try {
-            (new CompileRoutes())->handle(
+            (new CompileRoutes)->handle(
                 $this->siteA,
                 [],
                 new RouteContributions(
@@ -1307,7 +1314,7 @@ final class PublishGenerationTest extends PublicationTestCase
             'cup' => ['entityId' => '00000000-0000-7000-8000-000000000999', 'canonical' => 'cup', 'aliases' => []],
         ]);
         try {
-            (new CompileRoutes())->handle(
+            (new CompileRoutes)->handle(
                 $this->siteA,
                 [],
                 new RouteContributions(
@@ -1337,7 +1344,7 @@ final class PublishGenerationTest extends PublicationTestCase
             new RouteContribution('ru', '/catalog', 'store.catalog', 'catalog-root', 'canonical', true),
         ];
 
-        for ($i = 0; $i < 100; ++$i) {
+        for ($i = 0; $i < 100; $i++) {
             $slug = $i === 0 ? 'cup' : sprintf('item-%03d', $i);
             $uuid = sprintf('00000000-0000-7000-8000-000000001%03d', $i);
             $aliases = $i === 0 ? ['old-cup'] : [];
@@ -1600,7 +1607,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($beforeTrigger, $this->dbSnapshot());
     }
 
-    public function testBRollbackWithCurrentPermissionsRevokedPhotoHistoryPreservedAndExtensionFallback(): void
+    public function test_b_rollback_with_current_permissions_revoked_photo_history_preserved_and_extension_fallback(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
@@ -1750,7 +1757,7 @@ final class PublishGenerationTest extends PublicationTestCase
         $promoState = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), '/promo', 'a.test'));
         self::assertSame($beforeState['blocks'][1]['data']['limit'], $afterState['blocks'][1]['data']['limit']); // 4 == 4!
         self::assertSame(8, $promoState['blocks'][0]['data']['limit']); // weekly/w2 preserved!
-        self::assertCount(5, (new GenerationRows())->listGenerations($this->siteA)); // full history g1..g5 intact!
+        self::assertCount(5, (new GenerationRows)->listGenerations($this->siteA)); // full history g1..g5 intact!
         // Before HideExtension: HTML contains extension pickup data!
         self::assertStringContainsString('Пункт на площади', $afterState['html']);
         self::assertStringContainsString('pickup--agency', $afterState['html']);
@@ -1795,7 +1802,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame($g6Receipt->generation, $g6Replay->generation);
         self::assertSame($g6Receipt->eventId, $g6Replay->eventId);
         self::assertSame($g6Receipt->revisions, $g6Replay->revisions);
-        self::assertCount(6, (new GenerationRows())->listGenerations($this->siteA));
+        self::assertCount(6, (new GenerationRows)->listGenerations($this->siteA));
         self::assertCount(1, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'ext-hide-1'])['rows']);
 
         // T11-R1-15: Re-enabling grant in ExtensionDisplay does NOT clear fallback in g6,
@@ -1816,12 +1823,12 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertFalse($contains);
 
         // Compute g6's OWN real ImpactReport via CompareImpact on the committed g6 & g5 manifests from pub_generations (never copy g5 fields, T11-R1-16.3)!
-        $genRows = new GenerationRows();
+        $genRows = new GenerationRows;
         $g5Manifest = $genRows->load($this->siteA, new GenerationRef($this->siteA->installationId, $this->siteA->siteId, 5));
         $g6Manifest = $genRows->load($this->siteA, new GenerationRef($this->siteA->installationId, $this->siteA->siteId, 6));
         self::assertNotNull($g5Manifest);
         self::assertNotNull($g6Manifest);
-        $docRows = new DocumentRows();
+        $docRows = new DocumentRows;
         $g5PinnedRevs = [];
         foreach ($g5Manifest->nodes as $nId => $locMap) {
             foreach ($locMap as $loc => $revNum) {
@@ -1863,7 +1870,7 @@ final class PublishGenerationTest extends PublicationTestCase
             6 => $this->extractImpactAuditFromReport($g6Impact, $g6Receipt, 'extension_fallback'),
         ];
         $generationsWithDigests = [];
-        foreach ((new GenerationRows())->listGenerations($this->siteA) as $row) {
+        foreach ((new GenerationRows)->listGenerations($this->siteA) as $row) {
             $genNum = (int) $row['generation'];
             $audit = $auditsByGen[$genNum] ?? [];
             $generationsWithDigests[] = $row + [
@@ -1912,7 +1919,7 @@ final class PublishGenerationTest extends PublicationTestCase
      * 7. Release containing an incompatible template override (`compatible: false`, `view_contract_mismatch`) -> 409 `incompatible_release_override`.
      * 8. Publishing on a valid replacement release (`b1-studio-1`) succeeds cleanly as g2!
      */
-    public function testNegativeReleaseInvalidationBlocksPublishAndRollback(): void
+    public function test_negative_release_invalidation_blocks_publish_and_rollback(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -2101,7 +2108,7 @@ final class PublishGenerationTest extends PublicationTestCase
      * - Unbinding RestrictionJournal fails closed (503 journal_unavailable) on Prepare, Publish, and Read.
      * - Journal unavailable (503), stale epoch (503), and released_at (409) all block Prepare/Publish.
      */
-    public function testR2MediaGrantIdentityAndMandatoryRestrictionJournal(): void
+    public function test_r2_media_grant_identity_and_mandatory_restriction_journal(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
@@ -2223,7 +2230,7 @@ final class PublishGenerationTest extends PublicationTestCase
         ));
 
         $savedJournal = $this->journal;
-        $this->app->offsetUnset(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
+        $this->app->offsetUnset(RestrictionJournal::class);
         try {
             $this->assertPrepareRejected('journal_unavailable', 503, new ChangeSet(
                 baseGeneration: 1,
@@ -2249,7 +2256,7 @@ final class PublishGenerationTest extends PublicationTestCase
             self::assertNull($readNoJournal['blocks'][0]['data']['image']);
             self::assertNull($readNoJournal['blocks'][1]['data']['image']);
         } finally {
-            $this->app->scoped(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, static fn () => $savedJournal);
+            $this->app->scoped(RestrictionJournal::class, static fn () => $savedJournal);
         }
 
         // 5. T11-R1-02: Journal unavailable -> 503 unverified.
@@ -2296,7 +2303,7 @@ final class PublishGenerationTest extends PublicationTestCase
      * - Calling PHP ReadPublishedPage with siteA SiteScope inside siteB context is rejected (404 hidden).
      * - Reflection asserts ReadPublishedPage::handle has NO pinnedGenerationOverride/siteAlias/domainAliases/canonicalDomainOverride parameters.
      */
-    public function testR2PerDocumentScopeOwnAndReaderContextIsolation(): void
+    public function test_r2_per_document_scope_own_and_reader_context_isolation(): void
     {
         // T11-R1-04: Reflection proof that test-only override parameters were removed from production ReadPublishedPage API!
         $refMethod = new \ReflectionMethod(ReadPublishedPage::class, 'handle');
@@ -2406,7 +2413,7 @@ final class PublishGenerationTest extends PublicationTestCase
      *   a BRAND NEW independent Laravel app boot with the SAME session cookie confirms POST /admin/publication/publish (200);
      *   a DIFFERENT session cookie is rejected with 409 candidate_session_mismatch!
      */
-    public function testR2CandidateSurvivesTwoIndependentLaravelBootsAndHttpSnapshots(): void
+    public function test_r2_candidate_survives_two_independent_laravel_boots_and_http_snapshots(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -2441,7 +2448,7 @@ final class PublishGenerationTest extends PublicationTestCase
         mkdir($sharedCacheDir, 0777, true);
         mkdir($sharedSessionDir, 0777, true);
 
-        $configureSharedStores = function (\Illuminate\Foundation\Application $app) use ($sharedCacheDir, $sharedSessionDir): void {
+        $configureSharedStores = function (Application $app) use ($sharedCacheDir, $sharedSessionDir): void {
             $app['config']->set('cache.stores.pub_shared_file', [
                 'driver' => 'file',
                 'path' => $sharedCacheDir,
@@ -2451,11 +2458,11 @@ final class PublishGenerationTest extends PublicationTestCase
             $app['config']->set('session.files', $sharedSessionDir);
             $app->forgetInstance('session');
             $app->forgetInstance('session.store');
-            $app->forgetInstance(\Illuminate\Session\Middleware\StartSession::class);
+            $app->forgetInstance(StartSession::class);
             $app->forgetInstance('cache');
             $app->forgetInstance('cache.store');
-            $app->forgetInstance(\FlexCMS\Publication\Internal\CandidateStore::class);
-            $app->instance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class, $this->journal);
+            $app->forgetInstance(CandidateStore::class);
+            $app->instance(RestrictionJournal::class, $this->journal);
             $app->instance(BlockRegistry::class, $this->registry);
             $app->make(ReleaseStore::class)->register($this->registry);
         };
@@ -2569,7 +2576,7 @@ final class PublishGenerationTest extends PublicationTestCase
      * - child-block: uses section `child` inheriting `weekly.limit=8` -> 8 (and `weekly` impact includes this page!)
      * - theme-block: no local/shared value under theme `showcase` (defaults.limit=4) -> 4
      */
-    public function testR2UnifiedEffectiveValuesImpactAndPublicReadParity(): void
+    public function test_r2_unified_effective_values_impact_and_public_read_parity(): void
     {
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
 
@@ -2678,7 +2685,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertCount(4, $read['blocks'][2]['data']['items']);
     }
 
-    public function testR2PublicReadResolvesRegisteredBlockFieldsFromSharedSection(): void
+    public function test_r2_public_read_resolves_registered_block_fields_from_shared_section(): void
     {
         $shared = $this->sealDocument(
             'shared-heading',
@@ -2741,7 +2748,7 @@ final class PublishGenerationTest extends PublicationTestCase
      *   permitted domain alias www.a.test -> 301 -> https://a.test/delivery!
      * - T11-R1-14: Route-only publish with revisions=[] replayed after CandidateStore loss returns exact revisions=[]!
      */
-    public function testR2CatalogTargetVerificationRoutePreservationCollisionsLocalesHtmlAndReplay(): void
+    public function test_r2_catalog_target_verification_route_preservation_collisions_locales_html_and_replay(): void
     {
         $catalogSlug = $this->profile === 'store' ? 'fixture-catalog' : 'shop';
         $catalogRoot = '/'.$catalogSlug;
@@ -2776,7 +2783,7 @@ final class PublishGenerationTest extends PublicationTestCase
         $g1CatalogEntries = [
             new RouteContribution('ru', $catalogRoot, 'store.catalog', 'catalog-root', 'canonical', true),
         ];
-        for ($i = 0; $i < 100; ++$i) {
+        for ($i = 0; $i < 100; $i++) {
             $slug = $i === 0 ? 'cup' : sprintf('item-%03d', $i);
             $uuid = sprintf('00000000-0000-7000-8000-000000002%03d', $i);
             $aliases = $i === 0 ? ['old-cup'] : [];
@@ -2898,7 +2905,7 @@ final class PublishGenerationTest extends PublicationTestCase
         self::assertSame(3, $g3Receipt->generation);
 
         // Verify ALL 100 products + /shop + /old-cup survived g3 intact!
-        $g3Routes = (new GenerationRows())->listRoutesForGeneration($this->siteA, 3);
+        $g3Routes = (new GenerationRows)->listRoutesForGeneration($this->siteA, 3);
         $catalogRoutesG3 = array_values(array_filter($g3Routes, static fn (array $r): bool => $r['owner'] === 'store.catalog'));
         self::assertCount(102, $catalogRoutesG3); // /shop + 100 products + /old-cup!
         $readCupG3 = $this->asGuestA(fn () => app(ReadPublishedPage::class)->handle($this->siteA, Viewer::guest(), $catalogRoot.'/cup', 'a.test'));
@@ -2982,7 +2989,7 @@ final class PublishGenerationTest extends PublicationTestCase
      * - Every reserved prefix in CompileRoutes::SYSTEM_PREFIXES (/admin, /api, /auth, /preview, /media, /assets, /pages, /public-page)
      *   is consistently rejected by CompileRoutes (409 reserved_prefix_conflict, DB unchanged) AND by HTTP boundary (404 / mounted owner).
      */
-    public function testV2ReservedPrefixesConsistencyBetweenCompilerAndHttpIncludingLivewireSlug(): void
+    public function test_v2_reserved_prefixes_consistency_between_compiler_and_http_including_livewire_slug(): void
     {
         $reserved = CompileRoutes::collectReservedPrefixes();
         self::assertNotContains('livewire', CompileRoutes::SYSTEM_PREFIXES);

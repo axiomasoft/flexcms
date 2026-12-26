@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\SchemaTool\Studio;
 
+use FlexCMS\Content\Documents\CollectReferences;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Render\Data\OverrideDescriptor;
 use FlexCMS\Render\Data\ViewContract;
 use FlexCMS\Render\Themes\CheckOverride;
-use RuntimeException;
-use FlexCMS\Content\Documents\CollectReferences;
-use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Sites\SiteScope;
+use RuntimeException;
 
 /** Local, read-only release inspection of prepared descriptions and reference exports. */
 final class StudioUsage
@@ -19,25 +19,28 @@ final class StudioUsage
     public static function json(string $path): array
     {
         $data = json_decode(self::source($path), true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($data)) {
+        if (! is_array($data)) {
             throw new RuntimeException('Expected JSON object');
         }
+
         return $data;
     }
 
     private static function source(string $path): string
     {
-        if (!is_file($path) || !is_readable($path)) {
+        if (! is_file($path) || ! is_readable($path)) {
             throw new RuntimeException('Missing source: '.$path);
         }
+
         return (string) file_get_contents($path);
     }
 
     private static function identifier(string $value): string
     {
-        if (!preg_match('/^[a-z][a-zA-Z0-9._-]{0,95}$/D', $value)) {
+        if (! preg_match('/^[a-z][a-zA-Z0-9._-]{0,95}$/D', $value)) {
             throw new RuntimeException('Invalid identifier');
         }
+
         return $value;
     }
 
@@ -45,11 +48,11 @@ final class StudioUsage
     public function generate(array $description, string $variant, string $output): array
     {
         $key = self::identifier($description['key']);
-        if (!preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/D', $key)) {
+        if (! preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/D', $key)) {
             throw new RuntimeException('Invalid native block key');
         }
         self::identifier($variant);
-        if (!isset($description['variants'][$variant]) || !is_array($description['fields'])) {
+        if (! isset($description['variants'][$variant]) || ! is_array($description['fields'])) {
             throw new RuntimeException('Missing variant or field description');
         }
         $fields = [];
@@ -60,7 +63,7 @@ final class StudioUsage
             }
         }
         foreach ($description['requiredSlots'] ?? [] as $slot) {
-            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $slot)) {
+            if (! preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $slot)) {
                 throw new RuntimeException('Unsupported view property');
             }
         }
@@ -68,7 +71,7 @@ final class StudioUsage
         $real = realpath($output);
         $temp = realpath(sys_get_temp_dir());
         $repo = dirname(__DIR__, 3);
-        if ($real === false || is_link($output) || !str_starts_with($real, $temp.'/')
+        if ($real === false || is_link($output) || ! str_starts_with($real, $temp.'/')
             || str_starts_with($real.'/', $repo.'/') || scandir($real) !== ['.', '..']) {
             throw new RuntimeException('Output must be an empty temporary directory outside the repository');
         }
@@ -114,6 +117,7 @@ final class StudioUsage
             }
             throw $e;
         }
+
         return array_keys($files);
     }
 
@@ -135,17 +139,19 @@ final class StudioUsage
         if ($validated->document->body instanceof PageBody) {
             $walk($validated->document->body->slots);
         }
+
         return ['project' => $project, 'key' => $validated->document->key->storageKey(),
-            'placements' => $placements, 'references' => (new CollectReferences())->handle($scope, $validated)->toArray()];
+            'placements' => $placements, 'references' => (new CollectReferences)->handle($scope, $validated)->toArray()];
     }
 
     private static function under(string $root, string $relative): string
     {
         $root = realpath($root);
         $path = $root === false ? false : realpath($root.'/'.$relative);
-        if ($path === false || !str_starts_with($path, $root.'/')) {
+        if ($path === false || ! str_starts_with($path, $root.'/')) {
             throw new RuntimeException('Missing or escaping source: '.$relative);
         }
+
         return $path;
     }
 
@@ -156,7 +162,7 @@ final class StudioUsage
     public function report(array $description, array $export, string $project, string $field, string $root): array
     {
         self::identifier($project);
-        if (!array_key_exists($field, $description['fields'])) {
+        if (! array_key_exists($field, $description['fields'])) {
             throw new RuntimeException('Unknown changed field');
         }
         $placements = $sections = $copies = [];
@@ -187,13 +193,13 @@ final class StudioUsage
                 continue;
             }
             $variant = $metadata['variant'];
-            if (!isset($description['variants'][$variant])) {
+            if (! isset($description['variants'][$variant])) {
                 throw new RuntimeException('Unknown copy variant');
             }
             $local = self::source(self::under($root, $copy['template']));
             $old = self::source(self::under($root, $copy['previousBase']));
             $new = self::source(self::under($root, $copy['currentBase']));
-            $entry = (new CheckOverride())->handle(new OverrideDescriptor(
+            $entry = (new CheckOverride)->handle(new OverrideDescriptor(
                 block: $metadata['block'], variant: $variant, owner: $metadata['owner'],
                 baseRelease: $metadata['baseRelease'], basePath: $metadata['basePath'],
                 baseHash: $metadata['baseHash'], viewContract: $metadata['viewContract'],
@@ -213,6 +219,7 @@ final class StudioUsage
             ));
             $copies[] = ['project' => $project, 'layer' => $copy['layer'], 'compatibility' => $entry->toArray()];
         }
+
         return ['project' => $project, 'block' => $description['key'], 'field' => $field,
             'placements' => $placements, 'sharedSections' => $sections, 'copies' => $copies];
     }

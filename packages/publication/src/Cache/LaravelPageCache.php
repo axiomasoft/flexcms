@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Cache;
 final class LaravelPageCache implements PageCache
 {
     public const int DEFAULT_TTL_SECONDS = 3600;
+
     public const int MAX_TRACKED_KEYS = 10000;
+
     private const string INDEX_KEY = 'pub:page-cache:index';
 
     /** @var array<string, true> */
@@ -150,7 +152,7 @@ final class LaravelPageCache implements PageCache
     private function readIndex(CacheRepository $store): array
     {
         $raw = $store->get(self::INDEX_KEY);
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             return [];
         }
 
@@ -161,7 +163,7 @@ final class LaravelPageCache implements PageCache
     {
         $this->localKeys[$key] = true;
         $indexed = $this->readIndex($store);
-        if (!in_array($key, $indexed, true)) {
+        if (! in_array($key, $indexed, true)) {
             $indexed[] = $key;
             if (count($indexed) > self::MAX_TRACKED_KEYS) {
                 $indexed = array_slice($indexed, -self::MAX_TRACKED_KEYS);

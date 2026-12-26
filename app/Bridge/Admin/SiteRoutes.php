@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Bridge\Admin;
 
-use CoreX\Context\Exceptions\{ScopeAuthorityUnavailable, ScopeContextMismatch, ScopeStale};
-use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
-use FlexCMS\Sites\{Denied, NodeOperation, ResolveSite, SiteInput, Viewer};
+use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
+use CoreX\Context\Exceptions\ScopeContextMismatch;
+use CoreX\Context\Exceptions\ScopeStale;
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\NodeOperation;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +29,7 @@ final class SiteRoutes
         app(ExceptionHandler::class)->renderable(static function (Denied|ScopeContextMismatch|ScopeAuthorityUnavailable|ScopeStale $error) {
             logger()->notice('sites.http.denied');
             $code = $error instanceof Denied ? $error->getCode() : 403;
+
             return response()->json(['error' => $code === 404 ? 'hidden' : 'forbidden'], $code, ['Cache-Control' => 'private, no-store']);
         });
         Route::get('pages/{slug}', [self::class, 'published']);
@@ -38,6 +46,7 @@ final class SiteRoutes
         $viewer = Viewer::guest();
         $dto = app(PublicExecution::class)->run($site, $viewer, PublicAction::Read,
             fn () => app(NodeOperation::class)->published($site, $viewer, $slug));
+
         return $request->is('api/*') ? response()->json($dto) : response()->view('sites::page', $dto);
     }
 
@@ -47,8 +56,8 @@ final class SiteRoutes
         if ($request->all() !== []) {
             throw new Denied;
         }
-        $dto = app(RequireSite::class)->run($site, fn () =>
-            app(NodeOperation::class)->preview($site, Viewer::authenticated($site), $id));
+        $dto = app(RequireSite::class)->run($site, fn () => app(NodeOperation::class)->preview($site, Viewer::authenticated($site), $id));
+
         return response()->json($dto, 200, ['Cache-Control' => 'private, no-store']);
     }
 }

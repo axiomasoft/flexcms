@@ -19,12 +19,13 @@ final readonly class ProposalImporter
     public const string DEFAULT_SOURCE_RELATIVE_PATH = 'packages/studio-pickup/src/Types/PickupPointType.php';
 
     private ProposalDiffBuilder $diffBuilder;
+
     private ProposalPhpAstVerifier $astVerifier;
 
     public function __construct(
-        private CompileType $compiler = new CompileType(),
+        private CompileType $compiler = new CompileType,
     ) {
-        $this->diffBuilder = new ProposalDiffBuilder();
+        $this->diffBuilder = new ProposalDiffBuilder;
         $this->astVerifier = new ProposalPhpAstVerifier($this->compiler);
     }
 

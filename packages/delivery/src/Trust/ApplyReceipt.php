@@ -13,7 +13,7 @@ use FlexCMS\Delivery\Trust\Data\VerifiedReceipt;
 final readonly class ApplyReceipt
 {
     public function __construct(
-        private SequenceGuard $sequenceGuard = new SequenceGuard(),
+        private SequenceGuard $sequenceGuard = new SequenceGuard,
     ) {}
 
     public function handle(

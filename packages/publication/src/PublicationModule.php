@@ -15,7 +15,9 @@ final class PublicationModule extends ModuleDefinition implements WithSchema
     use OwnsSchema;
 
     public const string PACKAGE = 'flexcms/publication';
+
     public const string PREFIX = 'pub';
+
     public const string SET_ID = 'flexcms/publication:tenant';
 
     public function manifest(): ModuleManifest

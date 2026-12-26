@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Publication;
 
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Extensions\{DisablePackage, ReadGrant};
+use FlexCMS\Extensions\DisablePackage;
+use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Publication\Data\FallbackRequest;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /**
  * Host coordinator orchestrating Extensions::DisablePackage followed by
@@ -35,7 +38,7 @@ final readonly class DisableExtensionCoordinator implements DisablePackageAction
                     'ext-'.$operation,
                 ));
             } catch (PublicationException $e) {
-                if (!in_array($e->errorCode, ['unknown_extension_package', 'extension_not_used_in_publication'], true)) {
+                if (! in_array($e->errorCode, ['unknown_extension_package', 'extension_not_used_in_publication'], true)) {
                     throw new Denied('fallback', 409);
                 }
             }

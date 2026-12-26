@@ -12,6 +12,7 @@ use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
+use FlexCMS\Publication\Contracts\PublicBlockPresenter;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Internal\CanonicalJson;
@@ -36,6 +37,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class ReadPublishedPage
 {
     public const string PUBLIC_CACHE_CONTROL = 'public, max-age=60, stale-while-revalidate=300';
+
     public const string PRIVATE_CACHE_CONTROL = 'private, no-store';
 
     /** @var list<string> */
@@ -57,12 +59,12 @@ final class ReadPublishedPage
         private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
-        private readonly ResolveField $resolveField = new ResolveField(),
-        private readonly RenderPage $renderPage = new RenderPage(),
+        private readonly ResolveField $resolveField = new ResolveField,
+        private readonly RenderPage $renderPage = new RenderPage,
         private readonly ?ExtensionGate $extensionGate = null,
-        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?ReleaseStore $releaseStore = null,
-        private readonly ?\FlexCMS\Publication\Contracts\PublicBlockPresenter $publicBlocks = null,
+        private readonly ?PublicBlockPresenter $publicBlocks = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {
         $fieldPolicy = function_exists('app') && app()->bound(FieldPolicy::class) ? app(FieldPolicy::class) : null;
@@ -309,11 +311,11 @@ final class ReadPublishedPage
      * preferring theme override `themes/{theme}/layouts/site.blade.php` when present
      * and falling back to an escaped HTML5 shell only if no Blade layout is registered yet.
      *
-     * @param array<string, mixed> $seo
-     * @param list<array<string, mixed>|string> $styles
-     * @param list<array<string, mixed>|string> $scripts
-     * @param list<array{menuId: string, label: string, href: string, targetNodeId: ?string}> $menuLinks
-     * @param list<array<string, mixed>> $blocks
+     * @param  array<string, mixed>  $seo
+     * @param  list<array<string, mixed>|string>  $styles
+     * @param  list<array<string, mixed>|string>  $scripts
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menuLinks
+     * @param  list<array<string, mixed>>  $blocks
      */
     private function renderSiteLayout(
         string $locale,
@@ -329,7 +331,7 @@ final class ReadPublishedPage
     ): string {
         $title = is_string($seo['title'] ?? null) ? $seo['title'] : '';
         $description = is_string($seo['description'] ?? null) ? $seo['description'] : null;
-        $indexable = !array_key_exists('index', $seo) || (bool) $seo['index'];
+        $indexable = ! array_key_exists('index', $seo) || (bool) $seo['index'];
         $robots = $indexable ? 'index, follow' : 'noindex, nofollow';
 
         $viewData = [
@@ -360,7 +362,7 @@ final class ReadPublishedPage
                 }
                 if (function_exists('base_path')) {
                     $themeFile = base_path("themes/{$safeTheme}/layouts/site.blade.php");
-                    if (is_file($themeFile) && !is_link($themeFile)) {
+                    if (is_file($themeFile) && ! is_link($themeFile)) {
                         return (string) $viewFactory->file($themeFile, $viewData)->render();
                     }
                 }
@@ -385,8 +387,8 @@ final class ReadPublishedPage
     /**
      * Minimal escaped HTML5 shell used ONLY when `publication::layouts.site` is not registered yet.
      *
-     * @param list<array<string, mixed>|string> $styles
-     * @param list<array{menuId: string, label: string, href: string, targetNodeId: ?string}> $menuLinks
+     * @param  list<array<string, mixed>|string>  $styles
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menuLinks
      */
     private function renderFallbackDocument(
         string $locale,
@@ -432,6 +434,6 @@ final class ReadPublishedPage
             .($navHtml !== '' ? $navHtml."\n" : '')
             ."<main>\n".$mainFragmentsHtml."\n</main>\n"
             ."</body>\n"
-            ."</html>";
+            .'</html>';
     }
 }

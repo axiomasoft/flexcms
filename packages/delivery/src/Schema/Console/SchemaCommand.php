@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema\Console;
 
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Delivery\Schema\ApplySchema;
 use FlexCMS\Delivery\Schema\CompareSchema;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaException;
@@ -13,6 +12,7 @@ use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\DatabaseManager;
@@ -342,7 +342,7 @@ final class SchemaCommand extends Command
                 );
             }
             if ($this->option('json')) {
-                $this->laravel->make('migrator')->setOutput(new NullOutput());
+                $this->laravel->make('migrator')->setOutput(new NullOutput);
             }
             $output = match ($mode) {
                 'plan' => $plan->toArray(),

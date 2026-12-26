@@ -10,7 +10,9 @@ use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\ListOrders;
 use Commerz\Sales\Orders\Data\OrderView;
 use CoreX\Access\Contracts\AccessChecker;
-use FlexCMS\Sites\{Denied, SiteScope, SitesModule};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Http\Response;
 
@@ -18,7 +20,7 @@ final class OrderListPage
 {
     public function __invoke(StoreBinding $binding, AccessChecker $access): Response
     {
-        if (!$access->allowed(auth()->user(), SitesModule::NODE, 'orders')) {
+        if (! $access->allowed(auth()->user(), SitesModule::NODE, 'orders')) {
             throw new Denied;
         }
         $refs = $binding->resolve(app(SiteScope::class));
@@ -36,7 +38,7 @@ final class OrderListPage
         $orders = [];
         foreach ($ordersById as $orderId => $order) {
             $accepted = $acceptedByOrder[$orderId] ?? null;
-            if (($accepted?->terms['testMode'] ?? null) !== true || !$accepted->cart->equals($order->cart)) {
+            if (($accepted?->terms['testMode'] ?? null) !== true || ! $accepted->cart->equals($order->cart)) {
                 continue;
             }
             $orders[] = [
@@ -54,7 +56,7 @@ final class OrderListPage
      * Batch-loads accepted offer receipts when supported by the checkout contract;
      * otherwise fetches each unique order ID once without duplicate lookups.
      *
-     * @param array<string, OrderView> $ordersById
+     * @param  array<string, OrderView>  $ordersById
      * @return array<string, ?AcceptedOffer>
      */
     private function loadAcceptedOffers(ConfirmedCheckout $checkout, array $ordersById): array

@@ -30,7 +30,7 @@ final readonly class PageBlockHydrator
 {
     public function __construct(
         private DocumentRepository $documentRows,
-        private ResolveField $resolveField = new ResolveField(),
+        private ResolveField $resolveField = new ResolveField,
         private ?ExtensionGate $extensionGate = null,
         private ?FieldPolicy $fieldPolicy = null,
     ) {}
@@ -44,7 +44,7 @@ final readonly class PageBlockHydrator
     {
         $rawSections = [];
         foreach ($manifest->nodes as $nodeId => $locales) {
-            if (!isset($locales[$locale])) {
+            if (! isset($locales[$locale])) {
                 continue;
             }
             $node = $this->documentRows->findNode($scope, (string) $nodeId);
@@ -67,9 +67,9 @@ final readonly class PageBlockHydrator
      * Plans ordered block entries, reference batch inputs, and active closed fields
      * for every visible placement in a page body.
      *
-     * @param array<string, array{values: array<string, mixed>, ancestors: list<string>}> $resolvedSections
-     * @param array<string, array<string, mixed>> $lockedByInstance
-     * @param array<string, array<string, mixed>> $themeDefaults
+     * @param  array<string, array{values: array<string, mixed>, ancestors: list<string>}>  $resolvedSections
+     * @param  array<string, array<string, mixed>>  $lockedByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaults
      * @return array{
      *     orderedEntries: list<array<string, mixed>>,
      *     referenceInputs: list<array<string, mixed>>,
@@ -119,7 +119,7 @@ final readonly class PageBlockHydrator
                 }
 
                 $snapshotProvider = $snapshotRegistry?->forBlock($placement->type);
-                if ($snapshotProvider !== null && !$snapshotProvider->isLive($placement->type)) {
+                if ($snapshotProvider !== null && ! $snapshotProvider->isLive($placement->type)) {
                     $limitRes = EffectiveValuesResolver::resolveFieldValue(
                         resolveField: $this->resolveField,
                         blockType: $placement->type,
@@ -201,7 +201,7 @@ final readonly class PageBlockHydrator
     /**
      * Unfolds decorative wrapper nodes in document order while keeping regular placements intact.
      *
-     * @param list<Placement> $placements
+     * @param  list<Placement>  $placements
      * @return list<Placement>
      */
     private function flattenPlacements(array $placements, BlockRegistry $registry): array
@@ -229,9 +229,9 @@ final readonly class PageBlockHydrator
      * Resolves all fields declared by a registered block through the canonical layer ladder.
      * Missing fields remain absent so required-field failures are not hidden by a fallback value.
      *
-     * @param array<string, mixed> $shared
-     * @param array<string, mixed> $locked
-     * @param array<string, mixed> $theme
+     * @param  array<string, mixed>  $shared
+     * @param  array<string, mixed>  $locked
+     * @param  array<string, mixed>  $theme
      * @return array<string, mixed>|null
      */
     private function resolveRegisteredBlockData(
@@ -290,7 +290,7 @@ final readonly class PageBlockHydrator
                 }
                 if ($this->extensionGate !== null) {
                     $decision = $this->extensionGate->forRender($scope, $pkg, (int) ($ext['grantVersion'] ?? 1));
-                    if (!$decision['allowed'] || $decision['fallback']) {
+                    if (! $decision['allowed'] || $decision['fallback']) {
                         return [
                             'active' => true,
                             'package' => $pkg,

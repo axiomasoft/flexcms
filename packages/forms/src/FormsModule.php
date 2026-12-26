@@ -19,6 +19,13 @@ final class FormsModule extends ModuleDefinition implements WithSchema
             ->components([Blocks\Contact\Definition::class]);
     }
 
-    public function tablePrefix(): string { return 'frm'; }
-    public function schemaSetProviders(): array { return [SchemaSets::class]; }
+    public function tablePrefix(): string
+    {
+        return 'frm';
+    }
+
+    public function schemaSetProviders(): array
+    {
+        return [SchemaSets::class];
+    }
 }

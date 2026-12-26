@@ -26,7 +26,7 @@ final readonly class HideExtension
         private PrepareExtensionFallback $prepareFallback,
         private Publish $publish,
         private ?GenerationRepository $generations = null,
-        private PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): PublicationReceipt

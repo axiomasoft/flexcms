@@ -7,15 +7,33 @@ namespace Tests\Acceptance\Wave2;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Content\{ContentModule, CreatePage, SaveDraft, SealRequest, SealRevision};
-use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, Placement, RevisionKey, SectionBody, Slot, ValidateDocument};
-use FlexCMS\Content\Editing\{DraftPatch, PageDraftMapper, SharedSections};
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Content\CreatePage;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Content\Documents\ValidateDocument;
+use FlexCMS\Content\Editing\DraftPatch;
+use FlexCMS\Content\Editing\PageDraftMapper;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
 use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, BlockRegistry, ReleaseInputs};
-use FlexCMS\Sites\{SitesModule, Viewer};
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\ReleaseInputs;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
+use FlexStore\Storefront\Queries\ListOffers;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +51,7 @@ final class BlockPaletteTest extends PublicationTestCase
     {
         $sources = [
             new BlockPackageSource(
-                (new ContentModule())->manifest(),
+                (new ContentModule)->manifest(),
                 $this->repoRoot.'/packages/content',
                 'FlexCMS\\Content\\Blocks\\',
             ),
@@ -47,7 +65,7 @@ final class BlockPaletteTest extends PublicationTestCase
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }
@@ -90,9 +108,8 @@ final class BlockPaletteTest extends PublicationTestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
-
 
     private function page(string $name): string
     {
@@ -105,6 +122,7 @@ final class BlockPaletteTest extends PublicationTestCase
     {
         $panel = app(EditPage::class);
         $panel->mount($id);
+
         return $panel;
     }
 
@@ -121,6 +139,7 @@ final class BlockPaletteTest extends PublicationTestCase
         foreach ($fields as $field => $value) {
             $panel->setLocalField($id, $field, $value);
         }
+
         return $id;
     }
 
@@ -147,11 +166,12 @@ final class BlockPaletteTest extends PublicationTestCase
             app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($id, 'ru', 0, 'b1', 'seed-'.$id, []),
                 new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteA, $id, 'ru'), 0, null, new SectionBody($values)));
         }));
+
         return $id;
     }
 
     // T33-R1-01: detach and explicit field/variant edits must survive one write.
-    public function testR2DetachAndEditUseOneSave(): void
+    public function test_r2_detach_and_edit_use_one_save(): void
     {
         $this->asEditorA(function (): void {
             $section = $this->section('detach-section');
@@ -183,7 +203,7 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R1-02: clicking detach cannot refresh the version the user saw.
-    public function testR2DetachKeepsOpenedSectionVersion(): void
+    public function test_r2_detach_keeps_opened_section_version(): void
     {
         $this->asEditorA(function (): void {
             $section = $this->section('stale-section');
@@ -200,8 +220,10 @@ final class BlockPaletteTest extends PublicationTestCase
             $instance = $panel->form->slots['main'][0]['instance'];
             $panel->detachBlock('main', $instance);
             self::assertSame('d1', $panel->form->slots['main'][0]['expectedSectionVersion']);
-            try { $panel->save('stale-detach'); self::fail('Must reject unseen section'); }
-            catch (ContentException $error) {
+            try {
+                $panel->save('stale-detach');
+                self::fail('Must reject unseen section');
+            } catch (ContentException $error) {
                 self::assertSame(409, $error->httpStatus);
                 self::assertSame('stale_section', $error->errorCode);
             }
@@ -213,7 +235,7 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R1-03: HTTP IDs are request aliases, including references in later operations.
-    public function testR2HttpAllocatesIdsAndPreservesOperationReferences(): void
+    public function test_r2_http_allocates_ids_and_preserves_operation_references(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('http-ids');
@@ -229,7 +251,9 @@ final class BlockPaletteTest extends PublicationTestCase
             $items = $saved->body->slots['main']->placements;
             self::assertSame(['Copy', 'Original'], array_map(fn (Placement $p) => $p->overrides['text'], $items));
             self::assertNotSame($items[0]->instance, $items[1]->instance);
-            foreach ($items as $item) { self::assertStringStartsWith('core-text-', $item->instance); }
+            foreach ($items as $item) {
+                self::assertStringStartsWith('core-text-', $item->instance);
+            }
             $this->patchHttp($id, [], body: $body)->assertStatus(200)->assertJson(array_replace($receipt, ['replayed' => true]));
             self::assertSame($saved->canonicalJson(), $this->draft($id)->canonicalJson());
 
@@ -256,7 +280,9 @@ final class BlockPaletteTest extends PublicationTestCase
                         'childInstanceMap' => ['http-child' => 'client-child']],
                     ['op' => 'set_field', 'instance' => 'client-child', 'fieldId' => 'text', 'value' => 'Child copy'],
                 ])->assertStatus(200);
-            } finally { app()->instance(SaveDraft::class, $ordinarySaver); }
+            } finally {
+                app()->instance(SaveDraft::class, $ordinarySaver);
+            }
             $items = $this->draft('http-nested')->body->slots['main']->placements;
             self::assertSame('Child original', $items[0]->slots['main']->placements[0]->overrides['text']);
             self::assertSame('Child copy', $items[1]->slots['main']->placements[0]->overrides['text']);
@@ -269,7 +295,7 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R1-04: a sealed revision must not hide the current draft's graph edge.
-    public function testR2SealedSectionDraftCycleIsRejected(): void
+    public function test_r2_sealed_section_draft_cycle_is_rejected(): void
     {
         $this->asEditorA(function (): void {
             $this->section('sealed-a');
@@ -286,7 +312,9 @@ final class BlockPaletteTest extends PublicationTestCase
             try {
                 app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('sealed-b', 'ru', 1, 'b1', 'sealed-b-to-a', $operations));
                 self::fail('Sealed revision must not conceal a draft cycle');
-            } catch (ContentException $error) { self::assertSame('section_cycle', $error->errorCode); }
+            } catch (ContentException $error) {
+                self::assertSame('section_cycle', $error->errorCode);
+            }
             self::assertSame($before, $this->draft('sealed-b')->canonicalJson());
             // With no active A draft, the graph legitimately falls back to sealed w1.
             app(SaveDraft::class)->discardDraft($this->siteA, app(Viewer::class), new DocumentKey($this->siteA, 'sealed-a', 'ru'), 2);
@@ -297,7 +325,7 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R2-01: readers still follow A:w1 after A:d3 removes its edge to B.
-    public function testR2SealedSectionReadCycleIsRejected(): void
+    public function test_r2_sealed_section_read_cycle_is_rejected(): void
     {
         $this->asEditorA(function (): void {
             $this->section('read-a');
@@ -340,28 +368,34 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R1-05: the same descriptor compatibility rule applies to all three entry points.
-    public function testR2IncompatibleSectionRejectedByPanelHttpAndCommand(): void
+    public function test_r2_incompatible_section_rejected_by_panel_http_and_command(): void
     {
         $this->asEditorA(function (): void {
             $section = $this->section('heading-only');
             $id = $this->page('incompatible');
             $before = $this->draft($id)->canonicalJson();
-            try { $this->add($this->panel($id), 'core.text', ['text' => 'Local'], $section); self::fail('Panel must reject'); }
-            catch (ContentException $error) { self::assertSame('incompatible_section', $error->errorCode); }
+            try {
+                $this->add($this->panel($id), 'core.text', ['text' => 'Local'], $section);
+                self::fail('Panel must reject');
+            } catch (ContentException $error) {
+                self::assertSame('incompatible_section', $error->errorCode);
+            }
             $operations = [['op' => 'add', 'slot' => 'main', 'instance' => 'incompatible-id', 'type' => 'core.text',
                 'preset' => $section, 'overrides' => ['text' => 'Local']]];
             $this->patchHttp($id, $operations)->assertStatus(422)->assertJsonPath('code', 'incompatible_section');
             try {
                 app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($id, 'ru', 1, 'b1', 'direct-incompatible', $operations));
                 self::fail('Command must reject');
-            } catch (ContentException $error) { self::assertSame('incompatible_section', $error->errorCode); }
+            } catch (ContentException $error) {
+                self::assertSame('incompatible_section', $error->errorCode);
+            }
             self::assertSame($before, $this->draft($id)->canonicalJson());
             $this->assertCleanScopeTickets();
         });
     }
 
     // T33-R1-06: reconstruct an exact receipt from the stored document, independent of mutable sections.
-    public function testR2HttpReplayOfInheritedRequiredFieldIsStable(): void
+    public function test_r2_http_replay_of_inherited_required_field_is_stable(): void
     {
         $this->asEditorA(function (): void {
             $section = $this->section('replay-section');
@@ -382,7 +416,7 @@ final class BlockPaletteTest extends PublicationTestCase
     }
 
     // T33-R1-07: disable copying pending sources and reject a forged panel action before saving.
-    public function testR2PanelRejectsCopyOfUnsavedSource(): void
+    public function test_r2_panel_rejects_copy_of_unsaved_source(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('pending-copy');
@@ -390,8 +424,10 @@ final class BlockPaletteTest extends PublicationTestCase
             $pending = $this->add($panel, 'core.text', ['text' => 'Unsaved']);
             $before = $this->draft($id)->canonicalJson();
             self::assertStringContainsString('Сохраните блок перед копированием', $panel->renderView());
-            try { $panel->copyBlock('main', $pending); self::fail('Pending source must be rejected'); }
-            catch (ContentException $error) {
+            try {
+                $panel->copyBlock('main', $pending);
+                self::fail('Pending source must be rejected');
+            } catch (ContentException $error) {
                 self::assertSame(422, $error->httpStatus);
                 self::assertSame('unsaved_source', $error->errorCode);
             }
@@ -400,8 +436,12 @@ final class BlockPaletteTest extends PublicationTestCase
             $slots = $panel->form->slots;
             $slots['main'][0]['action'] = 'keep';
             $panel->form = $panel->form->withSlots($slots);
-            try { $panel->copyBlock('main', $pending); self::fail('Forged action must not make a pending source saved'); }
-            catch (ContentException $error) { self::assertSame('unsaved_source', $error->errorCode); }
+            try {
+                $panel->copyBlock('main', $pending);
+                self::fail('Forged action must not make a pending source saved');
+            } catch (ContentException $error) {
+                self::assertSame('unsaved_source', $error->errorCode);
+            }
             $slots['main'][0]['action'] = 'add';
             $panel->form = $panel->form->withSlots($slots);
             $panel->save('pending-save');
@@ -414,7 +454,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testEmptySlotUsesRegisteredPalette(): void
+    public function test_empty_slot_uses_registered_palette(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('empty');
@@ -428,7 +468,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testTypedFieldsReorderCopyAndPreviewSurviveReopen(): void
+    public function test_typed_fields_reorder_copy_and_preview_survive_reopen(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('built');
@@ -447,7 +487,9 @@ final class BlockPaletteTest extends PublicationTestCase
                 array_map(fn (Placement $p) => $p->type, $saved->body->slots['main']->placements));
             $ids = array_map(fn (Placement $p) => $p->instance, $saved->body->slots['main']->placements);
             self::assertCount(4, array_unique($ids));
-            foreach ($ids as $instance) { self::assertStringNotContainsString('pending', $instance); }
+            foreach ($ids as $instance) {
+                self::assertStringNotContainsString('pending', $instance);
+            }
             $panel = $this->panel($id);
             $panel->copyBlock('main', $ids[2]);
             $panel->save('copy-save');
@@ -467,7 +509,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testSharedSectionOnTwoPagesDetachCancelAndRevisionRemainIndependent(): void
+    public function test_shared_section_on_two_pages_detach_cancel_and_revision_remain_independent(): void
     {
         $this->asEditorA(function (): void {
             $one = $this->page('one');
@@ -518,7 +560,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testNestedCopyAllocatesEveryIdAndKeepsSource(): void
+    public function test_nested_copy_allocates_every_id_and_keeps_source(): void
     {
         $this->asEditorA(function (): void {
             $extra = ['core.group' => ['key' => 'core.group', 'schemaVersion' => 1, 'allowedSlots' => ['main'],
@@ -553,7 +595,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testExplicitNullAndInheritanceRemainDifferentAndRevocationWins(): void
+    public function test_explicit_null_and_inheritance_remain_different_and_revocation_wins(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('sparse');
@@ -569,14 +611,18 @@ final class BlockPaletteTest extends PublicationTestCase
             app(RoleAdministration::class)->setScope($this->editorRoleId, SitesModule::NODE, 'write', Scope::None);
             $before = $this->draft($id)->canonicalJson();
             $this->patchHttp($id, [], body: '{')->assertStatus(403);
-            try { $panel->addBlock('missing', 'unknown'); self::fail('Revoked action'); }
-            catch (ContentException $error) { self::assertSame(403, $error->httpStatus); }
+            try {
+                $panel->addBlock('missing', 'unknown');
+                self::fail('Revoked action');
+            } catch (ContentException $error) {
+                self::assertSame(403, $error->httpStatus);
+            }
             self::assertSame($before, $this->draft($id)->canonicalJson());
             $this->assertCleanScopeTickets();
         });
     }
 
-    public function testDirectAndHttpRejectBadTypeSlotFieldMarkupAndForeignSectionAtomically(): void
+    public function test_direct_and_http_reject_bad_type_slot_field_markup_and_foreign_section_atomically(): void
     {
         $this->asAdminA(fn () => app(RoleAdministration::class)->assign($this->editorRoleId, $this->editorB));
         $foreign = $this->asEditorB(function (): string {
@@ -587,6 +633,7 @@ final class BlockPaletteTest extends PublicationTestCase
                     new DraftPatch($id, 'ru', 0, 'b1', 'foreign', []),
                     new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($this->siteB, $id, 'ru'), 0, null, new SectionBody(['heading' => 'Чужая'])));
             }));
+
             return $id;
         });
         $this->asEditorA(function () use ($foreign): void {
@@ -603,14 +650,16 @@ final class BlockPaletteTest extends PublicationTestCase
                     app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch($id, 'ru', 1, 'b1',
                         'direct-'.bin2hex(random_bytes(5)), [$op]));
                     self::fail('Direct write must reject the same input');
-                } catch (ContentException $error) { self::assertSame(422, $error->httpStatus); }
+                } catch (ContentException $error) {
+                    self::assertSame(422, $error->httpStatus);
+                }
                 self::assertSame($before, $this->draft($id)->canonicalJson());
                 $this->assertCleanScopeTickets();
             }
         });
     }
 
-    public function testHttpChecksAuthDomainAndSiteBeforePayload(): void
+    public function test_http_checks_auth_domain_and_site_before_payload(): void
     {
         $id = $this->asEditorA(fn () => $this->page('boundary'));
         auth()->guard()->forgetUser();
@@ -623,7 +672,7 @@ final class BlockPaletteTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRecursiveSectionIsRejectedBeforeFixation(): void
+    public function test_recursive_section_is_rejected_before_fixation(): void
     {
         $this->asEditorA(function (): void {
             DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function (): void {
@@ -652,7 +701,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testFailureAfterSectionNodeInsertReallyRollsBackOnPg17(): void
+    public function test_failure_after_section_node_insert_really_rolls_back_on_pg17(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('rollback');
@@ -671,7 +720,9 @@ final class BlockPaletteTest extends PublicationTestCase
             try {
                 $panel->createSharedSection('main', $panel->form->slots['main'][0]['instance']);
                 self::fail('Expected interrupted creation');
-            } catch (\RuntimeException $error) { self::assertSame('T33 interruption', $error->getMessage()); }
+            } catch (\RuntimeException $error) {
+                self::assertSame('T33 interruption', $error->getMessage());
+            }
             DB::purge('pgsql');
             self::assertSame($before, DB::table('cms_nodes')->count());
             self::assertSame([], app(DocumentRows::class)->sectionIds($this->siteA));
@@ -679,7 +730,7 @@ final class BlockPaletteTest extends PublicationTestCase
         });
     }
 
-    public function testStoreGridUsesRegisteredSchemaAndCmsHasNoStoreDependency(): void
+    public function test_store_grid_uses_registered_schema_and_cms_has_no_store_dependency(): void
     {
         $this->asEditorA(function (): void {
             $id = $this->page('store-palette');
@@ -690,9 +741,13 @@ final class BlockPaletteTest extends PublicationTestCase
                 $panel->save('grid');
                 self::assertSame(3, $this->draft($id)->body->slots['main']->placements[0]->overrides['limit']);
             } else {
-                self::assertFalse(class_exists(\FlexStore\Storefront\Queries\ListOffers::class));
-                try { $panel->addBlock('main', 'store.offer-grid'); self::fail('Disabled block'); }
-                catch (ContentException $error) { self::assertSame(422, $error->httpStatus); }
+                self::assertFalse(class_exists(ListOffers::class));
+                try {
+                    $panel->addBlock('main', 'store.offer-grid');
+                    self::fail('Disabled block');
+                } catch (ContentException $error) {
+                    self::assertSame(422, $error->httpStatus);
+                }
             }
             $this->assertCleanScopeTickets();
         });

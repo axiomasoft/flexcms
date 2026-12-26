@@ -65,7 +65,7 @@ final class MediaPickerController
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
         $file = $page->mediaFile;
-        if (!$file instanceof UploadedFile || !$file->isValid() || $file->getSize() > 5242880) {
+        if (! $file instanceof UploadedFile || ! $file->isValid() || $file->getSize() > 5242880) {
             throw new ContentException('upload', 422, 'Choose a JPEG or PNG up to 5 MiB.');
         }
         $source = app(StoreSource::class)->handle(
@@ -89,6 +89,7 @@ final class MediaPickerController
         if ($page->reviewedImage === null) {
             return [];
         }
+
         return app(SourceLibrary::class)->uses($scope, $viewer, $page->reviewedImage);
     }
 
@@ -106,6 +107,7 @@ final class MediaPickerController
                 'panel-revoke-'.hash('sha256', ($sourceWide ? 'source:'.$page->reviewedImage : 'use:'.$grantId)),
                 $sourceWide,
             );
+
             return;
         }
         throw new ContentException('image_use', 404, 'Review current uses before revoking.');
@@ -125,12 +127,14 @@ final class MediaPickerController
                     }
                 }
             }
+
             return null;
         };
         $field = $find($page->form?->slots ?? []);
         if (($field['spec']['type'] ?? '') !== 'image-use' || ($field['origin']['locked'] ?? false)) {
             throw new ContentException('image_target', 422, 'Choose an editable image field.');
         }
+
         return $field;
     }
 }

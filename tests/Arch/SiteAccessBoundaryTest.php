@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-use PhpParser\{Node, NodeFinder, NodeTraverser, ParserFactory};
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 final class SiteAccessBoundaryTest extends TestCase
@@ -25,7 +28,7 @@ final class SiteAccessBoundaryTest extends TestCase
         }
     }
 
-    public function testOnlyScopedFieldAdapterResolvesCoreContracts(): void
+    public function test_only_scoped_field_adapter_resolves_core_contracts(): void
     {
         $root = dirname(__DIR__, 2);
         $checked = [];
@@ -42,7 +45,7 @@ final class SiteAccessBoundaryTest extends TestCase
         self::assertContains($root.'/packages/sites/src/Authorize.php', $checked);
     }
 
-    public function testRejectsResourceImportResolutionAndFacadeWithoutChangingSources(): void
+    public function test_rejects_resource_import_resolution_and_facade_without_changing_sources(): void
     {
         $sources = [
             'use CoreX\Data\Contracts\DataScopeAuthorizer as Bypass; class Resource { public function __construct(Bypass $service) {} }',

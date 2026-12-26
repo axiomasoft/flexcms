@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Issuer;
 
+use FlexCMS\Delivery\Bootstrap\Setup;
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Release\LocalAutoload;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;
 use Tests\Support\Publisher\PublisherStore;
 use Tests\Support\Publisher\TestReleasePackager;
 
-if (!class_exists(\FlexCMS\Delivery\Bootstrap\Setup::class)) {
+if (! class_exists(Setup::class)) {
     require_once dirname(__DIR__, 2).'/tools/release/LocalAutoload.php';
-    \FlexCMS\Release\LocalAutoload::register(dirname(__DIR__, 2));
+    LocalAutoload::register(dirname(__DIR__, 2));
 }
 require_once dirname(__DIR__).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__).'/Support/Publisher/PublisherStore.php';
@@ -25,13 +27,19 @@ require_once __DIR__.'/Router.php';
 final class IssuerBoundaryTest extends TestCase
 {
     private PublisherStore $store;
+
     private PublisherKeyring $keyring;
+
     private Router $router;
 
     private string $pgHost;
+
     private int $pgPort;
+
     private string $pgDb;
+
     private string $pgUser;
+
     private string $pgPass;
 
     protected function setUp(): void
@@ -49,7 +57,7 @@ final class IssuerBoundaryTest extends TestCase
         $this->router = new Router($this->store, $this->keyring, 600);
     }
 
-    public function testDisposableDbGuardRefusesResetWithoutMarkerOrUnsafeDbName(): void
+    public function test_disposable_db_guard_refuses_reset_without_marker_or_unsafe_db_name(): void
     {
         $prev = getenv(PublisherStore::DISPOSABLE_ENV_MARKER);
         try {
@@ -83,7 +91,7 @@ final class IssuerBoundaryTest extends TestCase
      * AT MOST ONE active binding in PostgreSQL (pub_activations), rejecting a second installation
      * with HTTP 409 license_seat_occupied and reconciling concurrent retries safely.
      */
-    public function testSingleLicenseSeatEnforcedSequentiallyAndConcurrentlyInPgAndHttp(): void
+    public function test_single_license_seat_enforced_sequentially_and_concurrently_in_pg_and_http(): void
     {
         $key = 'KEY-SINGLE-SEAT-8822';
         $domain = 'seat.example.test';
@@ -243,7 +251,7 @@ PHP;
         }
     }
 
-    public function testAuthAndDomainAreCheckedStrictlyBeforePayloadValidationAndNeverLeakSecrets(): void
+    public function test_auth_and_domain_are_checked_strictly_before_payload_validation_and_never_leak_secrets(): void
     {
         $validKey = 'KEY-VALID-CANARY-9911';
         $badKey = 'KEY-INVALID-SECRET-7744';
@@ -442,7 +450,7 @@ PHP;
         self::assertStringNotContainsString('CANARY-DB-SECRET-1122', $serializedEvents);
     }
 
-    public function testActivationCommitIsVisibleOnFreshConnectionWithDistinctPgPid(): void
+    public function test_activation_commit_is_visible_on_fresh_connection_with_distinct_pg_pid(): void
     {
         $key = 'KEY-COMMIT-TEST-5555';
         $this->store->seedLicense('lic-commit', $key, 'flexcms', 'cms', 'commit.example.test', ['b1']);
@@ -486,7 +494,7 @@ PHP;
      * T05-R1-14: Real HTTP server verification of 401, 403, 404, 409, 410, and 422 status codes
      * with strict 1:1 paired audit event assertions (allowed domain context, zero secrets).
      */
-    public function testLiveHttpServerReturnsReal401And403And404And409And410And422WithPairedAudit(): void
+    public function test_live_http_server_returns_real401_and403_and404_and409_and410_and422_with_paired_audit(): void
     {
         $validKey = 'KEY-LIVE-HTTP-6677';
         $badKey = 'KEY-LIVE-BAD-9988';

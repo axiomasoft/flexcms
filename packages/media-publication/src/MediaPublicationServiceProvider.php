@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\MediaPublication;
 
+use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use CoreX\Media\Contracts\MediaPolicy;
 use CoreX\Media\Files\Contracts\MediaLibrary;
 use FlexCMS\MediaPublication\Filament\MediaFilamentPlugin;
@@ -24,7 +25,7 @@ final class MediaPublicationServiceProvider extends ServiceProvider
                 $registry->register('admin', MediaFilamentPlugin::make());
             });
         }
-        $this->app->extend(\CoreX\Context\Contracts\WorkPrincipalAuthority::class,
+        $this->app->extend(WorkPrincipalAuthority::class,
             static fn ($sites) => new Internal\ConversionAuthority($sites));
         SchemaExtensions::registerProviders($this->app, Internal\SchemaSets::class);
         $this->app->scoped(Internal\UploadAttempt::class);

@@ -27,7 +27,7 @@ class GenerationRows implements GenerationRepository
     /** @param iterable<PublicationGuard> $guards */
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,
-        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
         private readonly iterable $guards = [],
     ) {}
 
@@ -120,7 +120,7 @@ class GenerationRows implements GenerationRepository
 
         $decoded = $this->jsonDecoder->decodeObject((string) $row->manifest);
         $manifest = Manifest::fromArray($decoded);
-        if (!hash_equals((string) $row->manifest_hash, $manifest->manifestHash)) {
+        if (! hash_equals((string) $row->manifest_hash, $manifest->manifestHash)) {
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
 
@@ -318,12 +318,12 @@ class GenerationRows implements GenerationRepository
         }
 
         $grants = json_decode((string) $row->grants_json, true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($grants)) {
+        if (! is_array($grants)) {
             return false;
         }
 
         foreach ($grants as $entry) {
-            if (!is_array($entry)) {
+            if (! is_array($entry)) {
                 continue;
             }
             if (($entry['grantId'] ?? null) !== $key->grantId) {
@@ -357,7 +357,7 @@ class GenerationRows implements GenerationRepository
 
         foreach ($rows as $row) {
             $grants = json_decode((string) $row->grants_json, true, flags: JSON_THROW_ON_ERROR);
-            if (!is_array($grants)) {
+            if (! is_array($grants)) {
                 continue;
             }
             foreach ($grants as $entry) {

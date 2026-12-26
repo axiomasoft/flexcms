@@ -6,7 +6,6 @@ namespace FlexCMS\Content\Internal;
 
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\TenantContextResolver;
-use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Denied;
@@ -31,7 +30,7 @@ final class ContentAuthorizer
         ?string $nodeId = null,
         ?string $fieldId = null,
     ): SiteUser {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
+        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope || app(Viewer::class) != $viewer) {
             throw new ContentException('hidden', 404, 'SiteScope binding mismatch.');
         }
 
@@ -41,7 +40,7 @@ final class ContentAuthorizer
             throw new ContentException($e->getMessage(), $e->getCode() ?: 403, 'Site scope is no longer current.', previous: $e);
         }
 
-        if (!app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
+        if (! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())) {
             throw new ContentException('forbidden', 403, 'Sites module is inactive.');
         }
 
@@ -58,7 +57,7 @@ final class ContentAuthorizer
         }
 
         $principal = auth()->user();
-        if (!$principal instanceof SiteUser || $principal->scope != $scope) {
+        if (! $principal instanceof SiteUser || $principal->scope != $scope) {
             throw new ContentException('forbidden', 403, 'Authenticated principal does not belong to current site.');
         }
 
@@ -71,7 +70,7 @@ final class ContentAuthorizer
             'panel' => 'panel',
             default => $action,
         };
-        if (!$checker->allowed($principal, SitesModule::NODE, $coreAction)) {
+        if (! $checker->allowed($principal, SitesModule::NODE, $coreAction)) {
             throw new ContentException('forbidden', 403, "Action '{$action}' is denied for principal.");
         }
 
@@ -87,6 +86,7 @@ final class ContentAuthorizer
     ): bool {
         try {
             $this->assertAllowed($scope, $viewer, $action, $nodeId, $fieldId);
+
             return true;
         } catch (ContentException) {
             return false;

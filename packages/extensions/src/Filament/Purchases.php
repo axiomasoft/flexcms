@@ -6,12 +6,20 @@ namespace FlexCMS\Extensions\Filament;
 
 use CoreX\Access\Contracts\AccessChecker;
 use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
-use FlexCMS\Extensions\Contracts\{DisablePackageAction, PublicationHeadReader};
-use FlexCMS\Extensions\{Access, Catalog, RequestInstall};
-use FlexCMS\Sites\{Denied, SiteScope, SitesModule, Viewer};
+use FlexCMS\Extensions\Access;
+use FlexCMS\Extensions\Catalog;
+use FlexCMS\Extensions\Contracts\DisablePackageAction;
+use FlexCMS\Extensions\Contracts\PublicationHeadReader;
+use FlexCMS\Extensions\RequestInstall;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Http\{Request, Response};
-use Illuminate\Support\Facades\{Crypt, DB};
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class Purchases
@@ -27,9 +35,9 @@ final class Purchases
         $offers = [];
         foreach (Catalog::purchases($site)->get() as $purchase) {
             $grant = Catalog::grant($site, $purchase->package_id)->first();
-            $active = $grant && !$grant->disabled_at && !$grant->revoked_at;
+            $active = $grant && ! $grant->disabled_at && ! $grant->revoked_at;
             $action = $active && $canDisable ? 'disable' : 'install';
-            if ($action === 'install' && (!$canInstall || ($active && $grant->digest === $purchase->digest))) {
+            if ($action === 'install' && (! $canInstall || ($active && $grant->digest === $purchase->digest))) {
                 continue;
             }
             $confirmation = [
@@ -47,6 +55,7 @@ final class Purchases
         }
         $requests = DB::table('ext_requests')->where($site->key()->columns())->where('subject_id', $subject)
             ->latest('available_at')->limit(20)->get(['operation_key', 'stage', 'error_code']);
+
         return response()->view('extensions::purchases', compact('site', 'offers', 'requests'),
             200, ['Cache-Control' => 'private, no-store']);
     }
@@ -57,7 +66,7 @@ final class Purchases
         $viewer = app(Viewer::class);
         Access::check($site, $viewer, $action === 'install' ? 'install' : 'extensions_disable');
         if (array_diff(array_keys($request->all()), ['confirmation', '_token'])
-            || !is_string($token = $request->input('confirmation')) || strlen($token) > 4096) {
+            || ! is_string($token = $request->input('confirmation')) || strlen($token) > 4096) {
             throw new Denied('invalid', 422);
         }
         try {
@@ -67,6 +76,7 @@ final class Purchases
         }
         $command = $action === 'install' ? RequestInstall::class : DisablePackageAction::class;
         app($command)->handle($site, $viewer, $input);
+
         return $this->index();
     }
 }

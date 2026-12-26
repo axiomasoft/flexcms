@@ -22,12 +22,12 @@ final readonly class CatalogChange
             'withdraw' => ['alias'],
             default => throw new Denied('catalog_input', 422),
         };
-        if (!is_string($key) || !Str::isUuid($key) || count($input) !== count($required)) {
+        if (! is_string($key) || ! Str::isUuid($key) || count($input) !== count($required)) {
             throw new Denied('catalog_input', 422);
         }
         foreach ($required as $field) {
             $value = $input[$field] ?? null;
-            if (!is_string($value) && !is_int($value)) {
+            if (! is_string($value) && ! is_int($value)) {
                 throw new Denied('catalog_input', 422);
             }
             $value = trim((string) $value);
@@ -39,7 +39,7 @@ final readonly class CatalogChange
                 'price', 'price_a', 'price_b' => preg_match('/\A[1-9][0-9]{0,8}\z/', $value),
                 'stock', 'stock_a', 'stock_b' => preg_match('/\A(?:0|[1-9][0-9]{0,5})\z/', $value),
             };
-            if (!$valid) {
+            if (! $valid) {
                 throw new Denied('catalog_input', 422);
             }
             $input[$field] = $value;

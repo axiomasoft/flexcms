@@ -24,7 +24,7 @@ final readonly class PlanSchema
         private Repository $config,
         private Migrator $migrator,
         private SchemaPolicy $policy,
-        private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer(),
+        private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer,
         private bool $moduleBoundaryAvailable = true,
         private ?string $modulePrerequisiteSetId = 'axiomasoft/packman-modules:tenant',
     ) {}
@@ -46,7 +46,7 @@ final readonly class PlanSchema
             throw new SchemaPlanException('missing_expected_database', 'SchemaPolicy must declare expectedDatabase.');
         }
 
-        $indexValidator = new PlanIndexValidator();
+        $indexValidator = new PlanIndexValidator;
         $prefixOwners = $indexValidator->validateOwnerPrefixes($this->policy->ownerPrefixes);
         $allowedLookup = array_fill_keys($this->policy->allowedSetIds, true);
         $resolved = $this->resolveRequestedSets($setIds, $connection, $allowedLookup, $indexValidator);
@@ -68,7 +68,7 @@ final readonly class PlanSchema
         }
 
         $inspector = new MigrationInspector($this->config, $this->policy, $this->analyzer);
-        $deltaValidator = new CatalogDeltaValidator();
+        $deltaValidator = new CatalogDeltaValidator;
 
         $bucketOrder = [
             'dedicated:platform',

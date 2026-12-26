@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-use PhpParser\{Node, NodeFinder, NodeTraverser, ParserFactory};
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
 final class InternalEncapsulationArchTest extends TestCase
@@ -41,17 +44,17 @@ final class InternalEncapsulationArchTest extends TestCase
         'app/Publication/PublicationPanel.php' => ['FlexCMS\\Publication\\Internal\\PublicationAuthorizer'],
     ];
 
-    public function testZeroCrossPackageAndVendorInternalImports(): void
+    public function test_zero_cross_package_and_vendor_internal_imports(): void
     {
         $root = dirname(__DIR__, 2);
-        $parser = (new ParserFactory())->createForNewestSupportedVersion();
-        $finder = new NodeFinder();
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
         $violations = [];
 
         foreach (glob($root.'/packages/*', GLOB_ONLYDIR) ?: [] as $dir) {
             $pkg = basename($dir);
             $src = $dir.'/src';
-            if (!is_dir($src)) {
+            if (! is_dir($src)) {
                 continue;
             }
             foreach (self::phpFiles($src) as $file) {
@@ -60,10 +63,10 @@ final class InternalEncapsulationArchTest extends TestCase
                 if ($ast === null) {
                     continue;
                 }
-                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
                 foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
                     $fqcn = $nameNode->toString();
-                    if (!str_contains($fqcn, '\\Internal\\')) {
+                    if (! str_contains($fqcn, '\\Internal\\')) {
                         continue;
                     }
                     $owner = self::ownerOf($fqcn);
@@ -82,14 +85,14 @@ final class InternalEncapsulationArchTest extends TestCase
                 if ($ast === null) {
                     continue;
                 }
-                $nodes = (new NodeTraverser(new NameResolver()))->traverse($ast);
+                $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
                 foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
                     $fqcn = $nameNode->toString();
-                    if (!str_contains($fqcn, '\\Internal\\')) {
+                    if (! str_contains($fqcn, '\\Internal\\')) {
                         continue;
                     }
                     $allowed = self::APP_ALLOWLIST[$rel] ?? [];
-                    if (!in_array($fqcn, $allowed, true)) {
+                    if (! in_array($fqcn, $allowed, true)) {
                         $violations[] = "{$rel}:{$nameNode->getStartLine()} [app] -> {$fqcn}";
                     }
                 }

@@ -16,14 +16,14 @@ use FlexCMS\Render\SiteContext;
 final class BuildLayers
 {
     /**
-     * @param SiteContext|object $scope
+     * @param  SiteContext|object  $scope
      */
     public function handle(object $scope, ThemeSelection $selection, BlockRegistry $registry): ViewLayers
     {
         $siteId = SiteContext::siteIdOf($scope);
         $themeKey = $selection->theme;
 
-        if (!isset($registry->themes[$themeKey])) {
+        if (! isset($registry->themes[$themeKey])) {
             throw new DomainException("unknown_theme:{$themeKey}");
         }
 
@@ -54,7 +54,7 @@ final class BuildLayers
     }
 
     /**
-     * @param array<string, array<string, mixed>> $themes
+     * @param  array<string, array<string, mixed>>  $themes
      */
     public static function resolveSingleParent(string $themeKey, array $themes): ?string
     {
@@ -68,13 +68,13 @@ final class BuildLayers
         if ($parentKey === null) {
             return null;
         }
-        if (!is_string($parentKey) || $parentKey === '') {
+        if (! is_string($parentKey) || $parentKey === '') {
             throw new DomainException("invalid_theme_parent:{$themeKey}");
         }
         if (isset($seen[$parentKey])) {
             throw new DomainException('cycle');
         }
-        if (!isset($themes[$parentKey])) {
+        if (! isset($themes[$parentKey])) {
             throw new DomainException("unknown_theme_parent:{$parentKey}");
         }
 

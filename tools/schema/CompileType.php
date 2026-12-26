@@ -560,7 +560,7 @@ PHP;
     private function buildFormRules(TypeDefinition $type): array
     {
         $versions = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $rules = [];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v) {
@@ -603,7 +603,7 @@ PHP;
     private function buildReadableFields(TypeDefinition $type, ?SchemaSnapshot $previous): array
     {
         $readable = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $list = ['id', 'cityTitle'];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v) {
@@ -697,7 +697,7 @@ PHP;
         array $affectedViews,
     ): string {
         $columnsByVersion = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $cols = ['installation_id', 'site_id', 'id', 'locale', 'version'];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v || $field->kind === 'ordered_list') {

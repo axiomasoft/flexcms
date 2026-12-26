@@ -12,7 +12,7 @@ final class ProvisionRoute
 {
     public function ensure(InstallPlan $plan): void
     {
-        if (!DB::connection('control')->table('corex_scope_routes')->exists()) {
+        if (! DB::connection('control')->table('corex_scope_routes')->exists()) {
             InstallFailure::check(DB::table('dlv_steps')->count() === 1, 'route_lost');
             app(DatabaseScopeControl::class)->register($plan->account, $plan->binding);
             $plan->boundary('effect.route');
@@ -29,6 +29,7 @@ final class ProvisionRoute
             && $row->module_closures === null, 'foreign_route');
         $actual = app(DatabaseScopeControl::class)->resolve(new AccountRef($plan->account, 'boxed', 'active', [], []));
         InstallFailure::check($actual == $plan->binding, 'binding_conflict');
+
         return get_object_vars($actual);
     }
 }
