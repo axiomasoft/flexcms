@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use CoreX\Context\Contracts\{Principal, TenantContextResolver};
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Invocation\Contracts\RequestContext;
 use CoreX\Invocation\Data\InvocationMetadata;
 use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
 use CoreX\Operations\Errors\Exceptions\ApiError;
 use CoreX\Operations\Invocation\Contracts\ContextResolver;
-use CoreX\Operations\Invocation\Laravel\{AuthenticatedOperationContext, ResolvedContexts};
-use FlexCMS\Sites\Context\{PublicAction, PublicExecution};
-use FlexCMS\Sites\{Denied, ResolveSite, SiteInput, Viewer};
+use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
+use CoreX\Operations\Invocation\Laravel\ResolvedContexts;
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Str;
@@ -32,18 +38,21 @@ final readonly class PointTransport
 
     public static function context(Request $request, InvocationMetadata $metadata): RequestContext
     {
-        $principal = new class implements PrincipalResolver {
+        $principal = new class implements PrincipalResolver
+        {
             public function resolve(Request $request): ?Principal
             {
                 return auth()->user();
             }
         };
-        $tenant = new class implements ContextResolver {
+        $tenant = new class implements ContextResolver
+        {
             public function resolve(Request $request, Principal $principal, InvocationMetadata $metadata): RequestContext
             {
                 return ResolvedContexts::make(app(TenantContextResolver::class)->current(), $principal, $metadata);
             }
         };
+
         return (new AuthenticatedOperationContext($principal, $tenant))->resolve($request, $metadata);
     }
 
@@ -55,10 +64,12 @@ final readonly class PointTransport
             if ($operation === 'public' || $operation === 'blade') {
                 $site = app(ResolveSite::class)->handle(SiteInput::http($request));
                 $guest = Viewer::guest();
+
                 return app(PublicExecution::class)->run($site, $guest, PublicAction::Read,
                     function () use ($site, $guest, $request, $operation) {
                         $input = PointSelection::validated($this->selection($request));
                         $points = $this->read->handle($site, $guest, $input);
+
                         return $operation === 'blade'
                             ? response(view()->file(__DIR__.'/points.blade.php', compact('points'))->render())
                             : response()->json($points->project());
@@ -68,6 +79,7 @@ final readonly class PointTransport
             $meta = new InvocationMetadata($id, 'v1', $operation, $request->method());
             $context = self::context($request, $meta);
             $handler = new CoreXPointHandler($request, $this->read, $this->pageBySite);
+
             return response()->json($handler->handle($context, $request->all(), []));
         } catch (ApiError $error) {
             if ($error->errorCode !== 'operations.authentication_required' || $error->status !== 401) {
@@ -84,6 +96,7 @@ final readonly class PointTransport
         };
         logger()->notice('points.denied', ['operation' => $operation, 'site' => ($site ?? $handler?->resolvedSite())?->siteId,
             'version' => 'v1', 'reason' => $code, 'requestId' => $id]);
+
         return response()->json([
             'type' => 'urn:points:'.$code, 'title' => Response::$statusTexts[$status],
             'status' => $status, 'code' => $code, 'requestId' => $id,
@@ -98,6 +111,7 @@ final readonly class PointTransport
             || urldecode(explode('=', $query, 2)[0]) !== 'ids') {
             throw new Denied('invalid_input', 422);
         }
+
         return $request->all();
     }
 }

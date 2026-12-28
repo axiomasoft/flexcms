@@ -5,38 +5,64 @@ declare(strict_types=1);
 namespace Tests\Feature\Sites;
 
 use CoreX\Access\Enums\Scope;
+use CoreX\Access\Matrix\Contracts\ScopeMapVersions;
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, TenantContextResolver};
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
-use FlexCMS\Sites\Auth\{SiteUser, SiteUserProvider};
+use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\{ResolveSite, SiteInput, SiteScope, SitesModule, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\Queue\SiteJobPayload;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
 
 abstract class SiteCase extends TestCase
 {
     protected const string INSTALL = '00000000-0000-7000-8000-000000000001';
+
     protected const string ACCOUNT = '00000000-0000-7000-8000-000000000002';
+
     protected const string EDITOR = '00000000-0000-7000-8000-000000000003';
+
     protected const string ADMIN = '00000000-0000-7000-8000-000000000004';
+
     protected const string OTHER = '00000000-0000-7000-8000-000000000005';
+
     protected const string A = '00000000-0000-7000-8000-000000000006';
+
     protected const string B = '00000000-0000-7000-8000-000000000007';
+
     protected const string NODE = '00000000-0000-7000-8000-000000000008';
+
     protected const string FOREIGN = '00000000-0000-7000-8000-000000000009';
 
     protected string $role;
+
     protected string $topology;
+
     protected SiteScope $a;
+
     protected SiteScope $b;
+
     protected SiteUser $editor;
+
     protected SiteUser $admin;
 
     public function createApplication()
@@ -44,6 +70,7 @@ abstract class SiteCase extends TestCase
         $app = require getcwd().'/bootstrap/app.php';
         $this->traitsUsedByTest = class_uses_recursive(static::class);
         $app->make(Kernel::class)->bootstrap();
+
         return $app;
     }
 
@@ -146,8 +173,9 @@ abstract class SiteCase extends TestCase
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])->get(['kind', 'state'])->all();
         self::assertSame([], $pending);
         $data['routes'] = DB::connection('control')->table('corex_scope_routes')->get()->toJson();
-        $data['context'] = [app()->bound(SiteScope::class), app()->bound(Viewer::class), app()->bound('sites.data'), app()->bound(\FlexCMS\Sites\Queue\SiteJobPayload::class), app()->getLocale(),
-            DB::getDefaultConnection(), DB::transactionLevel(), isset($this->role) ? app(\CoreX\Access\Matrix\Contracts\ScopeMapVersions::class)->current($this->role) : null];
+        $data['context'] = [app()->bound(SiteScope::class), app()->bound(Viewer::class), app()->bound('sites.data'), app()->bound(SiteJobPayload::class), app()->getLocale(),
+            DB::getDefaultConnection(), DB::transactionLevel(), isset($this->role) ? app(ScopeMapVersions::class)->current($this->role) : null];
+
         return $data;
     }
 
@@ -178,6 +206,7 @@ abstract class SiteCase extends TestCase
         self::assertNotSame($appWriter, $appReader);
         $verify = function (PhysicalBinding $next): bool {
             app(PhysicalBindingVerifier::class)->verify($next, app(TenantContextResolver::class)->current(), DB::connection());
+
             return true;
         };
         $before = $this->snapshot();
@@ -205,7 +234,7 @@ abstract class SiteCase extends TestCase
         try {
             $probe();
             self::fail('Expected '.$reason);
-        } catch (\FlexCMS\Sites\Denied $failure) {
+        } catch (Denied $failure) {
             self::assertSame([$reason, $status], [$failure->getMessage(), $failure->getCode()]);
         }
         self::assertSame($before, $this->snapshot());
@@ -215,6 +244,7 @@ abstract class SiteCase extends TestCase
     {
         $request = Request::create('https://'.$host.'.test/');
         app()->instance('request', $request);
+
         return app(ResolveSite::class)->handle(SiteInput::http($request));
     }
 

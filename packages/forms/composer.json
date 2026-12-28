@@ -1,0 +1,22 @@
+{
+    "name": "flexcms/forms",
+    "description": "FlexCMS site forms submission and contact block module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Forms\\": "src/",
+            "FlexCMS\\Forms\\Blocks\\": "blocks/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Forms\\FormsServiceProvider"
+            ]
+        }
+    }
+}

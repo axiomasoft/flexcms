@@ -11,18 +11,18 @@ use stdClass;
 final readonly class Manifest
 {
     /**
-     * @param array<string, array<string, int>> $nodes nodeId => locale => revision
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages package => fallbackVariant
-     * @param array<string, array<string, mixed>> $lockedValues instance => field => value
-     * @param array<string, array<string, mixed>> $themeDefaults blockType => field => value
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<string, array<string, int>>  $nodes  nodeId => locale => revision
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages  package => fallbackVariant
+     * @param  array<string, array<string, mixed>>  $lockedValues  instance => field => value
+     * @param  array<string, array<string, mixed>>  $themeDefaults  blockType => field => value
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      */
     public function __construct(
         public string $installationId,
@@ -52,18 +52,18 @@ final readonly class Manifest
      * Builds a Manifest and computes its deterministic CanonicalJson SHA-256 hash
      * excluding derived HTML, prices, stock, raw files, and manifestHash itself (04-publication.md).
      *
-     * @param array<string, array<string, int>> $nodes
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages
-     * @param array<string, array<string, mixed>> $lockedValues
-     * @param array<string, array<string, mixed>> $themeDefaults
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<string, array<string, int>>  $nodes
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages
+     * @param  array<string, array<string, mixed>>  $lockedValues
+     * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      */
     public static function create(
         string $installationId,
@@ -94,17 +94,30 @@ final readonly class Manifest
             $locMap = $nodes[$nodeId];
             ksort($locMap, SORT_STRING);
             foreach ($locMap as $loc => $rev) {
-                $sortedNodes[(string) $nodeId][(string) $loc] = (int) $rev;
+                $sortedNodes[$nodeId][$loc] = $rev;
             }
         }
 
         $sortedGrants = $grants;
         usort($sortedGrants, static function (array $a, array $b): int {
-            return strcmp((string) ($a['grantId'] ?? ''), (string) ($b['grantId'] ?? ''))
-                ?: ((int) ($a['version'] ?? 0) <=> (int) ($b['version'] ?? 0))
-                ?: strcmp((string) ($a['locale'] ?? ''), (string) ($b['locale'] ?? ''))
-                ?: strcmp((string) ($a['consumer'] ?? ''), (string) ($b['consumer'] ?? ''))
-                ?: strcmp((string) ($a['locationHash'] ?? ''), (string) ($b['locationHash'] ?? ''));
+            $cmp = strcmp((string) ($a['grantId'] ?? ''), (string) ($b['grantId'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = (int) ($a['version'] ?? 0) <=> (int) ($b['version'] ?? 0);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp((string) ($a['locale'] ?? ''), (string) ($b['locale'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmp = strcmp((string) ($a['consumer'] ?? ''), (string) ($b['consumer'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcmp((string) ($a['locationHash'] ?? ''), (string) ($b['locationHash'] ?? ''));
         });
 
         ksort($snapshots, SORT_STRING);
@@ -154,10 +167,10 @@ final readonly class Manifest
             release: $release,
             theme: $theme,
             nodes: $sortedNodes,
-            routes: array_values($routes),
+            routes: $routes,
             snapshots: $snapshots,
-            activeExtensions: array_values($activeExtensions),
-            grants: array_values($sortedGrants),
+            activeExtensions: $activeExtensions,
+            grants: $sortedGrants,
             assets: $assets,
             fallbackPackages: $fallbackPackages,
             manifestHash: $hash,
@@ -231,13 +244,13 @@ final readonly class Manifest
             theme: (string) $data['theme'],
             nodes: $nodes,
             routes: $routes,
-            snapshots: is_array($data['snapshots'] ?? null) ? $data['snapshots'] : [],
+            snapshots: self::nestedMap($data['snapshots'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
             grants: is_array($data['grants'] ?? null) ? array_values($data['grants']) : [],
-            assets: is_array($data['assets'] ?? null) ? $data['assets'] : [],
-            fallbackPackages: is_array($data['fallbackPackages'] ?? null) ? $data['fallbackPackages'] : [],
-            lockedValues: is_array($data['lockedValues'] ?? null) ? $data['lockedValues'] : [],
-            themeDefaults: is_array($data['themeDefaults'] ?? null) ? $data['themeDefaults'] : [],
+            assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
+            fallbackPackages: self::stringMap(is_array($data['fallbackPackages'] ?? null) ? $data['fallbackPackages'] : []),
+            lockedValues: self::nestedMap($data['lockedValues'] ?? null),
+            themeDefaults: self::nestedMap($data['themeDefaults'] ?? null),
             reservedSubtrees: is_array($data['reservedSubtrees'] ?? null) ? array_values($data['reservedSubtrees']) : [],
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             canonicalDomain: is_string($data['canonicalDomain'] ?? null) ? $data['canonicalDomain'] : '',
@@ -246,18 +259,64 @@ final readonly class Manifest
     }
 
     /**
-     * @param array<string, array<string, int>> $nodes
-     * @param list<RouteEntry> $routes
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<array<string, mixed>> $grants
-     * @param array<string, mixed> $assets
-     * @param array<string, string> $fallbackPackages
-     * @param array<string, array<string, mixed>> $lockedValues
-     * @param array<string, array<string, mixed>> $themeDefaults
-     * @param list<string> $reservedSubtrees
-     * @param list<string> $domainAliases
-     * @param list<string> $supportedLocales
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, string>
+     */
+    private static function stringMap(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_string($value)) {
+                $out[(string) $key] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function nestedMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_array($value)) {
+                $out[(string) $key] = self::stringKeyedArray($value);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<string, array<string, int>>  $nodes
+     * @param  list<RouteEntry>  $routes
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<array<string, mixed>>  $grants
+     * @param  array<string, mixed>  $assets
+     * @param  array<string, string>  $fallbackPackages
+     * @param  array<string, array<string, mixed>>  $lockedValues
+     * @param  array<string, array<string, mixed>>  $themeDefaults
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<string>  $domainAliases
+     * @param  list<string>  $supportedLocales
      * @return array<string, mixed>
      */
     private static function canonicalBody(
@@ -282,29 +341,29 @@ final readonly class Manifest
         string $canonicalDomain,
         array $supportedLocales,
     ): array {
-        $routeArrays = array_map(static fn (RouteEntry $e): array => $e->toArray(), array_values($routes));
+        $routeArrays = array_map(static fn (RouteEntry $e): array => $e->toArray(), $routes);
 
         return [
-            'activeExtensions' => array_values($activeExtensions),
-            'assets' => $assets === [] ? new stdClass() : $assets,
+            'activeExtensions' => $activeExtensions,
+            'assets' => $assets === [] ? new stdClass : $assets,
             'baseGeneration' => $baseGeneration,
             'canonicalDomain' => $canonicalDomain,
-            'domainAliases' => array_values($domainAliases),
-            'fallbackPackages' => $fallbackPackages === [] ? new stdClass() : $fallbackPackages,
+            'domainAliases' => $domainAliases,
+            'fallbackPackages' => $fallbackPackages === [] ? new stdClass : $fallbackPackages,
             'generation' => $generation,
-            'grants' => array_values($grants),
+            'grants' => $grants,
             'installationId' => $installationId,
             'locale' => $locale,
-            'lockedValues' => $lockedValues === [] ? new stdClass() : $lockedValues,
-            'nodes' => $nodes === [] ? new stdClass() : $nodes,
+            'lockedValues' => $lockedValues === [] ? new stdClass : $lockedValues,
+            'nodes' => $nodes === [] ? new stdClass : $nodes,
             'release' => $release,
-            'reservedSubtrees' => array_values($reservedSubtrees),
+            'reservedSubtrees' => $reservedSubtrees,
             'routes' => $routeArrays,
             'siteId' => $siteId,
-            'snapshots' => $snapshots === [] ? new stdClass() : $snapshots,
-            'supportedLocales' => array_values($supportedLocales),
+            'snapshots' => $snapshots === [] ? new stdClass : $snapshots,
+            'supportedLocales' => $supportedLocales,
             'theme' => $theme,
-            'themeDefaults' => $themeDefaults === [] ? new stdClass() : $themeDefaults,
+            'themeDefaults' => $themeDefaults === [] ? new stdClass : $themeDefaults,
         ];
     }
 }

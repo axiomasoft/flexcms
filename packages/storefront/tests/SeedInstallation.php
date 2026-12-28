@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Tests;
 
-use FlexCMS\Delivery\Bootstrap\{PrivateState, ReleaseLock};
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
-use FlexCMS\Delivery\Installation\{PlanInstall, ReleaseFiles};
+use FlexCMS\Delivery\Bootstrap\PrivateState;
+use FlexCMS\Delivery\Bootstrap\ReleaseLock;
+use FlexCMS\Delivery\Installation\PlanInstall;
+use FlexCMS\Delivery\Installation\ReleaseFiles;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use FlexCMS\Release\LocalAutoload;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
-use Tests\Support\Publisher\{PublisherKeyring, PublisherStore, TestReleasePackager};
+use Tests\Support\Publisher\PublisherKeyring;
+use Tests\Support\Publisher\PublisherStore;
+use Tests\Support\Publisher\TestReleasePackager;
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Installation/load.php';
-// DeliverySchemaSets resolves migrations relative to its own file in the booted profile.
-require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
+if (! class_exists(PrivateState::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
+}
 foreach (['PublisherKeyring', 'PublisherStore', 'TestReleasePackager'] as $helper) {
     require_once dirname(__DIR__, 3).'/tests/Support/Publisher/'.$helper.'.php';
 }
@@ -32,8 +41,8 @@ final class SeedInstallation
         try {
             $location = new InstallLocation($dir.'/site');
             self::configure($dir, $location);
-            $state = (new PrivateState())->load($location);
-            $lock = new ReleaseLock();
+            $state = (new PrivateState)->load($location);
+            $lock = new ReleaseLock;
             $handle = $lock->acquire($location, $state->operationId);
             try {
                 return $work($state, [
@@ -45,7 +54,7 @@ final class SeedInstallation
                 $lock->release($handle);
             }
         } finally {
-            (new Filesystem())->deleteDirectory($dir);
+            (new Filesystem)->deleteDirectory($dir);
         }
     }
 
@@ -55,7 +64,7 @@ final class SeedInstallation
             $phpunit = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-d', 'display_errors=stderr',
                 'vendor/bin/phpunit', ...array_slice($argv, 1)], getcwd(), $env, timeout: null);
             $output = static fn ($type, $line) => fwrite($type === Process::OUT ? STDOUT : STDERR, $line);
-            if (!is_file('packages/extensions/src/autoload.php')) {
+            if (! is_dir('packages/extensions/src')) {
                 return $phpunit->run($output);
             }
 
@@ -64,6 +73,7 @@ final class SeedInstallation
             $original = file_get_contents($cache);
             try {
                 (new Process([PHP_BINARY, '-d', 'memory_limit=512M', 'artisan', 'modules:compile']))->mustRun($output);
+
                 return $phpunit->run($output);
             } finally {
                 file_put_contents($cache, $original);
@@ -80,22 +90,23 @@ final class SeedInstallation
             'domain' => 'a.test', 'targetDir' => $location->rootDir, 'testMode' => true, 'activationKey' => $key,
             'adminEmail' => 'admin@a.test', 'adminPassword' => bin2hex(random_bytes(16))];
         $runtime = ['format' => 'runtime.v1'];
+        $pgPassword = getenv('DB_PASSWORD') ?: 'postgres';
         foreach (PlanInstall::CONNECTIONS as $name) {
             $prefix = $name === 'app' ? 'DB_' : 'DB_CONTROL_';
             $host = getenv($prefix.'HOST');
             $database = getenv($prefix.'DATABASE');
-            $db = new PostgresConnection(new \PDO("pgsql:host=$host;dbname=$database", 'postgres', 'postgres'));
+            $db = new PostgresConnection(new \PDO("pgsql:host=$host;dbname=$database", 'postgres', $pgPassword));
             DisposableDatabaseGuard::fromEnvironment()->resetPublicSchema($db, $database);
             $db->statement('grant usage on schema public to site_runtime');
             $db->disconnect();
             $input[$name.'Db'] = compact('host', 'database') + ['port' => 5432, 'username' => 'postgres',
-                'password' => 'postgres', 'marker' => "$name-volume"];
+                'password' => $pgPassword, 'marker' => "$name-volume"];
             $runtime[$name] = ['username' => 'site_runtime', 'password' => 'Runtime-Test-Password'];
         }
         mkdir($location->privateDir, 0700, true);
-        (new PrivateState())->atomicWriteAndVerify($location->privateDir.'/runtime.json', json_encode($runtime, JSON_THROW_ON_ERROR), 0600);
+        (new PrivateState)->atomicWriteAndVerify($location->privateDir.'/runtime.json', json_encode($runtime, JSON_THROW_ON_ERROR), 0600);
 
-        $issuer = PublisherStore::connectPgsql(getenv('T05_ISSUER_PG_HOST'), 5432, getenv('T05_ISSUER_PG_DB'), 'postgres', 'postgres');
+        $issuer = PublisherStore::connectPgsql(getenv('T05_ISSUER_PG_HOST'), 5432, getenv('T05_ISSUER_PG_DB'), 'postgres', $pgPassword);
         $issuer->resetSchema();
         $keys = PublisherKeyring::deterministicTestFixture();
         $keys->saveToFile("$dir/keys.json");
@@ -125,7 +136,7 @@ final class SeedInstallation
             ['T05_ISSUER_KEYRING_FILE' => "$dir/keys.json"]);
         $server->start();
         try {
-            for ($i = 0; $i < 100 && $server->isRunning(); ++$i) {
+            for ($i = 0; $i < 100 && $server->isRunning(); $i++) {
                 if ($ready = @stream_socket_client('tcp://'.$address, timeout: 1)) {
                     fclose($ready);
                     break;

@@ -155,7 +155,7 @@ final readonly class CompileType
         $sqlStatements = [];
         $addedFields = [];
 
-        if ($previous !== null) {
+        if ($previous instanceof SchemaSnapshot) {
             if ($previous->typeKey !== $type->typeKey) {
                 throw new SchemaCompileException(
                     'type_key_mismatch',
@@ -359,7 +359,7 @@ final readonly class CompileType
             }
         }
         foreach ($type->indexes as $idx) {
-            $name = (string) $idx['name'];
+            $name = $idx['name'];
             if (strlen($name) > 63) {
                 throw new SchemaCompileException(
                     'identifier_too_long',
@@ -560,7 +560,7 @@ PHP;
     private function buildFormRules(TypeDefinition $type): array
     {
         $versions = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $rules = [];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v) {
@@ -603,7 +603,7 @@ PHP;
     private function buildReadableFields(TypeDefinition $type, ?SchemaSnapshot $previous): array
     {
         $readable = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $list = ['id', 'cityTitle'];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v) {
@@ -618,7 +618,7 @@ PHP;
 
         // Apply current exposure policy strictly: old schema versions keep only fields
         // that existed in that version AND remain explicitly exposed (`exposeAs !== null`) today.
-        if ($previous !== null && isset($readable[1]) && $previous->schemaVersion === 1) {
+        if ($previous instanceof SchemaSnapshot && isset($readable[1]) && $previous->schemaVersion === 1) {
             $currentlyExposed = array_fill_keys($readable[1], true);
             $filtered = ['id', 'cityTitle'];
             foreach ($previous->exposedFields as $prevField) {
@@ -662,8 +662,8 @@ PHP;
 
         $report = [];
         foreach ($type->views as $view) {
-            $optional = $view['optionalFields'] ?? [];
-            $required = $view['requiredFields'] ?? [];
+            $optional = $view['optionalFields'];
+            $required = $view['requiredFields'];
             $allViewFields = array_values(array_unique([...$required, ...$optional]));
             $matchedAdded = array_values(array_intersect($addedExposed, $optional));
             $matchedHidden = array_values(array_intersect($hiddenExposed, $allViewFields));
@@ -697,7 +697,7 @@ PHP;
         array $affectedViews,
     ): string {
         $columnsByVersion = [];
-        for ($v = 1; $v <= $type->schemaVersion; ++$v) {
+        for ($v = 1; $v <= $type->schemaVersion; $v++) {
             $cols = ['installation_id', 'site_id', 'id', 'locale', 'version'];
             foreach ($type->fields as $field) {
                 if ($field->sinceVersion > $v || $field->kind === 'ordered_list') {

@@ -6,6 +6,7 @@ namespace FlexCMS\Sites;
 
 final readonly class ActionRequest
 {
+    /** @param list<string> $fields */
     public function __construct(
         public string $resource,
         public string $action,

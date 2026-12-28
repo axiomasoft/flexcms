@@ -10,7 +10,7 @@ use Throwable;
 final class PublicationException extends RuntimeException
 {
     /**
-     * @param array<string, mixed> $details
+     * @param  array<string, mixed>  $details
      */
     public function __construct(
         public readonly string $errorCode,

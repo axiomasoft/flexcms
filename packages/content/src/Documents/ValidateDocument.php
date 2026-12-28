@@ -18,23 +18,24 @@ use FlexCMS\Sites\Viewer;
 final class ValidateDocument
 {
     public const int MAX_PLACEMENTS = 32;
+
     public const int MAX_DEPTH = 2;
 
     /**
-     * @param array<string, array<string, mixed>> $extraBlockSchemas Optional additional server-known block schemas
-     * @param array<string, array<string, mixed>> $sharedSections Optional map of preset => section values/refs for cycle/value checks
+     * @param  array<string, array<string, mixed>>  $extraBlockSchemas  Optional additional server-known block schemas
+     * @param  array<string, array<string, mixed>>  $sharedSections  Optional map of preset => section values/refs for cycle/value checks
      */
     public function __construct(
         private readonly BlockRegistry $registry,
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly ResolveField $resolveField = new ResolveField,
         private readonly array $extraBlockSchemas = [],
         private readonly array $sharedSections = [],
     ) {}
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSectionsOverride
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  array<string, array<string, mixed>>  $sharedSectionsOverride
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function handle(
         SiteScope $scope,
@@ -44,7 +45,7 @@ final class ValidateDocument
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
     ): ValidatedDocument {
-        if ($document->key->scope != $scope) {
+        if (! $document->key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
         }
 
@@ -98,13 +99,13 @@ final class ValidateDocument
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
-     * @param ?list<string> $allowedSlotsOverride
-     * @param array<string, array{slot: string, instanceChain: list<string>, placement: Placement}> $instanceIndex
-     * @param array<string, array<string, mixed>> $sections
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
+     * @param  ?list<string>  $allowedSlotsOverride
+     * @param  array<string, array{slot: string, instanceChain: list<string>, placement: Placement}>  $instanceIndex
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     private function validateSlots(
         array $slots,
@@ -126,7 +127,7 @@ final class ValidateDocument
         }
 
         foreach ($slots as $slotName => $slot) {
-            if ($allowedSlotsOverride !== null && !in_array($slotName, $allowedSlotsOverride, true)) {
+            if ($allowedSlotsOverride !== null && ! in_array($slotName, $allowedSlotsOverride, true)) {
                 throw new ContentException(
                     'forbidden_slot',
                     422,
@@ -164,7 +165,7 @@ final class ValidateDocument
                 }
 
                 $allowedSlots = (array) ($schema['allowedSlots'] ?? ['main']);
-                if (!in_array($slotName, $allowedSlots, true)) {
+                if (! in_array($slotName, $allowedSlots, true)) {
                     throw new ContentException(
                         'forbidden_slot',
                         422,
@@ -174,7 +175,7 @@ final class ValidateDocument
                 }
 
                 $allowedVariants = (array) ($schema['allowedVariants'] ?? ['default']);
-                if ($placement->variant !== null && !in_array($placement->variant, $allowedVariants, true)) {
+                if ($placement->variant !== null && ! in_array($placement->variant, $allowedVariants, true)) {
                     throw new ContentException(
                         'unknown_variant',
                         422,
@@ -189,7 +190,7 @@ final class ValidateDocument
 
                 $fields = (array) ($schema['fields'] ?? []);
                 foreach ($placement->overrides as $fieldId => $value) {
-                    if (!is_string($fieldId) || !array_key_exists($fieldId, $fields)) {
+                    if (! array_key_exists($fieldId, $fields)) {
                         throw new ContentException(
                             'unknown_field',
                             422,
@@ -198,7 +199,7 @@ final class ValidateDocument
                         );
                     }
                     $fieldSpec = (array) $fields[$fieldId];
-                    if (!FieldSchemaValidator::accepts($fieldSpec, $value)) {
+                    if (! FieldSchemaValidator::accepts($fieldSpec, $value)) {
                         throw new ContentException(
                             'field_out_of_range',
                             422,
@@ -218,7 +219,10 @@ final class ValidateDocument
                 $lockedValues = $lockedValuesByInstance[$placement->instance] ?? [];
 
                 foreach ($fields as $fieldId => $fieldSpec) {
+                    $fieldId = (string) $fieldId;
+                    /** @var array<string, mixed> $fieldSpec */
                     $schemaDefault = array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [];
+                    /** @var array<string, array<string, mixed>> $layers */
                     $layers = [
                         'locked' => $lockedValues,
                         'local' => $placement->overrides,
@@ -227,13 +231,14 @@ final class ValidateDocument
                         'theme' => $themeDefaults,
                         'schema' => $schemaDefault,
                     ];
-                    $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+                    $allowedLayers = is_array($fieldSpec['allowedLayers'] ?? null) ? $fieldSpec['allowedLayers'] : array_keys($layers);
+                    $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
                     $resolved = $this->resolveField->handle(
                         $fieldId,
                         $layers,
                         static fn (mixed $v): bool => FieldSchemaValidator::accepts($fieldSpec, $v),
                     );
-                    if (($fieldSpec['required'] ?? false) === true && !$resolved['present']) {
+                    if (($fieldSpec['required'] ?? false) === true && ! $resolved['present']) {
                         throw new ContentException(
                             'required_field_missing',
                             422,
@@ -251,7 +256,8 @@ final class ValidateDocument
                 ];
 
                 if ($placement->slots !== []) {
-                    $nestedAllowed = (array) ($schema['childSlots'] ?? []);
+                    /** @var list<string> $nestedAllowed */
+                    $nestedAllowed = array_values(array_map('strval', (array) ($schema['childSlots'] ?? [])));
                     if ($nestedAllowed === []) {
                         throw new ContentException(
                             'forbidden_slot',
@@ -276,7 +282,7 @@ final class ValidateDocument
     }
 
     /**
-     * @param array<string, array<string, mixed>> $sections
+     * @param  array<string, array<string, mixed>>  $sections
      */
     private function validateSectionBody(string $nodeId, SectionBody $body, array $sections): void
     {
@@ -287,16 +293,17 @@ final class ValidateDocument
         $allowedSectionFields = $this->collectAllowedSectionFields();
 
         foreach ($body->values as $fieldId => $value) {
-            if (!is_string($fieldId) || $fieldId === '') {
+            if ($fieldId === '') {
                 throw new ContentException('unknown_field', 422, 'Section field name must be non-empty string.');
             }
             if ($fieldId === 'preset') {
-                if (!is_string($value) || $value === '') {
+                if (! is_string($value) || $value === '') {
                     throw new ContentException('invalid_preset', 422, 'Section preset link must be non-empty string.');
                 }
+
                 continue;
             }
-            if (!array_key_exists($fieldId, $allowedSectionFields)) {
+            if (! array_key_exists($fieldId, $allowedSectionFields)) {
                 throw new ContentException(
                     'unknown_field',
                     422,
@@ -312,7 +319,7 @@ final class ValidateDocument
                     break;
                 }
             }
-            if (!$accepted) {
+            if (! $accepted) {
                 throw new ContentException(
                     'field_out_of_range',
                     422,
@@ -341,12 +348,13 @@ final class ValidateDocument
 
         foreach ($allSchemas as $schema) {
             foreach ((array) ($schema['fields'] ?? []) as $fieldId => $fieldSpec) {
-                if (!is_string($fieldId) || !is_array($fieldSpec)) {
+                if (! is_string($fieldId) || ! is_array($fieldSpec)) {
                     continue;
                 }
-                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && !in_array('shared', $fieldSpec['allowedLayers'], true)) {
+                if (isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers']) && ! in_array('shared', $fieldSpec['allowedLayers'], true)) {
                     continue;
                 }
+                /** @var array<string, mixed> $fieldSpec */
                 $fields[$fieldId][] = $fieldSpec;
             }
         }
@@ -372,9 +380,9 @@ final class ValidateDocument
      * Active-stack vs completed-set cycle detection per 01-document.md §4.
      * Reusing a shared section from sibling branches is valid; returning to an ancestor is a cycle.
      *
-     * @param array<string, array<string, mixed>> $sections
-     * @param array<string, bool> $activeStack
-     * @param array<string, bool> $completed
+     * @param  array<string, array<string, mixed>>  $sections
+     * @param  array<string, bool>  $activeStack
+     * @param  array<string, bool>  $completed
      */
     private function assertNoSectionCycle(
         string $sectionId,
@@ -390,7 +398,7 @@ final class ValidateDocument
                 [['field' => 'preset', 'code' => 'section_cycle']],
             );
         }
-        if (isset($completed[$sectionId]) || !isset($sections[$sectionId])) {
+        if (isset($completed[$sectionId]) || ! isset($sections[$sectionId])) {
             return;
         }
 

@@ -30,7 +30,9 @@ final readonly class ReceiptVerifier
     ];
 
     private const array ALLOWED_MODES = ['active', 'sales_restricted', 'read_only'];
+
     private const array ALLOWED_RUN_GRANTS = ['perpetual', 'subscription'];
+
     private const array ALLOWED_PROFILES = ['cms', 'store'];
 
     public function verify(VerifiedPayload $payload, InstallationIdentity $identity): VerifiedReceipt
@@ -42,7 +44,7 @@ final readonly class ReceiptVerifier
         $data = $payload->data;
         foreach (array_keys($data) as $field) {
             if (! in_array($field, self::REQUIRED_FIELDS, true)) {
-                throw new TrustException('unknown_field', 'verify_receipt', "Unexpected receipt field: {$field}.", 400, ['field' => (string) $field]);
+                throw new TrustException('unknown_field', 'verify_receipt', "Unexpected receipt field: {$field}.", 400, ['field' => $field]);
             }
         }
         foreach (self::REQUIRED_FIELDS as $field) {

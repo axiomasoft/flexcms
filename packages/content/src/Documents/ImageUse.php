@@ -19,7 +19,7 @@ final readonly class ImageUse
         if ($decorative && $alt !== '') {
             throw new ContentException('invalid_image_alt', 422, 'Decorative image must have an empty alt.');
         }
-        if (!$decorative && trim($alt) === '') {
+        if (! $decorative && trim($alt) === '') {
             throw new ContentException('invalid_image_alt', 422, 'Non-decorative image requires a non-empty alt.');
         }
         if (mb_strlen($alt) > 512) {
@@ -32,11 +32,11 @@ final readonly class ImageUse
     {
         $allowed = ['fileRef', 'alt', 'decorative'];
         foreach (array_keys($data) as $k) {
-            if (!in_array($k, $allowed, true)) {
+            if (! in_array($k, $allowed, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown image property '{$k}'.");
             }
         }
-        if (!is_string($data['fileRef'] ?? null) || !is_string($data['alt'] ?? null) || !is_bool($data['decorative'] ?? null)) {
+        if (! is_string($data['fileRef'] ?? null) || ! is_string($data['alt'] ?? null) || ! is_bool($data['decorative'] ?? null)) {
             throw new ContentException('invalid_image_use', 422, 'ImageUse requires string fileRef, string alt, and bool decorative.');
         }
 

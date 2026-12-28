@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use AzGuard\Kernel\Identity\SubjectRef;
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Studio\Pickup\Queries\ConfirmedSnapshot;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PointSelection;
 use Throwable;
 
 /**
@@ -38,31 +36,14 @@ final class CollectPageReferences
     ];
 
     public function __construct(
-        private readonly ?ListPickupPoints $listPickupPoints = null,
+        private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {}
 
     /**
      * Plans deduplicated read groups from visible placements in document order.
      * Hidden or extension-disabled placements MUST be excluded before calling plan().
      *
-     * @param list<array{
-     *     instance: string,
-     *     type: string,
-     *     source: string,
-     *     sourceVersion: string,
-     *     entityPrefix: string,
-     *     collection: string,
-     *     limit: int,
-     *     afterId?: ?string,
-     *     requestedIds?: ?list<string>,
-     *     visible?: bool,
-     *     fallbackActive?: bool,
-     *     required?: bool,
-     *     policyVersion?: string|int,
-     *     allowedFields: list<string>,
-     *     closedFields?: list<string>,
-     *     requiredFields?: list<string>
-     * }> $placements
+     * @param  list<array<string, mixed>>  $placements
      * @return array{
      *     groupCount: int,
      *     groups: array<string, array{
@@ -90,8 +71,11 @@ final class CollectPageReferences
             $scope->physical->bindingGeneration,
             $scope->physical->accountIncarnation,
         );
-        $channel = is_array($scope->channel) ? (string) ($scope->channel['channel'] ?? 'cms') : 'cms';
-        $viewerKey = $viewer->kind()->value.':'.($viewer->subject() ?? 'guest').':'.$viewer->version;
+        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
+        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
+        $subject = $viewer->subject();
+        $subjectKey = $subject instanceof SubjectRef ? $subject->key() : 'guest';
+        $viewerKey = $viewer->kind()->value.':'.$subjectKey.':'.($viewer->version ?? '');
 
         $groups = [];
         foreach ($placements as $placement) {
@@ -99,18 +83,21 @@ final class CollectPageReferences
                 continue;
             }
 
-            $allowedFields = array_values(array_unique(array_map('strval', $placement['allowedFields'])));
+            $allowedFields = self::stringList($placement['allowedFields'] ?? null);
             sort($allowedFields, SORT_STRING);
 
-            $closedFields = array_values(array_unique(array_map('strval', $placement['closedFields'] ?? [])));
+            $closedFields = self::stringList($placement['closedFields'] ?? null);
             sort($closedFields, SORT_STRING);
 
-            $requiredFields = array_values(array_unique(array_map('strval', $placement['requiredFields'] ?? [])));
+            $requiredFields = self::stringList($placement['requiredFields'] ?? null);
             sort($requiredFields, SORT_STRING);
 
-            $policyVersion = (string) ($placement['policyVersion'] ?? 'v1');
-            $source = (string) $placement['source'];
-            $sourceVersion = (string) $placement['sourceVersion'];
+            $rawPolicyVersion = $placement['policyVersion'] ?? null;
+            $policyVersion = is_string($rawPolicyVersion) || is_int($rawPolicyVersion) ? (string) $rawPolicyVersion : 'v1';
+            $source = is_string($placement['source'] ?? null) ? $placement['source'] : '';
+            $sourceVersion = is_string($placement['sourceVersion'] ?? null) ? $placement['sourceVersion'] : '';
+            $collection = is_string($placement['collection'] ?? null) ? $placement['collection'] : '';
+            $entityPrefix = is_string($placement['entityPrefix'] ?? null) ? $placement['entityPrefix'] : '';
 
             $groupKey = CanonicalJson::hash([
                 $physicalScope,
@@ -128,13 +115,13 @@ final class CollectPageReferences
                 $closedFields,
             ]);
 
-            if (!isset($groups[$groupKey])) {
+            if (! isset($groups[$groupKey])) {
                 $groups[$groupKey] = [
                     'groupKey' => $groupKey,
                     'source' => $source,
                     'sourceVersion' => $sourceVersion,
-                    'collection' => (string) $placement['collection'],
-                    'entityPrefix' => (string) $placement['entityPrefix'],
+                    'collection' => $collection,
+                    'entityPrefix' => $entityPrefix,
                     'policyVersion' => $policyVersion,
                     'allowedFields' => $allowedFields,
                     'closedFields' => $closedFields,
@@ -145,13 +132,14 @@ final class CollectPageReferences
                 ];
             }
 
-            $limit = max(1, (int) $placement['limit']);
+            $rawLimit = $placement['limit'] ?? null;
+            $limit = max(1, is_int($rawLimit) ? $rawLimit : (is_string($rawLimit) ? (int) $rawLimit : 1));
             $groups[$groupKey]['maxLimit'] = max($groups[$groupKey]['maxLimit'], $limit);
 
             if (is_array($placement['requestedIds'] ?? null)) {
                 foreach ($placement['requestedIds'] as $reqId) {
-                    $idStr = (string) $reqId;
-                    if ($idStr !== '' && !in_array($idStr, $groups[$groupKey]['requestedIds'], true)) {
+                    $idStr = is_string($reqId) ? $reqId : '';
+                    if ($idStr !== '' && ! in_array($idStr, $groups[$groupKey]['requestedIds'], true)) {
                         $groups[$groupKey]['requestedIds'][] = $idStr;
                     }
                 }
@@ -170,8 +158,8 @@ final class CollectPageReferences
      * Executes planned read groups against confirmed publication snapshots / injected providers,
      * preserving each placement's ordered references and building a consistent entity map.
      *
-     * @param list<array<string, mixed>> $placements
-     * @param callable(array<string, mixed>): list<array<string, mixed>>|null $customLoader
+     * @param  list<array<string, mixed>>  $placements
+     * @param  callable(array<string, mixed>): list<array<string, mixed>>|null  $customLoader
      * @return array{
      *     groupCount: int,
      *     providerCalls: int,
@@ -213,29 +201,21 @@ final class CollectPageReferences
                 if ($customLoader !== null) {
                     $providerCalls++;
                     $loadedItems = $customLoader($group);
-                } elseif (str_starts_with($group['source'], 'studio.pickup-points:')) {
-                    $collection = $group['collection'];
-                    $snapData = $manifest->snapshots[$collection] ?? null;
-                    if (!is_array($snapData) || $this->listPickupPoints === null) {
-                        $unavailableReason = 'source_unavailable';
-                    } else {
-                        $confirmed = $this->hydrateConfirmedSnapshot($scope, $manifest, $collection, $snapData);
-                        $providerCalls++;
-                        $pointList = $this->listPickupPoints->handle(
-                            $scope,
-                            $viewer,
-                            new PointSelection(
-                                cityId: (string) ($snapData['collection']['cityId'] ?? 'c1'),
-                                limit: max(1, count($confirmed->items), $group['maxLimit']),
-                                readerVersion: 2,
-                                snapshot: $confirmed,
-                                closedFields: $group['closedFields'],
-                            ),
-                        );
-                        $loadedItems = $pointList->items;
-                    }
                 } else {
-                    $unavailableReason = 'unknown_source';
+                    $registry = $this->snapshotRegistry;
+                    if (! $registry instanceof BlockSnapshotRegistry && function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+                        $registry = app(BlockSnapshotRegistry::class);
+                    }
+                    $provider = $registry?->forSource($group['source']);
+                    if ($provider !== null) {
+                        $providerCalls++;
+                        $loadedItems = $provider->loadGroupItems($scope, $viewer, $manifest, $group);
+                        if ($loadedItems === null) {
+                            $unavailableReason = 'source_unavailable';
+                        }
+                    } else {
+                        $unavailableReason = 'unknown_source';
+                    }
                 }
             } catch (PublicationException $e) {
                 if ($isRequiredGroup) {
@@ -254,7 +234,8 @@ final class CollectPageReferences
                     throw new PublicationException('retry_later', 503, 'Required block source unavailable.');
                 }
                 foreach ($group['placements'] as $p) {
-                    $placementResults[$p['instance']] = [
+                    $instKey = is_string($p['instance'] ?? null) ? $p['instance'] : '';
+                    $placementResults[$instKey] = [
                         'status' => 'unavailable',
                         'refs' => [],
                         'items' => [],
@@ -320,11 +301,11 @@ final class CollectPageReferences
 
                     $projected = [];
                     foreach ($row as $field => $val) {
-                        $fieldName = (string) $field;
-                        if (isset($closedLookup[$fieldName]) || !isset($allowedLookup[$fieldName]) || in_array($fieldName, self::FORBIDDEN_KEYS, true)) {
+                        $fieldName = $field;
+                        if (isset($closedLookup[$fieldName]) || ! isset($allowedLookup[$fieldName]) || in_array($fieldName, self::FORBIDDEN_KEYS, true)) {
                             continue;
                         }
-                        if ($val === null && !in_array($fieldName, $group['requiredFields'], true)) {
+                        if ($val === null && ! in_array($fieldName, $group['requiredFields'], true)) {
                             continue;
                         }
                         $projected[$fieldName] = $val;
@@ -409,16 +390,32 @@ final class CollectPageReferences
         ];
     }
 
+    /** @return list<string> */
+    private static function stringList(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $item) {
+            if (is_string($item)) {
+                $out[] = $item;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
     /**
      * Merges a candidate entity projection with an existing one:
      * - Rejects (returns null) if any shared field value disagrees or if required fields of either consumer would be lost.
      * - Intersects optional fields when one consumer has a narrower allowed/non-closed set.
      *
-     * @param ?array<string, mixed> $existing
-     * @param ?array{required: list<string>, closed: array<string, bool>} $existingMeta
-     * @param array<string, mixed> $candidate
-     * @param list<string> $requiredFields
-     * @param array<string, bool> $closedLookup
+     * @param  ?array<string, mixed>  $existing
+     * @param  ?array{required: list<string>, closed: array<string, bool>}  $existingMeta
+     * @param  array<string, mixed>  $candidate
+     * @param  list<string>  $requiredFields
+     * @param  array<string, bool>  $closedLookup
      * @return ?array<string, mixed>
      */
     private function mergeEntityProjection(
@@ -429,7 +426,7 @@ final class CollectPageReferences
         array $closedLookup,
     ): ?array {
         foreach ($requiredFields as $req) {
-            if (!array_key_exists($req, $candidate) || $candidate[$req] === null || $candidate[$req] === '') {
+            if (! array_key_exists($req, $candidate) || $candidate[$req] === null || $candidate[$req] === '') {
                 return null;
             }
         }
@@ -443,7 +440,7 @@ final class CollectPageReferences
 
         $intersection = [];
         foreach ($existing as $k => $v) {
-            if (isset($combinedClosed[$k]) || !array_key_exists($k, $candidate)) {
+            if (isset($combinedClosed[$k]) || ! array_key_exists($k, $candidate)) {
                 continue;
             }
             if ($candidate[$k] !== $v) {
@@ -453,7 +450,7 @@ final class CollectPageReferences
         }
 
         foreach ($allRequired as $req) {
-            if (!array_key_exists($req, $intersection) || $intersection[$req] === null || $intersection[$req] === '') {
+            if (! array_key_exists($req, $intersection) || $intersection[$req] === null || $intersection[$req] === '') {
                 return null;
             }
         }
@@ -462,15 +459,15 @@ final class CollectPageReferences
     }
 
     /**
-     * @param array<string, mixed> $rawRow
-     * @param array<string, mixed> $projected
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $rawRow
+     * @param  array<string, mixed>  $projected
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function buildViewRow(array $rawRow, array $projected, array $closedLookup): array
     {
         $out = $projected;
-        if (isset($rawRow['hoursText']) && !isset($closedLookup['hoursText'])) {
+        if (isset($rawRow['hoursText']) && ! isset($closedLookup['hoursText'])) {
             $out['hoursText'] = $rawRow['hoursText'];
         }
         if (isset($rawRow['status'])) {
@@ -478,32 +475,5 @@ final class CollectPageReferences
         }
 
         return $out;
-    }
-
-    /**
-     * @param array<string, mixed> $snapData
-     */
-    private function hydrateConfirmedSnapshot(SiteScope $scope, Manifest $manifest, string $collection, array $snapData): ConfirmedSnapshot
-    {
-        $verified = SnapshotNormalizer::verifyAndNormalize($scope, $snapData, $collection);
-
-        $revLabel = $verified['revision'];
-        if (strtolower(trim($revLabel)) === 'draft' || trim($revLabel) === '') {
-            $revLabel = 'r'.$manifest->generation;
-        }
-
-        return new ConfirmedSnapshot(
-            revision: $revLabel,
-            generation: 'g'.$manifest->generation,
-            confirmedBy: 'flexcms/publication',
-            installationId: $scope->installationId,
-            siteId: $scope->siteId,
-            locale: $scope->locale,
-            schemaVersion: $verified['schemaVersion'],
-            collectionKey: $verified['collectionKey'],
-            city: $verified['city'],
-            items: $verified['items'],
-            sourceDigest: $verified['sourceDigest'],
-        );
     }
 }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Contracts;
 
-use FlexCMS\Sites\{SiteScope, Viewer};
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Data\OfferSelection;
 
 interface OfferSource

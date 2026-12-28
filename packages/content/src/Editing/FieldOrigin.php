@@ -7,10 +7,10 @@ namespace FlexCMS\Content\Editing;
 final readonly class FieldOrigin
 {
     /**
-     * @param array<string, array{present: bool, value: mixed, valid: bool}> $ladder
-     * @param array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string} $afterReset
-     * @param ?array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string} $afterResetPreview
-     * @param list<array{source: string, field: string, value: mixed, code: string}> $shadowedViolations
+     * @param  array<string, array{present: bool, value: mixed, valid: bool}>  $ladder
+     * @param  array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string}  $afterReset
+     * @param  ?array{present: bool, value?: mixed, source?: string, locked?: bool, error?: string}  $afterResetPreview
+     * @param  list<array{source: string, field: string, value: mixed, code: string}>  $shadowedViolations
      */
     public function __construct(
         public string $field,

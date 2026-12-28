@@ -4,56 +4,79 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
+use App\Bridge\Boot\CurrentHost;
 use CoreX\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Delivery\Schema\CompareSchema;
 use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
+use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Delivery\Schema\SchemaPlan;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\Delivery\Trust\CanonicalJson as DeliveryJson;
+use FlexCMS\Forms\FormsModule;
+use FlexCMS\Forms\ReceiveSubmission;
 use FlexCMS\MediaPublication\MediaPublicationModule;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\PublicationModule;
+use FlexCMS\Publication\Publish;
+use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\Installation\CreateFirstAdmin;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Sites\Installation\UpgradeFirstAdmin;
 use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
 use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Testing\TestResponse;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use RuntimeException;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
-use FlexCMS\Forms\ReceiveSubmission;
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use Illuminate\Support\Facades\{Http, Log};
-use Illuminate\Foundation\Http\Events\RequestHandled;
-use FlexCMS\Sites\Installation\UpgradeFirstAdmin;
-use FlexCMS\Delivery\Trust\CanonicalJson as DeliveryJson;
-use FlexCMS\Sites\Denied;
+use Symfony\Component\Process\Process;
+use Tests\Feature\Publication\PublicationTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
 
-final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTestCase
+final class SiteSubmissionTest extends PublicationTestCase
 {
     protected function publicationProviders(): array
     {
         require_once dirname(__DIR__, 3).'/app/Bridge/Boot/CurrentHost.php';
-        return \App\Bridge\Boot\CurrentHost::PROVIDERS;
+
+        return CurrentHost::PROVIDERS;
     }
 
-    protected function contentManifest(): ModuleManifest { return (new ContentModule())->manifest(); }
+    protected function contentManifest(): ModuleManifest
+    {
+        return (new ContentModule)->manifest();
+    }
 
     protected function bootstrapAllSchemas(): void
     {
@@ -61,16 +84,16 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $migrator = app(SchemaMigrator::class);
         self::assertSame(['2026_12_18_000100_create_frm_submissions'], $migrator->migrateSets(['flexcms/forms:tenant'], 'pgsql'));
         self::assertSame([], $migrator->migrateSets(['flexcms/forms:tenant'], 'pgsql'));
-        $actual = app(\FlexCMS\Delivery\Schema\CompareSchema::class)->captureSnapshot('pgsql')->normalizedStructure();
+        $actual = app(CompareSchema::class)->captureSnapshot('pgsql')->normalizedStructure();
         $delta = [];
         foreach (['relations', 'columns', 'constraints', 'indexes', 'triggers', 'functions'] as $section) {
             $delta[$section] = array_filter($actual[$section], static fn ($key) => str_starts_with($key, 'frm_'), ARRAY_FILTER_USE_KEY);
         }
         $delta['moduleRecords'] = array_values(array_filter($actual['moduleRecords'], static fn ($row) => $row['module_name'] === 'flexcms/forms'));
         $card = json_decode(file_get_contents($this->repoRoot.'/packages/forms/schema-delta.json'), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame($card['deltaDigest'], \FlexCMS\Delivery\Schema\SchemaCatalogSnapshot::computeDigest($delta));
-        $composition = \FlexCMS\Delivery\Schema\SchemaComposition::build($this->schemaMap, $this->profile,
-            $this->repoRoot, \FlexCMS\Delivery\Schema\SchemaComposition::CURRENT);
+        self::assertSame($card['deltaDigest'], SchemaCatalogSnapshot::computeDigest($delta));
+        $composition = SchemaComposition::build($this->schemaMap, $this->profile,
+            $this->repoRoot, SchemaComposition::CURRENT);
         self::assertSame($card['deltaDigest'], $composition['profiles'][$this->profile]['schemaModules']['flexcms/forms']['deltaDigest']);
     }
 
@@ -99,7 +122,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
     private function publishContact(bool $form = true, ?int $base = null): void
     {
         $revision = $this->sealDocument('contact', NodeKind::Page, new PageBody(null, 'contact', ['title' => 'Контакты'],
-            ['main' => new Slot('main', $form ? [new \FlexCMS\Content\Documents\Placement(
+            ['main' => new Slot('main', $form ? [new Placement(
                 'contact-form', 'forms.contact', 1, 'default', overrides: ['heading' => 'Обратная связь'])] : [])]));
         $this->asPublisherA(function () use ($revision, $base): void {
             $candidate = app(PreparePublication::class)->handle($this->siteA, app(Viewer::class),
@@ -117,17 +140,19 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $response->assertCookie(config('session.cookie'), session()->getId());
         $this->withCookie(config('session.cookie'), session()->getId());
         self::assertSame(1, preg_match('~name="_token" value="([^" ]+)"~', $response->getContent(), $match));
+
         return [$url, ['_token' => html_entity_decode($match[1], ENT_QUOTES), 'text' => '<script>synthetic-39</script>', 'reply' => 'visitor@example.test']];
     }
 
-    private function submit(string $url, array $input): \Illuminate\Testing\TestResponse
+    private function submit(string $url, array $input): TestResponse
     {
         $body = http_build_query($input);
+
         return $this->call('POST', $url, [], $this->prepareCookiesForRequest(), [],
             ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => strlen($body)], $body);
     }
 
-    public function testHttpAdmissionPrecedesBoundedBodyRead(): void
+    public function test_http_admission_precedes_bounded_body_read(): void
     {
         $this->publishContact();
         $this->flushSession();
@@ -138,10 +163,10 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             rewind($stream);
             $request = ObservedSubmissionRequest::create($target, 'POST', [], $this->prepareCookiesForRequest(), [],
                 ['CONTENT_TYPE' => 'application/x-www-form-urlencoded', 'CONTENT_LENGTH' => $declared], $stream);
-            $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+            $kernel = app(Kernel::class);
             try {
                 $response = $kernel->handle($request);
-                \Illuminate\Testing\TestResponse::fromBaseResponse($response)->assertStatus($expected);
+                TestResponse::fromBaseResponse($response)->assertStatus($expected);
                 $kernel->terminate($request, $response);
                 self::assertSame($read, ftell($stream));
                 self::assertSame($read === 0 ? [] : [true], $request->bodyReads);
@@ -155,7 +180,9 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         // A false or absent Content-Length cannot cause an unbounded read.
         $send($url, 0, 413, 16385);
         $key = 'forms:'.hash_hmac('sha256', $this->siteA->installationId.':'.$this->siteA->siteId.':'.request()->ip(), config('app.key'));
-        for ($i = 0; $i < 10; ++$i) { \Illuminate\Support\Facades\RateLimiter::hit($key, 60); }
+        for ($i = 0; $i < 10; $i++) {
+            RateLimiter::hit($key, 60);
+        }
         $send($url, 100, 429, 0);
         $this->publishContact(false, 1);
         $send($url, 100, 409, 0);
@@ -163,10 +190,10 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->assertCleanScopeTickets();
     }
 
-    public function testPublishedFormUsesPinnedSharedHeadingAndLocalOverride(): void
+    public function test_published_form_uses_pinned_shared_heading_and_local_override(): void
     {
         $shared = $this->sealDocument('contact-heading', NodeKind::Section,
-            new \FlexCMS\Content\Documents\SectionBody(['heading' => 'Общий заголовок']));
+            new SectionBody(['heading' => 'Общий заголовок']));
         $publish = function (?string $local, ?int $base) use ($shared): void {
             $page = $this->sealDocument('contact', NodeKind::Page,
                 new PageBody(null, 'contact', ['title' => 'Контакты'], ['main' => new Slot('main', [
@@ -184,7 +211,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $publish(null, null);
         // Editing the section must not alter the pinned published form.
         $this->sealDocument('contact-heading', NodeKind::Section,
-            new \FlexCMS\Content\Documents\SectionBody(['heading' => 'Не опубликован']));
+            new SectionBody(['heading' => 'Не опубликован']));
         $this->flushSession();
         $this->get('https://a.test/contact')->assertStatus(200)->assertSee('Общий заголовок')->assertDontSee('Не опубликован');
         $this->get('https://a.test/api/v1/page?path=%2Fcontact', ['Accept' => 'application/json'])
@@ -201,17 +228,17 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->assertCleanScopeTickets();
     }
 
-    public function testPublicReadsWithoutFormDoNotRequireAnEncryptionKey(): void
+    public function test_public_reads_without_form_do_not_require_an_encryption_key(): void
     {
         $this->publishContact(false);
         $key = config('app.key');
         config(['app.key' => null]);
         app()->forgetInstance('encrypter');
-        \Illuminate\Support\Facades\Crypt::clearResolvedInstance('encrypter');
+        Crypt::clearResolvedInstance('encrypter');
         // resolved() remembers setup resolutions even after forgetInstance().
         $encrypterResolutions = 0;
         app()->beforeResolving('encrypter', static function () use (&$encrypterResolutions): void {
-            ++$encrypterResolutions;
+            $encrypterResolutions++;
         });
         try {
             $this->get('https://a.test/contact')->assertStatus(200)->assertSee('Контакты')
@@ -223,7 +250,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             $this->get('https://unknown.test/contact')->assertStatus(404)->assertHeaderMissing('Set-Cookie');
             $this->get('https://a.test/missing')->assertStatus(404)->assertHeaderMissing('Set-Cookie');
             $result = app(PublicExecution::class)->run($this->siteA, Viewer::guest(), PublicAction::Read,
-                fn () => app(\FlexCMS\Publication\Queries\ReadPublishedPage::class)
+                fn () => app(ReadPublishedPage::class)
                     ->handle($this->siteA, Viewer::guest(), '/contact', 'a.test'));
             self::assertSame(200, $result['status']);
             self::assertSame(0, $encrypterResolutions);
@@ -233,7 +260,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         }
     }
 
-    public function testBrowserSubmissionLostResponseReplayLoginAndDelete(): void
+    public function test_browser_submission_lost_response_replay_login_and_delete(): void
     {
         Http::preventStrayRequests();
         $this->publishContact();
@@ -241,7 +268,9 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         [$url, $input] = $this->browserForm();
         $beforeOutbox = DB::table('sys_outbox_messages')->count();
         $logs = [];
-        Log::listen(static function ($event) use (&$logs): void { $logs[] = [$event->message, $event->context]; });
+        Log::listen(static function ($event) use (&$logs): void {
+            $logs[] = [$event->message, $event->context];
+        });
         $armed = true;
         app('events')->listen(RequestHandled::class, static function (RequestHandled $event) use (&$armed): void {
             if ($armed && str_contains($event->request->getPathInfo(), '/forms/contact/')) {
@@ -254,7 +283,9 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         try {
             $this->submit($url, $input);
             self::fail('The browser must lose the first response');
-        } catch (RuntimeException $e) { self::assertSame('t39 response lost after commit', $e->getMessage()); }
+        } catch (RuntimeException $e) {
+            self::assertSame('t39 response lost after commit', $e->getMessage());
+        }
         self::assertFalse($armed);
         $receipt = DB::table('frm_submissions')->sole()->receipt;
         $this->submit($url, $input)->assertStatus(200)->assertHeader('Cache-Control', 'no-store, private')
@@ -296,7 +327,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
 
     private string $browserSender = '';
 
-    public function testReplayInAnotherRealInstallationDoesNotRevealFirstReceipt(): void
+    public function test_replay_in_another_real_installation_does_not_reveal_first_receipt(): void
     {
         $this->publishContact();
         $this->flushSession();
@@ -315,7 +346,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             DB::purge('pgsql');
             $this->guard->resetPublicSchema(DB::connection('pgsql'), $otherDb);
             DB::purge('pgsql');
-            $schema = new \Symfony\Component\Process\Process([PHP_BINARY, '-d', 'memory_limit=512M', 'artisan', 'flexcms:schema',
+            $schema = new Process([PHP_BINARY, '-d', 'memory_limit=512M', 'artisan', 'flexcms:schema',
                 '--mode=apply', '--connection=pgsql', '--database='.$otherDb, '--profile='.$this->profile, '--json'],
                 getcwd(), ['DB_DATABASE' => $otherDb]);
             $schema->setTimeout(120);
@@ -339,7 +370,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             // Installation is a CLI operation. The current request still has an HTTP route,
             // which VerifiedInstall must reject; provision through a fresh application boot.
             self::assertSame(self::ADMIN, getenv('SITES_INSTALLER_ID'));
-            $provision = new \Symfony\Component\Process\Process([PHP_BINARY, '-d', 'memory_limit=512M', '-r', <<<'PHP'
+            $provision = new Process([PHP_BINARY, '-d', 'memory_limit=512M', '-r', <<<'PHP'
                 require 'vendor/autoload.php';
                 $app = require 'bootstrap/app.php';
                 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -351,7 +382,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
                 });
                 \Illuminate\Support\Facades\DB::table('dlv_installations')->update(['stage' => 'ready']);
                 PHP, self::SITE_A], getcwd(), ['DB_DATABASE' => $otherDb, 'SITES_TOPOLOGY' => $this->topology,
-                    'SITES_INSTALLER_ID' => self::ADMIN]);
+                'SITES_INSTALLER_ID' => self::ADMIN]);
             $provision->setTimeout(120);
             self::assertSame(0, $provision->run(), $provision->getOutput().$provision->getErrorOutput());
             self::assertSame($installation, DB::table('sit_sites')->sole()->installation_id);
@@ -370,7 +401,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->assertCleanScopeTickets();
     }
 
-    public function testRejectionsBeforePayloadAndNoForeignReceipt(): void
+    public function test_rejections_before_payload_and_no_foreign_receipt(): void
     {
         $this->publishContact();
         $this->flushSession();
@@ -395,30 +426,38 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         try {
             app(PublicExecution::class)->run($this->siteA, Viewer::guest(), PublicAction::SubmitForm,
                 fn () => app(ReceiveSubmission::class)->handle($this->siteA, basename($url), 100,
-                    function () use (&$called) { $called = true; return []; }));
+                    function () use (&$called) {
+                        $called = true;
+
+                        return [];
+                    }));
             self::fail('Withdrawn form must stop before payload');
-        } catch (Denied $e) { self::assertSame(409, $e->getCode()); }
+        } catch (Denied $e) {
+            self::assertSame(409, $e->getCode());
+        }
         self::assertFalse($called);
         $this->get('https://a.test/contact')->assertStatus(200)->assertDontSee('Отправить сообщение');
         self::assertSame(1, DB::table('frm_submissions')->count());
         $this->assertCleanScopeTickets();
     }
 
-    public function testRealRollbackRetainsTheRightToRetry(): void
+    public function test_real_rollback_retains_the_right_to_retry(): void
     {
         $this->publishContact();
         $this->flushSession();
         [$url, $input] = $this->browserForm();
         $armed = true;
         $logs = [];
-        Log::listen(static function ($event) use (&$logs): void { $logs[] = [$event->message, $event->context]; });
-        DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $event) use (&$armed): void {
+        Log::listen(static function ($event) use (&$logs): void {
+            $logs[] = [$event->message, $event->context];
+        });
+        DB::listen(static function (QueryExecuted $event) use (&$armed): void {
             if ($armed && preg_match('/^\s*insert\s+into\s+"?frm_submissions"?/i', $event->sql)) {
                 $armed = false;
                 self::assertTrue($event->connection->getPdo()->inTransaction());
                 self::assertSame(1, $event->connection->table('frm_submissions')->count());
                 // Simulate the driver losing its response after the real INSERT; its exception carries all bindings.
-                throw new \Illuminate\Database\QueryException($event->connectionName, $event->sql, $event->bindings,
+                throw new QueryException($event->connectionName, $event->sql, $event->bindings,
                     new \PDOException('t39 storage failure'));
             }
         });
@@ -436,34 +475,44 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         $this->assertCleanScopeTickets();
     }
 
-    public function testSizeAndRateAndReadActionStopBeforePayload(): void
+    public function test_size_and_rate_and_read_action_stop_before_payload(): void
     {
         $this->publishContact();
         $this->flushSession();
         [$url] = $this->browserForm();
         $called = false;
-        $decode = function () use (&$called) { $called = true; return []; };
+        $decode = function () use (&$called) {
+            $called = true;
+
+            return [];
+        };
         foreach ([[PublicAction::Read, 100, 404], [PublicAction::SubmitForm, 16385, 413]] as [$action, $bytes, $status]) {
             try {
                 app(PublicExecution::class)->run($this->siteA, Viewer::guest(), $action,
                     fn () => app(ReceiveSubmission::class)->handle($this->siteA, basename($url), $bytes, $decode));
                 self::fail('Denied before payload');
-            } catch (Denied $e) { self::assertSame($status, $e->getCode()); }
+            } catch (Denied $e) {
+                self::assertSame($status, $e->getCode());
+            }
             self::assertFalse($called);
         }
         $key = 'forms:'.hash_hmac('sha256', $this->siteA->installationId.':'.$this->siteA->siteId.':'.request()->ip(), config('app.key'));
-        for ($i = 0; $i < 10; ++$i) { \Illuminate\Support\Facades\RateLimiter::hit($key, 60); }
+        for ($i = 0; $i < 10; $i++) {
+            RateLimiter::hit($key, 60);
+        }
         try {
             app(PublicExecution::class)->run($this->siteA, Viewer::guest(), PublicAction::SubmitForm,
                 fn () => app(ReceiveSubmission::class)->handle($this->siteA, basename($url), 100, $decode));
             self::fail('Rate check must precede payload');
-        } catch (Denied $e) { self::assertSame(429, $e->getCode()); }
+        } catch (Denied $e) {
+            self::assertSame(429, $e->getCode());
+        }
         self::assertFalse($called);
         self::assertSame(0, DB::table('frm_submissions')->count());
         $this->assertCleanScopeTickets();
     }
 
-    protected function planPublicationStack(?array $pubSpecOverride = null, array $extraSetIds = []): \FlexCMS\Delivery\Schema\SchemaPlan
+    protected function planPublicationStack(?array $pubSpecOverride = null, array $extraSetIds = []): SchemaPlan
     {
         $database = (string) getenv('DB_DATABASE');
         $profileSpec = $this->schemaMap['profiles'][$this->profile];
@@ -574,7 +623,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
     protected function compileBlockRegistry(string $releaseId, string $outDir): BlockRegistry
     {
         $sources = [
-            new BlockPackageSource((new \FlexCMS\Forms\FormsModule())->manifest(),
+            new BlockPackageSource((new FormsModule)->manifest(),
                 $this->repoRoot.'/packages/forms', 'FlexCMS\\Forms\\Blocks\\'),
             new BlockPackageSource(
                 $this->contentManifest(),
@@ -591,7 +640,7 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }
@@ -635,18 +684,19 @@ final class SiteSubmissionTest extends \Tests\Feature\Publication\PublicationTes
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
 }
 
 /** Observe the real HTTP request boundary without replacing the admission or writer. */
-final class ObservedSubmissionRequest extends \Illuminate\Http\Request
+final class ObservedSubmissionRequest extends Request
 {
     public array $bodyReads = [];
 
     public function getContent(bool $asResource = false)
     {
         $this->bodyReads[] = $asResource;
+
         return parent::getContent($asResource);
     }
 }

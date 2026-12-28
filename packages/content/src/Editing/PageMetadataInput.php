@@ -14,37 +14,41 @@ final readonly class PageMetadataInput
     /** @param Closure(string): string $normalizeCmsSegment Host adapter to the route owner. */
     public function __construct(private Closure $normalizeCmsSegment) {}
 
-    /** @param array<string, mixed> $changes @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
     public function validate(array $changes): array
     {
         foreach (array_keys($changes) as $field) {
-            if (!in_array($field, ['slug', 'seo', 'parentId'], true)) {
+            if (! in_array($field, ['slug', 'seo', 'parentId'], true)) {
                 throw new ContentException('unknown_field', 422, 'Unknown page metadata field.');
             }
         }
         if (array_key_exists('parentId', $changes) && $changes['parentId'] !== null
-            && (!is_string($changes['parentId']) || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $changes['parentId']) !== 1)) {
+            && (! is_string($changes['parentId']) || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $changes['parentId']) !== 1)) {
             throw new ContentException('invalid_parent_id', 422, 'Parent must be a page ID or null.');
         }
         if (array_key_exists('slug', $changes)) {
-            if (!is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
+            if (! is_string($changes['slug']) || mb_strlen($changes['slug']) > 120) {
                 throw new ContentException('invalid_slug', 422, 'Page slug must be a CMS segment of at most 120 characters.');
             }
             $changes['slug'] = ($this->normalizeCmsSegment)($changes['slug']);
         }
         if (array_key_exists('seo', $changes)) {
-            $changes['seo'] = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
-            foreach ($changes['seo'] as $field => $value) {
+            $seo = StrictJsonDecoder::normalizeMap($changes['seo'], 'invalid_seo', 'SEO must be an object.');
+            foreach ($seo as $field => $value) {
                 $valid = match ($field) {
-                    'title' => is_string($value) && mb_strlen($value) <= 255 && !str_contains($value, "\0"),
-                    'description' => is_string($value) && mb_strlen($value) <= 2000 && !str_contains($value, "\0"),
+                    'title' => is_string($value) && mb_strlen($value) <= 255 && ! str_contains($value, "\0"),
+                    'description' => is_string($value) && mb_strlen($value) <= 2000 && ! str_contains($value, "\0"),
                     'index' => is_bool($value),
                     default => false,
                 };
-                if (!$valid) {
+                if (! $valid) {
                     throw new ContentException('invalid_seo', 422, 'Invalid page SEO field.', [['field' => 'seo.'.$field, 'code' => 'invalid_seo']]);
                 }
             }
+            $changes['seo'] = $seo;
         }
 
         return $changes;

@@ -4,21 +4,46 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
+use App\Bridge\Boot\CurrentHost;
 use App\Publication\PreparePageImages;
-use FlexCMS\Content\{CreatePage, SealRequest, SealRevision};
-use FlexCMS\Content\Documents\{DocumentKey, NodeKind, PageBody, Placement, RevisionKey, Slot};
+use CoreX\Access\Enums\Scope;
+use CoreX\Access\Roles\RoleAdministration;
+use Dom\HTMLDocument;
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Content\CreatePage;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\MediaPublication\{RevokeGrant, SourceLibrary, SourceUpload, StoreSource};
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
+use FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter;
+use FlexCMS\Delivery\Recovery\RestrictionJournal;
+use FlexCMS\MediaPublication\RevokeGrant;
+use FlexCMS\MediaPublication\SourceLibrary;
+use FlexCMS\MediaPublication\SourceUpload;
+use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Sites\{Denied, Viewer};
+use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Sites\Contracts\PageConsumers;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Http\{Request, UploadedFile};
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Tests\Feature\Publication\PublicationTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
@@ -28,12 +53,13 @@ final class MediaLibraryTest extends PublicationTestCase
     protected function publicationProviders(): array
     {
         require_once dirname(__DIR__, 3).'/app/Bridge/Boot/CurrentHost.php';
-        return \App\Bridge\Boot\CurrentHost::PROVIDERS;
+
+        return CurrentHost::PROVIDERS;
     }
 
-    protected function contentManifest(): \Packman\Modules\Data\Lifecycle\ModuleManifest
+    protected function contentManifest(): ModuleManifest
     {
-        return (new \FlexCMS\Content\ContentModule())->manifest();
+        return (new ContentModule)->manifest();
     }
 
     protected function configureRestrictionJournal(): void
@@ -42,10 +68,10 @@ final class MediaLibraryTest extends PublicationTestCase
         mkdir($directory, 0700);
         $secret = bin2hex(random_bytes(32));
         // Explicit synthetic operator provisioning, outside the application volume.
-        (new \FlexCMS\Delivery\Recovery\RestrictionJournal($directory, $secret))->seedBase(
+        (new RestrictionJournal($directory, $secret))->seedBase(
             self::INSTALL, $this->siteA->physical->restoreEpoch, 0, str_repeat('0', 64));
         config(['media_restrictions' => ['installation_id' => self::INSTALL, 'directory' => $directory, 'secret' => $secret]]);
-        self::assertInstanceOf(\FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter::class,
+        self::assertInstanceOf(MediaRestrictionJournalAdapter::class,
             app(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class));
     }
 
@@ -54,8 +80,11 @@ final class MediaLibraryTest extends PublicationTestCase
         $request = Request::create('https://'.$uri, $method, $input, [], $files);
         $previous = request();
         app()->instance('request', $request);
-        try { return TestResponse::fromBaseResponse((clone app('router'))->dispatch($request)); }
-        finally { app()->instance('request', $previous); }
+        try {
+            return TestResponse::fromBaseResponse((clone app('router'))->dispatch($request));
+        } finally {
+            app()->instance('request', $previous);
+        }
     }
 
     private function seedPage(string $id, string $slug): void
@@ -69,6 +98,7 @@ final class MediaLibraryTest extends PublicationTestCase
     {
         $panel = app(EditPage::class);
         $panel->mount($id);
+
         return $panel;
     }
 
@@ -82,6 +112,7 @@ final class MediaLibraryTest extends PublicationTestCase
             $panel->save('image-'.bin2hex(random_bytes(6)));
             self::assertSame('accepted', $panel->status);
             $draft = app(DocumentRows::class)->readDraft($this->siteA, new DocumentKey($this->siteA, $id, 'ru'));
+
             return app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest($id, 'ru', $draft->version));
         });
     }
@@ -113,6 +144,7 @@ final class MediaLibraryTest extends PublicationTestCase
             $panel->chooseImage($panel->uploadedImage);
             $panel->save($uploadId.'-save');
             self::assertSame('accepted', $panel->status);
+
             return app(SealRevision::class)->handle($this->siteA, app(Viewer::class), new SealRequest($id, 'ru', $panel->form->expectedVersion));
         });
     }
@@ -121,6 +153,7 @@ final class MediaLibraryTest extends PublicationTestCase
     {
         return $this->asPublisherA(function () use ($changes): int {
             $candidate = app(PreparePublication::class)->handle($this->siteA, app(Viewer::class), $changes, 'media-library');
+
             return app(Publish::class)->handle($this->siteA, app(Viewer::class),
                 PublishInput::fromCandidate($candidate, 'pub-'.bin2hex(random_bytes(6))))->generation;
         });
@@ -134,13 +167,14 @@ final class MediaLibraryTest extends PublicationTestCase
     private function guestRead(string $url): TestResponse
     {
         auth()->guard()->forgetUser();
+
         return $this->http($url);
     }
 
     private function publishedImage(string $path, $grant, string $alt): string
     {
         $response = $this->guestRead('a.test/'.$path)->assertStatus(200);
-        $dom = new \DOMDocument();
+        $dom = new \DOMDocument;
         $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $images = (new \DOMXPath($dom))->query('//figure[@class="content-image"]/img');
         self::assertCount(1, $images);
@@ -148,6 +182,7 @@ final class MediaLibraryTest extends PublicationTestCase
         self::assertSame('/media/'.$grant->ref->id.'/v'.$grant->ref->version, $image->getAttribute('src'));
         self::assertSame($alt, $image->getAttribute('alt'));
         self::assertFalse($image->hasAttribute('data-image-ref'));
+
         return $this->guestRead('a.test'.$image->getAttribute('src'))->assertStatus(200)->getContent();
     }
 
@@ -157,7 +192,7 @@ final class MediaLibraryTest extends PublicationTestCase
             ->assertDontSee('data-image-ref=', false);
     }
 
-    public function testTextPublicationAndDomainAdmissionWithoutC10KeepMediaClosed(): void
+    public function test_text_publication_and_domain_admission_without_c10_keep_media_closed(): void
     {
         $name = 'MEDIA_RESTRICTIONS_DIRECTORY';
         $environment = getenv($name);
@@ -178,7 +213,7 @@ final class MediaLibraryTest extends PublicationTestCase
             ]));
             self::assertSame(1, $this->publish(new ChangeSet(null, ['home' => ['ru' => $key->revision]])));
             $this->asPublisherA(function (): void {
-                self::assertSame(1, app(\FlexCMS\Publication\Internal\GenerationRows::class)->head($this->siteA)->generation);
+                self::assertSame(1, app(GenerationRows::class)->head($this->siteA)->generation);
             });
 
             auth()->guard()->forgetUser();
@@ -189,14 +224,22 @@ final class MediaLibraryTest extends PublicationTestCase
             $this->assertCleanScopeTickets();
         } finally {
             $environment === false ? putenv($name) : putenv($name.'='.$environment);
-            if ($env === null) { unset($_ENV[$name]); } else { $_ENV[$name] = $env; }
-            if ($server === null) { unset($_SERVER[$name]); } else { $_SERVER[$name] = $server; }
+            if ($env === null) {
+                unset($_ENV[$name]);
+            } else {
+                $_ENV[$name] = $env;
+            }
+            if ($server === null) {
+                unset($_SERVER[$name]);
+            } else {
+                $_SERVER[$name] = $server;
+            }
             config(['media_restrictions' => $settings]);
             app()->forgetInstance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
         }
     }
 
-    public function testHostJournalConfigurationAndCorruptionFailClosedWithoutTestBinding(): void
+    public function test_host_journal_configuration_and_corruption_fail_closed_without_test_binding(): void
     {
         $this->seedPage('delivery', 'delivery');
         $this->asEditorA(function (): void {
@@ -223,8 +266,10 @@ final class MediaLibraryTest extends PublicationTestCase
             app()->forgetInstance(\FlexCMS\MediaPublication\Contracts\RestrictionJournal::class);
             $this->asEditorA(function (): void {
                 $this->http('a.test/api/media/sources')->assertStatus(503);
-                try { $this->panel('delivery')->imageSources(); self::fail('Library must refuse an unavailable C10'); }
-                catch (\FlexCMS\Content\Exceptions\ContentException $e) {
+                try {
+                    $this->panel('delivery')->imageSources();
+                    self::fail('Library must refuse an unavailable C10');
+                } catch (ContentException $e) {
                     self::assertSame(['restriction_journal_unavailable', 503], [$e->getMessage(), $e->httpStatus]);
                     self::assertSame('service_unavailable', $e->errorCode);
                     self::assertSame(['site' => $this->siteA->siteId], $e->meta);
@@ -232,22 +277,27 @@ final class MediaLibraryTest extends PublicationTestCase
                     self::assertSame(503, $e->getPrevious()->getCode());
                 }
             });
-            if ($failure === 'missing-checkpoint') { self::assertFileDoesNotExist($checkpoint); }
-            if ($failure === 'corrupt-checkpoint') { self::assertSame('{}', file_get_contents($checkpoint)); }
+            if ($failure === 'missing-checkpoint') {
+                self::assertFileDoesNotExist($checkpoint);
+            }
+            if ($failure === 'corrupt-checkpoint') {
+                self::assertSame('{}', file_get_contents($checkpoint));
+            }
         }
         $this->assertCleanScopeTickets();
     }
 
-    public function testPanelContinuationFiltersBeforeLimitAndKeepsUploadedSourceReachable(): void
+    public function test_panel_continuation_filters_before_limit_and_keeps_uploaded_source_reachable(): void
     {
         $this->seedPage('delivery', 'delivery');
         $ids = $this->asPublisherA(function (): array {
             $ids = [];
-            for ($i = 0; $i < 103; ++$i) {
+            for ($i = 0; $i < 103; $i++) {
                 $ids[] = app(StoreSource::class)->handle($this->siteA, app(Viewer::class),
                     new SourceUpload('library-'.$i, 'attachment', 'synthetic.jpg', $this->generateRealJpeg(16 + $i, 16)))->fileId;
             }
             sort($ids, SORT_STRING);
+
             return $ids;
         });
         // Two early inaccessible sources must not hide later accessible entries.
@@ -296,7 +346,7 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testLivewireUploadAndRenderAcrossHttpFramesKeepImageSelectable(): void
+    public function test_livewire_upload_and_render_across_http_frames_keep_image_selectable(): void
     {
         // HTTP uploads use Livewire's test disk before its storage() helper initializes it.
         config(['filesystems.disks.tmp-for-tests' => [
@@ -307,7 +357,7 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->seedPage('delivery', 'delivery');
         $this->sessionAs($this->editorA);
         $html = $this->get('https://a.test/admin/content/editor/delivery')->assertStatus(200)->getContent();
-        $dom = \Dom\HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $dom = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $url = $dom->querySelector('script[data-update-uri]')->getAttribute('data-update-uri');
         $snapshot = $dom->querySelector('section.cms-editor')->getAttribute('wire:snapshot');
         $send = function (array $calls, array $updates = []) use ($url, &$snapshot): TestResponse {
@@ -316,6 +366,7 @@ final class MediaLibraryTest extends PublicationTestCase
                 'snapshot' => $snapshot, 'updates' => $updates, 'calls' => $calls,
             ]]], ['X-Livewire' => 'true'])->assertStatus(200);
             $snapshot = $response->json('components.0.snapshot');
+
             return $response;
         };
         $send([['path' => '', 'method' => 'openImagePicker', 'params' => ['photo', 'image']]]);
@@ -342,7 +393,7 @@ final class MediaLibraryTest extends PublicationTestCase
         $state = json_decode($snapshot, true, flags: JSON_THROW_ON_ERROR);
         $source = $state['data']['uploadedImage'];
         self::assertIsString($source);
-        $library = \Dom\HTMLDocument::createFromString($response->json('components.0.effects.html'), LIBXML_NOERROR);
+        $library = HTMLDocument::createFromString($response->json('components.0.effects.html'), LIBXML_NOERROR);
         self::assertCount(1, $library->querySelectorAll('[data-media-source="'.$source.'"]'));
         self::assertStringContainsString('Выбрать загруженное изображение', $response->json('components.0.effects.html'));
         $send([
@@ -359,7 +410,7 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testUploadReuseIndependentAltReplaceRevokeAndRollbackThroughHttp(): void
+    public function test_upload_reuse_independent_alt_replace_revoke_and_rollback_through_http(): void
     {
         $this->seedPage('delivery', 'delivery');
         $this->seedPage('img-page', 'img-page');
@@ -375,6 +426,7 @@ final class MediaLibraryTest extends PublicationTestCase
             self::assertCount(1, $sources);
             self::assertNull($sources[0]['thumbnail']);
             self::assertStringContainsString('Библиотека изображений', $panel->renderView());
+
             return $sources[0]['fileId'];
         });
         $one = $this->choose('delivery', $source, 'Первый контекст');
@@ -426,7 +478,9 @@ final class MediaLibraryTest extends PublicationTestCase
         try {
             $this->publish(new ChangeSet(4, ['delivery' => ['ru' => $one->revision]], grants: [$first], purpose: 'rollback'));
             self::fail('Revoked use must stay closed');
-        } catch (PublicationException $e) { self::assertSame(410, $e->httpStatus); }
+        } catch (PublicationException $e) {
+            self::assertSame(410, $e->httpStatus);
+        }
         self::assertSame(4, DB::table('pub_heads')->where($this->siteA->key()->columns())->value('generation'));
         $this->publishedImage('delivery', $third, 'Замена');
         $this->guestRead($this->imageUrl($first))->assertStatus(410);
@@ -441,9 +495,9 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testHttpAdmissionForeignSourcesAndFileLimits(): void
+    public function test_http_admission_foreign_sources_and_file_limits(): void
     {
-        $this->asAdminA(fn () => app(\CoreX\Access\Roles\RoleAdministration::class)->assign($this->editorRoleId, $this->editorB));
+        $this->asAdminA(fn () => app(RoleAdministration::class)->assign($this->editorRoleId, $this->editorB));
         auth()->guard()->forgetUser();
         $this->http('a.test/api/media/sources?invalid=1')->assertStatus(401);
         $this->http('unknown.test/api/media/sources?invalid=1')->assertStatus(404);
@@ -462,16 +516,20 @@ final class MediaLibraryTest extends PublicationTestCase
             self::assertSame([], $this->http('b.test/api/media/sources')->assertStatus(200)->json());
             $foreign = DB::table('mga_sources')->value('file_ref');
             $this->http('b.test/api/media/sources/'.$foreign.'/thumbnail')->assertStatus(404);
-            try { app(SourceLibrary::class)->source($this->siteB, app(Viewer::class), $foreign); self::fail('Foreign source'); }
-            catch (Denied $e) { self::assertSame(404, $e->getCode()); }
+            try {
+                app(SourceLibrary::class)->source($this->siteB, app(Viewer::class), $foreign);
+                self::fail('Foreign source');
+            } catch (Denied $e) {
+                self::assertSame(404, $e->getCode());
+            }
         });
-        $this->asAdminA(fn () => app(\CoreX\Access\Roles\RoleAdministration::class)->setScope($this->editorRoleId,
-            \FlexCMS\Sites\SitesModule::NODE, 'write', \CoreX\Access\Enums\Scope::None));
+        $this->asAdminA(fn () => app(RoleAdministration::class)->setScope($this->editorRoleId,
+            SitesModule::NODE, 'write', Scope::None));
         $this->asEditorA(fn () => $this->http('a.test/api/media/sources?invalid=1')->assertStatus(403));
         $this->assertCleanScopeTickets();
     }
 
-    public function testRevocationBetweenPrepareAndPublishLeavesHeadUnchanged(): void
+    public function test_revocation_between_prepare_and_publish_leaves_head_unchanged(): void
     {
         $id = $this->createPage('race', 'before-race');
         $key = $this->addImage($id, 'race');
@@ -483,14 +541,16 @@ final class MediaLibraryTest extends PublicationTestCase
         try {
             $this->asPublisherA(fn () => app(Publish::class)->handle($this->siteA, app(Viewer::class), PublishInput::fromCandidate($candidate, 'race-publish')));
             self::fail('Revoked candidate');
-        } catch (PublicationException $e) { self::assertSame(410, $e->httpStatus); }
+        } catch (PublicationException $e) {
+            self::assertSame(410, $e->httpStatus);
+        }
         self::assertSame($before, DB::table('pub_generations')->count());
         self::assertNull(DB::table('pub_heads')->where($this->siteA->key()->columns())->value('generation'));
         $this->guestRead($this->imageUrl($grant))->assertStatus(404); // Never first-published.
         $this->assertCleanScopeTickets();
     }
 
-    public function testUploadFailureReallyRollsBackOnPg17(): void
+    public function test_upload_failure_really_rolls_back_on_pg17(): void
     {
         $armed = true;
         DB::listen(function (QueryExecuted $event) use (&$armed): void {
@@ -504,15 +564,19 @@ final class MediaLibraryTest extends PublicationTestCase
             $this->asEditorA(fn () => app(StoreSource::class)->handle($this->siteA, app(Viewer::class),
                 new SourceUpload('rollback', 'attachment', 'photo.jpg', $this->generateRealJpeg())));
             self::fail('Injected upload interruption');
-        } catch (\RuntimeException $e) { self::assertSame('T37 after byte storage', $e->getMessage()); }
+        } catch (\RuntimeException $e) {
+            self::assertSame('T37 after byte storage', $e->getMessage());
+        }
         self::assertFalse($armed);
         DB::purge('pgsql');
-        foreach (['mga_sources', 'med_files', 'mga_grants'] as $table) { self::assertSame(0, DB::table($table)->count()); }
+        foreach (['mga_sources', 'med_files', 'mga_grants'] as $table) {
+            self::assertSame(0, DB::table($table)->count());
+        }
         $this->asEditorA(fn () => self::assertSame([], app(SourceLibrary::class)->sources($this->siteA, app(Viewer::class))));
         self::assertContains('rolled-back', $this->assertCleanScopeTickets());
     }
 
-    public function testNewContentPageRepeatRenamePickPublishAndHttpRevoke(): void
+    public function test_new_content_page_repeat_rename_pick_publish_and_http_revoke(): void
     {
         $id = $this->createPage('new-page', 'before-rename');
         $consumer = $this->asEditorA(fn () => app(PageConsumers::class)->resolve($this->siteA, $id)?->id);
@@ -538,7 +602,7 @@ final class MediaLibraryTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testMissingConsumerFailsBeforeConversionEvenWhenSlugMatchesW1(): void
+    public function test_missing_consumer_fails_before_conversion_even_when_slug_matches_w1(): void
     {
         $id = 'page-'.str_repeat('f', 64);
         $this->seedPage($id, 'delivery');
@@ -547,23 +611,31 @@ final class MediaLibraryTest extends PublicationTestCase
         $key = $this->choose($id, $source->fileId, 'Нет привязки');
         $this->asPublisherA(function () use ($id, $key, $source): void {
             self::assertNull(app(PageConsumers::class)->resolve($this->siteA, $id, 'delivery'));
-            try { app(PreparePageImages::class)->handle($this->siteA, app(Viewer::class), $key); self::fail('No Sites consumer'); }
-            catch (Denied $e) { self::assertSame(['media_consumer_unbound', 409], [$e->getMessage(), $e->getCode()]); }
+            try {
+                app(PreparePageImages::class)->handle($this->siteA, app(Viewer::class), $key);
+                self::fail('No Sites consumer');
+            } catch (Denied $e) {
+                self::assertSame(['media_consumer_unbound', 409], [$e->getMessage(), $e->getCode()]);
+            }
             self::assertNull(DB::table('mga_sources')->where('file_ref', $source->fileId)->value('conversion_ref'));
             self::assertSame(0, DB::table('mga_grants')->count());
             try {
                 app(PreparePublication::class)->handle($this->siteA, app(Viewer::class), new ChangeSet(null, [$id => ['ru' => $key->revision]]), 'unbound');
                 self::fail('Publication must require the same binding');
-            } catch (PublicationException $e) { self::assertSame(409, $e->httpStatus); }
+            } catch (PublicationException $e) {
+                self::assertSame(409, $e->httpStatus);
+            }
         });
         $this->assertCleanScopeTickets();
     }
 
-    public function testConsumerRegistrationFaultRollsBackContentAndSitesOnPg17(): void
+    public function test_consumer_registration_fault_rolls_back_content_and_sites_on_pg17(): void
     {
         $tables = ['cms_nodes', 'cms_drafts', 'sit_nodes'];
         $before = [];
-        foreach ($tables as $table) { $before[$table] = DB::table($table)->count(); }
+        foreach ($tables as $table) {
+            $before[$table] = DB::table($table)->count();
+        }
         $armed = true;
         DB::listen(function (QueryExecuted $event) use (&$armed): void {
             if ($armed && str_starts_with($event->sql, 'insert into "sit_nodes"')) {
@@ -576,10 +648,14 @@ final class MediaLibraryTest extends PublicationTestCase
         try {
             $this->createPage('consumer-fault', 'consumer-fault');
             self::fail('Injected registration interruption');
-        } catch (\RuntimeException $e) { self::assertSame('T37 after Sites registration', $e->getMessage()); }
+        } catch (\RuntimeException $e) {
+            self::assertSame('T37 after Sites registration', $e->getMessage());
+        }
         self::assertFalse($armed);
         DB::purge('pgsql');
-        foreach ($before as $table => $count) { self::assertSame($count, DB::table($table)->count(), $table); }
+        foreach ($before as $table => $count) {
+            self::assertSame($count, DB::table($table)->count(), $table);
+        }
         self::assertContains('rolled-back', $this->assertCleanScopeTickets());
         // A new admission can retry the whole operation after the rollback.
         $id = $this->createPage('consumer-fault', 'consumer-fault');

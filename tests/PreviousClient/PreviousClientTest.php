@@ -5,28 +5,28 @@ declare(strict_types=1);
 namespace Tests\PreviousClient;
 
 use Dom\HTMLDocument;
+use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\GenerationRef;
+use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PageRequest;
+use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Http\V1\PageMapper;
+use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\CollectPageReferences;
-use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Queries\ResolvePage;
-use FlexCMS\Sites\Context\PublicAction;
-use FlexCMS\Sites\Context\PublicExecution;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Database\Events\QueryExecuted;
@@ -68,9 +68,9 @@ final class PreviousClientTest extends PublicationTestCase
         return json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
     }
 
-    public function testGoldenVectorsAndNegativeSchemaMutations(): void
+    public function test_golden_vectors_and_negative_schema_mutations(): void
     {
-        $reader = new NMinusOne();
+        $reader = new NMinusOne;
         $expectedPickup = $this->blockFixture('expected/reader-n-minus-one');
 
         // 1. UnknownCompact & additive fields: g41, g43, g44-after-district, older-client-input
@@ -165,10 +165,10 @@ final class PreviousClientTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testCollectPageReferencesGroupsAndConflictControl(): void
+    public function test_collect_page_references_groups_and_conflict_control(): void
     {
         $readPlan = $this->blockFixture('cases/read-plan');
-        $collector = new CollectPageReferences();
+        $collector = new CollectPageReferences;
 
         $placements = [];
         foreach ($readPlan['placements'] as $p) {
@@ -194,7 +194,7 @@ final class PreviousClientTest extends PublicationTestCase
         self::assertSame($readPlan['expected']['requestedIds'], $onlyGroup['requestedIds']);
         self::assertArrayNotHasKey('private-1', array_column($onlyGroup['placements'], null, 'instance'));
 
-        $manifest = \FlexCMS\Publication\Data\Manifest::create(
+        $manifest = Manifest::create(
             installationId: $this->siteA->installationId,
             siteId: $this->siteA->siteId,
             locale: $this->siteA->locale,
@@ -213,7 +213,7 @@ final class PreviousClientTest extends PublicationTestCase
             $manifest,
             $placements,
             static function () use (&$calls, $readPlan): array {
-                ++$calls;
+                $calls++;
                 $rows = [];
                 foreach ($readPlan['responseOrder'] as $id) {
                     $rows[] = [
@@ -332,17 +332,17 @@ final class PreviousClientTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testScale1_12_24AndThreeChannelParityWithZeroNPlusOneSql(): void
+    public function test_scale1_12_24_and_three_channel_parity_with_zero_n_plus_one_sql(): void
     {
         $this->seedPickupPoints(24);
         $snap1 = $this->prepareCitySnapshot(1, 'r1');
         $snap12 = $this->prepareCitySnapshot(12, 'r12');
         $snap24 = $this->prepareCitySnapshot(24, 'r24');
 
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $rows->createNode($this->siteA, 'delivery', NodeKind::Page);
         $rows->createNode($this->siteA, 'main-menu', NodeKind::Menu);
-        $menuRev = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new \FlexCMS\Content\Documents\InternalLink('Выдача', 'delivery')]));
+        $menuRev = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new InternalLink('Выдача', 'delivery')]));
 
         // Generation 1: 1 pickup point
         $rev1 = $this->sealDocument('delivery', NodeKind::Page, new PageBody(
@@ -392,7 +392,7 @@ final class PreviousClientTest extends PublicationTestCase
         Http::preventStrayRequests();
         $httpCount = 0;
         Http::fake(static function () use (&$httpCount) {
-            ++$httpCount;
+            $httpCount++;
             throw new \RuntimeException('Unexpected internal HTTP call during page read.');
         });
 
@@ -456,16 +456,22 @@ final class PreviousClientTest extends PublicationTestCase
         self::assertSame(28, $rowsInDom->length);
 
         // N-1 independent client reads all 28 cards cleanly (12 + 12 + 4 + 1 text-media = 29 cards)
-        $nMinusOneCards = (new NMinusOne())->read($apiArr);
+        $nMinusOneCards = (new NMinusOne)->read($apiArr);
         self::assertCount(29, $nMinusOneCards);
         self::assertSame(['kind' => 'text', 'heading' => 'Как получить заказ', 'text' => 'Вход со двора.'], $nMinusOneCards[0]);
         self::assertSame(['kind' => 'point', 'title' => 'Пункт на площади', 'address' => 'Тестовая площадь, 1'], $nMinusOneCards[1]);
         self::assertSame(['kind' => 'point', 'title' => 'Пункт выдачи #13', 'address' => 'Улица Тестовая, 13'], $nMinusOneCards[13]);
 
         // T12 local ListPickupPoints parity on the exact same confirmed snapshot
-        $manifest = app(\FlexCMS\Publication\Internal\GenerationRows::class)->load($this->siteA, new \FlexCMS\Publication\Data\GenerationRef($this->siteA->installationId, $this->siteA->siteId, $g3->generation));
+        $manifest = app(GenerationRows::class)->load($this->siteA, new GenerationRef($this->siteA->installationId, $this->siteA->siteId, $g3->generation));
         self::assertNotNull($manifest);
         $normSnap = SnapshotNormalizer::verifyAndNormalize($this->siteA, $manifest->snapshots['city'], 'city');
+        $colKey = new CollectionKey(
+            cityId: $normSnap['collectionKey']['cityId'],
+            limit: $normSnap['collectionKey']['limit'],
+            afterId: $normSnap['collectionKey']['afterId'],
+            schemaVersion: $normSnap['collectionKey']['schemaVersion'],
+        );
         $confirmed = new ConfirmedSnapshot(
             revision: $normSnap['revision'],
             generation: 'g'.$manifest->generation,
@@ -474,7 +480,7 @@ final class PreviousClientTest extends PublicationTestCase
             siteId: $this->siteA->siteId,
             locale: $this->siteA->locale,
             schemaVersion: $normSnap['schemaVersion'],
-            collectionKey: $normSnap['collectionKey'],
+            collectionKey: $colKey,
             city: $normSnap['city'],
             items: $normSnap['items'],
             sourceDigest: $normSnap['sourceDigest'],
@@ -502,16 +508,16 @@ final class PreviousClientTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testClosedAfterWarmCanariesErrorsStalePublishAndRollback(): void
+    public function test_closed_after_warm_canaries_errors_stale_publish_and_rollback(): void
     {
         $this->seedPickupPoints(4);
         $snapV1 = $this->prepareCitySnapshot(4, 'r7', schemaVersion: 1);
         $snapV2 = $this->prepareCitySnapshot(4, 'r9', schemaVersion: 2);
 
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $rows->createNode($this->siteA, 'delivery', NodeKind::Page);
         $rows->createNode($this->siteA, 'main-menu', NodeKind::Menu);
-        $menuRev = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new \FlexCMS\Content\Documents\InternalLink('Выдача', 'delivery')]));
+        $menuRev = $this->sealDocument('main-menu', NodeKind::Menu, new MenuBody([new InternalLink('Выдача', 'delivery')]));
 
         $gd = $this->prepareRealGdGrant('upload-t13', 'use-t13-intro', self::CONSUMER_DELIVERY, 'intro-2', 'image');
 
@@ -576,7 +582,8 @@ final class PreviousClientTest extends PublicationTestCase
         self::assertStringContainsString('Северный', (string) $warmHtml->getContent());
 
         // ClosedAfterWarm: close 'district' via live FieldPolicy AND revoke media via RestrictionJournal
-        $this->app->instance(FieldPolicy::class, new class implements FieldPolicy {
+        $this->app->instance(FieldPolicy::class, new class implements FieldPolicy
+        {
             public function closedFields(SiteScope $scope, Viewer $viewer, string $blockType): array
             {
                 return $blockType === 'studio.pickup-points' ? ['district'] : [];
@@ -614,7 +621,8 @@ final class PreviousClientTest extends PublicationTestCase
 
         // Restore FieldPolicy + Journal and verify ExtensionGate optional unavailable -> status=unavailable + entities={}
         $this->app->offsetUnset(FieldPolicy::class);
-        $this->app->instance(ExtensionGate::class, new class implements ExtensionGate {
+        $this->app->instance(ExtensionGate::class, new class implements ExtensionGate
+        {
             public function forRender(SiteScope $scope, string $package, int $grantVersion): array
             {
                 return ['allowed' => false, 'reason' => 'disabled', 'grantVersion' => $grantVersion, 'fallback' => true];
@@ -766,7 +774,7 @@ final class PreviousClientTest extends PublicationTestCase
         self::assertSame('g'.$g5->generation, $rbArr['generation']);
         self::assertSame('default', $rbArr['blocks'][1]['variant']);
         self::assertArrayNotHasKey('district', $rbArr['entities']['point:info01']);
-        $rbCards = (new NMinusOne())->read($rbArr);
+        $rbCards = (new NMinusOne)->read($rbArr);
         self::assertCount(3, $rbCards);
         $this->assertCleanScopeTickets();
     }
@@ -782,7 +790,7 @@ final class PreviousClientTest extends PublicationTestCase
             'version' => 1,
         ]);
 
-        for ($i = 1; $i <= $count; ++$i) {
+        for ($i = 1; $i <= $count; $i++) {
             $id = sprintf('info%02d', $i);
             DB::table('cst_pickup_points')->insert([
                 'installation_id' => $this->siteA->installationId,
@@ -812,10 +820,10 @@ final class PreviousClientTest extends PublicationTestCase
     }
 
     /**
-     * @param array<string, array<string, int>> $revisions
-     * @param array<string, array<string, mixed>> $snapshots
-     * @param list<array<string, mixed>> $grants
-     * @param list<array<string, mixed>> $activeExtensions
+     * @param  array<string, array<string, int>>  $revisions
+     * @param  array<string, array<string, mixed>>  $snapshots
+     * @param  list<array<string, mixed>>  $grants
+     * @param  list<array<string, mixed>>  $activeExtensions
      */
     private function publishGeneration(
         ?int $baseGeneration,
@@ -824,7 +832,7 @@ final class PreviousClientTest extends PublicationTestCase
         string $opKey,
         array $grants = [],
         array $activeExtensions = [],
-    ): \FlexCMS\Publication\Data\PublicationReceipt {
+    ): PublicationReceipt {
         return $this->asPublisherA(function () use ($baseGeneration, $revisions, $snapshots, $opKey, $grants, $activeExtensions) {
             $viewer = Viewer::authenticated($this->siteA);
             $cand = app(PreparePublication::class)->handle(

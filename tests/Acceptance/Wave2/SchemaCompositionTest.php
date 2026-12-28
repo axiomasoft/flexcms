@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexCMS\Release\LocalAutoload;
 use FlexStore\Storefront\SchemaSets as StorefrontSchemaSets;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\DatabaseManager;
@@ -23,9 +24,13 @@ use RuntimeException;
 use Studio\Pickup\Internal\PointRows;
 use Studio\Pickup\LegacyV1\LegacyPointV1Client;
 use Studio\Pickup\Schema\PickupSchemaSets;
+use Studio\Pickup\Schema\StudioSchemaManifest;
 use Tests\Feature\Pickup\PickupTestCase;
 
-require_once getcwd().'/packages/studio-pickup/src/autoload.php';
+if (! class_exists(StudioSchemaManifest::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/packages/studio-pickup/tests/Fixtures/v1-code/LegacyPointV1Client.php';
 require_once dirname(__DIR__, 2).'/Feature/Pickup/PickupTestCase.php';
 
@@ -37,7 +42,7 @@ final class SchemaCompositionTest extends PickupTestCase
     public function createApplication(): Application
     {
         $app = require getcwd().'/bootstrap/app.php';
-        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        $this->traitsUsedByTest = class_uses_recursive(self::class);
         $app->make(Kernel::class)->bootstrap();
 
         return $app;
@@ -83,7 +88,7 @@ final class SchemaCompositionTest extends PickupTestCase
         $this->prior = ['--previous-map' => $path, '--previous-map-sha256' => hash_file('sha256', $path)];
     }
 
-    public function testCleanAndUpgradedReleasesConvergeAfterModuleRollback(): void
+    public function test_clean_and_upgraded_releases_converge_after_module_rollback(): void
     {
         $plan = $this->schema('plan', 'pgsql', $this->prior);
         self::assertSame($plan, $this->schema('plan', 'pgsql', $this->prior));
@@ -143,7 +148,7 @@ final class SchemaCompositionTest extends PickupTestCase
         self::assertTrue($this->schema('compare', 'control')['matches']);
     }
 
-    public function testPackagePinsAndConflictsAreCheckedBeforeDdl(): void
+    public function test_package_pins_and_conflicts_are_checked_before_ddl(): void
     {
         $before = $this->schema('plan', 'pgsql', $this->prior);
         $map = $this->schemaMap;

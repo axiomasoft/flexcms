@@ -14,8 +14,8 @@ use FlexCMS\Content\Exceptions\ContentException;
 final readonly class DraftPatch
 {
     /**
-     * @param list<array<string, mixed>> $operations
-     * @param bool $externalInput Set only by the HTTP adapter; creation IDs are request aliases.
+     * @param  list<array<string, mixed>>  $operations
+     * @param  bool  $externalInput  Set only by the HTTP adapter; creation IDs are request aliases.
      */
     public function __construct(
         public string $nodeId,
@@ -53,7 +53,7 @@ final readonly class DraftPatch
     public function canonicalInputHash(?DraftDocument $initialDocument = null): string
     {
         $computed = $this->computeServerInputHash($initialDocument);
-        if ($this->inputHash !== null && !hash_equals($computed, $this->inputHash)) {
+        if ($this->inputHash !== null && ! hash_equals($computed, $this->inputHash)) {
             throw new ContentException(
                 'idempotency_conflict',
                 409,
@@ -78,7 +78,7 @@ final readonly class DraftPatch
         if ($this->externalInput) {
             $payload['externalInput'] = true;
         }
-        if ($initialDocument !== null) {
+        if ($initialDocument instanceof DraftDocument) {
             $payload['initialDocument'] = [
                 'kind' => $initialDocument->kind->value,
                 'nodeId' => $initialDocument->key->nodeId,
@@ -100,13 +100,13 @@ final readonly class DraftPatch
     /**
      * Builds a DraftPatch from a single command payload (e.g. J3 reset-limit.json).
      *
-     * @param array<string, mixed> $command
+     * @param  array<string, mixed>  $command
      */
     public static function fromCommand(array $command, string $operationKey, string $locale = 'ru'): self
     {
         $allowed = ['nodeId', 'instance', 'fieldId', 'operation', 'value', 'expectedVersion', 'baseGeneration', 'schemaRef', 'locale', 'variant', 'order', 'slot'];
         foreach (array_keys($command) as $k) {
-            if (!in_array($k, $allowed, true)) {
+            if (! in_array($k, $allowed, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown command field '{$k}'.");
             }
         }
@@ -117,7 +117,7 @@ final readonly class DraftPatch
         $op = $command['operation'] ?? null;
         $instance = $command['instance'] ?? null;
 
-        if (!is_string($nodeId) || !is_string($schemaRef) || !is_string($op)) {
+        if (! is_string($nodeId) || ! is_string($schemaRef) || ! is_string($op)) {
             throw new ContentException('invalid_input', 422, 'Command requires nodeId, schemaRef, and operation.');
         }
 

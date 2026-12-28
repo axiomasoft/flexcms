@@ -1,0 +1,417 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Publication\Cache;
+
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\BlockSpec;
+use FlexCMS\Render\Data\CompatibilityEntry;
+use FlexCMS\Render\Data\ReleaseAssets;
+use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Support\Facades\Cache;
+use JsonException;
+
+/**
+ * Persistent backing store for retained BlockRegistry releases and invalidation tombstones.
+ * Combines Laravel Cache with atomically written, checksum-verified disk metadata so
+ * retained previous-release registries survive across PHP-FPM requests (T11-R1-08).
+ */
+final class PersistentReleaseStore
+{
+    public const int DEFAULT_TTL_SECONDS = 86400 * 30;
+
+    /** @var array<string, BlockRegistry> */
+    private array $memory = [];
+
+    /** @var array<string, string> */
+    private array $invalidatedMemory = [];
+
+    /** @var array<string, true> */
+    private array $trackedIds = [];
+
+    private readonly string $storageDir;
+
+    public function __construct(
+        private readonly ?CacheRepository $cache = null,
+        ?string $storageDir = null,
+        private readonly int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
+        private readonly ?string $storeName = null,
+    ) {
+        $this->storageDir = $storageDir ?? self::defaultStorageDir();
+    }
+
+    public function register(BlockRegistry $registry): void
+    {
+        $id = $registry->releaseId;
+        $this->memory[$id] = $registry;
+        $this->trackedIds[$id] = true;
+
+        $envelope = $this->encodeEnvelope($registry);
+        $this->cacheStore()?->put($this->releaseCacheKey($id), $envelope, $this->boundedTtl());
+        $this->writeDiskFile($this->releaseDiskPath($id), $envelope);
+    }
+
+    public function invalidate(string $releaseId, string $reason = 'release_invalidated'): void
+    {
+        $this->invalidatedMemory[$releaseId] = $reason;
+        $this->trackedIds[$releaseId] = true;
+
+        $payload = [
+            'releaseId' => $releaseId,
+            'reason' => $reason,
+        ];
+        $this->cacheStore()?->put($this->invalidationCacheKey($releaseId), $payload, $this->boundedTtl());
+        $this->writeDiskFile($this->invalidationDiskPath($releaseId), $payload);
+    }
+
+    public function isInvalidated(string $releaseId): bool
+    {
+        return $this->invalidationReason($releaseId) !== null;
+    }
+
+    public function invalidationReason(string $releaseId): ?string
+    {
+        if (isset($this->invalidatedMemory[$releaseId])) {
+            return $this->invalidatedMemory[$releaseId];
+        }
+
+        $cached = $this->cacheStore()?->get($this->invalidationCacheKey($releaseId));
+        if (is_array($cached) && is_string($cached['reason'] ?? null)) {
+            $this->invalidatedMemory[$releaseId] = $cached['reason'];
+
+            return $cached['reason'];
+        }
+
+        $disk = $this->readDiskFile($this->invalidationDiskPath($releaseId));
+        if (is_array($disk) && is_string($disk['reason'] ?? null)) {
+            $this->invalidatedMemory[$releaseId] = $disk['reason'];
+            $this->cacheStore()?->put($this->invalidationCacheKey($releaseId), $disk, $this->boundedTtl());
+
+            return $disk['reason'];
+        }
+
+        return null;
+    }
+
+    public function find(string $releaseId): ?BlockRegistry
+    {
+        if (isset($this->memory[$releaseId])) {
+            return $this->memory[$releaseId];
+        }
+
+        $envelope = $this->cacheStore()?->get($this->releaseCacheKey($releaseId));
+        if (! is_array($envelope)) {
+            $envelope = $this->readDiskFile($this->releaseDiskPath($releaseId));
+        }
+        if (! is_array($envelope)) {
+            return null;
+        }
+
+        $registry = $this->hydrateAndVerify(self::stringKeyedArray($envelope));
+        if (! $registry instanceof BlockRegistry || $registry->releaseId !== $releaseId) {
+            return null;
+        }
+
+        $this->memory[$releaseId] = $registry;
+        $this->trackedIds[$releaseId] = true;
+
+        return $registry;
+    }
+
+    public function forget(string $releaseId): void
+    {
+        unset($this->memory[$releaseId], $this->invalidatedMemory[$releaseId]);
+        $this->cacheStore()?->forget($this->releaseCacheKey($releaseId));
+        $this->cacheStore()?->forget($this->invalidationCacheKey($releaseId));
+        @unlink($this->releaseDiskPath($releaseId));
+        @unlink($this->invalidationDiskPath($releaseId));
+    }
+
+    public function clear(): void
+    {
+        $ids = array_unique([
+            ...array_keys($this->memory),
+            ...array_keys($this->invalidatedMemory),
+            ...array_keys($this->trackedIds),
+        ]);
+        foreach ($ids as $id) {
+            $this->forget($id);
+        }
+        $this->memory = [];
+        $this->invalidatedMemory = [];
+        $this->trackedIds = [];
+    }
+
+    public function storageDir(): string
+    {
+        return $this->storageDir;
+    }
+
+    /** @return array<string, mixed> */
+    private function encodeEnvelope(BlockRegistry $registry): array
+    {
+        $data = $registry->toCacheArray();
+        $meta = [
+            'registry' => $data,
+            'rootMap' => $registry->rootMap,
+            'bladeCacheDir' => $registry->bladeCacheDir,
+            'publicAssetsDir' => $registry->assets->publicAssetsDir,
+        ];
+        $digest = hash('sha256', json_encode($meta, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+
+        return [
+            'meta' => $meta,
+            'metaSha256' => $digest,
+        ];
+    }
+
+    /** @param array<string, mixed> $envelope */
+    private function hydrateAndVerify(array $envelope): ?BlockRegistry
+    {
+        $meta = $envelope['meta'] ?? null;
+        $expectedMetaSha = $envelope['metaSha256'] ?? null;
+        if (! is_array($meta) || ! is_string($expectedMetaSha)) {
+            return null;
+        }
+
+        try {
+            $actualMetaSha = hash('sha256', json_encode($meta, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        } catch (JsonException) {
+            return null;
+        }
+        if (! hash_equals($expectedMetaSha, $actualMetaSha)) {
+            return null;
+        }
+
+        $data = $meta['registry'] ?? null;
+        $rootMap = $meta['rootMap'] ?? null;
+        $bladeCacheDir = $meta['bladeCacheDir'] ?? null;
+        $publicAssetsDir = $meta['publicAssetsDir'] ?? null;
+        if (! is_array($data) || ! is_array($rootMap) || ! is_string($bladeCacheDir) || ! is_string($publicAssetsDir)) {
+            return null;
+        }
+
+        $expectedChecksum = $data['checksum'] ?? null;
+        if (! is_string($expectedChecksum) || $expectedChecksum === '') {
+            return null;
+        }
+
+        $payload = self::stringKeyedArray($data);
+        unset($payload['checksum']);
+        try {
+            $actualChecksum = BlockRegistry::computeChecksum($payload);
+        } catch (JsonException) {
+            return null;
+        }
+        if (! hash_equals($expectedChecksum, $actualChecksum)) {
+            return null;
+        }
+
+        try {
+            $blocks = [];
+            foreach ($data['blocks'] ?? [] as $key => $blockData) {
+                if (is_array($blockData)) {
+                    $blocks[(string) $key] = BlockSpec::fromArray(self::stringKeyedArray($blockData));
+                }
+            }
+            $compat = [];
+            foreach ($data['compatibility'] ?? [] as $entry) {
+                if (is_array($entry)) {
+                    $compat[] = CompatibilityEntry::fromArray(self::stringKeyedArray($entry));
+                }
+            }
+
+            $registry = new BlockRegistry(
+                releaseId: is_string($data['releaseId'] ?? null) ? $data['releaseId'] : '',
+                baseRelease: is_string($data['baseRelease'] ?? null) ? $data['baseRelease'] : '',
+                profile: is_string($data['profile'] ?? null) ? $data['profile'] : '',
+                blocks: $blocks,
+                themes: self::nestedMap($data['themes'] ?? null),
+                projects: self::nestedMap($data['projects'] ?? null),
+                assets: ReleaseAssets::fromArray(is_array($data['assets'] ?? null) ? self::stringKeyedArray($data['assets']) : [], $publicAssetsDir),
+                compiledViews: self::compiledViewsMap($data['compiledViews'] ?? null),
+                compatibility: $compat,
+                rootMap: self::stringMap($rootMap),
+                bladeCacheDir: $bladeCacheDir,
+                checksum: $expectedChecksum,
+            );
+            $registry->verifyIntegrity();
+
+            return $registry;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function writeDiskFile(string $path, array $payload): void
+    {
+        $dir = dirname($path);
+        if (! is_dir($dir) && ! @mkdir($dir, 0775, true) && ! is_dir($dir)) {
+            return;
+        }
+
+        try {
+            $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        } catch (JsonException) {
+            return;
+        }
+
+        $tmp = $path.'.'.getmypid().'.'.bin2hex(random_bytes(4)).'.tmp';
+        if (@file_put_contents($tmp, $json, LOCK_EX) === false) {
+            @unlink($tmp);
+
+            return;
+        }
+        if (! @rename($tmp, $path)) {
+            @unlink($tmp);
+        }
+    }
+
+    /** @return ?array<string, mixed> */
+    private function readDiskFile(string $path): ?array
+    {
+        if (! is_file($path) || is_link($path)) {
+            return null;
+        }
+        $raw = @file_get_contents($path);
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+        try {
+            $decoded = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return null;
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    private function releaseCacheKey(string $releaseId): string
+    {
+        return 'pub:release:'.hash('sha256', $releaseId);
+    }
+
+    private function invalidationCacheKey(string $releaseId): string
+    {
+        return 'pub:release:inv:'.hash('sha256', $releaseId);
+    }
+
+    private function releaseDiskPath(string $releaseId): string
+    {
+        return $this->storageDir.DIRECTORY_SEPARATOR.'rel-'.hash('sha256', $releaseId).'.json';
+    }
+
+    private function invalidationDiskPath(string $releaseId): string
+    {
+        return $this->storageDir.DIRECTORY_SEPARATOR.'inv-'.hash('sha256', $releaseId).'.json';
+    }
+
+    private function boundedTtl(): int
+    {
+        return max(1, min($this->ttlSeconds, 86400 * 365));
+    }
+
+    private function cacheStore(): ?CacheRepository
+    {
+        if ($this->cache instanceof Repository) {
+            return $this->cache;
+        }
+        if (! function_exists('app') || ! app()->bound('cache')) {
+            return null;
+        }
+        $configured = $this->storeName ?? (function_exists('config') ? config('publication.release_cache_store') : null);
+
+        return is_string($configured) && $configured !== ''
+            ? Cache::store($configured)
+            : Cache::store();
+    }
+
+    private static function defaultStorageDir(): string
+    {
+        if (function_exists('app') && app()->bound('path.storage')) {
+            $storage = app('path.storage');
+            if (is_string($storage) && $storage !== '') {
+                return $storage.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'cache'.DIRECTORY_SEPARATOR.'flex-releases';
+            }
+        }
+
+        return sys_get_temp_dir().DIRECTORY_SEPARATOR.'flex-releases';
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, string>
+     */
+    private static function stringMap(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_string($value)) {
+                $out[(string) $key] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function nestedMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_array($value)) {
+                $out[(string) $key] = self::stringKeyedArray($value);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, array{path: string, sha256: string, bytes: int}>> */
+    private static function compiledViewsMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $block => $variants) {
+            if (! is_array($variants)) {
+                continue;
+            }
+            foreach ($variants as $variant => $meta) {
+                if (is_array($meta)
+                    && is_string($meta['path'] ?? null)
+                    && is_string($meta['sha256'] ?? null)
+                    && is_int($meta['bytes'] ?? null)) {
+                    $out[(string) $block][(string) $variant] = [
+                        'path' => $meta['path'],
+                        'sha256' => $meta['sha256'],
+                        'bytes' => $meta['bytes'],
+                    ];
+                }
+            }
+        }
+
+        return $out;
+    }
+}

@@ -33,7 +33,7 @@ final readonly class EventEndpoint
         int $nowTimestamp,
         array $faults = [],
     ): array {
-        if ($pathSource !== $this->allowedSource || !self::isUuid($pathEventId)) {
+        if ($pathSource !== $this->allowedSource || ! self::isUuid($pathEventId)) {
             return $this->unsignedError(404, 'unknown_target');
         }
 
@@ -44,7 +44,7 @@ final readonly class EventEndpoint
         }
 
         $auth = $this->signer->verifyRequest('POST', $canonicalPath, $pathSource, $headers, $rawBody, $nowTimestamp);
-        if (!$auth['ok']) {
+        if (! $auth['ok']) {
             $this->inbox->recordRequest('POST', $canonicalPath, $auth['status'], (string) ($headers['x-delivery-id'] ?? ''), (string) ($headers['x-attempt-id'] ?? ''));
 
             return $this->unsignedError($auth['status'], $auth['error']);
@@ -58,7 +58,7 @@ final readonly class EventEndpoint
             return $this->unsignedError(422, 'invalid_json');
         }
 
-        if (($decoded['types'][''] ?? null) !== 'object' || !is_array($decoded['value'])) {
+        if (($decoded['types'][''] ?? null) !== 'object' || ! is_array($decoded['value'])) {
             $this->inbox->recordRequest('POST', $canonicalPath, 422, $auth['deliveryId'], $auth['attemptId']);
 
             return $this->unsignedError(422, 'invalid_json_object');
@@ -82,8 +82,8 @@ final readonly class EventEndpoint
             || $body['type'] !== 'sales.order_placed'
             || $body['version'] !== 1
             || $body['scopeRef'] !== $this->allowedScopeRef
-            || !is_string($body['orderId'])
-            || !self::isUuid($body['orderId'])) {
+            || ! is_string($body['orderId'])
+            || ! self::isUuid($body['orderId'])) {
             $this->inbox->recordRequest('POST', $canonicalPath, 422, $auth['deliveryId'], $auth['attemptId']);
 
             return $this->unsignedError(422, 'invalid_event_fields');
@@ -110,11 +110,11 @@ final readonly class EventEndpoint
             attemptId: $auth['attemptId'],
         );
 
-        $faultBeforeEffect = !empty($faults['faultBeforeEffect'])
+        $faultBeforeEffect = ! empty($faults['faultBeforeEffect'])
             ? static function (): void {
                 throw new \RuntimeException('injected_fault_before_effect');
             }
-            : null;
+        : null;
 
         try {
             $receipt = $this->inbox->accept($verified, $faultBeforeEffect);
@@ -131,7 +131,7 @@ final readonly class EventEndpoint
         $status = $receipt->created ? 201 : 200;
         $this->inbox->recordRequest('POST', $canonicalPath, $status, $auth['deliveryId'], $auth['attemptId']);
 
-        $dropAfterCommit = !empty($faults['dropAfterCommit']);
+        $dropAfterCommit = ! empty($faults['dropAfterCommit']);
         if ($dropAfterCommit) {
             return [
                 'status' => $status,
@@ -145,13 +145,13 @@ final readonly class EventEndpoint
         $respPayload = [
             'source' => $receipt->source,
             'eventId' => $receipt->eventId,
-            'eventSha256' => !empty($faults['tamperEventHash']) ? str_repeat('0', 64) : $receipt->eventSha256,
+            'eventSha256' => ! empty($faults['tamperEventHash']) ? str_repeat('0', 64) : $receipt->eventSha256,
             'receiptId' => $receipt->receiptId,
         ];
         $respBody = json_encode($respPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         $respAttemptId = is_string($faults['wrongAttemptId'] ?? null) ? $faults['wrongAttemptId'] : $auth['attemptId'];
-        $overrideHash = !empty($faults['swapResponseAndEventHash']) ? $receipt->eventSha256 : null;
+        $overrideHash = ! empty($faults['swapResponseAndEventHash']) ? $receipt->eventSha256 : null;
         $replyTs = $nowTimestamp + (int) ($faults['replyClockOffsetSeconds'] ?? 0);
 
         $respHeaders = $this->signer->signResponseHeaders(
@@ -167,10 +167,10 @@ final readonly class EventEndpoint
             $overrideHash,
         );
 
-        if (!empty($faults['tamperResponseByte'])) {
+        if (! empty($faults['tamperResponseByte'])) {
             $respBody .= ' ';
         }
-        if (!empty($faults['badResponseSignature'])) {
+        if (! empty($faults['badResponseSignature'])) {
             $respHeaders['X-Signature'] = str_repeat('a', 64);
         }
 

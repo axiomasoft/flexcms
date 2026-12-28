@@ -8,6 +8,9 @@ use FlexStore\Storefront\Queries\ListOffers;
 
 final class Definition
 {
+    /**
+     * @return array<string, mixed>
+     */
     public static function describe(): array
     {
         return [

@@ -11,24 +11,26 @@ final class VerifyDerivative
     /** One private, bounded in-memory buffer. Never reopen storage to construct a response. */
     public static function handle(mixed $stream, string $sha, int $size, string $mime, ?int $width, ?int $height): string
     {
-        if (!is_resource($stream)) {
+        if (! is_resource($stream)) {
             throw new Denied('storage', 503);
         }
         try {
             $bytes = stream_get_contents($stream, 2097153);
-            if (!is_string($bytes) || !feof($stream) || strlen($bytes) !== $size || $size > 2097152
-                || !hash_equals($sha, hash('sha256', $bytes))) {
+            if (! is_string($bytes) || ! feof($stream) || strlen($bytes) !== $size || $size > 2097152
+                || ! hash_equals($sha, hash('sha256', $bytes))) {
                 throw new Denied('integrity', 503);
             }
             if (self::image($bytes, true) !== [$mime, $width, $height]) {
                 throw new Denied('dimensions', 503);
             }
+
             return $bytes;
         } finally {
             fclose($stream);
         }
     }
 
+    /** @return array{string, int, int} */
     public static function image(string $bytes, bool $output): array
     {
         $status = $output ? 503 : 422;
@@ -36,7 +38,7 @@ final class VerifyDerivative
             throw new Denied('image_size', $status);
         }
         $info = @getimagesizefromstring($bytes);
-        if (!$info || !in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
+        if ($info === false || ! in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
             throw new Denied('image_type', $status);
         }
         [$w, $h] = $info;
@@ -46,13 +48,14 @@ final class VerifyDerivative
         $valid = $info['mime'] === 'image/jpeg'
             ? Internal\ImageContainer::jpeg($bytes, $output)
             : Internal\ImageContainer::png($bytes, $output);
-        if (!$valid) {
+        if (! $valid) {
             throw new Denied('image_metadata', $status);
         }
         $image = @imagecreatefromstring($bytes);
-        if (!$image || imagesx($image) !== $w || imagesy($image) !== $h) {
+        if ($image === false || imagesx($image) !== $w || imagesy($image) !== $h) {
             throw new Denied('image_decode', $status);
         }
+
         return [$info['mime'], $w, $h];
     }
 }

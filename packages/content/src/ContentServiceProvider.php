@@ -4,20 +4,29 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
+use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Filament\ContentFilamentPlugin;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Factory;
 use Livewire\Livewire;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -30,24 +39,34 @@ final class ContentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        SchemaExtensions::registerProviders($this->app, ...(new ContentModule())->schemaSetProviders());
+        SchemaExtensions::registerProviders($this->app, ...(new ContentModule)->schemaSetProviders());
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', ContentFilamentPlugin::make());
+            });
+        }
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
         $this->app->singleton(ContentAuthorizer::class);
-        $this->app->singleton(ImpactPreview::class, static fn ($app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
-        $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows());
-        $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore());
+        $this->app->singleton(SaveTransportHook::class, NoopSaveTransportHook::class);
+        $this->app->singleton(BlockPreviewRegistry::class);
+        $this->app->singleton(ImpactPreview::class, static fn (Application $app): ImpactPreview => new ImpactPreview($app->make(ResolveField::class)));
+        $this->app->scoped(DocumentRows::class, static fn (): DocumentRows => new DocumentRows);
+        $this->app->bind(DocumentRepository::class, static fn (Application $app): DocumentRepository => $app->make(DocumentRows::class));
+        $this->app->singleton(PreviewTicketStore::class, static fn (): PreviewTicketStore => new PreviewTicketStore);
 
-        $this->app->bind(ValidateDocument::class, static fn ($app): ValidateDocument => new ValidateDocument(
+        $this->app->bind(ValidateDocument::class, static fn (Application $app): ValidateDocument => new ValidateDocument(
             $app->make(BlockRegistry::class),
             $app->make(ResolveField::class),
         ));
-        $this->app->bind(PageDraftMapper::class, static fn ($app): PageDraftMapper => new PageDraftMapper(
+        $this->app->bind(PageDraftMapper::class, static fn (Application $app): PageDraftMapper => new PageDraftMapper(
             $app->make(BlockRegistry::class),
             $app->make(ResolveField::class),
+            previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
-        $this->app->bind(SaveDraft::class, static fn ($app): SaveDraft => new SaveDraft(
+        $this->app->bind(SaveDraft::class, static fn (Application $app): SaveDraft => new SaveDraft(
             $app->make(DocumentRows::class),
             $app->make(ValidateDocument::class),
             $app->make(PageDraftMapper::class),
@@ -55,26 +74,27 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(ContentAuthorizer::class),
             $app->make(CollectReferences::class),
         ));
-        $this->app->bind(SealRevision::class, static fn ($app): SealRevision => new SealRevision(
+        $this->app->bind(SealRevision::class, static fn (Application $app): SealRevision => new SealRevision(
             $app->make(DocumentRows::class),
             $app->make(ValidateDocument::class),
             $app->make(CollectReferences::class),
             $app->make(ContentAuthorizer::class),
         ));
-        $this->app->bind(IssuePreview::class, static fn ($app): IssuePreview => new IssuePreview(
+        $this->app->bind(IssuePreview::class, static fn (Application $app): IssuePreview => new IssuePreview(
             $app->make(DocumentRows::class),
             $app->make(BlockRegistry::class),
             $app->make(PreviewTicketStore::class),
             resolveField: $app->make(ResolveField::class),
             authorizer: $app->make(ContentAuthorizer::class),
+            previewRegistry: $app->make(BlockPreviewRegistry::class),
         ));
-        $this->app->bind(ResolveSelection::class, static fn ($app): ResolveSelection => new ResolveSelection(
+        $this->app->bind(ResolveSelection::class, static fn (Application $app): ResolveSelection => new ResolveSelection(
             $app->make(PreviewTicketStore::class),
             $app->make(DocumentRows::class),
             $app->make(BlockRegistry::class),
             $app->make(ContentAuthorizer::class),
         ));
-        $this->app->bind(ContentRoutes::class, static fn ($app): ContentRoutes => new ContentRoutes(
+        $this->app->bind(ContentRoutes::class, static fn (Application $app): ContentRoutes => new ContentRoutes(
             $app->make(SaveDraft::class),
             $app->make(IssuePreview::class),
             $app->make(ResolveSelection::class),
@@ -85,13 +105,17 @@ final class ContentServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->bound('view')) {
-            $this->app['view']->addNamespace('content', dirname(__DIR__).'/resources/views');
+            /** @var Factory $view */
+            $view = $this->app->make('view');
+            $view->addNamespace('content', __DIR__.'/../resources/views');
         }
         if (class_exists(Livewire::class) && $this->app->bound('livewire')) {
             Livewire::component('content.edit-page', EditPage::class);
         }
         if ($this->app->bound('router')) {
-            ContentRoutes::registerLazy($this->app['router']);
+            /** @var Router $router */
+            $router = $this->app->make('router');
+            ContentRoutes::registerLazy($router);
         }
     }
 }

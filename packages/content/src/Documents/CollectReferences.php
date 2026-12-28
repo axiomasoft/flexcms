@@ -10,7 +10,7 @@ use FlexCMS\Sites\SiteScope;
  * Deterministic reference collector producing distinct reference kinds:
  * - file: embedded image fileRef
  * - section: shared preset section
- * - collection: typed collection source (e.g. studio.pickup-points/city)
+ * - collection: typed collection source (e.g. vendor.collection/city)
  * - node: menu item or internal link target node
  */
 final class CollectReferences
@@ -18,7 +18,7 @@ final class CollectReferences
     public function handle(SiteScope $scope, ValidatedDocument $validated, ?RevisionKey $revisionKey = null): ReferenceSet
     {
         $doc = $validated->document;
-        $sourceKey = $revisionKey !== null
+        $sourceKey = $revisionKey instanceof RevisionKey
             ? $revisionKey->sourceKey($doc->kind)
             : "{$doc->key->nodeId}/d{$doc->version}";
 
@@ -57,9 +57,9 @@ final class CollectReferences
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
-     * @param list<ReferenceEntry> $entries
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
+     * @param  list<ReferenceEntry>  $entries
      */
     private function collectFromSlots(
         array $slots,

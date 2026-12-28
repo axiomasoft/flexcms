@@ -6,6 +6,8 @@ namespace FlexCMS\Content\Preview;
 
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
@@ -28,7 +30,7 @@ final class ResolveSelection
         private readonly PreviewTicketStore $tickets,
         private readonly DocumentRows $rows,
         private readonly BlockRegistry $registry,
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
     ) {}
 
     public function handle(
@@ -81,7 +83,7 @@ final class ResolveSelection
         // 3. Re-verify live draft version, releaseId, and schemaHash.
         $docKey = new DocumentKey($scope, (string) $record['nodeId'], (string) $record['locale']);
         $liveDraft = $this->rows->readDraft($scope, $docKey);
-        if ($liveDraft === null || $liveDraft->version !== $record['draftVersion']) {
+        if (! $liveDraft instanceof DraftDocument || $liveDraft->version !== $record['draftVersion']) {
             throw new ContentException('preview_stale', 409, 'Draft changed; re-open preview before selecting.');
         }
 
@@ -90,7 +92,7 @@ final class ResolveSelection
         }
 
         if (isset($record['sectionVersions'])) {
-            $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))
+            $sections = (new SharedSections($this->rows, $this->authorizer))
                 ->all($scope, $viewer, (string) $record['locale']);
             $versions = array_map(static fn (array $section): string => $section['version'], $sections);
             $draftVersions = [];
@@ -131,7 +133,7 @@ final class ResolveSelection
 
         $fieldId = (string) $entry['fieldId'];
         $locked = (bool) ($entry['locked'] ?? false);
-        $canWrite = !$locked && $this->authorizer->can($scope, $viewer, 'write', (string) $entry['nodeId'], $fieldId);
+        $canWrite = ! $locked && $this->authorizer->can($scope, $viewer, 'write', (string) $entry['nodeId'], $fieldId);
 
         return new FieldTarget(
             matched: true,

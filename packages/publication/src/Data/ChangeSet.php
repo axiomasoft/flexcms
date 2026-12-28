@@ -12,21 +12,21 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 final readonly class ChangeSet
 {
     /**
-     * @param array<string, array<string, int>> $revisions nodeId => locale => revision
-     * @param array<string, array<string, mixed>> $snapshots collectionKey => serialized RecordSnapshot array
-     * @param list<PreparedGrant> $grants selected prepared grants for confirmation
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance instance => field => value
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock blockType => field => value
-     * @param list<array<string, mixed>> $activeExtensions
-     * @param list<RouteContribution> $routeContributions
-     * @param list<string> $reservedPrefixes
-     * @param list<string> $reservedSubtrees
-     * @param list<array{path: string, locale: string, owner: string, target: string}> $goneEntries
-     * @param list<string> $domainAliases
-     * @param array<string, mixed> $assets
-     * @param list<string> $supportedLocales
-     * @param array<string, array<string, int>> $withdrawals node => locale => expected active revision
-     * @param list<string> $replacedRouteOwners
+     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
+     * @param  array<string, array<string, mixed>>  $snapshots  collectionKey => serialized RecordSnapshot array
+     * @param  list<PreparedGrant>  $grants  selected prepared grants for confirmation
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance  instance => field => value
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock  blockType => field => value
+     * @param  list<array<string, mixed>>  $activeExtensions
+     * @param  list<RouteContribution>  $routeContributions
+     * @param  list<string>  $reservedPrefixes
+     * @param  list<string>  $reservedSubtrees
+     * @param  list<array{path: string, locale: string, owner: string, target: string}>  $goneEntries
+     * @param  list<string>  $domainAliases
+     * @param  array<string, mixed>  $assets
+     * @param  list<string>  $supportedLocales
+     * @param  array<string, array<string, int>>  $withdrawals  node => locale => expected active revision
+     * @param  list<string>  $replacedRouteOwners
      */
     public function __construct(
         public ?int $baseGeneration,
@@ -53,7 +53,7 @@ final readonly class ChangeSet
         public bool $releaseReservedSubtrees = false,
         public array $withdrawals = [],
     ) {
-        if (!in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
+        if (! in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
         }
         if ($baseGeneration !== null && $baseGeneration < 1) {
@@ -78,7 +78,7 @@ final readonly class ChangeSet
             $locales = $this->revisions[$nodeId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[(string) $nodeId][(string) $locale] = (int) $rev;
+                $out[$nodeId][$locale] = $rev;
             }
         }
 
@@ -140,7 +140,7 @@ final readonly class ChangeSet
     {
         $grants = [];
         foreach (($data['grants'] ?? []) as $g) {
-            if (!is_array($g)) {
+            if (! is_array($g)) {
                 continue;
             }
             $grants[] = new PreparedGrant(
@@ -158,7 +158,7 @@ final readonly class ChangeSet
 
         $contribs = [];
         foreach (($data['routeContributions'] ?? []) as $c) {
-            if (!is_array($c)) {
+            if (! is_array($c)) {
                 continue;
             }
             $contribs[] = new RouteContribution(
@@ -174,16 +174,42 @@ final readonly class ChangeSet
             );
         }
 
+        $rawRevisions = is_array($data['revisions'] ?? null) ? $data['revisions'] : [];
+        $revisions = [];
+        foreach ($rawRevisions as $nodeId => $locales) {
+            if (! is_array($locales)) {
+                continue;
+            }
+            foreach ($locales as $locale => $rev) {
+                if (is_int($rev)) {
+                    $revisions[(string) $nodeId][(string) $locale] = $rev;
+                }
+            }
+        }
+
+        $rawWithdrawals = is_array($data['withdrawals'] ?? null) ? $data['withdrawals'] : [];
+        $withdrawals = [];
+        foreach ($rawWithdrawals as $nodeId => $locales) {
+            if (! is_array($locales)) {
+                continue;
+            }
+            foreach ($locales as $locale => $rev) {
+                if (is_int($rev)) {
+                    $withdrawals[(string) $nodeId][(string) $locale] = $rev;
+                }
+            }
+        }
+
         return new self(
             baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
-            revisions: is_array($data['revisions'] ?? null) ? $data['revisions'] : [],
-            snapshots: is_array($data['snapshots'] ?? null) ? $data['snapshots'] : [],
+            revisions: $revisions,
+            snapshots: self::nestedMap($data['snapshots'] ?? null),
             grants: $grants,
             theme: (string) ($data['theme'] ?? 'agency'),
             release: (string) ($data['release'] ?? 'b1'),
             purpose: (string) ($data['purpose'] ?? 'publish'),
-            lockedValuesByInstance: is_array($data['lockedValuesByInstance'] ?? null) ? $data['lockedValuesByInstance'] : [],
-            themeDefaultsByBlock: is_array($data['themeDefaultsByBlock'] ?? null) ? $data['themeDefaultsByBlock'] : [],
+            lockedValuesByInstance: self::nestedMap($data['lockedValuesByInstance'] ?? null),
+            themeDefaultsByBlock: self::nestedMap($data['themeDefaultsByBlock'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
             routeContributions: $contribs,
             reservedPrefixes: is_array($data['reservedPrefixes'] ?? null) ? array_values($data['reservedPrefixes']) : [],
@@ -192,12 +218,42 @@ final readonly class ChangeSet
             canonicalDomain: isset($data['canonicalDomain']) ? (string) $data['canonicalDomain'] : null,
             domainAliases: is_array($data['domainAliases'] ?? null) ? array_values($data['domainAliases']) : [],
             catalogAdapter: $catalogAdapter,
-            assets: is_array($data['assets'] ?? null) ? $data['assets'] : [],
+            assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
             preservePreviousRoutes: (bool) ($data['preservePreviousRoutes'] ?? true),
             supportedLocales: is_array($data['supportedLocales'] ?? null) ? array_values($data['supportedLocales']) : ['ru', 'en'],
             replacedRouteOwners: is_array($data['replacedRouteOwners'] ?? null) ? array_values($data['replacedRouteOwners']) : [],
             releaseReservedSubtrees: (bool) ($data['releaseReservedSubtrees'] ?? false),
-            withdrawals: $data['withdrawals'] ?? [],
+            withdrawals: $withdrawals,
         );
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function nestedMap(mixed $input): array
+    {
+        if (! is_array($input)) {
+            return [];
+        }
+        $out = [];
+        foreach ($input as $key => $value) {
+            if (is_array($value)) {
+                $out[(string) $key] = self::stringKeyedArray($value);
+            }
+        }
+
+        return $out;
     }
 }

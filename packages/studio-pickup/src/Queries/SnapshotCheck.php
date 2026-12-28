@@ -7,7 +7,9 @@ namespace Studio\Pickup\Queries;
 final readonly class SnapshotCheck
 {
     public const string STATUS_UNCHANGED = 'unchanged';
+
     public const string STATUS_SOURCE_CHANGED = 'source_changed';
+
     public const string STATUS_DENIED = 'denied';
 
     private function __construct(

@@ -24,7 +24,7 @@ final readonly class ContentSchemaManifest
     public static function load(string $repoRoot, ?string $manifestPath = null): self
     {
         $path = $manifestPath ?? rtrim($repoRoot, '/').'/packages/content/schema-map.json';
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             throw new SchemaPlanException('content_schema_map_missing', "Content schema map not found at '{$path}'.");
         }
         $raw = file_get_contents($path);
@@ -37,21 +37,24 @@ final readonly class ContentSchemaManifest
         } catch (\JsonException $e) {
             throw new SchemaPlanException('content_schema_map_corrupt', "Invalid JSON in content schema map '{$path}'.", previous: $e);
         }
-        if (!is_array($decoded) || !is_array($decoded['releases'] ?? null)) {
+        if (! is_array($decoded) || ! is_array($decoded['releases'] ?? null)) {
             throw new SchemaPlanException('content_schema_map_corrupt', "Content schema map '{$path}' missing releases block.");
         }
 
+        /** @var array<string, mixed> $decoded */
         return new self($decoded, rtrim($repoRoot, '/'));
     }
 
     /** @return class-string */
     public function providerClass(): string
     {
-        /** @var class-string $cls */
-        $cls = (string) ($this->data['provider'] ?? '');
-        if ($cls === '') {
+        $raw = $this->data['provider'] ?? '';
+        if (! is_string($raw) || $raw === '') {
             throw new SchemaPlanException('content_schema_map_corrupt', 'Content schema map missing provider class.');
         }
+
+        /** @var class-string $cls */
+        $cls = $raw;
 
         return $cls;
     }
@@ -79,7 +82,7 @@ final readonly class ContentSchemaManifest
     }
 
     /**
-     * @param array<string, mixed> $coreSchemaMap
+     * @param  array<string, mixed>  $coreSchemaMap
      * @return array<string, array<string, mixed>>
      */
     public function buildExpectedSets(array $coreSchemaMap, string $profile, int $version = 1): array
@@ -104,7 +107,7 @@ final readonly class ContentSchemaManifest
     }
 
     /**
-     * @param array<string, mixed> $coreSchemaMap
+     * @param  array<string, mixed>  $coreSchemaMap
      */
     public function buildExpectedCatalog(
         array $coreSchemaMap,
@@ -122,7 +125,7 @@ final readonly class ContentSchemaManifest
         $release = $this->releaseSpec($version);
         $delta = $release['contentCatalogDelta'] ?? null;
         $pin = $release['deltaDigest'] ?? null;
-        if (!is_array($delta) || !is_string($pin) || $pin === '') {
+        if (! is_array($delta) || ! is_string($pin) || $pin === '') {
             throw new SchemaPlanException('content_schema_map_corrupt', "Missing content catalog delta or pin for v{$version}.");
         }
 
@@ -134,7 +137,7 @@ final readonly class ContentSchemaManifest
     {
         $key = 'v'.$version;
         $spec = $this->data['releases'][$key] ?? null;
-        if (!is_array($spec)) {
+        if (! is_array($spec)) {
             throw new SchemaPlanException('content_schema_map_corrupt', "Content schema map missing release '{$key}'.");
         }
 

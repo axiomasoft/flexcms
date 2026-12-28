@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Studio\Pickup\Types;
 
 use InvalidArgumentException;
+use Studio\Pickup\Queries\ListPickupPoints;
+use Studio\Pickup\Queries\PreparePointSnapshot;
 
 /**
  * Single source of truth in Git for the `studio.pickup-point` editorial structured type.
@@ -14,8 +16,11 @@ use InvalidArgumentException;
 final class PickupPointType
 {
     public const string PACKAGE = 'studio/pickup';
+
     public const string TABLE_PREFIX = 'cst';
+
     public const string TYPE_KEY = 'studio.pickup-point';
+
     public const string PRIMARY_TABLE = 'cst_pickup_points';
 
     public static function describe(int $version = 2): TypeDefinition
@@ -67,7 +72,7 @@ final class PickupPointType
                 ->check(
                     'destination',
                     "(provider IS NULL AND point_code IS NULL AND address IS NOT NULL AND btrim(address) <> '') "
-                    ."OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL "
+                    .'OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL '
                     ."AND provider COLLATE \"C\" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$' "
                     ."AND point_code COLLATE \"C\" ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$')",
                 )
@@ -144,7 +149,7 @@ final class PickupPointType
                     'name' => 'cst_pickup_points_destination_ck',
                     'kind' => 'check',
                     'expression' => "(provider IS NULL AND point_code IS NULL AND address IS NOT NULL AND btrim(address) <> '') "
-                        ."OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL "
+                        .'OR (provider IS NOT NULL AND point_code IS NOT NULL AND address IS NULL '
                         ."AND provider COLLATE \"C\" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$' "
                         ."AND point_code COLLATE \"C\" ~ '^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$')",
                 ],
@@ -164,14 +169,14 @@ final class PickupPointType
                     'optionalFields' => ['district', 'hoursText', 'pickupRef', 'photos', 'cityId'],
                 ],
                 [
-                    'view' => 'Studio\\Pickup\\Queries\\ListPickupPoints',
+                    'view' => ListPickupPoints::class,
                     'kind' => 'query',
                     'variants' => ['public', 'editorial'],
                     'requiredFields' => ['id', 'title', 'cityId'],
                     'optionalFields' => ['address', 'pickupRef', 'hoursText', 'photos', 'district'],
                 ],
                 [
-                    'view' => 'Studio\\Pickup\\Queries\\PreparePointSnapshot',
+                    'view' => PreparePointSnapshot::class,
                     'kind' => 'snapshot',
                     'variants' => ['v1', 'v2'],
                     'requiredFields' => ['id', 'version', 'title', 'cityId'],

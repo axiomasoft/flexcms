@@ -16,13 +16,13 @@ final readonly class PointListViewAdapter
         PointList $list,
         string $label = 'Пункты выдачи',
         string $emptyText = 'Пока нет доступных пунктов.',
-    ): object {
-        $view = new stdClass();
+    ): stdClass {
+        $view = new stdClass;
         $view->label = $label;
         $view->emptyText = $emptyText;
         $view->revision = $list->revision;
         $view->items = array_map(static function (array $row): object {
-            $point = new stdClass();
+            $point = new stdClass;
             $point->id = (string) ($row['id'] ?? '');
             $point->title = (string) ($row['title'] ?? '');
             $point->address = isset($row['address']) && is_string($row['address']) ? $row['address'] : '';

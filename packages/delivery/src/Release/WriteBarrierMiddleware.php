@@ -16,9 +16,12 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class WriteBarrierMiddleware
 {
     public function __construct(
-        private WriteBarrier $barrier = new WriteBarrier(),
+        private WriteBarrier $barrier = new WriteBarrier,
     ) {}
 
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         if (! in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)

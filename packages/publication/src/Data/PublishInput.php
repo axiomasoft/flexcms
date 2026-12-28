@@ -9,7 +9,7 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 final readonly class PublishInput
 {
     /**
-     * @param array<string, array<string, int>> $revisions nodeId => locale => revision
+     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
      */
     public function __construct(
         public string $operationKey,
@@ -54,7 +54,7 @@ final readonly class PublishInput
             $locales = $this->revisions[$nodeId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[(string) $nodeId][(string) $locale] = (int) $rev;
+                $out[$nodeId][$locale] = $rev;
             }
         }
 

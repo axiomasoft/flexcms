@@ -14,7 +14,7 @@ use FlexCMS\Content\Exceptions\ContentException;
 final class FieldSchemaValidator
 {
     /**
-     * @param array<string, mixed> $spec
+     * @param  array<string, mixed>  $spec
      */
     public static function accepts(array $spec, mixed $value): bool
     {
@@ -23,7 +23,7 @@ final class FieldSchemaValidator
         $required = (bool) ($spec['required'] ?? false);
 
         if ($value === null) {
-            return $nullable || ($type === 'image-use' && !$required) || ($type === 'link' && !$required);
+            return $nullable || ($type === 'image-use' && ! $required) || ($type === 'link' && ! $required);
         }
 
         return match ($type) {
@@ -41,10 +41,10 @@ final class FieldSchemaValidator
     /** @param array<string, mixed> $spec */
     private static function acceptsText(array $spec, mixed $value): bool
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return false;
         }
-        if (str_contains($value, "\0") || !mb_check_encoding($value, 'UTF-8')) {
+        if (str_contains($value, "\0") || ! mb_check_encoding($value, 'UTF-8')) {
             return false;
         }
         if (self::containsForbiddenCode($value)
@@ -58,17 +58,14 @@ final class FieldSchemaValidator
             return false;
         }
         $max = isset($spec['max']) ? (int) $spec['max'] : 4000;
-        if (mb_strlen($value) > $max) {
-            return false;
-        }
 
-        return true;
+        return mb_strlen($value) <= $max;
     }
 
     /** @param array<string, mixed> $spec */
     private static function acceptsInteger(array $spec, mixed $value): bool
     {
-        if (!is_int($value)) {
+        if (! is_int($value)) {
             return false;
         }
         if (array_key_exists('min', $spec) && $value < (int) $spec['min']) {
@@ -84,7 +81,7 @@ final class FieldSchemaValidator
     /** @param array<string, mixed> $spec */
     private static function acceptsList(array $spec, mixed $value): bool
     {
-        if (!is_array($value) || !array_is_list($value)) {
+        if (! is_array($value) || ! array_is_list($value)) {
             return false;
         }
         $maxItems = isset($spec['maxItems']) ? (int) $spec['maxItems'] : 100;
@@ -95,7 +92,7 @@ final class FieldSchemaValidator
         $itemKeyField = isset($spec['itemKey']) && is_string($spec['itemKey']) ? $spec['itemKey'] : null;
         foreach ($value as $item) {
             if ($itemKeyField !== null) {
-                if (!is_array($item) || !is_string($item[$itemKeyField] ?? null) || trim($item[$itemKeyField]) === '') {
+                if (! is_array($item) || ! is_string($item[$itemKeyField] ?? null) || trim($item[$itemKeyField]) === '') {
                     return false;
                 }
                 $k = $item[$itemKeyField];
@@ -121,11 +118,12 @@ final class FieldSchemaValidator
 
     private static function acceptsImageUse(mixed $value): bool
     {
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return false;
         }
         try {
             $image = ImageUse::fromArray($value);
+
             return self::acceptsText(['max' => 512], $image->alt);
         } catch (ContentException) {
             return false;
@@ -134,11 +132,12 @@ final class FieldSchemaValidator
 
     private static function acceptsLink(mixed $value): bool
     {
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return false;
         }
         try {
             $link = InternalLink::fromArray($value);
+
             return self::acceptsText(['required' => true, 'max' => 120], $link->label);
         } catch (ContentException) {
             return false;

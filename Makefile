@@ -1,0 +1,68 @@
+.PHONY: help qa lint lint-fix analyse deps blade-check theme-check \
+        test-unit test-arch test-templates test-filament test-pg \
+        bench release-check ci-pins
+
+COMPOSER ?= composer
+PHP      ?= php
+PYTHON   ?= python3
+PHPUNIT  ?= vendor/bin/phpunit
+PHPBENCH ?= vendor/bin/phpbench
+COMPOSE  ?= docker compose -f docker-compose.test.yml
+
+help: ## Show available developer targets
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+
+qa: lint analyse deps blade-check theme-check ci-pins test-unit test-arch test-templates ## Run all fast local QA checks
+
+lint: ## Check PHP formatting with Pint and Rector dry-run
+	$(COMPOSER) lint:check
+	$(COMPOSER) refactor:check
+
+lint-fix: ## Auto-fix PHP formatting with Pint
+	$(COMPOSER) lint
+
+analyse: ## Run PHPStan static analysis (Level 8 + strict-rules + Larastan)
+	$(COMPOSER) analyse
+
+deps: ## Analyse Composer dependency boundaries
+	$(COMPOSER) deps
+
+blade-check: ## Validate Blade compilation, security rules, and TemplateGuard
+	$(PHP) tools/qa/check-blade-templates.php
+
+theme-check: ## Verify generated theme token manifests
+	$(PHP) tools/release/build-theme-tokens.php --source-root=.
+
+test-unit: ## Run unit test suite
+	$(COMPOSER) test:unit
+
+test-arch: ## Run architecture boundary test suite
+	$(COMPOSER) test:arch
+
+test-templates: ## Run template contract test suite
+	$(COMPOSER) test:templates
+
+test-filament: ## Run Filament panel test suite
+	$(COMPOSER) test:filament
+
+test-pg: ## Boot isolated PG17 topology and run database-backed test suites
+	$(COMPOSE) up -d --wait
+	$(PHPUNIT) --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-p6,performance
+
+bench: ## Run PHPBench performance suite
+	$(PHPBENCH) run --report=default
+
+release-check: ## Verify deterministic pair release build and checks
+	@set -eu; \
+	TMP_A=$$(mktemp -d /tmp/flexcms-rel-a.XXXXXX); \
+	TMP_B=$$(mktemp -d /tmp/flexcms-rel-b.XXXXXX); \
+	rmdir "$$TMP_A" "$$TMP_B"; \
+	trap 'rm -rf "$$TMP_A" "$$TMP_B"' EXIT; \
+	sh tools/release/build.sh "$$TMP_A"; \
+	sh tools/release/build.sh "$$TMP_B"; \
+	$(PYTHON) tools/release/compare.py "$$TMP_A/profiles" "$$TMP_B/profiles"; \
+	sh tools/release/check.sh "$$TMP_A"
+
+ci-pins: ## Verify SHA-pinned GitHub Actions workflows and security rules
+	$(PYTHON) scripts/check-workflow-pins.py

@@ -7,7 +7,7 @@ namespace FlexCMS\Publication\Data;
 final readonly class PublicationReceipt
 {
     /**
-     * @param array<string, array<string, int>> $revisions
+     * @param  array<string, array<string, int>>  $revisions
      */
     public function __construct(
         public string $operationKey,

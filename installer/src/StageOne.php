@@ -15,7 +15,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class StageOne
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
     ) {}
 
     /**
@@ -62,8 +62,9 @@ final readonly class StageOne
             2 => ['pipe', 'w'],
         ];
 
+        $pathEnv = getenv('PATH');
         $env = [
-            'PATH' => (string) (getenv('PATH') ?: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'),
+            'PATH' => is_string($pathEnv) && $pathEnv !== '' ? $pathEnv : '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
             'FLEXCMS_OPERATION_ID' => $operationId,
             'FLEXCMS_CONFIG_REF' => $config->configPath,
             'FLEXCMS_PRIVATE_STATE_DIR' => $location->privateDir,

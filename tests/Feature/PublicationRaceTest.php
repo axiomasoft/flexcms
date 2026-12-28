@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use Closure;
 use CoreX\Data\Data\DataScope;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -33,7 +32,6 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
-use Studio\Pickup\Queries\ListPickupPoints;
 use Tests\Feature\Publication\PublicationTestCase;
 
 require_once __DIR__.'/Publication/PublicationTestCase.php';
@@ -47,7 +45,7 @@ require_once __DIR__.'/Publication/PublicationTestCase.php';
  */
 final class PublicationRaceTest extends PublicationTestCase
 {
-    public function testCrossingReadAndTwoReadersTimeline(): void
+    public function test_crossing_read_and_two_readers_timeline(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);
@@ -164,7 +162,6 @@ final class PublicationRaceTest extends PublicationTestCase
                 documentRows: new DocumentRows($readerConn),
                 registry: app(BlockRegistry::class),
                 cache: app(PageCache::class),
-                listPickupPoints: app(ListPickupPoints::class),
             );
             $readerAResult = $this->asGuestA(fn () => $readerA->handle(
                 scope: $this->siteA,
@@ -273,7 +270,7 @@ final class PublicationRaceTest extends PublicationTestCase
      * - Writer 2 wakes up immediately after commit, reads g2 != base g1, fails with 409 head_changed, rolls back cleanly,
      *   leaving 1 head switch (g2), 1 outbox event (two-writers-w1), 0 events for loser, and 0 unclosed corex_scope_tickets!
      */
-    public function testTwoWritersCompetingOnSameBaseGeneration(): void
+    public function test_two_writers_competing_on_same_base_generation(): void
     {
         // Configure a shared file-backed cache store so the independent child PHP process reads candWriter2 from CandidateStore.
         $sharedCacheDir = $this->workDir.'/race-shared-cache';
@@ -375,12 +372,10 @@ chdir($cfg['appBasePath']);
 putenv('SITES_TOPOLOGY='.$cfg['topologyPath']);
 
 require_once $cfg['appBasePath'].'/vendor/autoload.php';
-require_once $cfg['repoRoot'].'/packages/content/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/media-publication/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/studio-pickup/src/autoload.php';
-require_once $cfg['repoRoot'].'/packages/render/autoload.php';
-require_once $cfg['repoRoot'].'/packages/publication/src/autoload.php';
-require_once $cfg['repoRoot'].'/app/Publication/autoload.php';
+if (!class_exists(\FlexCMS\Publication\Publish::class)) {
+    require_once $cfg['repoRoot'].'/tools/release/LocalAutoload.php';
+    \FlexCMS\Release\LocalAutoload::register($cfg['repoRoot']);
+}
 require_once $cfg['repoRoot'].'/tests/Feature/Publication/PublicationTestCase.php';
 
 $app = require $cfg['appBasePath'].'/bootstrap/app.php';
@@ -548,9 +543,9 @@ PHP);
 
                         // 1. Wait for Writer 2 child process to boot and connect to PostgreSQL (write readyFile).
                         $deadline = microtime(true) + 20.0;
-                        while (!is_file($readyFile) && microtime(true) < $deadline) {
+                        while (! is_file($readyFile) && microtime(true) < $deadline) {
                             $st = proc_get_status($w2Proc);
-                            if (!$st['running']) {
+                            if (! $st['running']) {
                                 $stderr = stream_get_contents($w2Pipes[2]);
                                 $stdout = stream_get_contents($w2Pipes[1]);
                                 self::fail("Writer 2 exited before ready (exit={$st['exitcode']}): stderr={$stderr} stdout={$stdout}");
@@ -605,7 +600,7 @@ PHP);
                                     }
                                 }
                                 $st = proc_get_status($w2Proc);
-                                if (!$st['running']) {
+                                if (! $st['running']) {
                                     break;
                                 }
                                 usleep(25_000);
@@ -700,7 +695,7 @@ PHP);
         }
     }
 
-    public function testDetachedReferenceBetweenPrepareAndPublishAbortsBeforeHeadSwitch(): void
+    public function test_detached_reference_between_prepare_and_publish_aborts_before_head_switch(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -757,7 +752,7 @@ PHP);
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testLateCommitReplayAfterResponseLostAndHeadMovedToNextGeneration(): void
+    public function test_late_commit_replay_after_response_lost_and_head_moved_to_next_generation(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -806,7 +801,7 @@ PHP);
         self::assertCount(1, $this->readInFreshConnection('sys_outbox_messages', ['correlation_id' => 'late-key-g1'])['rows']);
     }
 
-    public function testBrokenOutboxRollsBackHeadSwitchBeforeCommit(): void
+    public function test_broken_outbox_rolls_back_head_switch_before_commit(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(6);
@@ -863,7 +858,7 @@ PHP);
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testReverseAliasRestoresCatalogWithoutCycles(): void
+    public function test_reverse_alias_restores_catalog_without_cycles(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(4);
@@ -917,7 +912,7 @@ PHP);
         self::assertSame([301, 'https://shop.example.test/catalog'], [$shop['status'], $shop['location']]);
     }
 
-    public function testReorderedDeliveryAndStaleEpochCannotRegressVisibleResult(): void
+    public function test_reordered_delivery_and_stale_epoch_cannot_regress_visible_result(): void
     {
         $revs = $this->seedBaselineRevisions();
         $snap = $this->seedPickupPointsAndPrepareSnapshot(12);

@@ -15,12 +15,13 @@ use Livewire\Wireable;
 final readonly class FormState implements Wireable
 {
     /**
-     * @param array<string, list<array<string, mixed>>> $slots
-     * @param array<string, mixed> $sectionValues
-     * @param list<array<string, mixed>> $menuItems
-     * @param array<string, list<string>> $visibleFieldsByBlock
-     * @param list<string> $hiddenInstances
-     * @param array<string, array<string, mixed>> $pickupSnapshots
+     * @param  array<string, list<array<string, mixed>>>  $slots
+     * @param  array<string, mixed>  $sectionValues
+     * @param  list<array<string, mixed>>  $menuItems
+     * @param  array<string, list<string>>  $visibleFieldsByBlock
+     * @param  list<string>  $hiddenInstances
+     * @param  array<string, array<string, mixed>>  $pickupSnapshots
+     * @param  array<string, mixed>  $seo
      */
     public function __construct(
         public string $nodeId,
@@ -128,9 +129,25 @@ final readonly class FormState implements Wireable
         ];
     }
 
-    /** @param array<string, mixed> $value */
+    /** @param mixed $value */
     public static function fromLivewire($value): self
     {
+        $value = is_array($value) ? $value : [];
+        /** @var array<string, list<array<string, mixed>>> $slots */
+        $slots = is_array($value['slots'] ?? null) ? $value['slots'] : [];
+        /** @var array<string, mixed> $sectionValues */
+        $sectionValues = is_array($value['sectionValues'] ?? null) ? $value['sectionValues'] : [];
+        /** @var list<array<string, mixed>> $menuItems */
+        $menuItems = is_array($value['menuItems'] ?? null) ? array_values($value['menuItems']) : [];
+        /** @var array<string, list<string>> $visibleFieldsByBlock */
+        $visibleFieldsByBlock = is_array($value['visibleFieldsByBlock'] ?? null) ? $value['visibleFieldsByBlock'] : [];
+        /** @var list<string> $hiddenInstances */
+        $hiddenInstances = is_array($value['hiddenInstances'] ?? null) ? array_values($value['hiddenInstances']) : [];
+        /** @var array<string, array<string, mixed>> $pickupSnapshots */
+        $pickupSnapshots = is_array($value['pickupSnapshots'] ?? null) ? $value['pickupSnapshots'] : [];
+        /** @var array<string, mixed> $seo */
+        $seo = is_array($value['seo'] ?? null) ? $value['seo'] : [];
+
         return new self(
             nodeId: (string) ($value['nodeId'] ?? ''),
             locale: (string) ($value['locale'] ?? 'ru'),
@@ -138,14 +155,14 @@ final readonly class FormState implements Wireable
             expectedVersion: (int) ($value['expectedVersion'] ?? 0),
             baseRevision: isset($value['baseRevision']) ? (int) $value['baseRevision'] : null,
             schemaRef: (string) ($value['schemaRef'] ?? ''),
-            slots: is_array($value['slots'] ?? null) ? $value['slots'] : [],
-            sectionValues: is_array($value['sectionValues'] ?? null) ? $value['sectionValues'] : [],
-            menuItems: is_array($value['menuItems'] ?? null) ? $value['menuItems'] : [],
-            visibleFieldsByBlock: is_array($value['visibleFieldsByBlock'] ?? null) ? $value['visibleFieldsByBlock'] : [],
-            hiddenInstances: is_array($value['hiddenInstances'] ?? null) ? $value['hiddenInstances'] : [],
-            pickupSnapshots: is_array($value['pickupSnapshots'] ?? null) ? $value['pickupSnapshots'] : [],
+            slots: $slots,
+            sectionValues: $sectionValues,
+            menuItems: $menuItems,
+            visibleFieldsByBlock: $visibleFieldsByBlock,
+            hiddenInstances: $hiddenInstances,
+            pickupSnapshots: $pickupSnapshots,
             slug: isset($value['slug']) && is_string($value['slug']) ? $value['slug'] : null,
-            seo: is_array($value['seo'] ?? null) ? $value['seo'] : [],
+            seo: $seo,
             parentId: isset($value['parentId']) ? (string) $value['parentId'] : null,
         );
     }

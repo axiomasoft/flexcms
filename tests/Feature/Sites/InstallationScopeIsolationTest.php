@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Sites;
 
 use CoreX\Context\Exceptions\ScopeContextMismatch;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/SiteCase.php';
@@ -17,7 +21,7 @@ final class InstallationScopeIsolationTest extends SiteCase
         // Keep the real Delivery installation in the initial phase for this test.
     }
 
-    public function testFirstSiteFirstAdminReplayAndFreshLogin(): void
+    public function test_first_site_first_admin_replay_and_fresh_login(): void
     {
         $writer = DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
         $before = $this->snapshot();

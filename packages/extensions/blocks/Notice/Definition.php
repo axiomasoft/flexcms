@@ -7,6 +7,7 @@ namespace FlexCMS\Extensions\Blocks\Notice;
 /** Preinstalled notice.v1 renderer. Package fields are mapped to plain text by the host. */
 final class Definition
 {
+    /** @return array<string, mixed> */
     public static function describe(): array
     {
         return [

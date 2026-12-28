@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use CoreX\Context\Contracts\{PhysicalBindingVerifier, ScopeAuthority, TenantContextResolver};
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\ScopeAuthority;
+use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Sites\Context\InstallationMarker;
 use FlexCMS\Sites\Denied;
 use Illuminate\Database\Query\Builder;
@@ -13,19 +15,24 @@ use Illuminate\Support\Str;
 
 final class ClaimRequest
 {
-    public function next(): ?object
+    public function next(): ?\stdClass
     {
-        if (!app()->runningInConsole() || request()->attributes->get('sites.http')) {
-            throw new Denied();
+        if (! app()->runningInConsole() || (bool) request()->attributes->get('sites.http')) {
+            throw new Denied;
         }
         $context = app(TenantContextResolver::class)->current();
         $binding = app(ScopeAuthority::class)->resolve($context->account);
         if ($binding->mode !== 'open') {
-            throw new Denied();
+            throw new Denied;
         }
         app(PhysicalBindingVerifier::class)->verify($binding, $context, DB::connection());
         $host = app(InstallationMarker::class)->on(DB::connection());
-        return DB::transaction(fn () => DB::selectOne(<<<'SQL'
+        if (! property_exists($host, 'installation_id')) {
+            throw new Denied;
+        }
+        $installationId = $host->installation_id;
+
+        $row = DB::transaction(fn () => DB::selectOne(<<<'SQL'
             WITH due AS (
                 SELECT installation_id, site_id, action, operation_key FROM ext_requests
                 WHERE installation_id = ? AND restore_epoch = ?
@@ -41,10 +48,12 @@ final class ClaimRequest
             FROM due d WHERE (r.installation_id,r.site_id,r.action,r.operation_key)
                            = (d.installation_id,d.site_id,d.action,d.operation_key)
             RETURNING r.*
-            SQL, [$host->installation_id, $binding->restoreEpoch, (string) Str::uuid()], false));
+            SQL, [$installationId, $binding->restoreEpoch, (string) Str::uuid()], false));
+
+        return $row instanceof \stdClass ? $row : null;
     }
 
-    public function owned(object $claim): Builder
+    public function owned(\stdClass $claim): Builder
     {
         return DB::table('ext_requests')->where([
             'installation_id' => $claim->installation_id, 'site_id' => $claim->site_id,
@@ -54,16 +63,17 @@ final class ClaimRequest
         ])->whereRaw('lease_until > clock_timestamp()');
     }
 
-    public function renew(object $claim): void
+    public function renew(\stdClass $claim): void
     {
         if ($this->owned($claim)->update(['lease_until' => DB::raw("clock_timestamp() + interval '60 seconds'")]) !== 1) {
             throw new Denied('lease_lost', 409);
         }
     }
 
-    public function advance(object $claim, string $stage, array $values = []): void
+    /** @param  array<string, mixed>  $values */
+    public function advance(\stdClass $claim, string $stage, array $values = []): void
     {
-        if (!in_array($stage, ['verified', 'prepared', 'enabled', 'rejected'], true)) {
+        if (! in_array($stage, ['verified', 'prepared', 'enabled', 'rejected'], true)) {
             throw new Denied('stage');
         }
         $terminal = in_array($stage, ['enabled', 'rejected'], true);

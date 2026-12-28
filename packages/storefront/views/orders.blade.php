@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><title>Заказы</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Заказы</title></head>
 <body><main>
 <a href="/admin">Панель</a>
 <h1>Заказы · Тестовые данные</h1>

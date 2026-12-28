@@ -65,7 +65,7 @@ final readonly class SchemaPlan
     /** @return list<string> */
     public function migrationNames(): array
     {
-        return array_values(array_map(static fn (array $m): string => $m['migration'], $this->migrations));
+        return array_map(static fn (array $m): string => $m['migration'], $this->migrations);
     }
 
     /** @return array<string, string> migration => sha256 */

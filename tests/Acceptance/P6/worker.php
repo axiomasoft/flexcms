@@ -11,7 +11,7 @@ use Commerz\Sales\Facades\Sales;
 use FlexCMS\Tests\Acceptance\P6\ShopFixture;
 use Illuminate\Support\Facades\DB;
 
-require_once __DIR__ . '/ShopFixture.php';
+require_once __DIR__.'/ShopFixture.php';
 
 /**
  * Independent worker CLI process for P6 2-process PostgreSQL concurrency probes.
@@ -30,9 +30,9 @@ ShopFixture::bootApplication();
 $pidRow = DB::selectOne('select pg_backend_pid() as pid');
 $pgPid = is_object($pidRow) ? (int) $pidRow->pid : 0;
 
-$readyFile = $barrierDir . '/ready.' . $workerId;
-$tmpReadyFile = $readyFile . '.tmp';
-$goFile = $barrierDir . '/go';
+$readyFile = $barrierDir.'/ready.'.$workerId;
+$tmpReadyFile = $readyFile.'.tmp';
+$goFile = $barrierDir.'/go';
 file_put_contents($tmpReadyFile, json_encode(['workerId' => $workerId, 'pgPid' => $pgPid], JSON_THROW_ON_ERROR));
 rename($tmpReadyFile, $readyFile);
 
@@ -80,4 +80,4 @@ echo json_encode([
     'exceptionMessage' => $exceptionMessage,
     'startedAtNs' => $startedAtNs,
     'finishedAtNs' => $finishedAtNs,
-], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
+], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)."\n";

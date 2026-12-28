@@ -12,7 +12,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RotateRestoreEpoch
 {
     public function __construct(
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**
@@ -21,6 +21,8 @@ final readonly class RotateRestoreEpoch
      * clears active extension leases and old sessions/caches.
      *
      * Idempotent on retry with the SAME reservation (refuses conflicting epoch reservation).
+     *
+     * @param  (callable(InstallationMarkerData): void)|null  $invalidateRuntimeState
      */
     public function apply(
         ConnectionInterface $app,
@@ -42,11 +44,16 @@ final readonly class RotateRestoreEpoch
                 throw new RecoveryException('rotate_epoch', 'installation_not_found', 'Installation marker not found in restored DB.');
             }
 
+            $restoreEpoch = is_string($row->restore_epoch ?? null) ? $row->restore_epoch : '';
+            $bindingId = is_string($row->binding_id ?? null) ? $row->binding_id : '';
+            $bindingGen = is_numeric($row->binding_generation ?? null) ? (int) $row->binding_generation : -1;
+            $accountInc = is_string($row->account_incarnation ?? null) ? $row->account_incarnation : '';
+
             // Already rotated on an earlier interrupted attempt: verify it matches the SAME reservation!
-            if ($row->stage === 'recovering' && hash_equals((string) $row->restore_epoch, $reservation->restoreEpoch)) {
-                if ((string) $row->binding_id !== $reservation->bindingId
-                    || (int) $row->binding_generation !== $reservation->bindingGeneration
-                    || (string) $row->account_incarnation !== $reservation->accountIncarnation) {
+            if ($row->stage === 'recovering' && hash_equals($restoreEpoch, $reservation->restoreEpoch)) {
+                if ($bindingId !== $reservation->bindingId
+                    || $bindingGen !== $reservation->bindingGeneration
+                    || $accountInc !== $reservation->accountIncarnation) {
                     throw new RecoveryException('rotate_epoch', 'reservation_mismatch', 'Restored marker disagrees with persisted epoch reservation.');
                 }
 
@@ -54,7 +61,7 @@ final readonly class RotateRestoreEpoch
             }
 
             // If DB already holds a different non-previous epoch, refuse silent re-minting.
-            if (! hash_equals((string) $row->restore_epoch, $closed->previousRestoreEpoch)) {
+            if (! hash_equals($restoreEpoch, $closed->previousRestoreEpoch)) {
                 throw new RecoveryException(
                     'rotate_epoch',
                     'unexpected_existing_epoch',
@@ -73,15 +80,8 @@ final readonly class RotateRestoreEpoch
                 ]);
 
             // Expire any in-flight extension leases from the old epoch so old workers cannot commit.
-            if ($this->tableExists($app, 'ext_requests')) {
-                $app->table('ext_requests')
-                    ->where('installation_id', $reservation->installationId)
-                    ->whereIn('stage', ['claimed', 'verified', 'prepared'])
-                    ->update([
-                        'lease_owner' => null,
-                        'lease_until' => null,
-                        'stage' => 'requested',
-                    ]);
+            if ($this->tableExists($app, 'ext_requests') && app()->bound('flexcms.recovery.extension_grants')) {
+                app('flexcms.recovery.extension_grants')->expireInFlightRequests($app, $reservation->installationId);
             }
 
             return $this->readMarker->on($app);

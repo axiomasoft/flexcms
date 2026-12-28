@@ -34,7 +34,7 @@ final readonly class DeliveryVerifier
         $allowed = array_merge(self::BASE_FIELDS, self::TARGET_FIELDS);
         foreach (array_keys($data) as $field) {
             if (! in_array($field, $allowed, true)) {
-                throw new TrustException('unknown_field', 'verify_delivery', "Unexpected delivery field: {$field}.", 400, ['field' => (string) $field]);
+                throw new TrustException('unknown_field', 'verify_delivery', "Unexpected delivery field: {$field}.", 400, ['field' => $field]);
             }
         }
         foreach (self::BASE_FIELDS as $field) {

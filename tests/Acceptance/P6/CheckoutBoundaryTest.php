@@ -56,13 +56,12 @@ use Commerz\Sales\Checkout\Data\QuoteOffer;
 use Commerz\Sales\Checkout\Exceptions\CartChanged;
 use Commerz\Sales\Common\Internal\CartQuoter;
 use Commerz\Sales\Facades\Sales;
-use Commerz\Sales\Sales as SalesRoot;
 use Commerz\Sales\Orders\Data\CancelOrder;
-use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Enums\CancelReason;
 use Commerz\Sales\Orders\Enums\FulfillmentState;
 use Commerz\Sales\Orders\Enums\OrderState;
 use Commerz\Sales\Orders\Enums\PaymentState;
+use Commerz\Sales\Sales as SalesRoot;
 use Commerz\Shipping\Facades\Shipping;
 use Commerz\Shipping\Methods\Data\DisableMethod;
 use Commerz\Shipping\Methods\Data\SetMethodRates;
@@ -78,10 +77,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Process\Process;
-use Throwable;
 
-require_once __DIR__ . '/ShopFixture.php';
-require_once __DIR__ . '/ObservedPlacement.php';
+require_once __DIR__.'/ShopFixture.php';
+require_once __DIR__.'/ObservedPlacement.php';
 
 /**
  * T14 host acceptance suite for Commerz 0.1.20261217 (`f29f9fdecae70edb51129806df8e60106b707f67`).
@@ -100,10 +98,13 @@ require_once __DIR__ . '/ObservedPlacement.php';
 final class CheckoutBoundaryTest extends TestCase
 {
     private const int RACE_RUNS = 20;
+
     private const int TWO_KEYS_RUNS = 10;
 
     private static Application $sharedApp;
+
     private Application $app;
+
     private ShopFixture $fixture;
 
     public static function setUpBeforeClass(): void
@@ -214,7 +215,7 @@ final class CheckoutBoundaryTest extends TestCase
         self::assertStringContainsString($pickupRecordId, $storedRefs);
 
         // 4) ConfirmedCheckout::confirm() places order without buyer address, converts cart 3 -> 4, emits single event.
-        $keyK1 = IdempotencyKey::of('t14-k1-' . $mode->value);
+        $keyK1 = IdempotencyKey::of('t14-k1-'.$mode->value);
         $receipt = Sales::confirmedCheckout()->confirm(new ConfirmOffer(
             cart: $cart->id,
             offerId: $offer->offerId,
@@ -352,7 +353,7 @@ final class CheckoutBoundaryTest extends TestCase
             cartVersion: 3,
             termsHash: $offer->termsHash,
             expectedTotal: $offer->total,
-            idempotencyKey: IdempotencyKey::of('t14-k3-converted-' . $mode->value),
+            idempotencyKey: IdempotencyKey::of('t14-k3-converted-'.$mode->value),
             scopeRef: 'i1:s1',
             subjectRef: 'guest:a1',
             testMode: true,
@@ -666,8 +667,8 @@ final class CheckoutBoundaryTest extends TestCase
 
             self::assertNotSame($r1['pgPid'], $r2['pgPid'], "LastUnit run {$run}: distinct PG PIDs required.");
             self::assertGreaterThan(0.0, self::overlapMs($r1, $r2), "LastUnit run {$run}: workers must overlap.");
-            self::assertSame('ok', $r1['outcome'], "LastUnit run {$run} w1 error: " . ($r1['exceptionMessage'] ?? ''));
-            self::assertSame('ok', $r2['outcome'], "LastUnit run {$run} w2 error: " . ($r2['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r1['outcome'], "LastUnit run {$run} w1 error: ".($r1['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r2['outcome'], "LastUnit run {$run} w2 error: ".($r2['exceptionMessage'] ?? ''));
 
             $statuses = [$r1['status'], $r2['status']];
             sort($statuses);
@@ -718,8 +719,8 @@ final class CheckoutBoundaryTest extends TestCase
 
             self::assertNotSame($r1['pgPid'], $r2['pgPid'], "SameKey run {$run}: distinct PG PIDs required.");
             self::assertGreaterThan(0.0, self::overlapMs($r1, $r2), "SameKey run {$run}: workers must overlap.");
-            self::assertSame('ok', $r1['outcome'], "SameKey run {$run} w1 error: " . ($r1['exceptionMessage'] ?? ''));
-            self::assertSame('ok', $r2['outcome'], "SameKey run {$run} w2 error: " . ($r2['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r1['outcome'], "SameKey run {$run} w1 error: ".($r1['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r2['outcome'], "SameKey run {$run} w2 error: ".($r2['exceptionMessage'] ?? ''));
             self::assertSame(PlacementReceipt::STATUS_PLACED, $r1['status']);
             self::assertSame(PlacementReceipt::STATUS_PLACED, $r2['status']);
             self::assertSame($r1['orderId'], $r2['orderId']);
@@ -756,8 +757,8 @@ final class CheckoutBoundaryTest extends TestCase
 
             self::assertNotSame($r1['pgPid'], $r2['pgPid']);
             self::assertGreaterThan(0.0, self::overlapMs($r1, $r2));
-            self::assertSame('ok', $r1['outcome'], "TwoKeys run {$run} w1 error: " . ($r1['exceptionMessage'] ?? ''));
-            self::assertSame('ok', $r2['outcome'], "TwoKeys run {$run} w2 error: " . ($r2['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r1['outcome'], "TwoKeys run {$run} w1 error: ".($r1['exceptionMessage'] ?? ''));
+            self::assertSame('ok', $r2['outcome'], "TwoKeys run {$run} w2 error: ".($r2['exceptionMessage'] ?? ''));
 
             $statuses = [$r1['status'], $r2['status']];
             sort($statuses);
@@ -1089,7 +1090,7 @@ PHP;
             fclose($pipes[1]);
             fclose($pipes[2]);
             proc_close($proc);
-            self::fail('Fence holder failed before READY: ' . $stderr);
+            self::fail('Fence holder failed before READY: '.$stderr);
         }
 
         $actionResult = $action();
@@ -1150,7 +1151,7 @@ PHP;
      */
     private function runConfirmBarrierPair(array $w1, array $w2): array
     {
-        $barrierDir = sys_get_temp_dir() . '/t14-barrier-' . bin2hex(random_bytes(6));
+        $barrierDir = sys_get_temp_dir().'/t14-barrier-'.bin2hex(random_bytes(6));
         mkdir($barrierDir, 0775, true);
 
         $w1['barrierDir'] = $barrierDir;
@@ -1163,14 +1164,14 @@ PHP;
             $p2 = $this->startConfirmWorker($w2);
 
             $deadline = hrtime(true) + 15_000_000_000;
-            while (! is_file($barrierDir . '/ready.1') || ! is_file($barrierDir . '/ready.2')) {
+            while (! is_file($barrierDir.'/ready.1') || ! is_file($barrierDir.'/ready.2')) {
                 $p1->checkTimeout();
                 $p2->checkTimeout();
-                if (! $p1->isRunning() && ! is_file($barrierDir . '/ready.1')) {
-                    throw new RuntimeException('Confirm worker 1 exited before barrier: ' . $p1->getErrorOutput() . $p1->getOutput());
+                if (! $p1->isRunning() && ! is_file($barrierDir.'/ready.1')) {
+                    throw new RuntimeException('Confirm worker 1 exited before barrier: '.$p1->getErrorOutput().$p1->getOutput());
                 }
-                if (! $p2->isRunning() && ! is_file($barrierDir . '/ready.2')) {
-                    throw new RuntimeException('Confirm worker 2 exited before barrier: ' . $p2->getErrorOutput() . $p2->getOutput());
+                if (! $p2->isRunning() && ! is_file($barrierDir.'/ready.2')) {
+                    throw new RuntimeException('Confirm worker 2 exited before barrier: '.$p2->getErrorOutput().$p2->getOutput());
                 }
                 if (hrtime(true) > $deadline) {
                     throw new RuntimeException('Timeout waiting for confirm workers at barrier.');
@@ -1178,16 +1179,16 @@ PHP;
                 usleep(1000);
             }
 
-            file_put_contents($barrierDir . '/go', "go\n");
+            file_put_contents($barrierDir.'/go', "go\n");
 
             $p1->wait();
             $p2->wait();
 
             if (! $p1->isSuccessful()) {
-                throw new RuntimeException('Confirm worker 1 failed: ' . $p1->getErrorOutput() . $p1->getOutput());
+                throw new RuntimeException('Confirm worker 1 failed: '.$p1->getErrorOutput().$p1->getOutput());
             }
             if (! $p2->isSuccessful()) {
-                throw new RuntimeException('Confirm worker 2 failed: ' . $p2->getErrorOutput() . $p2->getOutput());
+                throw new RuntimeException('Confirm worker 2 failed: '.$p2->getErrorOutput().$p2->getOutput());
             }
 
             return [
@@ -1200,7 +1201,7 @@ PHP;
                     $proc->stop(1);
                 }
             }
-            foreach (glob($barrierDir . '/*') ?: [] as $file) {
+            foreach (glob($barrierDir.'/*') ?: [] as $file) {
                 @unlink($file);
             }
             @rmdir($barrierDir);
@@ -1212,7 +1213,7 @@ PHP;
      */
     private function startConfirmWorker(array $spec): Process
     {
-        $process = new Process([PHP_BINARY, __DIR__ . '/confirm_worker.php'], getcwd() ?: null);
+        $process = new Process([PHP_BINARY, __DIR__.'/confirm_worker.php'], getcwd() ?: null);
         $process->setInput(json_encode($spec, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $process->setTimeout(30);
         $process->start();

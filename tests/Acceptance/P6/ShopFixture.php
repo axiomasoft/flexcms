@@ -24,6 +24,9 @@ use Commerz\Inventory\Stock\Data\ReceiveStock;
 use Commerz\Measures\LocalizedText;
 use Commerz\Money\Currency;
 use Commerz\Money\Money;
+use Commerz\Ports\Delivery\Data\Address;
+use Commerz\Ports\Delivery\Data\PickupPointDestination;
+use Commerz\Ports\Delivery\Enums\DeliveryMode;
 use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\CreatePriceList;
 use Commerz\Pricing\Prices\Data\SetPrice;
@@ -63,14 +66,23 @@ use RuntimeException;
 final class ShopFixture
 {
     public const string CURRENCY = 'RUB';
+
     public const string LOCALE = 'ru';
+
     public const int UNIT_PRICE_MINOR = 129900;
+
     public const string LOCAL_PICKUP_METHOD = 'pickup';
+
     public const string PICKUP_POINT_METHOD = 'pudo';
+
     public const string COURIER_METHOD = 'courier';
+
     public const string POINT_PROVIDER = 'local';
+
     public const string LOCAL_POINT_CODE = 'p1';
+
     public const string PUDO_POINT_CODE = 'p2';
+
     public const string DISPOSABLE_MARKER = 'p6-disposable-stand';
 
     /** @var list<string> */
@@ -235,12 +247,12 @@ final class ShopFixture
         }
 
         $root = getcwd();
-        if (! is_string($root) || ! is_file($root . '/bootstrap/app.php')) {
+        if (! is_string($root) || ! is_file($root.'/bootstrap/app.php')) {
             throw new RuntimeException('Store application root with bootstrap/app.php is required in cwd.');
         }
 
-        require_once $root . '/vendor/autoload.php';
-        $app = require $root . '/bootstrap/app.php';
+        require_once $root.'/vendor/autoload.php';
+        $app = require $root.'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
 
         if (! $app->environment('testing') || DB::connection()->getDriverName() !== 'pgsql') {
@@ -321,8 +333,8 @@ final class ShopFixture
         ));
 
         if ($tables !== []) {
-            $quoted = array_map(static fn (string $table): string => '"' . $table . '"', $tables);
-            DB::statement('TRUNCATE TABLE ' . implode(', ', $quoted) . ' RESTART IDENTITY');
+            $quoted = array_map(static fn (string $table): string => '"'.$table.'"', $tables);
+            DB::statement('TRUNCATE TABLE '.implode(', ', $quoted).' RESTART IDENTITY');
         }
 
         DB::statement('ALTER SEQUENCE IF EXISTS cmz_order_number_seq RESTART WITH 1');
@@ -384,7 +396,7 @@ final class ShopFixture
             self::LOCAL_POINT_CODE,
             $ru('Пункт 1'),
             self::pointAddress('Проезд Макетов, 1'),
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::LocalPickup,
+            DeliveryMode::LocalPickup,
             openingHours: '10–18',
         ));
 
@@ -393,7 +405,7 @@ final class ShopFixture
             self::PUDO_POINT_CODE,
             $ru('Пункт 2'),
             self::pointAddress('Проезд Макетов, 2'),
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::PickupPoint,
+            DeliveryMode::PickupPoint,
             openingHours: '10–18',
         ));
 
@@ -407,7 +419,7 @@ final class ShopFixture
             'manual',
             [$channel],
             $zeroRate,
-            mode: \Commerz\Ports\Delivery\Enums\DeliveryMode::LocalPickup,
+            mode: DeliveryMode::LocalPickup,
         ));
 
         $pudoMethod = Shipping::methods()->create(new CreateMethod(
@@ -416,7 +428,7 @@ final class ShopFixture
             'manual',
             [$channel],
             $zeroRate,
-            mode: \Commerz\Ports\Delivery\Enums\DeliveryMode::PickupPoint,
+            mode: DeliveryMode::PickupPoint,
         ));
 
         $courierMethod = Shipping::methods()->create(new CreateMethod(
@@ -425,7 +437,7 @@ final class ShopFixture
             'manual',
             [$channel],
             $zeroRate,
-            mode: \Commerz\Ports\Delivery\Enums\DeliveryMode::Shipping,
+            mode: DeliveryMode::Shipping,
         ));
 
         return new self(
@@ -447,14 +459,14 @@ final class ShopFixture
         return CommerceContext::for($this->channelId, Currency::of(self::CURRENCY), self::LOCALE);
     }
 
-    public static function pointAddress(string $streetLine = 'Проезд Макетов, 1'): \Commerz\Ports\Delivery\Data\Address
+    public static function pointAddress(string $streetLine = 'Проезд Макетов, 1'): Address
     {
-        return new \Commerz\Ports\Delivery\Data\Address('RU', city: 'Тестград', lines: [$streetLine]);
+        return new Address('RU', city: 'Тестград', lines: [$streetLine]);
     }
 
-    public static function syntheticBuyerAddress(): \Commerz\Ports\Delivery\Data\Address
+    public static function syntheticBuyerAddress(): Address
     {
-        return new \Commerz\Ports\Delivery\Data\Address(
+        return new Address(
             'RU',
             city: 'Тестград',
             postalCode: '101000',
@@ -473,10 +485,10 @@ final class ShopFixture
 
     public function selectLocalPickup(CartId $cartId, string $provider = self::POINT_PROVIDER, string $code = self::LOCAL_POINT_CODE, string $street = 'Проезд Макетов, 1'): CartView
     {
-        $point = new \Commerz\Ports\Delivery\Data\PickupPointDestination(
+        $point = new PickupPointDestination(
             $code,
             $provider,
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::LocalPickup,
+            DeliveryMode::LocalPickup,
             self::pointAddress($street),
             name: 'Пункт 1',
         );
@@ -484,17 +496,17 @@ final class ShopFixture
         return Sales::carts()->selectDelivery(new SelectDelivery(
             $cartId,
             self::LOCAL_PICKUP_METHOD,
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::LocalPickup,
+            DeliveryMode::LocalPickup,
             $point,
         ));
     }
 
     public function selectPickupPoint(CartId $cartId, string $provider = self::POINT_PROVIDER, string $code = self::PUDO_POINT_CODE, string $street = 'Проезд Макетов, 2'): CartView
     {
-        $point = new \Commerz\Ports\Delivery\Data\PickupPointDestination(
+        $point = new PickupPointDestination(
             $code,
             $provider,
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::PickupPoint,
+            DeliveryMode::PickupPoint,
             self::pointAddress($street),
             name: 'Пункт 2',
         );
@@ -502,7 +514,7 @@ final class ShopFixture
         return Sales::carts()->selectDelivery(new SelectDelivery(
             $cartId,
             self::PICKUP_POINT_METHOD,
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::PickupPoint,
+            DeliveryMode::PickupPoint,
             $point,
         ));
     }
@@ -514,7 +526,7 @@ final class ShopFixture
         return Sales::carts()->selectDelivery(new SelectDelivery(
             $cartId,
             self::COURIER_METHOD,
-            \Commerz\Ports\Delivery\Enums\DeliveryMode::Shipping,
+            DeliveryMode::Shipping,
         ));
     }
 }

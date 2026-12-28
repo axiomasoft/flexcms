@@ -4,20 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
-use FlexCMS\Delivery\Trust\Data\{ReleaseExpectation, VerificationPurpose};
-use FlexCMS\Delivery\Trust\{EnvelopeVerifier, ReleaseVerifier};
+use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
+use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
+use FlexCMS\Delivery\Trust\EnvelopeVerifier;
+use FlexCMS\Delivery\Trust\ReleaseVerifier;
+use FlexCMS\Release\LocalAutoload;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Trust/autoload.php';
+if (! class_exists(CanonicalJson::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 
 /** Read-only gate for the manual browser journey in SiteAuthoring.md. No application fixtures. */
 final class SiteAuthoringTest extends TestCase
 {
     private const PRODUCT = 'de6dfd21ef0ec7185837b1bf337f69ab2cc76571';
+
     private const ARCHIVES = [
         'cms' => '6f7e20e7a6aba6a6c1aec10d6e50e99be2a52d21784e9b9e40f0b6eb5e9aab11',
         'store' => '7d89290ffdbd065a75d628617de8b62315e0c76872ff1ddc399aaa74ebec53ea',
@@ -27,16 +35,18 @@ final class SiteAuthoringTest extends TestCase
     {
         $profile = (string) getenv('PROFILE');
         self::assertContains($profile, array_keys(self::ARCHIVES));
+
         return $profile;
     }
 
     private function json(string $path): array
     {
         self::assertFileIsReadable($path);
+
         return json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    public function testPinnedPairSignatureTreeAndC3(): void
+    public function test_pinned_pair_signature_tree_and_c3(): void
     {
         $profile = $this->profile();
         $handoff = $this->json('/t43/handoff.json');
@@ -51,12 +61,12 @@ final class SiteAuthoringTest extends TestCase
             $verifier->verify(file_get_contents($directory.'/manifest.json'), VerificationPurpose::Release),
             new ReleaseExpectation($profile === 'store' ? 'flexstore' : 'flexcms', $profile,
                 ['php' => '8.5', 'laravel' => 13, 'postgresql' => 17, 'os' => 'linux', 'architecture' => php_uname('m')],
-                new \DateTimeImmutable(), desiredRelease: 'b1'),
+                new \DateTimeImmutable, desiredRelease: 'b1'),
         );
         self::assertSame(self::PRODUCT, $release->sourceCommit);
         self::assertSame(self::ARCHIVES[$profile], $release->artifactDigest);
         self::assertSame(hash_file('sha256', $directory.'/plan.json'), $release->packageSetDigest);
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         self::assertTrue($zip->open($directory.'/application.zip', ZipArchive::CHECKCONS));
         try {
             $tree = $this->json($directory.'/tree.json');
@@ -92,7 +102,7 @@ final class SiteAuthoringTest extends TestCase
         }
     }
 
-    public function testAuthoringStartsWithEmptyDatabasesOrOnlyInstallerOutput(): void
+    public function test_authoring_starts_with_empty_databases_or_only_installer_output(): void
     {
         $profile = $this->profile();
         $phase = (string) getenv('T44_PHASE');
@@ -117,6 +127,7 @@ final class SiteAuthoringTest extends TestCase
             self::assertNotSame($identities['app'], $identities['control']);
             if ($phase === 'empty') {
                 self::assertDirectoryDoesNotExist('/site/current');
+
                 return;
             }
             $app = $connections['app'];

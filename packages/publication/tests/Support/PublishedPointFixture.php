@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use FlexCMS\Sites\{Denied, SiteKey, SiteScope};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteKey;
+use FlexCMS\Sites\SiteScope;
 
 final class PublishedPointFixture
 {
     public const string CANARY = '__CN_CLOSED__&/42';
+
     public int $closedReads = 0;
+
     public array $selections = [];
 
     public function __construct(
@@ -22,14 +26,14 @@ final class PublishedPointFixture
     public function read(SiteScope $scope, array $ids, array $columns): array
     {
         $first = $scope->key() == $this->s1;
-        if (!$first && $scope->key() != $this->s2) {
+        if (! $first && $scope->key() != $this->s2) {
             throw new Denied('hidden', 404);
         }
         if ($this->generation !== 'g41') {
             throw new Denied('unavailable', 503);
         }
         if (in_array('internal', $columns, true)) {
-            ++$this->closedReads;
+            $this->closedReads++;
             throw new \LogicException('closed_column');
         }
         if ($columns !== ['id', 'title', 'address']) {

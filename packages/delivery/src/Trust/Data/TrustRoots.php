@@ -97,9 +97,15 @@ final readonly class TrustRoots
         return $this->keysByKid[$kid] ?? null;
     }
 
+    /** @return non-empty-string */
     public function rawRootPublicKey(): string
     {
-        return CanonicalJson::decodeBase64Strict($this->rootPublicKeyB64, 'rootPublicKeyB64');
+        $raw = CanonicalJson::decodeBase64Strict($this->rootPublicKeyB64, 'rootPublicKeyB64');
+        if ($raw === '' || strlen($raw) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+            throw new TrustException('invalid_public_key_length', 'trust_roots', 'Root Ed25519 public key must be 32 bytes.', 400);
+        }
+
+        return $raw;
     }
 
     /**

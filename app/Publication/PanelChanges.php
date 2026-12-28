@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
-use FlexCMS\Content\Documents\{DocumentKey, PageBody, RevisionKey, SectionBody};
+use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\SectionBody;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\PrepareImages;
-use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Content\{SealRequest, SealRevision};
-use FlexCMS\MediaPublication\{GrantRef, PreparedGrant};
-use FlexCMS\Publication\Data\{ChangeSet, Manifest};
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
+use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Publication\BlockSnapshotRegistry;
+use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
+use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\{SiteScope, Viewer};
-use Studio\Pickup\Queries\CollectionKey;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 final readonly class PanelChanges
 {
     public function __construct(
-        private DocumentRows $rows,
+        private DocumentRepository $rows,
         private SealRevision $seal,
         private PrepareImages $images,
         private BlockRegistry $registry,
@@ -28,24 +39,33 @@ final readonly class PanelChanges
     /** @return list<string> */
     public static function locales(SiteScope $site, ?Manifest $base): array
     {
-        return array_values(array_unique([$site->locale, ...($base?->supportedLocales ?: ['ru', 'en'])]));
+        $supported = $base instanceof Manifest && $base->supportedLocales !== [] ? $base->supportedLocales : ['ru', 'en'];
+
+        return array_values(array_unique([$site->locale, ...$supported]));
     }
 
-    /** @return array{DocumentKey, string} */
+    /**
+     * @param  list<string>  $locales
+     * @return array{DocumentKey, string}
+     */
     private function selection(SiteScope $site, array $locales, mixed $choice): array
     {
-        if (!is_string($choice) || !preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match)
-            || !in_array($match[2], $locales, true)) {
+        if (! is_string($choice) || preg_match('/^([^:]+):([^:]+):([1-9][0-9]*)$/D', $choice, $match) !== 1
+            || ! in_array($match[2], $locales, true)) {
             throw new PublicationException('invalid_selection');
         }
+
         return [new DocumentKey($site, $match[1], $match[2]), $match[3]];
     }
 
-    /** @param list<string> $drafts  @param list<string> $withdraw */
+    /**
+     * @param  list<string>  $drafts
+     * @param  list<string>  $withdraw
+     */
     public function drafts(SiteScope $site, Viewer $viewer, ?Manifest $base, string $theme, array $drafts, array $withdraw): ChangeSet
     {
-        if (!isset($this->registry->themes[$theme]) || !array_is_list($drafts) || !array_is_list($withdraw)
-            || (!$drafts && !$withdraw && (!$base || $theme === $base->theme))) {
+        if (! isset($this->registry->themes[$theme])
+            || ($drafts === [] && $withdraw === [] && (! $base instanceof Manifest || $theme === $base->theme))) {
             throw new PublicationException('invalid_selection');
         }
 
@@ -54,7 +74,10 @@ final readonly class PanelChanges
         foreach ($this->rows->sectionIds($site) as $id) {
             foreach ($base->nodes[$id] ?? [] as $locale => $revision) {
                 $key = new RevisionKey(new DocumentKey($site, $id, $locale), $revision);
-                $sections[$locale][$id] = $this->rows->read($site, $key)->body->values;
+                $body = $this->rows->read($site, $key)->body;
+                if ($body instanceof SectionBody) {
+                    $sections[$locale][$id] = $body->values;
+                }
             }
         }
         foreach ($drafts as $choice) {
@@ -63,7 +86,7 @@ final readonly class PanelChanges
                 throw new PublicationException('invalid_selection');
             }
             $draft = $this->rows->readDraft($site, $key);
-            if ($draft === null || (string) $draft->version !== $version) {
+            if (! $draft instanceof DraftDocument || (string) $draft->version !== $version) {
                 throw new PublicationException('stale_draft', 409);
             }
             $selected[$key->storageKey()] = $draft;
@@ -83,49 +106,77 @@ final readonly class PanelChanges
                 throw new PublicationException('stale_revision', 409);
             }
             $key = new RevisionKey($document, $revision);
-            if (!$this->rows->read($site, $key)->body instanceof PageBody) {
+            if (! $this->rows->read($site, $key)->body instanceof PageBody) {
                 throw new PublicationException('invalid_withdrawal');
             }
             $removed[$id][$locale] = $key->revision;
         }
 
         $defaults = EffectiveValuesResolver::resolveThemeDefaults($this->registry, $theme);
-        $revisions = $grants = $snapshots = [];
+        $revisions = [];
+        /** @var list<PreparedGrant> $grants */
+        $grants = [];
+        /** @var array<string, array<string, mixed>> $snapshots */
+        $snapshots = [];
         foreach ($selected as $draft) {
             $id = $draft->key->nodeId;
             $locale = $draft->key->locale;
             $key = $this->seal->handle($site, $viewer, new SealRequest($id, $locale, $draft->version),
-                $sections[$locale] ?? [], $base?->lockedValues ?? [], $defaults);
+                $sections[$locale] ?? [], $base->lockedValues ?? [], $defaults);
             $revisions[$id][$locale] = $key->revision;
-            if (!$draft->body instanceof PageBody) {
+            if (! $draft->body instanceof PageBody) {
                 continue;
             }
             // Conversion and snapshot preparation run after SealRevision has committed.
             $references = $this->rows->readReferences($site, $key);
             if (in_array('file', array_column($references->entries, 'kind'), true)) {
-                array_push($grants, ...$this->images->handle($site, $viewer, $key));
+                foreach ($this->images->handle($site, $viewer, $key) as $grant) {
+                    if ($grant instanceof PreparedGrant) {
+                        $grants[] = $grant;
+                    }
+                }
             }
             $page = $this->rows->read($site, $key);
-            foreach ($this->collections($page->body->slots) as $name) {
-                // Content preview uses c1 for the first city collection. Keep its assigned city on edits.
-                $city = $base?->snapshots[$name]['collection']['cityId'] ?? 'c1';
-                $snapshots[$name] ??= app(StudioPoints::class)->prepare($site, $viewer, new CollectionKey($city))->toArray();
+            if (! $page->body instanceof PageBody) {
+                continue;
+            }
+            $snapshotRegistry = app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null;
+            foreach ($this->collections($page->body->slots, $snapshotRegistry) as [$provider, $name]) {
+                $prepared = $provider->prepareSnapshot($site, $viewer, $name, $base);
+                if ($prepared !== null) {
+                    $snapshots[$name] ??= $prepared;
+                }
             }
         }
+        $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
+            ? app(ReservedSubtreeRegistry::class)->all()
+            : [];
+
         return new ChangeSet($base?->generation, $revisions, $snapshots, $grants, $theme, $this->registry->releaseId,
-            reservedSubtrees: ['/shop'], supportedLocales: $locales,
+            reservedSubtrees: $reservedSubtrees, supportedLocales: $locales,
             withdrawals: $removed);
     }
 
-    /** Includes implicit collection defaults on nested blocks. */
-    private function collections(array $slots): \Generator
+    /**
+     * Includes implicit collection defaults on nested blocks.
+     *
+     * @param  array<string, Slot>  $slots
+     * @return \Generator<int, array{0: BlockSnapshotProvider, 1: string}>
+     */
+    private function collections(array $slots, ?BlockSnapshotRegistry $registry): \Generator
     {
+        if (! $registry instanceof BlockSnapshotRegistry) {
+            return;
+        }
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {
-                if ($placement->type === 'studio.pickup-points') {
-                    yield $placement->overrides['collection'] ?? 'city';
+                $provider = $registry->forBlock($placement->type);
+                if ($provider instanceof BlockSnapshotProvider) {
+                    foreach ($provider->requiredCollections($placement) as $col) {
+                        yield [$provider, $col];
+                    }
                 }
-                yield from $this->collections($placement->slots);
+                yield from $this->collections($placement->slots, $registry);
             }
         }
     }
@@ -142,13 +193,17 @@ final readonly class PanelChanges
             }
         }
         // Recheck the exact historical grants through Publication. Never mint a replacement for a revoked use.
-        $grants = array_map(static fn (array $g) => new PreparedGrant(
+        $grants = array_map(static fn (array $g): PreparedGrant => new PreparedGrant(
             new GrantRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
             $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
         ), $source->grants);
 
+        $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
+            ? app(ReservedSubtreeRegistry::class)->all()
+            : [];
+
         return new ChangeSet($base->generation, $source->nodes, $source->snapshots, $grants,
-            $source->theme, $source->release, purpose: 'rollback', reservedSubtrees: ['/shop'],
+            $source->theme, $source->release, purpose: 'rollback', reservedSubtrees: $reservedSubtrees,
             supportedLocales: $base->supportedLocales, withdrawals: $removed);
     }
 }

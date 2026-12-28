@@ -4,33 +4,52 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
+use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 final class RequestInstall
 {
-    /** The signed server confirmation pins purchase, version, scope and initiating member. */
+    /**
+     * The signed server confirmation pins purchase, version, scope and initiating member.
+     *
+     * @param  array<string, mixed>  $input
+     */
     public function handle(SiteScope $site, Viewer $viewer, array $input): string
     {
-        return Access::write($site, $viewer, 'install', function ($release) use ($site, $input) {
+        $operation = $input['operation'] ?? null;
+        if (! is_string($operation)) {
+            throw new Denied('invalid', 422);
+        }
+
+        return Access::write($site, $viewer, 'install', function (string $release) use ($site, $input, $operation): string {
             $row = self::intent($site, $input, 'install', $release);
             $inserted = DB::table('ext_requests')->insertOrIgnore($row);
-            if (!$inserted) {
+            if ($inserted === 0) {
                 self::replay($row);
-                return $input['operation'];
+
+                return $operation;
             }
             Catalog::confirm($site, (object) $row, $release);
-            return $input['operation'];
+
+            return $operation;
         });
     }
 
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     public static function intent(SiteScope $site, array $input, string $action, string $release): array
     {
-        $user = auth()->user();
-        if ($input['identity'] !== $user->getAuthIdentifier() || $input['action'] !== $action
-            || $input['release'] !== $release) {
+        $user = SiteUser::fromGuard();
+        if (! $user instanceof SiteUser || ($input['identity'] ?? null) !== $user->getAuthIdentifier()
+            || ($input['action'] ?? null) !== $action || ($input['release'] ?? null) !== $release) {
             throw new Denied('stale', 409);
         }
+
         return $site->key()->columns() + [
             'operation_key' => $input['operation'], 'action' => $action,
             'subject_id' => $user->principalId(), 'member_version' => $user->version,
@@ -42,12 +61,13 @@ final class RequestInstall
         ];
     }
 
+    /** @param array<string, mixed> $row */
     public static function replay(array $row): void
     {
         $match = array_intersect_key($row, array_flip([
             'installation_id', 'site_id', 'action', 'operation_key', 'subject_id', 'input_hash',
         ]));
-        if (!DB::table('ext_requests')->where($match)->exists()) {
+        if (! DB::table('ext_requests')->where($match)->exists()) {
             throw new Denied('conflict', 409);
         }
     }

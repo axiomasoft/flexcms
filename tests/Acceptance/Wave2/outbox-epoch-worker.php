@@ -9,7 +9,9 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 require_once getcwd().'/vendor/autoload.php';
-require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
+if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+    require_once getcwd().'/bootstrap/local-autoload.php';
+}
 
 $app = require getcwd().'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
@@ -24,7 +26,7 @@ if ($input['first']) {
     // Stop after the signed GET and both row locks. Only release when PostgreSQL
     // confirms that the other backend is actually waiting on this transaction.
     $db->listen(static function (QueryExecuted $query) use ($db, $input, $pid): void {
-        if (!str_contains($query->sql, 'cmz_outbox_messages') || !str_contains($query->sql, 'for update')) {
+        if (! str_contains($query->sql, 'cmz_outbox_messages') || ! str_contains($query->sql, 'for update')) {
             return;
         }
         file_put_contents($input['ready'], (string) $pid);

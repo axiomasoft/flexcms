@@ -290,7 +290,7 @@ final readonly class Field
 
     private static function validate(self $field): void
     {
-        if (! preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/', $field->id)) {
+        if (preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/', $field->id) !== 1) {
             throw new SchemaCompileException(
                 'invalid_field_id',
                 "Field ID '{$field->id}' must be a stable dot-separated lowercase identifier.",
@@ -323,7 +323,7 @@ final readonly class Field
         }
 
         foreach ($field->columns as $col) {
-            if (! preg_match('/^[a-z][a-z0-9_]{0,62}$/', $col) || strlen($col) > 63) {
+            if (preg_match('/^[a-z][a-z0-9_]{0,62}$/', $col) !== 1 || strlen($col) > 63) {
                 throw new SchemaCompileException(
                     'invalid_identifier',
                     "Column identifier '{$col}' on field '{$field->id}' is invalid or exceeds 63 bytes.",
@@ -340,7 +340,7 @@ final readonly class Field
             );
         }
 
-        if ($field->exposeAs !== null && ! preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,62}$/', $field->exposeAs)) {
+        if ($field->exposeAs !== null && preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,62}$/', $field->exposeAs) !== 1) {
             throw new SchemaCompileException(
                 'invalid_public_field',
                 "Public field projection '{$field->exposeAs}' on '{$field->id}' is invalid.",

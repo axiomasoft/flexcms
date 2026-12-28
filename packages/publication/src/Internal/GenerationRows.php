@@ -6,6 +6,8 @@ namespace FlexCMS\Publication\Internal;
 
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
+use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\Manifest;
@@ -20,11 +22,13 @@ use Illuminate\Support\Facades\DB;
  * Low-level PostgreSQL repository owned exclusively by CMS Publication (`pub_generations`, `pub_heads`, `pub_routes`).
  * Every query is strictly scoped by (installation_id, site_id) from a verified SiteScope.
  */
-class GenerationRows
+class GenerationRows implements GenerationRepository
 {
+    /** @param iterable<PublicationGuard> $guards */
     public function __construct(
         private readonly ?ConnectionInterface $connection = null,
-        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder(),
+        private readonly StrictJsonDecoder $jsonDecoder = new StrictJsonDecoder,
+        private readonly iterable $guards = [],
     ) {}
 
     public function db(): ConnectionInterface
@@ -59,7 +63,7 @@ class GenerationRows
         return new GenerationRef(
             $scope->installationId,
             $scope->siteId,
-            $row->generation !== null ? (int) $row->generation : null,
+            self::nullableInt($row->generation),
         );
     }
 
@@ -82,8 +86,17 @@ class GenerationRows
         return new GenerationRef(
             $scope->installationId,
             $scope->siteId,
-            $row->generation !== null ? (int) $row->generation : null,
+            self::nullableInt($row->generation),
         );
+    }
+
+    public function sharedLockHead(SiteScope $scope): void
+    {
+        $this->db()->table('pub_heads')
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->siteId)
+            ->sharedLock()
+            ->first(['generation']);
     }
 
     public function load(SiteScope $scope, GenerationRef $ref): ?Manifest
@@ -105,9 +118,9 @@ class GenerationRows
             throw new PublicationException('generation_not_found', 404, "Generation {$ref->generation} not found.");
         }
 
-        $decoded = $this->jsonDecoder->decodeObject((string) $row->manifest);
+        $decoded = $this->jsonDecoder->decodeObject(self::str($row->manifest));
         $manifest = Manifest::fromArray($decoded);
-        if (!hash_equals((string) $row->manifest_hash, $manifest->manifestHash)) {
+        if (! hash_equals(self::str($row->manifest_hash), $manifest->manifestHash)) {
             throw new PublicationException('corrupt_manifest', 500, 'Stored manifest_hash mismatch.');
         }
 
@@ -139,16 +152,16 @@ class GenerationRows
         }
 
         return [
-            'generation' => (int) $row->generation,
-            'base_generation' => $row->base_generation !== null ? (int) $row->base_generation : null,
-            'operation_key' => (string) $row->operation_key,
-            'input_hash' => (string) $row->input_hash,
-            'subject_id' => (string) $row->subject_id,
-            'impact_hash' => (string) $row->impact_hash,
-            'manifest' => $this->jsonDecoder->decodeObject((string) $row->manifest),
-            'manifest_hash' => (string) $row->manifest_hash,
-            'event_id' => (string) $row->event_id,
-            'created_at' => (string) $row->created_at,
+            'generation' => self::int($row->generation),
+            'base_generation' => self::nullableInt($row->base_generation),
+            'operation_key' => self::str($row->operation_key),
+            'input_hash' => self::str($row->input_hash),
+            'subject_id' => self::str($row->subject_id),
+            'impact_hash' => self::str($row->impact_hash),
+            'manifest' => $this->jsonDecoder->decodeObject(self::str($row->manifest)),
+            'manifest_hash' => self::str($row->manifest_hash),
+            'event_id' => self::str($row->event_id),
+            'created_at' => self::str($row->created_at),
         ];
     }
 
@@ -210,6 +223,10 @@ class GenerationRows
      */
     public function advance(SiteScope $scope, ExpectedHead $expected, Manifest $manifest): bool
     {
+        foreach ($this->guards as $guard) {
+            $guard->assertCanAdvance($scope, $expected, $manifest);
+        }
+
         $rows = $this->db()->select(
             'UPDATE pub_heads SET generation = ?
               WHERE installation_id = ? AND site_id = ?
@@ -223,7 +240,7 @@ class GenerationRows
             ],
         );
 
-        return count($rows) === 1 && (int) $rows[0]->generation === $manifest->generation;
+        return count($rows) === 1 && is_object($rows[0]) && property_exists($rows[0], 'generation') && self::int($rows[0]->generation) === $manifest->generation;
     }
 
     /**
@@ -270,12 +287,12 @@ class GenerationRows
         }
 
         return [
-            'generation' => (int) $row->generation,
-            'locale' => (string) $row->locale,
-            'kind' => (string) $row->kind,
-            'owner' => (string) $row->owner,
-            'target' => (string) $row->target,
-            'canonical_path' => $row->canonical_path !== null ? (string) $row->canonical_path : null,
+            'generation' => self::int($row->generation),
+            'locale' => self::str($row->locale),
+            'kind' => self::str($row->kind),
+            'owner' => self::str($row->owner),
+            'target' => self::str($row->target),
+            'canonical_path' => $row->canonical_path !== null ? self::str($row->canonical_path) : null,
         ];
     }
 
@@ -300,13 +317,13 @@ class GenerationRows
             return false;
         }
 
-        $grants = json_decode((string) $row->grants_json, true, flags: JSON_THROW_ON_ERROR);
-        if (!is_array($grants)) {
+        $grants = json_decode(self::str($row->grants_json), true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($grants)) {
             return false;
         }
 
         foreach ($grants as $entry) {
-            if (!is_array($entry)) {
+            if (! is_array($entry)) {
                 continue;
             }
             if (($entry['grantId'] ?? null) !== $key->grantId) {
@@ -339,8 +356,11 @@ class GenerationRows
         );
 
         foreach ($rows as $row) {
-            $grants = json_decode((string) $row->grants_json, true, flags: JSON_THROW_ON_ERROR);
-            if (!is_array($grants)) {
+            if (! is_object($row) || ! property_exists($row, 'grants_json')) {
+                continue;
+            }
+            $grants = json_decode(self::str($row->grants_json), true, flags: JSON_THROW_ON_ERROR);
+            if (! is_array($grants)) {
                 continue;
             }
             foreach ($grants as $entry) {
@@ -356,43 +376,58 @@ class GenerationRows
     /** @return list<array<string, mixed>> */
     public function listGenerations(SiteScope $scope): array
     {
-        return $this->db()->table('pub_generations')
+        return array_values($this->db()->table('pub_generations')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->siteId)
             ->orderBy('generation')
             ->get(['generation', 'base_generation', 'operation_key', 'subject_id', 'impact_hash', 'manifest_hash', 'event_id', 'created_at'])
-            ->map(static fn ($r): array => [
-                'generation' => (int) $r->generation,
-                'base_generation' => $r->base_generation !== null ? (int) $r->base_generation : null,
-                'operation_key' => (string) $r->operation_key,
-                'subject_id' => (string) $r->subject_id,
-                'impact_hash' => (string) $r->impact_hash,
-                'manifest_hash' => (string) $r->manifest_hash,
-                'event_id' => (string) $r->event_id,
-                'created_at' => (string) $r->created_at,
+            ->map(static fn (object $r): array => [
+                'generation' => self::int($r->generation),
+                'base_generation' => self::nullableInt($r->base_generation),
+                'operation_key' => self::str($r->operation_key),
+                'subject_id' => self::str($r->subject_id),
+                'impact_hash' => self::str($r->impact_hash),
+                'manifest_hash' => self::str($r->manifest_hash),
+                'event_id' => self::str($r->event_id),
+                'created_at' => self::str($r->created_at),
             ])
-            ->all();
+            ->all());
     }
 
     /** @return list<array<string, mixed>> */
     public function listRoutesForGeneration(SiteScope $scope, int $generation): array
     {
-        return $this->db()->table('pub_routes')
+        return array_values($this->db()->table('pub_routes')
             ->where('installation_id', $scope->installationId)
             ->where('site_id', $scope->siteId)
             ->where('generation', $generation)
             ->orderBy('locale')
             ->orderBy('normalized_path')
             ->get()
-            ->map(static fn ($r): array => [
-                'locale' => (string) $r->locale,
-                'generation' => (int) $r->generation,
-                'normalized_path' => (string) $r->normalized_path,
-                'owner' => (string) $r->owner,
-                'target' => (string) $r->target,
-                'kind' => (string) $r->kind,
+            ->map(static fn (object $r): array => [
+                'locale' => self::str($r->locale),
+                'generation' => self::int($r->generation),
+                'normalized_path' => self::str($r->normalized_path),
+                'owner' => self::str($r->owner),
+                'target' => self::str($r->target),
+                'kind' => self::str($r->kind),
                 'indexable' => (bool) $r->indexable,
             ])
-            ->all();
+            ->all());
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) ? (int) $value : 0;
+    }
+
+    private static function nullableInt(mixed $value): ?int
+    {
+        return $value === null ? null : self::int($value);
     }
 }

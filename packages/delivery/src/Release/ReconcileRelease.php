@@ -15,14 +15,14 @@ use FlexCMS\Delivery\Release\Data\ReleaseReport;
 final readonly class ReconcileRelease
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
-        private CheckCompatibility $compatibility = new CheckCompatibility(),
-        private WriteBarrier $writeBarrier = new WriteBarrier(),
-        private ReleaseJournal $journal = new ReleaseJournal(),
-        private CurrentPointer $pointer = new CurrentPointer(),
-        private RefreshProcesses $refreshProcesses = new RefreshProcesses(),
-        private ProbeRelease $probeRelease = new ProbeRelease(),
-        private PlanFallback $planFallback = new PlanFallback(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
+        private CheckCompatibility $compatibility = new CheckCompatibility,
+        private WriteBarrier $writeBarrier = new WriteBarrier,
+        private ReleaseJournal $journal = new ReleaseJournal,
+        private CurrentPointer $pointer = new CurrentPointer,
+        private RefreshProcesses $refreshProcesses = new RefreshProcesses,
+        private ProbeRelease $probeRelease = new ProbeRelease,
+        private PlanFallback $planFallback = new PlanFallback,
     ) {}
 
     /**
@@ -109,8 +109,9 @@ final readonly class ReconcileRelease
             }
 
             // Prepare fallback BEFORE switching current (or reconstruct against previous tree on resume).
+            $prevReal = realpath($intent->previousTreeDir);
             $previousPointer = $progress->switched
-                ? new PointerState($intent->currentLink, realpath($intent->previousTreeDir) ?: $intent->previousTreeDir, $intent->previousReleaseId, true)
+                ? new PointerState($intent->currentLink, $prevReal !== false ? $prevReal : $intent->previousTreeDir, $intent->previousReleaseId, true)
                 : $actualPointer;
 
             $fallback = $this->planFallback->prepare(

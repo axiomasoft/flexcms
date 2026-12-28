@@ -50,7 +50,8 @@ final readonly class PlanFallback
             'writeBarrierVerified' => $writeBarrierVerified,
         ])."\n";
 
-        $tmp = $proofPath.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $pid = getmypid();
+        $tmp = $proofPath.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         $fp = fopen($tmp, 'wb');
         if ($fp === false) {
             throw new ReleaseException('plan_fallback', 'proof_write_failed', 'Unable to open fallback proof temp file.');

@@ -13,14 +13,25 @@ use Commerz\Operations\Fingerprint;
 use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\PriceListId;
 use Commerz\Pricing\Prices\Data\SetPrice;
-use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use FlexCMS\Publication\{PreparePublication, Publish};
+use Dom\HTMLDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use FlexCMS\Sites\{Denied, SiteScope};
 use FlexStore\Storefront\Contracts\OfferSource;
-use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
+use FlexStore\Storefront\Data\DemoRefs;
+use FlexStore\Storefront\Data\OfferSelection;
 use FlexStore\Storefront\Queries\ListOffers;
+use FlexStore\Storefront\StorefrontServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Publication\PublicationTestCase;
@@ -48,19 +59,19 @@ final class DemoSeedTest extends PublicationTestCase
         return Inventory::stock()->level(new StockItemId($refs->item), new LocationId($refs->location))->available;
     }
 
-    public function testProfile(): void
+    public function test_profile(): void
     {
         $store = $this->profile === 'store';
         self::assertSame($store, class_exists(ListOffers::class));
         self::assertSame($store, class_exists(CommerzOptions::class));
-        self::assertSame($store, (bool) app()->getProvider(\App\Bridge\Boot\StorefrontServiceProvider::class));
+        self::assertSame($store, (bool) app()->getProvider(StorefrontServiceProvider::class));
         self::assertSame($store, config()->has('storefront'));
         self::assertSame($store, DB::table('pg_tables')->where('schemaname', 'public')->whereRaw("tablename ~ '^(cmz|str)_'")->exists());
         self::assertSame($store, DB::table('migrations')->whereRaw("migration ~ 'commerz|str_cart_access'")->exists());
         $routes = collect(app('router')->getRoutes())->map(fn ($route) => $route->uri());
         self::assertSame($store, $routes->contains('api/v1/offers'));
         self::assertSame($store, $routes->contains('admin/orders'));
-        if (!$store) {
+        if (! $store) {
             self::assertFalse(DB::table('mod_modules')->whereRaw("name ~ '(commerz|storefront)'")->exists());
             self::assertFalse(is_dir(base_path('packages/storefront')));
             $this->getJson('https://a.test/api/v1/offers')->assertStatus(404);
@@ -68,7 +79,7 @@ final class DemoSeedTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testReceiptRollbackAndLostAck(): void
+    public function test_receipt_rollback_and_lost_ack(): void
     {
         config(['database.connections.observer' => config('database.connections.pgsql')]);
         $observer = DB::connection('observer');
@@ -94,6 +105,7 @@ final class DemoSeedTest extends PublicationTestCase
             $outside = $observer->transaction(function ($db) use ($sql) {
                 self::assertSame(0, $db->table('cmz_stock_movements')->count());
                 self::assertSame(0, $db->table('dlv_steps')->count());
+
                 return $db->selectOne($sql);
             });
             self::assertNotSame($journal->pid, $outside->pid);
@@ -124,7 +136,7 @@ final class DemoSeedTest extends PublicationTestCase
         $this->evidence('installation.json', json_encode(compact('trace', 'writes', 'refs'), JSON_THROW_ON_ERROR));
     }
 
-    public function testSplitConnectionAndSlugConflict(): void
+    public function test_split_connection_and_slug_conflict(): void
     {
         config(['database.connections.split' => config('database.connections.pgsql')]);
         $options = app(CommerzOptions::class);
@@ -158,13 +170,13 @@ final class DemoSeedTest extends PublicationTestCase
         }
     }
 
-    public function testApi(): void
+    public function test_api(): void
     {
         $refs = $this->installDemo();
         $offers = $this->get('https://a.test/api/v1/offers?ids=v1')->assertStatus(200);
         $token = $offers->headers->get('X-CSRF-Token');
         $post = function ($path, $body, $key = null) use ($token) {
-            return $this->withCredentials()->json("POST", 'https://a.test/api/v1/'.$path, $body, [
+            return $this->withCredentials()->json('POST', 'https://a.test/api/v1/'.$path, $body, [
                 'X-CSRF-Token' => $token, 'Idempotency-Key' => $key ?? (string) Str::uuid(),
             ], JSON_FORCE_OBJECT);
         };
@@ -183,7 +195,7 @@ final class DemoSeedTest extends PublicationTestCase
             ->assertStatus(200)->assertJsonPath('version', 2);
         $post("carts/$cart/quantity", ['expectedVersion' => 1, 'variantId' => 'v1', 'quantity' => 1])
             ->assertStatus(409)->assertJsonPath('error', 'cart_changed');
-        $post("carts/$cart/pickup", ['expectedVersion' => 2, 'pickupRef' => ['provider'=>'local', 'code'=>'p1']])
+        $post("carts/$cart/pickup", ['expectedVersion' => 2, 'pickupRef' => ['provider' => 'local', 'code' => 'p1']])
             ->assertStatus(200)->assertJsonPath('version', 3);
         $offer = $post("carts/$cart/quotes", ['expectedVersion' => 3])->assertStatus(201)->json();
         self::assertSame(900, strtotime($offer['expiresAt']) - strtotime($offer['issuedAt']));
@@ -220,12 +232,12 @@ final class DemoSeedTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testBrowser(): void
+    public function test_browser(): void
     {
         $refs = $this->installDemo();
         $page = $this->get('https://a.test/shop')->assertStatus(200);
         foreach (['carts', 'quantity', 'pickup', 'quotes', 'orders'] as $action) {
-            $form = \Dom\HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->querySelector('form');
+            $form = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->querySelector('form');
             self::assertNotNull($form);
             $path = $form->getAttribute('action');
             self::assertStringEndsWith('/'.$action, $path);
@@ -250,10 +262,11 @@ final class DemoSeedTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testCurrentOffer(): void
+    public function test_current_offer(): void
     {
         $refs = $this->installDemo();
-        $this->app->instance(OfferSource::class, new class implements OfferSource {
+        $this->app->instance(OfferSource::class, new class implements OfferSource
+        {
             public function select(SiteScope $scope, Viewer $viewer, OfferSelection $selection): array
             {
                 return ['hidden', 'v1', 'v1'];
@@ -271,25 +284,25 @@ final class DemoSeedTest extends PublicationTestCase
                 new Placement('front-7', 'store.offer-grid', 1, 'compact', null, ['limit' => 8]),
             ])]);
         // Rebuild the J5 source through the owners, keeping the historical snapshots read-only.
-        for ($i = 1; $i <= 9; ++$i) {
+        for ($i = 1; $i <= 9; $i++) {
             $rev = $this->sealDocument('delivery', NodeKind::Page, $page);
         }
         $this->asPublisherA(function () use ($rev) {
             $viewer = Viewer::authenticated($this->siteA);
-            for ($g = 1; $g <= 43; ++$g) {
+            for ($g = 1; $g <= 43; $g++) {
                 $candidate = app(PreparePublication::class)->handle($this->siteA, $viewer,
                     new ChangeSet($g === 1 ? null : $g - 1, ['delivery' => ['ru' => min($g, $rev->revision)]]));
                 app(Publish::class)->handle($this->siteA, $viewer, PublishInput::fromCandidate($candidate, 't15-delivery-'.$g));
             }
         });
         $studio = $this->compileBlockRegistry('b1-studio-1', $this->workDir.'/studio');
-        app(\FlexCMS\Publication\Internal\ReleaseStore::class)->register($studio);
-        $this->app->instance(\FlexCMS\Render\Data\BlockRegistry::class, $studio);
+        app(ReleaseStore::class)->register($studio);
+        $this->app->instance(BlockRegistry::class, $studio);
         $pageUrl = 'https://a.test/api/v1/page?path=%2Fdelivery';
         $page = $this->get($pageUrl)->assertStatus(200)->json();
         self::assertSame(['g43', 'r9', 'front-7', 8], [$page['generation'], $page['revision'], $page['blocks'][1]['instance'], $page['blocks'][1]['data']['limit']]);
         self::assertSame($expected, $page['entities']['offer:v1']);
-        self::assertSame('129900', (new NMinusOne())->read($page)[1]['minor']);
+        self::assertSame('129900', (new NMinusOne)->read($page)[1]['minor']);
         $this->get('https://a.test/delivery')->assertStatus(200)->assertSee('Кружка')->assertSee('1 299,00 ₽')
             ->assertSee('data-available="true"', false)->assertSee('data-variant-id="v1"', false)->assertSee('data-currency="RUB"', false);
         $this->evidence('page.json', json_encode($page, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));

@@ -19,6 +19,7 @@ use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 use FlexCMS\Delivery\Schema\SchemaDiff;
 use FlexCMS\Delivery\Schema\SchemaExecutionHooks;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
+use FlexCMS\Release\LocalAutoload;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Connection;
@@ -36,24 +37,30 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
-if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
-    require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
-} else {
-    require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (! class_exists(PlanSchema::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 final class SchemaReplayTest extends TestCase
 {
     private const string STUDIO_PACKAGE = 'studio/pickup';
+
     private const string STUDIO_SET_ID = 'studio/pickup:tenant';
 
     private string $profile;
+
     private string $repoRoot;
+
     private string $fixturesDir;
+
     private string $mapPath;
+
     /** @var array<string, mixed> */
     private array $schemaMap;
+
     private DisposableDatabaseGuard $guard;
+
     private int $bootedApps = 0;
 
     protected function setUp(): void
@@ -75,7 +82,7 @@ final class SchemaReplayTest extends TestCase
         while ($this->bootedApps > 0) {
             restore_error_handler();
             restore_exception_handler();
-            --$this->bootedApps;
+            $this->bootedApps--;
         }
         parent::tearDown();
     }
@@ -97,7 +104,7 @@ final class SchemaReplayTest extends TestCase
             }
         });
         $app->make(Kernel::class)->bootstrap();
-        ++$this->bootedApps;
+        $this->bootedApps++;
 
         // T02-R1-08: DeliverySchemaServiceProvider must be auto-registered by host ProfileServiceProvider before SchemaSets.
         self::assertNotNull(
@@ -159,10 +166,15 @@ final class SchemaReplayTest extends TestCase
     /** @param list<SchemaSet> $sets */
     private function providerOf(array $sets): SchemaSetProvider
     {
-        return new class($sets) implements SchemaSetProvider {
+        return new class($sets) implements SchemaSetProvider
+        {
             /** @param list<SchemaSet> $sets */
             public function __construct(private readonly array $sets) {}
-            public function sets(): array { return $this->sets; }
+
+            public function sets(): array
+            {
+                return $this->sets;
+            }
         };
     }
 
@@ -358,7 +370,7 @@ final class SchemaReplayTest extends TestCase
         return $process;
     }
 
-    public function testDisposableDatabaseGuardBlocksUnsafeResetWithoutTouchingState(): void
+    public function test_disposable_database_guard_blocks_unsafe_reset_without_touching_state(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
@@ -406,7 +418,7 @@ final class SchemaReplayTest extends TestCase
         self::assertSame([], $tables);
     }
 
-    public function testAutoLoadDisabledOnHostBootAndRejectedByNegativeFixture(): void
+    public function test_auto_load_disabled_on_host_boot_and_rejected_by_negative_fixture(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
@@ -450,7 +462,7 @@ final class SchemaReplayTest extends TestCase
         self::assertSame($before2->journal, $after2->journal);
     }
 
-    public function testPlanSchemaValidatesGraphRealpathHashesPrefixesAndMedFilesSample(): void
+    public function test_plan_schema_validates_graph_realpath_hashes_prefixes_and_med_files_sample(): void
     {
         $app = $this->bootFreshApp();
         $allowed = $this->appAllowedSets();
@@ -540,7 +552,7 @@ final class SchemaReplayTest extends TestCase
         self::assertSame(['central:platform', 'tenant:platform', 'tenant:module'], $groupOrder);
     }
 
-    public function testPlanSchemaNegativeBoundaryInjectionsLeaveDatabaseUnchanged(): void
+    public function test_plan_schema_negative_boundary_injections_leave_database_unchanged(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
@@ -725,7 +737,7 @@ final class SchemaReplayTest extends TestCase
         self::assertSame([], $db->select("SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'"));
     }
 
-    public function testControlAndAppIsolatedApplyReplayAndIdempotentRepeat(): void
+    public function test_control_and_app_isolated_apply_replay_and_idempotent_repeat(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'control');
@@ -888,7 +900,7 @@ final class SchemaReplayTest extends TestCase
         }
     }
 
-    public function testSecondDatabaseDoesNotAcceptFirstDatabaseJournal(): void
+    public function test_second_database_does_not_accept_first_database_journal(): void
     {
         $appA = $this->bootFreshApp();
         $this->resetDisposable($appA, 'app_a');
@@ -961,7 +973,7 @@ final class SchemaReplayTest extends TestCase
         }
     }
 
-    public function testConcurrentTwoProcessApplySerializesWithRealLockOverlap(): void
+    public function test_concurrent_two_process_apply_serializes_with_real_lock_overlap(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
@@ -1118,7 +1130,7 @@ final class SchemaReplayTest extends TestCase
         }
     }
 
-    public function testCrashRecoveryAfterDdlBeforeJournalAfterCommitAndDriftMatrix(): void
+    public function test_crash_recovery_after_ddl_before_journal_after_commit_and_drift_matrix(): void
     {
         $studioV1Provider = $this->providerOf([
             new SchemaSet(
@@ -1303,7 +1315,7 @@ final class SchemaReplayTest extends TestCase
      * T02-R1-02: Split-connection DDL is blocked BEFORE SQL executes on app-B (both unopened and already-open connections,
      * and even when followed by local DDL), leaving app-A, app-B, and mod_records 100% unchanged.
      */
-    public function testR2SplitConnectionBlockedBeforeSqlWithBothDbsAndModRecordsUnchanged(): void
+    public function test_r2_split_connection_blocked_before_sql_with_both_dbs_and_mod_records_unchanged(): void
     {
         $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
         $app = $this->bootFreshApp([
@@ -1449,7 +1461,7 @@ PHP);
      * T02-R1-05: If the physical PostgreSQL backend session holding the outer advisory lock is lost/reconnected
      * between migration groups, ApplySchema aborts with lock_session_lost BEFORE running the next group.
      */
-    public function testR2LockSessionLossBetweenGroupsAbortsBeforeNextGroup(): void
+    public function test_r2_lock_session_loss_between_groups_aborts_before_next_group(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');
@@ -1496,7 +1508,7 @@ PHP);
      * T02-R1-01: Disallow matches=true when expectedDigest=null; standalone CLI detects med_files.r1_extra
      * and dropped corex_provider_observations without any manual test-supplied baseline.
      */
-    public function testR2DriftDetectionWithoutManualBaselineAndBaselineMissingBlocked(): void
+    public function test_r2_drift_detection_without_manual_baseline_and_baseline_missing_blocked(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'control');
@@ -1621,7 +1633,7 @@ PHP);
     /**
      * T02-R1-03: Missing table in schema map, intra-set duplicate table creation, and foreign-table ALTER are blocked before DDL.
      */
-    public function testR2TableMapCompletenessIntraSetDuplicateAndForeignAlterBlocked(): void
+    public function test_r2_table_map_completeness_intra_set_duplicate_and_foreign_alter_blocked(): void
     {
         $app = $this->bootFreshApp();
         $appADb = $this->dbName($app, 'app_a');
@@ -1906,7 +1918,7 @@ PHP);
      * T02-R1-04: CLI binds to ProfileBootPlan (rejects cross-profile & lock mismatch), PlanSchema & ApplySchema
      * enforce two-way migration file inventory and prior-version SHA immutability before and under lock.
      */
-    public function testR2ReleaseBindingProfileLockTwoWayFilesAndPriorVersionImmutability(): void
+    public function test_r2_release_binding_profile_lock_two_way_files_and_prior_version_immutability(): void
     {
         $app = $this->bootFreshApp();
         $appADb = $this->dbName($app, 'app_a');
@@ -2075,7 +2087,7 @@ PHP);
      * T02-R1-07: PostgreSQL ALTER TABLE without optional COLUMN keyword, helper-method DDL,
      * and clean v1->v2 catalog-delta incompatibilities are rejected before DDL on preserved v1 data.
      */
-    public function testR2IncompatiblePgFormsWithoutColumnHelpersAndCatalogDeltaBlocked(): void
+    public function test_r2_incompatible_pg_forms_without_column_helpers_and_catalog_delta_blocked(): void
     {
         $studioV1Provider = $this->providerOf([
             new SchemaSet(
@@ -2209,7 +2221,7 @@ PHP);
         }
     }
 
-    public function testStudioPickupV1ToV2CompatibleUpgradeMatchesCleanV2AndSupportsOldCode(): void
+    public function test_studio_pickup_v1_to_v2_compatible_upgrade_matches_clean_v2_and_supports_old_code(): void
     {
         $studioV1Provider = $this->providerOf([
             new SchemaSet(
@@ -2363,7 +2375,7 @@ PHP);
      * T02-R1-08: Runs standalone `php artisan flexcms:schema --mode=plan|compare|apply` as separate OS processes
      * from the built profile without any test registration or manually injected baseline.
      */
-    public function testSingleHostCliCommandPlanCompareApply(): void
+    public function test_single_host_cli_command_plan_compare_apply(): void
     {
         $app = $this->bootFreshApp();
         $this->resetDisposable($app, 'app_a');

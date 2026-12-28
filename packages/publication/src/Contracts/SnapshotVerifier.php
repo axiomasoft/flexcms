@@ -15,7 +15,7 @@ interface SnapshotVerifier
     /**
      * Confirms a previously prepared snapshot digest under owner locks inside the Publish transaction.
      *
-     * @param array<string, mixed> $snapshotData
+     * @param  array<string, mixed>  $snapshotData
      * @return array{status: string, reason?: string, actualDigest?: string}
      */
     public function confirm(SiteScope $scope, Viewer $viewer, string $collectionName, array $snapshotData): array;

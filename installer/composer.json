@@ -1,0 +1,14 @@
+{
+    "name": "flexcms/installer",
+    "description": "FlexCMS Stage 0 bootstrap installer",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Delivery\\Bootstrap\\": "src/"
+        }
+    }
+}

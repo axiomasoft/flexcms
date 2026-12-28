@@ -13,7 +13,7 @@ use FlexCMS\Delivery\Trust\Data\VerifiedReceipt;
 final readonly class ApplyReceipt
 {
     public function __construct(
-        private SequenceGuard $sequenceGuard = new SequenceGuard(),
+        private SequenceGuard $sequenceGuard = new SequenceGuard,
     ) {}
 
     public function handle(
@@ -23,11 +23,11 @@ final readonly class ApplyReceipt
     ): ReceiptDecision {
         $stream = "entitlement:{$receipt->issuer}:{$receipt->installationId}";
 
-        if ($externalCheckpoint !== null) {
+        if ($externalCheckpoint instanceof ExternalCheckpoint) {
             if ($externalCheckpoint->stream !== $stream) {
                 throw new TrustException('checkpoint_stream_mismatch', 'apply_receipt', 'External checkpoint stream mismatch.', 409);
             }
-            if ($currentFloor !== null) {
+            if ($currentFloor instanceof SequenceFloor) {
                 if ($externalCheckpoint->sequence > $currentFloor->maxSequence) {
                     throw new TrustException(
                         'checkpoint_rollback_detected',

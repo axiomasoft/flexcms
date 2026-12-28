@@ -26,7 +26,7 @@ final readonly class ReceiptEndpoint
         int $nowTimestamp,
         array $faults = [],
     ): array {
-        if ($pathSource !== $this->allowedSource || !self::isUuid($pathEventId)) {
+        if ($pathSource !== $this->allowedSource || ! self::isUuid($pathEventId)) {
             return [
                 'status' => 404,
                 'headers' => [],
@@ -46,7 +46,7 @@ final readonly class ReceiptEndpoint
             ];
         }
 
-        if (!empty($faults['unsignedHtml404'])) {
+        if (! empty($faults['unsignedHtml404'])) {
             $this->inbox->recordRequest('GET', $canonicalPath, 404, (string) ($headers['x-delivery-id'] ?? ''), (string) ($headers['x-attempt-id'] ?? ''));
 
             return [
@@ -69,7 +69,7 @@ final readonly class ReceiptEndpoint
         }
 
         $auth = $this->signer->verifyRequest('GET', $canonicalPath, $pathSource, $headers, '', $nowTimestamp);
-        if (!$auth['ok']) {
+        if (! $auth['ok']) {
             $this->inbox->recordRequest('GET', $canonicalPath, $auth['status'], (string) ($headers['x-delivery-id'] ?? ''), (string) ($headers['x-attempt-id'] ?? ''));
 
             return [
@@ -118,11 +118,11 @@ final readonly class ReceiptEndpoint
         $body = json_encode([
             'source' => $receipt->source,
             'eventId' => $receipt->eventId,
-            'eventSha256' => !empty($faults['tamperEventHash']) ? str_repeat('0', 64) : $receipt->eventSha256,
+            'eventSha256' => ! empty($faults['tamperEventHash']) ? str_repeat('0', 64) : $receipt->eventSha256,
             'receiptId' => $receipt->receiptId,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-        $overrideHash = !empty($faults['swapResponseAndEventHash']) ? $receipt->eventSha256 : null;
+        $overrideHash = ! empty($faults['swapResponseAndEventHash']) ? $receipt->eventSha256 : null;
         $respHeaders = $this->signer->signResponseHeaders(
             $auth['keyId'],
             'GET',
@@ -136,10 +136,10 @@ final readonly class ReceiptEndpoint
             $overrideHash,
         );
 
-        if (!empty($faults['tamperResponseByte'])) {
+        if (! empty($faults['tamperResponseByte'])) {
             $body .= ' ';
         }
-        if (!empty($faults['badResponseSignature'])) {
+        if (! empty($faults['badResponseSignature'])) {
             $respHeaders['X-Signature'] = str_repeat('b', 64);
         }
 

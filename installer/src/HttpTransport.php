@@ -9,6 +9,9 @@ final class HttpTransport
     /** @var callable(string, string, array<string, string>, ?string, int, int): array{status: int, body: string, headers: array<string, string>} */
     private $handler;
 
+    /**
+     * @param  (callable(string, string, array<string, string>, ?string, int, int): array{status: int, body: string, headers: array<string, string>})|null  $handler
+     */
     public function __construct(?callable $handler = null)
     {
         $this->handler = $handler ?? $this->curlRequest(...);
@@ -55,8 +58,13 @@ final class HttpTransport
         $buffer = '';
         $exceeded = false;
 
+        $upperMethod = strtoupper(trim($method));
+        if ($upperMethod === '') {
+            throw new BootstrapException('network', 'invalid_http_method', 'HTTP method must not be empty.', 'fix_http_request');
+        }
+
         curl_setopt_array($ch, [
-            CURLOPT_CUSTOMREQUEST => strtoupper($method),
+            CURLOPT_CUSTOMREQUEST => $upperMethod,
             CURLOPT_HTTPHEADER => $formattedHeaders,
             CURLOPT_RETURNTRANSFER => false,
             CURLOPT_TIMEOUT => $timeoutSeconds,
@@ -91,7 +99,7 @@ final class HttpTransport
 
         $ok = curl_exec($ch);
         $errno = curl_errno($ch);
-        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         unset($ch);
 
         if ($exceeded) {

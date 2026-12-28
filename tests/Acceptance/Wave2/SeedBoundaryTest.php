@@ -13,7 +13,7 @@ require_once dirname(__DIR__, 3).'/packages/storefront/tests/SeedInstallation.ph
 
 final class SeedBoundaryTest extends TestCase
 {
-    public function testSignedInstallChecksBothLocksBeforeRecordingTheReceipt(): void
+    public function test_signed_install_checks_both_locks_before_recording_the_receipt(): void
     {
         SeedInstallation::run(function ($state, array $env) {
             $store = getenv('PROFILE') === 'store';
@@ -33,6 +33,7 @@ final class SeedBoundaryTest extends TestCase
                 self::assertSame($state->operationId, $trace['operation'], json_encode($trace));
                 self::assertSame(0, $control->table('public.corex_scope_tickets')
                     ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])->count());
+
                 return $trace;
             };
             $steps = $observer->table('dlv_steps')->where('step', 'storefront.v1');
@@ -53,11 +54,12 @@ final class SeedBoundaryTest extends TestCase
                 }
             }
             $success = $run('install', 'seed_complete');
-            if (!$store) {
+            if (! $store) {
                 self::assertSame(['before.seed', 'after.seed'], $success['events']);
                 self::assertSame([], $success['writes']);
                 self::assertSame(0, $steps->count());
                 self::assertNull($observer->scalar("select to_regclass('public.cmz_stock_movements')"));
+
                 return;
             }
 
@@ -93,6 +95,7 @@ final class SeedBoundaryTest extends TestCase
             "select system_identifier::text || '/' || current_database() || '#' || oid::text
              from pg_control_system(), pg_database where datname = current_database()"
         ));
+
         return $connection;
     }
 }

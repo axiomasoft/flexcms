@@ -9,31 +9,48 @@ use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Content\{CreatePage, PageWorkspace, SaveDraft, SealRequest, SealRevision};
 use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Content\Documents\{DocumentKey, DraftDocument, NodeKind, PageBody, RevisionKey, Slot};
+use FlexCMS\Content\CreatePage;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\PageWorkspace;
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
 use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
-use FlexCMS\Publication\Data\{ExpectedHead, Manifest, RouteContributions, RouteEntry, RouteMap};
+use FlexCMS\Publication\Data\ExpectedHead;
+use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\RouteContributions;
+use FlexCMS\Publication\Data\RouteEntry;
+use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Sites\{SitesModule, Viewer};
+use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Contracts\PageConsumers;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
-require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
 
 final class PageWorkspaceTest extends ContentTestCase
 {
@@ -43,7 +60,7 @@ final class PageWorkspaceTest extends ContentTestCase
     {
         /** @var Application $app */
         $app = require getcwd().'/bootstrap/app.php';
-        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        $this->traitsUsedByTest = class_uses_recursive(self::class);
         // SchemaSets is resolved during schema setup: register the real providers before bootstrap.
         $app->booting(static function () use ($app): void {
             $app->register(MediaPublicationServiceProvider::class);
@@ -51,7 +68,7 @@ final class PageWorkspaceTest extends ContentTestCase
             $app->register(PublicationServiceProvider::class);
         });
         $app->make(Kernel::class)->bootstrap();
-        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+        if (! is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
             $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
         }
 
@@ -72,7 +89,7 @@ final class PageWorkspaceTest extends ContentTestCase
 
     private function parseHtml(string $html): \DOMDocument
     {
-        $dom = new \DOMDocument();
+        $dom = new \DOMDocument;
         $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
 
         return $dom;
@@ -89,7 +106,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::fail('Panel did not provide an editor link for '.$text);
     }
 
-    public function testCreateFromEmptyPanelAndOpenAfterLogin(): void
+    public function test_create_from_empty_panel_and_open_after_login(): void
     {
         $this->login();
         $panel = $this->get(self::PANEL)->assertStatus(200)->assertSee('Доступно страниц Content: 0')
@@ -126,7 +143,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertObjectNotHasProperty('seo', $consumer);
         self::assertNull($consumer->published_title, 'A policy consumer must not publish a Sites page');
         $this->asStaffA(fn () => self::assertSame($consumer->id,
-            app(\FlexCMS\Sites\Contracts\PageConsumers::class)->resolve($this->siteA, $row->node_id)?->id));
+            app(PageConsumers::class)->resolve($this->siteA, $row->node_id)?->id));
         $document = $this->readRowsInFreshConnection('cms_drafts', ['node_id' => $row->node_id]);
         $body = json_decode($document[0]['document'], true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['title' => 'Новая страница', 'description' => 'Синтетическое описание', 'index' => false],
@@ -141,7 +158,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testContentComparisonTitleDoesNotEnterSitesTitleValidation(): void
+    public function test_content_comparison_title_does_not_enter_sites_title_validation(): void
     {
         $this->login();
         $payload = array_replace($this->input('comparison'), ['title' => '2 < 3 > 1', 'slug' => 'comparison']);
@@ -155,7 +172,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame(0, DB::table('cms_revisions')->count());
     }
 
-    public function testTechnicalConsumerRegistrationRequiresWritePermission(): void
+    public function test_technical_consumer_registration_requires_write_permission(): void
     {
         $this->login();
         $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201);
@@ -167,18 +184,18 @@ final class PageWorkspaceTest extends ContentTestCase
         // Deny creation before even reading an invalid payload.
         $this->postJson(self::PANEL.'/content/pages', ['title' => []])->assertStatus(403);
         $this->asStaffA(function () use ($consumer): void {
-            $authorization = app(\FlexCMS\Sites\Authorize::class);
+            $authorization = app(Authorize::class);
             $viewer = app(Viewer::class);
             $authorization->handle($this->siteA, $viewer,
-                new \FlexCMS\Sites\ActionRequest('panel', 'enter', []))->enforce();
+                new ActionRequest('panel', 'enter', []))->enforce();
             self::assertFalse($authorization->registerPageConsumer($this->siteA, $viewer, $consumer->id)->allowed);
             // Direct callers have the same denial, within a real admitted transaction.
             try {
                 DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'),
-                    fn () => app(\FlexCMS\Sites\Contracts\PageConsumers::class)
+                    fn () => app(PageConsumers::class)
                         ->register($this->siteA, $viewer, 'page-'.str_repeat('e', 64))));
                 self::fail('Panel access alone cannot register a technical consumer');
-            } catch (\FlexCMS\Sites\Denied $error) {
+            } catch (Denied $error) {
                 self::assertSame(['forbidden', 403], [$error->getMessage(), $error->getCode()]);
             }
         });
@@ -188,7 +205,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertContains('rolled-back', $this->assertCleanScopeTickets());
     }
 
-    public function testMetadataUsesDraftPatchAndDiscardKeepsRevision(): void
+    public function test_metadata_uses_draft_patch_and_discard_keeps_revision(): void
     {
         $this->login();
         $created = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201);
@@ -248,7 +265,7 @@ final class PageWorkspaceTest extends ContentTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testInvalidInputAndAuthPrecedePayloadAndDoNotCreateNodes(): void
+    public function test_invalid_input_and_auth_precede_payload_and_do_not_create_nodes(): void
     {
         $this->login();
         $before = $this->dbSnapshot();
@@ -268,7 +285,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testInvalidChangedSlugLeavesDatabaseUnchanged(): void
+    public function test_invalid_changed_slug_leaves_database_unchanged(): void
     {
         $this->login();
         $nodeId = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201)->json('nodeId');
@@ -289,7 +306,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testEmptyTitleStillProvidesEditorLinkAfterNewLogin(): void
+    public function test_empty_title_still_provides_editor_link_after_new_login(): void
     {
         $this->login();
         $nodeId = $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201)->json('nodeId');
@@ -306,7 +323,7 @@ final class PageWorkspaceTest extends ContentTestCase
         }
     }
 
-    public function testDraftAddressesUseHomeParentsAndSitePrimaryLocale(): void
+    public function test_draft_addresses_use_home_parents_and_site_primary_locale(): void
     {
         $this->login();
         $home = $this->postJson(self::PANEL.'/content/pages', array_replace($this->input('home'),
@@ -357,7 +374,7 @@ final class PageWorkspaceTest extends ContentTestCase
             new DraftPatch($nodeId, 'ru', 0, 'b1-studio-1', 'legacy-'.$nodeId, []), $initial);
     }
 
-    public function testW1LongTitleCanBeReadAndRepairedWithoutChangingRevision(): void
+    public function test_w1_long_title_can_be_read_and_repaired_without_changing_revision(): void
     {
         $longTitle = str_repeat('Я', 256);
         $this->asStaffA(function () use ($longTitle): void {
@@ -392,7 +409,7 @@ final class PageWorkspaceTest extends ContentTestCase
         $this->get('https://a.test'.$this->link($panel->getContent(), 'Исправлено'))->assertStatus(200)->assertSee('Исправление');
     }
 
-    public function testPublishedAddressComesFromCanonicalOfActiveGeneration(): void
+    public function test_published_address_comes_from_canonical_of_active_generation(): void
     {
         $applied = app(SchemaMigrator::class)->migrateSets(
             ['flexcms/media-publication:tenant', 'flexcms/publication:tenant'], 'pgsql');
@@ -417,7 +434,7 @@ final class PageWorkspaceTest extends ContentTestCase
                         $generation === 1 ? null : 1, 'b1-studio-1', 'agency', ['published' => ['ru' => 1]], $routes);
                     $owner->insertGeneration($this->siteA, $manifest, 'workspace-pub-'.$generation,
                         hash('sha256', 'input-'.$generation), self::EDITOR, hash('sha256', 'impact'),
-                        (string) \Illuminate\Support\Str::uuid(), new \DateTimeImmutable());
+                        (string) Str::uuid(), new \DateTimeImmutable);
                     $owner->insertRoutes($this->siteA, $generation, new RouteMap(
                         $routes, [], 'a.test', [], [], [], hash('sha256', 'routes-'.$generation)));
                     self::assertTrue($owner->advance($this->siteA, new ExpectedHead($generation === 1 ? null : 1), $manifest));
@@ -437,7 +454,7 @@ final class PageWorkspaceTest extends ContentTestCase
         self::assertSame('ru · /', trim($xpath->query('//article[@data-page="published"]/p')->item(0)->textContent));
     }
 
-    public function testVerifiedCompositionRegistersWorkspaceWithoutTestProviderOverride(): void
+    public function test_verified_composition_registers_workspace_without_test_provider_override(): void
     {
         $root = getcwd();
         $planPath = $root.'/bootstrap/plan.json';
@@ -473,7 +490,7 @@ PHP], $root, $env);
         }
     }
 
-    public function testInvisiblePagesAreExcludedFromResultsAndCount(): void
+    public function test_invisible_pages_are_excluded_from_results_and_count(): void
     {
         $this->login();
         $this->postJson(self::PANEL.'/content/pages', $this->input())->assertStatus(201);
@@ -495,7 +512,7 @@ PHP], $root, $env);
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testFailureBetweenNodeAndDraftRollsBackAndRetryIsClean(): void
+    public function test_failure_between_node_and_draft_rolls_back_and_retry_is_clean(): void
     {
         $failure = new \RuntimeException('interrupt first draft');
         $armed = true;
@@ -526,7 +543,7 @@ PHP], $root, $env);
         $this->assertCleanScopeTickets();
     }
 
-    public function testConcurrentCreationUsesOneIdentityAndPermanentReceipt(): void
+    public function test_concurrent_creation_uses_one_identity_and_permanent_receipt(): void
     {
         $registry = $this->workDir.'/registry.ser';
         $config = $this->workDir.'/contender.json';
@@ -568,7 +585,7 @@ PHP);
         $started = false;
         config(['database.connections.t32_observer' => config('database.connections.pgsql')]);
         DB::listen(function (QueryExecuted $event) use ($process, $ready, &$observed, &$started): void {
-            if ($started || !str_contains($event->sql, 'insert into "cms_nodes"')) {
+            if ($started || ! str_contains($event->sql, 'insert into "cms_nodes"')) {
                 return;
             }
             $started = true;
@@ -581,13 +598,13 @@ PHP);
                 if (is_file($ready)) {
                     $child = (int) file_get_contents($ready);
                     self::assertNotSame($parent, $child);
-                    $wait = $observer->selectOne("SELECT wait_event, ? = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?", [$parent, $child]);
+                    $wait = $observer->selectOne('SELECT wait_event, ? = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?', [$parent, $child]);
                     if ($wait !== null && $wait->blocked && $wait->wait_event === 'advisory') {
                         $observed = true;
                         break;
                     }
                 }
-                if (!$process->isRunning()) {
+                if (! $process->isRunning()) {
                     self::fail('Contender exited before contention: '.$process->getErrorOutput().$process->getOutput());
                 }
                 usleep(25000);

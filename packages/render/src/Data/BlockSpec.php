@@ -12,15 +12,16 @@ use DomainException;
 final readonly class BlockSpec
 {
     /**
-     * @param list<string> $allowedSlots
-     * @param array<string, array<string, mixed>> $fields
-     * @param array<string, array<string, mixed>> $variants
-     * @param array<string, bool> $allowFallback
-     * @param list<array<string, mixed>> $baseCss
-     * @param array<string, mixed> $publicData
-     * @param array<string, array<string, string>> $lang
-     * @param list<array<string, mixed>> $baseJs
-     * @param array<string, list<string>> $requiredSlotsByVariant
+     * @param  list<string>  $allowedSlots
+     * @param  array<string, array<string, mixed>>  $fields
+     * @param  array<string, array<string, mixed>>  $variants
+     * @param  array<string, bool>  $allowFallback
+     * @param  list<array<string, mixed>>  $baseCss
+     * @param  array<string, mixed>  $publicData
+     * @param  array<string, array<string, string>>  $lang
+     * @param  list<array<string, mixed>>  $baseJs
+     * @param  array<string, list<string>>  $requiredSlotsByVariant
+     * @param  list<string>  $childSlots
      */
     public function __construct(
         public string $key,
@@ -43,7 +44,7 @@ final readonly class BlockSpec
 
     public function assertSlotAllowed(string $slot): void
     {
-        if (!in_array($slot, $this->allowedSlots, true)) {
+        if (! in_array($slot, $this->allowedSlots, true)) {
             throw new DomainException("forbidden_slot:{$this->key}:{$slot}");
         }
     }
@@ -110,7 +111,7 @@ final readonly class BlockSpec
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public static function fromArray(array $data): self
     {

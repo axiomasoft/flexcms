@@ -32,24 +32,29 @@ final class ImageContainer
                 return false;
             }
             $marker = ord($bytes[$i++]);
-            if ($scan && ($marker === 0 || ($marker >= 0xd0 && $marker <= 0xd7))) {
+            if ($scan && ($marker === 0 || ($marker >= 0xD0 && $marker <= 0xD7))) {
                 continue;
             }
-            if ($marker === 0xd9) {
+            if ($marker === 0xD9) {
                 return $seen && $i === $length;
             }
-            if ($marker === 0xd8 || $marker === 0 || $i + 2 > $length
-                || ($output && (($marker >= 0xe1 && $marker <= 0xef) || $marker === 0xfe))) {
+            if ($marker === 0xD8 || $marker === 0 || $i + 2 > $length
+                || ($output && (($marker >= 0xE1 && $marker <= 0xEF) || $marker === 0xFE))) {
                 return false;
             }
-            $size = unpack('n', $bytes, $i)[1];
+            $unpacked = unpack('n', $bytes, $i);
+            if (! is_array($unpacked) || ! isset($unpacked[1]) || ! is_int($unpacked[1])) {
+                return false;
+            }
+            $size = $unpacked[1];
             if ($size < 2 || $size > $length - $i) {
                 return false;
             }
-            $scan = $marker === 0xda;
+            $scan = $marker === 0xDA;
             $seen = $seen || $scan;
             $i += $size;
         }
+
         return false;
     }
 
@@ -57,9 +62,13 @@ final class ImageContainer
     {
         $length = strlen($bytes);
         for ($i = 8; $i + 12 <= $length;) {
-            $size = unpack('N', $bytes, $i)[1];
+            $unpacked = unpack('N', $bytes, $i);
+            if (! is_array($unpacked) || ! isset($unpacked[1]) || ! is_int($unpacked[1])) {
+                return false;
+            }
+            $size = $unpacked[1];
             $type = substr($bytes, $i + 4, 4);
-            if ($size > $length - $i - 12 || ($output && in_array($type, ['eXIf', 'iTXt', 'zTXt', 'tEXt'], true))
+            if ($size < 0 || $size > $length - $i - 12 || ($output && in_array($type, ['eXIf', 'iTXt', 'zTXt', 'tEXt'], true))
                 || hash('crc32b', substr($bytes, $i + 4, $size + 4), true) !== substr($bytes, $i + 8 + $size, 4)) {
                 return false;
             }
@@ -68,6 +77,7 @@ final class ImageContainer
                 return $size === 0 && $i === $length;
             }
         }
+
         return false;
     }
 }

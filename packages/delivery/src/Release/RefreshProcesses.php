@@ -18,18 +18,18 @@ final readonly class RefreshProcesses
     public function run(PointerState $pointer, callable $reloader): ProcessReport
     {
         $result = $reloader($pointer);
-        $cachesCleared = (bool) ($result['cachesCleared'] ?? false);
-        /** @var list<array{pid: int, role: string, releaseId: string}> $processes */
-        $processes = is_array($result['processes'] ?? null) ? $result['processes'] : [];
+        $cachesCleared = $result['cachesCleared'];
+        $processes = $result['processes'];
 
         $stalePids = [];
         $invalidPid = false;
         foreach ($processes as $proc) {
-            if (! is_int($proc['pid'] ?? null) || $proc['pid'] <= 0) {
+            if ($proc['pid'] <= 0) {
                 $invalidPid = true;
+
                 continue;
             }
-            if (($proc['releaseId'] ?? '') !== $pointer->releaseId) {
+            if ($proc['releaseId'] !== $pointer->releaseId) {
                 $stalePids[] = $proc['pid'];
             }
         }

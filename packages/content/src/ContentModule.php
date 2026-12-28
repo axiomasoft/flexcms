@@ -16,8 +16,11 @@ final class ContentModule extends ModuleDefinition implements WithSchema
     use OwnsSchema;
 
     public const string PACKAGE = 'flexcms/content';
+
     public const string PREFIX = 'cms';
+
     public const string SET_ID = 'flexcms/content:tenant';
+
     public const string NODE_ENTITY = 'cms.node';
 
     public function manifest(): ModuleManifest

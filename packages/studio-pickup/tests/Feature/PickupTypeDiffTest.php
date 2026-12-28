@@ -15,8 +15,6 @@ use Studio\Pickup\Schema\SchemaSnapshot;
 use Studio\Pickup\Types\Field;
 use Studio\Pickup\Types\PickupPointType;
 
-require_once dirname(__DIR__, 2).'/src/autoload.php';
-
 final class PickupTypeDiffTest extends TestCase
 {
     private string $packageRoot;
@@ -27,9 +25,9 @@ final class PickupTypeDiffTest extends TestCase
         $this->packageRoot = dirname(__DIR__, 2);
     }
 
-    public function testGitAndFilamentProposalProduceByteIdenticalPlanAndCommittedArtifactsMatch(): void
+    public function test_git_and_filament_proposal_produce_byte_identical_plan_and_committed_artifacts_match(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
 
         // Permute associative object keys in v1 lock JSON and verify digest + plan remain identical
@@ -106,14 +104,14 @@ final class PickupTypeDiffTest extends TestCase
         self::assertContains('district', PickupPointFields::readable(2));
 
         // Verify Studio facade CompilePickupType delegates identically
-        $facadeOut = (new CompilePickupType($compiler))->handle(new PickupPointType(), $v1Lock->toArray());
+        $facadeOut = (new CompilePickupType($compiler))->handle(new PickupPointType, $v1Lock->toArray());
         self::assertSame($fromGit->planDigest, $facadeOut['planDigest']);
         self::assertSame($fromGit->sqlStatements, $facadeOut['sqlStatements']);
     }
 
-    public function testLabelOnlyRenameMatchesStableIdWithoutGeneratingMigrationOrColumn(): void
+    public function test_label_only_rename_matches_stable_id_without_generating_migration_or_column(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
 
         $proposal = new FormProposal(
@@ -141,9 +139,9 @@ final class PickupTypeDiffTest extends TestCase
         );
     }
 
-    public function testIntegerAddFieldPatchAppliesCleanlyAndRecompilesToIdenticalPlan(): void
+    public function test_integer_add_field_patch_applies_cleanly_and_recompiles_to_identical_plan(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
 
         $proposal = new FormProposal(
@@ -179,9 +177,9 @@ final class PickupTypeDiffTest extends TestCase
         );
     }
 
-    public function testHideFieldExcludesClosedFieldFromOldVersionReadablePolicy(): void
+    public function test_hide_field_excludes_closed_field_from_old_version_readable_policy(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
 
         $proposal = new FormProposal(
@@ -212,9 +210,9 @@ final class PickupTypeDiffTest extends TestCase
         );
     }
 
-    public function testAddingNonExposedColumnDoesNotLeakIntoPublicReadableFields(): void
+    public function test_adding_non_exposed_column_does_not_leak_into_public_readable_fields(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
 
         $v1 = PickupPointType::describeV1();
@@ -230,10 +228,10 @@ final class PickupTypeDiffTest extends TestCase
         self::assertNotContains('internal_note', $plan->readableFields[2]);
     }
 
-    public function testOrderOfFieldsListIsSignificantForDigest(): void
+    public function test_order_of_fields_list_is_significant_for_digest(): void
     {
         $v1 = PickupPointType::describeV1();
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $planA = $compiler->handle($v1, null);
         $reorderedFields = array_reverse($v1->fields);
         $planB = $compiler->handle($v1->withFields($reorderedFields), null);
@@ -241,9 +239,9 @@ final class PickupTypeDiffTest extends TestCase
         self::assertNotSame($planA->lock->digest, $planB->lock->digest, 'Reordering an ordered field list must change digest');
     }
 
-    public function testNegativeCompilerAndProposalBoundariesRejectWithoutMutatingCommittedFiles(): void
+    public function test_negative_compiler_and_proposal_boundaries_reject_without_mutating_committed_files(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $importer = new ProposalImporter($compiler);
         $v1Lock = SchemaSnapshot::fromFile($this->packageRoot.'/tests/Fixtures/v1/schema.lock.json');
         $v1Type = PickupPointType::describeV1();
@@ -456,7 +454,7 @@ final class PickupTypeDiffTest extends TestCase
 
             $fqcn = $ns.'\\PickupPointType';
             $reloadedType = $fqcn::describe($targetVersion);
-            $recompiled = (new CompileType())->handle($reloadedType, $previousLock);
+            $recompiled = (new CompileType)->handle($reloadedType, $previousLock);
             self::assertSame($expectedPlanDigest, $recompiled->planDigest, 'Recompiling git-applied PHP must reproduce exact planDigest');
         } finally {
             $it = new \RecursiveIteratorIterator(

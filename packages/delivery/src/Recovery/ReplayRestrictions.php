@@ -13,8 +13,8 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class ReplayRestrictions
 {
     public function __construct(
-        private ApplyRestriction $apply = new ApplyRestriction(),
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ApplyRestriction $apply = new ApplyRestriction,
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**
@@ -129,36 +129,33 @@ final readonly class ReplayRestrictions
     /**
      * Built-in owner handler for `media-publication`: revokes ONLY the targeted `use:<id>` or `source:<id>`,
      * never revoking other uses of the same image.
+     *
+     * @return callable(ConnectionInterface, RecordedRestriction): int
      */
     public static function mediaPublicationHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
+            $repo = app('flexcms.recovery.media_grants');
+            if (! is_object($repo)) {
+                throw new RecoveryException('replay_restrictions', 'media_grants_missing', 'Media grants repository is not bound.');
+            }
             if (str_starts_with($rec->objectRef, 'use:')) {
                 $useId = substr($rec->objectRef, 4);
+                if (! method_exists($repo, 'revokeUse')) {
+                    throw new RecoveryException('replay_restrictions', 'media_grants_invalid', 'Media grants repository missing revokeUse().');
+                }
+                $res = $repo->revokeUse($app, $rec->siteId, $useId, $rec->changeId, $rec->position);
 
-                return $app->table('mga_grants')
-                    ->where('site_id', $rec->siteId)
-                    ->where('use_id', $useId)
-                    ->whereNull('revoked_at')
-                    ->update([
-                        'change_id' => $rec->changeId,
-                        'journal_position' => $rec->position,
-                        'revoked_at' => now(),
-                    ]);
+                return is_int($res) ? $res : 0;
             }
             if (str_starts_with($rec->objectRef, 'source:')) {
                 $fileRef = substr($rec->objectRef, 7);
+                if (! method_exists($repo, 'revokeSource')) {
+                    throw new RecoveryException('replay_restrictions', 'media_grants_invalid', 'Media grants repository missing revokeSource().');
+                }
+                $res = $repo->revokeSource($app, $rec->siteId, $fileRef, $rec->changeId, $rec->position);
 
-                return $app->table('mga_sources')
-                    ->where('site_id', $rec->siteId)
-                    ->where('file_ref', $fileRef)
-                    ->whereNull('revoked_at')
-                    ->update([
-                        'change_id' => $rec->changeId,
-                        'journal_position' => $rec->position,
-                        'revoked_at' => now(),
-                        'publish_allowed' => false,
-                    ]);
+                return is_int($res) ? $res : 0;
             }
 
             throw new RecoveryException('replay_restrictions', 'unsupported_media_target', "Unsupported media objectRef '{$rec->objectRef}'.");
@@ -167,16 +164,21 @@ final readonly class ReplayRestrictions
 
     /**
      * Built-in owner handler for `extensions`: closes `ext_site_grants` for the targeted package on the site.
+     *
+     * @return callable(ConnectionInterface, RecordedRestriction): int
      */
     public static function extensionsHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
-            return $app->table('ext_site_grants')
-                ->where('installation_id', $rec->installationId)
-                ->where('site_id', $rec->siteId)
-                ->where('package_id', $rec->objectRef)
-                ->whereNull('revoked_at')
-                ->update(['revoked_at' => now()]);
+            if (! app()->bound('flexcms.recovery.extension_grants')) {
+                throw new RecoveryException('replay_restrictions', 'extension_grants_missing', 'Extension grants repository is not bound.');
+            }
+            if ($rec->siteId === null) {
+                throw new RecoveryException('replay_restrictions', 'missing_site_id', "Extension restriction '{$rec->objectRef}' requires a siteId.");
+            }
+            $repo = app('flexcms.recovery.extension_grants');
+
+            return $repo->revokeSitePackageGrant($app, $rec->installationId, $rec->siteId, $rec->objectRef);
         };
     }
 }

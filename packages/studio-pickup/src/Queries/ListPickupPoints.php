@@ -37,7 +37,7 @@ final readonly class ListPickupPoints
 
     public function handle(SiteScope $scope, Viewer $viewer, PointSelection $selection): PointList
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new Denied('hidden', 404);
         }
 
@@ -58,7 +58,7 @@ final readonly class ListPickupPoints
             $sourceVersion = $snapshot->schemaVersion;
             $revision = $snapshot->revision;
         } else {
-            if ($viewer != Viewer::authenticated($scope)) {
+            if (! $viewer->equals(Viewer::authenticated($scope))) {
                 throw new Denied('principal', 403);
             }
             if ($snapshot !== null) {
@@ -67,7 +67,7 @@ final readonly class ListPickupPoints
                 $sourceVersion = $snapshot->schemaVersion;
                 $revision = $snapshot->revision;
             } else {
-                if ($this->rows === null) {
+                if (! $this->rows instanceof PointRows) {
                     throw new Denied('reader_unavailable', 503);
                 }
                 $rawItems = $this->rows->selectByCity(
@@ -105,7 +105,7 @@ final readonly class ListPickupPoints
             $pickupRef = $row['pickupRef'] ?? null;
             if (is_array($pickupRef) && isset($pickupRef['provider'], $pickupRef['code'])) {
                 $dto['mode'] = 'linked';
-                if ($this->linkedAdapter === null) {
+                if (! $this->linkedAdapter instanceof LinkedPointAdapter) {
                     // Pure CMS: distinct state without copying editorial address or requiring Commerz
                     $dto['status'] = 'adapter_unavailable';
                     $dto['canSelect'] = false;
@@ -115,8 +115,8 @@ final readonly class ListPickupPoints
                 } else {
                     $availability = $this->linkedAdapter->check(
                         $scope,
-                        (string) $pickupRef['provider'],
-                        (string) $pickupRef['code'],
+                        is_scalar($pickupRef['provider']) ? (string) $pickupRef['provider'] : '',
+                        is_scalar($pickupRef['code']) ? (string) $pickupRef['code'] : '',
                     );
                     if (! $availability->exists || ! $availability->available) {
                         $dto['status'] = 'temporarily_unavailable';

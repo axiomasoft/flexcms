@@ -9,18 +9,23 @@ use CoreX\Access\Access\Internal\PermissionSurface;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Access\Enums\Scope;
 use CoreX\Access\Matrix\Contracts\ScopeMapVersions;
-use CoreX\Access\Roles\{DirectGrants, RoleAdministration};
+use CoreX\Access\Roles\DirectGrants;
+use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Data\Enums\FieldUse;
+use FlexCMS\Sites\ActionRequest;
+use FlexCMS\Sites\Authorize;
 use FlexCMS\Sites\Fields\SiteFieldPolicy;
+use FlexCMS\Sites\Node;
+use FlexCMS\Sites\NodeOperation;
 use FlexCMS\Sites\Queries\VisibleRecords;
-use FlexCMS\Sites\{ActionRequest, Authorize, Node, NodeOperation, Viewer};
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 require_once __DIR__.'/SiteCase.php';
 
 final class PermissionSurfaceTest extends SiteCase
 {
-    public function testFullCatalogueAndClosedOwnerOperations(): void
+    public function test_full_catalogue_and_closed_owner_operations(): void
     {
         $rights = ['read', 'field.title.read', 'write', 'field.title.write', 'preview', 'panel', 'install', 'disable', 'publish', 'orders', 'catalog', 'inbox'];
         self::assertSame(['sit.node' => $rights], app(ProfileBootPlan::class)->permissions());
@@ -84,7 +89,7 @@ final class PermissionSurfaceTest extends SiteCase
         self::assertSame(count($ids), $visible->count());
     }
 
-    public function testExactListAndRealRoleVersionAfterCommitAndRollback(): void
+    public function test_exact_list_and_real_role_version_after_commit_and_rollback(): void
     {
         $this->staff(function () {
             $this->parity([self::NODE]);
@@ -123,7 +128,7 @@ final class PermissionSurfaceTest extends SiteCase
         });
     }
 
-    public function testForbiddenFieldsAndUnmappedQueries(): void
+    public function test_forbidden_fields_and_unmapped_queries(): void
     {
         $this->staff(function () {
             $viewer = app(Viewer::class);

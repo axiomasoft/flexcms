@@ -14,14 +14,14 @@ use FlexCMS\Render\Data\BlockRegistry;
 final readonly class PageView
 {
     /**
-     * @param array<string, string> $headers
-     * @param array<string, mixed> $seo
-     * @param list<array{menuId: string, label: string, href: string, targetNodeId: ?string}> $menu
-     * @param list<array<string, mixed>> $blocks
-     * @param array<string, array<string, mixed>> $entities
-     * @param list<BlockPresentation> $presentations
-     * @param list<string> $closedFields
-     * @param array<string, mixed> $pinnedManifestAssets
+     * @param  array<string, string>  $headers
+     * @param  array<string, mixed>  $seo
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menu
+     * @param  list<array<string, mixed>>  $blocks
+     * @param  array<string, array<string, mixed>>  $entities
+     * @param  list<BlockPresentation>  $presentations
+     * @param  list<string>  $closedFields
+     * @param  array<string, mixed>  $pinnedManifestAssets
      */
     public function __construct(
         public int $status,

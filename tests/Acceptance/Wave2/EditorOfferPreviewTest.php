@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use Commerz\Catalog\Facades\Catalog;
-use Commerz\Catalog\Products\Data\{ProductId, UpdateProduct};
+use Commerz\Catalog\Products\Data\ProductId;
+use Commerz\Catalog\Products\Data\UpdateProduct;
 use Commerz\Measures\LocalizedText;
 use Commerz\Money\Money;
 use Commerz\Pricing\Facades\Pricing;
@@ -13,16 +14,24 @@ use Commerz\Pricing\PriceLists\Data\PriceListId;
 use Commerz\Pricing\Prices\Data\SetPrice;
 use CoreX\Access\Roles\RoleAdministration;
 use Dom\HTMLDocument;
-use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Sites\{Denied, Viewer};
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\Viewer;
 use FlexStore\Storefront\Access\CartAccess;
-use FlexStore\Storefront\Data\{DemoRefs, OfferSelection};
+use FlexStore\Storefront\Data\DemoRefs;
+use FlexStore\Storefront\Data\OfferSelection;
 use FlexStore\Storefront\Queries\ListOffers;
 use FlexStore\Storefront\Tests\SeedsStorefront;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -41,8 +50,10 @@ final class EditorOfferPreviewTest extends PublicationTestCase
         if ($this->profile !== 'store') {
             self::assertFalse(app()->bound('store.offer-grid.preview'));
             self::assertFalse(class_exists(ListOffers::class));
+
             return null;
         }
+
         return $this->installDemo();
     }
 
@@ -73,7 +84,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
         $cookieName = (string) config('session.cookie');
         $encrypter = app('encrypter');
         $cookie = $encrypter->encrypt(
-            \Illuminate\Cookie\CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $session), false,
+            CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $session), false,
         );
         $request = Request::create($url, $method, [], [$cookieName => $cookie], [], ['CONTENT_TYPE' => 'application/json'],
             is_string($body) ? $body : json_encode($body, JSON_THROW_ON_ERROR));
@@ -89,6 +100,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
     private function issue(int $version = 1): string
     {
         auth()->guard()->setUser($this->editorA);
+
         return $this->contentHttp('POST', 'https://a.test/admin/content/preview/delivery',
             ['version' => $version, 'theme' => 'agency', 'siteAlias' => 's1'])
             ->assertStatus(200)->assertHeader('Cache-Control', 'no-store, private')->json('token');
@@ -118,7 +130,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
         }
     }
 
-    public function testAuthorizedHttpPreviewSelectionReorderAndPublicRevision(): void
+    public function test_authorized_http_preview_selection_reorder_and_public_revision(): void
     {
         $this->installStore();
         $this->seedPage(publish: true);
@@ -126,7 +138,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
         $reads = 0;
         DB::listen(static function ($event) use (&$reads): void {
             if (str_contains($event->sql, 'from "dlv_steps"')) {
-                ++$reads;
+                $reads++;
             }
         });
         $token = $this->issue();
@@ -161,7 +173,7 @@ final class EditorOfferPreviewTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testPreviewAuthorizationBeforePayloadAndDirectReaderGuards(): void
+    public function test_preview_authorization_before_payload_and_direct_reader_guards(): void
     {
         $this->installStore();
         $this->seedPage();
@@ -177,14 +189,20 @@ final class EditorOfferPreviewTest extends PublicationTestCase
                     fn () => app(ListOffers::class)->handle($this->siteA, $viewer, new OfferSelection(['v1'])),
                     fn () => app(CartAccess::class)->subject($this->siteA, $viewer),
                 ] as $call) {
-                    try { $call(); self::fail('Guest-only contract accepted an editor'); }
-                    catch (Denied) { self::assertTrue(true); }
+                    try {
+                        $call();
+                        self::fail('Guest-only contract accepted an editor');
+                    } catch (Denied) {
+                        self::assertTrue(true);
+                    }
                 }
                 foreach ([[$this->siteA, Viewer::guest()], [$this->siteB, $viewer]] as [$scope, $wrongViewer]) {
                     try {
                         app(ListOffers::class)->forPreview($scope, $wrongViewer);
                         self::fail('Reader accepted a mismatched bound scope or viewer');
-                    } catch (Denied $e) { self::assertSame(404, $e->getCode()); }
+                    } catch (Denied $e) {
+                        self::assertSame(404, $e->getCode());
+                    }
                 }
                 DB::beginTransaction();
                 try {
@@ -193,7 +211,9 @@ final class EditorOfferPreviewTest extends PublicationTestCase
                     try {
                         app(ListOffers::class)->forPreview($this->siteA, $viewer);
                         self::fail('Reader accepted a stale authenticated member');
-                    } catch (Denied) { self::assertTrue(true); }
+                    } catch (Denied) {
+                        self::assertTrue(true);
+                    }
                 } finally {
                     DB::rollBack();
                 }
@@ -202,7 +222,9 @@ final class EditorOfferPreviewTest extends PublicationTestCase
                 try {
                     app(ListOffers::class)->forPreview($this->siteA, Viewer::guest());
                     self::fail('Guest accepted by editorial reader');
-                } catch (Denied $e) { self::assertSame(403, $e->getCode()); }
+                } catch (Denied $e) {
+                    self::assertSame(403, $e->getCode());
+                }
                 self::assertCount(1, app(ListOffers::class)->handle($this->siteA, Viewer::guest(), new OfferSelection(['v1']))->items);
             });
         }
@@ -234,14 +256,16 @@ final class EditorOfferPreviewTest extends PublicationTestCase
                 try {
                     app(ListOffers::class)->forPreview($this->siteA, Viewer::authenticated($this->siteA));
                     self::fail('Revoked role accepted by direct reader');
-                } catch (Denied $e) { self::assertSame(403, $e->getCode()); }
+                } catch (Denied $e) {
+                    self::assertSame(403, $e->getCode());
+                }
             });
             self::assertSame(0, DB::table('cmz_carts')->count());
         }
         $this->assertCleanScopeTickets();
     }
 
-    public function testLivePriceRollbackAndLastUnitSaleWithoutPublication(): void
+    public function test_live_price_rollback_and_last_unit_sale_without_publication(): void
     {
         $refs = $this->installStore();
         $this->seedPage(publish: true);
@@ -256,9 +280,12 @@ final class EditorOfferPreviewTest extends PublicationTestCase
                         ])));
                     throw new \RuntimeException('t24-rollback');
                 });
-            } catch (\RuntimeException $e) { self::assertSame('t24-rollback', $e->getMessage()); }
+            } catch (\RuntimeException $e) {
+                self::assertSame('t24-rollback', $e->getMessage());
+            }
             self::assertStringContainsString('Published delivery', $this->redeem($this->issue()));
             $this->assertCleanScopeTickets();
+
             return;
         }
         DB::beginTransaction();

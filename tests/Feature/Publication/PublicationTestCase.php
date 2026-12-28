@@ -9,7 +9,6 @@ use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Laravel\DatabaseScopeControl;
-use CoreX\Media\Data\MediaAction;
 use FlexCMS\Content\Blocks\Heading\Definition as HeadingDefinition;
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\ContentModule;
@@ -24,15 +23,15 @@ use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
-use FlexCMS\Delivery\Schema\ApplySchema;
-use FlexCMS\Delivery\Schema\CompareSchema;
+use FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\PlanSchema;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
+use FlexCMS\Delivery\Schema\SchemaPlan;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
 use FlexCMS\MediaPublication\AllowPublication;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
@@ -50,6 +49,8 @@ use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\PublicationModule;
 use FlexCMS\Publication\PublicationServiceProvider;
+use FlexCMS\Publication\Publish;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
@@ -59,6 +60,7 @@ use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Context\PublicExecution;
 use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\Installation\CreateFirstAdmin;
 use FlexCMS\Sites\Installation\CreateFirstSite;
 use FlexCMS\Sites\Installation\FirstAdminInput;
@@ -69,9 +71,9 @@ use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Blocks\OfferGrid\Definition;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase;
@@ -84,58 +86,79 @@ use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use RuntimeException;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
-use Studio\Pickup\PickupModule;
 use Studio\Pickup\PickupServiceProvider;
 use Studio\Pickup\Queries\CollectionKey;
 use Studio\Pickup\Queries\PreparePointSnapshot;
 use Studio\Pickup\Queries\RecordSnapshot;
 
-require_once dirname(__DIR__, 3).'/packages/content/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/studio-pickup/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/render/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/app/Publication/autoload.php';
-if (is_file(getcwd().'/packages/delivery/src/Schema/autoload.php')) {
-    require_once getcwd().'/packages/delivery/src/Schema/autoload.php';
-} else {
-    require_once dirname(__DIR__, 3).'/packages/delivery/src/Schema/autoload.php';
+if (! class_exists(Publish::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
 }
 
 abstract class PublicationTestCase extends TestCase
 {
     protected const string INSTALL = '00000000-0000-7000-8000-000000000001';
+
     protected const string ACCOUNT = '00000000-0000-7000-8000-000000000002';
+
     protected const string EDITOR = '00000000-0000-7000-8000-000000000003';
+
     protected const string ADMIN = '00000000-0000-7000-8000-000000000004';
+
     protected const string OTHER = '00000000-0000-7000-8000-000000000005';
+
     protected const string SITE_A = '00000000-0000-7000-8000-000000000006';
+
     protected const string SITE_B = '00000000-0000-7000-8000-000000000007';
+
     protected const string PUBLISHER = '00000000-0000-7000-8000-000000000010';
+
     protected const string EXT_ADMIN = '00000000-0000-7000-8000-000000000011';
+
     protected const string CONSUMER_DELIVERY = '00000000-0000-7000-8000-000000000008';
+
     protected const string CONSUMER_IMG_PAGE = '00000000-0000-7000-8000-000000000009';
 
     protected string $repoRoot;
+
     protected string $profile;
+
     protected string $topology = '';
+
     protected string $workDir = '';
+
     protected string $workMarker = '';
+
     protected SiteScope $siteA;
+
     protected SiteScope $siteB;
+
     protected SiteUser $editorA;
+
     protected SiteUser $publisherA;
+
     protected SiteUser $extAdminA;
+
     protected SiteUser $editorB;
+
     protected SiteUser $adminA;
+
     protected string $editorRoleId;
+
     protected string $publisherRoleId;
+
     protected string $extAdminRoleId;
+
     protected DisposableDatabaseGuard $guard;
+
     protected BlockRegistry $registry;
+
     protected PublicationTestJournal $journal;
+
     /** @var array<string, mixed> */
     protected array $schemaMap = [];
+
     /** @var array<string, array<string, mixed>> */
     private static array $schemaMapCache = [];
 
@@ -146,10 +169,12 @@ abstract class PublicationTestCase extends TestCase
         $this->traitsUsedByTest = class_uses_recursive(static::class);
         $providers = $this->publicationProviders();
         $app->booting(static function () use ($app, $providers): void {
-            foreach ($providers as $provider) { $app->register($provider); }
+            foreach ($providers as $provider) {
+                $app->register($provider);
+            }
         });
         $app->make(Kernel::class)->bootstrap();
-        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+        if (! is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
             $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
         }
 
@@ -171,7 +196,7 @@ abstract class PublicationTestCase extends TestCase
 
         $builtMap = getcwd().'/profiles/schema-map.json';
         $mapPath = is_file($builtMap) ? $builtMap : $this->repoRoot.'/profiles/schema-map.json';
-        if (!isset(self::$schemaMapCache[$mapPath])) {
+        if (! isset(self::$schemaMapCache[$mapPath])) {
             self::$schemaMapCache[$mapPath] = json_decode((string) file_get_contents($mapPath), true, flags: JSON_THROW_ON_ERROR);
         }
         $this->schemaMap = self::$schemaMapCache[$mapPath];
@@ -200,7 +225,7 @@ abstract class PublicationTestCase extends TestCase
         (new \FlexCMS\Delivery\Recovery\RestrictionJournal($directory, $secret))->seedBase(
             self::INSTALL, $this->siteA->physical->restoreEpoch, 0, str_repeat('0', 64));
         config(['media_restrictions' => ['installation_id' => self::INSTALL, 'directory' => $directory, 'secret' => $secret]]);
-        self::assertInstanceOf(\FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter::class,
+        self::assertInstanceOf(MediaRestrictionJournalAdapter::class,
             app(RestrictionJournal::class));
 
         DB::connection('control')->statement('CREATE TABLE IF NOT EXISTS test_t11_restrictions (
@@ -265,7 +290,7 @@ abstract class PublicationTestCase extends TestCase
     {
         $real = realpath($dir);
         $markerFile = $dir.'/.t11-disposable';
-        if ($real === false || $real !== $dir || !is_file($markerFile) || !hash_equals($token, (string) file_get_contents($markerFile))) {
+        if ($real === false || $real !== $dir || ! is_file($markerFile) || ! hash_equals($token, (string) file_get_contents($markerFile))) {
             throw new RuntimeException('disposable work directory marker required', 403);
         }
         $it = new \RecursiveIteratorIterator(
@@ -315,10 +340,10 @@ abstract class PublicationTestCase extends TestCase
     }
 
     /**
-     * @param ?array<string, mixed> $pubSpecOverride
-     * @param list<string> $extraSetIds
+     * @param  ?array<string, mixed>  $pubSpecOverride
+     * @param  list<string>  $extraSetIds
      */
-    protected function planPublicationStack(?array $pubSpecOverride = null, array $extraSetIds = []): \FlexCMS\Delivery\Schema\SchemaPlan
+    protected function planPublicationStack(?array $pubSpecOverride = null, array $extraSetIds = []): SchemaPlan
     {
         $database = (string) getenv('DB_DATABASE');
         $profileSpec = $this->schemaMap['profiles'][$this->profile];
@@ -578,7 +603,7 @@ abstract class PublicationTestCase extends TestCase
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([\FlexStore\Storefront\Blocks\OfferGrid\Definition::class]),
+                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }
@@ -621,7 +646,7 @@ abstract class PublicationTestCase extends TestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
 
     protected function resolveSite(string $host): SiteScope
@@ -763,7 +788,7 @@ abstract class PublicationTestCase extends TestCase
             'version' => 1,
         ]);
 
-        for ($i = 1; $i <= $count; ++$i) {
+        for ($i = 1; $i <= $count; $i++) {
             $id = sprintf('info%02d', $i);
             DB::table('cst_pickup_points')->insert([
                 'installation_id' => $this->siteA->installationId,
@@ -797,7 +822,7 @@ abstract class PublicationTestCase extends TestCase
      */
     protected function seedBaselineRevisions(): array
     {
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $rows->createNode($this->siteA, 'delivery', NodeKind::Page);
         $rows->createNode($this->siteA, 'promo', NodeKind::Page);
         $rows->createNode($this->siteA, 'weekly', NodeKind::Section);
@@ -879,7 +904,7 @@ abstract class PublicationTestCase extends TestCase
     /**
      * Saves a draft directly and seals it through real T09 SealRevision so cms_revisions + cms_references are atomic!
      *
-     * @param array<string, array<string, mixed>> $sharedSections
+     * @param  array<string, array<string, mixed>>  $sharedSections
      */
     protected function sealDocument(
         string $nodeId,
@@ -889,7 +914,7 @@ abstract class PublicationTestCase extends TestCase
         array $sharedSections = [],
     ): RevisionKey {
         return $this->asPublisherA(function () use ($nodeId, $kind, $body, $locale, $sharedSections): RevisionKey {
-            $rows = new DocumentRows();
+            $rows = new DocumentRows;
             $rows->createNode($this->siteA, $nodeId, $kind);
             $docKey = new DocumentKey($this->siteA, $nodeId, $locale);
             $existing = $rows->readDraft($this->siteA, $docKey);
@@ -910,7 +935,7 @@ abstract class PublicationTestCase extends TestCase
             $rows->save(
                 $this->siteA,
                 $draft,
-                new \FlexCMS\Content\Editing\DraftReceipt(
+                new DraftReceipt(
                     nodeId: $nodeId,
                     locale: $locale,
                     version: $nextVer,
@@ -936,7 +961,7 @@ abstract class PublicationTestCase extends TestCase
     /**
      * Saves a draft and seals it through real T09 SealRevision as a specific author (for Scope::Own testing, T11-R1-03).
      *
-     * @param array<string, array<string, mixed>> $sharedSections
+     * @param  array<string, array<string, mixed>>  $sharedSections
      */
     protected function sealDocumentAs(
         SiteUser $author,
@@ -949,7 +974,7 @@ abstract class PublicationTestCase extends TestCase
         auth()->guard()->setUser($author);
 
         return app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function () use ($author, $nodeId, $kind, $body, $locale, $sharedSections): RevisionKey {
-            $rows = new DocumentRows();
+            $rows = new DocumentRows;
             $rows->createNode($this->siteA, $nodeId, $kind);
             $docKey = new DocumentKey($this->siteA, $nodeId, $locale);
             $existing = $rows->readDraft($this->siteA, $docKey);
@@ -970,7 +995,7 @@ abstract class PublicationTestCase extends TestCase
             $rows->save(
                 $this->siteA,
                 $draft,
-                new \FlexCMS\Content\Editing\DraftReceipt(
+                new DraftReceipt(
                     nodeId: $nodeId,
                     locale: $locale,
                     version: $nextVer,
@@ -996,12 +1021,12 @@ abstract class PublicationTestCase extends TestCase
     /**
      * Appends structured machine-verifiable protocol records to T11_PROTOCOL_DIR/protocol-{profile}.json (T11-R1-16).
      *
-     * @param array<string, mixed> $record
+     * @param  array<string, mixed>  $record
      */
     protected function recordProtocol(string $section, array $record): void
     {
         $dir = (string) (getenv('T11_PROTOCOL_DIR') ?: '');
-        if ($dir === '' || !is_dir($dir)) {
+        if ($dir === '' || ! is_dir($dir)) {
             return;
         }
         $file = rtrim($dir, '/').'/protocol-'.$this->profile.'.json';
@@ -1032,7 +1057,7 @@ abstract class PublicationTestCase extends TestCase
         $dir = (string) (getenv('T11_PROTOCOL_DIR') ?: '');
         if ($dir !== '' && is_dir($dir)) {
             $snapDir = rtrim($dir, '/').'/snapshots/'.$this->profile;
-            if (!is_dir($snapDir)) {
+            if (! is_dir($snapDir)) {
                 mkdir($snapDir, 0755, true);
             }
             file_put_contents($snapDir.'/'.$safe.'.html', $html);
@@ -1171,7 +1196,7 @@ abstract class PublicationTestCase extends TestCase
     /**
      * Reads rows from a fresh independent PostgreSQL connection verifying a distinct backend PID.
      *
-     * @param array<string, mixed> $where
+     * @param  array<string, mixed>  $where
      * @return array{pid: int, mainPid: int, rows: list<array<string, mixed>>}
      */
     protected function readInFreshConnection(string $table, array $where = []): array
@@ -1203,13 +1228,14 @@ abstract class PublicationTestCase extends TestCase
 final class PublicationTestJournal implements RestrictionJournal
 {
     public bool $available = true;
+
     public bool $failEpoch = false;
 
     public function __construct(public string $epoch) {}
 
     public function permits(SiteScope $site, string $fileId, ?string $useId): bool
     {
-        if (!$this->available || $this->failEpoch || $site->physical->restoreEpoch !== $this->epoch) {
+        if (! $this->available || $this->failEpoch || $site->physical->restoreEpoch !== $this->epoch) {
             return false;
         }
         $targets = array_values(array_filter([
@@ -1219,7 +1245,7 @@ final class PublicationTestJournal implements RestrictionJournal
             $useId !== null ? 'use:'.$useId : null,
         ]));
 
-        return !DB::connection('control')->table('test_t11_restrictions')
+        return ! DB::connection('control')->table('test_t11_restrictions')
             ->where('installation_id', $site->installationId)
             ->where(static fn ($q) => $q->where('site_id', $site->siteId)->orWhereNull('site_id'))
             ->whereIn('target', $targets)
@@ -1228,8 +1254,8 @@ final class PublicationTestJournal implements RestrictionJournal
 
     public function intent(SiteScope $site, string $changeId, string $target): int
     {
-        if (!$this->available) {
-            throw new \FlexCMS\Sites\Denied('journal_unavailable', 503);
+        if (! $this->available) {
+            throw new Denied('journal_unavailable', 503);
         }
         $table = DB::connection('control')->table('test_t11_restrictions');
         $existing = $table->where('installation_id', $site->installationId)
@@ -1238,7 +1264,7 @@ final class PublicationTestJournal implements RestrictionJournal
             ->first();
         if ($existing !== null) {
             if ($existing->site_id !== $site->siteId || $existing->target !== $target) {
-                throw new \FlexCMS\Sites\Denied('journal_conflict', 409);
+                throw new Denied('journal_conflict', 409);
             }
 
             return (int) $existing->position;

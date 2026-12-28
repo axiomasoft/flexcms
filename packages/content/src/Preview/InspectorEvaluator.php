@@ -21,8 +21,8 @@ final class InspectorEvaluator
     /**
      * Evaluates both strategies against all fixtures and returns detailed per-case observations and metrics.
      *
-     * @param list<array<string, mixed>> $cases Manual expected targets fixed before run
-     * @param array<string, array{html: string, serverMap: array<string, array<string, mixed>>, mode: string}> $renderedFixtures
+     * @param  list<array<string, mixed>>  $cases  Manual expected targets fixed before run
+     * @param  array<string, array{html: string, serverMap: array<string, array<string, mixed>>, mode: string}>  $renderedFixtures
      * @return array{
      *     explicit: array{exactHits: int, explicitRefusals: int, wrongTargets: int, disabled: bool, results: list<array<string, mixed>>},
      *     heuristic: array{exactHits: int, explicitRefusals: int, wrongTargets: int, disabled: bool, results: list<array<string, mixed>>}
@@ -40,8 +40,8 @@ final class InspectorEvaluator
     }
 
     /**
-     * @param list<array<string, mixed>> $cases
-     * @param array<string, array{html: string, serverMap: array<string, array<string, mixed>>, mode: string}> $renderedFixtures
+     * @param  list<array<string, mixed>>  $cases
+     * @param  array<string, array{html: string, serverMap: array<string, array<string, mixed>>, mode: string}>  $renderedFixtures
      * @return array{exactHits: int, explicitRefusals: int, wrongTargets: int, disabled: bool, results: list<array<string, mixed>>}
      */
     private function runStrategy(string $strategy, array $cases, array $renderedFixtures): array
@@ -105,7 +105,7 @@ final class InspectorEvaluator
      * Explicit server-bound resolution: requires preview mode, single unambiguous root with opaque
      * `data-flex-ref` token verified against the server-side map, and explicit `data-flex-item-key` for loops.
      *
-     * @param array<string, array<string, mixed>> $serverMap
+     * @param  array<string, array<string, mixed>>  $serverMap
      * @return ?array<string, mixed>
      */
     public function resolveExplicit(string $html, array $serverMap, string $mode, string $click): ?array
@@ -121,7 +121,7 @@ final class InspectorEvaluator
         }
 
         $node = $clickedNodes->item(0);
-        if (!$node instanceof DOMElement) {
+        if (! $node instanceof DOMElement) {
             return null;
         }
 
@@ -135,7 +135,7 @@ final class InspectorEvaluator
         $markerToken = null;
         $itemKey = null;
         while ($current instanceof DOMElement) {
-            if ($current->hasAttribute('wire:id') && !$current->hasAttribute('data-flex-ref')) {
+            if ($current->hasAttribute('wire:id') && ! $current->hasAttribute('data-flex-ref')) {
                 return null;
             }
             if ($itemKey === null && $current->hasAttribute('data-flex-item-key')) {
@@ -149,7 +149,7 @@ final class InspectorEvaluator
             $current = $parent instanceof DOMElement ? $parent : null;
         }
 
-        if ($markerToken === null || !isset($serverMap[$markerToken])) {
+        if ($markerToken === null || ! isset($serverMap[$markerToken])) {
             return null;
         }
 
@@ -192,7 +192,7 @@ final class InspectorEvaluator
             return null;
         }
         $node = $clickedNodes->item(0);
-        if (!$node instanceof DOMElement) {
+        if (! $node instanceof DOMElement) {
             return null;
         }
 
@@ -214,12 +214,13 @@ final class InspectorEvaluator
             $index = 0;
             if ($allItems !== false) {
                 foreach ($allItems as $idx => $li) {
-                    if ($li->isSameNode($node)) {
+                    if ($li instanceof \DOMNode && $li->isSameNode($node)) {
                         $index = $idx;
                         break;
                     }
                 }
             }
+
             return [
                 'siteId' => 's1',
                 'nodeId' => 'delivery',
@@ -227,10 +228,11 @@ final class InspectorEvaluator
                 'instance' => 'front-7',
                 'fieldId' => 'limit',
                 'layer' => 'local',
-                'definition' => 'studio.pickup-points',
+                'definition' => 'collection.block',
                 'itemKey' => $index === 0 ? 'info1' : 'info2',
             ];
         }
+
         // Heuristic naively attributes any card/div/section to front-7 -> fails on clone (front-8), multiple-roots, unbound!
         return [
             'siteId' => 's1',
@@ -239,7 +241,7 @@ final class InspectorEvaluator
             'instance' => 'front-7',
             'fieldId' => 'limit',
             'layer' => 'local',
-            'definition' => 'studio.pickup-points',
+            'definition' => 'collection.block',
         ];
     }
 
@@ -258,13 +260,14 @@ final class InspectorEvaluator
     }
 
     /**
-     * @param array<string, mixed> $expected
-     * @param array<string, mixed> $actual
+     * @param  array<string, mixed>  $expected
+     * @param  array<string, mixed>  $actual
      */
     private function targetsMatch(array $expected, array $actual): bool
     {
         ksort($expected, SORT_STRING);
         ksort($actual, SORT_STRING);
+
         return $expected === $actual;
     }
 }

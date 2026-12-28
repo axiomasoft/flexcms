@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class RecoverRoute
 {
     public function __construct(
-        private ReadInstallationMarker $readMarker = new ReadInstallationMarker(),
+        private ReadInstallationMarker $readMarker = new ReadInstallationMarker,
     ) {}
 
     /**
@@ -100,8 +100,8 @@ final readonly class RecoverRoute
             }
 
             return new EpochReservation(
-                operationId: (string) $data['operationId'],
-                installationId: (string) $data['installationId'],
+                operationId: $operationId,
+                installationId: $installationId,
                 accountId: (string) $data['accountId'],
                 deploymentId: (string) $data['deploymentId'],
                 bindingId: (string) $data['bindingId'],
@@ -139,7 +139,8 @@ final readonly class RecoverRoute
         if (! is_dir($dir)) {
             mkdir($dir, 0700, true);
         }
-        $tmp = $reservationFile.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $pid = getmypid();
+        $tmp = $reservationFile.'.tmp.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         $fp = fopen($tmp, 'wb');
         if ($fp === false) {
             throw new RecoveryException('recover_route', 'reservation_write_failed', 'Unable to persist epoch reservation.');
@@ -226,7 +227,7 @@ final readonly class RecoverRoute
 
     public function countUnresolvedTickets(ConnectionInterface $control, string $deploymentId, string $accountId): int
     {
-        return (int) $control->table('corex_scope_tickets')
+        return $control->table('corex_scope_tickets')
             ->where('deployment_id', $deploymentId)
             ->where('account_id', $accountId)
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])

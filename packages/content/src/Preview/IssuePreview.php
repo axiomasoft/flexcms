@@ -7,12 +7,14 @@ namespace FlexCMS\Content\Preview;
 use Closure;
 use DateInterval;
 use DateTimeImmutable;
+use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Editing\FieldSchemaValidator;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
@@ -25,9 +27,6 @@ use FlexCMS\Render\SiteContext;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use stdClass;
-use Studio\Pickup\Queries\CollectionKey;
-use Studio\Pickup\Queries\PreparePointSnapshot;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
  * Issues short-lived, single-session authorized preview tickets and server-side opaque marker maps.
@@ -41,24 +40,25 @@ final class IssuePreview
     ];
 
     /**
-     * @param ?Closure(SiteScope, Viewer, Placement): ?RecordSnapshot $snapshotProvider
+     * @param  ?Closure(SiteScope, Viewer, Placement): ?object  $snapshotProvider
      */
     public function __construct(
         private readonly DocumentRows $rows,
         private readonly BlockRegistry $registry,
         private readonly PreviewTicketStore $tickets,
-        private readonly RenderPage $renderer = new RenderPage(),
-        private readonly ResolveField $resolveField = new ResolveField(),
-        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer(),
+        private readonly RenderPage $renderer = new RenderPage,
+        private readonly ResolveField $resolveField = new ResolveField,
+        private readonly ContentAuthorizer $authorizer = new ContentAuthorizer,
         private readonly int $ttlSeconds = 300,
         private readonly ?Closure $snapshotProvider = null,
+        private readonly ?BlockPreviewRegistry $previewRegistry = null,
     ) {}
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
-     * @param list<string> $hiddenInstances
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
+     * @param  list<string>  $hiddenInstances
      */
     public function handle(
         SiteScope $scope,
@@ -68,7 +68,7 @@ final class IssuePreview
         array $sharedSections = [],
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
-        ?RecordSnapshot $pickupSnapshot = null,
+        ?object $pickupSnapshot = null,
         array $hiddenInstances = [],
         ?string $allowedOrigin = null,
     ): PreviewTicket {
@@ -76,7 +76,7 @@ final class IssuePreview
 
         $docKey = new DocumentKey($scope, $draftVersion->nodeId, $draftVersion->locale);
         $draft = $this->rows->readDraft($scope, $docKey);
-        if ($draft === null) {
+        if (! $draft instanceof DraftDocument) {
             throw new ContentException('hidden', 404, "Draft '{$draftVersion->nodeId}' not found.");
         }
         if ($draft->version !== $draftVersion->version) {
@@ -88,7 +88,7 @@ final class IssuePreview
             );
         }
 
-        $serverSections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
+        $serverSections = (new SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, $draftVersion->locale);
         $sharedSections = array_replace($sharedSections, $serverSections);
 
         $sectionDraftVersions = [];
@@ -102,7 +102,6 @@ final class IssuePreview
         $previewBlocks = [];
         $renderedFragments = [];
         $layerTrace = [];
-        $offers = null;
 
         if ($draft->body instanceof PageBody) {
             foreach ($draft->body->slots as $slotName => $slot) {
@@ -111,25 +110,23 @@ final class IssuePreview
                         continue;
                     }
 
-                    $effectiveSnapshot = $pickupSnapshot ?? $this->resolvePickupSnapshot($scope, $viewer, $placement);
+                    $previewProvider = $this->resolvePreviewProvider($placement->type);
+                    $effectiveSnapshot = $pickupSnapshot ?? ($this->snapshotProvider instanceof Closure
+                        ? ($this->snapshotProvider)($scope, $viewer, $placement)
+                        : null);
 
                     $renderedItemKeys = [];
                     $viewData = $this->buildBlockViewData(
+                        $scope,
+                        $viewer,
                         $placement,
                         $sharedSections,
                         $lockedValuesByInstance[$placement->instance] ?? [],
                         $themeDefaultsByBlock[$placement->type] ?? [],
                         $effectiveSnapshot,
+                        $previewProvider,
                         $renderedItemKeys,
                     );
-                    if ($placement->type === 'store.offer-grid') {
-                        // The optional profile binding owns authorization and the public projection.
-                        // Cache only within this issuance, including an empty result.
-                        $offers ??= app()->bound('store.offer-grid.preview')
-                            ? app('store.offer-grid.preview')($scope, $viewer)
-                            : [];
-                        $viewData->items = array_slice($offers, 0, $viewData->limit);
-                    }
 
                     // Register markers ONLY for this block and ONLY for actually rendered rows (respecting limit)!
                     $blockMarkers = $this->registerPlacementMarkers(
@@ -144,16 +141,12 @@ final class IssuePreview
                         renderedItemKeys: $renderedItemKeys,
                         markers: $markers,
                         opaqueTokens: $opaqueTokens,
+                        previewProvider: $previewProvider,
                     );
 
                     // Attach unified opaque `previewRef` directly onto each rendered row item so overrides emit `data-flex-ref`!
-                    if ($placement->type === 'studio.pickup-points' && isset($viewData->items) && is_array($viewData->items)) {
-                        foreach ($viewData->items as $rowObj) {
-                            $itemId = (string) ($rowObj->id ?? '');
-                            if ($itemId !== '' && isset($blockMarkers['items'][$itemId])) {
-                                $rowObj->previewRef = $blockMarkers['items'][$itemId];
-                            }
-                        }
+                    if ($previewProvider instanceof BlockPreviewProvider && $blockMarkers['items'] !== []) {
+                        $previewProvider->attachItemMarkers($viewData, $blockMarkers['items']);
                     }
 
                     $blockPresentation = new BlockPresentation(
@@ -180,7 +173,7 @@ final class IssuePreview
                     $blockHtml = $this->disableLiveActions($rendered->html);
                     $layerTrace[] = $rendered->trace[0] ?? [];
 
-                    $primaryRef = $blockMarkers['primary'] ?? '';
+                    $primaryRef = $blockMarkers['primary'];
                     $renderedFragments[] = sprintf(
                         '<div data-flex-ref="%s">%s</div>',
                         htmlspecialchars($primaryRef, ENT_QUOTES, 'UTF-8'),
@@ -290,7 +283,7 @@ final class IssuePreview
 
         $docKey = new DocumentKey($scope, (string) $record['nodeId'], (string) $record['locale']);
         $liveDraft = $this->rows->readDraft($scope, $docKey);
-        if ($liveDraft === null || $liveDraft->version !== $record['draftVersion']) {
+        if (! $liveDraft instanceof DraftDocument || $liveDraft->version !== $record['draftVersion']) {
             throw new ContentException('preview_stale', 409, 'Draft version changed; issue a new preview.');
         }
 
@@ -298,7 +291,7 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Schema or release changed; issue a new preview.');
         }
 
-        $sections = (new \FlexCMS\Content\Editing\SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
+        $sections = (new SharedSections($this->rows, $this->authorizer))->all($scope, $viewer, (string) $record['locale']);
         $draftVersions = [];
         foreach (array_keys($sections) as $id) {
             $draftVersions[$id] = $this->rows->readDraft($scope, new DocumentKey($scope, $id, (string) $record['locale']))?->version;
@@ -308,7 +301,7 @@ final class IssuePreview
             throw new ContentException('preview_stale', 409, 'Shared section changed; issue a new preview.');
         }
 
-        if (!$this->tickets->consumeOnce($token)) {
+        if (! $this->tickets->consumeOnce($token)) {
             throw new ContentException('preview_ticket_used', 410, 'Preview ticket has already been redeemed.');
         }
 
@@ -319,74 +312,58 @@ final class IssuePreview
     }
 
     /** Mirror the public renderer's decorative-wrapper traversal; never expose hidden descendants.
-     * @param list<Placement> $placements
-     * @param array<string, bool> $hidden
-     * @param list<string> $chain
+     * @param  list<Placement>  $placements
+     * @param  array<string, bool>  $hidden
+     * @param  list<string>  $chain
      * @return \Generator<array{Placement, list<string>, string}>
      */
     private function renderedPlacements(array $placements, array $hidden, string $slotName, array $chain = []): \Generator
     {
         foreach ($placements as $placement) {
-            if (isset($hidden[$placement->instance])) { continue; }
+            if (isset($hidden[$placement->instance])) {
+                continue;
+            }
             $path = [...$chain, $placement->instance];
             $spec = $this->registry->require($placement->type);
             if (($spec->publicData['decorative'] ?? false) === true && $placement->slots !== []) {
                 foreach ($placement->slots as $slot) {
                     yield from $this->renderedPlacements($slot->placements, $hidden, $slot->name, $path);
                 }
+
                 continue;
             }
             yield [$placement, $path, $slotName];
         }
     }
 
-    private function resolvePickupSnapshot(SiteScope $scope, Viewer $viewer, Placement $placement): ?RecordSnapshot
+    private function resolvePreviewProvider(string $blockType): ?BlockPreviewProvider
     {
-        if ($placement->type !== 'studio.pickup-points') {
-            return null;
-        }
-        if ($this->snapshotProvider !== null) {
-            return ($this->snapshotProvider)($scope, $viewer, $placement);
-        }
-        if (function_exists('app') && app()->bound(RecordSnapshot::class)) {
-            $bound = app(RecordSnapshot::class);
-            if ($bound instanceof RecordSnapshot && $bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
-                return $bound;
-            }
-        }
-        if (function_exists('app') && app()->bound(PreparePointSnapshot::class)) {
-            $cityId = isset($placement->overrides['cityId']) && is_string($placement->overrides['cityId'])
-                ? $placement->overrides['cityId']
-                : 'c1';
-            try {
-                return app(PreparePointSnapshot::class)->handle(
-                    $scope,
-                    $viewer,
-                    new CollectionKey(cityId: $cityId, limit: 12, schemaVersion: 2),
-                );
-            } catch (\FlexCMS\Sites\Denied|ContentException|\Illuminate\Database\QueryException) {
-                return null;
-            }
+        $registry = $this->previewRegistry;
+        if (! $registry instanceof BlockPreviewRegistry && function_exists('app') && app()->bound(BlockPreviewRegistry::class)) {
+            $registry = app(BlockPreviewRegistry::class);
         }
 
-        return null;
+        return $registry?->for($blockType);
     }
 
     /**
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, mixed> $lockedValues
-     * @param array<string, mixed> $themeDefaults
-     * @param list<string> $renderedItemKeys Output list of item IDs actually rendered (after limit slicing)
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, mixed>  $lockedValues
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  list<string>  $renderedItemKeys  Output list of item IDs actually rendered (after limit slicing)
      */
     private function buildBlockViewData(
+        SiteScope $scope,
+        Viewer $viewer,
         Placement $placement,
         array $sharedSections,
         array $lockedValues,
         array $themeDefaults,
-        ?RecordSnapshot $pickupSnapshot,
+        ?object $pickupSnapshot,
+        ?BlockPreviewProvider $previewProvider,
         array &$renderedItemKeys = [],
     ): stdClass {
-        $view = new stdClass();
+        $view = new stdClass;
         $spec = $this->registry->require($placement->type);
 
         $shared = [];
@@ -397,10 +374,12 @@ final class IssuePreview
 
         $effective = [];
         foreach ($spec->fields as $field => $fieldSpec) {
+            /** @var array<string, array<string, mixed>> $layers */
             $layers = ['locked' => $lockedValues, 'local' => $placement->overrides,
                 'shared' => $shared, 'call' => [], 'theme' => $themeDefaults,
                 'schema' => array_key_exists('default', $fieldSpec) ? [$field => $fieldSpec['default']] : []];
-            $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'] ?? array_keys($layers), true));
+            $allowedLayers = is_array($fieldSpec['allowedLayers'] ?? null) ? $fieldSpec['allowedLayers'] : array_keys($layers);
+            $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
             $resolved = $this->resolveField->handle($field, $layers,
                 static fn (mixed $value): bool => FieldSchemaValidator::accepts($fieldSpec, $value));
             $effective[$field] = $resolved['present'] ? $resolved['value'] : null;
@@ -411,71 +390,28 @@ final class IssuePreview
             $view->text = (string) ($effective['text'] ?? '');
             $view->image = null;
             if (is_array($effective['image'] ?? null)) {
-                $img = new stdClass();
+                $img = new stdClass;
                 $img->src = '/preview/media/'.rawurlencode((string) $effective['image']['fileRef']);
                 $img->alt = (string) ($effective['image']['alt'] ?? '');
                 $img->width = 960;
                 $img->height = 640;
                 $view->image = $img;
             }
+
             return $view;
         }
 
-        if ($placement->type === 'studio.pickup-points') {
-            $limitSpec = $spec->fields['limit'] ?? ['type' => 'integer', 'min' => 1, 'max' => 12, 'default' => 2];
-            $resolvedLimit = $this->resolveField->handle(
-                'limit',
-                [
-                    'locked' => $lockedValues,
-                    'local' => $placement->overrides,
-                    'shared' => $shared,
-                    'call' => [],
-                    'theme' => $themeDefaults,
-                    'schema' => ['limit' => $limitSpec['default'] ?? 2],
-                ],
-                static fn (mixed $v): bool => FieldSchemaValidator::accepts($limitSpec, $v),
+        if ($previewProvider instanceof BlockPreviewProvider) {
+            $renderedItemKeys = $previewProvider->hydratePreview(
+                scope: $scope,
+                viewer: $viewer,
+                placement: $placement,
+                viewData: $view,
+                specFields: $spec->fields,
+                lang: $spec->lang['ru'] ?? [],
+                effectiveFields: $effective,
+                snapshot: $pickupSnapshot,
             );
-            $limit = (int) ($resolvedLimit['value'] ?? 2);
-            $lang = $spec->lang['ru'] ?? [];
-            $view->label = (string) ($lang['label'] ?? 'Пункты выдачи');
-            $view->emptyText = (string) ($lang['empty'] ?? 'Пока нет доступных пунктов.');
-            $items = [];
-            $rawItems = $pickupSnapshot !== null ? array_slice($pickupSnapshot->items, 0, $limit) : [];
-            foreach ($rawItems as $row) {
-                $item = new stdClass();
-                $item->id = (string) ($row['id'] ?? '');
-                if ($item->id !== '') {
-                    $renderedItemKeys[] = $item->id;
-                }
-                $item->title = (string) ($row['title'] ?? '');
-                $item->address = (string) ($row['address'] ?? '');
-                if (isset($row['district']) && is_string($row['district'])) {
-                    $item->district = $row['district'];
-                }
-                if (isset($row['message']) && is_string($row['message'])) {
-                    $item->message = $row['message'];
-                }
-                $items[] = $item;
-            }
-            $view->items = $items;
-            return $view;
-        }
-
-        if ($placement->type === 'store.offer-grid') {
-            $limitSpec = $spec->fields['limit'];
-            $layers = [
-                'locked' => $lockedValues,
-                'local' => $placement->overrides,
-                'shared' => $shared,
-                'call' => [],
-                'theme' => $themeDefaults,
-                'schema' => ['limit' => $limitSpec['default']],
-            ];
-            $resolved = $this->resolveField->handle('limit', array_intersect_key(
-                $layers, array_fill_keys($limitSpec['allowedLayers'], true),
-            ), static fn (mixed $v): bool => FieldSchemaValidator::accepts($limitSpec, $v));
-            $view->limit = $resolved['value'];
-            $view->items = [];
 
             return $view;
         }
@@ -488,13 +424,13 @@ final class IssuePreview
     }
 
     /**
-     * @param list<string> $instanceChain
-     * @param array<string, array<string, mixed>> $sharedSections
-     * @param array<string, mixed> $lockedValues
-     * @param array<string, mixed> $themeDefaults
-     * @param list<string> $renderedItemKeys Only items actually rendered after limit slicing
-     * @param array<string, array<string, mixed>> $markers
-     * @param list<string> $opaqueTokens
+     * @param  list<string>  $instanceChain
+     * @param  array<string, array<string, mixed>>  $sharedSections
+     * @param  array<string, mixed>  $lockedValues
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  list<string>  $renderedItemKeys  Only items actually rendered after limit slicing
+     * @param  array<string, array<string, mixed>>  $markers
+     * @param  list<string>  $opaqueTokens
      * @return array{primary: string, fields: array<string, string>, items: array<string, string>}
      */
     private function registerPlacementMarkers(
@@ -509,6 +445,7 @@ final class IssuePreview
         array $renderedItemKeys,
         array &$markers,
         array &$opaqueTokens,
+        ?BlockPreviewProvider $previewProvider = null,
     ): array {
         $spec = $this->registry->require($placement->type);
         $shared = [];
@@ -520,8 +457,11 @@ final class IssuePreview
         $primaryField = array_key_exists('limit', $spec->fields) ? 'limit' : array_key_first($spec->fields);
         $fieldTokens = [];
         $primaryToken = '';
+        $strictLayers = $previewProvider?->strictAllowedLayers($placement->type) ?? false;
+        $sourceLink = $previewProvider?->sourceLink($placement->type);
 
         foreach ($spec->fields as $fieldId => $fieldSpec) {
+            /** @var array<string, array<string, mixed>> $layers */
             $layers = [
                 'locked' => $lockedValues,
                 'local' => $placement->overrides,
@@ -530,7 +470,7 @@ final class IssuePreview
                 'theme' => $themeDefaults,
                 'schema' => array_key_exists('default', $fieldSpec) ? [$fieldId => $fieldSpec['default']] : [],
             ];
-            if ($placement->type === 'store.offer-grid') {
+            if ($strictLayers && isset($fieldSpec['allowedLayers']) && is_array($fieldSpec['allowedLayers'])) {
                 $layers = array_intersect_key($layers, array_fill_keys($fieldSpec['allowedLayers'], true));
             }
             $resolved = $this->resolveField->handle(
@@ -561,13 +501,13 @@ final class IssuePreview
                 'layer' => $layer,
                 'locked' => $locked,
                 'itemKey' => null,
-                'sourceLink' => $placement->type === 'studio.pickup-points' ? 'studio.pickup-points' : null,
+                'sourceLink' => $sourceLink,
             ];
         }
 
-        // For studio.pickup-points rows, register explicit itemKey -> limit bindings ONLY for actually rendered rows!
+        // For collection blocks with row-level items, register explicit itemKey -> limit bindings ONLY for rendered rows.
         $itemTokens = [];
-        if ($placement->type === 'studio.pickup-points' && $renderedItemKeys !== []) {
+        if ($sourceLink !== null && $renderedItemKeys !== [] && isset($fieldTokens['limit'])) {
             $limitLayer = $markers[$fieldTokens['limit']]['layer'] ?? 'schema';
             $limitLocked = $markers[$fieldTokens['limit']]['locked'] ?? false;
             foreach ($renderedItemKeys as $itemKey) {
@@ -591,7 +531,7 @@ final class IssuePreview
                     'locked' => $limitLocked,
                     'itemKey' => $itemKey,
                     'requiresItemKey' => true,
-                    'sourceLink' => 'studio.pickup-points',
+                    'sourceLink' => $sourceLink,
                 ];
             }
         }
@@ -607,6 +547,7 @@ final class IssuePreview
     {
         // Disable live forms and submit buttons in preview HTML without altering structure.
         $html = str_ireplace('<form', '<form data-preview-disabled="true" onsubmit="return false"', $html);
+
         return str_ireplace('<button', '<button disabled data-preview-disabled="true"', $html);
     }
 }

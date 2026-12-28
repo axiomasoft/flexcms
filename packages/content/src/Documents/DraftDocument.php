@@ -27,13 +27,13 @@ final readonly class DraftDocument
         if ($version < 0) {
             throw new ContentException('invalid_draft_version', 422, 'Draft version must be >= 0.');
         }
-        if ($kind === NodeKind::Page && !$body instanceof PageBody) {
+        if ($kind === NodeKind::Page && ! $body instanceof PageBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Page node requires PageBody.');
         }
-        if ($kind === NodeKind::Section && !$body instanceof SectionBody) {
+        if ($kind === NodeKind::Section && ! $body instanceof SectionBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Section node requires SectionBody.');
         }
-        if ($kind === NodeKind::Menu && !$body instanceof MenuBody) {
+        if ($kind === NodeKind::Menu && ! $body instanceof MenuBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Menu node requires MenuBody.');
         }
     }
@@ -55,7 +55,7 @@ final readonly class DraftDocument
      * Decodes a persisted/fixture document array strictly within the trusted SiteScope.
      * Any conflicting siteId in JSON is rejected immediately (never switches scope).
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public static function fromEnvelopeArray(
         SiteScope $scope,
@@ -70,17 +70,17 @@ final readonly class DraftDocument
         $nodeId = $data['nodeId'] ?? null;
         $locale = $data['locale'] ?? null;
 
-        if (!is_int($format) || !is_int($schemaVersion) || !is_string($nodeId) || !is_string($locale)) {
+        if (! is_int($format) || ! is_int($schemaVersion) || ! is_string($nodeId) || ! is_string($locale)) {
             throw new ContentException('invalid_document_envelope', 422, 'Document envelope requires format, schemaVersion, nodeId, locale.');
         }
 
         if (array_key_exists('siteId', $data)) {
             $docSiteId = $data['siteId'];
-            if (!is_string($docSiteId)) {
+            if (! is_string($docSiteId)) {
                 throw new ContentException('invalid_site_id', 422, 'Document siteId must be a string.');
             }
             $matchesScope = $docSiteId === $scope->siteId || ($expectedSiteAlias !== null && $docSiteId === $expectedSiteAlias);
-            if (!$matchesScope) {
+            if (! $matchesScope) {
                 throw new ContentException('site_mismatch', 404, 'Document siteId does not match current SiteScope.');
             }
         }

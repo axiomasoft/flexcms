@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\FallbackRequest;
 use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
@@ -25,8 +25,8 @@ final readonly class HideExtension
     public function __construct(
         private PrepareExtensionFallback $prepareFallback,
         private Publish $publish,
-        private ?GenerationRows $generations = null,
-        private PublicationAuthorizer $authorizer = new PublicationAuthorizer(),
+        private ?GenerationRepository $generations = null,
+        private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
     public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): PublicationReceipt
@@ -34,7 +34,7 @@ final readonly class HideExtension
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'extensions_disable');
 
         // T11-R1-14: Recognize an already-accepted idempotent attempt BEFORE PrepareExtensionFallback checks baseGeneration!
-        $generations = $this->generations ?? app(GenerationRows::class);
+        $generations = $this->generations ?? app(GenerationRepository::class);
         $prior = $generations->findReceiptByOperationKey($scope, $request->operationKey);
         if ($prior !== null) {
             if ($prior['subject_id'] !== $principal->principalId()) {

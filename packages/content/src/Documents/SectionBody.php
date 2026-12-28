@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
-use FlexCMS\Content\Exceptions\ContentException;
-
 final readonly class SectionBody
 {
     /** @param array<string, mixed> $values */
@@ -25,7 +23,7 @@ final readonly class SectionBody
     public function toArray(): array
     {
         return [
-            'values' => $this->values === [] ? new \stdClass() : $this->values,
+            'values' => $this->values === [] ? new \stdClass : $this->values,
         ];
     }
 }

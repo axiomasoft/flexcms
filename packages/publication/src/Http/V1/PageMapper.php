@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http\V1;
 
+use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use stdClass;
@@ -32,8 +33,9 @@ final class PageMapper
         'viewPath',
     ];
 
-    /** @var list<string> */
-    private const array POINT_ALLOWED_FIELDS = ['id', 'title', 'address', 'district'];
+    public function __construct(
+        private readonly ?BlockApiProjectorRegistry $projectorRegistry = null,
+    ) {}
 
     /**
      * @return array{
@@ -48,7 +50,7 @@ final class PageMapper
     public function map(PageView $page): array
     {
         if ($page->status !== 200) {
-            throw new PublicationException('invalid_page_state', $page->status ?: 500, 'Cannot map non-200 PageView to v1 JSON.');
+            throw new PublicationException('invalid_page_state', $page->status !== 0 ? $page->status : 500, 'Cannot map non-200 PageView to v1 JSON.');
         }
 
         $safeFallbackHref = $this->sanitizeFallbackHref($page->canonicalPath !== '' ? $page->canonicalPath : '/');
@@ -123,44 +125,26 @@ final class PageMapper
                 continue;
             }
 
-            if ($type === 'studio.pickup-points' || $type === 'store.offer-grid') {
-                $prefix = $type === 'store.offer-grid' ? 'offer' : 'point';
-                $refs = [];
-                foreach (($rawData['refs'] ?? []) as $ref) {
-                    if (is_string($ref) && preg_match('/^'.$prefix.':[^,\s\/]+$/', $ref) === 1) {
-                        $refs[] = $ref;
-                        $usedRefs[$ref] = true;
-                    }
-                }
-
-                $blocks[] = [
-                    'instance' => $instance,
-                    'type' => $type,
-                    'schemaVersion' => $schemaVersion,
-                    'variant' => $variant,
-                    'status' => 'ok',
-                    'data' => [
-                        'limit' => max(1, (int) ($rawData['limit'] ?? 1)),
-                        'refs' => $refs,
-                    ],
-                    'fallback' => [
-                        'variant' => 'default',
-                        'href' => $fallbackHref,
-                    ],
-                ];
+            $registry = $this->projectorRegistry;
+            if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+                $registry = app(BlockApiProjectorRegistry::class);
+            }
+            $projector = $registry?->forBlock($type);
+            if ($projector !== null) {
+                $blocks[] = $projector->projectBlock($rawBlock, $fallbackHref, $usedRefs);
 
                 continue;
             }
 
             // Generic block: strip any forbidden keys, normalize empty map to stdClass.
-            $cleanData = $this->stripForbiddenRecursive($rawData);
+            $cleanData = $this->stripForbiddenRecursive(self::stringKeyedArray($rawData));
             $blockEntry = [
                 'instance' => $instance,
                 'type' => $type,
                 'schemaVersion' => $schemaVersion,
                 'variant' => $variant,
                 'status' => 'ok',
-                'data' => $cleanData === [] ? new stdClass() : $cleanData,
+                'data' => $cleanData === [] ? new stdClass : $cleanData,
             ];
             if ($fallbackHref !== '') {
                 $blockEntry['fallback'] = ['href' => $fallbackHref];
@@ -171,7 +155,7 @@ final class PageMapper
         // Build closed entity map strictly from referenced keys, enforcing allowlists & stripping closed/forbidden keys.
         $entities = [];
         foreach (array_keys($usedRefs) as $ref) {
-            if (!isset($page->entities[$ref]) || !is_array($page->entities[$ref])) {
+            if (! isset($page->entities[$ref])) {
                 throw new PublicationException('unresolved_reference', 503, "Referenced entity '{$ref}' is missing.");
             }
             $rawEntity = $page->entities[$ref];
@@ -180,71 +164,67 @@ final class PageMapper
         }
 
         return [
-            'pageId' => (string) ($page->nodeId ?? ''),
+            'pageId' => $page->nodeId ?? '',
             'revision' => $page->revisionLabel !== null && $page->revisionLabel !== ''
                 ? $page->revisionLabel
-                : ('r'.(int) ($page->revision ?? 1)),
+                : ('r'.($page->revision ?? 1)),
             'generation' => $page->generationLabel !== null && $page->generationLabel !== ''
                 ? $page->generationLabel
-                : ('g'.(int) ($page->generation ?? 1)),
+                : ('g'.($page->generation ?? 1)),
             'canonical' => $page->canonical,
             'blocks' => $blocks,
-            'entities' => $entities === [] ? new stdClass() : $entities,
+            'entities' => $entities === [] ? new stdClass : $entities,
         ];
     }
 
     /**
-     * @param array<string, mixed> $raw
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $raw
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function projectEntity(string $ref, array $raw, array $closedLookup): array
     {
-        if (str_starts_with($ref, 'offer:')) {
-            return [
-                'variantId' => $raw['variantId'], 'title' => $raw['title'],
-                'price' => ['minor' => $raw['price']['minor'], 'currency' => $raw['price']['currency']],
-                'available' => $raw['available'],
-            ];
+        $registry = $this->projectorRegistry;
+        if (! $registry instanceof BlockApiProjectorRegistry && function_exists('app') && app()->bound(BlockApiProjectorRegistry::class)) {
+            $registry = app(BlockApiProjectorRegistry::class);
         }
-
-        if (str_starts_with($ref, 'point:')) {
-            $out = [];
-            foreach (self::POINT_ALLOWED_FIELDS as $field) {
-                if (isset($closedLookup[$field]) || !array_key_exists($field, $raw) || $raw[$field] === null) {
-                    continue;
-                }
-                $val = (string) $raw[$field];
-                if ($val !== '') {
-                    $out[$field] = $val;
-                }
-            }
-            if (!isset($out['id'], $out['title'], $out['address']) || 'point:'.$out['id'] !== $ref) {
-                throw new PublicationException('invalid_entity', 503, "Entity '{$ref}' is missing required public fields.");
-            }
-
-            return $out;
+        $projector = $registry?->forEntityRef($ref);
+        if ($projector !== null) {
+            return $projector->projectEntity($ref, $raw, $closedLookup);
         }
 
         return $this->stripForbiddenRecursive($raw, $closedLookup);
     }
 
     /**
-     * @param array<string, mixed> $data
-     * @param array<string, bool> $closedLookup
+     * @param  array<string, mixed>  $data
+     * @param  array<string, bool>  $closedLookup
      * @return array<string, mixed>
      */
     private function stripForbiddenRecursive(array $data, array $closedLookup = []): array
     {
         $out = [];
         foreach ($data as $k => $v) {
-            $key = (string) $k;
-            if (isset($closedLookup[$key]) || in_array($key, self::FORBIDDEN_KEYS, true)) {
+            if (isset($closedLookup[$k]) || in_array($k, self::FORBIDDEN_KEYS, true)) {
                 continue;
             }
-            $out[$key] = is_array($v) && !array_is_list($v)
-                ? $this->stripForbiddenRecursive($v, $closedLookup)
+            $out[$k] = is_array($v) && ! array_is_list($v)
+                ? $this->stripForbiddenRecursive(self::stringKeyedArray($v), $closedLookup)
                 : $v;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  array<mixed>  $input
+     * @return array<string, mixed>
+     */
+    private static function stringKeyedArray(array $input): array
+    {
+        $out = [];
+        foreach ($input as $key => $value) {
+            $out[(string) $key] = $value;
         }
 
         return $out;

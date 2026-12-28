@@ -11,7 +11,7 @@ use FlexCMS\Delivery\Release\Data\PointerState;
 final readonly class CurrentPointer
 {
     public function __construct(
-        private ReleaseLock $releaseLock = new ReleaseLock(),
+        private ReleaseLock $releaseLock = new ReleaseLock,
     ) {}
 
     public function inspect(string $currentLink): PointerState
@@ -31,9 +31,10 @@ final readonly class CurrentPointer
             throw new ReleaseException('pointer', 'current_pointer_unreadable', 'Unable to read current symlink.');
         }
 
-        $resolved = realpath($rawTarget) ?: $rawTarget;
+        $realTarget = realpath($rawTarget);
+        $resolved = $realTarget !== false ? $realTarget : $rawTarget;
         $st = @stat($resolved);
-        $deviceId = is_array($st) ? (int) ($st['dev'] ?? 0) : 0;
+        $deviceId = is_array($st) ? $st['dev'] : 0;
 
         return new PointerState(
             currentLink: $currentLink,
@@ -53,7 +54,8 @@ final readonly class CurrentPointer
         $this->releaseLock->verify($lock);
 
         $actual = $this->inspect($expected->currentLink);
-        $expectedTarget = realpath($expected->targetPath) ?: $expected->targetPath;
+        $expectedReal = realpath($expected->targetPath);
+        $expectedTarget = $expectedReal !== false ? $expectedReal : $expected->targetPath;
         if (! $actual->exists || $actual->targetPath !== $expectedTarget) {
             throw new ReleaseException(
                 'pointer',
@@ -71,11 +73,12 @@ final readonly class CurrentPointer
         $parentDir = dirname($expected->currentLink);
         $stParent = @stat($parentDir);
         $stTarget = @stat($targetReal);
-        if (! is_array($stParent) || ! is_array($stTarget) || ($stParent['dev'] ?? -1) !== ($stTarget['dev'] ?? -2)) {
+        if (! is_array($stParent) || ! is_array($stTarget) || $stParent['dev'] !== $stTarget['dev']) {
             throw new ReleaseException('pointer', 'cross_filesystem_paths', 'Current link parent and target release must be on the same filesystem.');
         }
 
-        $tmpLink = $parentDir.'/.current.release.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(6));
+        $pid = getmypid();
+        $tmpLink = $parentDir.'/.current.release.'.($pid !== false ? $pid : 0).'.'.bin2hex(random_bytes(6));
         if (! @symlink($targetReal, $tmpLink)) {
             throw new ReleaseException('pointer', 'symlink_create_failed', 'Unable to create temporary release symlink.');
         }
@@ -94,7 +97,7 @@ final readonly class CurrentPointer
             targetPath: $targetReal,
             releaseId: $targetReleaseId,
             exists: true,
-            deviceId: (int) ($stTarget['dev'] ?? 0),
+            deviceId: $stTarget['dev'],
         );
     }
 }

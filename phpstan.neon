@@ -1,0 +1,47 @@
+includes:
+    - tools/qa/phpstan-env.neon
+    - vendor/axiomasoft/packman-devtools/config/phpstan-base.neon
+    - vendor/larastan/larastan/extension.neon
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+
+parameters:
+    level: 8
+    tmpDir: build/phpstan
+    checkBenevolentUnionTypes: true
+    checkImplicitMixed: true
+    checkTooWideReturnTypesInProtectedAndPublicMethods: true
+    checkUninitializedProperties: true
+    treatPhpDocTypesAsCertain: true
+    paths:
+        - app
+        - installer/src
+        - packages/chat/src
+        - packages/chat/blocks
+        - packages/content/src
+        - packages/content/blocks
+        - packages/delivery/src
+        - packages/extensions/src
+        - packages/extensions/blocks
+        - packages/forms/src
+        - packages/forms/blocks
+        - packages/media-publication/src
+        - packages/publication/src
+        - packages/render/src
+        - packages/sites/src
+        - packages/storefront/src
+        - packages/storefront/blocks
+        - packages/studio-pickup/src
+        - packages/studio-pickup/blocks
+        - tools/release
+        - tools/schema
+        - bench/src
+        - tests/Arch
+        - tests/Feature/Filament
+        - tests/Feature/Performance
+        - tests/Feature/Templates
+        - tests/Unit
+        - tools/qa
+    excludePaths:
+        - '**/database/migrations/**'
+        - '**/Fixtures/**'
+        - '**/Generated/**'

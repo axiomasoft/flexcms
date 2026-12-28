@@ -227,7 +227,7 @@ PHP;
         $archivePath = rtrim($workDir, '/')."/{$releaseId}.zip";
         @unlink($archivePath);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException("Unable to create zip archive: {$archivePath}");
         }

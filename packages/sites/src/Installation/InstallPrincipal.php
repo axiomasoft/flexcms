@@ -6,7 +6,9 @@ namespace FlexCMS\Sites\Installation;
 
 use Closure;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
-use CoreX\Context\Data\{ScopePrincipal, TenantContext};
+use CoreX\Context\Data\ScopePrincipal;
+use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Data\Data\DataScope;
 use FlexCMS\Sites\Denied;
 
@@ -17,9 +19,10 @@ final readonly class InstallPrincipal implements WorkPrincipalAuthority
 
     public function current(TenantContext $context): ScopePrincipal
     {
-        if ($this->install->account() !== $context->id() || !$context->isBoxed() || $context->workspace !== null) {
+        if ($this->install->account() !== $context->id() || ! $context->isBoxed() || $context->workspace instanceof WorkspaceRef) {
             throw new Denied('installer');
         }
+
         return new ScopePrincipal('service', $this->install->subjectId);
     }
 
@@ -29,6 +32,7 @@ final readonly class InstallPrincipal implements WorkPrincipalAuthority
         if ($durable || $principal->kind !== $scope->principalKind || $principal->id !== $scope->principalId) {
             throw new Denied('installer');
         }
+
         return $work();
     }
 }

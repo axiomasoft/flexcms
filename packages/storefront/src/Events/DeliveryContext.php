@@ -26,6 +26,7 @@ final class DeliveryContext
     private array $stack = [];
 
     /**
+     * @param  callable(): mixed  $work
      * @param  list<array<string, mixed>>  $collectedTraces
      * @return array{receipt: ?ReceiverReceipt, traces: list<array<string, mixed>>}
      */
@@ -55,10 +56,8 @@ final class DeliveryContext
             return ['receipt' => $frame['receipt'], 'traces' => $frame['traces']];
         } finally {
             $popped = array_pop($this->stack);
-            if ($popped !== null) {
-                foreach ($popped['traces'] as $trace) {
-                    $collectedTraces[] = $trace;
-                }
+            foreach ($popped['traces'] as $trace) {
+                $collectedTraces[] = $trace;
             }
         }
     }

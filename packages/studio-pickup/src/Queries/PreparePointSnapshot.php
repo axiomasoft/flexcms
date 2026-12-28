@@ -28,10 +28,10 @@ final readonly class PreparePointSnapshot
         CollectionKey $key,
         string $revision = 'draft',
     ): RecordSnapshot {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new Denied('hidden', 404);
         }
-        if ($viewer->kind() === ViewerKind::Guest || $viewer != Viewer::authenticated($scope)) {
+        if ($viewer->kind() === ViewerKind::Guest || ! $viewer->equals(Viewer::authenticated($scope))) {
             throw new Denied('forbidden', 403);
         }
 
@@ -43,7 +43,7 @@ final readonly class PreparePointSnapshot
             ->where('id', $key->cityId)
             ->first(['id', 'title', 'version']);
 
-        $city = $cityRow !== null ? [
+        $city = $cityRow !== null && is_scalar($cityRow->id) && is_scalar($cityRow->title) && (is_int($cityRow->version) || is_string($cityRow->version)) ? [
             'id' => (string) $cityRow->id,
             'title' => (string) $cityRow->title,
             'version' => (int) $cityRow->version,

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Bootstrap;
 
-use DateTimeImmutable;
 use FlexCMS\Delivery\Bootstrap\Data\DatabaseConnectionSpec;
 use FlexCMS\Delivery\Bootstrap\Data\InputStream;
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
@@ -69,7 +68,13 @@ final readonly class Input
             if (! is_array($decoded) || array_is_list($decoded)) {
                 throw new BootstrapException('input', 'invalid_input_root', 'Input JSON must be an object.', 'fix_input_json');
             }
-            $payload = $decoded;
+            $payload = [];
+            foreach ($decoded as $k => $v) {
+                if (! is_string($k)) {
+                    throw new BootstrapException('input', 'invalid_input_root', 'Input JSON keys must be strings.', 'fix_input_json');
+                }
+                $payload[$k] = $v;
+            }
         }
 
         // CLI non-secret flags override defaults if absent in payload, or must agree if present
@@ -401,14 +406,5 @@ final readonly class Input
         }
 
         return new DatabaseConnectionSpec($host, $port, $database, $username, $password, $marker, $sslMode);
-    }
-
-    private static function generateUuidV4(): string
-    {
-        $bytes = random_bytes(16);
-        $bytes[6] = chr((ord($bytes[6]) & 0x0F) | 0x40);
-        $bytes[8] = chr((ord($bytes[8]) & 0x3F) | 0x80);
-
-        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 }

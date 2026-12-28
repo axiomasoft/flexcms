@@ -7,21 +7,21 @@ namespace App\Bridge\Boot;
 use App\Providers\PublicationBindings;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Delivery\Schema\SchemaComposition;
+use FlexCMS\Forms\FormsServiceProvider;
 use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderServiceProvider;
 use Illuminate\Foundation\Application;
 use RuntimeException;
-use Studio\Pickup\PickupServiceProvider;
 
 final class CurrentHost
 {
     // Sites binds the principal first. Media decorates it. SitePanel owns Extensions registration.
     public const array PROVIDERS = [
         RenderServiceProvider::class, MediaPublicationServiceProvider::class, ContentServiceProvider::class,
-        PickupServiceProvider::class, PublicationServiceProvider::class, PublicationBindings::class,
-        \FlexCMS\Forms\FormsServiceProvider::class,
+        PublicationServiceProvider::class, PublicationBindings::class,
+        FormsServiceProvider::class,
     ];
 
     public static function register(Application $app, ProfileBootPlan $plan): void
@@ -38,30 +38,55 @@ final class CurrentHost
             'bootstrap/cache/flex-blocks.php' => $release['blocks'],
             'public/build/manifest.json' => $release['assets'],
         ]);
-        $schema = json_decode(file_get_contents("$root/bootstrap/schema-plan.json"), true, flags: JSON_THROW_ON_ERROR);
+        $schemaJson = file_get_contents("$root/bootstrap/schema-plan.json");
+        if ($schemaJson === false) {
+            throw new RuntimeException('release schema plan');
+        }
+        $schema = json_decode($schemaJson, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($schema) || ! is_array($schema['migrations'] ?? null)) {
+            throw new RuntimeException('release schema plan');
+        }
         self::verify($root, $schema['migrations']);
 
-        require_once "$root/packages/render/autoload.php";
-        require_once "$root/app/Publication/autoload.php";
+        $roots = $release['roots'] ?? null;
+        if (! is_array($roots)) {
+            throw new RuntimeException('release block roots');
+        }
+        /** @var array<string, string> $rootMap */
+        $rootMap = [];
+        foreach ($roots as $key => $path) {
+            if (! is_string($key) || ! is_string($path)) {
+                throw new RuntimeException('release block roots');
+            }
+            $rootMap[$key] = "$root/$path";
+        }
         $registry = BlockRegistry::fromCacheFile(
             "$root/bootstrap/cache/flex-blocks.php",
-            array_map(static fn ($path) => "$root/$path", $release['roots']),
+            $rootMap,
             "$root/bootstrap/views", "$root/public/assets",
         );
         if ($registry->profile !== $plan->profile || $registry->releaseId !== $release['id']) {
             throw new RuntimeException('foreign block registry');
         }
         $app->instance(BlockRegistry::class, $registry);
-        foreach (self::PROVIDERS as $class) {
-            $app->register($class);
+        $optional = $release['optionalProviders'] ?? $app['config']->get('flexcms.optional_providers', []);
+        foreach ([...self::PROVIDERS, ...(is_array($optional) ? $optional : [])] as $class) {
+            if (is_string($class) && class_exists($class)) {
+                $app->register($class);
+            }
         }
     }
 
+    /** @param  array<array-key, mixed>  $pins */
     private static function verify(string $root, array $pins): void
     {
         foreach ($pins as $path => $digest) {
+            if (! is_string($path) || ! is_string($digest)) {
+                throw new RuntimeException('release digest');
+            }
             $file = "$root/$path";
-            if (realpath($file) !== $file || !is_file($file) || !hash_equals($digest, hash_file('sha256', $file))) {
+            $actual = is_file($file) ? hash_file('sha256', $file) : false;
+            if (realpath($file) !== $file || $actual === false || ! hash_equals($digest, $actual)) {
                 throw new RuntimeException("release digest $path");
             }
         }

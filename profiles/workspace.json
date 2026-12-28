@@ -9,9 +9,11 @@
       "modules": "axiomasoft/packman-modules",
       "panels": "axiomasoft/packman-panels",
       "plugins": "axiomasoft/packman-plugins",
-      "filament": "axiomasoft/packman-filament"
+      "filament": "axiomasoft/packman-filament",
+      "devtools": "axiomasoft/packman-devtools",
+      "testkit": "axiomasoft/packman-testkit"
     },
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "corex": {
     "url": "https://github.com/axiomasoft/corex.git",
@@ -23,31 +25,31 @@
       "media": "axiomasoft/corex-media",
       "panels": "axiomasoft/corex-panels"
     },
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "azguard": {
     "url": "https://github.com/axiomasoft/azguard.git",
-    "commit": "e2de6ada38e8411fd5462efef435a962573814bf",
+    "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/azguard",
       "filament": "axiomasoft/azguard-filament"
     },
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "vaulter": {
     "url": "https://github.com/axiomasoft/vaulter.git",
-    "commit": "2a8709c755a2f9d793951aa2c674886358f6704e",
+    "commit": "ea998de6fdc3702ca3bfe3358866e33068857843",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/vaulter-core",
       "media": "axiomasoft/vaulter-media"
     },
-    "version": "1.0.20261215"
+    "version": "1.0.20261226"
   },
   "commerz": {
     "url": "https://github.com/axiomasoft/commerz.git",
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "ecosystem": "composer",
     "packages": {
       "core": "axiomasoft/commerz",
@@ -62,45 +64,26 @@
       "subscriptions": "axiomasoft/commerz-subscriptions",
       "stored-value": "axiomasoft/commerz-stored-value"
     },
-    "version": "0.1.20261217",
-    "packagePins": {
-      "axiomasoft/commerz-b2b": {
-        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-        "version": "0.1.20261215"
-      },
-      "axiomasoft/commerz-full": {
-        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-        "version": "0.1.20261215"
-      },
-      "axiomasoft/commerz-promotions": {
-        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-        "version": "0.1.20261215"
-      },
-      "axiomasoft/commerz-stored-value": {
-        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-        "version": "0.1.20261215"
-      },
-      "axiomasoft/commerz-subscriptions": {
-        "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
-        "version": "0.1.20261215"
-      }
-    }
+    "version": "0.1.20261226"
   },
   "chatom": {
     "url": "https://github.com/axiomasoft/chatom.git",
-    "commit": "74e80d17db1fe1d2a31421dbf4eb6508bc1901da",
+    "commit": "569323ba78e75b9a2b89dfab624d830659fa6c5b",
     "ecosystem": "composer",
-    "packages": {}
+    "packages": {
+      "core": "axiomasoft/chatom"
+    },
+    "version": "1.0.20261226"
   },
   "tenant": {
     "url": "https://github.com/axiomasoft/tenant.git",
-    "commit": "d454e455b43f6b112757b67ce2323f6b57d74cc7",
+    "commit": "2c3948bb2a3ed3afc10148cbc2bbc8fa24250a45",
     "ecosystem": "composer",
     "packages": {}
   },
   "themeon": {
     "url": "https://github.com/axiomasoft/themeon.git",
-    "commit": "372e439983ee38db8832487272224a8c33db995c",
+    "commit": "cd643b9987e0d7e1d6b18907e7c7459954d9b4b6",
     "ecosystem": "pnpm",
     "packages": {
       "css": "@themeply/css"

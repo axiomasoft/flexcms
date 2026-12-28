@@ -10,9 +10,9 @@ namespace FlexCMS\Render\Data;
 final readonly class OverrideDescriptor
 {
     /**
-     * @param list<string> $declaredSlots
-     * @param array<string, mixed>|string $assets
-     * @param list<string> $replacedAssets
+     * @param  list<string>  $declaredSlots
+     * @param  array<string, mixed>|string  $assets
+     * @param  list<string>  $replacedAssets
      */
     public function __construct(
         public string $block,

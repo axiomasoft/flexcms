@@ -5,22 +5,35 @@ declare(strict_types=1);
 namespace Tests\Feature\Extensions;
 
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Content\Documents\{DocumentKey, NodeKind, PageBody, Placement, Slot};
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Extensions\Blocks\Notice\Definition;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
 use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Data\{ChangeSet, ExpectedHead, Manifest, PublishInput};
-use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\ExpectedHead;
+use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\{PreparePublication, Publish};
+use FlexCMS\Publication\Internal\GenerationRows;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, BlockRegistry, ReleaseInputs};
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
+use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 use Tests\Feature\Publication\PublicationTestCase;
 use Tests\Support\Publisher\PublisherKeyring;
@@ -31,7 +44,9 @@ require_once __DIR__.'/../../Support/Publisher/PublisherKeyring.php';
 final class ExtensionLeaseTest extends PublicationTestCase
 {
     private const string PANEL = 'https://a.test/admin/extensions';
+
     private const string CAPTION = 'Покажите номер заказа при выдаче';
+
     private PublisherKeyring $keys;
 
     protected function setUp(): void
@@ -70,6 +85,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
             'publisher' => 'issuer-test', 'package_id' => 'pickup.terms', 'version' => '1.0.0',
             'profile' => $this->profile, 'digest' => $digest,
         ]);
+
         return $digest;
     }
 
@@ -78,6 +94,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->sessionAs($user);
         $html = $this->get(self::PANEL)->assertStatus(200)->assertSee('g-term')->getContent();
         self::assertSame(1, preg_match('/name="confirmation" value="([^"]+)"/', $html, $match));
+
         return ['confirmation' => $match[1]];
     }
 
@@ -85,6 +102,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
     {
         $command = $mode === null ? [PHP_BINARY, 'artisan', 'flex:extensions:run', '--once']
             : [PHP_BINARY, __DIR__.'/worker.php', $mode];
+
         return new Process($command, getcwd(), [
             'SITES_INSTALLER_ID' => false, 'SITES_TOPOLOGY' => $this->topology,
             'FLEXCMS_EXTENSION_STORAGE' => getenv('FLEXCMS_EXTENSION_STORAGE'),
@@ -97,7 +115,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
     {
         $sources = [
             new BlockPackageSource(
-                ModuleManifest::make(HandlerPolicy::MODULE)->components([\FlexCMS\Extensions\Blocks\Notice\Definition::class]),
+                ModuleManifest::make(HandlerPolicy::MODULE)->components([Definition::class]),
                 $this->repoRoot.'/packages/extensions',
                 'FlexCMS\\Extensions\\Blocks\\',
             ),
@@ -151,7 +169,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
             ],
         );
 
-        return (new CompileBlocks())->handle($inputs);
+        return (new CompileBlocks)->handle($inputs);
     }
 
     private function page(?Placement $notice = null): int
@@ -161,6 +179,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         if ($notice) {
             $placements[] = $notice;
         }
+
         return $this->sealDocumentAs($this->editorA, 'delivery', NodeKind::Page,
             new PageBody(null, 'delivery', ['title' => 'Выдача'], ['main' => new Slot('main', $placements)]))->revision;
     }
@@ -176,17 +195,17 @@ final class ExtensionLeaseTest extends PublicationTestCase
                 $rows = app(GenerationRows::class);
                 $rows->ensureHead($this->siteA);
                 // The generation FK requires all ancestors of the J7 baseline.
-                for ($g = 1; $g <= 43; ++$g) {
+                for ($g = 1; $g <= 43; $g++) {
                     $seed = Manifest::create(self::INSTALL, self::SITE_A, 'ru', $g, $g === 1 ? null : $g - 1,
                         'b1', 'agency', $m->nodes, $m->routes, assets: $m->assets, canonicalDomain: $m->canonicalDomain);
                     $rows->insertGeneration($this->siteA, $seed, "seed-$g", $candidate->inputHash, self::PUBLISHER,
-                        $candidate->impact->impactHash, (string) \Illuminate\Support\Str::uuid(), new \DateTimeImmutable());
+                        $candidate->impact->impactHash, (string) Str::uuid(), new \DateTimeImmutable);
                 }
                 $rows->insertRoutes($this->siteA, 43, $candidate->routeMap);
                 self::assertTrue($rows->advance($this->siteA, new ExpectedHead(null), $seed));
             });
         });
-        for ($i = 1; $i <= 8; ++$i) {
+        for ($i = 1; $i <= 8; $i++) {
             $this->sealDocument('promo', NodeKind::Page, new PageBody(null, 'promo', ['title' => "Черновик $i"],
                 ['main' => new Slot('main', [new Placement('draft', 'core.text-media', 1, 'default',
                     overrides: ['heading' => 'Скрыто', 'text' => "d$i"])])]));
@@ -220,6 +239,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         if ($seen !== self::CAPTION) {
             self::assertStringNotContainsString(self::CAPTION, $html);
         }
+
         return hash('sha256', $html);
     }
 
@@ -236,6 +256,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
             }
         }
         ksort($files);
+
         return [
             'tree' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR)),
             'lock' => hash_file('sha256', 'composer.lock'),
@@ -246,10 +267,10 @@ final class ExtensionLeaseTest extends PublicationTestCase
         ];
     }
 
-    public function testJ7InstallPublishDisableAndRestoreOffline(): void
+    public function test_j7_install_publish_disable_and_restore_offline(): void
     {
         $this->seedJ7();
-        $draft = fn () => (new DocumentRows())->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'));
+        $draft = fn () => (new DocumentRows)->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'));
         $d8 = $draft();
         self::assertSame(8, $d8->version);
         $snapshots[43] = $this->snapshot(43, 'Выдача');
@@ -310,7 +331,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testDenialsAndInvalidSignedData(): void
+    public function test_denials_and_invalid_signed_data(): void
     {
         $url = self::PANEL.'/install';
         $bad = ['confirmation' => []];
@@ -354,7 +375,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testLeaseTakeoverAfterEnable(): void
+    public function test_lease_takeover_after_enable(): void
     {
         $this->purchase();
         $this->post(self::PANEL.'/install', $this->confirmation($this->adminA))->assertStatus(200);
@@ -379,7 +400,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testExpiredLeaseCrashAndRevocation(): void
+    public function test_expired_lease_crash_and_revocation(): void
     {
         $this->purchase();
         $this->post(self::PANEL.'/install', $this->confirmation($this->adminA))->assertStatus(200);
@@ -403,7 +424,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testRoleRevokedAfterEnable(): void
+    public function test_role_revoked_after_enable(): void
     {
         $this->purchase();
         $this->post(self::PANEL.'/install', $this->confirmation($this->adminA))->assertStatus(200);
@@ -415,7 +436,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
         $this->assertCleanScopeTickets();
     }
 
-    public function testFinalCasMissRollsBackGrant(): void
+    public function test_final_cas_miss_rolls_back_grant(): void
     {
         $this->purchase();
         $this->post(self::PANEL.'/install', $this->confirmation($this->adminA))->assertStatus(200);
@@ -446,7 +467,7 @@ final class ExtensionLeaseTest extends PublicationTestCase
     private function pauseWorker(\Closure $whilePaused, string $reason, string $signal = 'continue'): void
     {
         $worker = $this->worker('pause');
-        $worker->setInput($input = new \Symfony\Component\Process\InputStream());
+        $worker->setInput($input = new InputStream);
         $worker->start();
         try {
             self::assertTrue($worker->waitUntil(fn ($type, $data) => str_contains($data, 'paused')),

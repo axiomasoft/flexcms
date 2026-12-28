@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -14,9 +15,9 @@ $kernel->bootstrap();
 if ($argv[1] === 'gate') {
     // Exercise the actual Packman aggregate with no configured policy.
     $app->instance(ModuleActivationGate::class, new (app(ModuleActivationGate::class)::class)(
-        new Illuminate\Foundation\Application(getcwd()),
+        new Application(getcwd()),
     ));
-    Illuminate\Foundation\Application::setInstance($app);
+    Application::setInstance($app);
 } else {
     $app['events']->listen('extensions.handler.ready', static function () {
         echo "paused\n";
@@ -27,6 +28,6 @@ if ($argv[1] === 'gate') {
     });
 }
 $input = new ArrayInput(['command' => 'flex:extensions:run', '--once' => true]);
-$code = $kernel->handle($input, new ConsoleOutput());
+$code = $kernel->handle($input, new ConsoleOutput);
 $kernel->terminate($input, $code);
 exit($code);

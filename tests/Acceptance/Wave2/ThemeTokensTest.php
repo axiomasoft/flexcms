@@ -4,31 +4,45 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Wave2;
 
+use CoreX\Access\Roles\RoleAdministration;
 use DomainException;
+use FlexCMS\Content\Blocks\TextMedia\Definition;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Publication\Data\ChangeSet;
+use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\PreparePublication;
+use FlexCMS\Publication\Publish;
 use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, BlockPresentation, BlockRegistry, PagePresentation, ReleaseInputs};
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\BlockPresentation;
+use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Render\Data\PagePresentation;
+use FlexCMS\Render\Data\ReleaseInputs;
+use FlexCMS\Render\Data\RenderedPage;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\SiteContext;
 use FlexCMS\Render\Themes\BuildTokens;
-use Packman\Modules\Data\Lifecycle\ModuleManifest;
-use Tests\Feature\Publication\PublicationTestCase;
-use CoreX\Access\Roles\RoleAdministration;
-use FlexCMS\Content\Documents\{NodeKind, PageBody, Placement, Slot};
-use FlexCMS\Publication\Data\{ChangeSet, PublishInput};
-use FlexCMS\Publication\{PreparePublication, Publish};
-use FlexCMS\Publication\Internal\ReleaseStore;
-use FlexCMS\Sites\{SiteScope, Viewer};
 use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
+use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Symfony\Component\Process\Process;
+use Tests\Feature\Publication\PublicationTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Publication/PublicationTestCase.php';
 
 final class ThemeTokensTest extends PublicationTestCase
 {
     private bool $publicationBooted = false;
+
     private string $repo;
+
     private string $temp;
 
     protected function setUp(): void
@@ -45,7 +59,7 @@ final class ThemeTokensTest extends PublicationTestCase
         }
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->temp, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($iterator as $file) {
-            $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+            $file->isDir() && ! $file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($this->temp);
     }
@@ -70,6 +84,7 @@ final class ThemeTokensTest extends PublicationTestCase
             $target = $root.'/themes/'.substr($file->getPathname(), strlen($source) + 1);
             $file->isDir() ? mkdir($target) : copy($file->getPathname(), $target);
         }
+
         return $root;
     }
 
@@ -80,11 +95,12 @@ final class ThemeTokensTest extends PublicationTestCase
         $theme = $this->readJson($root.'/profiles/theme.json');
         $workspace = $this->readJson($root.'/profiles/workspace.json');
         $out = $this->temp.'/'.$release;
-        return (new CompileBlocks())->handle(new ReleaseInputs(
+
+        return (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: $release, baseRelease: 'b1', profile: getenv('PROFILE') ?: 'cms',
-            sources: [new BlockPackageSource(ModuleManifest::make('flexcms/content')->components([\FlexCMS\Content\Blocks\TextMedia\Definition::class]),
+            sources: [new BlockPackageSource(ModuleManifest::make('flexcms/content')->components([Definition::class]),
                 $root.'/packages/content', 'FlexCMS\\Content\\Blocks\\'), new BlockPackageSource(ModuleManifest::make('studio/pickup')->components([\Studio\Pickup\Blocks\PickupPoints\Definition::class]),
-                $root.'/packages/studio-pickup', 'Studio\\Pickup\\Blocks\\')],
+                    $root.'/packages/studio-pickup', 'Studio\\Pickup\\Blocks\\')],
             themes: $this->directories($themeRoot), projects: $projects + ($s1 ? ['s1' => $root.'/projects/s1'] : []),
             allowedRoots: [$root.'/packages/content', $root.'/packages/studio-pickup', $themeRoot.'/themes', $root.'/projects', $this->temp],
             cacheFile: $out.'/cache.php', bladeCacheDir: $out.'/views', publicAssetsDir: $out.'/assets',
@@ -95,11 +111,12 @@ final class ThemeTokensTest extends PublicationTestCase
         ));
     }
 
-    private function render(RenderPage $renderer, BlockRegistry $registry, string $site, string $theme, string $locale, string $variant = 'default', RenderMode $mode = RenderMode::Public): \FlexCMS\Render\Data\RenderedPage
+    private function render(RenderPage $renderer, BlockRegistry $registry, string $site, string $theme, string $locale, string $variant = 'default', RenderMode $mode = RenderMode::Public): RenderedPage
     {
         $view = (object) ['label' => $locale === 'ru' ? 'Пункты выдачи' : 'Pickup points',
             'emptyText' => $locale === 'ru' ? 'Нет пунктов' : 'No points',
             'items' => [(object) ['id' => 'p1', 'title' => $locale === 'ru' ? 'Центр' : 'Centre', 'address' => $locale === 'ru' ? 'Локальная улица' : 'Local street']]];
+
         return $renderer->handle(new SiteContext($site), new PagePresentation('delivery', $theme, [
             new BlockPresentation('first', 'studio.pickup-points', $variant, 'main', $view),
             new BlockPresentation('second', 'studio.pickup-points', $variant, 'main', $view),
@@ -126,11 +143,12 @@ final class ThemeTokensTest extends PublicationTestCase
         }
     }
 
-    public function testHttpPublicationScopesSupplierCompactAndRestoresReleaseOnRollback(): void
+    public function test_http_publication_scopes_supplier_compact_and_restores_release_on_rollback(): void
     {
         // Studio builds release artifacts; Delivery installations support cms/store only.
         if (getenv('PROFILE') === 'studio') {
             $this->assertStudioReleaseScopesAndRollback();
+
             return;
         }
         $this->publicationBooted = true;
@@ -193,6 +211,7 @@ final class ThemeTokensTest extends PublicationTestCase
                 self::assertStringContainsString(substr($asset['sha256'], 0, 12), $href);
                 self::assertSame($asset['sha256'], hash_file('sha256', $registry->assets->publicAssetsDir.'/'.$registry->releaseId.'/'.basename($href)));
             }
+
             return $html;
         };
         foreach (array_keys($sites) as $host) {
@@ -230,7 +249,7 @@ final class ThemeTokensTest extends PublicationTestCase
     {
         $old = $this->compile('b1');
         self::assertSame('studio', $old->profile);
-        $renderer = new RenderPage();
+        $renderer = new RenderPage;
         $before = [];
         foreach (['s1', 's2'] as $site) {
             foreach (['ru', 'en'] as $locale) {
@@ -265,9 +284,9 @@ final class ThemeTokensTest extends PublicationTestCase
         }
     }
 
-    public function testTokenBuildIsDeterministicAndInheritsWithoutChangingPin(): void
+    public function test_token_build_is_deterministic_and_inherits_without_changing_pin(): void
     {
-        $builder = new BuildTokens();
+        $builder = new BuildTokens;
         $dirs = $this->directories($this->repo);
         $before = hash_file('sha256', $this->repo.'/profiles/theme.json');
         $one = $builder->handle($dirs, [$this->repo.'/themes']);
@@ -279,10 +298,10 @@ final class ThemeTokensTest extends PublicationTestCase
         self::assertSame($before, hash_file('sha256', $this->repo.'/profiles/theme.json'));
     }
 
-    public function testPublishedPaletteTwoSitesTwoLocalesAndFocusContract(): void
+    public function test_published_palette_two_sites_two_locales_and_focus_contract(): void
     {
         $registry = $this->compile('t30-palette');
-        $renderer = new RenderPage();
+        $renderer = new RenderPage;
         foreach (['agency', 'showcase'] as $theme) {
             $tokens = $registry->themes[$theme]['tokens'];
             foreach (['--site-ink', '--site-accent'] as $name) {
@@ -311,11 +330,11 @@ final class ThemeTokensTest extends PublicationTestCase
         self::assertSame($a->assets->styles, $this->render($renderer, $registry, 's2', 'agency', 'en')->assets->styles);
     }
 
-    public function testExactSupplierCompactBeatsProjectDefaultAndS1CopyKeepsOwner(): void
+    public function test_exact_supplier_compact_beats_project_default_and_s1_copy_keeps_owner(): void
     {
         $base = $this->repo.'/packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         $registry = $this->compile('t30-copy', snapshots: ['b1' => ['studio.pickup-points' => ['compact' => ['baseHash' => hash_file('sha256', $base), 'source' => file_get_contents($base)]]]], s1: true);
-        $renderer = new RenderPage();
+        $renderer = new RenderPage;
         $local = $this->render($renderer, $registry, 's1', 'agency', 'ru', 'compact', RenderMode::Preview);
         self::assertSame('project', $local->trace[0]['layer']);
         self::assertSame('compatible', $registry->compatibility[1]->status);
@@ -337,7 +356,7 @@ final class ThemeTokensTest extends PublicationTestCase
         self::assertCount(3, $exact->assets->styles);
     }
 
-    public function testCycleAndStaleGeneratedTokensHaveSourcePath(): void
+    public function test_cycle_and_stale_generated_tokens_have_source_path(): void
     {
         $root = $this->copyThemes();
         $path = $root.'/themes/agency/theme.json';
@@ -345,7 +364,7 @@ final class ThemeTokensTest extends PublicationTestCase
         $manifest['parent'] = 'showcase';
         file_put_contents($path, json_encode($manifest));
         try {
-            (new BuildTokens())->handle($this->directories($root), [$root.'/themes']);
+            (new BuildTokens)->handle($this->directories($root), [$root.'/themes']);
             self::fail('cycle accepted');
         } catch (DomainException $error) {
             self::assertStringContainsString('cycle:'.$path, $error->getMessage());
@@ -355,16 +374,16 @@ final class ThemeTokensTest extends PublicationTestCase
         file_put_contents($path, json_encode($manifest));
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('stale_theme_tokens:'.$path);
-        (new BuildTokens())->verify($this->directories($root), [$root.'/themes']);
+        (new BuildTokens)->verify($this->directories($root), [$root.'/themes']);
     }
 
-    public function testEscapingAndExecutableTokensAreRejected(): void
+    public function test_escaping_and_executable_tokens_are_rejected(): void
     {
         $root = $this->copyThemes();
         $path = $root.'/themes/agency/tokens.json';
         file_put_contents($path, json_encode(['--site-ink' => 'url(https://invalid.example/secret)']));
         try {
-            (new BuildTokens())->handle($this->directories($root), [$root.'/themes']);
+            (new BuildTokens)->handle($this->directories($root), [$root.'/themes']);
             self::fail('unsafe token accepted');
         } catch (DomainException $error) {
             self::assertStringContainsString('invalid_theme_token:'.$path, $error->getMessage());
@@ -373,10 +392,10 @@ final class ThemeTokensTest extends PublicationTestCase
         symlink($this->repo.'/themes/agency/tokens.json', $path);
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('symlink_forbidden:tokens.json');
-        (new BuildTokens())->handle($this->directories($root), [$root.'/themes']);
+        (new BuildTokens)->handle($this->directories($root), [$root.'/themes']);
     }
 
-    public function testTamperedSnapshotAndIncompatibleCopyStopPublication(): void
+    public function test_tampered_snapshot_and_incompatible_copy_stop_publication(): void
     {
         $root = $this->copyThemes();
         $path = $root.'/themes/agency/blocks/studio.pickup-points/override.json';
@@ -402,13 +421,13 @@ final class ThemeTokensTest extends PublicationTestCase
         self::assertDirectoryDoesNotExist($this->temp.'/t30-incompatible/assets/t30-incompatible');
     }
 
-    public function testCliRebuildAndRealRegistryRollbackRestorePriorCss(): void
+    public function test_cli_rebuild_and_real_registry_rollback_restore_prior_css(): void
     {
         $root = $this->copyThemes();
-        $builder = new BuildTokens();
+        $builder = new BuildTokens;
         $builder->verify($this->directories($root), [$root.'/themes']);
         $old = $this->compile('t30-old', $root);
-        $renderer = new RenderPage();
+        $renderer = new RenderPage;
         $page = $this->render($renderer, $old, 's1', 'showcase', 'ru');
         $tokenPath = $root.'/themes/showcase/tokens.json';
         $tokens = $this->readJson($tokenPath);
@@ -439,12 +458,15 @@ final class ThemeTokensTest extends PublicationTestCase
         $luminance = static function (string $hex): float {
             $c = array_map(static function ($value): float {
                 $v = hexdec($value) / 255;
+
                 return $v <= 0.04045 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
             }, str_split(substr($hex, 1), 2));
+
             return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
         };
         $a = $luminance($foreground);
         $b = $luminance($background);
+
         return (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
     }
 }

@@ -7,7 +7,10 @@ namespace Tests\Acceptance\Journey;
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Release\{CompileProfile, ProfileInput, ReadWorkspace};
+use FlexCMS\Release\CompileProfile;
+use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Release\ProfileInput;
+use FlexCMS\Release\ReadWorkspace;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Studio\Pickup\Schema\StudioSchemaManifest;
@@ -18,6 +21,7 @@ require_once dirname(__DIR__, 3).'/tools/release/CompileProfile.php';
 final class WholeJourneyTest extends TestCase
 {
     private string $profile;
+
     private string $dir;
 
     protected function setUp(): void
@@ -30,16 +34,16 @@ final class WholeJourneyTest extends TestCase
         static $run;
         $run ??= bin2hex(random_bytes(5));
         $this->dir = (getenv('T18_EVIDENCE_DIR') ?: sys_get_temp_dir())."/$this->profile-$run";
-        if (!is_dir($this->dir)) {
+        if (! is_dir($this->dir)) {
             mkdir($this->dir, 0700);
         }
     }
 
-    public function testJ1CleanProfileAndInstallation(): void
+    public function test_j1_clean_profile_and_installation(): void
     {
         self::assertDirectoryDoesNotExist('installer');
-        $workspace = (new ReadWorkspace())->read('/repo/profiles/workspace.json');
-        $expected = (new CompileProfile())->handle(new ProfileInput($this->profile, getcwd(), $workspace));
+        $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
+        $expected = (new CompileProfile)->handle(new ProfileInput($this->profile, getcwd(), $workspace));
         self::assertEquals($expected, ProfileBootPlan::fromVerifiedFile('bootstrap/plan.json'));
         $cold = $this->json('reports/cold.json');
         $warm = $this->json('reports/warm.json');
@@ -52,14 +56,14 @@ final class WholeJourneyTest extends TestCase
         ]);
     }
 
-    public function testC1SingleWriter(): void
+    public function test_c1_single_writer(): void
     {
         $writers = ProfileBootPlan::fromVerifiedFile('bootstrap/plan.json')->writers;
         $this->expectExceptionMessage('two writers media');
         CompileProfile::claim($writers, 'media', 'studio/other');
     }
 
-    public function testJ2EditorAndPublication(): void
+    public function test_j2_editor_and_publication(): void
     {
         $this->probes('J2', [
             'testJ2PublishDelivery', 'testNegativeHttpSecurityOrder', 'testBRollbackWithCurrentPermissions',
@@ -70,7 +74,7 @@ final class WholeJourneyTest extends TestCase
             ['SITES_DEPLOYMENT' => 't09']);
     }
 
-    public function testJ3LocalAndSharedEdits(): void
+    public function test_j3_local_and_shared_edits(): void
     {
         $this->probes('J3-v1', ['PublishedPageJourneyTest'], file: __DIR__.'/PublishedPageJourneyTest.php');
         $this->probes('J3', [
@@ -80,7 +84,7 @@ final class WholeJourneyTest extends TestCase
             ['SITES_DEPLOYMENT' => 't09']);
     }
 
-    public function testJ4StudioUpgrade(): void
+    public function test_j4_studio_upgrade(): void
     {
         $this->probes('J4', [
             'testAllFifteenC5VariantAndAssetCases' => 15, 'testCheckOverrideCompatibility', 'testRollbackRestoresPreviousRelease',
@@ -91,7 +95,7 @@ final class WholeJourneyTest extends TestCase
         ], ['SITES_DEPLOYMENT' => 't07']);
     }
 
-    public function testJ5ChannelsAndJ6StorePickup(): void
+    public function test_j5_channels_and_j6_store_pickup(): void
     {
         $this->probes('J5', ['testStaffAccessPrecedesWireValidation', 'PreviousClientTest' => 4,
             ...($this->profile === 'store' ? ['testCurrentOffer'] : [])]);
@@ -105,7 +109,7 @@ final class WholeJourneyTest extends TestCase
         }
     }
 
-    public function testJ7J8RecoveryAndMissingProof(): void
+    public function test_j7_j8_recovery_and_missing_proof(): void
     {
         $profile = $this->profile;
         $this->probes('J7', ['ExtensionLeaseTest' => 6]);
@@ -166,9 +170,10 @@ final class WholeJourneyTest extends TestCase
     /** Check owner pins independently of the publication fixture, which migrates the combined stack. */
     private function catalogMismatches(): array
     {
-        require_once '/repo/packages/delivery/src/Schema/autoload.php';
-        require_once '/repo/packages/content/src/autoload.php';
-        require_once '/repo/packages/studio-pickup/src/autoload.php';
+        if (! class_exists(ContentSchemaManifest::class)) {
+            require_once '/repo/tools/release/LocalAutoload.php';
+            LocalAutoload::register('/repo');
+        }
         $map = $this->json('profiles/schema-map.json');
         $pickup = StudioSchemaManifest::load('/repo');
         $issues = [];
@@ -182,6 +187,7 @@ final class WholeJourneyTest extends TestCase
                 $issues["$name.v$version"] = $e->context;
             }
         }
+
         return $issues;
     }
 
@@ -209,6 +215,7 @@ final class WholeJourneyTest extends TestCase
                 }
                 $manifest .= hash('sha256', $bytes)."  $name\n";
             }
+
             return hash('sha256', $manifest);
         };
         $proof['studio'] = [$yaml['version'], $fingerprint($files)];
@@ -232,6 +239,7 @@ final class WholeJourneyTest extends TestCase
             if ($profile === 'store' && ($copy['GET'] ?? []) !== $local) {
                 return 'C7/J8 GET';
             }
+
             return null;
         };
         self::assertNull($gap($proof));
@@ -275,7 +283,7 @@ final class WholeJourneyTest extends TestCase
         ], getcwd(), $env + ['T17_EVIDENCE' => $this->dir, 'T18_EVIDENCE_DIR' => $this->dir]);
         $run->setTimeout(600);
         $run->run();
-        if (!$run->isSuccessful()) {
+        if (! $run->isSuccessful()) {
             // Keep response bodies and database connection details out of the handoff.
             $failed = [];
             if (is_file($xml) && filesize($xml)) {
@@ -308,6 +316,7 @@ final class WholeJourneyTest extends TestCase
     {
         $host = getenv($prefix.'_HOST');
         $db = getenv($prefix.($prefix === 'T16_RECEIVER_PG' ? '_DB' : '_DATABASE'));
+
         return new PDO("pgsql:host=$host;dbname=$db", getenv('DB_USERNAME'), getenv('DB_PASSWORD'));
     }
 

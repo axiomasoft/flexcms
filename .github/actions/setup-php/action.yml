@@ -1,0 +1,68 @@
+name: Setup PHP and Composer
+description: Install PHP (8.5 or 8.6) with required FlexCMS extensions, Composer v2, and dependency cache.
+
+inputs:
+  php-version:
+    description: PHP minor version to install (8.5 or 8.6)
+    required: false
+    default: '8.5'
+  extensions:
+    description: Comma-separated PHP extensions required by FlexCMS
+    required: false
+    default: gd, pdo_pgsql, intl, zip, bcmath, sodium, mbstring, curl
+  install-composer:
+    description: Whether to run composer install after caching
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Install PHP
+      uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: ${{ inputs.extensions }}
+        tools: composer:v2
+        coverage: none
+        ini-values: memory_limit=1G, zend.assertions=1
+
+    - name: Resolve Composer cache directory
+      id: composer-cache
+      shell: bash
+      run: |
+        set -euo pipefail
+        CACHE_DIR="$(composer config cache-files-dir)"
+        echo "dir=${CACHE_DIR}" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache Composer downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: composer-${{ runner.os }}-php${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
+        restore-keys: |
+          composer-${{ runner.os }}-php${{ inputs.php-version }}-
+          composer-${{ runner.os }}-
+
+    - name: Cache private Axioma Soft Composer dist mirror
+      id: dist-cache
+      if: ${{ inputs.install-composer == 'true' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: /dist
+        key: axiomasoft-dist-${{ hashFiles('profiles/workspace.json') }}
+
+    - name: Build private Axioma Soft Composer dist mirror
+      if: ${{ inputs.install-composer == 'true' && steps.dist-cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -f /dist/packages.json ]; then
+          sudo mkdir -p /dist && sudo chown "$(id -u):$(id -g)" /dist
+          python3 tools/release/dist.py "${RUNNER_TEMP}/axiomasoft-src" /dist
+        fi
+
+    - name: Install Composer dependencies
+      if: ${{ inputs.install-composer == 'true' }}
+      shell: bash
+      run: composer install --prefer-dist --no-interaction --no-progress --no-scripts

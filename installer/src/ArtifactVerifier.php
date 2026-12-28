@@ -20,8 +20,8 @@ final readonly class ArtifactVerifier
         ?VerifiedDelivery $delivery = null,
         ?DateTimeImmutable $now = null,
     ): VerifiedArchive {
-        if ($delivery !== null && $now !== null) {
-            (new DeliveryVerifier())->assertNotExpired($delivery, $now);
+        if ($delivery instanceof VerifiedDelivery && $now instanceof DateTimeImmutable) {
+            (new DeliveryVerifier)->assertNotExpired($delivery, $now);
         }
         $path = $download->archivePath;
         if (! is_file($path) || is_link($path)) {
@@ -55,7 +55,7 @@ final readonly class ArtifactVerifier
             );
         }
 
-        if ($delivery !== null && ! hash_equals($delivery->digest, $actualHash)) {
+        if ($delivery instanceof VerifiedDelivery && ! hash_equals($delivery->digest, $actualHash)) {
             throw new BootstrapException(
                 'verify_archive',
                 'delivery_digest_mismatch',
@@ -64,7 +64,7 @@ final readonly class ArtifactVerifier
             );
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $openCode = $zip->open($path, ZipArchive::CHECKCONS);
         if ($openCode !== true) {
             throw new BootstrapException(

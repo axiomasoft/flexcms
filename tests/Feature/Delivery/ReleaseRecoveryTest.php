@@ -8,6 +8,9 @@ use Commerz\Inventory\Facades\Inventory;
 use Commerz\Inventory\Items\Data\StockItemId;
 use Commerz\Inventory\Locations\Data\LocationId;
 use Commerz\Inventory\Stock\Data\ReceiveStock;
+use Commerz\Sales\Orders\Data\OrderId;
+use CoreX\Access\Enums\Scope;
+use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Exceptions\ScopeContextMismatch;
@@ -17,28 +20,28 @@ use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\Documents\DocumentKey;
-use FlexCMS\Content\Documents\ImageUse as ContentImageUse;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Delivery\Bootstrap\BootstrapException;
-use FlexCMS\Delivery\Bootstrap\StagingTree;
 use FlexCMS\Delivery\Installation\PlanInstall;
 use FlexCMS\Delivery\Recovery\Data\OperatorApproval;
 use FlexCMS\Delivery\Recovery\Data\RecoveryIntent;
+use FlexCMS\Delivery\Recovery\Data\RecoveryReport;
+use FlexCMS\Delivery\Recovery\Data\ReplayReport;
+use FlexCMS\Delivery\Recovery\Data\RestoredCheckpoint;
 use FlexCMS\Delivery\Recovery\Data\RestoreEvidence;
 use FlexCMS\Delivery\Recovery\Data\RestrictionIntent;
+use FlexCMS\Delivery\Recovery\Data\RestrictionReceipt;
+use FlexCMS\Delivery\Recovery\Data\RouteEvidence;
 use FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter;
-use FlexCMS\Delivery\Recovery\ReadInstallationMarker;
 use FlexCMS\Delivery\Recovery\ReconcileRecovery;
 use FlexCMS\Delivery\Recovery\RecoverRoute;
 use FlexCMS\Delivery\Recovery\RecoveryException;
 use FlexCMS\Delivery\Recovery\RecoveryReadiness;
 use FlexCMS\Delivery\Recovery\ReplayRestrictions;
 use FlexCMS\Delivery\Recovery\RestrictionJournal;
-use FlexCMS\Delivery\Recovery\RotateRestoreEpoch;
 use FlexCMS\Delivery\Recovery\VerifyOutcomes;
 use FlexCMS\Delivery\Recovery\VerifyRestoredSet;
 use FlexCMS\Delivery\Release\CheckCompatibility;
@@ -54,6 +57,7 @@ use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\SequenceDecision;
 use FlexCMS\Delivery\Trust\Data\SequenceFloor;
 use FlexCMS\Delivery\Trust\SequenceGuard;
+use FlexCMS\Extensions\Blocks\Notice\Definition;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
 use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\MediaPublication\Contracts\RestrictionJournal as MediaJournalContract;
@@ -66,16 +70,20 @@ use FlexCMS\Publication\Data\PublishInput;
 use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
+use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\Queue\PrepareSiteWork;
 use FlexCMS\Sites\Queue\RunSiteWork;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
-use FlexStore\Storefront\Data\DemoRefs;
 use FlexStore\Storefront\Events\DeliveryException;
 use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use FlexStore\Storefront\Events\OutboxDispatcher;
@@ -84,6 +92,7 @@ use FlexStore\Storefront\Queries\ReadOrder;
 use FlexStore\Storefront\Tests\SeedsStorefront;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use InvalidArgumentException;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
@@ -105,9 +114,15 @@ require_once dirname(__DIR__, 2).'/Support/RetryTimeline.php';
 require_once dirname(__DIR__, 2).'/PreviousClient/Clients/NMinusOne.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/PublisherKeyring.php';
 require_once dirname(__DIR__, 2).'/Support/Publisher/TestReleasePackager.php';
-require_once dirname(__DIR__, 2).'/Support/ReceiptReceiver/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Release/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/delivery/src/Recovery/autoload.php';
+if (! class_exists(WriteBarrier::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
+}
+if (! class_exists(Inbox::class)) {
+    foreach (['VerifiedEvent', 'ReceiverReceipt', 'ReceiverConflictException', 'Inbox', 'Signer', 'EventEndpoint', 'ReceiptEndpoint', 'ReceiverRouter'] as $receiverClass) {
+        require_once dirname(__DIR__, 2).'/Support/ReceiptReceiver/'.$receiverClass.'.php';
+    }
+}
 
 /**
  * T18 Release & Recovery Verification Suite (C1/C2/C3/C4/C6/C7/C8/C9/C10, J7->J8, N05, N15):
@@ -134,28 +149,48 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     ];
 
     private const string PANEL = 'https://a.test/admin/extensions';
+
     private const string CAPTION = 'Покажите номер заказа при выдаче';
+
     private const string DRAFT_CANARY = 'd8-closed-draft-canary';
+
     private const string KEY_ID = 'test-store-s1-v1';
+
     private const string SOURCE = 'i1/s1/retail';
+
     private const string SCOPE_REF = 's1';
+
     private const string RECEIVER_ID = 'test-receiver-1';
+
     private const string SEND_SECRET = 't18-send-secret-9e1a3b7c2d4f8a60';
+
     private const string REPLY_SECRET = 't18-reply-secret-4c8d1f5e7a2b9031';
+
     private const string JOURNAL_SECRET = 't18-c10-journal-hmac-secret-0123456789abcdef';
+
     private const string BASE_RESTRICTION_DIGEST = '63ab2c3adb6ac05866b694f86a7056d5bd6847e2ce02823f0923195bbc0730db';
 
     private RestrictionJournal $externalJournal;
+
     private PublisherKeyring $keys;
+
     private ?Process $receiverProc = null;
+
     private string $receiverUrl = '';
+
     private string $faultFile = '';
+
     private ?Inbox $receiverInbox = null;
+
     private string $receiverPgHost = '';
+
     private int $receiverPgPort = 5432;
+
     private string $receiverPgDb = '';
+
     /** @var list<string> */
     private array $symlinks = [];
+
     /** @var list<Process> */
     private array $managedProcesses = [];
 
@@ -243,7 +278,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     {
         $sources = [
             new BlockPackageSource(
-                ModuleManifest::make(HandlerPolicy::MODULE)->components([\FlexCMS\Extensions\Blocks\Notice\Definition::class]),
+                ModuleManifest::make(HandlerPolicy::MODULE)->components([Definition::class]),
                 $this->repoRoot.'/packages/extensions',
                 'FlexCMS\\Extensions\\Blocks\\',
             ),
@@ -263,7 +298,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $this->repoRoot.'/tests/Fixtures/themeply/packages/css';
 
-        return (new CompileBlocks())->handle(new ReleaseInputs(
+        return (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
             profile: 'studio',
@@ -296,7 +331,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
      * 1) Prerequisite from T17 (T18.md): Complete J7 C6 check comparing HTML, HTTP API v1,
      *    and independent N-1 client across g44, g45, and g46 BEFORE B0.
      */
-    public function testJ7HtmlApiV1AndNMinusOneParityBeforeB0(): void
+    public function test_j7_html_api_v1_and_n_minus_one_parity_before_b0(): void
     {
         $history = $this->runJ7GenerationsAndCompareChannels();
 
@@ -320,7 +355,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
      *    b3-studio-1 readiness failure (with interrupts before & after switch) -> autonomous EmergencySwitch rollback
      *    to b2-studio-1 on the CURRENT DB without `down`, B0 restore, or epoch rotation.
      */
-    public function testStandAReleaseLifecycleRollbackAndOrdersPreserved(): void
+    public function test_stand_a_release_lifecycle_rollback_and_orders_preserved(): void
     {
         // Prepare common pre-B0 history: g46 (with purchased block + studio pickup), closed d8, media grants use-8 & use-9, Order #1.
         $j7 = $this->runJ7GenerationsAndCompareChannels(includeMediaAndPoints: true);
@@ -371,7 +406,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $this->get('https://a.test/media/'.$use9Grant->id.'/v'.$use9Grant->version)->assertStatus(200);
 
         // Monotonic sequence tracking across b1 -> b2 -> b3 -> b2 rollback.
-        $seqGuard = new SequenceGuard();
+        $seqGuard = new SequenceGuard;
         $studioStream = 'release:studio-test:'.$this->profile;
         $studioFloor = new SequenceFloor($studioStream, 101, $b1Pair['studioManifestDigest']);
         $b2SeqDecision = $seqGuard->compare($studioFloor, $studioStream, 102, $b2Pair['studioManifestDigest']);
@@ -379,7 +414,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $studioFloor = $b2SeqDecision->nextFloor;
 
         // 10:03 Apply compatible b2-studio-1 on base b2 with real PG writer probes & real OS process reload.
-        $reconciler = new ReconcileRelease();
+        $reconciler = new ReconcileRelease;
         $countActiveTx = static fn (): int => (int) DB::selectOne(
             "SELECT count(*) AS cnt FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state IN ('active', 'idle in transaction', 'idle in transaction (aborted)')"
         )->cnt;
@@ -388,7 +423,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $running = 0;
             foreach ($activeWorkers as $w) {
                 if ($w->isRunning()) {
-                    ++$running;
+                    $running++;
                 }
             }
 
@@ -447,7 +482,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'schema_version' => DB::table('migrations')->count() > 0,
             'public_route' => $this->get('https://a.test/delivery')->getStatusCode() === 200,
             'api_v1' => $this->get('https://a.test/api/v1/page?path=/delivery')->getStatusCode() === 200,
-            'd8_hidden' => !str_contains($this->get('https://a.test/delivery')->getContent(), self::DRAFT_CANARY),
+            'd8_hidden' => ! str_contains($this->get('https://a.test/delivery')->getContent(), self::DRAFT_CANARY),
         ];
 
         $b2Intent = $this->makeReleaseIntent(
@@ -468,7 +503,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         }
         $activeWorkers[] = $standAWorker;
         self::assertSame(1, $countActiveWorkers(), 'Stand A active worker counter must reflect running worker');
-        $blockedByWorker = (new WriteBarrier())->pause($b2Intent, $countActiveTx, $countActiveWorkers);
+        $blockedByWorker = (new WriteBarrier)->pause($b2Intent, $countActiveTx, $countActiveWorkers);
         self::assertFalse($blockedByWorker->paused);
         self::assertSame(1, $blockedByWorker->activeWorkers);
         self::assertSame('active_workers_remaining', $blockedByWorker->reasonCode);
@@ -485,7 +520,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
                 self::assertSame(503, $blockedHttp->getStatusCode());
                 self::assertSame('active', $blockedHttp->headers->get('X-Write-Barrier'));
                 try {
-                    (new WriteBarrier())->assertWritable($b2Intent->barrierFile);
+                    (new WriteBarrier)->assertWritable($b2Intent->barrierFile);
                     self::fail('WriteBarrier::assertWritable must reject writes while barrier is active');
                 } catch (ReleaseException $e) {
                     self::assertSame('write_barrier_active', $e->reasonCode);
@@ -557,8 +592,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertTrue($writeBlockedDuringB2);
         self::assertSame('ready', $b2Report->status);
         self::assertSame('b2-studio-1', $b2Report->activeReleaseId);
-        self::assertFalse((new WriteBarrier())->isPaused($b2Intent->barrierFile));
-        self::assertFalse((new WriteBarrier())->isWriteBlocked($b2Intent->barrierFile));
+        self::assertFalse((new WriteBarrier)->isPaused($b2Intent->barrierFile));
+        self::assertFalse((new WriteBarrier)->isWriteBlocked($b2Intent->barrierFile));
 
         // 10:06-10:07 Receive +1 stock, place Order #2, simulate lost receiver reply after Receiver commits R2, mark WAL boundary.
         $order2 = null;
@@ -652,10 +687,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         } catch (ReleaseException $e) {
             self::assertSame('interrupted_before_switch', $e->reasonCode);
         }
-        $prog1 = (new ReleaseJournal())->read($b3Intent->operationId, $b3Intent->journalDir, $currentLink);
+        $prog1 = (new ReleaseJournal)->read($b3Intent->operationId, $b3Intent->journalDir, $currentLink);
         self::assertFalse($prog1->switched);
         self::assertSame('b2-studio-1', $prog1->actualPointer->releaseId);
-        self::assertTrue((new WriteBarrier())->isPaused($b3Intent->barrierFile));
+        self::assertTrue((new WriteBarrier)->isPaused($b3Intent->barrierFile));
 
         // Run 2: resume, interrupt AFTER current switch (before readiness).
         try {
@@ -664,10 +699,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         } catch (ReleaseException $e) {
             self::assertSame('interrupted_after_switch', $e->reasonCode);
         }
-        $prog2 = (new ReleaseJournal())->read($b3Intent->operationId, $b3Intent->journalDir, $currentLink);
+        $prog2 = (new ReleaseJournal)->read($b3Intent->operationId, $b3Intent->journalDir, $currentLink);
         self::assertTrue($prog2->switched);
         self::assertSame('b3-studio-1', $prog2->actualPointer->releaseId);
-        self::assertTrue((new WriteBarrier())->isPaused($b3Intent->barrierFile));
+        self::assertTrue((new WriteBarrier)->isPaused($b3Intent->barrierFile));
 
         // Run 3: resume and fail closed readiness probe on b3-studio-1 -> traffic stays CLOSED!
         $b3Failed = $reconciler->handle(
@@ -681,7 +716,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame('readiness_failed', $b3Failed->status);
         self::assertSame('probe_failed_health_boot', $b3Failed->reasonCode);
         self::assertNotNull($b3Failed->fallback);
-        self::assertTrue((new WriteBarrier())->isPaused($b3Intent->barrierFile));
+        self::assertTrue((new WriteBarrier)->isPaused($b3Intent->barrierFile));
         self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
 
         // Experience A: Autonomous EmergencySwitch::restore back to b2-studio-1 on CURRENT DB!
@@ -697,7 +732,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertTrue($rollback->rolledBack);
         self::assertSame('b2-studio-1', $rollback->activeReleaseId);
         self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
-        self::assertFalse((new WriteBarrier())->isPaused($b3Intent->barrierFile));
+        self::assertFalse((new WriteBarrier)->isPaused($b3Intent->barrierFile));
         self::assertLessThan(120.0, $rollback->writePauseSeconds);
 
         // Verify NO epoch rotation, NO control transition, NO sequence floor regression on Stand A!
@@ -718,8 +753,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             self::assertSame(2, DB::table('cmz_orders')->count());
             self::assertSame(0, DB::table('cmz_outbox_messages')->where('type', OrderPlacedConsumer::EVENT_TYPE)->whereNull('delivered_at')->count());
             // Verify previous code (b2-studio-1) on current DB reads both orders cleanly.
-            $o1View = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new \Commerz\Sales\Orders\Data\OrderId($order1)));
-            $o2View = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new \Commerz\Sales\Orders\Data\OrderId($order2)));
+            $o1View = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new OrderId($order1)));
+            $o2View = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new OrderId($order2)));
             self::assertSame($order1, $o1View['orderId']);
             self::assertSame($order2, $o2View['orderId']);
         }
@@ -729,7 +764,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertStringNotContainsString(self::DRAFT_CANARY, $html);
         $api = $this->get('https://a.test/api/v1/page?path=/delivery')->assertStatus(200)->getContent();
         self::assertStringNotContainsString(self::DRAFT_CANARY, $api);
-        $d8After = (new DocumentRows())->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'));
+        $d8After = (new DocumentRows)->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'));
         self::assertSame($d8HashBefore, $d8After->canonicalHash());
         $this->get('https://a.test/media/'.$use8Grant->id.'/v'.$use8Grant->version)->assertStatus(410);
         $this->get('https://b.test/media/'.$use8Grant->id.'/v'.$use8Grant->version)->assertStatus(404);
@@ -760,7 +795,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
      *    N05 offline seal, N15 stale e1 response (+40s) + GET-only reconciliation in e2, operator approval gate,
      *    live business probes (2 orders, g46, d8, use-8 410/404), and old e1 durable job rejection.
      */
-    public function testStandBIsolatedRecoveryReplayN05N15AndOperatorGate(): void
+    public function test_stand_b_isolated_recovery_replay_n05_n15_and_operator_gate(): void
     {
         $j7 = $this->runJ7GenerationsAndCompareChannels(includeMediaAndPoints: true);
         $use8Grant = $j7['use8Grant'];
@@ -775,11 +810,11 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Create a pre-recovery durable job from e1 BEFORE recovery so we can verify e2 rejects it!
         $this->asAdminA(function (): void {
-            app(\CoreX\Access\Roles\RoleAdministration::class)->setScope(
+            app(RoleAdministration::class)->setScope(
                 $this->editorRoleId,
-                \FlexCMS\Sites\SitesModule::NODE,
+                SitesModule::NODE,
                 'edit',
-                \CoreX\Access\Enums\Scope::Account,
+                Scope::Account,
             );
         });
         $oldJobPayload = $this->asEditorA(fn () => app(PrepareSiteWork::class)->handle(
@@ -886,7 +921,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             action: 'revoke',
             recordedAt: '2026-12-16T10:09:00Z',
         ));
-        $rec58 = $extJournal->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+        $rec58 = $extJournal->confirm(new RestrictionReceipt(
             installationId: self::INSTALL,
             restoreEpoch: $epoch1,
             changeId: 'change-57',
@@ -959,7 +994,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         ];
 
         $accountRef = new AccountRef(self::ACCOUNT, 'boxed', 'active', [], []);
-        $reconciler = new ReconcileRecovery();
+        $reconciler = new ReconcileRecovery;
 
         // Step B1: Run with interrupt BEFORE reopen to verify crash-resume reuses the SAME reserved e2!
         try {
@@ -993,7 +1028,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Step B2: Resume ReconcileRecovery (idempotent double replay + reopen rev 3->4 + N15 GET-only verification!).
         $tPlus40 = $t1007->modify('+40 seconds');
-        $storeVerifier = function (RecoveryIntent $ri, \FlexCMS\Delivery\Recovery\Data\RouteEvidence $route) use ($order1, $order2, $event1, $event2, $attemptA1, $capturedA1, $tPlus40): array {
+        $storeVerifier = function (RecoveryIntent $ri, RouteEvidence $route) use ($order1, $order2, $event1, $event2, $attemptA1, $capturedA1, $tPlus40): array {
             $dispatcher = app(OutboxDispatcher::class);
 
             // N15 Step 2: Delayed valid HMAC response from A1 (e1, +40s) MUST be rejected with stale_epoch_response!
@@ -1065,7 +1100,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertNull(DB::table('mga_grants')->where('use_id', 'use-9')->value('revoked_at'));
 
         // Step B3: Operator approval gate (RecoveryReadiness).
-        $readiness = new RecoveryReadiness();
+        $readiness = new RecoveryReadiness;
         $blockedDecision = $readiness->assess($report, new OperatorApproval(
             approved: false,
             operatorId: '',
@@ -1088,7 +1123,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Operator opens isolated Stand B stage='ready' (auto-send STILL paused!) and runs full live probes!
         DB::table('dlv_installations')->where('installation_id', self::INSTALL)->update(['stage' => 'ready']);
-        $this->siteA = app(\FlexCMS\Sites\ResolveSite::class)->handle(\FlexCMS\Sites\SiteInput::registered($this->siteA->key()));
+        $this->siteA = app(ResolveSite::class)->handle(SiteInput::registered($this->siteA->key()));
         self::assertSame($reservedEpoch, $this->siteA->physical->restoreEpoch);
         self::assertSame($reservedEpoch, $extJournal->checkpoint(self::INSTALL)->restoreEpoch);
 
@@ -1110,21 +1145,21 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertStringNotContainsString(self::DRAFT_CANARY, $html);
         $api = $this->get('https://a.test/api/v1/page?path=/delivery')->assertStatus(200)->getContent();
         self::assertStringNotContainsString(self::DRAFT_CANARY, $api);
-        self::assertSame($d8HashBefore, (new DocumentRows())->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'))->canonicalHash());
+        self::assertSame($d8HashBefore, (new DocumentRows)->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'))->canonicalHash());
 
         // 4) Old e1 admin session MUST be rejected in e2 (oldSessionAccepted = false),
         //    and fresh e2 admin session reads both orders with 0 extra effects!
         if ($this->profile === 'store' && $order1 !== null && $order2 !== null) {
             try {
-                $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new \Commerz\Sales\Orders\Data\OrderId($order1)));
+                $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new OrderId($order1)));
                 self::fail('Old e1 admin user/session must be rejected after e2 epoch rotation');
             } catch (Denied $e) {
                 self::assertSame('membership', $e->getMessage());
             }
-            $this->adminA = app(\FlexCMS\Sites\Auth\SiteUserProvider::class)->member($this->siteA, self::ADMIN, 1);
+            $this->adminA = app(SiteUserProvider::class)->member($this->siteA, self::ADMIN, 1);
             self::assertSame(2, $this->receiverInbox->counts()['effects']);
-            $o1 = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new \Commerz\Sales\Orders\Data\OrderId($order1)));
-            $o2 = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new \Commerz\Sales\Orders\Data\OrderId($order2)));
+            $o1 = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new OrderId($order1)));
+            $o2 = $this->asAdminA(fn () => app(ReadOrder::class)->handle($this->siteA, Viewer::authenticated($this->siteA), new OrderId($order2)));
             self::assertSame($order1, $o1['orderId']);
             self::assertSame($order2, $o2['orderId']);
         }
@@ -1160,7 +1195,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
      *    truncated/unconfirmed restriction journal, stale epoch, N15 receipt_mismatch & blocked_missing_order,
      *    incompatible N-1 writer DDL, stale PID, invalid/reused CoreX epoch, unresolved scope tickets.
      */
-    public function testNegativeControlsAndFailureGates(): void
+    public function test_negative_controls_and_failure_gates(): void
     {
         $t0 = new DateTimeImmutable('2026-12-16T10:15:00Z', new DateTimeZone('UTC'));
         $relRoot = $this->workDir.'/neg-releases';
@@ -1172,10 +1207,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // N1: Incompatible N-1 writer DDL (target schemaVersion=3 outside b2 writeRange [1, 2]) blocks switch!
         $incompatIntent = $this->makeReleaseIntent('op-incompat', $b2Pair, $b3Incompat, 3, $currentLink, $relRoot, $t0);
-        $compat = (new CheckCompatibility())->assess($incompatIntent);
+        $compat = (new CheckCompatibility)->assess($incompatIntent);
         self::assertFalse($compat->compatible);
         self::assertSame('incompatible_n_minus_1_writer', $compat->reasonCode);
-        $blockedRel = (new ReconcileRelease())->handle(
+        $blockedRel = (new ReconcileRelease)->handle(
             $incompatIntent,
             static fn () => self::fail('Incompatible DDL must never execute'),
             static fn () => ['cachesCleared' => true, 'processes' => []],
@@ -1190,7 +1225,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         putenv(WriteBarrier::ENV_BARRIER_FILE.'='.$barrierIntent->barrierFile);
 
         // Missing writer probes MUST fail closed (never default to 0)!
-        $missingProbesReport = (new ReconcileRelease())->handle(
+        $missingProbesReport = (new ReconcileRelease)->handle(
             $barrierIntent,
             static fn () => self::fail('Schema must not apply without confirmed writer probes'),
             static fn () => ['cachesCleared' => true, 'processes' => []],
@@ -1201,7 +1236,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
 
         // Active transaction remaining MUST block switch!
-        $activeTxReport = (new ReconcileRelease())->handle(
+        $activeTxReport = (new ReconcileRelease)->handle(
             $barrierIntent,
             static fn () => self::fail('Schema must not apply with active transactions'),
             static fn () => ['cachesCleared' => true, 'processes' => []],
@@ -1214,7 +1249,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(realpath($b2Pair['treeDir']), readlink($currentLink));
 
         // Active workers remaining MUST block switch!
-        $activeWorkerReport = (new ReconcileRelease())->handle(
+        $activeWorkerReport = (new ReconcileRelease)->handle(
             $barrierIntent,
             static fn () => self::fail('Schema must not apply with active workers'),
             static fn () => ['cachesCleared' => true, 'processes' => []],
@@ -1229,7 +1264,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
         self::assertSame('active', $this->post('https://a.test/api/v1/orders', [])->headers->get('X-Write-Barrier'));
         try {
-            (new WriteBarrier())->assertWritable($barrierIntent->barrierFile);
+            (new WriteBarrier)->assertWritable($barrierIntent->barrierFile);
             self::fail('assertWritable must throw when barrier is active');
         } catch (ReleaseException $e) {
             self::assertSame('write_barrier_active', $e->reasonCode);
@@ -1237,13 +1272,13 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Corrupt barrier file MUST still fail closed!
         file_put_contents($barrierIntent->barrierFile, '{corrupt-json');
-        self::assertTrue((new WriteBarrier())->isWriteBlocked($barrierIntent->barrierFile));
+        self::assertTrue((new WriteBarrier)->isWriteBlocked($barrierIntent->barrierFile));
         self::assertSame(503, $this->post('https://a.test/api/v1/orders', [])->getStatusCode());
         @unlink($barrierIntent->barrierFile);
         putenv(WriteBarrier::ENV_BARRIER_FILE);
 
         // N2: Stale PID during process refresh blocks readiness!
-        $procReport = (new RefreshProcesses())->run(
+        $procReport = (new RefreshProcesses)->run(
             new PointerState($currentLink, $b2Pair['treeDir'], 'b2-studio-1', true),
             static fn (): array => [
                 'cachesCleared' => true,
@@ -1256,7 +1291,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertFalse($procReport->refreshed);
         self::assertSame('stale_process_version', $procReport->reasonCode);
         self::assertSame([2002], $procReport->stalePids);
-        $probeRes = (new ProbeRelease())->verify(
+        $probeRes = (new ProbeRelease)->verify(
             new PointerState($currentLink, $b2Pair['treeDir'], 'b2-studio-1', true),
             $compat,
             $procReport,
@@ -1295,7 +1330,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             now: $t0,
             reservationFile: $this->workDir.'/neg-res.json',
         );
-        $verifier = new VerifyRestoredSet();
+        $verifier = new VerifyRestoredSet;
 
         // 3a: WAL gap
         $walGap = $verifier->compare($baseIntent, new RestoreEvidence('0/18000A0', 1, false, 'sys-app', 'sys-ctrl', $b2Pair['schemaPlanDigest'], 7, 56, $baseDigest, $epoch1, '000000010000000000000002'));
@@ -1331,11 +1366,11 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'restriction_position' => 56,
             'restriction_digest' => $baseDigest,
         ]);
-        $fakeRestored = new \FlexCMS\Delivery\Recovery\Data\RestoredCheckpoint(
+        $fakeRestored = new RestoredCheckpoint(
             true, 'verified', self::INSTALL, 'b2-studio-1', 'b2', $b2Pair['schemaPlanDigest'],
             '0/1500100', '0/18000A8', '0/18000D0', '0/1800100', '0/18000D0', 1, 56, $baseDigest, 7, $epoch1, 1, true,
         );
-        $unconfirmedReplay = (new ReplayRestrictions())->through(
+        $unconfirmedReplay = (new ReplayRestrictions)->through(
             DB::connection('pgsql'),
             $fakeRestored,
             $j->checkpoint(self::INSTALL),
@@ -1349,7 +1384,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
         // Attribute mismatch on confirm (changed objectRef use-8 -> use-9) MUST fail!
         try {
-            $j->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+            $j->confirm(new RestrictionReceipt(
                 self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-9', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
             ));
             self::fail('Confirm with changed objectRef must fail');
@@ -1358,7 +1393,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         }
 
         // Valid confirm -> pos 58, then delete pos 57 to simulate truncated journal -> restriction_gap!
-        $j->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+        $j->confirm(new RestrictionReceipt(
             self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
         ));
         $cp58 = $j->checkpoint(self::INSTALL);
@@ -1395,7 +1430,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         $tamperJournal = new RestrictionJournal($tamperDir, self::JOURNAL_SECRET);
         $tamperJournal->seedBase(self::INSTALL, $epoch1, 56, $baseDigest);
         $tamperJournal->begin(new RestrictionIntent(self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', '2026-12-16T10:09:00Z'));
-        $tamperJournal->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+        $tamperJournal->confirm(new RestrictionReceipt(
             self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
         ));
         self::assertTrue($tamperJournal->permits(self::INSTALL, self::SITE_A, 'media-publication', 'use:use-9'));
@@ -1432,7 +1467,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         self::assertSame($orig57->digest, $resumedIntent57->digest);
         self::assertSame(57, $uncheckpointedJournal->checkpoint(self::INSTALL)->position);
 
-        $confirmed58 = $uncheckpointedJournal->confirm(new \FlexCMS\Delivery\Recovery\Data\RestrictionReceipt(
+        $confirmed58 = $uncheckpointedJournal->confirm(new RestrictionReceipt(
             self::INSTALL, $epoch1, 'change-57', self::SITE_A, 'media-publication', 'use:use-8', 'revoke', 57, '2026-12-16T10:09:01Z', hash('sha256', 'p'),
         ));
         self::assertSame(58, $confirmed58->position);
@@ -1453,7 +1488,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             'restriction_position' => 56,
             'restriction_digest' => $baseDigest,
         ]);
-        $resumedReplay = (new ReplayRestrictions())->through(
+        $resumedReplay = (new ReplayRestrictions)->through(
             DB::connection('pgsql'),
             $fakeRestored,
             $resumedCp58,
@@ -1520,8 +1555,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             app(PlanInstall::class)->release();
             $this->configureReceiver(enabled: true, paused: true);
             $deployment = (string) config('corex.scope.deployment_id');
-            $routeStub = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch1, 4, 'open', [$epoch1]);
-            $verifierOut = new VerifyOutcomes();
+            $routeStub = new RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch1, 4, 'open', [$epoch1]);
+            $verifierOut = new VerifyOutcomes;
 
             // Missing local order when receiver holds receipt -> blocked_missing_order!
             $missingOrderOut = $verifierOut->compare($baseIntent, $routeStub, static fn (): array => [
@@ -1542,10 +1577,10 @@ final class ReleaseRecoveryTest extends PublicationTestCase
 
             // N6b (T18-R1-03): Empty or incomplete reconciliations (or wrong restoreEpoch) MUST fail VerifyOutcomes AND block RecoveryReadiness!
             $epoch2Stub = hash('sha256', 't18-r2-new-epoch');
-            $routeEpoch2 = new \FlexCMS\Delivery\Recovery\Data\RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch2Stub, 4, 'open', [$epoch1, $epoch2Stub]);
+            $routeEpoch2 = new RouteEvidence(self::ACCOUNT, $deployment, $this->siteA->physical->bindingId, 1, $this->siteA->physical->accountIncarnation, $epoch2Stub, 4, 'open', [$epoch1, $epoch2Stub]);
             $oid1 = '01a2792e-30c0-7000-8000-000000000001';
             $oid2 = '01a2792f-30c0-7000-8000-000000000001';
-            $validReplay = new \FlexCMS\Delivery\Recovery\Data\ReplayReport(
+            $validReplay = new ReplayReport(
                 complete: true,
                 reasonCode: 'replayed',
                 fromPosition: 56,
@@ -1567,8 +1602,8 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             ]);
             self::assertFalse($emptyRecOut->reconciled);
             self::assertSame('unreconciled_orders', $emptyRecOut->reasonCode);
-            $emptyRecDecision = (new RecoveryReadiness())->assess(
-                new \FlexCMS\Delivery\Recovery\Data\RecoveryReport(
+            $emptyRecDecision = (new RecoveryReadiness)->assess(
+                new RecoveryReport(
                     decision: 'HOLD_RECOVERY_MODE',
                     trafficAllowed: false,
                     operationId: $baseIntent->operationId,
@@ -1638,7 +1673,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         ]);
         $accountRef = new AccountRef(self::ACCOUNT, 'boxed', 'active', [], []);
         try {
-            (new RecoverRoute())->retire(app(DatabaseScopeControl::class), $ctrl, $accountRef, 1);
+            (new RecoverRoute)->retire(app(DatabaseScopeControl::class), $ctrl, $accountRef, 1);
             self::fail('Outstanding ticket must block route drain');
         } catch (RecoveryException $e) {
             self::assertSame('unresolved_scope_tickets', $e->reasonCode);
@@ -1646,7 +1681,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             $ctrl->table('corex_scope_tickets')->where('ticket_id', $ticketId)->delete();
         }
         // Now drain succeeds (rev 2 -> 3), then test invalid literal 'e2' and reused e1 in reopen!
-        $closed = (new RecoverRoute())->retire(app(DatabaseScopeControl::class), $ctrl, $accountRef, 2);
+        $closed = (new RecoverRoute)->retire(app(DatabaseScopeControl::class), $ctrl, $accountRef, 2);
         self::assertSame(3, $closed->closedRevision);
 
         try {
@@ -1675,7 +1710,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
      * 5) Physical PG17 PITR Verification: validates real `pg_basebackup` + WAL archive + `recovery_target_lsn`
      *    when provided by the outer PG17 PITR harness (`T18_PITR_REPORT`), or live PG17 WAL/LSN checks standalone.
      */
-    public function testPhysicalPitrStandVerification(): void
+    public function test_physical_pitr_stand_verification(): void
     {
         $reportPath = (string) getenv('T18_PITR_REPORT');
         if ($reportPath !== '' && is_file($reportPath)) {
@@ -1792,7 +1827,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
                 $rows = app(GenerationRows::class);
                 $rows->ensureHead($this->siteA);
                 $seed = null;
-                for ($g = 1; $g <= 43; ++$g) {
+                for ($g = 1; $g <= 43; $g++) {
                     $seed = Manifest::create(
                         self::INSTALL,
                         self::SITE_A,
@@ -1815,7 +1850,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
                         self::PUBLISHER,
                         $candidate->impact->impactHash,
                         (string) Str::uuid(),
-                        new DateTimeImmutable(),
+                        new DateTimeImmutable,
                     );
                 }
                 $rows->insertRoutes($this->siteA, 43, $candidate->routeMap);
@@ -1823,7 +1858,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
             });
         });
 
-        for ($i = 1; $i <= 8; ++$i) {
+        for ($i = 1; $i <= 8; $i++) {
             $this->sealDocument('promo', NodeKind::Page, new PageBody(
                 null,
                 'promo',
@@ -1834,7 +1869,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
                 ])])],
             ));
         }
-        $d8Hash = (new DocumentRows())->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'))->canonicalHash();
+        $d8Hash = (new DocumentRows)->readDraft($this->siteA, new DocumentKey($this->siteA, 'promo', 'ru'))->canonicalHash();
 
         // Install purchased extension package pickup.terms through real T17 Filament + CLI worker.
         $digest = $this->seedExtensionPurchase();
@@ -1905,7 +1940,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         }
         self::assertNotNull($noticeBlock, "Expected notice-1 block in API v1 for g{$expectedGen}");
 
-        $reader = new NMinusOne();
+        $reader = new NMinusOne;
         $nMinusOneOpt = $reader->read($api);
         $nMinusOneReq = $reader->read($api, ['notice-1'], ['/delivery']);
 
@@ -2044,7 +2079,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
         file_put_contents($baseManifestPath, $baseManifest);
         file_put_contents($studioManifestPath, $studioManifest);
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         self::assertTrue($zip->open($studio['archivePath']));
         $zip->extractTo($treeDir);
         $zip->close();
@@ -2249,7 +2284,7 @@ final class ReleaseRecoveryTest extends PublicationTestCase
     }
 
     /** @param array<string, mixed> $body */
-    private function apiPostOrder(string $guestToken, string $csrfToken, array $body, string $key): \Illuminate\Testing\TestResponse
+    private function apiPostOrder(string $guestToken, string $csrfToken, array $body, string $key): TestResponse
     {
         return $this->withSession(['storefront.guest' => $guestToken, '_token' => $csrfToken])
             ->withCredentials()

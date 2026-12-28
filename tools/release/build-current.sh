@@ -30,11 +30,12 @@ mkdir "$work/source" "$work/root"
 git archive "$sha" app installer packages profiles themes tools/release tests/Support/Publisher/PublisherKeyring.php |
     tar -xf - -C "$work/source"
 cd "$work/source"
-run=(docker run --rm --name "$name" --network none --user 1000:1000
+php_image=${FLEXCMS_PHP_IMAGE:-flexcms-t01:p1}
+run=(docker run --rm --name "$name" --network none --user "$(id -u):$(id -g)"
     -v "$PWD:/repo:ro" -v "$work/root:/build" -w /build
     -e PROFILE="$profile" -e RELEASE_ID="$release_id" -e APP_ENV=testing -e DB_CONNECTION=pgsql -e CACHE_STORE=array -e SESSION_DRIVER=array)
 "${run[@]}" -v "$vendor:/input:ro" -v "$dist:/dist:ro" -v "$theme:/theme:ro" \
-    -e COMPOSER_DISABLE_NETWORK=1 -e COMPOSER_HOME=/tmp/composer -e COMPOSER_MEMORY_LIMIT=512M flexcms-t01:p1-gd sh -ec '
+    -e COMPOSER_DISABLE_NETWORK=1 -e COMPOSER_HOME=/tmp/composer -e COMPOSER_MEMORY_LIMIT=512M "$php_image" sh -ec '
     php_cli() { php -d memory_limit=512M -d display_errors=stderr "$@"; }
     php_cli /repo/tools/release/preflight.php >/dev/null
     cp /repo/profiles/"$PROFILE"/composer.* .
@@ -58,7 +59,7 @@ python3 tools/release/artifact.py "$work/root" "$theme" "$work/out"
 release=("$work/out/$profile"/*)
 [[ ${#release[@]} = 1 && -f $release/application.zip ]]
 plan=$(sha256sum "$work/root/bootstrap/plan.json" | cut -d' ' -f1)
-"${run[@]}" -v "$release:/output" -e PROFILE_PLAN_SHA256="$plan" flexcms-t01:p1-gd \
+"${run[@]}" -v "$release:/output" -e PROFILE_PLAN_SHA256="$plan" "$php_image" \
     php -d memory_limit=512M -d display_errors=stderr /repo/tools/release/sign-test.php /output "$sha"
 cp "$work/root/reports/"{control,pgsql}.json "$release/"
 mv -Tn "$release" "$output"

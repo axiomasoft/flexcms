@@ -9,6 +9,7 @@ use DateTimeZone;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Sites\SiteScope;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 
@@ -50,7 +51,7 @@ final class CandidateStore
         $store = $this->store();
         $store->put($slotKey, $candidate->toCacheArray(), $ttl);
 
-        if ($candidate->changeSet->catalogAdapter !== null) {
+        if ($candidate->changeSet->catalogAdapter instanceof CatalogRouteAdapter) {
             $this->adapters[$slotKey] = $candidate->changeSet->catalogAdapter;
         } else {
             unset($this->adapters[$slotKey]);
@@ -92,7 +93,7 @@ final class CandidateStore
         );
 
         $raw = $this->store()->get($slotKey);
-        if (!is_array($raw)) {
+        if (! is_array($raw)) {
             return null;
         }
 
@@ -169,7 +170,7 @@ final class CandidateStore
 
         foreach (array_keys($this->trackedIndexKeys) as $idxKey) {
             $index = $store->get($idxKey);
-            if (!is_array($index)) {
+            if (! is_array($index)) {
                 continue;
             }
             foreach ($index as $slotKey => $meta) {
@@ -210,7 +211,7 @@ final class CandidateStore
 
     private function store(): CacheRepository
     {
-        if ($this->cache !== null) {
+        if ($this->cache instanceof Repository) {
             return $this->cache;
         }
         $configured = $this->storeName ?? config('publication.candidate_cache_store');

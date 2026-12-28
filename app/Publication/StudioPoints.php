@@ -6,7 +6,7 @@ namespace App\Publication;
 
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\SnapshotNormalizer;
+use FlexCMS\Publication\Support\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Studio\Pickup\Queries\CollectionKey;
@@ -53,11 +53,15 @@ final readonly class StudioPoints implements SnapshotVerifier
             new ExpectedSourceDigest($verified['collectionKey'], $verified['sourceDigest']),
         );
 
-        return [
-            'status' => $check->status,
-            'reason' => $check->reason,
-            'actualDigest' => $check->actualDigest,
-        ];
+        $result = ['status' => $check->status];
+        if ($check->reason !== null) {
+            $result['reason'] = $check->reason;
+        }
+        if ($check->actualDigest !== null) {
+            $result['actualDigest'] = $check->actualDigest;
+        }
+
+        return $result;
     }
 
     public function read(SiteScope $scope, Viewer $viewer, PointSelection $selection): PointList

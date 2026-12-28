@@ -106,8 +106,8 @@ final class TemplateGuard
     /**
      * Checks whether a template accesses all required slots on the contract variables in active (non-comment) Blade expressions.
      *
-     * @param list<string> $requiredSlots
-     * @param list<string> $contractVariables Variable names (without leading '$') owning the required slots
+     * @param  list<string>  $requiredSlots
+     * @param  list<string>  $contractVariables  Variable names (without leading '$') owning the required slots
      * @return list<string> Missing slot names
      */
     public static function missingRequiredSlots(string $source, array $requiredSlots, array $contractVariables = ['view']): array
@@ -119,7 +119,7 @@ final class TemplateGuard
         $used = array_flip(self::extractPropertiesForVariables($source, $contractVariables));
         $missing = [];
         foreach ($requiredSlots as $slot) {
-            if (!isset($used[$slot])) {
+            if (! isset($used[$slot])) {
                 $missing[] = $slot;
             }
         }
@@ -135,7 +135,7 @@ final class TemplateGuard
     public static function extractAccessedProperties(string $source): array
     {
         $clean = self::stripAllComments($source);
-        $compiler = new BladeCompiler(new Filesystem(), sys_get_temp_dir());
+        $compiler = new BladeCompiler(new Filesystem, sys_get_temp_dir());
         $compiledPhp = $compiler->compileString($clean);
 
         return self::extractPropertyTokens($compiledPhp);
@@ -144,13 +144,13 @@ final class TemplateGuard
     /**
      * Extracts property names accessed on specific variable names (e.g., $point, $view) in active Blade expressions.
      *
-     * @param list<string> $variableNames Without leading '$'
+     * @param  list<string>  $variableNames  Without leading '$'
      * @return list<string>
      */
     public static function extractPropertiesForVariables(string $source, array $variableNames): array
     {
         $clean = self::stripAllComments($source);
-        $compiler = new BladeCompiler(new Filesystem(), sys_get_temp_dir());
+        $compiler = new BladeCompiler(new Filesystem, sys_get_temp_dir());
         $compiledPhp = $compiler->compileString($clean);
         $targets = array_flip($variableNames);
 
@@ -158,7 +158,7 @@ final class TemplateGuard
     }
 
     /**
-     * @param array<string, int>|null $targetVariables
+     * @param  array<string, int>|null  $targetVariables
      * @return list<string>
      */
     private static function extractPropertyTokens(string $compiledPhp, ?array $targetVariables = null): array
@@ -167,27 +167,27 @@ final class TemplateGuard
         $count = count($tokens);
         $found = [];
 
-        for ($i = 0; $i < $count; ++$i) {
+        for ($i = 0; $i < $count; $i++) {
             $token = $tokens[$i];
             if ($token->id !== T_VARIABLE) {
                 continue;
             }
             $varName = ltrim($token->text, '$');
-            if ($targetVariables !== null && !isset($targetVariables[$varName])) {
+            if ($targetVariables !== null && ! isset($targetVariables[$varName])) {
                 continue;
             }
 
             $j = $i + 1;
             while ($j < $count && $tokens[$j]->isIgnorable()) {
-                ++$j;
+                $j++;
             }
-            if ($j >= $count || !in_array($tokens[$j]->id, [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true)) {
+            if ($j >= $count || ! in_array($tokens[$j]->id, [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true)) {
                 continue;
             }
 
             $k = $j + 1;
             while ($k < $count && $tokens[$k]->isIgnorable()) {
-                ++$k;
+                $k++;
             }
             if ($k < $count && $tokens[$k]->id === T_STRING) {
                 $found[$tokens[$k]->text] = true;
@@ -199,6 +199,6 @@ final class TemplateGuard
 
     private static function parseHtmlFragment(string $html): HTMLDocument
     {
-        return HTMLDocument::createFromString('<!DOCTYPE html><html><body>' . $html . '</body></html>', LIBXML_NOERROR);
+        return HTMLDocument::createFromString('<!DOCTYPE html><html><body>'.$html.'</body></html>', LIBXML_NOERROR);
     }
 }

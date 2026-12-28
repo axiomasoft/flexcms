@@ -6,53 +6,68 @@ namespace Tests\Acceptance\Wave2;
 
 use App\Bridge\Admin\RequireSite;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Access\Enums\Scope;
 use CoreX\Access\Roles\RoleAdministration;
 use CoreX\Context\Contracts\WorkScopeRunner;
 use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\Laravel\{DatabaseScopeControl, WorkAuthentication};
+use CoreX\Context\Laravel\DatabaseScopeControl;
+use CoreX\Context\Laravel\WorkAuthentication;
+use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Editing\DraftPatch;
-use FlexCMS\Content\Internal\{ContentAuthorizer, DocumentRows};
-use FlexCMS\Content\{SaveDraft, SealRequest, SealRevision};
+use FlexCMS\Content\Internal\ContentAuthorizer;
+use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\SaveDraft;
+use FlexCMS\Content\SealRequest;
+use FlexCMS\Content\SealRevision;
 use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Extensions\ExtensionsServiceProvider;
+use FlexCMS\Extensions\Filament\Purchases;
+use FlexCMS\Forms\FormsServiceProvider;
 use FlexCMS\MediaPublication\Internal\Access as MediaAccess;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Installation\{CreateFirstAdmin, CreateFirstSite, FirstAdminInput, SiteSeed, VerifiedInstall};
-use FlexCMS\Sites\{Editors, SitesModule, Viewer};
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\Editors;
+use FlexCMS\Sites\Installation\CreateFirstAdmin;
+use FlexCMS\Sites\Installation\CreateFirstSite;
+use FlexCMS\Sites\Installation\FirstAdminInput;
+use FlexCMS\Sites\Installation\SiteSeed;
+use FlexCMS\Sites\Installation\VerifiedInstall;
+use FlexCMS\Sites\SitesModule;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB, Hash};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once dirname(__DIR__, 2).'/Feature/Content/ContentTestCase.php';
-require_once dirname(__DIR__, 3).'/packages/media-publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/publication/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/extensions/src/autoload.php';
-require_once getcwd().'/packages/delivery/src/Trust/autoload.php';
 
 final class EditorialAccessTest extends ContentTestCase
 {
     private const string PANEL = 'https://a.test/admin';
+
     private const array ADMIN_LOGIN = ['login_key' => 'admin', 'password' => 'admin-pass'];
+
     private const array NEW_LOGIN = ['login_key' => 'new-writer', 'password' => 'synthetic-pass-31'];
 
     public function createApplication(): Application
     {
         $app = require getcwd().'/bootstrap/app.php';
-        $this->traitsUsedByTest = class_uses_recursive(static::class);
+        $this->traitsUsedByTest = class_uses_recursive(self::class);
         // The W1 host omits current modules; register their real providers before panel routes boot.
         $app->booting(static function () use ($app): void {
-            $app->register(\FlexCMS\Content\ContentServiceProvider::class);
-            $app->register(\FlexCMS\Extensions\ExtensionsServiceProvider::class);
-            $app->register(\FlexCMS\Forms\FormsServiceProvider::class);
+            $app->register(ContentServiceProvider::class);
+            $app->register(ExtensionsServiceProvider::class);
+            $app->register(FormsServiceProvider::class);
         });
         $app->make(Kernel::class)->bootstrap();
-        if (!is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
+        if (! is_string($app['config']->get('app.key')) || $app['config']->get('app.key') === '') {
             $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('t', 32)));
         }
 
@@ -90,12 +105,11 @@ final class EditorialAccessTest extends ContentTestCase
             $admin->subject($install, new FirstAdminInput($receipt->key, 'admin', 'admin-pass'));
             $this->siteA = $this->resolveSite('a');
             $user = app(SiteUserProvider::class)->member($this->siteA, self::ADMIN, 1);
-            app(WorkAuthentication::class)->run($user, fn () =>
-                app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function ($data) use ($admin, $install, $user) {
-                    $admin->activate($install);
-                    DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
-                        fn () => $admin->assign($install, $user)));
-                }));
+            app(WorkAuthentication::class)->run($user, fn () => app(SiteExecution::class)->run($this->siteA, Viewer::authenticated($this->siteA), function ($data) use ($admin, $install, $user) {
+                $admin->activate($install);
+                DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
+                    fn () => $admin->assign($install, $user)));
+            }));
         });
         DB::table('dlv_installations')->update(['stage' => 'ready']);
         DB::purge('pgsql');
@@ -109,6 +123,7 @@ final class EditorialAccessTest extends ContentTestCase
         // JSON requests need credentials too: issue and redeem preview in the same browser session.
         $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
         $this->get(self::PANEL)->assertStatus(200)->assertSee('Sites');
+
         return session()->get(auth()->guard()->getName());
     }
 
@@ -140,7 +155,7 @@ final class EditorialAccessTest extends ContentTestCase
         $this->postJson(self::PANEL.'/content/publish/delivery', ['invalid' => true])->assertStatus($admin ? 202 : 403);
     }
 
-    public function testDeliveryOwnerAndEditorAfterLogin(): void
+    public function test_delivery_owner_and_editor_after_login(): void
     {
         $this->install();
         $this->login(self::ADMIN_LOGIN);
@@ -173,11 +188,10 @@ final class EditorialAccessTest extends ContentTestCase
         $this->get(self::PANEL)->assertStatus(200)->assertDontSee('/admin/editors');
         $before = $this->dbSnapshot();
         try {
-            app(RequireSite::class)->run($this->siteA, fn () =>
-                app(\FlexCMS\Extensions\Filament\Purchases::class)->submit(
-                    Request::create(self::PANEL.'/extensions/install', 'POST', ['password' => []]), 'install'));
+            app(RequireSite::class)->run($this->siteA, fn () => app(Purchases::class)->submit(
+                Request::create(self::PANEL.'/extensions/install', 'POST', ['password' => []]), 'install'));
             self::fail('Editor reached extension installation input');
-        } catch (\FlexCMS\Sites\Denied $error) {
+        } catch (Denied $error) {
             self::assertSame(403, $error->getCode());
         }
         $this->get(self::PANEL.'/editors')->assertStatus(403);
@@ -216,7 +230,7 @@ final class EditorialAccessTest extends ContentTestCase
         $this->patchJson($draft, ['invalid' => true])->assertStatus(401);
         $patch['operationKey'] = 'late';
         $patch['expectedVersion'] = 2;
-        for ($i = 0; $i < 2; ++$i) {
+        for ($i = 0; $i < 2; $i++) {
             $this->patchJson($draft, $patch)->assertStatus(401);
         }
         $this->post(self::PANEL.'/login', self::NEW_LOGIN)->assertStatus(403);
@@ -244,7 +258,7 @@ final class EditorialAccessTest extends ContentTestCase
         $this->login(self::ADMIN_LOGIN);
     }
 
-    public function testOwnerUpgradeAndSiteIsolation(): void
+    public function test_owner_upgrade_and_site_isolation(): void
     {
         $this->legacy();
         $this->get(self::PANEL)->assertStatus(200)->assertSee('/admin/editors/upgrade');
@@ -278,31 +292,26 @@ final class EditorialAccessTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testOriginalReceiptWithExactT31MatrixUpgradesOnce(): void
+    public function test_original_receipt_with_exact_t31_matrix_upgrades_once(): void
     {
         $this->legacy();
         $grant = DB::table('aut_role_assignments')->where('principal_id', self::ADMIN)->sole();
         $role = $grant->role_id;
         $previous = array_values(array_diff(CreateFirstAdmin::editorialRights(), ['inbox']));
         // BASE_SHA's T31 upgrade preserved the W1 receipt and only extended the actual matrix.
-        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
-            app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($role, $previous): void {
-                foreach (array_diff($previous, CreateFirstAdmin::rights()) as $right) {
-                    app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $right, \CoreX\Access\Enums\Scope::Account);
-                }
-            })));
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), function () use ($role, $previous): void {
+            foreach (array_diff($previous, CreateFirstAdmin::rights()) as $right) {
+                app(RoleAdministration::class)->setScope($role, SitesModule::NODE, $right, Scope::Account);
+            }
+        })));
         self::assertTrue(CreateFirstAdmin::matchesRights($role, $previous));
         $receipts = DB::table('dlv_steps')->orderBy('step')->get()->toJson();
         $assignments = DB::table('aut_role_assignments')->orderBy('id')->get()->toJson();
         // An incomplete T31 matrix remains incompatible, despite a valid W1 receipt.
-        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
-            app(WorkScopeRunner::class)->run(app('sites.data'), fn () =>
-                app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', \CoreX\Access\Enums\Scope::None))));
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), fn () => app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', Scope::None))));
         $this->post(self::PANEL.'/editors/upgrade')->assertStatus(403);
         self::assertFalse(DB::table('aut_role_matrix')->where('role_id', $role)->where('action', 'inbox')->exists());
-        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
-            app(WorkScopeRunner::class)->run(app('sites.data'), fn () =>
-                app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', \CoreX\Access\Enums\Scope::Account))));
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), fn () => app(RoleAdministration::class)->setScope($role, SitesModule::NODE, 'preview', Scope::Account))));
         $before = DB::table('aut_role_matrix')->where('role_id', $role)->orderBy('action')->get()->all();
         $this->post(self::PANEL.'/editors/upgrade')->assertStatus(302)->assertRedirect('/admin');
         self::assertTrue(CreateFirstAdmin::matchesRights($role, CreateFirstAdmin::editorialRights()));
@@ -314,7 +323,7 @@ final class EditorialAccessTest extends ContentTestCase
         self::assertSame($snapshot, $this->dbSnapshot());
         $this->login(self::ADMIN_LOGIN);
         $this->assertRights(true);
-        self::assertNotNull(app()->getProvider(\FlexCMS\Forms\FormsServiceProvider::class));
+        self::assertNotNull(app()->getProvider(FormsServiceProvider::class));
         app(RequireSite::class)->run($this->siteA, function (): void {
             self::assertTrue(app(AccessChecker::class)->allowed(auth()->user(), SitesModule::NODE, 'inbox'));
         });
@@ -332,12 +341,11 @@ final class EditorialAccessTest extends ContentTestCase
         });
     }
 
-    public function testSharedOwnerRoleCannotBeUpgraded(): void
+    public function test_shared_owner_role_cannot_be_upgraded(): void
     {
         $this->legacy();
         $role = DB::table('aut_role_assignments')->where('principal_id', self::ADMIN)->value('role_id');
-        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () =>
-            app(WorkScopeRunner::class)->run(app('sites.data'), fn () => app(RoleAdministration::class)->assign($role, $this->editorA))));
+        app(RequireSite::class)->run($this->siteA, fn () => DB::transaction(fn () => app(WorkScopeRunner::class)->run(app('sites.data'), fn () => app(RoleAdministration::class)->assign($role, $this->editorA))));
         $before = $this->dbSnapshot();
         $this->post(self::PANEL.'/editors/upgrade')->assertStatus(403);
         $this->login(['login_key' => 'editor', 'password' => 'cred-a']);
@@ -345,7 +353,7 @@ final class EditorialAccessTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testInterruptedAssignmentRollsBackMembershipAndRole(): void
+    public function test_interrupted_assignment_rolls_back_membership_and_role(): void
     {
         $this->install();
         $this->login(self::ADMIN_LOGIN);

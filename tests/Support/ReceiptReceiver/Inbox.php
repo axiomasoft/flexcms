@@ -15,6 +15,7 @@ use Throwable;
 final class Inbox
 {
     private PDO $pdo;
+
     private string $database;
 
     public function __construct(PDO $pdo, string $database)
@@ -96,7 +97,7 @@ final class Inbox
     public function reset(string $disposableMarker = 't02_'): void
     {
         $actualDb = $this->databaseName();
-        if ($disposableMarker === '' || !str_starts_with($actualDb, $disposableMarker) || $actualDb !== $this->database) {
+        if ($disposableMarker === '' || ! str_starts_with($actualDb, $disposableMarker) || $actualDb !== $this->database) {
             throw new RuntimeException('Receiver reset requires a disposable database with marker '.$disposableMarker, 403);
         }
         $this->ensureSchema();
@@ -169,10 +170,10 @@ final class Inbox
                 ':event_id' => $event->eventId,
             ]);
             $row = $select->fetch();
-            if (!is_array($row)) {
+            if (! is_array($row)) {
                 throw new RuntimeException('Committed inbox row disappeared during conflict resolution.');
             }
-            if (!hash_equals(strtolower((string) $row['event_sha256']), strtolower($event->eventSha256))) {
+            if (! hash_equals(strtolower((string) $row['event_sha256']), strtolower($event->eventSha256))) {
                 $this->pdo->rollBack();
                 throw new ReceiverConflictException('payload_hash_mismatch', 'Event ID already accepted with different payload hash.');
             }
@@ -206,7 +207,7 @@ final class Inbox
             ':event_id' => $eventId,
         ]);
         $row = $stmt->fetch();
-        if (!is_array($row)) {
+        if (! is_array($row)) {
             return null;
         }
 

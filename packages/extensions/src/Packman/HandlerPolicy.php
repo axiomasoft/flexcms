@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Packman;
 
-use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\{ScopePrincipal, TenantContext};
+use CoreX\Context\Data\ScopePrincipal;
+use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Data\Data\DataScope;
 use CoreX\Foundation\Data\ModuleRef;
+use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Context\SiteDataContext;
+use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\Installation\SitesActivation;
 use FlexCMS\Sites\SitesModule;
 use Packman\Context\Contracts\ContextScopeInterface;
@@ -24,19 +28,26 @@ final class HandlerPolicy implements ModuleActivationGate
         if ($module === SitesModule::owner()) {
             return app(SitesActivation::class)->check($ctx, $module, $edition);
         }
+
+        $current = app(TenantContextResolver::class)->current();
+
         return $module === self::MODULE && $edition === 'standard'
-            && in_array(app(ProfileBootPlan::class)->profile, ['cms', 'store'], true)
-            && $ctx instanceof TenantContext && $ctx->isBoxed() && $ctx->workspace === null
-            && $ctx == app(TenantContextResolver::class)->current()
+            && in_array(app(ProfileRuntimeContext::class)->profile(), ['cms', 'store'], true)
+            && $ctx instanceof TenantContext && $ctx->isBoxed() && ! $ctx->workspace instanceof WorkspaceRef
+            && $ctx->id() === $current->id()
+            && $ctx->isBoxed() === $current->isBoxed()
+            && $ctx->workspace === $current->workspace
             ? ModuleActivationDecision::allow()
             : ModuleActivationDecision::deny('extensions.handler');
     }
 
     public function inspect(ScopePrincipal $principal, DataScope $scope, ModuleRef $module): bool
     {
-        return app()->runningInConsole() && app()->bound('sites.data') && $scope == app('sites.data')
+        $user = SiteUser::fromGuard();
+
+        return app()->runningInConsole() && app(SiteDataContext::class)->matches($scope)
             && $module->package === self::MODULE && $principal->kind === 'user'
-            && $principal->id === $scope->principalId && auth()->user()?->principalId() === $principal->id;
+            && $principal->id === $scope->principalId && $user instanceof SiteUser && $user->principalId() === $principal->id;
     }
 
     public function enable(ScopePrincipal $principal, DataScope $scope, ModuleRef $module): bool

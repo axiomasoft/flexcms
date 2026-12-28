@@ -12,10 +12,14 @@ use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Exceptions\OrderNotFound;
 use Commerz\Schema\TableNames;
 use DateTimeImmutable;
+use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Sites\SiteScope;
-use FlexStore\Storefront\Data\{DeliveryAttempt, ReceiverReceipt};
-use Illuminate\Database\{ConnectionInterface, ConnectionResolverInterface};
+use FlexStore\Storefront\Data\DeliveryAttempt;
+use FlexStore\Storefront\Data\ReceiptLookup;
+use FlexStore\Storefront\Data\ReceiverReceipt;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -28,7 +32,9 @@ use Throwable;
 final readonly class OrderPlacedConsumer implements OutboxConsumer
 {
     public const string KEY = 'flexstore.order_placed';
+
     public const string EVENT_TYPE = 'sales.order_placed';
+
     public const int EVENT_VERSION = 1;
 
     public function __construct(
@@ -134,7 +140,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         $this->assertDeliveryAllowed($claimedEpoch);
         $lookup = $this->sendGetWithTrace($attempt);
 
-        if ($lookup->found && $lookup->receipt !== null) {
+        if ($lookup->found && $lookup->receipt instanceof ReceiverReceipt) {
             $this->context->recordReceipt($event->eventId, $lookup->receipt);
 
             return;
@@ -148,7 +154,8 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     public function assertDeliveryAllowed(string $claimedEpoch): void
     {
-        if (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true) {
+        $requireSandbox = (bool) config('storefront.sandbox_mode', true);
+        if ($requireSandbox && (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true)) {
             throw DeliveryException::permanent('test_mode_mismatch');
         }
         if (config('storefront.receiver.paused') === true) {
@@ -159,14 +166,16 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         }
 
         $currentEpoch = $this->currentRestoreEpoch();
-        if ($currentEpoch === null || !hash_equals($currentEpoch, $claimedEpoch)) {
+        if ($currentEpoch === null || ! hash_equals($currentEpoch, $claimedEpoch)) {
             throw DeliveryException::permanent('stale_epoch');
         }
     }
 
     public function currentRestoreEpoch(): ?string
     {
-        return $this->installation($this->connection())?->restore_epoch;
+        $row = $this->installation($this->connection());
+
+        return $row !== null ? $row->restore_epoch : null;
     }
 
     private function connection(): ConnectionInterface
@@ -174,31 +183,45 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         return $this->connections->connection($this->tables->connection());
     }
 
-    /** The app schema enforces one installation. Pin its identity across the exchange. */
+    /**
+     * The app schema enforces one installation. Pin its identity across the exchange.
+     *
+     * @return object{installation_id: string, restore_epoch: string}|null
+     */
     public function installation(ConnectionInterface $db, ?string $installationId = null, bool $lock = false): ?object
     {
-        $marker = $db->table('dlv_installations')->useWritePdo()->where('profile', 'store');
-        if ($installationId !== null) {
-            $marker->where('installation_id', $installationId);
-        }
-        if ($lock) {
-            $marker->lockForUpdate();
+        $row = app(InstallationMarkerReader::class)->findInstallation(
+            db: $db,
+            profile: 'store',
+            installationId: $installationId,
+            lock: $lock,
+        );
+        if ($row === null
+            || ! property_exists($row, 'installation_id') || ! is_string($row->installation_id)
+            || ! property_exists($row, 'restore_epoch') || ! is_string($row->restore_epoch)) {
+            return null;
         }
 
-        return $marker->first(['installation_id', 'restore_epoch']);
+        return (object) [
+            'installation_id' => $row->installation_id,
+            'restore_epoch' => $row->restore_epoch,
+        ];
     }
 
     public function assertLocalOrderMatchesStore(string $orderId, ?string $installationId = null): void
     {
         $db = $this->connection();
-        $installationId ??= $this->installation($db)?->installation_id;
-        if ($installationId === null || !Str::isUuid($orderId)) {
+        if ($installationId === null) {
+            $row = $this->installation($db);
+            $installationId = $row !== null ? $row->installation_id : null;
+        }
+        if ($installationId === null || ! Str::isUuid($orderId)) {
             throw DeliveryException::permanent('missing_order');
         }
 
         $id = new OrderId($orderId);
         $accepted = Sales::confirmedCheckout()->acceptedForOrder($id);
-        if (!$accepted || ($accepted->terms['testMode'] ?? null) !== true) {
+        if ($accepted === null || ($accepted->terms['testMode'] ?? null) !== true) {
             throw DeliveryException::permanent('missing_order');
         }
         try {
@@ -206,34 +229,39 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         } catch (OrderNotFound) {
             throw DeliveryException::permanent('missing_order');
         }
-        if (!$order->cart->equals($accepted->cart)) {
+        if (! $order->cart->equals($accepted->cart)) {
             throw DeliveryException::permanent('missing_order');
         }
 
         // The cart records the original site even after a restore invalidates guest access.
         // Never use the old guest grant to authorize a request.
-        $steps = $db->table('str_cart_access as cart')->useWritePdo()
-            ->join('dlv_steps as step', function ($join) {
-                $join->on('step.installation_id', 'cart.installation_id')->on('step.site_id', 'cart.site_id');
-            })
-            ->where('cart.installation_id', $installationId)
-            ->where('cart.cart_id', $accepted->cart->value)
-            ->where('step.step', 'storefront.v1')->where('step.stage', 'done')
-            ->limit(2);
+        $cartQuery = $db->table('str_cart_access')->useWritePdo()
+            ->where('installation_id', $installationId)
+            ->where('cart_id', $accepted->cart->value);
         if (app()->bound(SiteScope::class)) {
-            $site = app(SiteScope::class);
-            $steps->where('cart.installation_id', $site->installationId)->where('cart.site_id', $site->siteId);
+            $cartQuery->where('site_id', app(SiteScope::class)->siteId);
         }
         if ($db->transactionLevel() > 0) {
-            $steps->sharedLock();
+            $cartQuery->sharedLock();
         }
-        $steps = $steps->get(['step.result_refs', 'step.postcondition_digest']);
-        if ($steps->count() !== 1) {
+        $siteIds = array_values(array_unique(array_map(strval(...), $cartQuery->pluck('site_id')->all())));
+        $steps = app(InstallationMarkerReader::class)->findCompletedStepsForSites(
+            db: $db,
+            installationId: $installationId,
+            siteIds: $siteIds,
+            step: 'storefront.v1',
+            sharedLock: $db->transactionLevel() > 0,
+        );
+        if (count($steps) !== 1) {
             throw DeliveryException::permanent('missing_order');
         }
-        $step = $steps->first();
+        $step = $steps[0];
+        if (! property_exists($step, 'result_refs') || ! property_exists($step, 'postcondition_digest')
+            || ! is_string($step->result_refs) || ! is_string($step->postcondition_digest)) {
+            throw DeliveryException::permanent('missing_order');
+        }
         $refs = CanonicalJson::decodeStrict($step->result_refs);
-        if (!hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
+        if (! hash_equals($step->postcondition_digest, CanonicalJson::digest($refs))
             || ($refs['testMode'] ?? null) !== true
             || ($refs['channel'] ?? null) !== $order->channel->value) {
             throw DeliveryException::permanent('missing_order');
@@ -242,12 +270,12 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
 
     private function extractAndVerifyOrderId(IntegrationEvent $event): string
     {
-        if (!str_starts_with($event->aggregateRef, 'order:')) {
+        if (! str_starts_with($event->aggregateRef, 'order:')) {
             throw DeliveryException::permanent('invalid_event_payload');
         }
         $aggOrderId = substr($event->aggregateRef, 6);
         $payloadOrderId = $event->payload['order_id'] ?? null;
-        if (!is_string($payloadOrderId) || !Str::isUuid($aggOrderId) || $aggOrderId !== $payloadOrderId) {
+        if (! is_string($payloadOrderId) || ! Str::isUuid($aggOrderId) || $aggOrderId !== $payloadOrderId) {
             throw DeliveryException::permanent('invalid_event_payload');
         }
 
@@ -303,7 +331,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
         }
     }
 
-    private function sendGetWithTrace(DeliveryAttempt $attempt): \FlexStore\Storefront\Data\ReceiptLookup
+    private function sendGetWithTrace(DeliveryAttempt $attempt): ReceiptLookup
     {
         try {
             $lookup = $this->exchange->lookup($attempt);
@@ -317,7 +345,7 @@ final readonly class OrderPlacedConsumer implements OutboxConsumer
                 'status' => $lookup->httpStatus,
                 'code' => $lookup->found ? 'found' : 'not_found_signed',
                 'eventSha256' => $attempt->eventSha256,
-                'receiptId' => $lookup->receipt?->receiptId ?? '',
+                'receiptId' => $lookup->receipt instanceof ReceiverReceipt ? $lookup->receipt->receiptId : '',
             ]);
 
             return $lookup;

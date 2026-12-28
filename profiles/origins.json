@@ -1,7 +1,7 @@
 {
   "axiomasoft/azguard": {
-    "bytes": 2858354,
-    "commit": "e2de6ada38e8411fd5462efef435a962573814bf",
+    "bytes": 3044720,
+    "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
     "license": "MIT",
     "path": "packages/core",
     "requires": {
@@ -19,17 +19,17 @@
       "illuminate/queue": "^13.0",
       "illuminate/routing": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "ce23304782e4ad8d34e381eb81dbfcbea7b77f14",
-    "sha256": "4a8866bedda6dab46e5db7cf34b32d737d644511c6c20ba8bbae07b2f8bdd52b",
-    "tree": "3c1d870a03f7a6f653114142ccaac34fc9b6fe0b",
+    "sha1": "fb697ff24e06ab7f748ad205d82247788e353b10",
+    "sha256": "e07e2d055dc072596595fc41cf0290db64fa4c923c11cdbec260f644c12c22ac",
+    "tree": "1218d979e9153a2b2f55b5f787c3e653f451278b",
     "url": "https://github.com/axiomasoft/azguard.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "axiomasoft/azguard-filament": {
-    "bytes": 397634,
-    "commit": "e2de6ada38e8411fd5462efef435a962573814bf",
+    "bytes": 420690,
+    "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
     "license": "MIT",
     "path": "packages/filament",
     "requires": {
@@ -38,17 +38,58 @@
       "axiomasoft/packman-filament": "^0.1",
       "axiomasoft/packman-plugins": "^0.1.1",
       "filament/filament": "^5.8.4",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "1e6eb3556ab6378c5969804803fd9f92e40e8c01",
-    "sha256": "c858b423d9814a3848ebea1ae85bb33e14005bc5126a83c889e4358ff39d682a",
-    "tree": "b65ba1fe19040d2ae14c3de9baff2689d69d93d8",
+    "sha1": "b744206012797a0303704a7ec6b3d9916e3ccb77",
+    "sha256": "2d2d0310ff919bd712edfb2da1cbacd2bd8f5455889462cc436e86f80a100eb3",
+    "tree": "3ec532bd29eb3da0324d365ea6efdf13425cdb88",
     "url": "https://github.com/axiomasoft/azguard.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
+  },
+  "axiomasoft/chatom": {
+    "bytes": 4200909,
+    "commit": "569323ba78e75b9a2b89dfab624d830659fa6c5b",
+    "license": "MIT",
+    "path": "packages/core",
+    "requires": {
+      "axiomasoft/packman": "^0.1.2",
+      "axiomasoft/packman-panels": "^0.1.2",
+      "axiomasoft/packman-plugins": "^0.1.2",
+      "axiomasoft/packman-schema": "^0.1.2",
+      "ext-filter": "*",
+      "ext-mbstring": "*",
+      "illuminate/auth": "^13.0",
+      "illuminate/bus": "^13.0",
+      "illuminate/cache": "^13.0",
+      "illuminate/collections": "^13.0",
+      "illuminate/console": "^13.0",
+      "illuminate/container": "^13.0",
+      "illuminate/contracts": "^13.0",
+      "illuminate/database": "^13.0",
+      "illuminate/filesystem": "^13.0",
+      "illuminate/http": "^13.0",
+      "illuminate/pagination": "^13.0",
+      "illuminate/routing": "^13.0",
+      "illuminate/support": "^13.0",
+      "illuminate/validation": "^13.0",
+      "laravel/framework": "^13.0",
+      "nesbot/carbon": "^3.0",
+      "opis/json-schema": "^2.4",
+      "php": ">=8.5 <8.7",
+      "ramsey/uuid": "^4.9",
+      "symfony/console": "^7.0|^8.0",
+      "symfony/http-foundation": "^7.0|^8.1",
+      "symfony/http-kernel": "^7.0|^8.1"
+    },
+    "sha1": "8f19830a9bc52b870fd7be26df074f7576be3252",
+    "sha256": "0e8431b58ad603c2df9d595dd1e9d21fb3c51bc2c2b033badf2ddc2bb0c8c851",
+    "tree": "f0addf5956a309fd11c5cabb05bf5947b1c618ad",
+    "url": "https://github.com/axiomasoft/chatom.git",
+    "version": "1.0.20261226"
   },
   "axiomasoft/commerz": {
-    "bytes": 1790623,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 1791277,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/core",
     "requires": {
@@ -63,15 +104,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "86aa0b9eeac42d0a7b5373be04a941cba6ec2fb8",
-    "sha256": "76e86353ad4fafed976fdba66e8f99417d436f483ee0a6d6f518f161db1c5711",
-    "tree": "ca7ef1b9c3c92093de567364c94a30a0639d21cd",
+    "sha1": "fed43d0ba58326a23f4aee61da3c0df70a1b2916",
+    "sha256": "4f4f257431de9fdb9b5690f2ac38910809ab195459d88df5f1f47edd8d0e9dd1",
+    "tree": "df0ea65ca7d4ab7f446bec84f7f866d5b236c9a0",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-b2b": {
-    "bytes": 694149,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 696035,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/b2b",
     "requires": {
@@ -84,17 +125,17 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "9e68a938369c3188e85e8dec5303febadaa88a43",
-    "sha256": "3858aef40982feb4f96a0eb6e3395ab403d4743c38ead0f50e90c7563a34e812",
-    "tree": "4e3e135fef16143d84995105a87df89f20e5d848",
+    "sha1": "e6896650663dc545a3a3e014aad518ab0786eb44",
+    "sha256": "dc9c98c3f77d741ea0749d12efb8f7a8ea61c01b19aa5d40b7ea70ce54f42dd3",
+    "tree": "a39e00084c43a9789379914b8c7542c09aa9313f",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-catalog": {
-    "bytes": 1298242,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 1319957,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/catalog",
     "requires": {
@@ -109,15 +150,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "fee3e50276c184a244aa250d0c3f3a8a71dd13a1",
-    "sha256": "6d91a7aa392c3cafab96de702d2f5394c2c1701dba0d0011401bf215680f34d2",
-    "tree": "5237784a9a47f13d86d3aad48c3b4b529aa8050f",
+    "sha1": "e47461917e5562555cdad18d46dc0a1be19f4e2c",
+    "sha256": "7707f1a67f681bd3e42814fc9210b5899bfd885112840fe91278d9fd9a408ec4",
+    "tree": "878004d225f956bd42e771b65a157fca1d7232f1",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-full": {
     "bytes": 3958,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/full",
     "requires": {
@@ -131,17 +172,17 @@
       "axiomasoft/commerz-shipping": "^0.1",
       "axiomasoft/commerz-stored-value": "^0.1",
       "axiomasoft/commerz-subscriptions": "^0.1",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "2e7e3525ef51d320c7319e22b55505e234412497",
-    "sha256": "27085681a91e31e73b2dad971f3cb5b6eeefbdf1017995cbc3c07da635918b9e",
-    "tree": "8d61a85254a3e68f46375b15c621894f969e8728",
+    "sha1": "4fe419c1199db4b89268cf3c3a93987dc2b619f6",
+    "sha256": "af9254fa7267ad50d0c2996749e4d1e570ca452cb88c8a135e4a8cd1cf4e44ef",
+    "tree": "b2ef27e758a2e133d79f069b9d4719350b5a3504",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-inventory": {
-    "bytes": 671337,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 674616,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/inventory",
     "requires": {
@@ -156,15 +197,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "43ced2ac1640a5f93812636eaac94f690519e1e5",
-    "sha256": "19023884675401ead644098f3e920fe8b25accf0a3d90259eae8cabec31511f7",
-    "tree": "4383225990a0f2bcab0a828197a387d3442324fa",
+    "sha1": "ee6c08fcc5fdf5aece5de590d96908e8eac70734",
+    "sha256": "47462864d5eec60d6cf94869fc1f6f30040f0e5b303eaa49a701b02e2a6af803",
+    "tree": "6c1c7ca6620e99fb59d53184cd14dc61bb896917",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-pricing": {
-    "bytes": 723635,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 726411,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/pricing",
     "requires": {
@@ -179,15 +220,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "16b7dd5d4a645d7c733fcbb89a701c55c3ebcf24",
-    "sha256": "4e312b04b2f6285b83fe590000b4b912dfbe49177ca6c07d7f961844329d8c9a",
-    "tree": "72e6308ab258b2700ff149d7a5a9cd6b3b308c9c",
+    "sha1": "b65d699dcb0564aff9ea121eafbce67dc0272b7c",
+    "sha256": "91dc3e5931f6d337397a90d18c757b59c8a4971f64a4db87bdb4112587550f49",
+    "tree": "9c59c314dda34c65a1423fe4aa212c2b229b338d",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-promotions": {
-    "bytes": 753075,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 753039,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/promotions",
     "requires": {
@@ -200,17 +241,17 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "2df96b01feb5681032491bfd6845a603270b19a7",
-    "sha256": "00d1f2b353196098e05796302d1d26e3e86ddae2eb14109080dc8ddfdc140d08",
-    "tree": "73e4b0a62c8f4f1e85e7790f191d77e57be4a821",
+    "sha1": "946dbbff7962e1ceaf23936a8446b3109cb60ed1",
+    "sha256": "e9ce01f00358581cf438262575c344a7995f298cffcb81c4ff2a0e21e9ec3e93",
+    "tree": "273fb1a241f92869f6ac8d75dca1d5323da90803",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-sales": {
-    "bytes": 2021110,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 2051250,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/sales",
     "requires": {
@@ -225,15 +266,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "47c693b35311aafab1e324a63fc6d3884bfadaf5",
-    "sha256": "cfca94aa545b16c33fa35e0e6561315fca42646ef7286b475266e34874e76165",
-    "tree": "57d6d70511deb02253189ccd1200539b10c09722",
+    "sha1": "fc558d1df10172ee4b05d72f7deee587b5dcdf7e",
+    "sha256": "a78cc9f1de60fdee0bfac391236a56dcf1614c69b8a48b72350346634fe619b7",
+    "tree": "643ded58b72a8f367b04d8db638bc4c0b9290576",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-shipping": {
-    "bytes": 595533,
-    "commit": "f29f9fdecae70edb51129806df8e60106b707f67",
+    "bytes": 599408,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/shipping",
     "requires": {
@@ -248,15 +289,15 @@
       "illuminate/support": "^13.0",
       "php": ">=8.5 <8.7"
     },
-    "sha1": "dc0538e9cb1e963c177483f3c583bd0d13669a70",
-    "sha256": "0dc9a4b65244508b358a97ad5ab74418ac1627325522133cd318d6ea6a5861d6",
-    "tree": "6e7df1658e6f5ea334a2cf6998c2a574388dfcf6",
+    "sha1": "fedabaf4fb59ad7262cfafde59d37e74a40d9549",
+    "sha256": "8b0bb5178c54a7f716c3549a17bf944160dd48e9d02c470a691e898705a1dc9c",
+    "tree": "4565808498a8c980aab17bbdec7464f31b9fd69e",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261217"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-stored-value": {
-    "bytes": 264987,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 266374,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/stored-value",
     "requires": {
@@ -269,17 +310,17 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "98f366cd86873e4504cd4278863782eb400c1b50",
-    "sha256": "2abd3cef8a3a3dbe5d989ce2ab29aaaf6ef6956e38950efa67229c875ca942a4",
-    "tree": "e4e347899a1b4191cc47fa2bd764e59aa8c45f85",
+    "sha1": "c6d2eea0f56c314104d06dcf1d987a66d7da3398",
+    "sha256": "414b5a6646082abb8ce03bd0655d37400429cdf0fa7363b557ca6efdb536ce08",
+    "tree": "6cb891f4e160eab765d6409eb89f2df9b74cef0b",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/commerz-subscriptions": {
-    "bytes": 314000,
-    "commit": "d76f5652994f764594650f2ab199a5a8b722a7c8",
+    "bytes": 314014,
+    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
     "license": "MIT",
     "path": "packages/subscriptions",
     "requires": {
@@ -293,13 +334,13 @@
       "illuminate/contracts": "^13.0",
       "illuminate/database": "^13.0",
       "illuminate/support": "^13.0",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "10b1c27342b2c428ecefa23ac25630cd686a1491",
-    "sha256": "140d0103489a34c27b1316e2c679c12c1d3a6449037c0a173bfc73b05a57aa62",
-    "tree": "680705331ef096dcf43d52b960220fb7721fd079",
+    "sha1": "aeb7fa185d701ea7d97ebc27a02ccfd5d330a341",
+    "sha256": "8322e741b9be7bcef3cd13785029615183b5c50d1659f12177dfaf41ee5b1b1d",
+    "tree": "5919928ee083137d4f3e6a262e82503d18d70267",
     "url": "https://github.com/axiomasoft/commerz.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/corex": {
     "bytes": 1730294,
@@ -327,7 +368,7 @@
     "sha256": "afaf6d57092837ab2e8ce0b26a1635e63bd8d95f24a88f9a8cae7ffdd119d137",
     "tree": "463c9395151b9114193f38cfe9b3f065c4ac9631",
     "url": "https://github.com/axiomasoft/corex.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "axiomasoft/corex-access": {
     "bytes": 448342,
@@ -352,7 +393,7 @@
     "sha256": "0b80e0c7ce8abe581bea320ad36dc43fa2262b375cd372873e0d4c112f31648a",
     "tree": "2e1a8dec6fc2236e6e79bcdf33304dc0df010427",
     "url": "https://github.com/axiomasoft/corex.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "axiomasoft/corex-media": {
     "bytes": 294063,
@@ -374,7 +415,7 @@
     "sha256": "585e6632f2a9b8bb397d55a785830666678d728d8ca03fc0b2c585ce506d057b",
     "tree": "c041c40571328375f38610524176927eba0463e3",
     "url": "https://github.com/axiomasoft/corex.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "axiomasoft/corex-panels": {
     "bytes": 67963,
@@ -394,7 +435,7 @@
     "sha256": "cd8eb194b44dc4bb63c94d0c39f87a955f27013fa4e0e6e2091964b149a387bd",
     "tree": "0a59fb6d01f6fd6e28595435861895106743a4cf",
     "url": "https://github.com/axiomasoft/corex.git",
-    "version": "2.0.20261215"
+    "version": "2.0.20261226"
   },
   "axiomasoft/packman": {
     "bytes": 591170,
@@ -409,7 +450,32 @@
     "sha256": "3fde44f4d538db0a12698ca6dd7e1e5d95f374553d358485012a011ff3d55e9a",
     "tree": "b0820f284996beb8a1a88efa185fdef67b604350",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
+  },
+  "axiomasoft/packman-devtools": {
+    "bytes": 742473,
+    "commit": "909b7472e57af20eb65e85bbc7434a2c912655bb",
+    "license": "MIT",
+    "path": "packages/devtools",
+    "requires": {
+      "axiomasoft/packman": "^0.1",
+      "illuminate/support": "^12.0|^13.0",
+      "nette/neon": "^3.4",
+      "nikic/php-parser": "^5.4",
+      "opis/json-schema": "^2.4",
+      "php": ">=8.5 <8.7",
+      "phpstan/phpdoc-parser": "^2.1",
+      "rector/rector": "^2.0",
+      "symfony/console": "^7.2|^8.0",
+      "symfony/finder": "^7.2|^8.0",
+      "symfony/process": "^7.2|^8.0",
+      "symfony/yaml": "^7.2|^8.0"
+    },
+    "sha1": "96441f172ac53582b79dd883395c8c34c1c8895b",
+    "sha256": "bb4235fa2b1abf17b8a2322a62e491135c115d9398180db4f0ab40d5608b106d",
+    "tree": "1e8882c02bdb5bb7c34c1243bbb562924f956cc2",
+    "url": "https://github.com/axiomasoft/packman.git",
+    "version": "0.1.20261226"
   },
   "axiomasoft/packman-filament": {
     "bytes": 289829,
@@ -430,7 +496,7 @@
     "sha256": "1bed67033a38faeb9eb21d3b32bc2a106c2ab886a3be93170b8b1d9d10614198",
     "tree": "f3032081c2a50a76fdb4883776fafe867c0d8470",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/packman-modules": {
     "bytes": 1018616,
@@ -454,7 +520,7 @@
     "sha256": "9f59863cda7a57d2cbbdeea8ab1eacdad4c7ac544a545ba431f6ed89008ca31d",
     "tree": "6b897afc251b5bb88447a04c4c9c50171676602d",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/packman-panels": {
     "bytes": 545506,
@@ -474,7 +540,7 @@
     "sha256": "fa4b2a8ee6e0392db09ae924e5805f586a6e89837ea69a84ca20b58d20e50658",
     "tree": "a188bc382274606a6493f89d75791d5520213e67",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/packman-plugins": {
     "bytes": 272072,
@@ -493,7 +559,7 @@
     "sha256": "3de3637a975e00034d4eb3e81eb7dced99bcd5b847aa46de9cfec2ffc40b8fb1",
     "tree": "7c382921a98a5f227fc5cc7aef31143dd33f8be2",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
   },
   "axiomasoft/packman-schema": {
     "bytes": 372469,
@@ -513,11 +579,36 @@
     "sha256": "bf8d5a99f59f56e57b50edb8eb8d7a68865b864545cf8495886ae67d58a2194b",
     "tree": "b143d5c7e2abdcf0caa3bb0519706bd268c83788",
     "url": "https://github.com/axiomasoft/packman.git",
-    "version": "0.1.20261215"
+    "version": "0.1.20261226"
+  },
+  "axiomasoft/packman-testkit": {
+    "bytes": 289340,
+    "commit": "909b7472e57af20eb65e85bbc7434a2c912655bb",
+    "license": "MIT",
+    "path": "packages/testkit",
+    "requires": {
+      "axiomasoft/packman": "^0.1",
+      "axiomasoft/packman-schema": "^0.1",
+      "illuminate/contracts": "^12.0|^13.0",
+      "illuminate/database": "^12.0|^13.0",
+      "illuminate/http": "^12.0|^13.0",
+      "illuminate/routing": "^12.0|^13.0",
+      "illuminate/support": "^12.0|^13.0",
+      "illuminate/testing": "^12.0|^13.0",
+      "opis/json-schema": "^2.4",
+      "orchestra/testbench": "^10.0|^11.0",
+      "php": ">=8.5 <8.7",
+      "phpunit/phpunit": "^11.5|^12.0|^13.0"
+    },
+    "sha1": "a271d03aca16816b5bd4781ecb15a35f0ec96b64",
+    "sha256": "96cc1de1bf26a67ee7f981cfde218f1c8064cf3ff648c56f05626713c258a25f",
+    "tree": "556f19129b29fc517646ccebb54775f9ade593b8",
+    "url": "https://github.com/axiomasoft/packman.git",
+    "version": "0.1.20261226"
   },
   "axiomasoft/vaulter-core": {
-    "bytes": 1518782,
-    "commit": "2a8709c755a2f9d793951aa2c674886358f6704e",
+    "bytes": 1519125,
+    "commit": "ea998de6fdc3702ca3bfe3358866e33068857843",
     "license": "MIT",
     "path": "packages/core",
     "requires": {
@@ -531,20 +622,20 @@
       "illuminate/routing": "^13.0",
       "illuminate/support": "^13.0",
       "illuminate/validation": "^13.0",
-      "php": ">=8.4 <8.7",
+      "php": ">=8.5 <8.7",
       "psr/http-message": "^1.1|^2.0",
       "psr/log": "^3.0",
       "staudenmeir/laravel-cte": "^1.12"
     },
-    "sha1": "749e2058be9ee26ac5656a810d03f85da8fed9c6",
-    "sha256": "8bf503ec1948917eafe0f076c8e62915627431b4a8ae38ac1de5822c17fe00a7",
-    "tree": "05e9cf7b8179ccdb7b180647ae102022c1faf5f7",
+    "sha1": "1d18a8826b2d0e4f5de1ab6816889d0b19f5f598",
+    "sha256": "151de92758c7c2325e29f516c64c64fa3f964ce9157486d97f9b12e934f9210f",
+    "tree": "d3cebe249bf6416d8fdcf7557a88805c63c04c27",
     "url": "https://github.com/axiomasoft/vaulter.git",
-    "version": "1.0.20261215"
+    "version": "1.0.20261226"
   },
   "axiomasoft/vaulter-media": {
-    "bytes": 386411,
-    "commit": "2a8709c755a2f9d793951aa2c674886358f6704e",
+    "bytes": 386929,
+    "commit": "ea998de6fdc3702ca3bfe3358866e33068857843",
     "license": "MIT",
     "path": "packages/media",
     "requires": {
@@ -552,12 +643,12 @@
       "axiomasoft/packman-plugins": "^0.1",
       "axiomasoft/packman-schema": "^0.1",
       "axiomasoft/vaulter-core": "self.version",
-      "php": ">=8.4 <8.7"
+      "php": ">=8.5 <8.7"
     },
-    "sha1": "eef2d25316434c30ff064cf5dcd2b775c8616d55",
-    "sha256": "74829fbb456c3754320b4f451e83a4f26a05a0c681c59fcbdd571956ebd53356",
-    "tree": "385312dcf57e01c50218d551d10519b52be7f251",
+    "sha1": "6015eb31dfdaafc2f12120f27da56d93e1334bed",
+    "sha256": "aeff99c4d8284bef64a264f774afeabd5900b692ef28799d69b54b5a4d8ded8a",
+    "tree": "2c8918f0a7e036f72a4e450953c312a1ecf161e5",
     "url": "https://github.com/axiomasoft/vaulter.git",
-    "version": "1.0.20261215"
+    "version": "1.0.20261226"
   }
 }

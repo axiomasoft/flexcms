@@ -10,12 +10,12 @@ namespace FlexCMS\Render\Data;
 final readonly class ReleaseInputs
 {
     /**
-     * @param list<BlockPackageSource> $sources
-     * @param list<string> $themes Absolute paths to theme directories
-     * @param array<string, string> $projects Map of siteId => project root directory
-     * @param list<string> $allowedRoots Declared root directories containing packages, themes, projects
-     * @param array<string, mixed> $themeply Themeply CSS metadata and exports from T01 assets.json / package.json
-     * @param array<string, array<string, array<string, array<string, mixed>>>> $baseSnapshots
+     * @param  list<BlockPackageSource>  $sources
+     * @param  list<string>  $themes  Absolute paths to theme directories
+     * @param  array<string, string>  $projects  Map of siteId => project root directory
+     * @param  list<string>  $allowedRoots  Declared root directories containing packages, themes, projects
+     * @param  array<string, mixed>  $themeply  Themeply CSS metadata and exports from T01 assets.json / package.json
+     * @param  array<string, array<string, array<string, array<string, mixed>>>>  $baseSnapshots
      */
     public function __construct(
         public string $releaseId,

@@ -6,10 +6,14 @@ namespace FlexCMS\Forms;
 
 use Closure;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
-use CoreX\Context\Data\{ScopePrincipal, TenantContext};
+use CoreX\Context\Data\ScopePrincipal;
+use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Data\WorkspaceRef;
 use CoreX\Data\Data\DataScope;
-use FlexCMS\Sites\{Denied, SiteScope, Viewer};
 use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Denied;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 
 /** Same non-durable service admission as CartAccess, restricted to the forms.submit frame. */
 final readonly class GuestPrincipal implements WorkPrincipalAuthority
@@ -18,11 +22,12 @@ final readonly class GuestPrincipal implements WorkPrincipalAuthority
 
     public function current(TenantContext $context): ScopePrincipal
     {
-        if (!$context->isBoxed() || $context->workspace !== null || $context->id() !== $this->site->accountId
-            || app(SiteScope::class) != $this->site || app(Viewer::class) != Viewer::guest() || !auth()->guest()
-            || !app()->bound(PublicAction::class) || app(PublicAction::class) !== PublicAction::SubmitForm) {
+        if (! $context->isBoxed() || $context->workspace instanceof WorkspaceRef || $context->id() !== $this->site->accountId
+            || ! app(SiteScope::class)->equals($this->site) || ! app(Viewer::class)->equals(Viewer::guest()) || ! auth()->guard()->guest()
+            || ! app()->bound(PublicAction::class) || app(PublicAction::class) !== PublicAction::SubmitForm) {
             throw new Denied;
         }
+
         return new ScopePrincipal('service', 'forms.'.$this->sender);
     }
 
@@ -32,6 +37,7 @@ final readonly class GuestPrincipal implements WorkPrincipalAuthority
         if ($durable || $scope->principalKind !== 'service' || $scope->principalId !== $this->current($context)->id) {
             throw new Denied;
         }
+
         return $work();
     }
 }

@@ -46,9 +46,9 @@ require_once __DIR__.'/Pickup/PickupTestCase.php';
  */
 final class DistrictUpgradeTest extends PickupTestCase
 {
-    public function testEquivalentPlan(): void
+    public function test_equivalent_plan(): void
     {
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/schema.lock.json');
 
         $gitPlan = $compiler->handle(PickupPointType::describeV2(), $v1Lock);
@@ -172,7 +172,7 @@ final class DistrictUpgradeTest extends PickupTestCase
         self::assertSame($listClean->toArray(), $listUpgraded->toArray(), 'Upgraded v1->v2 projection must equal clean v2');
     }
 
-    public function testResumeBehindCursor(): void
+    public function test_resume_behind_cursor(): void
     {
         $this->seedBulkPointsPg($this->siteA, 'c1', 10000);
         $directory = new MapDistrictDirectory(
@@ -236,7 +236,7 @@ final class DistrictUpgradeTest extends PickupTestCase
         $this->assertEpochCloseDrainReopen();
     }
 
-    public function testParallelCorrection(): void
+    public function test_parallel_correction(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
@@ -302,7 +302,7 @@ final class DistrictUpgradeTest extends PickupTestCase
         $this->assertEpochCloseDrainReopen();
     }
 
-    public function testInvalidPlan(): void
+    public function test_invalid_plan(): void
     {
         $v1v2Db = (string) (getenv('T07_DB_V1V2') ?: "t07_v1v2_{$this->profile}");
         $badDir = $this->workDir.'/bad-concurrently';
@@ -326,6 +326,7 @@ PHP);
         $badProvider = new class($badDir) implements SchemaSetProvider
         {
             public function __construct(private string $dir) {}
+
             public function sets(): array
             {
                 return [new SchemaSet(
@@ -454,7 +455,7 @@ PHP);
         self::assertFalse($afterSnap->hasJournalTable);
     }
 
-    public function testReadOldSnapshot(): void
+    public function test_read_old_snapshot(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));

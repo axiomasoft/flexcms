@@ -73,12 +73,12 @@ final class PickupBackfillTest extends PickupTestCase
         );
     }
 
-    public function testFullScale100kBackfillPauseAt60kDisputedCorrectionAndCleanV2Parity(): void
+    public function test_full_scale100k_backfill_pause_at60k_disputed_correction_and_clean_v2_parity(): void
     {
         $t0 = microtime(true);
 
         // 1) Prove Git PHP and Filament FormProposal yield identical lock, diff, migration, SQL, rules & views
-        $compiler = new CompileType();
+        $compiler = new CompileType;
         $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/schema.lock.json');
         $fromGit = $compiler->handle(PickupPointType::describeV2(), $v1Lock);
         $fromForm = (new ProposalImporter($compiler))->handle(
@@ -343,7 +343,7 @@ final class PickupBackfillTest extends PickupTestCase
         );
     }
 
-    public function testN06StaleDistrictDetectionAndSelectiveRemediation(): void
+    public function test_n06_stale_district_detection_and_selective_remediation(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
@@ -500,7 +500,7 @@ final class PickupBackfillTest extends PickupTestCase
         $this->assertEpochCloseDrainReopen();
     }
 
-    public function testRollbackWindowOldCodeCompatibilityAndJ4OldRevisionRead(): void
+    public function test_rollback_window_old_code_compatibility_and_j4_old_revision_read(): void
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
@@ -558,7 +558,7 @@ final class PickupBackfillTest extends PickupTestCase
         $cstSqlCount = 0;
         DB::listen(static function (QueryExecuted $e) use (&$cstSqlCount): void {
             if (str_contains($e->sql, 'cst_')) {
-                ++$cstSqlCount;
+                $cstSqlCount++;
             }
         });
 
@@ -577,7 +577,7 @@ final class PickupBackfillTest extends PickupTestCase
         $this->assertEpochCloseDrainReopen();
     }
 
-    public function testBoundaryRejectionsScopeIsolationAndDisposableGuards(): void
+    public function test_boundary_rejections_scope_isolation_and_disposable_guards(): void
     {
         // T07-R1-02: overlapping prefixes in different constructor orders yield identical digest AND longest-prefix-first resolve!
         $dirOrderA = new MapDistrictDirectory(prefixMap: [

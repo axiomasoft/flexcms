@@ -6,7 +6,9 @@ namespace FlexStore\Storefront\Tests;
 
 use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
 use FlexCMS\Delivery\Bootstrap\PrivateState;
-use FlexCMS\Delivery\Installation\{InstallIntent, InstallPlan, PlanInstall};
+use FlexCMS\Delivery\Installation\InstallIntent;
+use FlexCMS\Delivery\Installation\InstallPlan;
+use FlexCMS\Delivery\Installation\PlanInstall;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\BeforeClass;
@@ -45,11 +47,11 @@ trait HoldsSeedPlan
     protected function setUpHoldsSeedPlan(): void
     {
         if (getenv('PROFILE') !== 'store'
-            || (defined(static::class.'::SEED_TESTS') && !in_array($this->name(), static::SEED_TESTS, true))) {
+            || (defined(static::class.'::SEED_TESTS') && ! in_array($this->name(), static::SEED_TESTS, true))) {
             return;
         }
         $location = new InstallLocation(dirname(getenv('FLEXCMS_PRIVATE_STATE_DIR')));
-        $tree = (new PrivateState())->load($location)->verifiedTreePath;
+        $tree = (new PrivateState)->load($location)->verifiedTreePath;
         $cwd = getcwd();
         try {
             chdir($tree);

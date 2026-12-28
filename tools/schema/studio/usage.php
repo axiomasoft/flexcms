@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Render\Themes\CheckOverride;
 use FlexCMS\SchemaTool\Studio\StudioUsage;
 
 try {
@@ -11,14 +13,20 @@ try {
     // Run from the prepared profile application, as for the release tools.
     // CheckOverride uses TemplateGuard and its Composer-provided Blade compiler.
     $autoload = getcwd().'/vendor/autoload.php';
-    if (!is_file($autoload)) {
+    if (! is_file($autoload)) {
         throw new RuntimeException('Run from the prepared application: missing vendor/autoload.php');
     }
     require_once $autoload;
-    require_once dirname(__DIR__, 3).'/packages/render/autoload.php';
+    if (is_file(getcwd().'/bootstrap/local-autoload.php')) {
+        require_once getcwd().'/bootstrap/local-autoload.php';
+    }
+    if (! class_exists(CheckOverride::class)) {
+        require_once dirname(__DIR__, 2).'/release/LocalAutoload.php';
+        LocalAutoload::register(dirname(__DIR__, 3));
+    }
     require_once __DIR__.'/StudioUsage.php';
 
-    $tool = new StudioUsage();
+    $tool = new StudioUsage;
     $result = match ($argv[1] ?? '') {
         'generate' => count($argv) === 5
             ? $tool->generate(StudioUsage::json($argv[2]), $argv[3], $argv[4])

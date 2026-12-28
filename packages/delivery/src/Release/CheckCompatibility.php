@@ -10,6 +10,7 @@ use FlexCMS\Delivery\Release\Data\CompatibilityReport;
 use FlexCMS\Delivery\Release\Data\ReleaseIntent;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
+use FlexCMS\Delivery\Trust\Data\TrustKey;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
 use FlexCMS\Delivery\Trust\EnvelopeVerifier;
@@ -19,7 +20,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class CheckCompatibility
 {
     public function __construct(
-        private StagingTree $stagingTree = new StagingTree(),
+        private StagingTree $stagingTree = new StagingTree,
     ) {}
 
     /**
@@ -132,7 +133,7 @@ final readonly class CheckCompatibility
             $meta = CanonicalJson::decodeStrict($raw);
             $kid = is_array($meta) && is_string($meta['kid'] ?? null) ? $meta['kid'] : '';
             $key = $intent->trustRoots->findKey($kid);
-            $purpose = ($key !== null && $key->role === 'studio_release')
+            $purpose = ($key instanceof TrustKey && $key->role === 'studio_release')
                 ? VerificationPurpose::StudioRelease
                 : VerificationPurpose::Release;
 

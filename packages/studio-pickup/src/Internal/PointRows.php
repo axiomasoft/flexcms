@@ -9,6 +9,7 @@ use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Connection;
@@ -29,6 +30,7 @@ use Studio\Pickup\Types\Field;
 final readonly class PointRows
 {
     public const string PROVIDER_PATTERN = '/^[a-z0-9][a-z0-9_.-]{0,63}$/';
+
     public const string POINT_CODE_PATTERN = '/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,190}$/';
 
     public function __construct(
@@ -201,15 +203,16 @@ final readonly class PointRows
                 ->where('locale', $scope->locale)
                 ->where('id', $change->id);
 
-            $before = (clone $query)->lockForUpdate()->first();
+            $before = (clone $query)->getQuery()->lockForUpdate()->first();
             if ($before === null) {
                 throw new PickupDomainException('point_not_found', "Pickup point '{$change->id}' not found in scope.", 404);
             }
-            if ((int) $before->version !== $expectedVersion) {
+            $beforeVersion = self::int($before->version);
+            if ($beforeVersion !== $expectedVersion) {
                 throw new PickupDomainException('stale_point', "Stale version on '{$change->id}'.", 409, [
                     'id' => $change->id,
                     'expected' => $expectedVersion,
-                    'actual' => (int) $before->version,
+                    'actual' => $beforeVersion,
                 ]);
             }
 
@@ -253,8 +256,8 @@ final readonly class PointRows
                     ->where('locale', $scope->locale)
                     ->where('id', $change->id);
 
-                $before = (clone $query)->lockForUpdate()->first();
-                if ($before === null || (int) $before->version !== $seen) {
+                $before = (clone $query)->getQuery()->lockForUpdate()->first();
+                if ($before === null || self::int($before->version) !== $seen) {
                     throw new PickupDomainException('stale_point', "CAS mismatch on '{$change->id}'.", 409);
                 }
 
@@ -323,15 +326,16 @@ final readonly class PointRows
                 ->where('locale', $scope->locale)
                 ->where('id', $pointId);
 
-            $before = (clone $query)->lockForUpdate()->first();
+            $before = (clone $query)->getQuery()->lockForUpdate()->first();
             if ($before === null) {
                 throw new PickupDomainException('point_not_found', "Pickup point '{$pointId}' not found in scope.", 404);
             }
-            if ((int) $before->version !== $expectedVersion) {
+            $beforeVersion = self::int($before->version);
+            if ($beforeVersion !== $expectedVersion) {
                 throw new PickupDomainException('stale_point', "Stale version during manual district correction for '{$pointId}'.", 409, [
                     'id' => $pointId,
                     'expected' => $expectedVersion,
-                    'actual' => (int) $before->version,
+                    'actual' => $beforeVersion,
                 ]);
             }
 
@@ -343,16 +347,19 @@ final readonly class PointRows
                 throw new PickupDomainException('stale_point', "CAS conflict correcting district for '{$pointId}'.", 409);
             }
 
+            $address = $before->address;
+            $provider = $before->provider;
+            $pointCode = $before->point_code;
             $this->upsertDistrictStateInTx(
                 db: $db,
                 scope: $scope,
                 pointId: $pointId,
                 origin: 'manual',
                 sourceDigest: self::sourceDigest(
-                    (string) $before->city_id,
-                    $before->address !== null ? (string) $before->address : null,
-                    $before->provider !== null ? (string) $before->provider : null,
-                    $before->point_code !== null ? (string) $before->point_code : null,
+                    self::str($before->city_id),
+                    $address !== null ? self::str($address) : null,
+                    $provider !== null ? self::str($provider) : null,
+                    $pointCode !== null ? self::str($pointCode) : null,
                 ),
                 recordedVersion: $expectedVersion + 1,
             );
@@ -417,28 +424,38 @@ final readonly class PointRows
             return [];
         }
 
-        $ids = array_map(static fn (object $r): string => (string) $r->id, $rows);
+        $ids = array_values(array_map(static function (mixed $r): string {
+            assert(is_object($r) && property_exists($r, 'id'));
+
+            return self::str($r->id);
+        }, $rows));
         $photosByPoint = $this->fetchPhotosBatch($db, $scope, $ids, $lockForConfirm);
 
         $result = [];
         foreach ($rows as $row) {
-            $id = (string) $row->id;
+            assert(is_object($row) && property_exists($row, 'id') && property_exists($row, 'version')
+                && property_exists($row, 'title') && property_exists($row, 'address')
+                && property_exists($row, 'city_id') && property_exists($row, 'city_title')
+                && property_exists($row, 'city_version') && property_exists($row, 'hours_text')
+                && property_exists($row, 'provider') && property_exists($row, 'point_code'));
+            $id = self::str($row->id);
             $item = [
                 'id' => $id,
-                'version' => (int) $row->version,
-                'title' => (string) $row->title,
-                'address' => $row->address !== null ? (string) $row->address : null,
-                'cityId' => (string) $row->city_id,
-                'cityTitle' => (string) $row->city_title,
-                'cityVersion' => (int) $row->city_version,
-                'hoursText' => $row->hours_text !== null ? (string) $row->hours_text : null,
+                'version' => self::int($row->version),
+                'title' => self::str($row->title),
+                'address' => $row->address !== null ? self::str($row->address) : null,
+                'cityId' => self::str($row->city_id),
+                'cityTitle' => self::str($row->city_title),
+                'cityVersion' => self::int($row->city_version),
+                'hoursText' => $row->hours_text !== null ? self::str($row->hours_text) : null,
                 'pickupRef' => ($row->provider !== null && $row->point_code !== null)
-                    ? ['provider' => (string) $row->provider, 'code' => (string) $row->point_code]
+                    ? ['provider' => self::str($row->provider), 'code' => self::str($row->point_code)]
                     : null,
                 'photos' => $photosByPoint[$id] ?? [],
             ];
             if ($includeDistrict) {
-                $item['district'] = $row->district !== null ? (string) $row->district : null;
+                assert(property_exists($row, 'district'));
+                $item['district'] = $row->district !== null ? self::str($row->district) : null;
             }
             $result[] = $item;
         }
@@ -473,19 +490,19 @@ final readonly class PointRows
 
         $photos = $this->fetchPhotosBatch($db, $scope, [$pointId], false)[$pointId] ?? [];
         $data = [
-            'id' => (string) $row->id,
-            'locale' => (string) $row->locale,
-            'version' => (int) $row->version,
-            'title' => (string) $row->title,
-            'address' => $row->address !== null ? (string) $row->address : null,
-            'cityId' => (string) $row->city_id,
-            'hoursText' => $row->hours_text !== null ? (string) $row->hours_text : null,
-            'provider' => $row->provider !== null ? (string) $row->provider : null,
-            'pointCode' => $row->point_code !== null ? (string) $row->point_code : null,
+            'id' => self::str($row->id),
+            'locale' => self::str($row->locale),
+            'version' => self::int($row->version),
+            'title' => self::str($row->title),
+            'address' => $row->address !== null ? self::str($row->address) : null,
+            'cityId' => self::str($row->city_id),
+            'hoursText' => $row->hours_text !== null ? self::str($row->hours_text) : null,
+            'provider' => $row->provider !== null ? self::str($row->provider) : null,
+            'pointCode' => $row->point_code !== null ? self::str($row->point_code) : null,
             'photos' => $photos,
         ];
         if ($schemaVersion >= 2) {
-            $data['district'] = $row->district !== null ? (string) $row->district : null;
+            $data['district'] = $row->district !== null ? self::str($row->district) : null;
         }
 
         return $data;
@@ -496,13 +513,14 @@ final readonly class PointRows
      * Zero SQL queries run before DB::transaction().
      *
      * @template T
+     *
      * @param  Closure(Connection): T  $work
      * @return T
      */
     public function runScopedWrite(SiteScope $scope, Closure $work): mixed
     {
         $this->assertActiveScope($scope);
-        if (! app()->bound('sites.data')) {
+        if (! app(SiteDataContext::class)->has()) {
             throw new Denied('principal', 403);
         }
 
@@ -543,10 +561,13 @@ final readonly class PointRows
 
         $grouped = [];
         foreach ($rows as $row) {
-            $grouped[(string) $row->point_id][] = [
-                'position' => (int) $row->position,
-                'fileRef' => (string) $row->file_ref,
-                'alt' => (string) $row->alt,
+            assert(is_object($row) && property_exists($row, 'point_id') && property_exists($row, 'position')
+                && property_exists($row, 'file_ref') && property_exists($row, 'alt')
+                && property_exists($row, 'decorative'));
+            $grouped[self::str($row->point_id)][] = [
+                'position' => self::int($row->position),
+                'fileRef' => self::str($row->file_ref),
+                'alt' => self::str($row->alt),
                 'decorative' => (bool) $row->decorative,
             ];
         }
@@ -618,7 +639,7 @@ final readonly class PointRows
             ->delete();
 
         $rows = [];
-        foreach (array_values($photos) as $idx => $photo) {
+        foreach ($photos as $idx => $photo) {
             $rows[] = [
                 'installation_id' => $scope->installationId,
                 'site_id' => $scope->siteId,
@@ -657,7 +678,7 @@ final readonly class PointRows
 
     private function assertActiveScope(SiteScope $scope): void
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new Denied('hidden', 404);
         }
     }
@@ -666,7 +687,7 @@ final readonly class PointRows
     {
         // Reject forbidden Shipping / Commerce fields before opening any transaction
         foreach (array_keys($change->extraFields) as $extraKey) {
-            $lower = strtolower((string) $extraKey);
+            $lower = strtolower($extraKey);
             if (in_array($lower, Field::FORBIDDEN_SHIPPING_NAMES, true)
                 || str_starts_with($lower, 'shipping_')
                 || str_starts_with($lower, 'commerz_')
@@ -724,16 +745,16 @@ final readonly class PointRows
             );
         }
 
-        if ($hasAddress && (trim((string) $change->address) === '' || mb_strlen((string) $change->address) > 512)) {
+        if ($hasAddress && (trim($change->address) === '' || mb_strlen($change->address) > 512)) {
             throw new PickupDomainException('invalid_address', 'Editorial address must be non-blank and <= 512 characters.', 422);
         }
 
         if ($hasProvider) {
-            if (! preg_match(self::PROVIDER_PATTERN, (string) $change->provider)
-                || ! preg_match(self::POINT_CODE_PATTERN, (string) $change->pointCode)) {
+            if (preg_match(self::PROVIDER_PATTERN, $change->provider) !== 1
+                || preg_match(self::POINT_CODE_PATTERN, $change->pointCode) !== 1) {
                 throw new PickupDomainException('invalid_pickup_ref', 'Invalid provider or point_code syntax.', 422);
             }
-            if ($this->linkedAdapter === null) {
+            if (! $this->linkedAdapter instanceof LinkedPointAdapter) {
                 throw new PickupDomainException(
                     'shipping_adapter_unavailable',
                     'Linked pickup point requires a registered Shipping/Store adapter; rejected in pure CMS.',
@@ -741,7 +762,7 @@ final readonly class PointRows
                     ['provider' => $change->provider, 'code' => $change->pointCode],
                 );
             }
-            $check = $this->linkedAdapter->check($scope, (string) $change->provider, (string) $change->pointCode);
+            $check = $this->linkedAdapter->check($scope, $change->provider, $change->pointCode);
             if (! $check->exists) {
                 throw new PickupDomainException(
                     'unknown_linked_point',
@@ -773,7 +794,7 @@ final readonly class PointRows
         if ($change->photos !== null) {
             foreach ($change->photos as $idx => $photo) {
                 if (! Str::isUuid($photo->fileRef)) {
-                    throw new PickupDomainException('invalid_photo_ref', "Photo at position ".($idx + 1).' must reference a valid UUID.', 422);
+                    throw new PickupDomainException('invalid_photo_ref', 'Photo at position '.($idx + 1).' must reference a valid UUID.', 422);
                 }
                 if ($photo->decorative && $photo->alt !== '') {
                     throw new PickupDomainException('invalid_photo_alt', 'Decorative photo must have an empty alt text.', 422);
@@ -781,7 +802,7 @@ final readonly class PointRows
                 if (! $photo->decorative && (trim($photo->alt) === '' || mb_strlen($photo->alt) > 512)) {
                     throw new PickupDomainException('invalid_photo_alt', 'Non-decorative photo requires non-blank alt text <= 512 chars.', 422);
                 }
-                if ($this->photoVerifier === null) {
+                if (! $this->photoVerifier instanceof PhotoUsageVerifier) {
                     throw new PickupDomainException(
                         'photo_usage_verifier_unavailable',
                         'Photo attachment requires a registered PhotoUsageVerifier to confirm approved usage in scope.',
@@ -807,5 +828,15 @@ final readonly class PointRows
                 }
             }
         }
+    }
+
+    private static function str(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    private static function int(mixed $value): int
+    {
+        return is_int($value) || is_string($value) || is_float($value) ? (int) $value : 0;
     }
 }

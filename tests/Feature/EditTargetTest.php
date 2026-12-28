@@ -8,9 +8,11 @@ use CoreX\Access\Roles\RoleAdministration;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
+use Dom\HTMLDocument;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\ImageUse;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\NodeKind;
@@ -43,25 +45,30 @@ use FlexCMS\Content\SealRevision;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
+use FlexCMS\Delivery\Schema\SchemaDiff;
 use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\SiteContext;
+use FlexCMS\Sites\Viewer;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\Compilers\BladeCompiler;
-use Illuminate\Filesystem\Filesystem;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use stdClass;
 use Studio\Pickup\Queries\RecordSnapshot;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Content\ContentTestCase;
 
 require_once __DIR__.'/Content/ContentTestCase.php';
@@ -75,12 +82,12 @@ final class EditTargetTest extends ContentTestCase
 {
     private const string CANARY = 'CANARY-T09-SECRET-9f8e7d6c';
 
-    public function testSchemaPlanApplyCompareAndNegativeTamper(): void
+    public function test_schema_plan_apply_compare_and_negative_tamper(): void
     {
         // 1. Idempotent replay through REAL T02 PlanSchema + ApplySchema + CompareSchema matches pinned PG17 digest.
         $replay = $this->applyContentSchemaSet();
         self::assertSame(
-            \FlexCMS\Delivery\Schema\SchemaDiff::STATE_APPLIED_CLEAN,
+            SchemaDiff::STATE_APPLIED_CLEAN,
             $replay['report']->diff->state,
             'Idempotent Content schema replay must have zero drift',
         );
@@ -118,9 +125,9 @@ final class EditTargetTest extends ContentTestCase
         self::assertSame($before, $this->dbSnapshot());
     }
 
-    public function testStrictJsonDecoderRejectsDuplicateKeysAndPreservesEmptyTypes(): void
+    public function test_strict_json_decoder_rejects_duplicate_keys_and_preserves_empty_types(): void
     {
-        $decoder = new StrictJsonDecoder();
+        $decoder = new StrictJsonDecoder;
 
         // Preserves {} as stdClass vs [] as empty array, plus null, false, 0.
         $parsed = $decoder->decode('{"emptyObj":{},"emptyList":[],"n":null,"f":false,"z":0}', objectsAsStdClass: true);
@@ -159,7 +166,7 @@ final class EditTargetTest extends ContentTestCase
      * Enforces P3 kill-switch: heuristic makes >=1 wrong target and is automatically disabled,
      * while explicit server-bound addressing achieves 6 exact hits, 6 explicit refusals, 0 wrong targets!
      */
-    public function testP3InspectorCorpusExplicitVsHeuristicWithKillSwitch(): void
+    public function test_p3_inspector_corpus_explicit_vs_heuristic_with_kill_switch(): void
     {
         $manualExpected = json_decode(
             (string) file_get_contents($this->repoRoot.'/tests/Fixtures/Inspector/expected.json'),
@@ -182,7 +189,7 @@ final class EditTargetTest extends ContentTestCase
         }
 
         // Compile and render all 12 Blade templates with opaque preview tokens & separate public render check.
-        $compiler = new BladeCompiler(new Filesystem(), $this->workDir.'/p3-views');
+        $compiler = new BladeCompiler(new Filesystem, $this->workDir.'/p3-views');
         $refs = [
             'intro-2.heading' => 'm_'.bin2hex(random_bytes(8)),
             'front-7.limit' => 'm_'.bin2hex(random_bytes(8)),
@@ -223,7 +230,7 @@ final class EditTargetTest extends ContentTestCase
 
             $isPublicFixture = $name === 'public-cache';
             $vars = [
-                'preview' => !$isPublicFixture,
+                'preview' => ! $isPublicFixture,
                 'refs' => $refs,
                 'heading' => 'Как получить заказ',
                 'text' => 'Вход со двора.',
@@ -257,7 +264,7 @@ final class EditTargetTest extends ContentTestCase
             ];
         }
 
-        $evaluator = new InspectorEvaluator();
+        $evaluator = new InspectorEvaluator;
         $report = $evaluator->compare($manualExpected, $renderedFixtures);
 
         // Explicit server-bound addressing: 6 exact hits, 6 explicit refusals, 0 wrong targets, NOT disabled!
@@ -291,10 +298,10 @@ final class EditTargetTest extends ContentTestCase
      * row.info1 -> front-7.limit + itemKey, reorder preserving ID, X (previous-revision marker substitution -> 409),
      * single-use HTML redemption, expiry, cross-session, cross-site, and origin checks.
      */
-    public function testPreviewTicketLifecycleReorderSubstitutionAndAllActiveOverrides(): void
+    public function test_preview_ticket_lifecycle_reorder_substitution_and_all_active_overrides(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -308,7 +315,7 @@ final class EditTargetTest extends ContentTestCase
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($saver, $issuer, $selector, $snapshot, $docR8, &$now): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // Seed d1 (variant=compact -> resolves projects/s1/blocks/studio.pickup-points/compact.blade.php!)
             $r1 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'prev-seed-1', []), initialDocument: $docR8);
@@ -346,7 +353,7 @@ final class EditTargetTest extends ContentTestCase
             self::assertStringContainsString('themes/agency/blocks/studio.pickup-points/default.blade.php', (string) $ticketAgency->selectedLayerTrace);
 
             // Verify RenderMode::Public on the exact same presentation has ZERO preview markers or tickets!
-            $pubRender = (new RenderPage())->handle(
+            $pubRender = (new RenderPage)->handle(
                 new SiteContext('s1'),
                 new PagePresentation('delivery', 'agency', [
                     new BlockPresentation('front-7', 'studio.pickup-points', 'compact', 'main', (object) [
@@ -470,20 +477,20 @@ final class EditTargetTest extends ContentTestCase
      * Verifies STRICT HTTP boundary order (`domain/site -> auth -> membership -> role` BEFORE payload validation!)
      * and resolved `site` logging in `content.denied` on all Content HTTP routes.
      */
-    public function testHttpBoundaryOrderAuthDomainSiteBeforePayloadValidation(): void
+    public function test_http_boundary_order_auth_domain_site_before_payload_validation(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
-        $store = new PreviewTicketStore();
+        $store = new PreviewTicketStore;
         $issuer = new IssuePreview($rows, $this->registry, $store);
         $selector = new ResolveSelection($store, $rows, $this->registry);
 
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
         $this->asStaffA(function () use ($saver, $docR8): void {
-            $saver->handle($this->siteA, app(\FlexCMS\Sites\Viewer::class), new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'http-seed', []), initialDocument: $docR8);
+            $saver->handle($this->siteA, app(Viewer::class), new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'http-seed', []), initialDocument: $docR8);
         });
 
         /** @var Router $router */
@@ -497,7 +504,7 @@ final class EditTargetTest extends ContentTestCase
             }
         });
 
-        $dispatch = function (string $method, string $url, string $rawJson, array $headers = []) use ($router): \Symfony\Component\HttpFoundation\Response {
+        $dispatch = function (string $method, string $url, string $rawJson, array $headers = []) use ($router): Response {
             $req = Request::create($url, $method, [], $this->previewSessionCookies('http-sess-1'), [], ['CONTENT_TYPE' => 'application/json'], $rawJson);
             foreach ($headers as $k => $v) {
                 $req->headers->set($k, $v);
@@ -507,6 +514,7 @@ final class EditTargetTest extends ContentTestCase
             try {
                 $res = (clone $router)->dispatch($req);
                 self::assertStringNotContainsString(self::CANARY, (string) $res->getContent());
+
                 return $res;
             } finally {
                 app()->instance('request', $prev);
@@ -657,12 +665,12 @@ final class EditTargetTest extends ContentTestCase
      * SaveDraft isolation from published r8 references, damaged index detection & repair,
      * and 4/6 -> 4/8 -> 8/8 ImpactPreview + incomingReferences (jsonb_to_recordset) + T07 RecordSnapshot.
      */
-    public function testAtomicRevisionReferencesRollbackAndIncomingImpact464888(): void
+    public function test_atomic_revision_references_rollback_and_incoming_impact464888(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
-        $collector = new CollectReferences();
+        $collector = new CollectReferences;
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
         $sealer = new SealRevision($rows, $validator, $collector);
@@ -676,8 +684,8 @@ final class EditTargetTest extends ContentTestCase
             new InternalLink('Выдача', 'delivery'),
         ]));
 
-        $this->asStaffA(function () use ($saver, $sealer, $rows, $validator, $collector, $mapper, $snapshot, $docR7, $docR8, $docPromo, $docWeekly1, $docMenu): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+        $this->asStaffA(function () use ($saver, $sealer, $rows, $validator, $collector, $mapper, $snapshot, $docR7, $docPromo, $docWeekly1, $docMenu): void {
+            $viewer = app(Viewer::class);
 
             // 1. Seed & seal delivery r1 (from r7) then update draft to r8 & seal r2 (representing r8).
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'ir-d1', []), initialDocument: $docR7);
@@ -788,7 +796,7 @@ final class EditTargetTest extends ContentTestCase
             self::assertSame([$revR8Key->revision, $revPromoKey->revision], array_column($incoming, 'revision'));
 
             // Verify 4/6 -> 4/8 -> 8/8 ImpactPreview progression & T07 RecordSnapshot visibility in FormState!
-            $impact = new ImpactPreview();
+            $impact = new ImpactPreview;
             $acceptsLimit = static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12;
 
             $deliveryR8Doc = $rows->read($this->siteA, $revR8Key)->toDraftDocument(2);
@@ -842,10 +850,10 @@ final class EditTargetTest extends ContentTestCase
      * 2. Restore a new revision copy (r3 from r1, source='restore:r1') preserving historical r1/r2 immutably.
      * 3. Keyboard & narrow-screen accessibility protocol on EditPage + rendered edit-page.blade.php (0 storefront JS).
      */
-    public function testRollbackDiscardDraftRestoreRevisionAndKeyboardProtocol(): void
+    public function test_rollback_discard_draft_restore_revision_and_keyboard_protocol(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper(
             $this->registry,
@@ -854,13 +862,13 @@ final class EditTargetTest extends ContentTestCase
         );
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
         $sealer = new SealRevision($rows, $validator);
-        $store = new PreviewTicketStore();
+        $store = new PreviewTicketStore;
         $issuer = new IssuePreview($rows, $this->registry, $store);
         $selector = new ResolveSelection($store, $rows, $this->registry);
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($saver, $sealer, $rows, $mapper, $issuer, $selector, $docR8): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // 1. Soft-discard unconfirmed draft via SaveDraft::discardDraft with expectedVersion:
             //    before (no active draft) -> dirty (d1 saved) -> discard (version=2 tombstone, readDraft===null) ->
@@ -961,14 +969,14 @@ final class EditTargetTest extends ContentTestCase
         });
     }
 
-    public function testScopeTicketsCleanAndEpochCloseDrainReopen(): void
+    public function test_scope_tickets_clean_and_epoch_close_drain_reopen(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
-        $store = new PreviewTicketStore();
+        $store = new PreviewTicketStore;
         $issuer = new IssuePreview($rows, $this->registry, $store);
         $selector = new ResolveSelection($store, $rows, $this->registry);
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
@@ -978,7 +986,7 @@ final class EditTargetTest extends ContentTestCase
         $oldScope = $this->siteA;
 
         $this->asStaffA(function () use ($saver, $issuer, $docR8, &$oldTicket, &$oldMarker): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'epoch-1', []), initialDocument: $docR8);
             $t = $issuer->handle($this->siteA, $viewer, new DraftVersion('delivery', 'ru', 1, 'agency', 's1'), 'epoch-sess');
             $oldTicket = $t->token;
@@ -991,7 +999,7 @@ final class EditTargetTest extends ContentTestCase
         // After epoch change: old preview ticket from e1 MUST be rejected (409 preview_stale)!
         $before = $this->dbSnapshot();
         $this->asStaffA(function () use ($selector, $oldTicket, $oldMarker, $oldScope): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             self::assertNotSame($oldScope->physical->restoreEpoch, $this->siteA->physical->restoreEpoch);
             try {
                 $selector->handle($this->siteA, $viewer, new PreviewSelection($oldTicket, $oldMarker, 'epoch-sess'));
@@ -1025,7 +1033,7 @@ final class EditTargetTest extends ContentTestCase
     }
 
     #[DataProvider('negativeDocumentBoundaryCases')]
-    public function testNegativeDocumentBoundaryInjections(string $case, string $expectedCode, int $expectedStatus): void
+    public function test_negative_document_boundary_injections(string $case, string $expectedCode, int $expectedStatus): void
     {
         $this->seedStandardNodes($this->siteA);
         $before = $this->dbSnapshot();
@@ -1049,7 +1057,7 @@ final class EditTargetTest extends ContentTestCase
         );
 
         $this->asStaffA(function () use ($case, $expectedCode, $expectedStatus, $validator, $r8Raw): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             try {
                 switch ($case) {
@@ -1134,7 +1142,7 @@ final class EditTargetTest extends ContentTestCase
                         break;
 
                     case 'path_traversal_image':
-                        new \FlexCMS\Content\Documents\ImageUse('../../etc/passwd', 'alt', false);
+                        new ImageUse('../../etc/passwd', 'alt', false);
                         break;
 
                     case 'js_href_menu':
@@ -1162,6 +1170,7 @@ final class EditTargetTest extends ContentTestCase
             ob_start();
             try {
                 require $__file;
+
                 return (string) ob_get_contents();
             } finally {
                 ob_end_clean();
@@ -1198,10 +1207,10 @@ final class EditTargetTest extends ContentTestCase
      * T09-R1-01 (critical): Stale discard d1 over d2 returns 409 and preserves d2;
      * discarding d2 and recreating produces version > 2 so late d1 commands remain rejected (409).
      */
-    public function testR2DiscardDraftOptimisticLockAndMonotonicGenerationOnPg17(): void
+    public function test_r2_discard_draft_optimistic_lock_and_monotonic_generation_on_pg17(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -1209,7 +1218,7 @@ final class EditTargetTest extends ContentTestCase
         $key = new DocumentKey($this->siteA, 'delivery', 'ru');
 
         $this->asStaffA(function () use ($saver, $rows, $docR8, $key): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // A opens/creates d1 (limit=4)
             $r1 = $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-01-d1', []), initialDocument: $docR8);
@@ -1279,10 +1288,10 @@ final class EditTargetTest extends ContentTestCase
      * - R1-03: same operationKey with delivery-r7 vs delivery-r8 (and spoofed inputHash) -> 409 idempotency_conflict.
      * - R1-06: reset unknown field, foreign schemaRef, unknown section field -> 422; empty operations=[] on existing draft keeps version.
      */
-    public function testR2InitialIdentityIdempotencyHashAndOperationValidation(): void
+    public function test_r2_initial_identity_idempotency_hash_and_operation_validation(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -1294,7 +1303,7 @@ final class EditTargetTest extends ContentTestCase
         $docBadVersion = $docR8->withBody($docR8->body, 5);
 
         $this->asStaffA(function () use ($saver, $docR7, $docR8, $docPromo, $docSection, $docBadVersion): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             // T09-R1-02: mismatched nodeId (promo/ru doc passed to delivery/ru command), wrong kind, non-zero initial version -> 422, 0 inserts!
             $before02 = $this->dbSnapshot();
@@ -1400,7 +1409,7 @@ final class EditTargetTest extends ContentTestCase
      * T09-R1-09: Empty JSON object `{}` in list field `tags` via working `StrictJsonDecoder::decodeObject()`
      * MUST be rejected with 422 (NOT converted to `[]`!), while `[]` succeeds.
      */
-    public function testR2StrictJsonDecoderPreservesEmptyObjectVsListInWorkingPath(): void
+    public function test_r2_strict_json_decoder_preserves_empty_object_vs_list_in_working_path(): void
     {
         $this->seedStandardNodes($this->siteA);
         $extraSchemas = [
@@ -1415,7 +1424,7 @@ final class EditTargetTest extends ContentTestCase
                 ],
             ],
         ];
-        $decoder = new StrictJsonDecoder();
+        $decoder = new StrictJsonDecoder;
         $validator = new ValidateDocument($this->registry, extraBlockSchemas: $extraSchemas);
 
         $jsonWithEmptyObject = json_encode([
@@ -1425,14 +1434,14 @@ final class EditTargetTest extends ContentTestCase
             'nodeId' => 'delivery',
             'locale' => 'ru',
             'slug' => 'delivery',
-            'seo' => new stdClass(),
+            'seo' => new stdClass,
             'slots' => [
                 'main' => [[
                     'instance' => 'exp-1',
                     'type' => 'core.explicit-empty',
                     'schemaVersion' => 1,
                     'variant' => 'default',
-                    'overrides' => ['tags' => new stdClass()],
+                    'overrides' => ['tags' => new stdClass],
                 ]],
             ],
         ], JSON_THROW_ON_ERROR);
@@ -1442,7 +1451,7 @@ final class EditTargetTest extends ContentTestCase
         self::assertInstanceOf(stdClass::class, $decodedBad['slots']['main'][0]['overrides']['tags']);
 
         $this->asStaffA(function () use ($validator, $decoder, $decodedBad, $jsonWithEmptyObject): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
 
             $docBad = DraftDocument::fromEnvelopeArray($this->siteA, NodeKind::Page, $decodedBad, 1);
             try {
@@ -1464,14 +1473,14 @@ final class EditTargetTest extends ContentTestCase
     }
 
     /** @return array<string, string> */
-    private function previewSessionCookies(string $sessionId, ?\Illuminate\Foundation\Application $application = null): array
+    private function previewSessionCookies(string $sessionId, ?Application $application = null): array
     {
         $application ??= app();
         $cookieName = (string) $application->make('config')->get('session.cookie');
         $encrypter = $application->make('encrypter');
 
         return [$cookieName => $encrypter->encrypt(
-            \Illuminate\Cookie\CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $sessionId), false,
+            CookieValuePrefix::create($cookieName, $encrypter->getKey()).hash('sha1', $sessionId), false,
         )];
     }
 
@@ -1482,7 +1491,7 @@ final class EditTargetTest extends ContentTestCase
      * - R1-12: IssuePreview via ContentRoutes & EditPage with automatic T07 RecordSnapshot and limit=1 on BOTH
      *   themes/agency/default AND projects/s1/compact overrides: DOM data-flex-ref click -> front-7.limit + itemKey, hidden rows absent!
      */
-    public function testR2LivewireEditPageSeparateAppPreviewTicketsAndDomOverridesWithLimit1(): void
+    public function test_r2_livewire_edit_page_separate_app_preview_tickets_and_dom_overrides_with_limit1(): void
     {
         $this->seedStandardNodes($this->siteA);
         $snapshot = $this->makePickupSnapshotFixture($this->siteA);
@@ -1492,7 +1501,7 @@ final class EditTargetTest extends ContentTestCase
         $this->asStaffA(function () use ($docR8): void {
             app(SaveDraft::class)->handle(
                 $this->siteA,
-                app(\FlexCMS\Sites\Viewer::class),
+                app(Viewer::class),
                 new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r2-lw-seed', []),
                 initialDocument: $docR8,
             );
@@ -1511,7 +1520,7 @@ final class EditTargetTest extends ContentTestCase
         self::assertStringContainsString('wire:submit.prevent="save"', $editorHtml);
         self::assertStringContainsString('data-input="intro-2.heading"', $editorHtml);
         self::assertStringContainsString('data-variant-select="front-7"', $editorHtml);
-        $editorDom = \Dom\HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
+        $editorDom = HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
         self::assertGreaterThanOrEqual(1, $editorDom->getElementsByTagName('script')->length);
         foreach ($editorDom->getElementsByTagName('script') as $scriptNode) {
             self::assertStringContainsString('livewire', strtolower((string) $scriptNode->getAttribute('src')));
@@ -1550,7 +1559,7 @@ final class EditTargetTest extends ContentTestCase
 
         // 2. T09-R1-12: Set limit=1 and verify BOTH agency/default AND s1/compact through ContentRoutes with auto T07 snapshot!
         $this->asStaffA(function (): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             // d3: limit=1, variant=default (themes/agency/blocks/studio.pickup-points/default.blade.php)
             app(SaveDraft::class)->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 2, 'b1-studio-1', 'r2-limit1-agency', [
                 ['op' => 'set_field', 'instance' => 'front-7', 'fieldId' => 'limit', 'value' => 1],
@@ -1576,20 +1585,22 @@ final class EditTargetTest extends ContentTestCase
             $app->instance('request', $req);
             $res = $app->make('router')->dispatch($req);
             self::assertSame(200, $res->getStatusCode(), (string) $res->getContent());
+
             return json_decode((string) $res->getContent(), true, flags: JSON_THROW_ON_ERROR);
         };
 
-        $redeemOnFreshApp = function (string $token, string $sessionId): \Symfony\Component\HttpFoundation\Response {
+        $redeemOnFreshApp = function (string $token, string $sessionId): Response {
             $app = $this->createApplication();
             $app->instance(BlockRegistry::class, $this->registry);
             $app->make('auth')->guard()->setUser($this->editorA);
             $req = Request::create('https://a.test/preview/'.$token, 'GET');
             $req->cookies->add($this->previewSessionCookies($sessionId, $app));
             $app->instance('request', $req);
+
             return $app->make('router')->dispatch($req);
         };
 
-        $selectOnFreshApp = function (string $token, string $marker, string $itemKey, string $sessionId): \Symfony\Component\HttpFoundation\Response {
+        $selectOnFreshApp = function (string $token, string $marker, string $itemKey, string $sessionId): Response {
             $app = $this->createApplication();
             $app->instance(BlockRegistry::class, $this->registry);
             $app->make('auth')->guard()->setUser($this->editorA);
@@ -1604,6 +1615,7 @@ final class EditTargetTest extends ContentTestCase
             );
             $req->cookies->add($this->previewSessionCookies($sessionId, $app));
             $app->instance('request', $req);
+
             return $app->make('router')->dispatch($req);
         };
 
@@ -1639,7 +1651,7 @@ final class EditTargetTest extends ContentTestCase
 
         // Check override 2: projects/s1/compact with limit=1
         $this->asStaffA(function (): void {
-            app(SaveDraft::class)->handle($this->siteA, app(\FlexCMS\Sites\Viewer::class), new DraftPatch('delivery', 'ru', 3, 'b1-studio-1', 'r2-limit1-compact', [
+            app(SaveDraft::class)->handle($this->siteA, app(Viewer::class), new DraftPatch('delivery', 'ru', 3, 'b1-studio-1', 'r2-limit1-compact', [
                 ['op' => 'set_variant', 'instance' => 'front-7', 'variant' => 'compact'],
             ]));
         });
@@ -1668,7 +1680,7 @@ final class EditTargetTest extends ContentTestCase
      * T09-R1-13: Recursive ImpactPreview finds nested weekly (`grp-1 -> items -> child-1`) AND two placements
      * on the same page without overwriting; EditPage confirms scope across 4/6 -> 4/8 -> 8/8!
      */
-    public function testR2RecursiveImpactPreviewAndEditPageScopeConfirmation(): void
+    public function test_r2_recursive_impact_preview_and_edit_page_scope_confirmation(): void
     {
         $this->seedStandardNodes($this->siteA);
         $nestedPage = new DraftDocument(
@@ -1697,7 +1709,7 @@ final class EditTargetTest extends ContentTestCase
         );
         $promoPage = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 1);
 
-        $impact = new ImpactPreview();
+        $impact = new ImpactPreview;
         $acceptsLimit = static fn (mixed $v): bool => is_int($v) && $v >= 1 && $v <= 12;
         $res = $impact->compareSharedSection('weekly', 'limit', [$nestedPage, $promoPage], ['limit' => 6], ['limit' => 8], $acceptsLimit);
 
@@ -1716,7 +1728,7 @@ final class EditTargetTest extends ContentTestCase
         $deliveryR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 1);
         $deliveryR9 = $this->loadFixtureDocument($this->siteA, 'delivery-r9.json', NodeKind::Page, draftVersion: 2);
         $this->asStaffA(function () use ($deliveryR8, $deliveryR9, $promoPage): void {
-            $panel = new EditPage();
+            $panel = new EditPage;
 
             $s46 = $panel->computeSectionImpact('weekly', 'limit', ['limit' => 6], ['limit' => 6], [$deliveryR8, $promoPage]);
             self::assertSame(['delivery' => 4, 'promo' => 6], $s46['effectiveByPage']);
@@ -1741,10 +1753,10 @@ final class EditTargetTest extends ContentTestCase
      * T09-R1-14: Fault injection on 2nd INSERT inside standalone DocumentRows::rebuildReferences() on PG17
      * MUST roll back the DELETE + 1st INSERT atomically, leaving all 3 original references intact!
      */
-    public function testR2StandaloneRebuildReferencesRollsBackAtomicallyOnSecondInsertFailure(): void
+    public function test_r2_standalone_rebuild_references_rolls_back_atomically_on_second_insert_failure(): void
     {
         $this->seedStandardNodes($this->siteA);
-        $rows = new DocumentRows();
+        $rows = new DocumentRows;
         $validator = new ValidateDocument($this->registry);
         $mapper = new PageDraftMapper($this->registry);
         $saver = new SaveDraft($rows, $validator, $mapper, $this->registry);
@@ -1752,8 +1764,9 @@ final class EditTargetTest extends ContentTestCase
         $docR8 = $this->loadFixtureDocument($this->siteA, 'delivery-r8.json', NodeKind::Page, draftVersion: 0);
 
         $revKey = $this->asStaffA(function () use ($saver, $sealer, $docR8): RevisionKey {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r1-14-seed', []), initialDocument: $docR8);
+
             return $sealer->handle($this->siteA, $viewer, new SealRequest('delivery', 'ru', expectedDraftVersion: 1));
         });
 
@@ -1800,7 +1813,7 @@ final class EditTargetTest extends ContentTestCase
      * 4. Negative HTTP boundary probes on GET /admin/content/editor/{nodeId} (unknown host -> 404 site=null,
      *    unauthenticated -> 401 site=siteA, cross-site editorB -> 403 site=siteA) and revoked role on Livewire update -> denied.
      */
-    public function testRev2AdminHtmlShellLivewireAssetsAndHttpUpdate(): void
+    public function test_rev2_admin_html_shell_livewire_assets_and_http_update(): void
     {
         $this->seedStandardNodes($this->siteA);
         $snapshot = $this->makePickupSnapshotFixture($this->siteA);
@@ -1810,7 +1823,7 @@ final class EditTargetTest extends ContentTestCase
         $this->asStaffA(function () use ($docR8): void {
             app(SaveDraft::class)->handle(
                 $this->siteA,
-                app(\FlexCMS\Sites\Viewer::class),
+                app(Viewer::class),
                 new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'rev2-r10-seed', []),
                 initialDocument: $docR8,
             );
@@ -1877,7 +1890,7 @@ final class EditTargetTest extends ContentTestCase
         self::assertStringContainsString('data-admin-shell="true"', $editorHtml);
 
         // Parse DOM with HTMLDocument (no regex!) to verify Livewire script & zero storefront scripts
-        $dom = \Dom\HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
+        $dom = HTMLDocument::createFromString($editorHtml, LIBXML_NOERROR);
         $scripts = $dom->getElementsByTagName('script');
         self::assertGreaterThanOrEqual(1, $scripts->length, 'Admin editor HTML shell MUST include Livewire script asset');
         $livewireUpdateUri = '';
@@ -1950,7 +1963,7 @@ final class EditTargetTest extends ContentTestCase
         app()->instance('request', $reqPreview);
         $previewHtmlRes = app('router')->dispatch($reqPreview);
         self::assertSame(200, $previewHtmlRes->getStatusCode());
-        $previewDom = \Dom\HTMLDocument::createFromString((string) $previewHtmlRes->getContent(), LIBXML_NOERROR);
+        $previewDom = HTMLDocument::createFromString((string) $previewHtmlRes->getContent(), LIBXML_NOERROR);
         self::assertSame(0, $previewDom->getElementsByTagName('script')->length, 'Preview HTML MUST contain 0 <script> tags');
 
         // Negative injection: replaying stale d1 snapshot via POST /livewire-{hash}/update -> HTTP 409 stale_draft + problem JSON + content.denied, no testing.ERROR, DB unchanged
@@ -2075,7 +2088,7 @@ final class EditTargetTest extends ContentTestCase
      * - Negative injections: `confirmScope` before `computeSectionImpact` (422), unknown section field (422),
      *   non-section node calling `setSectionField` (422), and revoked role calling `confirmScope` (403) without DB drift.
      */
-    public function testRev2SectionValuesUiComputeImpactAndConfirmScope464888(): void
+    public function test_rev2_section_values_ui_compute_impact_and_confirm_scope464888(): void
     {
         $this->seedStandardNodes($this->siteA);
         $weeklyDoc = new DraftDocument(
@@ -2091,7 +2104,7 @@ final class EditTargetTest extends ContentTestCase
         $promoR2 = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($weeklyDoc, $deliveryR8, $promoR2): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver = app(SaveDraft::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'rev2-r13-seed-weekly', []), initialDocument: $weeklyDoc);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'rev2-r13-seed-delivery', []), initialDocument: $deliveryR8);
@@ -2204,7 +2217,7 @@ final class EditTargetTest extends ContentTestCase
             // Step 3 (8/8): Reset delivery's local override (front-7.limit) -> recalculate & confirm scope via Livewire UI!
             app(SaveDraft::class)->handle(
                 $this->siteA,
-                app(\FlexCMS\Sites\Viewer::class),
+                app(Viewer::class),
                 new DraftPatch('delivery', 'ru', 1, 'b1-studio-1', 'rev2-r13-reset-delivery', [
                     ['op' => 'reset_field', 'instance' => 'front-7', 'fieldId' => 'limit'],
                 ]),
@@ -2286,7 +2299,7 @@ final class EditTargetTest extends ContentTestCase
      * 409 `impact_changed` (and HTTP 409 + problem JSON + `content.denied` over Livewire HTTP),
      * leave `scopeConfirmed === false`, and refresh `impactSummary` without `/promo`.
      */
-    public function testRev2ConfirmScopeDetectsDependencyDriftAndReturns409ImpactChanged(): void
+    public function test_rev2_confirm_scope_detects_dependency_drift_and_returns409_impact_changed(): void
     {
         $this->seedStandardNodes($this->siteA);
         $weeklyDoc = new DraftDocument(
@@ -2302,7 +2315,7 @@ final class EditTargetTest extends ContentTestCase
         $promoR2 = $this->loadFixtureDocument($this->siteA, 'promo-r2.json', NodeKind::Page, draftVersion: 0);
 
         $this->asStaffA(function () use ($weeklyDoc, $deliveryR8, $promoR2): void {
-            $viewer = app(\FlexCMS\Sites\Viewer::class);
+            $viewer = app(Viewer::class);
             $saver = app(SaveDraft::class);
             $saver->handle($this->siteA, $viewer, new DraftPatch('weekly', 'ru', 0, 'b1-studio-1', 'r2-impact-seed-weekly', []), initialDocument: $weeklyDoc);
             $saver->handle($this->siteA, $viewer, new DraftPatch('delivery', 'ru', 0, 'b1-studio-1', 'r2-impact-seed-delivery', []), initialDocument: $deliveryR8);
@@ -2313,7 +2326,7 @@ final class EditTargetTest extends ContentTestCase
         $this->withSession([auth()->guard()->getName() => $this->editorA->getAuthIdentifier()]);
         $editorRes = $this->get('https://a.test/admin/content/editor/weekly');
         self::assertSame(200, $editorRes->getStatusCode());
-        $dom = \Dom\HTMLDocument::createFromString((string) $editorRes->getContent(), LIBXML_NOERROR);
+        $dom = HTMLDocument::createFromString((string) $editorRes->getContent(), LIBXML_NOERROR);
         $updateUrl = '';
         foreach ($dom->getElementsByTagName('script') as $script) {
             if ($script->hasAttribute('data-update-uri')) {
@@ -2348,7 +2361,7 @@ final class EditTargetTest extends ContentTestCase
         self::assertSame(['/delivery', '/promo'], $computedData['data']['impactSummary'][0]['connectedPages'][0]);
 
         // Also prepare a direct Tab A EditPage instance that computed the same 6 -> 8 impact before Tab B acts
-        $tabA = new EditPage();
+        $tabA = new EditPage;
         $this->asStaffA(function () use ($tabA): void {
             $tabA->mount('weekly', 'ru');
             $tabA->setSectionField('limit', 8);
@@ -2363,7 +2376,7 @@ final class EditTargetTest extends ContentTestCase
         $this->asStaffA(function (): void {
             app(SaveDraft::class)->discardDraft(
                 $this->siteA,
-                app(\FlexCMS\Sites\Viewer::class),
+                app(Viewer::class),
                 new DocumentKey($this->siteA, 'promo', 'ru'),
                 expectedVersion: 1,
                 operationKey: 'r2-tab-b-discard-promo',

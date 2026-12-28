@@ -6,8 +6,6 @@ namespace FlexCMS\Publication\Internal;
 
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Sites\SiteScope;
-use Studio\Pickup\Queries\CollectionKey;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
  * Validates and canonicalizes external pickup-point collection snapshots so PostgreSQL jsonb
@@ -34,9 +32,9 @@ final class SnapshotNormalizer
     /**
      * Validates snapshot shape, scope, locale, schemaVersion, city, items, and exact SHA-256 sourceDigest.
      *
-     * @param array<string, mixed> $snapshotData
+     * @param  array<string, mixed>  $snapshotData
      * @return array{
-     *     collectionKey: CollectionKey,
+     *     collectionKey: array{cityId: string, limit: int, afterId: ?string, schemaVersion: int},
      *     city: ?array{id: string, title: string, version: int},
      *     items: list<array<string, mixed>>,
      *     sourceDigest: string,
@@ -60,7 +58,7 @@ final class SnapshotNormalizer
         }
 
         $locale = $snapshotData['locale'] ?? null;
-        if (!is_string($locale) || $locale !== $scope->locale) {
+        if (! is_string($locale) || $locale !== $scope->locale) {
             throw new PublicationException(
                 'snapshot_locale_mismatch',
                 422,
@@ -70,7 +68,7 @@ final class SnapshotNormalizer
         }
 
         $schemaVersion = $snapshotData['schemaVersion'] ?? null;
-        if (!is_int($schemaVersion) || $schemaVersion < 1 || $schemaVersion > 2) {
+        if (! is_int($schemaVersion) || $schemaVersion < 1 || $schemaVersion > 2) {
             throw new PublicationException(
                 'invalid_snapshot_schema',
                 422,
@@ -80,7 +78,7 @@ final class SnapshotNormalizer
         }
 
         $col = $snapshotData['collection'] ?? null;
-        if (!is_array($col) || !is_string($col['cityId'] ?? null) || trim($col['cityId']) === '') {
+        if (! is_array($col) || ! is_string($col['cityId'] ?? null) || trim($col['cityId']) === '') {
             throw new PublicationException(
                 'invalid_snapshot_collection',
                 422,
@@ -89,7 +87,7 @@ final class SnapshotNormalizer
             );
         }
         $limit = $col['limit'] ?? null;
-        if (!is_int($limit) || $limit < 1 || $limit > 100) {
+        if (! is_int($limit) || $limit < 1 || $limit > 100) {
             throw new PublicationException(
                 'invalid_snapshot_collection',
                 422,
@@ -98,7 +96,7 @@ final class SnapshotNormalizer
             );
         }
         $afterId = $col['afterId'] ?? null;
-        if ($afterId !== null && !is_string($afterId)) {
+        if ($afterId !== null && ! is_string($afterId)) {
             throw new PublicationException(
                 'invalid_snapshot_collection',
                 422,
@@ -107,21 +105,21 @@ final class SnapshotNormalizer
             );
         }
 
-        $key = new CollectionKey(
-            cityId: $col['cityId'],
-            limit: $limit,
-            afterId: $afterId,
-            schemaVersion: $schemaVersion,
-        );
+        $key = [
+            'cityId' => $col['cityId'],
+            'limit' => $limit,
+            'afterId' => $afterId,
+            'schemaVersion' => $schemaVersion,
+        ];
 
         $cityRaw = $snapshotData['city'] ?? null;
         $city = null;
         if ($cityRaw !== null) {
             if (
-                !is_array($cityRaw)
-                || !is_string($cityRaw['id'] ?? null)
-                || !is_string($cityRaw['title'] ?? null)
-                || !is_int($cityRaw['version'] ?? null)
+                ! is_array($cityRaw)
+                || ! is_string($cityRaw['id'] ?? null)
+                || ! is_string($cityRaw['title'] ?? null)
+                || ! is_int($cityRaw['version'] ?? null)
             ) {
                 throw new PublicationException(
                     'invalid_snapshot_city',
@@ -138,7 +136,7 @@ final class SnapshotNormalizer
         }
 
         $itemsRaw = $snapshotData['items'] ?? null;
-        if (!is_array($itemsRaw) || !array_is_list($itemsRaw)) {
+        if (! is_array($itemsRaw) || ! array_is_list($itemsRaw)) {
             throw new PublicationException(
                 'invalid_snapshot_items',
                 422,
@@ -149,7 +147,7 @@ final class SnapshotNormalizer
 
         $items = [];
         foreach ($itemsRaw as $idx => $rawItem) {
-            if (!is_array($rawItem)) {
+            if (! is_array($rawItem)) {
                 throw new PublicationException(
                     'invalid_snapshot_items',
                     422,
@@ -158,7 +156,7 @@ final class SnapshotNormalizer
                 );
             }
             foreach (array_keys($rawItem) as $itemKey) {
-                if (!in_array((string) $itemKey, self::ALLOWED_ITEM_KEYS, true)) {
+                if (! in_array((string) $itemKey, self::ALLOWED_ITEM_KEYS, true)) {
                     throw new PublicationException(
                         'invalid_snapshot_items',
                         422,
@@ -168,11 +166,11 @@ final class SnapshotNormalizer
                 }
             }
             if (
-                !is_string($rawItem['id'] ?? null)
-                || !is_int($rawItem['version'] ?? null)
-                || !is_string($rawItem['title'] ?? null)
-                || !is_string($rawItem['cityId'] ?? null)
-                || !is_string($rawItem['cityTitle'] ?? null)
+                ! is_string($rawItem['id'] ?? null)
+                || ! is_int($rawItem['version'] ?? null)
+                || ! is_string($rawItem['title'] ?? null)
+                || ! is_string($rawItem['cityId'] ?? null)
+                || ! is_string($rawItem['cityTitle'] ?? null)
             ) {
                 throw new PublicationException(
                     'invalid_snapshot_items',
@@ -185,9 +183,9 @@ final class SnapshotNormalizer
             $pickupRef = null;
             if (array_key_exists('pickupRef', $rawItem) && $rawItem['pickupRef'] !== null) {
                 if (
-                    !is_array($rawItem['pickupRef'])
-                    || !is_string($rawItem['pickupRef']['provider'] ?? null)
-                    || !is_string($rawItem['pickupRef']['code'] ?? null)
+                    ! is_array($rawItem['pickupRef'])
+                    || ! is_string($rawItem['pickupRef']['provider'] ?? null)
+                    || ! is_string($rawItem['pickupRef']['code'] ?? null)
                 ) {
                     throw new PublicationException(
                         'invalid_snapshot_items',
@@ -203,7 +201,7 @@ final class SnapshotNormalizer
             }
 
             $photosRaw = $rawItem['photos'] ?? [];
-            if (!is_array($photosRaw) || !array_is_list($photosRaw)) {
+            if (! is_array($photosRaw) || ! array_is_list($photosRaw)) {
                 throw new PublicationException(
                     'invalid_snapshot_items',
                     422,
@@ -214,11 +212,11 @@ final class SnapshotNormalizer
             $photos = [];
             foreach ($photosRaw as $p) {
                 if (
-                    !is_array($p)
-                    || !is_int($p['position'] ?? null)
-                    || !is_string($p['fileRef'] ?? null)
-                    || !is_string($p['alt'] ?? null)
-                    || !is_bool($p['decorative'] ?? null)
+                    ! is_array($p)
+                    || ! is_int($p['position'] ?? null)
+                    || ! is_string($p['fileRef'] ?? null)
+                    || ! is_string($p['alt'] ?? null)
+                    || ! is_bool($p['decorative'] ?? null)
                 ) {
                     throw new PublicationException(
                         'invalid_snapshot_items',
@@ -239,28 +237,28 @@ final class SnapshotNormalizer
                 'id' => $rawItem['id'],
                 'version' => $rawItem['version'],
                 'title' => $rawItem['title'],
-                'address' => array_key_exists('address', $rawItem) && $rawItem['address'] !== null ? (string) $rawItem['address'] : null,
+                'address' => array_key_exists('address', $rawItem) && is_string($rawItem['address']) ? $rawItem['address'] : null,
                 'cityId' => $rawItem['cityId'],
                 'cityTitle' => $rawItem['cityTitle'],
             ];
             if (array_key_exists('cityVersion', $rawItem)) {
-                if (!is_int($rawItem['cityVersion'])) {
+                if (! is_int($rawItem['cityVersion'])) {
                     throw new PublicationException('invalid_snapshot_items', 422, "Invalid cityVersion in snapshot '{$collectionName}'.");
                 }
                 $normItem['cityVersion'] = $rawItem['cityVersion'];
             }
-            $normItem['hoursText'] = array_key_exists('hoursText', $rawItem) && $rawItem['hoursText'] !== null ? (string) $rawItem['hoursText'] : null;
+            $normItem['hoursText'] = array_key_exists('hoursText', $rawItem) && is_string($rawItem['hoursText']) ? $rawItem['hoursText'] : null;
             $normItem['pickupRef'] = $pickupRef;
             $normItem['photos'] = $photos;
             if ($schemaVersion >= 2 || array_key_exists('district', $rawItem)) {
-                $normItem['district'] = array_key_exists('district', $rawItem) && $rawItem['district'] !== null ? (string) $rawItem['district'] : null;
+                $normItem['district'] = array_key_exists('district', $rawItem) && is_string($rawItem['district']) ? $rawItem['district'] : null;
             }
 
             $items[] = $normItem;
         }
 
         $expectedDigest = $snapshotData['sourceDigest'] ?? null;
-        if (!is_string($expectedDigest) || preg_match('/^[0-9a-f]{64}$/', $expectedDigest) !== 1) {
+        if (! is_string($expectedDigest) || preg_match('/^[0-9a-f]{64}$/', $expectedDigest) !== 1) {
             throw new PublicationException(
                 'source_changed',
                 409,
@@ -269,8 +267,15 @@ final class SnapshotNormalizer
             );
         }
 
-        $actualDigest = RecordSnapshot::computeDigest($scope, $key, $city, $items);
-        if (!hash_equals($expectedDigest, $actualDigest)) {
+        $actualDigest = hash('sha256', json_encode([
+            'city' => $city,
+            'collection' => $key,
+            'installationId' => $scope->installationId,
+            'items' => $items,
+            'locale' => $scope->locale,
+            'siteId' => $scope->siteId,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        if (! hash_equals($expectedDigest, $actualDigest)) {
             throw new PublicationException(
                 'source_changed',
                 409,
@@ -300,7 +305,7 @@ final class SnapshotNormalizer
                 'siteId' => $scope->siteId,
                 'locale' => $scope->locale,
                 'schemaVersion' => $schemaVersion,
-                'collection' => $key->toArray(),
+                'collection' => $key,
                 'city' => $city,
                 'items' => $items,
                 'sourceDigest' => $expectedDigest,

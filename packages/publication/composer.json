@@ -1,0 +1,26 @@
+{
+    "name": "flexcms/publication",
+    "description": "FlexCMS site publication, generations, and routing module",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Publication\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\Support\\": "tests/Support/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Publication\\PublicationServiceProvider"
+            ]
+        }
+    }
+}

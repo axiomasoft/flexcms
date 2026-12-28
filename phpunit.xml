@@ -1,60 +1,75 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php"
-         cacheResult="false"
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+         cacheDirectory="build/phpunit"
          failOnEmptyTestSuite="true"
          failOnRisky="true"
          failOnWarning="true">
-  <testsuites>
-    <testsuite name="T01">
-      <directory>tools/release/tests</directory>
-    </testsuite>
-    <testsuite name="T02">
-      <directory>tests/Feature/Schema</directory>
-    </testsuite>
-    <testsuite name="T03">
-      <directory>tests/Feature/Sites</directory>
-      <directory>tests/Arch</directory>
-    </testsuite>
-    <testsuite name="T05">
-      <directory>tests/Acceptance/Bootstrap</directory>
-      <directory>tests/Issuer</directory>
-    </testsuite>
-    <testsuite name="T06">
-      <file>tests/Feature/Delivery/InstallResumeTest.php</file>
-    </testsuite>
-    <testsuite name="T18">
-      <file>tests/Feature/Delivery/ReleaseRecoveryTest.php</file>
-    </testsuite>
-    <testsuite name="T07">
-      <file>tests/Feature/PickupBackfillTest.php</file>
-      <file>tests/Feature/DistrictUpgradeTest.php</file>
-      <directory>packages/studio-pickup/tests/Feature</directory>
-    </testsuite>
-    <testsuite name="T08">
-      <file>tests/Feature/BlockResolutionTest.php</file>
-    </testsuite>
-    <testsuite name="T09">
-      <file>tests/Feature/EditTargetTest.php</file>
-      <file>tests/Feature/DraftRoundTripTest.php</file>
-    </testsuite>
-    <testsuite name="T10">
-      <file>tests/Feature/GrantedDerivativeTest.php</file>
-    </testsuite>
-    <testsuite name="T11">
-      <file>tests/Feature/PublishGenerationTest.php</file>
-      <file>tests/Feature/PublicationRaceTest.php</file>
-    </testsuite>
-    <testsuite name="T12">
-      <file>tests/Feature/OperationParityTest.php</file>
-    </testsuite>
-    <testsuite name="T13">
-      <directory>tests/PreviousClient</directory>
-    </testsuite>
-    <testsuite name="T17">
-      <directory>tests/Feature/Extensions</directory>
-    </testsuite>
-    <testsuite name="T15">
-      <directory>packages/storefront/tests/Feature</directory>
-    </testsuite>
-  </testsuites>
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+            <directory>packages/chat/tests/Unit</directory>
+        </testsuite>
+        <testsuite name="arch">
+            <directory>tests/Arch</directory>
+        </testsuite>
+        <testsuite name="templates">
+            <directory>tests/Feature/Templates</directory>
+        </testsuite>
+        <testsuite name="filament">
+            <directory>tests/Feature/Filament</directory>
+        </testsuite>
+        <testsuite name="feature-cms">
+            <directory>tests/Feature/Delivery</directory>
+            <directory>tests/Feature/Extensions</directory>
+            <directory>tests/Feature/Schema</directory>
+            <directory>tests/Feature/Sites</directory>
+            <file>tests/Feature/BlockResolutionTest.php</file>
+            <file>tests/Feature/DraftRoundTripTest.php</file>
+            <file>tests/Feature/EditTargetTest.php</file>
+            <file>tests/Feature/GrantedDerivativeTest.php</file>
+            <file>tests/Feature/OperationParityTest.php</file>
+            <file>tests/Feature/PublicationRaceTest.php</file>
+            <file>tests/Feature/PublishGenerationTest.php</file>
+        </testsuite>
+        <testsuite name="feature-store">
+            <directory>packages/storefront/tests/Feature</directory>
+        </testsuite>
+        <testsuite name="feature-studio">
+            <directory>packages/studio-pickup/tests/Feature</directory>
+            <file>tests/Feature/DistrictUpgradeTest.php</file>
+            <file>tests/Feature/PickupBackfillTest.php</file>
+        </testsuite>
+        <testsuite name="feature-chat">
+            <directory>packages/chat/tests/Feature</directory>
+        </testsuite>
+        <testsuite name="performance">
+            <directory>tests/Feature/Performance</directory>
+        </testsuite>
+        <testsuite name="acceptance-p6">
+            <directory>tests/Acceptance/P6</directory>
+        </testsuite>
+        <testsuite name="acceptance-wave2">
+            <directory>tests/Acceptance/Wave2</directory>
+        </testsuite>
+        <testsuite name="acceptance-release">
+            <directory>tests/Acceptance/Bootstrap</directory>
+            <directory>tests/Acceptance/Journey</directory>
+            <directory>tests/Issuer</directory>
+            <directory>tests/PreviousClient</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+            <directory>installer/src</directory>
+            <directory>packages</directory>
+        </include>
+        <exclude>
+            <directory>packages/*/database/migrations</directory>
+            <directory>packages/*/tests</directory>
+        </exclude>
+    </source>
 </phpunit>

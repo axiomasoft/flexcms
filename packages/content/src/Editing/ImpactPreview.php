@@ -19,17 +19,18 @@ use FlexCMS\Render\Data\BlockRegistry;
 final class ImpactPreview
 {
     public function __construct(
-        private readonly ResolveField $resolveField = new ResolveField(),
+        private readonly ResolveField $resolveField = new ResolveField,
     ) {}
 
     /**
-     * @param list<DraftDocument> $pages
-     * @param array<string, mixed> $beforeSectionValues
-     * @param array<string, mixed> $afterSectionValues
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
-     * @param array<string, mixed> $themeDefaults
-     * @param array<string, mixed> $schemaDefaults
-     * @param array<string, array<string, mixed>> $themeDefaultsByBlock
+     * @param  list<DraftDocument>  $pages
+     * @param  array<string, mixed>  $beforeSectionValues
+     * @param  array<string, mixed>  $afterSectionValues
+     * @param  ?(callable(mixed): bool)  $accepts
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  array<string, mixed>  $schemaDefaults
+     * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      * @return array{
      *     section: string,
      *     field: string,
@@ -56,12 +57,13 @@ final class ImpactPreview
         ?BlockRegistry $registry = null,
         array $themeDefaultsByBlock = [],
     ): array {
-        if ($registry === null && $accepts === null) {
+        if (! $registry instanceof BlockRegistry && $accepts === null) {
             throw new \InvalidArgumentException('A block registry or field validator is required.');
         }
         $resolve = function (Placement $placement, array $shared) use (
             $field, $registry, $themeDefaultsByBlock, $lockedValuesByInstance, $accepts, $themeDefaults, $schemaDefaults,
         ): array {
+            /** @var array<string, array<string, mixed>> $layers */
             $layers = [
                 'locked' => $lockedValuesByInstance[$placement->instance] ?? [],
                 'local' => $placement->overrides,
@@ -69,7 +71,7 @@ final class ImpactPreview
                 'theme' => $themeDefaults,
                 'schema' => $schemaDefaults,
             ];
-            if ($registry !== null) {
+            if ($registry instanceof BlockRegistry) {
                 $spec = $registry->require($placement->type)->fields[$field] ?? null;
                 if ($spec === null) {
                     // A connected block can consume a different subset of the section's fields.
@@ -77,14 +79,18 @@ final class ImpactPreview
                 }
                 $layers['theme'] = $themeDefaultsByBlock[$placement->type] ?? [];
                 $layers['schema'] = array_key_exists('default', $spec) ? [$field => $spec['default']] : [];
-                $layers = array_intersect_key($layers, array_fill_keys($spec['allowedLayers'] ?? ResolveField::LAYER_ORDER, true));
-                $accepts = static fn (mixed $value): bool => FieldSchemaValidator::accepts($spec, $value);
+                $allowedLayers = is_array($spec['allowedLayers'] ?? null) ? $spec['allowedLayers'] : ResolveField::LAYER_ORDER;
+                $layers = array_intersect_key($layers, array_fill_keys($allowedLayers, true));
+                $validator = static fn (mixed $value): bool => FieldSchemaValidator::accepts($spec, $value);
+            } else {
+                $validator = $accepts;
             }
-            $effective = $this->resolveField->handle($field, $layers, $accepts);
-            if (in_array($effective['source'] ?? null, ['local', 'locked'], true)) {
-                $origin = $this->resolveField->explain($field, $layers, $accepts);
+            $effective = $this->resolveField->handle($field, $layers, $validator);
+            if ($effective['present'] && in_array($effective['source'], ['local', 'locked'], true)) {
+                $origin = $this->resolveField->explain($field, $layers, $validator);
                 $effective['valueAfterReset'] = $origin->afterReset['value'] ?? null;
             }
+
             return $effective;
         };
 
@@ -96,7 +102,7 @@ final class ImpactPreview
         $affectedPlacements = [];
 
         foreach ($pages as $page) {
-            if (!$page->body instanceof PageBody) {
+            if (! $page->body instanceof PageBody) {
                 continue;
             }
             $this->walkSlots(
@@ -146,28 +152,36 @@ final class ImpactPreview
         ];
     }
 
-    /** Group by instance before unwrapping a single value, which may itself be an array. */
+    /**
+     * Group by instance before unwrapping a single value, which may itself be an array.
+     *
+     * @param  list<array<string, mixed>>  $placements
+     * @return array<string, mixed>
+     */
     public static function effectiveByPage(array $placements): array
     {
         $pages = [];
         foreach ($placements as $placement) {
-            $pages[$placement['nodeId']][$placement['instance']] = $placement['after'];
+            $nodeId = is_string($placement['nodeId'] ?? null) ? $placement['nodeId'] : '';
+            $instance = is_string($placement['instance'] ?? null) ? $placement['instance'] : '';
+            $pages[$nodeId][$instance] = $placement['after'] ?? null;
         }
-        return array_map(static fn (array $values) => count($values) === 1 ? reset($values) : $values, $pages);
+
+        return array_map(static fn (array $values): mixed => count($values) === 1 ? reset($values) : $values, $pages);
     }
 
     /**
-     * @param array<string, Slot> $slots
-     * @param list<string> $parentChain
-     * @param array<string, mixed> $beforeSectionValues
-     * @param array<string, mixed> $afterSectionValues
-     * @param callable(Placement, array): array $resolve
-     * @param list<string> $connected
-     * @param list<string> $changed
-     * @param list<array<string, mixed>> $exceptions
-     * @param list<array<string, mixed>> $detachedCopies
-     * @param array<string, mixed> $effectiveByPlacement
-     * @param list<array<string, mixed>> $affectedPlacements
+     * @param  array<string, Slot>  $slots
+     * @param  list<string>  $parentChain
+     * @param  array<string, mixed>  $beforeSectionValues
+     * @param  array<string, mixed>  $afterSectionValues
+     * @param  callable(Placement, array<string, mixed>): array<string, mixed>  $resolve
+     * @param  list<string>  $connected
+     * @param  list<string>  $changed
+     * @param  list<array{nodeId: string, slug: string, instance: string, instanceChain: list<string>, slot: string, reason: string, effectiveValue: mixed, valueAfterReset: mixed}>  $exceptions
+     * @param  list<array{nodeId: string, slug: string, instance: string, instanceChain: list<string>, slot: string, detachedFrom: string, effectiveValue: mixed}>  $detachedCopies
+     * @param  array<string, mixed>  $effectiveByPlacement
+     * @param  list<array{nodeId: string, slug: string, instance: string, instanceChain: list<string>, slot: string, before: mixed, after: mixed, source: string, changed: bool}>  $affectedPlacements
      */
     private function walkSlots(
         string $nodeId,
@@ -199,18 +213,18 @@ final class ImpactPreview
                         'instanceChain' => $chain,
                         'slot' => $slotName,
                         'detachedFrom' => $sectionId,
-                        'effectiveValue' => $res['present'] ? $res['value'] : null,
+                        'effectiveValue' => ($res['present'] ?? false) === true ? ($res['value'] ?? null) : null,
                     ];
                 } elseif ($placement->preset === $sectionId) {
-                    if (!in_array($slug, $connected, true)) {
+                    if (! in_array($slug, $connected, true)) {
                         $connected[] = $slug;
                     }
 
                     $before = $resolve($placement, $beforeSectionValues);
                     $after = $resolve($placement, $afterSectionValues);
 
-                    $beforeVal = $before['present'] ? $before['value'] : null;
-                    $afterVal = $after['present'] ? $after['value'] : null;
+                    $beforeVal = ($before['present'] ?? false) === true ? ($before['value'] ?? null) : null;
+                    $afterVal = ($after['present'] ?? false) === true ? ($after['value'] ?? null) : null;
                     $didChange = $beforeVal !== $afterVal;
 
                     $effectiveByPlacement[$placementKey] = $afterVal;
@@ -222,24 +236,25 @@ final class ImpactPreview
                         'slot' => $slotName,
                         'before' => $beforeVal,
                         'after' => $afterVal,
-                        'source' => (string) ($after['source'] ?? 'none'),
+                        'source' => is_string($after['source'] ?? null) ? $after['source'] : 'none',
                         'changed' => $didChange,
                     ];
 
                     if ($didChange) {
-                        if (!in_array($slug, $changed, true)) {
+                        if (! in_array($slug, $changed, true)) {
                             $changed[] = $slug;
                         }
-                    } elseif ($after['present'] && ($after['source'] === 'local' || $after['source'] === 'locked')) {
+                    } elseif (($after['present'] ?? false) === true && in_array($after['source'] ?? null, ['local', 'locked'], true)) {
+                        $source = $after['source'];
                         $exceptions[] = [
                             'nodeId' => $nodeId,
                             'slug' => $slug,
                             'instance' => $placement->instance,
                             'instanceChain' => $chain,
                             'slot' => $slotName,
-                            'reason' => $after['source'],
+                            'reason' => $source,
                             'effectiveValue' => $afterVal,
-                            'valueAfterReset' => $after['valueAfterReset'],
+                            'valueAfterReset' => $after['valueAfterReset'] ?? null,
                         ];
                     }
                 }

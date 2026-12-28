@@ -14,8 +14,8 @@ use Livewire\Wireable;
 final readonly class PreviewTicket implements Wireable
 {
     /**
-     * @param array<string, string> $headers
-     * @param list<string> $opaqueMarkers Opaque preview-only markers emitted in the authorized preview HTML
+     * @param  array<string, string>  $headers
+     * @param  list<string>  $opaqueMarkers  Opaque preview-only markers emitted in the authorized preview HTML
      */
     public function __construct(
         public string $token,
@@ -51,9 +51,13 @@ final readonly class PreviewTicket implements Wireable
         ];
     }
 
-    /** @param array<string, mixed> $value */
+    /** @param mixed $value */
     public static function fromLivewire($value): self
     {
+        $value = is_array($value) ? $value : [];
+        /** @var array<string, string> $headers */
+        $headers = is_array($value['headers'] ?? null) ? $value['headers'] : [];
+
         return new self(
             token: (string) ($value['token'] ?? ''),
             nodeId: (string) ($value['nodeId'] ?? ''),
@@ -64,7 +68,7 @@ final readonly class PreviewTicket implements Wireable
             expiresAt: new DateTimeImmutable((string) ($value['expiresAt'] ?? 'now')),
             previewUrl: (string) ($value['previewUrl'] ?? ''),
             html: (string) ($value['html'] ?? ''),
-            headers: is_array($value['headers'] ?? null) ? $value['headers'] : [],
+            headers: $headers,
             opaqueMarkers: is_array($value['opaqueMarkers'] ?? null) ? array_values($value['opaqueMarkers']) : [],
             selectedLayerTrace: isset($value['selectedLayerTrace']) && is_string($value['selectedLayerTrace']) ? $value['selectedLayerTrace'] : null,
         );

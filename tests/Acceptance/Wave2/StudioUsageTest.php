@@ -5,23 +5,36 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Wave2;
 
 use CoreX\Context\Data\PhysicalBinding;
-use FlexCMS\Content\Documents\{DraftDocument, DocumentKey, NodeKind, PageBody, Placement, Slot, ValidatedDocument};
+use FlexCMS\Content\ContentModule;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\PageBody;
+use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Content\Documents\ValidatedDocument;
+use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Render\CompileBlocks;
+use FlexCMS\Render\Data\BlockPackageSource;
+use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\SchemaTool\Studio\StudioUsage;
 use FlexCMS\Sites\SiteScope;
-use FlexCMS\Render\CompileBlocks;
-use FlexCMS\Render\Data\{BlockPackageSource, ReleaseInputs};
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
-require_once dirname(__DIR__, 3).'/packages/content/src/autoload.php';
-require_once dirname(__DIR__, 3).'/packages/sites/src/autoload.php';
+if (! class_exists(ContentModule::class)) {
+    require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
+    LocalAutoload::register(dirname(__DIR__, 3));
+}
 require_once dirname(__DIR__, 3).'/tools/schema/studio/StudioUsage.php';
 
 final class StudioUsageTest extends TestCase
 {
     private string $root;
+
     private string $temp;
+
     private StudioUsage $tool;
 
     protected function setUp(): void
@@ -29,14 +42,14 @@ final class StudioUsageTest extends TestCase
         $this->root = dirname(__DIR__, 3);
         $this->temp = sys_get_temp_dir().'/studio-usage-'.bin2hex(random_bytes(6));
         mkdir($this->temp);
-        $this->tool = new StudioUsage();
+        $this->tool = new StudioUsage;
     }
 
     protected function tearDown(): void
     {
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->temp, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($iterator as $file) {
-            ($file->isDir() && !$file->isLink()) ? rmdir($file->getPathname()) : unlink($file->getPathname());
+            ($file->isDir() && ! $file->isLink()) ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($this->temp);
     }
@@ -50,10 +63,11 @@ final class StudioUsageTest extends TestCase
     {
         $process = new Process([PHP_BINARY, '-d', 'memory_limit=512M', $this->root.'/tools/schema/studio/usage.php', ...$args]);
         $process->run();
+
         return $process;
     }
 
-    public function testGenerationConflictMissingSourceAndRepeatWithoutSourceChanges(): void
+    public function test_generation_conflict_missing_source_and_repeat_without_source_changes(): void
     {
         $source = $this->root.'/tools/schema/studio/pickup.description.json';
         $before = hash_file('sha256', $source);
@@ -100,7 +114,7 @@ final class StudioUsageTest extends TestCase
         self::assertSame($before, hash_file('sha256', $source));
     }
 
-    public function testUsageKeepsTwoInstancesAndSharedSectionAndExcludesForeignPayload(): void
+    public function test_usage_keeps_two_instances_and_shared_section_and_excludes_foreign_payload(): void
     {
         $id = '00000000-0000-7000-8000-000000000001';
         $scope = new SiteScope($id, $id, null, $id, 'ru', new PhysicalBinding($id, $id, 1, $id, str_repeat('a', 64)), 1, null);
@@ -120,7 +134,7 @@ final class StudioUsageTest extends TestCase
         self::assertSame([], $report['copies']);
     }
 
-    public function testGeneratedCompactConnectsToCompileBlocksWithDefault(): void
+    public function test_generated_compact_connects_to_compile_blocks_with_default(): void
     {
         $directory = $this->temp.'/package/blocks/studio_scaffold_contract';
         mkdir($directory, 0755, true);
@@ -140,7 +154,7 @@ final class StudioUsageTest extends TestCase
         }
         $theme = StudioUsage::json($this->root.'/profiles/theme.json');
         $css = $this->root.'/tests/Fixtures/themeply/packages/css';
-        $registry = (new CompileBlocks())->handle(new ReleaseInputs(
+        $registry = (new CompileBlocks)->handle(new ReleaseInputs(
             releaseId: 't29-scaffold', baseRelease: 'b1', profile: getenv('PROFILE') ?: 'cms',
             sources: [new BlockPackageSource(
                 ModuleManifest::make('studio/scaffold')->components([$class]),
@@ -160,7 +174,7 @@ final class StudioUsageTest extends TestCase
         self::assertSame(['title', 'address'], $spec->requiredSlotsFor('compact'));
     }
 
-    public function testReportRejectsIncompleteRequiredSlotsWithUnchangedS1Sources(): void
+    public function test_report_rejects_incomplete_required_slots_with_unchanged_s1_sources(): void
     {
         $base = 'packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         copy($this->root.'/'.$base, $this->temp.'/base.blade.php');
@@ -185,7 +199,7 @@ final class StudioUsageTest extends TestCase
         self::assertSame('compatible', $copy['status']);
     }
 
-    public function testDirectCheckOverrideTwoLayersAndRealS1Example(): void
+    public function test_direct_check_override_two_layers_and_real_s1_example(): void
     {
         $base = 'packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         $metadata = 'projects/s1/blocks/studio.pickup-points/override.json';
@@ -242,7 +256,7 @@ final class StudioUsageTest extends TestCase
         self::assertSame($before, array_map(fn ($p) => hash_file('sha256', $this->root.'/'.$p), [$base, $metadata, $template]));
     }
 
-    public function testInspectionDoesNotExecutePhpAndRejectsEscapingSources(): void
+    public function test_inspection_does_not_execute_php_and_rejects_escaping_sources(): void
     {
         $source = 'packages/studio-pickup/blocks/PickupPoints/views/compact.blade.php';
         copy($this->root.'/'.$source, $this->temp.'/base.blade.php');
@@ -258,5 +272,4 @@ final class StudioUsageTest extends TestCase
         $this->expectExceptionMessage('Missing or escaping source');
         $this->tool->report($this->description(), ['documents' => [], 'copies' => [$copy]], 's1', 'limit', $this->temp);
     }
-
 }

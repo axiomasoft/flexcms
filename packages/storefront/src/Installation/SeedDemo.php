@@ -12,27 +12,36 @@ use Commerz\Catalog\Routes\Data\AssignCanonicalSlug;
 use Commerz\Catalog\Variants\Data\CreateVariant;
 use Commerz\Facades\Commerz;
 use Commerz\Inventory\Facades\Inventory;
-use Commerz\Inventory\Items\Data\{CreateStockItem, LinkSellable};
+use Commerz\Inventory\Items\Data\CreateStockItem;
+use Commerz\Inventory\Items\Data\LinkSellable;
 use Commerz\Inventory\Locations\Data\CreateLocation;
 use Commerz\Inventory\Sources\Data\AssignSource;
 use Commerz\Inventory\Stock\Data\ReceiveStock;
 use Commerz\Measures\LocalizedText;
-use Commerz\Money\{Currency, Money};
+use Commerz\Money\Currency;
+use Commerz\Money\Money;
 use Commerz\Operations\Contracts\SaleTermsGuard;
 use Commerz\Ports\Delivery\Data\Address;
 use Commerz\Ports\Delivery\Enums\DeliveryMode;
 use Commerz\Pricing\Facades\Pricing;
 use Commerz\Pricing\PriceLists\Data\CreatePriceList;
 use Commerz\Pricing\Prices\Data\SetPrice;
-use Commerz\Pricing\Taxes\Data\{DefineTaxClass, DefineTaxZone, SetTaxRate, TaxZoneMember};
+use Commerz\Pricing\Taxes\Data\DefineTaxClass;
+use Commerz\Pricing\Taxes\Data\DefineTaxZone;
+use Commerz\Pricing\Taxes\Data\SetTaxRate;
+use Commerz\Pricing\Taxes\Data\TaxZoneMember;
 use Commerz\Shipping\Facades\Shipping;
-use Commerz\Shipping\Methods\Data\{CreateMethod, ZoneRate};
+use Commerz\Shipping\Methods\Data\CreateMethod;
+use Commerz\Shipping\Methods\Data\ZoneRate;
 use Commerz\Shipping\PickupPoints\Data\UpsertPickupPoint;
 use Commerz\Shipping\Rates\Data\RateSpec;
-use Commerz\Shipping\Zones\Data\{CreateZone, ZoneMember};
-use Commerz\Stores\Data\{CreateChannel, CreateStore};
+use Commerz\Shipping\Zones\Data\CreateZone;
+use Commerz\Shipping\Zones\Data\ZoneMember;
+use Commerz\Stores\Data\CreateChannel;
+use Commerz\Stores\Data\CreateStore;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\Installation\VerifiedInstall;
-use FlexCMS\Sites\{Denied, SiteScope};
+use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
 
@@ -52,7 +61,7 @@ final readonly class SeedDemo
         $this->binding->assertFreePath($site);
 
         $rub = Currency::of(config('storefront.currency'));
-        $ru = static fn (string $text) => LocalizedText::of($site->locale, $text);
+        $ru = static fn (string $text): LocalizedText => LocalizedText::of($site->locale, $text);
         $store = Commerz::stores()->create(new CreateStore(config('storefront.store'), 'Магазин', $rub));
         $channel = Commerz::channels()->create(new CreateChannel(
             $store->id, config('storefront.channel'), 'Розница', [$rub], [$site->locale], pricesIncludeTax: true,

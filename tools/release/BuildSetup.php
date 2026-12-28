@@ -7,6 +7,7 @@ namespace FlexCMS\Release;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use RuntimeException;
+use Tests\Support\Publisher\PublisherKeyring;
 
 final readonly class SetupSources
 {
@@ -92,6 +93,8 @@ final readonly class SetupSources
             $root.'/installer/src/SharedConfiguration.php',
             $root.'/installer/src/StageOne.php',
             $root.'/installer/src/EmergencySwitch.php',
+            $root.'/installer/src/SetupActivationFlow.php',
+            $root.'/installer/src/SetupStepRunner.php',
             $root.'/installer/src/Setup.php',
         ];
 
@@ -197,7 +200,7 @@ PHP;
             throw new RuntimeException("Unable to create output directory: {$outDir}");
         }
 
-        $tmp = $outputPath.'.tmp.'.(getmypid() ?: 0).'.'.bin2hex(random_bytes(4));
+        $tmp = $outputPath.'.tmp.'.(($pid = getmypid()) !== false ? $pid : 0).'.'.bin2hex(random_bytes(4));
         if (@file_put_contents($tmp, $fullContent) !== strlen($fullContent)) {
             @unlink($tmp);
             throw new RuntimeException("Failed to write standalone artifact: {$outputPath}");
@@ -411,28 +414,45 @@ PHP;
     }
 }
 
-if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
     $repoRoot = dirname(__DIR__, 2);
-    require_once $repoRoot.'/packages/delivery/src/Trust/autoload.php';
-    require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
-
+    if (is_file($repoRoot.'/vendor/autoload.php')) {
+        require_once $repoRoot.'/vendor/autoload.php';
+    } else {
+        foreach (SetupSources::discover($repoRoot)->trustFiles as $trustFile) {
+            require_once $trustFile;
+        }
+    }
     $outputPath = '';
     $useFixtureTrust = false;
+    $trustRootsFile = '';
     foreach (array_slice($_SERVER['argv'] ?? [], 1) as $arg) {
         if (str_starts_with($arg, '--output=')) {
             $outputPath = substr($arg, 9);
         } elseif ($arg === '--fixture-trust') {
             $useFixtureTrust = true;
+        } elseif (str_starts_with($arg, '--signing-key-file=')) {
+            $trustRootsFile = substr($arg, 19);
         }
     }
 
     if ($outputPath === '') {
-        fwrite(STDERR, "Usage: php tools/release/BuildSetup.php --output=<path/to/flex-setup.php> [--fixture-trust]\n");
+        fwrite(STDERR, "Usage: php tools/release/BuildSetup.php --output=<path/to/flex-setup.php> [--fixture-trust | --signing-key-file=<path>]\n");
         exit(2);
     }
 
     if ($useFixtureTrust) {
-        $trustRoots = \Tests\Support\Publisher\PublisherKeyring::deterministicTestFixture(1)->trustRoots();
+        require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
+        $trustRoots = PublisherKeyring::deterministicTestFixture(1)->trustRoots();
+    } elseif ($trustRootsFile !== '') {
+        $data = CanonicalJson::decodeStrict((string) file_get_contents($trustRootsFile));
+        $trustRoots = TrustRoots::fromTrustSetJson(
+            rawTrustSetJson: CanonicalJson::encode($data['trustSet'] ?? $data),
+            version: (int) ($data['version'] ?? 1),
+            rootKid: (string) ($data['rootKid'] ?? ''),
+            rootPublicKeyB64: (string) ($data['rootPublicKeyB64'] ?? ''),
+            allowedStudioIssuers: array_values($data['allowedStudioIssuers'] ?? []),
+        );
     } else {
         $rot = CanonicalJson::decodeStrict((string) file_get_contents($repoRoot.'/plan/examples/installer/rotation.json'));
         $trustRaw = (string) file_get_contents($repoRoot.'/plan/examples/installer/trust-test.json');
@@ -445,7 +465,7 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
         );
     }
 
-    $builder = new BuildSetup();
+    $builder = new BuildSetup;
     $sources = SetupSources::discover($repoRoot);
     $artifact = $builder->build($sources, $trustRoots, $outputPath);
 

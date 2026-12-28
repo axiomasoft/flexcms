@@ -15,7 +15,7 @@ use Studio\Pickup\Types\TypeDefinition;
 final readonly class CompilePickupType
 {
     public function __construct(
-        private CompileType $compiler = new CompileType(),
+        private CompileType $compiler = new CompileType,
     ) {}
 
     /**

@@ -10,11 +10,17 @@ namespace FlexCMS\Delivery\Schema;
 final readonly class SchemaDiff
 {
     public const string STATE_BEFORE_CLEAN = 'before_clean';
+
     public const string STATE_APPLIED_CLEAN = 'applied_clean';
+
     public const string STATE_JOURNAL_WITHOUT_SCHEMA = 'journal_without_schema';
+
     public const string STATE_SCHEMA_WITHOUT_JOURNAL = 'schema_without_journal';
+
     public const string STATE_STRUCTURE_MISMATCH = 'structure_mismatch';
+
     public const string STATE_PARTIAL_PREFIX = 'partial_prefix';
+
     public const string STATE_BASELINE_MISSING = 'baseline_missing';
 
     /**

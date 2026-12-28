@@ -12,7 +12,7 @@ final readonly class VerifyOutcomes
 {
     /**
      * Verifies business outcomes on the isolated restored copy.
-     * - In `cms` profile: does NOT require Store/Commerz classes or tables.
+     * - In `cms` profile: does NOT require optional commerce classes or tables.
      * - In `store` profile: invokes the injected Storefront verifier (using `OutboxDispatcher::reconcile` GET-only
      *   against the independent ReceiptReceiver with automatic sending paused) and verifies exact order/effect parity:
      *   - zero duplicates in either set;
@@ -64,8 +64,8 @@ final readonly class VerifyOutcomes
         $res = $storeVerifier($intent, $route);
         $localIds = $res['localOrderIds'];
         $externalIds = $res['externalOrderIds'];
-        $externalEffects = (int) $res['externalEffects'];
-        $replayedPosts = (int) $res['replayedPosts'];
+        $externalEffects = $res['externalEffects'];
+        $replayedPosts = $res['replayedPosts'];
         $reconciliations = $res['reconciliations'];
 
         // Check for duplicates BEFORE comparing sets (05-recovery.md §3).
@@ -145,19 +145,6 @@ final readonly class VerifyOutcomes
 
         $confirmedByOrder = [];
         foreach ($reconciliations as $rec) {
-            if (! is_array($rec)) {
-                return new OutcomeReport(
-                    reconciled: false,
-                    reasonCode: 'invalid_reconciliation_record',
-                    profile: $intent->profile,
-                    localOrderIds: $localIds,
-                    externalOrderIds: $externalIds,
-                    externalEffects: $externalEffects,
-                    missingOrders: 0,
-                    replayedPosts: $replayedPosts,
-                    reconciliations: $reconciliations,
-                );
-            }
             if (($rec['status'] ?? null) !== 'delivered') {
                 return new OutcomeReport(
                     reconciled: false,

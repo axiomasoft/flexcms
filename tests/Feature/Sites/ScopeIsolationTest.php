@@ -6,15 +6,29 @@ namespace Tests\Feature\Sites;
 
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Contracts\{ControlStoreIsolation, PhysicalBindingVerifier, TenantContextResolver, WorkPrincipalAuthority};
-use CoreX\Context\Exceptions\{ScopeAuthorityUnavailable, ScopeContextMismatch};
+use CoreX\Context\Contracts\ControlStoreIsolation;
+use CoreX\Context\Contracts\PhysicalBindingVerifier;
+use CoreX\Context\Contracts\TenantContextResolver;
+use CoreX\Context\Contracts\WorkPrincipalAuthority;
+use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
+use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Internal\RequiredPhysicalBindingVerifier;
 use CoreX\Context\Laravel\WorkAuthentication;
 use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
+use FlexCMS\Sites\ActionRequest;
 use FlexCMS\Sites\Auth\SiteUserProvider;
-use FlexCMS\Sites\Context\{InstallationMarker, PublicAction, PublicExecution, SiteExecution};
-use FlexCMS\Sites\{ActionRequest, Authorize, Denied, NodeOperation, ResolveSite, SiteInput, SiteScope, Viewer};
+use FlexCMS\Sites\Authorize;
+use FlexCMS\Sites\Context\InstallationMarker;
+use FlexCMS\Sites\Context\PublicAction;
+use FlexCMS\Sites\Context\PublicExecution;
+use FlexCMS\Sites\Context\SiteExecution;
+use FlexCMS\Sites\NodeOperation;
+use FlexCMS\Sites\Queue\PrepareSiteWork;
+use FlexCMS\Sites\ResolveSite;
+use FlexCMS\Sites\SiteInput;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +37,7 @@ require_once __DIR__.'/SiteCase.php';
 
 final class ScopeIsolationTest extends SiteCase
 {
-    public function testForeignPreviewDoesNotBlockEpochChange(): void
+    public function test_foreign_preview_does_not_block_epoch_change(): void
     {
         $this->sessionAs($this->editor);
         $before = $this->snapshot();
@@ -34,7 +48,7 @@ final class ScopeIsolationTest extends SiteCase
         $this->changeEpoch();
     }
 
-    public function testPhysicalVerifierAndControlMustAgreeBeforeAnyContent(): void
+    public function test_physical_verifier_and_control_must_agree_before_any_content(): void
     {
         $current = app(TenantContextResolver::class)->current();
         $connection = DB::connection();
@@ -103,10 +117,10 @@ final class ScopeIsolationTest extends SiteCase
         self::assertSame($before, $this->snapshot());
     }
 
-    public function testGuestHtmlApiPhpAndForeignSiteRefusal(): void
+    public function test_guest_html_api_php_and_foreign_site_refusal(): void
     {
         $a = $this->a;
-        self::assertSame(['installationId', 'accountId', 'workspaceId', 'siteId', 'locale', 'physical', 'version', 'channel'], array_keys((array) $a));
+        self::assertSame(['installationId', 'accountId', 'workspaceId', 'siteId', 'locale', 'physical', 'version', 'channel', 'attributes'], array_keys((array) $a));
         self::assertSame([self::INSTALL, self::ACCOUNT, null, self::A, 'ru', 1], [$a->installationId, $a->accountId, $a->workspaceId, $a->siteId, $a->locale, $a->version]);
         self::assertSame(getenv('PROFILE') === 'store' ? ['storeId' => self::A, 'sellerId' => self::ACCOUNT, 'channel' => 'web'] : null, $a->channel);
         $staff = Viewer::authenticated($a);
@@ -115,13 +129,14 @@ final class ScopeIsolationTest extends SiteCase
         $viewer = Viewer::guest();
         $this->rejected(fn () => app(SiteExecution::class)->run($a, $viewer,
             fn () => self::fail('guest on staff path')), 'principal');
-        $this->rejected(fn () => app(\FlexCMS\Sites\Queue\PrepareSiteWork::class)->handle(
+        $this->rejected(fn () => app(PrepareSiteWork::class)->handle(
             $a, $viewer, self::NODE, 1, 'saved'), 'job');
         $dto = app(PublicExecution::class)->run($a, $viewer, PublicAction::Read, function () use ($a, $viewer) {
             self::assertNull(auth()->user());
             self::assertNull($viewer->subject());
             $this->rejected(fn () => app(WorkPrincipalAuthority::class)->current(app(TenantContextResolver::class)->current()), 'principal');
             $this->rejected(fn () => app(NodeOperation::class)->preview($a, $viewer, self::NODE), 'hidden', 404);
+
             return app(NodeOperation::class)->published($a, $viewer, 'home');
         });
         self::assertSame(['slug' => 'home', 'title' => 'public-a'], $dto);
@@ -144,7 +159,7 @@ final class ScopeIsolationTest extends SiteCase
         self::assertSame($before, $this->snapshot());
     }
 
-    public function testTrustedDomainAndCompositeSession(): void
+    public function test_trusted_domain_and_composite_session(): void
     {
         $provider = auth()->createUserProvider('users');
         self::assertInstanceOf(SiteUserProvider::class, $provider);
@@ -187,7 +202,7 @@ final class ScopeIsolationTest extends SiteCase
         self::assertSame($dirty, $this->snapshot());
     }
 
-    public function testMappingRollbackAndInactiveSiteStopBeforeReading(): void
+    public function test_mapping_rollback_and_inactive_site_stop_before_reading(): void
     {
         $before = $this->snapshot();
         $writer = DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
@@ -214,7 +229,7 @@ final class ScopeIsolationTest extends SiteCase
         fwrite(STDOUT, " rollback writer=$writer reader=$reader before={$before['sit_domains']} dirty={$dirty['sit_domains']} after={$this->snapshot()['sit_domains']}\n");
     }
 
-    public function testChannelAndWrongLiveDatabase(): void
+    public function test_channel_and_wrong_live_database(): void
     {
         $topology = file_get_contents($this->topology);
         $before = $this->snapshot();
@@ -243,7 +258,7 @@ final class ScopeIsolationTest extends SiteCase
         self::assertSame($actual, $connection->selectOne('SELECT current_database() AS db')->db);
     }
 
-    public function testWorkerTraceRestoresAllStateAfterException(): void
+    public function test_worker_trace_restores_all_state_after_exception(): void
     {
         $subject = app(SiteUserProvider::class)->member($this->b, self::OTHER, 1);
         $this->staff(fn () => app(RoleAdministration::class)->assign($this->role, $subject));
@@ -253,6 +268,7 @@ final class ScopeIsolationTest extends SiteCase
             $viewer = app(Viewer::class);
             $decision = app(Authorize::class)->handle($site, $viewer, new ActionRequest('pages', $action, $fields, $record));
             $decision->enforce();
+
             return [app(SiteScope::class)->siteId, $viewer->kind()->value, auth()->user()?->principalId(),
                 app()->getLocale(), $decision->permittedFields, DB::getDefaultConnection()];
         };

@@ -7,7 +7,9 @@ namespace FlexStore\Storefront\Events;
 use DateTimeImmutable;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\TrustException;
-use FlexStore\Storefront\Data\{DeliveryAttempt, ReceiptLookup, ReceiverReceipt};
+use FlexStore\Storefront\Data\DeliveryAttempt;
+use FlexStore\Storefront\Data\ReceiptLookup;
+use FlexStore\Storefront\Data\ReceiverReceipt;
 use Illuminate\Support\Str;
 
 /**
@@ -84,7 +86,7 @@ final readonly class SignedExchange
         }
 
         $headers = $this->normalizeHeaders($resp['headers']);
-        if ($status === 404 && !isset($headers['x-signature'])) {
+        if ($status === 404 && ! isset($headers['x-signature'])) {
             // Unsigned HTML/proxy 404 proves nothing; treat as unknown so no duplicate POST is issued.
             throw DeliveryException::transient('lookup_unavailable', 404);
         }
@@ -116,7 +118,7 @@ final readonly class SignedExchange
         $cfg = $this->validatedConfig($attempt);
         $ts = $attempt->now->getTimestamp();
         $bodyHash = hash('sha256', $attempt->rawBody);
-        if (!hash_equals($attempt->eventSha256, $bodyHash)) {
+        if (! hash_equals($attempt->eventSha256, $bodyHash)) {
             throw DeliveryException::permanent('hash_mismatch');
         }
 
@@ -170,7 +172,7 @@ final readonly class SignedExchange
         $cfg = $this->validatedConfig($attempt);
         $headers = $this->normalizeHeaders($rawHeaders);
         $verifiedTs = $this->verifyResponseSignature($attempt, $method, $status, $headers, $rawBody, $cfg, $now);
-        if (!hash_equals($currentRestoreEpoch, $attempt->restoreEpoch)) {
+        if (! hash_equals($currentRestoreEpoch, $attempt->restoreEpoch)) {
             throw DeliveryException::permanent('stale_epoch_response', $status);
         }
         $data = $this->decodeJsonObject($rawBody, $status);
@@ -183,15 +185,16 @@ final readonly class SignedExchange
      */
     private function validatedConfig(DeliveryAttempt $attempt): array
     {
-        if (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true) {
+        $requireSandbox = (bool) config('storefront.sandbox_mode', true);
+        if ($requireSandbox && (config('storefront.testMode') !== true || config('storefront.receiver.testMode') !== true)) {
             throw DeliveryException::permanent('test_mode_mismatch');
         }
         $baseUrl = rtrim((string) config('storefront.receiver.baseUrl', ''), '/');
         $parsed = parse_url($baseUrl);
-        $host = strtolower((string) ($parsed['host'] ?? ''));
-        $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
-        if (!in_array($scheme, ['http', 'https'], true)
-            || !in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+        $host = strtolower($parsed['host'] ?? '');
+        $scheme = strtolower($parsed['scheme'] ?? '');
+        if (! in_array($scheme, ['http', 'https'], true)
+            || ! in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
             throw DeliveryException::permanent('invalid_receiver_target');
         }
         if (preg_match('#\A/test/v1/events/[a-z0-9_-]+/[a-z0-9_-]+/[a-z0-9_-]+/[0-9a-f-]{36}\z#', $attempt->canonicalPath) !== 1) {
@@ -228,18 +231,18 @@ final readonly class SignedExchange
         ?DateTimeImmutable $clockNow = null,
     ): int {
         foreach (['x-key-id', 'x-timestamp', 'x-delivery-id', 'x-attempt-id', 'x-signature'] as $name) {
-            if (!isset($headers[$name]) || $headers[$name] === '' || preg_match('/[\x00-\x1F\x7F]/', $headers[$name]) === 1) {
+            if (! isset($headers[$name]) || $headers[$name] === '' || preg_match('/[\x00-\x1F\x7F]/', $headers[$name]) === 1) {
                 throw DeliveryException::permanent('invalid_response_headers', $status);
             }
         }
 
-        if (!hash_equals($cfg['keyId'], $headers['x-key-id'])) {
+        if (! hash_equals($cfg['keyId'], $headers['x-key-id'])) {
             throw DeliveryException::permanent('invalid_signature', $status);
         }
-        if (!hash_equals($attempt->deliveryId, $headers['x-delivery-id'])) {
+        if (! hash_equals($attempt->deliveryId, $headers['x-delivery-id'])) {
             throw DeliveryException::permanent('delivery_mismatch', $status);
         }
-        if (!hash_equals($attempt->attemptId, $headers['x-attempt-id'])) {
+        if (! hash_equals($attempt->attemptId, $headers['x-attempt-id'])) {
             throw DeliveryException::permanent('attempt_mismatch', $status);
         }
         if (preg_match('/\A\d{1,12}\z/', $headers['x-timestamp']) !== 1) {
@@ -266,7 +269,7 @@ final readonly class SignedExchange
             $cfg['replySecret'],
         );
 
-        if (!hash_equals($expected, strtolower($headers['x-signature']))) {
+        if (! hash_equals($expected, strtolower($headers['x-signature']))) {
             throw DeliveryException::permanent('invalid_signature', $status);
         }
 
@@ -281,7 +284,7 @@ final readonly class SignedExchange
         } catch (TrustException) {
             throw DeliveryException::permanent('receipt_mismatch', $status);
         }
-        if (($decoded['types'][''] ?? null) !== 'object' || !is_array($decoded['value'])) {
+        if (($decoded['types'][''] ?? null) !== 'object' || ! is_array($decoded['value'])) {
             throw DeliveryException::permanent('receipt_mismatch', $status);
         }
 
@@ -296,13 +299,13 @@ final readonly class SignedExchange
         $eventSha256 = $data['eventSha256'] ?? null;
         $receiptId = $data['receiptId'] ?? null;
 
-        if (!is_string($source) || !is_string($eventId) || !is_string($eventSha256) || !is_string($receiptId)) {
+        if (! is_string($source) || ! is_string($eventId) || ! is_string($eventSha256) || ! is_string($receiptId)) {
             throw DeliveryException::permanent('receipt_mismatch', $status);
         }
-        if ($source !== $attempt->source || $eventId !== $attempt->eventId || !Str::isUuid($receiptId)) {
+        if ($source !== $attempt->source || $eventId !== $attempt->eventId || ! Str::isUuid($receiptId)) {
             throw DeliveryException::permanent('receipt_mismatch', $status);
         }
-        if (!hash_equals($attempt->eventSha256, strtolower($eventSha256))) {
+        if (! hash_equals($attempt->eventSha256, strtolower($eventSha256))) {
             throw DeliveryException::permanent('hash_mismatch', $status);
         }
 

@@ -7,7 +7,8 @@ namespace FlexCMS\MediaPublication\Internal;
 use FlexCMS\MediaPublication\MediaPublicationModule;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
-use Packman\Schema\Enums\{SchemaLifecycle, SchemaScope};
+use Packman\Schema\Enums\SchemaLifecycle;
+use Packman\Schema\Enums\SchemaScope;
 
 final class SchemaSets implements SchemaSetProvider
 {

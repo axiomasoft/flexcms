@@ -10,11 +10,11 @@ namespace FlexCMS\Render\Data;
 final readonly class ReleaseAssets
 {
     /**
-     * @param array<string, mixed> $themeply
-     * @param array<string, array<string, mixed>> $themeAssets Map of themeKey => asset entry
-     * @param array<string, array<string, mixed>> $entries Map of logicalKey => CSS asset entry
-     * @param array<string, mixed> $manifest Public manifest payload
-     * @param array<string, array<string, mixed>> $jsEntries Map of logicalKey => JS asset entry
+     * @param  array<string, mixed>  $themeply
+     * @param  array<string, array<string, mixed>>  $themeAssets  Map of themeKey => asset entry
+     * @param  array<string, array<string, mixed>>  $entries  Map of logicalKey => CSS asset entry
+     * @param  array<string, mixed>  $manifest  Public manifest payload
+     * @param  array<string, array<string, mixed>>  $jsEntries  Map of logicalKey => JS asset entry
      */
     public function __construct(
         public string $releaseId,
@@ -31,7 +31,7 @@ final readonly class ReleaseAssets
 
     public function manifestFilePath(): string
     {
-        return $this->publicAssetsDir . DIRECTORY_SEPARATOR . $this->manifestRelativePath;
+        return $this->publicAssetsDir.DIRECTORY_SEPARATOR.$this->manifestRelativePath;
     }
 
     /**
@@ -53,7 +53,7 @@ final readonly class ReleaseAssets
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     public static function fromArray(array $data, string $publicAssetsDir = ''): self
     {

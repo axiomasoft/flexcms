@@ -15,11 +15,11 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class ReconcileRecovery
 {
     public function __construct(
-        private VerifyRestoredSet $verifyRestored = new VerifyRestoredSet(),
-        private RecoverRoute $recoverRoute = new RecoverRoute(),
-        private RotateRestoreEpoch $rotateEpoch = new RotateRestoreEpoch(),
-        private ReplayRestrictions $replayRestrictions = new ReplayRestrictions(),
-        private VerifyOutcomes $verifyOutcomes = new VerifyOutcomes(),
+        private VerifyRestoredSet $verifyRestored = new VerifyRestoredSet,
+        private RecoverRoute $recoverRoute = new RecoverRoute,
+        private RotateRestoreEpoch $rotateEpoch = new RotateRestoreEpoch,
+        private ReplayRestrictions $replayRestrictions = new ReplayRestrictions,
+        private VerifyOutcomes $verifyOutcomes = new VerifyOutcomes,
     ) {}
 
     /**
@@ -34,7 +34,14 @@ final readonly class ReconcileRecovery
      * NEVER opens external traffic (`trafficAllowed` is ALWAYS `false`; opening requires `RecoveryReadiness::assess`).
      *
      * @param  array<string, callable(ConnectionInterface, Data\RecordedRestriction): int>  $ownerHandlers
-     * @param  ?callable(RecoveryIntent, Data\RouteEvidence): array<string, mixed>  $storeVerifier
+     * @param  ?callable(RecoveryIntent, Data\RouteEvidence): array{
+     *     localOrderIds: list<string>,
+     *     externalOrderIds: list<string>,
+     *     externalEffects: int,
+     *     replayedPosts: int,
+     *     reconciliations: list<array<string, mixed>>
+     * }  $storeVerifier
+     * @param  ?callable(Data\InstallationMarkerData): void  $invalidateRuntimeState
      * @param  ?string  $interruptAt  Optional fault injection: 'before_reopen'
      */
     public function handle(

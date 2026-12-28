@@ -41,18 +41,19 @@ final readonly class StudioSchemaManifest
             throw new SchemaPlanException('studio_schema_map_corrupt', "Studio schema map '{$path}' missing releases block.");
         }
 
+        /** @var array<string, mixed> $decoded */
         return new self($decoded, rtrim($repoRoot, '/'));
     }
 
     /** @return class-string */
     public function providerClass(): string
     {
-        /** @var class-string $cls */
-        $cls = (string) ($this->data['provider'] ?? '');
-        if ($cls === '') {
+        $cls = $this->data['provider'] ?? '';
+        if (! is_string($cls) || $cls === '') {
             throw new SchemaPlanException('studio_schema_map_corrupt', 'Studio schema map missing provider class.');
         }
 
+        /** @var class-string $cls */
         return $cls;
     }
 
@@ -138,7 +139,7 @@ final readonly class StudioSchemaManifest
         $release = $this->releaseSpec($version);
         $delta = $release['studioCatalogDelta'] ?? null;
         $pin = $release['deltaDigest'] ?? null;
-        if (!is_array($delta) || !is_string($pin) || $pin === '') {
+        if (! is_array($delta) || ! is_string($pin) || $pin === '') {
             throw new SchemaPlanException('studio_schema_map_corrupt', "Missing studio catalog delta or pin for v{$version}.");
         }
 

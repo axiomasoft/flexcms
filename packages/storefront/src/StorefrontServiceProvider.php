@@ -4,11 +4,45 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use Commerz\CommerzServiceProvider;
+use FlexCMS\Content\Contracts\BlockPreviewProvider;
+use FlexCMS\Content\Preview\BlockPreviewRegistry;
+use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
+use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
+use FlexCMS\Delivery\Schema\Contracts\VendorMigrationResolver;
+use FlexCMS\Publication\BlockApiProjectorRegistry;
+use FlexCMS\Publication\BlockSnapshotRegistry;
+use FlexCMS\Publication\Contracts\BlockApiProjector;
+use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
+use FlexCMS\Publication\Contracts\ReservedSubtreeContributor;
+use FlexCMS\Publication\ReservedSubtreeRegistry;
+use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use FlexCMS\Sites\Capabilities\SiteCapabilities;
+use FlexCMS\Sites\Contracts\ModulePermissionContributor;
+use FlexCMS\Sites\Contracts\SiteChannelValidator;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
+use FlexStore\Storefront\Capabilities\StoreChannelValidator;
+use FlexStore\Storefront\Capabilities\StorePermissionContributor;
 use FlexStore\Storefront\Contracts\OfferSource;
-use FlexStore\Storefront\Events\{CurlExchangeTransport, DeliveryContext, ExchangeTransport, OrderPlacedConsumer, OutboxDispatcher, SignedExchange};
+use FlexStore\Storefront\Events\CurlExchangeTransport;
+use FlexStore\Storefront\Events\DeliveryContext;
+use FlexStore\Storefront\Events\ExchangeTransport;
+use FlexStore\Storefront\Events\OrderPlacedConsumer;
+use FlexStore\Storefront\Events\OutboxDispatcher;
+use FlexStore\Storefront\Events\SignedExchange;
+use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
+use FlexStore\Storefront\Health\ReceiverLagHealthProbe;
+use FlexStore\Storefront\Installation\StorefrontInstallStep;
 use FlexStore\Storefront\Plugins\StorefrontPlugin;
+use FlexStore\Storefront\Publication\OfferGridApiProjector;
+use FlexStore\Storefront\Publication\OfferGridPreviewProvider;
+use FlexStore\Storefront\Publication\OfferGridSnapshotProvider;
+use FlexStore\Storefront\Publication\ShopReservedSubtreeContributor;
 use FlexStore\Storefront\Queries\ConfiguredOffers;
+use FlexStore\Storefront\Schema\CommerzMigrationResolver;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Packman\Plugins\Laravel\ExtensionRegistrar;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -17,10 +51,12 @@ class StorefrontServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->make(ProfileBootPlan::class)->assertProfile('store');
-        require_once $this->app->basePath('packages/delivery/src/Trust/autoload.php');
-        $this->mergeConfigFrom(dirname(__DIR__).'/config/storefront.php', 'storefront');
-        $this->app['config']->set([
+        if (! class_exists(CommerzServiceProvider::class)) {
+            throw new \RuntimeException('Commerz package is required when StorefrontServiceProvider is enabled.');
+        }
+
+        $this->mergeConfigFrom(__DIR__.'/../config/storefront.php', 'storefront');
+        $this->app->make(ConfigRepository::class)->set([
             'commerz.stock' => 'inventory',
             'commerz-inventory.unlinked_sellables' => 'unavailable',
             'commerz-sales.checkout.require_delivery' => true,
@@ -28,23 +64,76 @@ class StorefrontServiceProvider extends ServiceProvider
             'commerz-sales.orders.payment_due_minutes' => null,
         ]);
         $this->app->bind(OfferSource::class, ConfiguredOffers::class);
-        $this->app->bind('store.offer-grid', fn ($app) => $app->make(Queries\ListOffers::class));
-        $this->app->bind('store.offer-grid.preview', fn ($app) =>
-            fn (\FlexCMS\Sites\SiteScope $scope, \FlexCMS\Sites\Viewer $viewer): array =>
-                $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
+        $this->app->bind('store.offer-grid', static fn (Application $app): Queries\ListOffers => $app->make(Queries\ListOffers::class));
+        $this->app->bind('store.offer-grid.preview', static fn (Application $app): \Closure => static fn (SiteScope $scope, Viewer $viewer): array => $app->make(Queries\ListOffers::class)->forPreview($scope, $viewer));
         $this->app->singleton(DeliveryContext::class);
         $this->app->bind(ExchangeTransport::class, CurlExchangeTransport::class);
         $this->app->singleton(SignedExchange::class);
         $this->app->singleton(OrderPlacedConsumer::class);
         $this->app->singleton(OutboxDispatcher::class);
+
+        if (class_exists(AdminPanelPluginRegistry::class)) {
+            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
+                $registry->register('admin', StorefrontFilamentPlugin::make());
+            });
+        }
+
+        if (class_exists(SiteCapabilities::class)) {
+            $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {
+                $capabilities->enable('commerce');
+            });
+            if ($this->app->resolved(SiteCapabilities::class)) {
+                $this->app->make(SiteCapabilities::class)->enable('commerce');
+            }
+        }
+        if (interface_exists(ModulePermissionContributor::class)) {
+            $this->app->singleton(StorePermissionContributor::class);
+            $this->app->tag(StorePermissionContributor::class, ModulePermissionContributor::class);
+        }
+        if (interface_exists(SiteChannelValidator::class)) {
+            $this->app->singleton(SiteChannelValidator::class, StoreChannelValidator::class);
+        }
+        if (interface_exists(InstallStepContributor::class)) {
+            $this->app->bind(StorefrontInstallStep::class);
+            $this->app->tag(StorefrontInstallStep::class, InstallStepContributor::class);
+        }
+        if (interface_exists(HealthProbeContributor::class)) {
+            $this->app->singleton(ReceiverLagHealthProbe::class, static fn (Application $app): ReceiverLagHealthProbe => new ReceiverLagHealthProbe($app));
+            $this->app->tag(ReceiverLagHealthProbe::class, HealthProbeContributor::class);
+        }
+        if (interface_exists(VendorMigrationResolver::class)) {
+            $this->app->singleton(CommerzMigrationResolver::class);
+            $this->app->tag(CommerzMigrationResolver::class, VendorMigrationResolver::class);
+        }
+        if (interface_exists(BlockPreviewProvider::class) && class_exists(BlockPreviewRegistry::class)) {
+            $this->app->afterResolving(BlockPreviewRegistry::class, static function (BlockPreviewRegistry $registry, Application $app): void {
+                $registry->register($app->make(OfferGridPreviewProvider::class));
+            });
+        }
+        if (interface_exists(BlockSnapshotProvider::class) && class_exists(BlockSnapshotRegistry::class)) {
+            $this->app->afterResolving(BlockSnapshotRegistry::class, static function (BlockSnapshotRegistry $registry, Application $app): void {
+                $registry->register($app->make(OfferGridSnapshotProvider::class));
+            });
+        }
+        if (interface_exists(BlockApiProjector::class) && class_exists(BlockApiProjectorRegistry::class)) {
+            $this->app->afterResolving(BlockApiProjectorRegistry::class, static function (BlockApiProjectorRegistry $registry): void {
+                $registry->register(new OfferGridApiProjector);
+            });
+        }
+        if (interface_exists(ReservedSubtreeContributor::class) && class_exists(ReservedSubtreeRegistry::class)) {
+            $this->app->afterResolving(ReservedSubtreeRegistry::class, static function (ReservedSubtreeRegistry $registry): void {
+                $registry->register(new ShopReservedSubtreeContributor);
+            });
+        }
+
         ExtensionRegistrar::builtInFor($this->app, StorefrontPlugin::class);
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
     }
 
     public function boot(): void
     {
-        $this->loadViewsFrom(dirname(__DIR__).'/views', 'storefront');
-        $this->loadRoutesFrom(dirname(__DIR__).'/routes/web.php');
-        $this->loadRoutesFrom(dirname(__DIR__).'/routes/api.php');
+        $this->loadViewsFrom(__DIR__.'/../views', 'storefront');
+        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
     }
 }

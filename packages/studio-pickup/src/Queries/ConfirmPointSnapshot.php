@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Studio\Pickup\Queries;
 
+use FlexCMS\Sites\Contracts\SiteDirectory;
+use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use FlexCMS\Sites\ViewerKind;
@@ -27,17 +29,17 @@ final readonly class ConfirmPointSnapshot
         Viewer $viewer,
         ExpectedSourceDigest $expected,
     ): SnapshotCheck {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             return SnapshotCheck::denied('hidden');
         }
         if ($viewer->kind() === ViewerKind::Guest) {
             return SnapshotCheck::denied('forbidden');
         }
         try {
-            if ($viewer != Viewer::authenticated($scope)) {
+            if (! $viewer->equals(Viewer::authenticated($scope))) {
                 return SnapshotCheck::denied('principal');
             }
-        } catch (\FlexCMS\Sites\Denied $e) {
+        } catch (Denied $e) {
             return SnapshotCheck::denied($e->getMessage());
         }
 
@@ -46,11 +48,7 @@ final readonly class ConfirmPointSnapshot
 
         $actualDigest = $db->transaction(function () use ($db, $scope, $key): string {
             // Shared lock on S prevents concurrent mutations from racing confirmation
-            $db->table('sit_sites')
-                ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
-                ->sharedLock()
-                ->first(['site_id']);
+            app(SiteDirectory::class)->lockSiteShared($scope, $db);
 
             $cityRow = $db->table('cst_cities')
                 ->where('installation_id', $scope->installationId)
@@ -60,7 +58,7 @@ final readonly class ConfirmPointSnapshot
                 ->sharedLock()
                 ->first(['id', 'title', 'version']);
 
-            $city = $cityRow !== null ? [
+            $city = $cityRow !== null && is_scalar($cityRow->id) && is_scalar($cityRow->title) && (is_int($cityRow->version) || is_string($cityRow->version)) ? [
                 'id' => (string) $cityRow->id,
                 'title' => (string) $cityRow->title,
                 'version' => (int) $cityRow->version,

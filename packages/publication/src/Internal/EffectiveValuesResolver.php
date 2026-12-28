@@ -7,6 +7,7 @@ namespace FlexCMS\Publication\Internal;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Themes\BuildLayers;
 
@@ -18,16 +19,26 @@ use FlexCMS\Render\Themes\BuildLayers;
 final class EffectiveValuesResolver
 {
     /** @var array<string, array<string, mixed>> */
-    public const array SCHEMA_DEFAULTS = [
-        'studio.pickup-points' => [
-            'limit' => 6,
-        ],
-    ];
+    public const array SCHEMA_DEFAULTS = [];
+
+    /** @return array<string, mixed> */
+    public static function schemaDefaultsFor(string $blockType): array
+    {
+        $defaults = [];
+        if (function_exists('app') && app()->bound(BlockSnapshotRegistry::class)) {
+            $provider = app(BlockSnapshotRegistry::class)->forBlock($blockType);
+            if ($provider !== null) {
+                $defaults = array_replace($defaults, $provider->schemaDefaults($blockType));
+            }
+        }
+
+        return $defaults;
+    }
 
     /**
      * Resolves merged theme defaults (parent theme -> child theme -> explicit overrides) per block type.
      *
-     * @param array<string, array<string, mixed>> $explicitOverrides
+     * @param  array<string, array<string, mixed>>  $explicitOverrides
      * @return array<string, array<string, mixed>>
      */
     public static function resolveThemeDefaults(
@@ -45,11 +56,11 @@ final class EffectiveValuesResolver
             $chain[] = $registry->themes[$themeKey]['defaults'] ?? [];
 
             foreach ($chain as $defaultsByBlock) {
-                if (!is_array($defaultsByBlock)) {
+                if (! is_array($defaultsByBlock)) {
                     continue;
                 }
                 foreach ($defaultsByBlock as $blockType => $fields) {
-                    if (!is_array($fields)) {
+                    if (! is_array($fields)) {
                         continue;
                     }
                     foreach ($fields as $field => $value) {
@@ -60,11 +71,8 @@ final class EffectiveValuesResolver
         }
 
         foreach ($explicitOverrides as $blockType => $fields) {
-            if (!is_array($fields)) {
-                continue;
-            }
             foreach ($fields as $field => $value) {
-                $resolved[(string) $blockType][(string) $field] = $value;
+                $resolved[$blockType][$field] = $value;
             }
         }
 
@@ -80,7 +88,7 @@ final class EffectiveValuesResolver
     /**
      * Resolves full acyclic section preset inheritance chains from Revision map (nodeId => locale => Revision).
      *
-     * @param array<string, array<string, Revision>> $revs
+     * @param  array<string, array<string, Revision>>  $revs
      * @return array<string, array<string, array{values: array<string, mixed>, ancestors: list<string>}>>
      */
     public static function resolveSectionsFromRevisions(array $revs): array
@@ -90,7 +98,7 @@ final class EffectiveValuesResolver
         foreach ($revs as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
                 if ($rev->body instanceof SectionBody) {
-                    $rawByLocale[(string) $locale][(string) $nodeId] = $rev->body->values;
+                    $rawByLocale[$locale][$nodeId] = $rev->body->values;
                 }
             }
         }
@@ -106,7 +114,7 @@ final class EffectiveValuesResolver
     /**
      * Resolves full acyclic section preset inheritance chains for a single locale map (sectionId => raw values).
      *
-     * @param array<string, array<string, mixed>> $rawSections
+     * @param  array<string, array<string, mixed>>  $rawSections
      * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
      */
     public static function resolveSectionsForLocale(array $rawSections): array
@@ -116,9 +124,9 @@ final class EffectiveValuesResolver
             $chainValues = [];
             $ancestors = [];
             $visited = [];
-            $cursor = (string) $sectionId;
+            $cursor = $sectionId;
 
-            while ($cursor !== '' && isset($rawSections[$cursor]) && !isset($visited[$cursor])) {
+            while ($cursor !== '' && isset($rawSections[$cursor]) && ! isset($visited[$cursor])) {
                 $visited[$cursor] = true;
                 $ancestors[] = $cursor;
                 $chainValues[] = $rawSections[$cursor];
@@ -130,13 +138,13 @@ final class EffectiveValuesResolver
             foreach (array_reverse($chainValues) as $layer) {
                 foreach ($layer as $k => $v) {
                     if ($k !== 'preset') {
-                        $merged[(string) $k] = $v;
+                        $merged[$k] = $v;
                     }
                 }
             }
             ksort($merged, SORT_STRING);
 
-            $resolved[(string) $sectionId] = [
+            $resolved[$sectionId] = [
                 'values' => $merged,
                 'ancestors' => $ancestors,
             ];
@@ -150,10 +158,12 @@ final class EffectiveValuesResolver
     /**
      * Resolves one placement field using the exact canonical C4 layer order.
      *
-     * @param array<string, mixed> $localOverrides
-     * @param array<string, mixed> $sharedValues
-     * @param array<string, mixed> $lockedValues
-     * @param array<string, mixed> $themeDefaults
+     * @param  array<string, mixed>  $localOverrides
+     * @param  array<string, mixed>  $sharedValues
+     * @param  array<string, mixed>  $lockedValues
+     * @param  array<string, mixed>  $themeDefaults
+     * @param  (callable(mixed): bool)|null  $accepts
+     * @param  array<string, mixed>  $schemaDefaults
      * @return array{present: true, value: mixed, source: string, locked: bool}|array{present: false}
      */
     public static function resolveFieldValue(
@@ -167,7 +177,7 @@ final class EffectiveValuesResolver
         ?callable $accepts = null,
         array $schemaDefaults = [],
     ): array {
-        $schema = array_replace(self::SCHEMA_DEFAULTS[$blockType] ?? [], $schemaDefaults);
+        $schema = array_replace(self::schemaDefaultsFor($blockType), $schemaDefaults);
         $validator = $accepts ?? static fn (mixed $v): bool => true;
 
         return $resolveField->handle(
@@ -184,7 +194,7 @@ final class EffectiveValuesResolver
     }
 
     /**
-     * @param array<string, array<string, mixed>> $lockedValuesByInstance
+     * @param  array<string, array<string, mixed>>  $lockedValuesByInstance
      * @return array<string, array<string, mixed>>
      */
     public static function normalizeNestedMap(array $lockedValuesByInstance): array
@@ -194,11 +204,8 @@ final class EffectiveValuesResolver
         sort($keys, SORT_STRING);
         foreach ($keys as $k) {
             $fields = $lockedValuesByInstance[$k];
-            if (!is_array($fields)) {
-                continue;
-            }
             ksort($fields, SORT_STRING);
-            $out[(string) $k] = $fields;
+            $out[$k] = $fields;
         }
 
         return $out;

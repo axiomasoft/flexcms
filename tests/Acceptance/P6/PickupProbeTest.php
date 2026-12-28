@@ -8,6 +8,7 @@ use Commerz\Errors\CommerzException;
 use Commerz\Errors\IdempotencyConflict;
 use Commerz\Identity\IdempotencyKey;
 use Commerz\Inventory\Facades\Inventory;
+use Commerz\Measures\LocalizedText;
 use Commerz\Money\Money;
 use Commerz\Ports\Delivery\Contracts\PickupPointProvider;
 use Commerz\Ports\Delivery\Enums\DeliveryMode;
@@ -42,8 +43,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-require_once __DIR__ . '/ShopFixture.php';
-require_once __DIR__ . '/ObservedPlacement.php';
+require_once __DIR__.'/ShopFixture.php';
+require_once __DIR__.'/ObservedPlacement.php';
 
 /**
  * Acceptance probe P6 (T04) against pinned Commerz release (commit d76f5652994f764594650f2ab199a5a8b722a7c8).
@@ -55,8 +56,11 @@ require_once __DIR__ . '/ObservedPlacement.php';
 final class PickupProbeTest extends TestCase
 {
     private static Application $sharedApp;
+
     private Application $app;
+
     private ShopFixture $fixture;
+
     private ObservedPlacement $observer;
 
     public static function setUpBeforeClass(): void
@@ -110,10 +114,10 @@ final class PickupProbeTest extends TestCase
         $preExistingCollisionPreserved = false;
 
         $suffix = bin2hex(random_bytes(4));
-        $unrelatedParent = 'cmz_unrelated_fixture_' . $suffix;
-        $unrelatedChild = 'p6_unrelated_child_' . $suffix;
-        $externalFkTable = 'p6_external_fk_guard_' . $suffix;
-        $preExistingTable = 'cmz_preexisting_guard_' . $suffix;
+        $unrelatedParent = 'cmz_unrelated_fixture_'.$suffix;
+        $unrelatedChild = 'p6_unrelated_child_'.$suffix;
+        $externalFkTable = 'p6_external_fk_guard_'.$suffix;
+        $preExistingTable = 'cmz_preexisting_guard_'.$suffix;
 
         /** @var list<string> $ownedTables */
         $ownedTables = [];
@@ -190,7 +194,7 @@ final class PickupProbeTest extends TestCase
     #[DataProvider('pickupModes')]
     public function test_physical_pickup_places_order_without_buyer_shipping_address(DeliveryMode $mode): void
     {
-        $caseId = 'PhysicalPickup:' . $mode->value;
+        $caseId = 'PhysicalPickup:'.$mode->value;
         $before = ObservedPlacement::captureState($this->fixture);
 
         $cart = $this->fixture->createCartWithItem($this->fixture->mugV1, 1);
@@ -229,7 +233,7 @@ final class PickupProbeTest extends TestCase
             $order = Sales::checkout()->place(new PlaceOrder(
                 $chosen->id,
                 $quote->total,
-                IdempotencyKey::of('p6-pickup-' . $mode->value),
+                IdempotencyKey::of('p6-pickup-'.$mode->value),
             ));
         } catch (ShippingAddressRequired $e) {
             $exception = $e;
@@ -305,7 +309,7 @@ final class PickupProbeTest extends TestCase
     #[DataProvider('pickupModes')]
     public function test_closed_pickup_point_is_rejected_and_control_records_point_leak(DeliveryMode $mode): void
     {
-        $caseId = 'ClosedPointControl:' . $mode->value;
+        $caseId = 'ClosedPointControl:'.$mode->value;
         $pointCode = $mode === DeliveryMode::LocalPickup
             ? ShopFixture::LOCAL_POINT_CODE
             : ShopFixture::PUDO_POINT_CODE;
@@ -364,7 +368,7 @@ final class PickupProbeTest extends TestCase
             $ctrlOrder = Sales::checkout()->place(new PlaceOrder(
                 $cartCtrl->id,
                 $ctrlQuote->total,
-                IdempotencyKey::of('p6-closed-point-control-' . $mode->value),
+                IdempotencyKey::of('p6-closed-point-control-'.$mode->value),
             ));
             $ctrlFetchedOrder = Sales::orders()->find($ctrlOrder->id);
         } catch (QuoteFailed|DeliveryUnavailable $e) {
@@ -440,7 +444,7 @@ final class PickupProbeTest extends TestCase
         Shipping::pickupPoints()->upsert(new UpsertPickupPoint(
             'alpha',
             'p1',
-            \Commerz\Measures\LocalizedText::of('ru', 'Alpha P1'),
+            LocalizedText::of('ru', 'Alpha P1'),
             ShopFixture::pointAddress('Проезд Альфа, 1'),
             DeliveryMode::LocalPickup,
         ));
@@ -449,7 +453,7 @@ final class PickupProbeTest extends TestCase
         Shipping::pickupPoints()->upsert(new UpsertPickupPoint(
             'beta',
             'p1',
-            \Commerz\Measures\LocalizedText::of('ru', 'Beta P1'),
+            LocalizedText::of('ru', 'Beta P1'),
             ShopFixture::pointAddress('Проезд Бета, 9'),
             DeliveryMode::LocalPickup,
         ));

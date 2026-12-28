@@ -14,6 +14,7 @@ use Tests\Support\Publisher\PublisherStore;
 final readonly class Router
 {
     private ActivationEndpoint $activationEndpoint;
+
     private DeliveryEndpoint $deliveryEndpoint;
 
     public function __construct(

@@ -6,13 +6,18 @@ declare(strict_types=1);
 // Zero Laravel / vendor dependencies.
 
 $repoRoot = dirname(__DIR__, 2);
-require_once $repoRoot.'/packages/delivery/src/Trust/autoload.php';
+if (! class_exists(CanonicalJson::class)) {
+    require_once $repoRoot.'/tools/release/LocalAutoload.php';
+    LocalAutoload::register($repoRoot);
+}
 require_once $repoRoot.'/tests/Support/Publisher/PublisherKeyring.php';
 require_once $repoRoot.'/tests/Support/Publisher/PublisherStore.php';
 require_once $repoRoot.'/tests/Support/Publisher/ActivationEndpoint.php';
 require_once $repoRoot.'/tests/Support/Publisher/DeliveryEndpoint.php';
 require_once $repoRoot.'/tests/Issuer/Router.php';
 
+use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Release\LocalAutoload;
 use Tests\Issuer\Router;
 use Tests\Support\Publisher\PublisherKeyring;
 use Tests\Support\Publisher\PublisherStore;

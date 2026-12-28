@@ -1,0 +1,22 @@
+title = "FlexCMS gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Deterministic test fixtures, lockfiles, and verified SHA-256 package/origin digests"
+paths = [
+    '''^composer\.lock$''',
+    '''^profiles/[^/]+/composer\.lock$''',
+    '''^plan/examples/''',
+    '''^tests/Fixtures/''',
+    '''^tests/Support/Publisher/''',
+    '''^tests/Support/ReceiptReceiver/''',
+    '''^packages/[^/]+/tests/Fixtures/''',
+    '''^profiles/origins\.json$''',
+    '''^profiles/locks\.json$''',
+    '''^profiles/theme\.json$''',
+]
+regexes = [
+    '''(?i)"(?:sha1|sha256|commit|tree|lock|sourceSha256|digest)"\s*:\s*"[0-9a-f]{40,64}"''',
+]

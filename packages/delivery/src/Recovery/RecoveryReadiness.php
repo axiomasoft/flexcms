@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Delivery\Recovery;
 
 use FlexCMS\Delivery\Recovery\Data\OperatorApproval;
+use FlexCMS\Delivery\Recovery\Data\OutcomeReport;
 use FlexCMS\Delivery\Recovery\Data\RecoveryDecision;
 use FlexCMS\Delivery\Recovery\Data\RecoveryReport;
+use FlexCMS\Delivery\Recovery\Data\ReplayReport;
+use FlexCMS\Delivery\Recovery\Data\RouteEvidence;
 
 final readonly class RecoveryReadiness
 {
@@ -24,14 +27,14 @@ final readonly class RecoveryReadiness
         if (! $report->restored->valid) {
             $blocking[] = 'restored_set_invalid:'.$report->restored->reasonCode;
         }
-        if ($report->replay === null || ! $report->replay->complete) {
-            $blocking[] = 'restrictions_incomplete:'.($report->replay?->reasonCode ?? 'missing');
+        if (! $report->replay instanceof ReplayReport || ! $report->replay->complete) {
+            $blocking[] = 'restrictions_incomplete:'.($report->replay->reasonCode ?? 'missing');
         }
-        if ($report->route === null || $report->route->mode !== 'open') {
+        if (! $report->route instanceof RouteEvidence || $report->route->mode !== 'open') {
             $blocking[] = 'route_not_reopened';
         }
-        if ($report->outcomes === null || ! $report->outcomes->reconciled) {
-            $blocking[] = 'outcomes_unreconciled:'.($report->outcomes?->reasonCode ?? 'missing');
+        if (! $report->outcomes instanceof OutcomeReport || ! $report->outcomes->reconciled) {
+            $blocking[] = 'outcomes_unreconciled:'.($report->outcomes->reasonCode ?? 'missing');
         }
         if ($report->rtoSeconds > self::MAX_RTO_SECONDS) {
             $blocking[] = 'rto_exceeded';
@@ -57,8 +60,8 @@ final readonly class RecoveryReadiness
             rtoSeconds: $report->rtoSeconds,
             operatorWaitSeconds: max(0.0, $approval->operatorWaitSeconds),
             rpoWalBytes: $report->rpoWalBytes,
-            restoreEpoch: $report->route?->restoreEpoch ?? ($report->reservation?->restoreEpoch ?? ''),
-            lastVerifiedRestrictionPosition: $report->replay?->toPosition ?? $report->restored->restrictionPosition,
+            restoreEpoch: $report->route->restoreEpoch ?? ($report->reservation->restoreEpoch ?? ''),
+            lastVerifiedRestrictionPosition: $report->replay->toPosition ?? $report->restored->restrictionPosition,
         );
     }
 }

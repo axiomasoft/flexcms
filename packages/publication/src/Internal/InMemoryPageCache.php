@@ -29,7 +29,8 @@ final class InMemoryPageCache implements PageCache
             $scope->physical->bindingGeneration,
             $scope->physical->accountIncarnation,
         );
-        $channel = is_array($scope->channel) ? (string) ($scope->channel['channel'] ?? 'cms') : 'cms';
+        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
+        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
 
         return 'pub:'.CanonicalJson::hash([
             $physicalScope,

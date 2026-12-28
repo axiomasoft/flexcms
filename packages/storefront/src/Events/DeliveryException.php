@@ -43,7 +43,7 @@ final class DeliveryException extends RuntimeException
         public readonly bool $permanent,
         public readonly ?int $httpStatus = null,
     ) {
-        if (!in_array($reasonCode, self::SAFE_CODES, true)) {
+        if (! in_array($reasonCode, self::SAFE_CODES, true)) {
             throw new InvalidArgumentException('Unsafe delivery reason code.');
         }
         parent::__construct($reasonCode);

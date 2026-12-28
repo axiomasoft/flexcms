@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\PublishedGrantKey;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Publication\Internal\GenerationRows;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\QueryException;
 use PDOException;
@@ -19,12 +19,12 @@ use PDOException;
 final readonly class ContainsGrant
 {
     public function __construct(
-        private GenerationRows $generations,
+        private GenerationRepository $generations,
     ) {}
 
     public function handle(SiteScope $scope, PublishedGrantKey $key): bool
     {
-        if (!app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
+        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
             throw new PublicationException('hidden', 404, 'SiteScope mismatch.');
         }
 

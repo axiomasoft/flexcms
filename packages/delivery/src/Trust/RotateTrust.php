@@ -83,15 +83,14 @@ final readonly class RotateTrust
         }
 
         $nextRawPublicKey = CanonicalJson::decodeBase64Strict($candidate['publicKeyB64'], 'publicKeyB64');
-        if (strlen($nextRawPublicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        if ($nextRawPublicKey === '' || strlen($nextRawPublicKey) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
             throw new TrustException('invalid_public_key_length', 'rotate_trust', 'Next root Ed25519 public key must be 32 bytes.', 400);
         }
 
         // Index signatures by kid (reject duplicates or malformed entries)
         $sigMap = [];
         foreach ($proposal->signatures as $sig) {
-            if (! is_array($sig) || ! isset($sig['kid'], $sig['signatureB64'])
-                || ! is_string($sig['kid']) || ! is_string($sig['signatureB64'])) {
+            if ($sig['kid'] === '' || $sig['signatureB64'] === '') {
                 throw new TrustException('invalid_signature_entry', 'rotate_trust', 'Malformed signature entry in root proposal.', 400);
             }
             if (isset($sigMap[$sig['kid']])) {

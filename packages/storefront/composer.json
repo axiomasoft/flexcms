@@ -1,0 +1,27 @@
+{
+    "name": "flexstore/storefront",
+    "description": "FlexStore storefront integration, checkout, and offer grid block",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexStore\\Storefront\\": "src/",
+            "FlexStore\\Storefront\\Blocks\\": "blocks/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "FlexStore\\Storefront\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexStore\\Storefront\\StorefrontServiceProvider"
+            ]
+        }
+    }
+}

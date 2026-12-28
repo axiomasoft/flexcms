@@ -28,7 +28,7 @@ final class Definition
                     'type' => 'integer',
                     'min' => 1,
                     'max' => 12,
-                    'allowedLayers' => ['schema','theme','call','shared','local','locked'],
+                    'allowedLayers' => ['schema', 'theme', 'call', 'shared', 'local', 'locked'],
                     'default' => 2,
                 ],
                 'afterId' => [

@@ -12,7 +12,7 @@ use DomainException;
 final readonly class ViewLayers
 {
     /**
-     * @param array<string, array<string, array<string, array<string, mixed>>>> $blocks
+     * @param  array<string, array<string, array<string, array<string, mixed>>>>  $blocks
      */
     public function __construct(
         public string $siteId,
@@ -27,7 +27,7 @@ final readonly class ViewLayers
      */
     public function forBlock(string $blockKey): array
     {
-        if (!isset($this->blocks[$blockKey])) {
+        if (! isset($this->blocks[$blockKey])) {
             throw new DomainException("unknown_block:{$blockKey}");
         }
 

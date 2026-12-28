@@ -11,6 +11,7 @@ use FlexCMS\Delivery\Recovery\Data\RestoredCheckpoint;
 use FlexCMS\Delivery\Recovery\Data\RestoreEvidence;
 use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
+use FlexCMS\Delivery\Trust\Data\TrustKey;
 use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
 use FlexCMS\Delivery\Trust\EnvelopeVerifier;
 use FlexCMS\Delivery\Trust\ReleaseVerifier;
@@ -19,7 +20,7 @@ use FlexCMS\Delivery\Trust\TrustException;
 final readonly class VerifyRestoredSet
 {
     public function __construct(
-        private StagingTree $stagingTree = new StagingTree(),
+        private StagingTree $stagingTree = new StagingTree,
     ) {}
 
     /**
@@ -90,7 +91,7 @@ final readonly class VerifyRestoredSet
             if (! is_string($actualSha) || ! hash_equals($expectedSha, $actualSha)) {
                 return $this->fail($intent, $evidence, 'object_digest_mismatch', true, $verifiedObjects);
             }
-            ++$verifiedObjects;
+            $verifiedObjects++;
         }
 
         // Offline cryptographic verification of release + base manifest + real tree (N05).
@@ -105,7 +106,7 @@ final readonly class VerifyRestoredSet
             $meta = CanonicalJson::decodeStrict($rawManifest);
             $kid = is_array($meta) && is_string($meta['kid'] ?? null) ? $meta['kid'] : '';
             $key = $intent->trustRoots->findKey($kid);
-            $purpose = ($key !== null && $key->role === 'studio_release')
+            $purpose = ($key instanceof TrustKey && $key->role === 'studio_release')
                 ? VerificationPurpose::StudioRelease
                 : VerificationPurpose::Release;
 

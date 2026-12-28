@@ -12,7 +12,9 @@ use Packman\Schema\Enums\SchemaScope;
 final readonly class DeliverySchemaSets implements SchemaSetProvider
 {
     public const string PACKAGE = 'flexcms/delivery';
+
     public const string CONTROL_SET_ID = 'flexcms/delivery:scope-control';
+
     public const string TENANT_SET_ID = 'flexcms/delivery:tenant';
 
     public function __construct(

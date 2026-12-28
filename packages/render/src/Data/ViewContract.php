@@ -10,10 +10,10 @@ namespace FlexCMS\Render\Data;
 final readonly class ViewContract
 {
     /**
-     * @param list<string> $requiredSlots
-     * @param list<string> $requiredInputs
-     * @param list<string> $expectedAssets
-     * @param list<string> $contractVariables
+     * @param  list<string>  $requiredSlots
+     * @param  list<string>  $requiredInputs
+     * @param  list<string>  $expectedAssets
+     * @param  list<string>  $contractVariables
      */
     public function __construct(
         public string $block,
