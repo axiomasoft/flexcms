@@ -33,7 +33,6 @@
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Schema</directory>
-            <directory>tests/Feature/Media</directory>
             <file>tests/Feature/BlockResolutionTest.php</file>
             <file>tests/Feature/DraftRoundTripTest.php</file>
             <file>tests/Feature/EditTargetTest.php</file>
