@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit\Publication;
 
 use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
@@ -20,26 +22,27 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Sites\SiteScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(CompileRoutes::class)]
 final class CompileRoutesTest extends TestCase
 {
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $ctx = null;
 
     protected function setUp(): void
     {
-        $this->scope = new SiteScope(
-            'inst-1',
-            'acc-1',
-            null,
-            'site-1',
-            'ru',
-            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            1,
+        $this->ctx = new ExecutionContext(
+            installationId: '01950000-0000-7000-8000-000000000001',
+            tenantId: '01950000-0000-7000-8000-000000000010',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', '01950000-0000-7000-8000-000000000100'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
     }
 
-    public function test_normalizes_cms_segments_and_request_paths(): void
+    public function test_normalizes_cms_segments_and_request_paths_including_1536b_and_nfc(): void
     {
         self::assertSame('about-us', CompileRoutes::normalizeCmsSegment('about-us'));
         self::assertSame('О-нас', CompileRoutes::normalizeCmsSegment('О-нас'));
@@ -48,6 +51,17 @@ final class CompileRoutesTest extends TestCase
         self::assertFalse(CompileRoutes::normalizeRequestPath('/')['redirectNeeded']);
         self::assertSame('en', CompileRoutes::detectLocale('/en/about', 'ru', ['ru', 'en']));
         self::assertSame('ru', CompileRoutes::detectLocale('/about', 'ru', ['ru', 'en']));
+
+        // NFD -> NFC triggers canonical redirect
+        $nfd = "/cafe\u{0301}";
+        $normNfd = CompileRoutes::normalizeRequestPath($nfd);
+        self::assertSame('/café', $normNfd['normalized']);
+        self::assertTrue($normNfd['redirectNeeded']);
+
+        // Exact 1536 bytes passes; 1537 bytes fails
+        $exact1536 = '/'.str_repeat('a', 1535);
+        self::assertSame(1536, strlen(CompileRoutes::normalizeRequestPath($exact1536)['normalized']));
+        $this->assertThrowsCode('path_too_long', static fn (): array => CompileRoutes::normalizeRequestPath('/'.str_repeat('a', 1536)));
 
         $this->assertThrowsCode('invalid_cms_segment', static fn (): string => CompileRoutes::normalizeCmsSegment(''));
         $this->assertThrowsCode('invalid_cms_segment', static fn (): string => CompileRoutes::normalizeCmsSegment('bad/slug'));
@@ -68,34 +82,48 @@ final class CompileRoutesTest extends TestCase
             'team' => ['ru' => $this->pageRevision('team', 'ru', 'about', 'team')],
         ];
 
-        $map = $compiler->handle($this->scope(), $nodes, new RouteContributions(generation: 1, canonicalDomain: 'example.com'));
+        $map = $compiler->handle($this->ctx(), $nodes, new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'));
         $paths = array_map(static fn (RouteEntry $e): string => $e->normalizedPath, $map->entries);
         self::assertSame(['/', '/about', '/about/team'], $paths);
         self::assertCount(3, $map->sitemap);
 
+        // Cross-locale path collision
+        $this->assertThrowsCode('cross_locale_path_conflict', fn (): RouteMap => $compiler->compileDocumentRoutes(
+            $this->ctx(),
+            [],
+            new RouteContributions(
+                releaseNo: 1,
+                canonicalDomain: 'example.com',
+                entries: [
+                    new RouteContribution('ru', '/about', 'cms.page', 'doc-ru', kind: 'canonical'),
+                    new RouteContribution('en', '/about', 'cms.page', 'doc-en', kind: 'canonical'),
+                ],
+            ),
+        ));
+
         // Reserved prefix collision
         $this->assertThrowsCode('reserved_prefix_conflict', fn (): RouteMap => $compiler->handle(
-            $this->scope(),
+            $this->ctx(),
             ['bad' => ['ru' => $this->pageRevision('bad', 'ru', null, 'admin')]],
-            new RouteContributions(generation: 1, canonicalDomain: 'example.com'),
+            new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'),
         ));
 
         // Duplicate route collision
         $this->assertThrowsCode('route_conflict', fn (): RouteMap => $compiler->handle(
-            $this->scope(),
+            $this->ctx(),
             [
                 'p1' => ['ru' => $this->pageRevision('p1', 'ru', null, 'dup')],
                 'p2' => ['ru' => $this->pageRevision('p2', 'ru', null, 'dup')],
             ],
-            new RouteContributions(generation: 1, canonicalDomain: 'example.com'),
+            new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'),
         ));
 
         // Redirect cycle
         $this->assertThrowsCode('redirect_cycle', fn (): RouteMap => $compiler->handle(
-            $this->scope(),
+            $this->ctx(),
             [],
             new RouteContributions(
-                generation: 1,
+                releaseNo: 1,
                 canonicalDomain: 'example.com',
                 entries: [
                     new RouteContribution('ru', '/a', 'ext', 't1', kind: 'redirect', redirectToPath: '/b'),
@@ -103,12 +131,36 @@ final class CompileRoutesTest extends TestCase
                 ],
             ),
         ));
+
+        // Gone entry compiles as non-indexable gone
+        $goneMap = $compiler->compileDocumentRoutes(
+            $this->ctx(),
+            [],
+            new RouteContributions(
+                releaseNo: 1,
+                canonicalDomain: 'example.com',
+                goneEntries: [['path' => '/retired', 'locale' => 'ru', 'owner' => 'cms.page', 'target' => 'old-doc']],
+            ),
+        );
+        self::assertCount(1, $goneMap->entries);
+        self::assertSame('gone', $goneMap->entries[0]->kind);
+        self::assertFalse($goneMap->entries[0]->indexable);
     }
 
     private function pageRevision(string $nodeId, string $locale, ?string $parentId, string $slug): Revision
     {
+        $legacyScope = new SiteScope(
+            '01950000-0000-7000-8000-000000000001',
+            '01950000-0000-7000-8000-000000000010',
+            null,
+            '01950000-0000-7000-8000-000000000100',
+            'ru',
+            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
+            1,
+        );
+
         return new Revision(
-            key: new RevisionKey(new DocumentKey($this->scope(), $nodeId, $locale), 1),
+            key: new RevisionKey(new DocumentKey($legacyScope, $nodeId, $locale), 1),
             format: 1,
             schemaVersion: 1,
             kind: NodeKind::Page,
@@ -131,8 +183,8 @@ final class CompileRoutesTest extends TestCase
         }
     }
 
-    private function scope(): SiteScope
+    private function ctx(): ExecutionContext
     {
-        return $this->scope ?? throw new \LogicException('Fixture not initialized.');
+        return $this->ctx ?? throw new \LogicException('Fixture not initialized.');
     }
 }

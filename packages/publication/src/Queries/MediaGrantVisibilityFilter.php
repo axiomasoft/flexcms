@@ -6,7 +6,7 @@ namespace FlexCMS\Publication\Queries;
 
 use FlexCMS\Media\Publication\PlacementVisibilityService;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ContentBridge;
 
 /**
  * Evaluates live media grant visibility against both the pinned manifest entry
@@ -23,7 +23,10 @@ final readonly class MediaGrantVisibilityFilter
     public function indexManifestGrantsByPlacement(Manifest $manifest): array
     {
         $out = [];
-        foreach ($manifest->grants as $grant) {
+        foreach ($manifest->placements as $grant) {
+            if (! is_array($grant)) {
+                continue;
+            }
             $loc = (string) ($grant['locale'] ?? $manifest->locale);
             $nodeId = (string) ($grant['nodeId'] ?? '');
             $locHash = (string) ($grant['locationHash'] ?? '');
@@ -44,7 +47,7 @@ final readonly class MediaGrantVisibilityFilter
      * @return array{src: string, alt: string, width: int, height: int}|null
      */
     public function resolveVisibleImage(
-        SiteScope $scope,
+        object $scope,
         Manifest $manifest,
         string $locale,
         string $nodeId,
@@ -80,7 +83,7 @@ final readonly class MediaGrantVisibilityFilter
     /**
      * @param  array<string, mixed>  $grantEntry
      */
-    public function isGrantLivePermitted(SiteScope $scope, Manifest $manifest, array $grantEntry): bool
+    public function isGrantLivePermitted(object $scope, Manifest $manifest, array $grantEntry): bool
     {
         $grantId = (string) ($grantEntry['grantId'] ?? '');
         $version = (int) ($grantEntry['version'] ?? 1);
@@ -93,7 +96,10 @@ final readonly class MediaGrantVisibilityFilter
         }
 
         $inPinnedManifest = false;
-        foreach ($manifest->grants as $mg) {
+        foreach ($manifest->placements as $mg) {
+            if (! is_array($mg)) {
+                continue;
+            }
             if (
                 ($mg['grantId'] ?? null) === $grantId
                 && (int) ($mg['version'] ?? 0) === $version
@@ -112,11 +118,12 @@ final readonly class MediaGrantVisibilityFilter
             return false;
         }
 
-        return app(PlacementVisibilityService::class)->isPublishedPlacementActive(
-            scope: $scope,
-            placementId: $grantId,
-            version: $version,
-            fileId: $fileRef,
+        return ContentBridge::isPlacementActive(
+            app(PlacementVisibilityService::class),
+            $scope,
+            $grantId,
+            $version,
+            $fileRef,
         );
     }
 }

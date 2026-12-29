@@ -4,57 +4,80 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Redirects;
 
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ScopeContext;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
- * Persistence adapter over `pub_redirects` (site-scoped manual redirects).
+ * Persistence adapter over DDL-04 `pub_redirects` (site & locale scoped redirects).
  */
 final class RedirectRepository
 {
-    /** @return ?array{sourcePath: string, targetUrl: ?string, statusCode: int, active: bool, note: ?string} */
-    public function findActive(SiteScope $scope, string $sourcePath): ?array
-    {
-        $row = DB::table('pub_redirects')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->where('source_path', $sourcePath)
-            ->where('active', true)
-            ->first(['source_path', 'target_url', 'status_code', 'active', 'note']);
+    public function __construct(
+        private readonly ?ConnectionInterface $connection = null,
+    ) {}
 
-        if ($row === null || ! is_string($row->source_path) || ! is_int($row->status_code)) {
+    private function db(): ConnectionInterface
+    {
+        return $this->connection ?? DB::connection();
+    }
+
+    /** @return ?array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool} */
+    public function findActive(object $scope, string $sourcePath, ?string $locale = null): ?array
+    {
+        $ctx = ScopeContext::from($scope);
+        $loc = $locale ?? $ctx->locale;
+
+        $row = $this->db()->table('pub_redirects')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->siteId)
+            ->where('locale', $loc)
+            ->where('source_path', $sourcePath)
+            ->where('is_active', true)
+            ->first(['id', 'locale', 'source_path', 'target_path', 'status_code', 'is_active']);
+
+        if ($row === null || ! is_string($row->source_path) || ! is_numeric($row->status_code)) {
             return null;
         }
 
         return [
+            'id' => is_string($row->id) ? $row->id : '',
+            'locale' => is_string($row->locale) ? $row->locale : $loc,
             'sourcePath' => $row->source_path,
-            'targetUrl' => is_string($row->target_url) ? $row->target_url : null,
-            'statusCode' => $row->status_code,
-            'active' => (bool) $row->active,
-            'note' => is_string($row->note) ? $row->note : null,
+            'targetPath' => is_string($row->target_path) ? $row->target_path : '',
+            'statusCode' => (int) $row->status_code,
+            'active' => (bool) $row->is_active,
         ];
     }
 
-    /** @return list<array{sourcePath: string, targetUrl: ?string, statusCode: int, active: bool, note: ?string}> */
-    public function listAll(SiteScope $scope): array
+    /** @return list<array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}> */
+    public function listAll(object $scope, ?string $locale = null): array
     {
-        $rows = DB::table('pub_redirects')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
-            ->orderBy('source_path')
-            ->get(['source_path', 'target_url', 'status_code', 'active', 'note']);
+        $ctx = ScopeContext::from($scope);
+        $query = $this->db()->table('pub_redirects')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->siteId);
+
+        if ($locale !== null) {
+            $query->where('locale', $locale);
+        }
+
+        $rows = $query->orderBy('locale')->orderBy('source_path')
+            ->get(['id', 'locale', 'source_path', 'target_path', 'status_code', 'is_active']);
 
         $out = [];
         foreach ($rows as $row) {
-            if (! is_string($row->source_path) || ! is_int($row->status_code)) {
+            if (! is_string($row->source_path) || ! is_numeric($row->status_code)) {
                 continue;
             }
             $out[] = [
+                'id' => is_string($row->id) ? $row->id : '',
+                'locale' => is_string($row->locale) ? $row->locale : $ctx->locale,
                 'sourcePath' => $row->source_path,
-                'targetUrl' => is_string($row->target_url) ? $row->target_url : null,
-                'statusCode' => $row->status_code,
-                'active' => (bool) $row->active,
-                'note' => is_string($row->note) ? $row->note : null,
+                'targetPath' => is_string($row->target_path) ? $row->target_path : '',
+                'statusCode' => (int) $row->status_code,
+                'active' => (bool) $row->is_active,
             ];
         }
 
@@ -62,36 +85,47 @@ final class RedirectRepository
     }
 
     public function upsert(
-        SiteScope $scope,
+        object $scope,
         string $sourcePath,
-        ?string $targetUrl,
+        string $targetPath,
         int $statusCode = 301,
         bool $active = true,
-        ?string $note = null,
+        ?string $locale = null,
     ): void {
-        $now = now();
-        DB::table('pub_redirects')->updateOrInsert(
+        $ctx = ScopeContext::from($scope);
+        $loc = $locale ?? $ctx->locale;
+
+        $this->db()->statement(
+            'INSERT INTO pub_redirects
+                (id, installation_id, site_id, locale, source_path, target_path, status_code, is_active, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
+             ON CONFLICT (installation_id, site_id, locale, source_path)
+             DO UPDATE SET
+                target_path = EXCLUDED.target_path,
+                status_code = EXCLUDED.status_code,
+                is_active = EXCLUDED.is_active',
             [
-                'installation_id' => $scope->installationId,
-                'site_id' => $scope->siteId,
-                'source_path' => $sourcePath,
-            ],
-            [
-                'target_url' => $statusCode === 410 ? null : $targetUrl,
-                'status_code' => $statusCode,
-                'active' => $active,
-                'note' => $note,
-                'updated_at' => $now,
-                'created_at' => $now,
+                (string) Str::uuid7(),
+                $ctx->installationId,
+                $ctx->siteId,
+                $loc,
+                $sourcePath,
+                $statusCode === 410 ? '' : $targetPath,
+                $statusCode,
+                $active ? 'true' : 'false',
             ],
         );
     }
 
-    public function delete(SiteScope $scope, string $sourcePath): void
+    public function delete(object $scope, string $sourcePath, ?string $locale = null): void
     {
-        DB::table('pub_redirects')
-            ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+        $ctx = ScopeContext::from($scope);
+        $loc = $locale ?? $ctx->locale;
+
+        $this->db()->table('pub_redirects')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->siteId)
+            ->where('locale', $loc)
             ->where('source_path', $sourcePath)
             ->delete();
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Filament;
 
 use BackedEnum;
+use CoreX\Context\ExecutionContext;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -18,11 +19,9 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use FlexCMS\Publication\Redirects\RedirectManager;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
-use FlexCMS\Sites\SiteScope;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 
-final class RedirectsPage extends Page implements HasTable, RequiresSiteRight
+final class RedirectsPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
@@ -64,24 +63,27 @@ final class RedirectsPage extends Page implements HasTable, RequiresSiteRight
                 ->icon(Heroicon::OutlinedPlus)
                 ->schema([
                     TextInput::make('source_path')->label('Source path')->placeholder('/old-path')->required(),
-                    TextInput::make('target_url')->label('Target URL')->placeholder('/new-path'),
+                    TextInput::make('target_path')->label('Target path')->placeholder('/new-path'),
                     Select::make('status_code')->label('Status')->options([
                         301 => '301 Permanent',
                         302 => '302 Temporary',
+                        307 => '307 Temporary',
+                        308 => '308 Permanent',
                         410 => '410 Gone',
                     ])->default(301)->required(),
                     Toggle::make('active')->label('Active')->default(true),
-                    TextInput::make('note')->label('Note'),
                 ])
                 ->action(function (array $data): void {
-                    $scope = app(SiteScope::class);
+                    if (! app()->bound(ExecutionContext::class)) {
+                        return;
+                    }
+                    $scope = app(ExecutionContext::class);
                     app(RedirectManager::class)->save(
                         scope: $scope,
                         sourcePath: is_string($data['source_path'] ?? null) ? $data['source_path'] : '',
-                        targetUrl: is_string($data['target_url'] ?? null) ? $data['target_url'] : null,
+                        targetPath: is_string($data['target_path'] ?? null) ? $data['target_path'] : null,
                         statusCode: is_int($data['status_code'] ?? null) ? $data['status_code'] : (is_string($data['status_code'] ?? null) ? (int) $data['status_code'] : 301),
                         active: (bool) ($data['active'] ?? true),
-                        note: is_string($data['note'] ?? null) ? $data['note'] : null,
                     );
                     Notification::make()->success()->title('Redirect saved')->send();
                 }),
@@ -94,10 +96,9 @@ final class RedirectsPage extends Page implements HasTable, RequiresSiteRight
             ->records(fn (): array => $this->loadRows())
             ->columns([
                 TextColumn::make('sourcePath')->label('Source')->copyable()->searchable(),
-                TextColumn::make('targetUrl')->label('Target')->default('—'),
+                TextColumn::make('targetPath')->label('Target')->default('—'),
                 TextColumn::make('statusCode')->label('Status')->badge(),
                 IconColumn::make('active')->label('Active')->boolean(),
-                TextColumn::make('note')->label('Note')->default('—'),
             ])
             ->recordActions([
                 Action::make('delete')
@@ -106,9 +107,12 @@ final class RedirectsPage extends Page implements HasTable, RequiresSiteRight
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (array $record): void {
+                        if (! app()->bound(ExecutionContext::class)) {
+                            return;
+                        }
                         $sourcePath = $record['sourcePath'] ?? '';
                         if (is_string($sourcePath) && $sourcePath !== '') {
-                            app(RedirectManager::class)->remove(app(SiteScope::class), $sourcePath);
+                            app(RedirectManager::class)->remove(app(ExecutionContext::class), $sourcePath);
                             Notification::make()->success()->title('Redirect deleted')->send();
                         }
                     }),
@@ -116,16 +120,16 @@ final class RedirectsPage extends Page implements HasTable, RequiresSiteRight
             ->emptyStateHeading('No redirects configured');
     }
 
-    /** @return array<string, array{sourcePath: string, targetUrl: ?string, statusCode: int, active: bool, note: ?string}> */
+    /** @return array<string, array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}> */
     private function loadRows(): array
     {
-        if (! app()->bound(SiteScope::class)) {
+        if (! app()->bound(ExecutionContext::class)) {
             return [];
         }
 
         $rows = [];
-        foreach (app(RedirectManager::class)->all(app(SiteScope::class)) as $item) {
-            $rows[$item['sourcePath']] = $item;
+        foreach (app(RedirectManager::class)->all(app(ExecutionContext::class)) as $item) {
+            $rows[$item['locale'].':'.$item['sourcePath']] = $item;
         }
 
         return $rows;

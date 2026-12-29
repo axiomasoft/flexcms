@@ -6,15 +6,15 @@ namespace FlexCMS\Publication\Cache;
 
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ScopeContext;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Persistent generation-keyed safe page cache backed by Laravel Cache Repository (C4).
- * Keys entries by (installation, site, epoch, generation, path, locale) with bounded TTL
- * and atomic generation pointer switching so cached structural entries survive PHP-FPM requests.
+ * Persistent release-keyed safe page cache backed by Laravel Cache Repository.
+ * Keys entries by (installation, site, epoch, release_no, path, locale) with bounded TTL
+ * and atomic release pointer switching so cached structural entries survive PHP-FPM requests.
  */
 final class LaravelPageCache implements PageCache
 {
@@ -34,55 +34,53 @@ final class LaravelPageCache implements PageCache
     ) {}
 
     /**
-     * Builds a deterministic cache key scoped to (installation, site, epoch, generation, path, locale).
+     * Builds a deterministic cache key scoped to (installation, site, epoch, release_no, path, locale).
      */
     public static function buildKey(
-        SiteScope $scope,
-        int $generation,
+        object $scope,
+        int $releaseNo,
         string $path,
         string $locale,
         string $representation = 'html',
         int $contractVersion = 1,
     ): string {
-        $physicalScope = sprintf(
-            '%s:%s:%d:%s',
-            $scope->physical->deploymentId,
-            $scope->physical->bindingId,
-            $scope->physical->bindingGeneration,
-            $scope->physical->accountIncarnation,
-        );
-        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
-        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
+        $ctx = ScopeContext::from($scope);
 
         return 'pub:page:'.CanonicalJson::hash([
-            $physicalScope,
-            $scope->installationId,
-            $scope->siteId,
-            $scope->physical->restoreEpoch,
-            $generation,
+            $ctx->physicalKey(),
+            $ctx->installationId,
+            $ctx->siteId,
+            $ctx->restoreEpoch,
+            $releaseNo,
             $path,
             $locale,
-            $channel,
+            $ctx->channel,
             $representation,
             $contractVersion,
         ]);
     }
 
-    /**
-     * Atomically switches the active generation pointer for a site scope.
-     * Existing entries under previous generations become unreachable immediately without mass deletes.
-     */
-    public function switchGeneration(SiteScope $scope, int $generation): void
+    public function switchRelease(object $scope, int $releaseNo): void
     {
         $ttl = $this->boundedTtl();
-        $this->store()->put($this->generationPointerKey($scope), $generation, $ttl);
+        $this->store()->put($this->releasePointerKey($scope), $releaseNo, $ttl);
     }
 
-    public function activeGeneration(SiteScope $scope): ?int
+    public function activeRelease(object $scope): ?int
     {
-        $value = $this->store()->get($this->generationPointerKey($scope));
+        $value = $this->store()->get($this->releasePointerKey($scope));
 
         return is_int($value) ? $value : null;
+    }
+
+    public function switchGeneration(object $scope, int $generation): void
+    {
+        $this->switchRelease($scope, $generation);
+    }
+
+    public function activeGeneration(object $scope): ?int
+    {
+        return $this->activeRelease($scope);
     }
 
     public function get(string $key): ?array
@@ -124,12 +122,14 @@ final class LaravelPageCache implements PageCache
         $this->localKeys = [];
     }
 
-    private function generationPointerKey(SiteScope $scope): string
+    private function releasePointerKey(object $scope): string
     {
-        return 'pub:gen-ptr:'.CanonicalJson::hash([
-            $scope->installationId,
-            $scope->siteId,
-            $scope->physical->restoreEpoch,
+        $ctx = ScopeContext::from($scope);
+
+        return 'pub:rel-ptr:'.CanonicalJson::hash([
+            $ctx->installationId,
+            $ctx->siteId,
+            $ctx->restoreEpoch,
         ]);
     }
 

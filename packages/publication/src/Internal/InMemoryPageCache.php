@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Internal;
 
 use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Sites\SiteScope;
 
 final class InMemoryPageCache implements PageCache
 {
@@ -13,36 +12,28 @@ final class InMemoryPageCache implements PageCache
     private array $entries = [];
 
     public static function buildKey(
-        SiteScope $scope,
+        object $scope,
         string $locale,
-        int $generation,
+        int $releaseNo,
         string $releaseDigest,
         string $themeDigest,
-        string $nodeId,
+        string $documentId,
         string $representation = 'html',
         int $contractVersion = 1,
     ): string {
-        $physicalScope = sprintf(
-            '%s:%s:%d:%s',
-            $scope->physical->deploymentId,
-            $scope->physical->bindingId,
-            $scope->physical->bindingGeneration,
-            $scope->physical->accountIncarnation,
-        );
-        $rawChannel = is_array($scope->channel) ? ($scope->channel['channel'] ?? null) : null;
-        $channel = is_string($rawChannel) ? $rawChannel : 'cms';
+        $ctx = ScopeContext::from($scope);
 
         return 'pub:'.CanonicalJson::hash([
-            $physicalScope,
-            $scope->installationId,
-            $scope->siteId,
-            $scope->physical->restoreEpoch,
+            $ctx->physicalKey(),
+            $ctx->installationId,
+            $ctx->siteId,
+            $ctx->restoreEpoch,
             $locale,
-            $channel,
-            $generation,
+            $ctx->channel,
+            $releaseNo,
             $releaseDigest,
             $themeDigest,
-            $nodeId,
+            $documentId,
             $representation,
             $contractVersion,
         ]);

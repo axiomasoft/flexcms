@@ -4,28 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use FlexCMS\Publication\Cache\LaravelPageCache;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(LaravelPageCache::class)]
 final class LaravelPageCacheTest extends TestCase
 {
-    public function test_generation_keyed_put_get_has_keys_and_clear(): void
+    public function test_release_keyed_put_get_has_keys_and_clear(): void
     {
         $repo = new Repository(new ArrayStore);
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
         $scope = $this->scope('site-a', str_repeat('a', 64));
 
-        $key = LaravelPageCache::buildKey($scope, generation: 1, path: '/about', locale: 'ru');
+        $key = LaravelPageCache::buildKey($scope, releaseNo: 1, path: '/about', locale: 'ru');
         self::assertFalse($cache->has($key));
         self::assertNull($cache->get($key));
 
-        $payload = ['html' => '<h1>About</h1>', 'etag' => 'W/"g1"'];
+        $payload = ['html' => '<h1>About</h1>', 'etag' => 'W/"r1"'];
         $cache->put($key, $payload);
 
         self::assertTrue($cache->has($key));
@@ -37,12 +38,12 @@ final class LaravelPageCacheTest extends TestCase
         self::assertSame([], $cache->keys());
     }
 
-    public function test_keys_are_isolated_across_generation_site_epoch_locale_and_channel(): void
+    public function test_keys_are_isolated_across_release_site_epoch_locale_and_channel(): void
     {
-        $siteA = $this->scope('site-a', str_repeat('a', 64), ['channel' => 'web']);
-        $siteB = $this->scope('site-b', str_repeat('a', 64), ['channel' => 'web']);
-        $siteAEpoch2 = $this->scope('site-a', str_repeat('b', 64), ['channel' => 'web']);
-        $siteAMobile = $this->scope('site-a', str_repeat('a', 64), ['channel' => 'mobile']);
+        $siteA = $this->scope('site-a', str_repeat('a', 64), 'web');
+        $siteB = $this->scope('site-b', str_repeat('a', 64), 'web');
+        $siteAEpoch2 = $this->scope('site-a', str_repeat('b', 64), 'web');
+        $siteAMobile = $this->scope('site-a', str_repeat('a', 64), 'mobile');
 
         $base = LaravelPageCache::buildKey($siteA, 1, '/', 'ru');
         self::assertSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'ru'));
@@ -54,41 +55,37 @@ final class LaravelPageCacheTest extends TestCase
         self::assertNotSame($base, LaravelPageCache::buildKey($siteA, 1, '/', 'ru', 'json'));
     }
 
-    public function test_switch_generation_advances_active_pointer_without_touching_other_sites(): void
+    public function test_switch_release_advances_active_pointer_without_touching_other_sites(): void
     {
         $repo = new Repository(new ArrayStore);
         $cache = new LaravelPageCache($repo, ttlSeconds: 600);
         $siteA = $this->scope('site-a', str_repeat('a', 64));
         $siteB = $this->scope('site-b', str_repeat('a', 64));
 
-        self::assertNull($cache->activeGeneration($siteA));
-        self::assertNull($cache->activeGeneration($siteB));
+        self::assertNull($cache->activeRelease($siteA));
+        self::assertNull($cache->activeRelease($siteB));
 
-        $cache->switchGeneration($siteA, 4);
-        $cache->switchGeneration($siteB, 9);
+        $cache->switchRelease($siteA, 4);
+        $cache->switchRelease($siteB, 9);
 
-        self::assertSame(4, $cache->activeGeneration($siteA));
-        self::assertSame(9, $cache->activeGeneration($siteB));
+        self::assertSame(4, $cache->activeRelease($siteA));
+        self::assertSame(9, $cache->activeRelease($siteB));
 
-        $cache->switchGeneration($siteA, 5);
-        self::assertSame(5, $cache->activeGeneration($siteA));
-        self::assertSame(9, $cache->activeGeneration($siteB));
+        $cache->switchRelease($siteA, 5);
+        self::assertSame(5, $cache->activeRelease($siteA));
+        self::assertSame(9, $cache->activeRelease($siteB));
     }
 
-    /** @param array<string, mixed>|null $channel */
-    private function scope(string $siteId, string $epoch, ?array $channel = null): SiteScope
+    private function scope(string $siteId, string $epoch, string $channel = 'web'): ExecutionContext
     {
-        $binding = new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', $epoch);
-
-        return new SiteScope(
+        return new ExecutionContext(
             installationId: 'inst-1',
-            accountId: 'acc-1',
-            workspaceId: null,
-            siteId: $siteId,
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', $siteId),
             locale: 'ru',
-            physical: $binding,
-            version: 1,
             channel: $channel,
+            restoreEpoch: $epoch,
         );
     }
 }

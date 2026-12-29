@@ -7,24 +7,23 @@ namespace FlexCMS\Publication;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\FallbackRequest;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublicationCandidate;
+use FlexCMS\Publication\Data\ReleaseCandidate;
 use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CandidateStore;
 use FlexCMS\Publication\Internal\CanonicalJson;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 /**
  * Prepares a strictly bounded fallback PublicationCandidate when an administrator disables
@@ -37,7 +36,7 @@ use FlexCMS\Sites\Viewer;
 final class PrepareExtensionFallback
 {
     public function __construct(
-        private readonly GenerationRepository $generations,
+        private readonly ReleaseRepository $releases,
         private readonly DocumentRepository $documentRows,
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
@@ -45,40 +44,41 @@ final class PrepareExtensionFallback
     ) {}
 
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         FallbackRequest $request,
         int $ttlSeconds = 300,
-    ): PublicationCandidate {
+    ): ReleaseCandidate {
+        $ctx = ScopeContext::from($scope);
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'extensions_disable');
         $permVersion = $this->authorizer->snapshotPermissionVersion($scope, $viewer, 'extensions_disable');
 
-        $head = $this->generations->head($scope);
-        if ($head->generation === null || $head->generation !== $request->expectedGeneration) {
+        $head = $this->releases->head($scope);
+        if ($head->releaseNo === null || $head->releaseNo !== $request->expectedReleaseNo) {
             throw new PublicationException(
                 'head_changed',
                 409,
                 sprintf(
-                    'Expected head g%d for extension fallback, got %s.',
-                    $request->expectedGeneration,
+                    'Expected head r%d for extension fallback, got %s.',
+                    $request->expectedReleaseNo,
                     $head->label() ?? 'null',
                 ),
             );
         }
 
-        $active = $this->generations->load($scope, $head);
+        $active = $this->releases->load($scope, $head);
         if (! $active instanceof Manifest) {
-            throw new PublicationException('generation_not_found', 404, 'Active manifest missing.');
+            throw new PublicationException('release_not_found', 404, 'Active manifest missing.');
         }
 
-        // Load unchanged revisions FIRST so we can verify the package actually owns published placements (T11-R1-15).
         $revs = [];
         $revHashes = [];
-        foreach ($active->nodes as $nodeId => $locales) {
+        foreach ($active->documents as $nodeId => $locales) {
             foreach ($locales as $locale => $revNum) {
-                $rev = $this->documentRows->read(
+                $rev = ContentBridge::readRevision(
+                    $this->documentRows,
                     $scope,
-                    new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $revNum),
+                    new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $revNum),
                 );
                 $revs[$nodeId][$locale] = $rev;
                 $revHashes[$nodeId][$locale] = $rev->documentHash;
@@ -118,14 +118,13 @@ final class PrepareExtensionFallback
             );
         }
 
-        $nextGen = $active->generation + 1;
+        $nextReleaseNo = $active->releaseNo + 1;
 
-        // Re-tag routes to nextGen without changing ANY route path/owner/target/kind/indexable!
         $nextRoutes = array_map(
             static fn (RouteEntry $r): RouteEntry => new RouteEntry(
                 siteId: $r->siteId,
                 locale: $r->locale,
-                generation: $nextGen,
+                releaseNo: $nextReleaseNo,
                 normalizedPath: $r->normalizedPath,
                 owner: $r->owner,
                 target: $r->target,
@@ -138,20 +137,19 @@ final class PrepareExtensionFallback
         $fallbackPackages = $active->fallbackPackages;
         $fallbackPackages[$request->package] = $request->fallbackVariant;
 
-        // Node revisions, snapshots, grants, theme, release, assets, pins, and route metadata remain IDENTICAL!
         $nextManifest = Manifest::create(
             installationId: $active->installationId,
             siteId: $active->siteId,
             locale: $active->locale,
-            generation: $nextGen,
-            baseGeneration: $active->generation,
+            releaseNo: $nextReleaseNo,
+            baseReleaseNo: $active->releaseNo,
             release: $active->release,
             theme: $active->theme,
-            nodes: $active->nodes,
+            documents: $active->documents,
             routes: $nextRoutes,
             snapshots: $active->snapshots,
             activeExtensions: $active->activeExtensions,
-            grants: $active->grants,
+            placements: $active->placements,
             assets: $active->assets,
             fallbackPackages: $fallbackPackages,
             lockedValues: $active->lockedValues,
@@ -166,7 +164,7 @@ final class PrepareExtensionFallback
             $scope,
             $viewer,
             new BeforeAfter(
-                baseGeneration: $active->generation,
+                baseGeneration: $active->releaseNo,
                 beforeRevisions: $revs,
                 afterRevisions: $revs,
                 lockedValuesByInstance: $active->lockedValues,
@@ -194,11 +192,11 @@ final class PrepareExtensionFallback
             routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $nextRoutes)),
         );
 
-        $candidateId = 'manifest-'.substr($nextManifest->manifestHash, 0, 16).'-g'.$nextGen;
-        $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-g'.$nextGen;
+        $candidateId = 'manifest-'.substr($nextManifest->manifestHash, 0, 16).'-r'.$nextReleaseNo;
+        $impactRef = 'impact-'.substr($impact->impactHash, 0, 16).'-r'.$nextReleaseNo;
 
         $changeSet = new ChangeSet(
-            baseGeneration: $active->generation,
+            baseGeneration: $active->releaseNo,
             revisions: [],
             theme: $active->theme,
             release: $active->release,
@@ -212,10 +210,10 @@ final class PrepareExtensionFallback
             supportedLocales: $active->supportedLocales,
         );
 
-        $inputHash = PreparePublication::computeInputHash(
+        $inputHash = PrepareRelease::computeInputHash(
             scope: $scope,
             purpose: 'extension_fallback',
-            baseGeneration: $active->generation,
+            baseReleaseNo: $active->releaseNo,
             revisions: [],
             impactRef: $impactRef,
             manifestRef: $candidateId,
@@ -223,16 +221,16 @@ final class PrepareExtensionFallback
 
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
-        $candidate = new PublicationCandidate(
+        $candidate = new ReleaseCandidate(
             candidateId: $candidateId,
             impactRef: $impactRef,
-            scope: $scope,
+            scope: $ctx,
             ownerId: $principal->principalId(),
             permissionVersion: $permVersion,
             release: $active->release,
             theme: $active->theme,
-            baseGeneration: $active->generation,
-            nextGeneration: $nextGen,
+            baseReleaseNo: $active->releaseNo,
+            nextReleaseNo: $nextReleaseNo,
             changeSet: $changeSet,
             manifest: $nextManifest,
             impact: $impact,

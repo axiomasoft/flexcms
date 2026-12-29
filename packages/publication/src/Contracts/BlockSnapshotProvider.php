@@ -6,8 +6,6 @@ namespace FlexCMS\Publication\Contracts;
 
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Extension contract allowing optional modules to participate in publication
@@ -21,7 +19,7 @@ interface BlockSnapshotProvider
     public function supportsSource(string $source): bool;
 
     /**
-     * Extracts collection name(s) required by this placement during PreparePublication / PanelChanges.
+     * Extracts collection name(s) required by this placement during PrepareRelease / PanelChanges.
      *
      * @return list<string>
      */
@@ -39,8 +37,8 @@ interface BlockSnapshotProvider
      * @return ?array{referenceInput: array<string, mixed>, entryMeta: array<string, mixed>}
      */
     public function planReference(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         Placement $placement,
         array $context,
     ): ?array;
@@ -52,8 +50,8 @@ interface BlockSnapshotProvider
      * @return ?list<array<string, mixed>>
      */
     public function loadGroupItems(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         Manifest $manifest,
         array $group,
     ): ?array;
@@ -65,8 +63,8 @@ interface BlockSnapshotProvider
      * @return ?array{block: array<string, mixed>, viewData: object, entities: array<string, array<string, mixed>>, requestCache: array<string, mixed>}
      */
     public function resolveLive(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         Placement $placement,
         array $context,
     ): ?array;
@@ -76,7 +74,7 @@ interface BlockSnapshotProvider
      *
      * @return ?array<string, mixed>
      */
-    public function prepareSnapshot(SiteScope $scope, Viewer $viewer, string $collection, ?Manifest $base): ?array;
+    public function prepareSnapshot(object $scope, object $viewer, string $collection, ?Manifest $base): ?array;
 
     /**
      * Schema default overrides for EffectiveValuesResolver (e.g. ['limit' => 6]).

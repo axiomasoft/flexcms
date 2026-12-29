@@ -16,7 +16,7 @@ final readonly class SchemaSets implements SchemaSetProvider
 
     public function __construct(
         ?string $migrationsPath = null,
-        private int $version = 1,
+        private int $version = 2,
         private string $package = PublicationModule::PACKAGE,
     ) {
         $this->migrationsPath = $migrationsPath ?? dirname(__DIR__, 2).'/database/migrations/tenant';
@@ -36,7 +36,7 @@ final readonly class SchemaSets implements SchemaSetProvider
                 lifecycle: SchemaLifecycle::Module,
                 prerequisiteSets: [
                     'packman/modules:tenant',
-                    'flexcms/sites:tenant',
+                    'flexcms/site:tenant',
                     'flexcms/content:tenant',
                     'flexcms/media:tenant',
                 ],

@@ -193,10 +193,16 @@ final readonly class PanelChanges
             }
         }
         // Recheck the exact historical grants through Publication. Never mint a replacement for a revoked use.
-        $grants = array_map(static fn (array $g): PreparedPlacement => new PreparedPlacement(
-            new PlacementRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
-            $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
-        ), $source->grants);
+        $grants = [];
+        foreach ($source->grants as $g) {
+            if (! is_array($g)) {
+                continue;
+            }
+            $grants[] = new PreparedPlacement(
+                new PlacementRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
+                $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
+            );
+        }
 
         $reservedSubtrees = app()->bound(ReservedSubtreeRegistry::class)
             ? app(ReservedSubtreeRegistry::class)->all()

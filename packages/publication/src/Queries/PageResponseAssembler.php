@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Queries;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\Placement;
@@ -14,11 +13,10 @@ use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Formatting\SafeRichTextRenderer;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Assembles ordered block DTOs, Blade BlockPresentations, entity maps, and
@@ -42,8 +40,8 @@ final readonly class PageResponseAssembler
      * }
      */
     public function assembleBlocks(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         Manifest $manifest,
         string $locale,
         string $nodeId,
@@ -271,7 +269,7 @@ final readonly class PageResponseAssembler
     /**
      * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>
      */
-    public function buildPinnedMenus(SiteScope $scope, Manifest $manifest, string $locale): array
+    public function buildPinnedMenus(object $scope, Manifest $manifest, string $locale): array
     {
         $canonicalPathByNode = [];
         foreach ($manifest->routes as $route) {
@@ -280,21 +278,22 @@ final readonly class PageResponseAssembler
             }
         }
 
-        $nonMenuIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
-        foreach ($this->documentRows->pageKeys($scope) as $pageKey) {
+        $nonMenuIds = array_fill_keys(ContentBridge::sectionIds($this->documentRows, $scope), true);
+        foreach (ContentBridge::pageKeys($this->documentRows, $scope) as $pageKey) {
             $nonMenuIds[$pageKey->nodeId] = true;
         }
 
         $links = [];
-        $nodeIds = array_keys($manifest->nodes);
+        $nodeIds = array_keys($manifest->documents);
         sort($nodeIds, SORT_STRING);
         foreach ($nodeIds as $nodeId) {
-            if (! isset($manifest->nodes[$nodeId][$locale]) || isset($nonMenuIds[$nodeId])) {
+            if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonMenuIds[$nodeId])) {
                 continue;
             }
-            $rev = $this->documentRows->read(
+            $rev = ContentBridge::readRevision(
+                $this->documentRows,
                 $scope,
-                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $manifest->nodes[$nodeId][$locale]),
+                new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
             );
             if (! $rev->body instanceof MenuBody) {
                 continue;

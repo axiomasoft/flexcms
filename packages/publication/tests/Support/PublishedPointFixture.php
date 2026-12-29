@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteKey;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 final class PublishedPointFixture
 {
@@ -14,32 +12,44 @@ final class PublishedPointFixture
 
     public int $closedReads = 0;
 
+    /** @var list<array{0: string, 1: string, 2: list<string>, 3: list<string>}> */
     public array $selections = [];
 
     public function __construct(
-        private readonly SiteKey $s1,
-        private readonly SiteKey $s2,
-        private readonly string $generation = 'g41',
+        private readonly object $s1,
+        private readonly object $s2,
+        private readonly string $release = 'r41',
     ) {}
 
-    /** Only the published snapshot can supply the address. No draft lookup. */
-    public function read(SiteScope $scope, array $ids, array $columns): array
+    /**
+     * Only the published snapshot can supply the address. No draft lookup.
+     *
+     * @param  list<string>  $ids
+     * @param  list<string>  $columns
+     * @return list<array<string, mixed>>
+     */
+    public function read(object $scope, array $ids, array $columns): array
     {
-        $first = $scope->key() == $this->s1;
-        if (! $first && $scope->key() != $this->s2) {
-            throw new Denied('hidden', 404);
+        $ctx = ScopeContext::from($scope);
+        $s1Ctx = ScopeContext::from($this->s1);
+        $s2Ctx = ScopeContext::from($this->s2);
+
+        $first = $ctx->installationId === $s1Ctx->installationId && $ctx->siteId === $s1Ctx->siteId;
+        $second = $ctx->installationId === $s2Ctx->installationId && $ctx->siteId === $s2Ctx->siteId;
+        if (! $first && ! $second) {
+            throw new \RuntimeException('hidden', 404);
         }
-        if ($this->generation !== 'g41') {
-            throw new Denied('unavailable', 503);
+        if ($this->release !== 'r41') {
+            throw new \RuntimeException('unavailable', 503);
         }
         if (in_array('internal', $columns, true)) {
             $this->closedReads++;
             throw new \LogicException('closed_column');
         }
         if ($columns !== ['id', 'title', 'address']) {
-            throw new Denied('invalid_input', 422);
+            throw new \RuntimeException('invalid_input', 422);
         }
-        $this->selections[] = [$scope->siteId, $this->generation, $ids, $columns];
+        $this->selections[] = [$ctx->siteId, $this->release, $ids, $columns];
         $row = $first
             ? ['id' => 'info1', 'title' => 'Пункт на площади', 'address' => 'Тестовая площадь, 1']
             : ['id' => 'info1', 'title' => 'Pier & Park', 'address' => '8 River Road'];

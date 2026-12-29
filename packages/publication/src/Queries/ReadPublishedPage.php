@@ -10,20 +10,19 @@ use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
-use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\PublicBlockPresenter;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Internal\CanonicalJson;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\Internal\ScopeContext;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -55,7 +54,7 @@ final class ReadPublishedPage
     private readonly ResolvePage $resolvePage;
 
     public function __construct(
-        private readonly GenerationRepository $generations,
+        private readonly ReleaseRepository $releases,
         private readonly DocumentRepository $documentRows,
         private readonly BlockRegistry $registry,
         private readonly PageCache $cache,
@@ -70,7 +69,7 @@ final class ReadPublishedPage
         $fieldPolicy = function_exists('app') && app()->bound(FieldPolicy::class) ? app(FieldPolicy::class) : null;
         $registry = $this->snapshotRegistry ?? (function_exists('app') && app()->bound(BlockSnapshotRegistry::class) ? app(BlockSnapshotRegistry::class) : null);
         $this->resolvePage = new ResolvePage(
-            generations: $this->generations,
+            releases: $this->releases,
             documentRows: $this->documentRows,
             registry: $this->registry,
             cache: $this->cache,
@@ -88,8 +87,8 @@ final class ReadPublishedPage
      * @return array<string, mixed>
      */
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        ?object $viewer,
         string $rawUri,
         string $requestHost = '',
     ): array {
@@ -100,10 +99,20 @@ final class ReadPublishedPage
         ));
     }
 
+    /**
+     * Renders an already-resolved PageView directly (zero extra DB reads or internal HTTP calls).
+     *
+     * @return array<string, mixed>
+     */
+    public function renderView(object $scope, PageView $view): array
+    {
+        return $this->render($scope, $view);
+    }
+
     /** @param Closure(array<string, mixed>): Response $respond */
     public function respond(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        ?object $viewer,
         string $rawUri,
         string $requestHost,
         Closure $respond,
@@ -186,14 +195,17 @@ final class ReadPublishedPage
     }
 
     /** @return array<string, mixed> */
-    private function render(SiteScope $scope, PageView $view): array
+    private function render(object $scope, PageView $view): array
     {
+        $ctx = ScopeContext::from($scope);
         if ($view->status === 301) {
             return [
                 'status' => 301,
                 'code' => $view->code,
                 'location' => $view->location,
                 'headers' => $view->headers,
+                'releaseNo' => $view->releaseNo,
+                'releaseLabel' => $view->releaseLabel,
                 'generation' => $view->generation,
                 'generationLabel' => $view->generationLabel,
                 'owner' => $view->owner,
@@ -222,7 +234,7 @@ final class ReadPublishedPage
                 .'<p><a href="/">Back to home</a></p>'
                 .'</section>';
             $html = $this->renderSiteLayout(
-                locale: $scope->locale,
+                locale: $ctx->locale,
                 canonicalUrl: '',
                 seo: ['title' => $errorTitle, 'index' => false],
                 styles: [],
@@ -232,7 +244,7 @@ final class ReadPublishedPage
                 theme: $view->theme !== '' ? $view->theme : 'agency',
                 generation: $view->generation,
                 blocks: [],
-                siteId: $scope->siteId,
+                siteId: $ctx->siteId,
                 tokens: [],
             );
             $out = [
@@ -244,6 +256,7 @@ final class ReadPublishedPage
                     'X-Frame-Options' => 'SAMEORIGIN',
                     'X-Robots-Tag' => 'noindex, nofollow',
                 ],
+                'releaseNo' => $view->releaseNo,
                 'generation' => $view->generation,
                 'html' => $html,
             ];
@@ -259,6 +272,7 @@ final class ReadPublishedPage
                 'status' => 200,
                 'code' => 'ok',
                 'headers' => $view->headers,
+                'releaseNo' => $view->releaseNo,
                 'generation' => $view->generation,
                 'generationLabel' => $view->generationLabel,
                 'owner' => $view->owner,
@@ -300,7 +314,7 @@ final class ReadPublishedPage
             theme: $view->theme,
             generation: $view->generation,
             blocks: $view->blocks,
-            siteId: $scope->siteId,
+            siteId: $ctx->siteId,
             tokens: $tokens,
         );
 

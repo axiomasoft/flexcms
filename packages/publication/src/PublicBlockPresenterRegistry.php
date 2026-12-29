@@ -8,7 +8,6 @@ use Closure;
 use FlexCMS\Publication\Contracts\PublicBlockPresenter;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Sites\SiteScope;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -44,7 +43,7 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
         return isset($this->byType[$blockType]);
     }
 
-    public function respond(SiteScope $site, PageView $page, Closure $next): Response
+    public function respond(object $site, PageView $page, Closure $next): Response
     {
         $pipeline = $next;
         foreach (array_reverse($this->activePresenters($page)) as $presenter) {
@@ -56,7 +55,7 @@ final class PublicBlockPresenterRegistry implements PublicBlockPresenter
     }
 
     /** @return list<BlockPresentation> */
-    public function present(SiteScope $site, PageView $page): array
+    public function present(object $site, PageView $page): array
     {
         $current = $page;
         $presentations = $page->presentations;

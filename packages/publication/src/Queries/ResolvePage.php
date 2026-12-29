@@ -4,53 +4,57 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use Closure;
+use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Access\Data\AccessDecision;
+use CoreX\Context\ExecutionContext;
+use CoreX\Operations\Invocation\Data\OperationContext;
+use CoreX\Operations\Invocation\LocalOperationExecutor;
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
-use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\Internal\ScopeContext;
 use FlexCMS\Publication\Redirects\RedirectManager;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Contracts\SiteDirectory;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
 use PDOException;
 
 /**
- * Single-head public page query (C2/C4/C5/C6/T13):
- * - Validates bound SiteScope, Viewer, and active site/module context on entry.
- * - Captures pub_heads ONCE per request and holds immutable manifest, release, and revisions.
- * - Delegates block planning to PageBlockHydrator, live media checks to
- *   MediaGrantVisibilityFilter, and response assembly to PageResponseAssembler.
+ * Single-head public page query — sole source of truth for PHP, Blade, and HTTP API v1
+ * (0 internal HTTP calls). Always reads `pub_release_heads` directly on origin.
  */
 final class ResolvePage
 {
-    private readonly PageBlockHydrator $hydrator;
+    private readonly ?PageBlockHydrator $hydrator;
 
     private readonly MediaGrantVisibilityFilter $mediaFilter;
 
-    private readonly PageResponseAssembler $assembler;
+    private readonly ?PageResponseAssembler $assembler;
 
+    /**
+     * @param  ?(Closure(ExecutionContext, string, string, int): ?array<string, mixed>)  $revisionLoader
+     */
     public function __construct(
-        private readonly GenerationRepository $generations,
-        private readonly DocumentRepository $documentRows,
-        private readonly BlockRegistry $registry,
-        private readonly PageCache $cache,
+        private readonly ReleaseRepository $releases,
+        private readonly ?DocumentRepository $documentRows = null,
+        private readonly ?BlockRegistry $registry = null,
+        private readonly ?PageCache $cache = null,
         private readonly ResolveField $resolveField = new ResolveField,
         private readonly ?ExtensionGate $extensionGate = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
@@ -58,20 +62,69 @@ final class ResolvePage
         private readonly ?CollectPageReferences $collectReferences = null,
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
+        private readonly ?Closure $revisionLoader = null,
+        private readonly ?AccessChecker $accessChecker = null,
     ) {
         $this->mediaFilter = new MediaGrantVisibilityFilter;
-        $this->hydrator = new PageBlockHydrator(
-            documentRows: $this->documentRows,
-            resolveField: $this->resolveField,
-            extensionGate: $this->extensionGate,
-            fieldPolicy: $this->fieldPolicy,
-        );
-        $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+        if ($this->documentRows instanceof DocumentRepository) {
+            $this->hydrator = new PageBlockHydrator(
+                documentRows: $this->documentRows,
+                resolveField: $this->resolveField,
+                extensionGate: $this->extensionGate,
+                fieldPolicy: $this->fieldPolicy,
+            );
+            $this->assembler = new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+        } else {
+            $this->hydrator = null;
+            $this->assembler = null;
+        }
     }
 
-    public function handle(SiteScope $scope, Viewer $viewer, PageRequest $request): PageView
+    /**
+     * Executes page resolution through `core/operations` (`LocalOperationExecutor`)
+     * enforcing default-deny authorization even in `ExecutionMode::LocalFastRead`.
+     *
+     * @param  ?(Closure(OperationContext, string, string): AccessDecision)  $policy
+     * @return array{decision: AccessDecision, status: int, data: array<string, mixed>|null, error: string|null, view: ?PageView}
+     */
+    public function executeOperation(
+        ExecutionContext $ctx,
+        OperationContext $opCtx,
+        PageRequest $request,
+        ?LocalOperationExecutor $executor = null,
+        ?Closure $policy = null,
+    ): array {
+        $checker = $this->accessChecker ?? (function_exists('app') && app()->bound(AccessChecker::class) ? app(AccessChecker::class) : null);
+        $exec = $executor ?? new LocalOperationExecutor($checker);
+
+        $resolvedView = null;
+        $result = $exec->executeRead(
+            context: $opCtx,
+            entityKey: 'pub.page',
+            action: 'read',
+            input: ['rawUri' => $request->rawUri, 'host' => $request->requestHost, 'representation' => $request->representation],
+            handler: function () use ($ctx, $opCtx, $request, &$resolvedView): array {
+                $resolvedView = $this->handle($ctx, $opCtx->principal, $request);
+
+                return $resolvedView->toProjection();
+            },
+            allowedFields: null,
+            policy: $policy,
+        );
+
+        return [
+            'decision' => $result['decision'],
+            'status' => $resolvedView instanceof PageView ? $resolvedView->status : $result['status'],
+            'data' => $result['data'],
+            'error' => $result['error'],
+            'view' => $resolvedView,
+        ];
+    }
+
+    public function handle(object $scope, ?object $viewer, PageRequest $request): PageView
     {
-        $this->authorizer->assertPublicReadContext($scope, $viewer);
+        $ctx = ScopeContext::from($scope);
+        $this->authorizer->assertPublicReadContext($ctx, $viewer);
 
         $baseHeaders = ['Cache-Control' => 'private, no-store'];
 
@@ -83,34 +136,38 @@ final class ResolvePage
 
         $normalizedPath = $norm['normalized'];
 
+        // Origin always reads `pub_release_heads` directly so lost outbox messages never yield stale heads.
         try {
-            $head = $this->generations->head($scope);
+            $head = $this->releases->head($ctx);
         } catch (QueryException|PDOException) {
             return new PageView(status: 503, code: 'head_unverified', headers: $baseHeaders);
         }
 
-        if ($head->generation === null) {
+        if ($head->releaseNo === null) {
             return new PageView(status: 404, code: 'not_published', headers: $baseHeaders);
         }
 
-        $pinnedGen = $head->generation;
+        $pinnedRel = $head->releaseNo;
 
         try {
-            $manifest = $this->generations->load($scope, $head);
+            $manifest = $this->releases->load($ctx, $head);
             if (! $manifest instanceof Manifest) {
                 return new PageView(
                     status: 404,
                     code: 'not_found',
                     headers: $baseHeaders,
-                    generation: $pinnedGen,
-                    generationLabel: 'g'.$pinnedGen,
+                    generation: $pinnedRel,
+                    generationLabel: 'r'.$pinnedRel,
                 );
             }
             $supportedLocales = $manifest->supportedLocales !== [] ? $manifest->supportedLocales : ['ru', 'en'];
-            $locale = CompileRoutes::detectLocale($normalizedPath, $scope->locale, $supportedLocales);
-            $route = $this->generations->resolveRoute($scope, $locale, $normalizedPath, $pinnedGen);
-            $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : $this->resolveCanonicalDomain($scope);
-            $domainAliases = $this->resolveDomainAliases($scope, $manifest, $canonicalDomain);
+            $locale = CompileRoutes::detectLocale($normalizedPath, $ctx->locale, $supportedLocales);
+            $route = $this->releases->resolveRoute($ctx, $locale, $normalizedPath, $pinnedRel);
+            $canonicalDomain = $manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : 'site.test';
+            $domainAliases = array_values(array_unique(array_filter(
+                array_map('strtolower', $manifest->domainAliases),
+                static fn (string $h): bool => $h !== '' && $h !== strtolower($canonicalDomain),
+            )));
         } catch (QueryException|PDOException) {
             return new PageView(status: 503, code: 'head_unverified', headers: $baseHeaders);
         }
@@ -118,43 +175,43 @@ final class ResolvePage
         if ($route === null) {
             try {
                 if (function_exists('app') && app()->bound(RedirectManager::class)) {
-                    $manual = app(RedirectManager::class)->match($scope, $normalizedPath);
+                    $manual = app(RedirectManager::class)->match($ctx, $normalizedPath, $locale);
                     if ($manual !== null) {
                         if ($manual['statusCode'] === 410) {
                             return new PageView(
                                 status: 410,
                                 code: 'gone',
                                 headers: $baseHeaders,
-                                generation: $pinnedGen,
-                                generationLabel: 'g'.$pinnedGen,
+                                generation: $pinnedRel,
+                                generationLabel: 'r'.$pinnedRel,
                             );
                         }
-                        if (is_string($manual['targetUrl']) && $manual['targetUrl'] !== '') {
-                            $target = str_starts_with($manual['targetUrl'], '/')
-                                ? 'https://'.strtolower($canonicalDomain).$manual['targetUrl']
-                                : $manual['targetUrl'];
+                        if ($manual['targetPath'] !== '') {
+                            $target = str_starts_with($manual['targetPath'], '/')
+                                ? 'https://'.strtolower($canonicalDomain).$manual['targetPath']
+                                : $manual['targetPath'];
 
                             return new PageView(
                                 status: $manual['statusCode'],
                                 code: 'manual_redirect',
                                 headers: $baseHeaders + ['Location' => $target],
-                                generation: $pinnedGen,
-                                generationLabel: 'g'.$pinnedGen,
+                                generation: $pinnedRel,
+                                generationLabel: 'r'.$pinnedRel,
                                 location: $target,
                             );
                         }
                     }
                 }
             } catch (QueryException|PDOException) {
-                // Fall through to 404 if pub_redirects table is not yet migrated.
+                // Fall through to 404 if pub_redirects table is unavailable.
             }
 
             return new PageView(
                 status: 404,
                 code: 'not_found',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
             );
         }
 
@@ -163,8 +220,8 @@ final class ResolvePage
                 status: 410,
                 code: 'gone',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
             );
         }
 
@@ -180,8 +237,8 @@ final class ResolvePage
                 status: 301,
                 code: 'redirect',
                 headers: $baseHeaders + ['Location' => $location],
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
                 owner: $route['owner'],
                 target: $route['target'],
                 location: $location,
@@ -195,8 +252,8 @@ final class ResolvePage
                 status: 301,
                 code: 'canonical_redirect',
                 headers: $baseHeaders + ['Location' => $location],
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
                 owner: $route['owner'],
                 target: $route['target'],
                 location: $location,
@@ -206,17 +263,98 @@ final class ResolvePage
         $canonicalPath = CompileRoutes::encodeCanonicalPath($normalizedPath);
         $canonicalUrl = 'https://'.$canonicalLower.$canonicalPath;
 
-        if ($route['owner'] !== 'cms.content') {
+        if ($route['owner'] !== 'cms.content' && $route['owner'] !== 'cms.page') {
             return new PageView(
                 status: 200,
                 code: 'ok',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
                 owner: $route['owner'],
                 target: $route['target'],
                 canonical: $canonicalUrl,
                 canonicalPath: $canonicalPath,
+            );
+        }
+
+        $docId = $route['target'];
+        $pageRevNum = $manifest->documents[$docId][$locale] ?? null;
+        if ($pageRevNum === null) {
+            return new PageView(
+                status: 404,
+                code: 'not_found',
+                headers: $baseHeaders,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
+            );
+        }
+
+        // Clean-slate v2 direct revision loader path (cms_revisions JSON documents, zero legacy DocumentRows dependency).
+        if ($this->revisionLoader instanceof Closure || ! $this->documentRows instanceof DocumentRepository || ! $this->registry instanceof BlockRegistry) {
+            $execCtx = $ctx->toExecutionContext();
+            $docPayload = $this->revisionLoader instanceof Closure
+                ? ($this->revisionLoader)($execCtx, $docId, $locale, $pageRevNum)
+                : $this->loadRevisionDocumentFromDb($execCtx, $docId, $locale, $pageRevNum);
+
+            if ($docPayload === null) {
+                return new PageView(
+                    status: 404,
+                    code: 'not_found',
+                    headers: $baseHeaders,
+                    generation: $pinnedRel,
+                    generationLabel: 'r'.$pinnedRel,
+                );
+            }
+
+            $seo = [];
+            if (is_array($docPayload['seo'] ?? null)) {
+                foreach ($docPayload['seo'] as $sk => $sv) {
+                    $seo[(string) $sk] = $sv;
+                }
+            }
+            $blocks = [];
+            if (is_array($docPayload['slots'] ?? null)) {
+                foreach ($docPayload['slots'] as $slotItems) {
+                    if (! is_array($slotItems)) {
+                        continue;
+                    }
+                    foreach ($slotItems as $item) {
+                        if (! is_array($item)) {
+                            continue;
+                        }
+                        $blocks[] = [
+                            'instance' => is_string($item['instance'] ?? null) ? $item['instance'] : '',
+                            'type' => is_string($item['type'] ?? null) ? $item['type'] : '',
+                            'schemaVersion' => is_int($item['schemaVersion'] ?? null) ? $item['schemaVersion'] : 1,
+                            'variant' => is_string($item['variant'] ?? null) ? $item['variant'] : 'default',
+                            'status' => 'ok',
+                            'fallbackActive' => false,
+                            'data' => is_array($item['overrides'] ?? null) ? $item['overrides'] : [],
+                        ];
+                    }
+                }
+            }
+
+            return new PageView(
+                status: 200,
+                code: 'ok',
+                headers: $baseHeaders,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
+                manifestHash: $manifest->manifestHash,
+                nodeId: $docId,
+                locale: $locale,
+                revision: $pageRevNum,
+                revisionLabel: 'r'.$pageRevNum,
+                owner: $route['owner'],
+                target: $docId,
+                canonical: $canonicalUrl,
+                canonicalPath: $canonicalPath,
+                seo: $seo,
+                release: $manifest->release,
+                theme: $manifest->theme,
+                blocks: $blocks,
+                pinnedManifestAssets: $manifest->assets,
             );
         }
 
@@ -226,8 +364,8 @@ final class ResolvePage
                 status: 503,
                 code: 'release_unavailable',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
             );
         }
 
@@ -237,20 +375,8 @@ final class ResolvePage
                 status: 503,
                 code: 'release_checksum_mismatch',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
-            );
-        }
-
-        $nodeId = $route['target'];
-        $pageRevNum = $manifest->nodes[$nodeId][$locale] ?? null;
-        if ($pageRevNum === null) {
-            return new PageView(
-                status: 404,
-                code: 'not_found',
-                headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
             );
         }
 
@@ -262,19 +388,19 @@ final class ResolvePage
             : hash('sha256', $manifest->theme);
 
         $cacheKey = InMemoryPageCache::buildKey(
-            scope: $scope,
+            scope: $ctx,
             locale: $locale,
-            generation: $pinnedGen,
+            releaseNo: $pinnedRel,
             releaseDigest: $releaseDigest,
             themeDigest: $themeDigest,
-            nodeId: $nodeId,
+            documentId: $docId,
             representation: $request->representation !== '' ? $request->representation : 'page_v1',
             contractVersion: 1,
         );
-        $cachedEntry = $this->cache->get($cacheKey);
+        $cachedEntry = $this->cache?->get($cacheKey);
         if (
             $cachedEntry !== null
-            && ($cachedEntry['generation'] ?? null) === $pinnedGen
+            && ($cachedEntry['releaseNo'] ?? null) === $pinnedRel
             && ($cachedEntry['manifestHash'] ?? null) === $manifest->manifestHash
             && ($cachedEntry['pageView'] ?? null) instanceof PageView
         ) {
@@ -310,20 +436,22 @@ final class ResolvePage
                 pinnedManifestAssets: $cachedView->pinnedManifestAssets,
             );
         }
-        $cacheHit = false;
 
-        $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $pageRevNum));
+        $pageRev = ContentBridge::readRevision($this->documentRows, $scope, new RevisionKey(ContentBridge::documentKey($scope, $docId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
             return new PageView(
                 status: 404,
                 code: 'not_found',
                 headers: $baseHeaders,
-                generation: $pinnedGen,
-                generationLabel: 'g'.$pinnedGen,
+                generation: $pinnedRel,
+                generationLabel: 'r'.$pinnedRel,
             );
         }
 
-        $resolvedSections = $this->hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
+        $hydrator = $this->hydrator ?? new PageBlockHydrator($this->documentRows, $this->resolveField, $this->extensionGate, $this->fieldPolicy);
+        $assembler = $this->assembler ?? new PageResponseAssembler($this->documentRows, $this->mediaFilter);
+
+        $resolvedSections = $hydrator->loadPinnedResolvedSections($scope, $manifest, $locale);
         $grantsByPlacement = $this->mediaFilter->indexManifestGrantsByPlacement($manifest);
         $themeDefaults = $manifest->themeDefaults !== []
             ? $manifest->themeDefaults
@@ -334,9 +462,9 @@ final class ResolvePage
             $snapshotRegistry = app(BlockSnapshotRegistry::class);
         }
 
-        $planned = $this->hydrator->plan(
+        $planned = $hydrator->plan(
             scope: $scope,
-            viewer: $viewer,
+            viewer: $viewer ?? new \stdClass,
             manifest: $manifest,
             body: $pageRev->body,
             pinnedRegistry: $pinnedRegistry,
@@ -352,12 +480,12 @@ final class ResolvePage
             $collected = $collector->collect($scope, $viewer, $manifest, $planned['referenceInputs']);
         }
 
-        $assembled = $this->assembler->assembleBlocks(
+        $assembled = $assembler->assembleBlocks(
             scope: $scope,
-            viewer: $viewer,
+            viewer: $viewer ?? new \stdClass,
             manifest: $manifest,
             locale: $locale,
-            nodeId: $nodeId,
+            nodeId: $docId,
             canonicalPath: $canonicalPath,
             orderedEntries: $planned['orderedEntries'],
             collected: $collected,
@@ -365,16 +493,16 @@ final class ResolvePage
             snapshotRegistry: $snapshotRegistry,
         );
 
-        $menuLinks = $this->assembler->buildPinnedMenus($scope, $manifest, $locale);
+        $menuLinks = $assembler->buildPinnedMenus($scope, $manifest, $locale);
 
         $pageView = new PageView(
             status: 200,
             code: 'ok',
             headers: $baseHeaders,
-            generation: $pinnedGen,
-            generationLabel: 'g'.$pinnedGen,
+            generation: $pinnedRel,
+            generationLabel: 'r'.$pinnedRel,
             manifestHash: $manifest->manifestHash,
-            nodeId: $nodeId,
+            nodeId: $docId,
             locale: $locale,
             revision: $pageRevNum,
             revisionLabel: $pageRev->key->label($pageRev->kind),
@@ -389,16 +517,16 @@ final class ResolvePage
             presentations: $assembled['presentations'],
             pinnedRegistry: $pinnedRegistry,
             cacheKey: $cacheKey,
-            cacheHit: $cacheHit,
+            cacheHit: false,
             closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
         );
 
-        if ($this->isSafeToCacheView($pageView, $grantsByPlacement, $nodeId, $locale)) {
+        if ($this->cache instanceof PageCache && $this->isSafeToCacheView($pageView, $grantsByPlacement, $docId, $locale)) {
             $this->cache->put($cacheKey, [
-                'generation' => $pinnedGen,
+                'releaseNo' => $pinnedRel,
                 'manifestHash' => $manifest->manifestHash,
-                'nodeId' => $nodeId,
+                'documentId' => $docId,
                 'locale' => $locale,
                 'revision' => $pageRevNum,
                 'normalizedPath' => $normalizedPath,
@@ -411,12 +539,29 @@ final class ResolvePage
         return $pageView;
     }
 
-    /**
-     * Checks whether a resolved PageView contains only strictly static, non-personal,
-     * non-revocable data safe to short-circuit from generation-keyed PageCache.
-     *
-     * @param  array<string, array<string, mixed>>  $grantsByPlacement
-     */
+    /** @return ?array<string, mixed> */
+    private function loadRevisionDocumentFromDb(ExecutionContext $ctx, string $docId, string $locale, int $revision): ?array
+    {
+        $row = $this->releases->db()->selectOne(
+            'SELECT document FROM cms_revisions WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ? AND revision = ?',
+            [$ctx->installationId, $ctx->scope->scopeId, strtolower($docId), $locale, $revision],
+        );
+        if (! is_object($row) || ! property_exists($row, 'document') || ! is_string($row->document)) {
+            return null;
+        }
+        $decoded = json_decode($row->document, true, flags: JSON_THROW_ON_ERROR);
+        if (! is_array($decoded)) {
+            return null;
+        }
+        $out = [];
+        foreach ($decoded as $k => $v) {
+            $out[(string) $k] = $v;
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, array<string, mixed>> $grantsByPlacement */
     private function isSafeToCacheView(PageView $view, array $grantsByPlacement, string $nodeId, string $locale): bool
     {
         if ($view->closedFields !== []) {
@@ -450,7 +595,7 @@ final class ResolvePage
 
     private function resolveRelease(string $releaseId): ?BlockRegistry
     {
-        $store = $this->releaseStore ?? (app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
+        $store = $this->releaseStore ?? (function_exists('app') && app()->bound(ReleaseStore::class) ? app(ReleaseStore::class) : null);
         if ($store !== null) {
             $found = $store->find($releaseId, $this->registry);
             if ($found !== null) {
@@ -458,28 +603,6 @@ final class ResolvePage
             }
         }
 
-        return $this->registry->releaseId === $releaseId ? $this->registry : null;
-    }
-
-    private function resolveCanonicalDomain(SiteScope $scope): string
-    {
-        return app(SiteDirectory::class)->canonicalDomain($scope, $this->generations->db()) ?? 'site.test';
-    }
-
-    /** @return list<string> */
-    private function resolveDomainAliases(SiteScope $scope, Manifest $manifest, string $canonicalDomain): array
-    {
-        $canonicalLower = strtolower($canonicalDomain);
-        $dbHosts = app(SiteDirectory::class)->domainHosts($scope, $this->generations->db());
-
-        $aliases = [];
-        foreach ([...$manifest->domainAliases, ...$dbHosts] as $host) {
-            $lower = strtolower($host);
-            if ($lower !== '' && $lower !== $canonicalLower) {
-                $aliases[] = $lower;
-            }
-        }
-
-        return array_values(array_unique($aliases));
+        return $this->registry?->releaseId === $releaseId ? $this->registry : null;
     }
 }

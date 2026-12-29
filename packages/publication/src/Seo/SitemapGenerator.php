@@ -4,37 +4,42 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Seo;
 
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\ReleaseRef;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Sites\SiteScope;
 
 /**
- * Builds deterministic XML sitemap (`GET /sitemap.xml`) from the active
- * generation's indexable canonical routes, including `xhtml:link` hreflang alternates.
+ * Builds deterministic XML sitemap (`GET /sitemap.xml`) strictly from
+ * `pub_routes` where `kind = 'canonical' AND indexable = true`, including `xhtml:link` alternates.
  */
 final readonly class SitemapGenerator
 {
-    public function __construct(private GenerationRepository $generations) {}
+    public function __construct(private ReleaseRepository $releases) {}
 
-    public function generate(SiteScope $scope): string
+    public function generate(object $scope, ?ReleaseRef $ref = null): string
     {
-        $head = $this->generations->head($scope);
-        $manifest = $head->generation === null ? null : $this->generations->load($scope, $head);
+        $targetRef = $ref ?? $this->releases->head($scope);
+        $manifest = $targetRef->releaseNo === null ? null : $this->releases->load($scope, $targetRef);
 
-        $urls = [];
         if ($manifest instanceof Manifest) {
             $domain = rtrim(strtolower($manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : 'localhost'), '/');
             $byTarget = [];
-            foreach ($manifest->routes as $route) {
-                if ($route->kind !== 'canonical' || ! $route->indexable) {
+            $urls = [];
+
+            foreach ($this->releases->listRoutesForRelease($scope, $targetRef->releaseNo) as $route) {
+                if (($route['kind'] ?? '') !== 'canonical' || ! (bool) ($route['indexable'] ?? false)) {
                     continue;
                 }
-                $href = 'https://'.$domain.CompileRoutes::encodeCanonicalPath($route->normalizedPath);
-                $byTarget[$route->owner.'|'.$route->target][$route->locale] = $href;
+                $path = (string) ($route['normalized_path'] ?? '/');
+                $owner = (string) ($route['owner'] ?? '');
+                $target = (string) ($route['target'] ?? '');
+                $locale = (string) ($route['locale'] ?? '');
+                $href = 'https://'.$domain.CompileRoutes::encodeCanonicalPath($path);
+                $byTarget[$owner.'|'.$target][$locale] = $href;
                 $urls[] = [
                     'loc' => $href,
-                    'targetKey' => $route->owner.'|'.$route->target,
+                    'targetKey' => $owner.'|'.$target,
                 ];
             }
 
@@ -50,8 +55,8 @@ final readonly class SitemapGenerator
                 $alternates = $byTarget[$entry['targetKey']] ?? [];
                 if (count($alternates) > 1) {
                     ksort($alternates, SORT_STRING);
-                    foreach ($alternates as $locale => $altHref) {
-                        $xmlLines[] = '    <xhtml:link rel="alternate" hreflang="'.$e($locale).'" href="'.$e($altHref).'" />';
+                    foreach ($alternates as $loc => $altHref) {
+                        $xmlLines[] = '    <xhtml:link rel="alternate" hreflang="'.$e($loc).'" href="'.$e($altHref).'" />';
                     }
                 }
                 $xmlLines[] = '  </url>';

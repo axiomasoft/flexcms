@@ -7,17 +7,15 @@ namespace FlexCMS\Publication\Internal;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
-use FlexCMS\Publication\Data\PublicationCandidate;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Data\ReleaseCandidate;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Ephemeral server-side TTL store for prepared PublicationCandidates bound to
- * (installationId, siteId, ownerId, sessionId, candidateId) via Laravel Cache (T11-R1-06).
- * Survives across independent HTTP requests / Laravel boots without adding DDL tables.
- * Safe to lose: replay of already-committed commands reads permanent pub_generations receipt first.
+ * Ephemeral server-side TTL store for prepared ReleaseCandidates bound to
+ * (installationId, siteId, ownerId, sessionId, candidateId) via Laravel Cache.
+ * Safe to lose: replay of already-committed commands reads permanent pub_releases receipt first.
  */
 final class CandidateStore
 {
@@ -35,7 +33,7 @@ final class CandidateStore
         private readonly ?string $storeName = null,
     ) {}
 
-    public function put(PublicationCandidate $candidate): void
+    public function put(ReleaseCandidate $candidate): void
     {
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $ttl = max(1, $candidate->expiresAt->getTimestamp() - $now->getTimestamp());
@@ -57,8 +55,6 @@ final class CandidateStore
             unset($this->adapters[$slotKey]);
         }
 
-        // Maintain a small collision-free metadata index per candidateId so cross-site/owner/session
-        // probes receive exact status codes without ever overwriting another session's payload.
         $idxKey = $this->indexKey($candidate->candidateId);
         $index = $store->get($idxKey);
         $entries = is_array($index) ? $index : [];
@@ -75,18 +71,16 @@ final class CandidateStore
         $this->trackedIndexKeys[$idxKey] = true;
     }
 
-    /**
-     * Exact scoped lookup by (SiteScope, ownerId, sessionId, candidateId).
-     */
     public function getScoped(
-        SiteScope $scope,
+        object $scope,
         string $ownerId,
         string $sessionId,
         string $candidateId,
-    ): ?PublicationCandidate {
+    ): ?ReleaseCandidate {
+        $ctx = ScopeContext::from($scope);
         $slotKey = $this->slotKey(
-            $scope->installationId,
-            $scope->siteId,
+            $ctx->installationId,
+            $ctx->siteId,
             $ownerId,
             $sessionId,
             $candidateId,
@@ -98,15 +92,12 @@ final class CandidateStore
         }
 
         $adapter = $this->adapters[$slotKey]
-            ?? (app()->bound(CatalogRouteAdapter::class) ? app(CatalogRouteAdapter::class) : null);
+            ?? (function_exists('app') && app()->bound(CatalogRouteAdapter::class) ? app(CatalogRouteAdapter::class) : null);
 
-        return PublicationCandidate::fromCacheArray($raw, $adapter);
+        return ReleaseCandidate::fromCacheArray($raw, $adapter);
     }
 
     /**
-     * Returns metadata entries recorded under candidateId (never payload) to classify
-     * cross-site, wrong-owner, wrong-session, or expired lookups accurately.
-     *
      * @return list<array{installationId: string, siteId: string, ownerId: string, sessionId: string, expiresAt: string}>
      */
     public function inspectMetadata(string $candidateId): array
@@ -117,14 +108,15 @@ final class CandidateStore
     }
 
     public function forgetScoped(
-        SiteScope $scope,
+        object $scope,
         string $ownerId,
         string $sessionId,
         string $candidateId,
     ): void {
+        $ctx = ScopeContext::from($scope);
         $slotKey = $this->slotKey(
-            $scope->installationId,
-            $scope->siteId,
+            $ctx->installationId,
+            $ctx->siteId,
             $ownerId,
             $sessionId,
             $candidateId,
@@ -214,7 +206,7 @@ final class CandidateStore
         if ($this->cache instanceof Repository) {
             return $this->cache;
         }
-        $configured = $this->storeName ?? config('publication.candidate_cache_store');
+        $configured = $this->storeName ?? (function_exists('config') ? config('publication.candidate_cache_store') : null);
 
         return is_string($configured) && $configured !== ''
             ? Cache::store($configured)

@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Contracts;
 
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-
 /**
- * Narrow port for verifying external typed collection snapshots (e.g. Studio Pickup) during PreparePublication & Publish.
+ * Narrow port for verifying external typed collection snapshots during PrepareRelease & PublishRelease.
  */
 interface SnapshotVerifier
 {
@@ -18,5 +15,5 @@ interface SnapshotVerifier
      * @param  array<string, mixed>  $snapshotData
      * @return array{status: string, reason?: string, actualDigest?: string}
      */
-    public function confirm(SiteScope $scope, Viewer $viewer, string $collectionName, array $snapshotData): array;
+    public function confirm(object $scope, object $viewer, string $collectionName, array $snapshotData): array;
 }

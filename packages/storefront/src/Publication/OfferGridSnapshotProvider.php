@@ -38,18 +38,21 @@ final readonly class OfferGridSnapshotProvider implements BlockSnapshotProvider
         return $blockType === self::BLOCK_TYPE;
     }
 
-    public function planReference(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): ?array
+    public function planReference(object $scope, object $viewer, Placement $placement, array $context): ?array
     {
         return null;
     }
 
-    public function loadGroupItems(SiteScope $scope, Viewer $viewer, Manifest $manifest, array $group): ?array
+    public function loadGroupItems(object $scope, object $viewer, Manifest $manifest, array $group): ?array
     {
         return null;
     }
 
-    public function resolveLive(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): array
+    public function resolveLive(object $scope, object $viewer, Placement $placement, array $context): array
     {
+        if (! $scope instanceof SiteScope || ! $viewer instanceof Viewer) {
+            throw new \InvalidArgumentException('OfferGridSnapshotProvider requires SiteScope and Viewer.');
+        }
         /** @var array<string, mixed> $requestCache */
         $requestCache = is_array($context['requestCache'] ?? null) ? $context['requestCache'] : [];
         if (! array_key_exists(self::BLOCK_TYPE, $requestCache)) {
@@ -91,7 +94,7 @@ final readonly class OfferGridSnapshotProvider implements BlockSnapshotProvider
         ];
     }
 
-    public function prepareSnapshot(SiteScope $scope, Viewer $viewer, string $collection, ?Manifest $base): ?array
+    public function prepareSnapshot(object $scope, object $viewer, string $collection, ?Manifest $base): ?array
     {
         return null;
     }

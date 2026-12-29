@@ -95,7 +95,6 @@ return $config
         'ramsey/uuid',
         'symfony/console',
         'symfony/http-foundation',
-        'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Runtime-only embedded suite packages provided for full Chatom/CoreX/AzGuard/Tenant integration.

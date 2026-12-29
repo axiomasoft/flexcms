@@ -12,12 +12,12 @@ use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\PreparePublication;
-use FlexCMS\Publication\Publish;
+use FlexCMS\Publication\PrepareRelease;
+use FlexCMS\Publication\PublishRelease;
 use FlexCMS\Setup\Contracts\HomePublisher;
 use FlexCMS\Setup\InstallFailure;
 use FlexCMS\Setup\InstallPlan;
@@ -32,7 +32,7 @@ final readonly class PublishHome implements HomePublisher
     public function __construct(
         private RunStep $steps,
         private DocumentRepository $documents,
-        private GenerationRepository $generations,
+        private ReleaseRepository $generations,
     ) {}
 
     public function handle(InstallPlan $plan, SiteScope $site, Viewer $viewer): array
@@ -69,16 +69,16 @@ final readonly class PublishHome implements HomePublisher
         // Preparation reads the committed revision outside the publication transaction.
         $input = null;
         if (! isset($this->steps->history($plan)['publication'])) {
-            $candidate = app(PreparePublication::class)->handle($site, $viewer,
+            $candidate = app(PrepareRelease::class)->handle($site, $viewer,
                 new ChangeSet(null, $revisions, release: $release), $plan->operation);
-            $input = PublishInput::fromCandidate($candidate, $operation);
+            $input = PublishInput::fromCandidate($candidate, $plan->operation.'/publish');
         }
 
         /** @var array<string, mixed> $result */
         $result = $this->steps->handle($plan, Step::Publication,
             static function () use ($site, $viewer, $input): void {
                 InstallFailure::check($input instanceof PublishInput, 'publication_conflict');
-                app(Publish::class)->handle($site, $viewer, $input);
+                app(PublishRelease::class)->handle($site, $viewer, $input);
             },
             function () use ($site, $operation, $revisions, $page, $release): array {
                 $receipt = $this->generations->findReceiptByOperationKey($site, $operation);
@@ -87,10 +87,10 @@ final readonly class PublishHome implements HomePublisher
                 $user = SiteUser::fromGuard();
                 InstallFailure::check($user instanceof SiteUser && $receipt !== null && $manifest instanceof Manifest
                     && ($receipt['subject_id'] ?? null) === $user->principalId()
-                    && ($receipt['generation'] ?? null) === 1 && $head->generation === 1 && $manifest->nodes === $revisions
+                    && ($receipt['release_no'] ?? null) === 1 && $head->releaseNo === 1 && $manifest->documents === $revisions
                     && $manifest->release === $release && ($receipt['manifest_hash'] ?? null) === $manifest->manifestHash, 'publication_conflict');
 
-                return $page + ['generation' => $head->generation, 'manifest' => $manifest->manifestHash, 'event' => $receipt['event_id'] ?? null];
+                return $page + ['generation' => $head->releaseNo, 'manifest' => $manifest->manifestHash, 'event' => $receipt['event_id'] ?? null];
             });
 
         return $result;

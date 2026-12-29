@@ -9,10 +9,14 @@ use FlexCMS\Render\Data\BlockRegistry;
 
 /**
  * Typed public page resolution DTO produced by ResolvePage and consumed by
- * ReadPublishedPage (Blade HTML) and PageMapper (HTTP v1 JSON).
+ * ReadPublishedPage (Blade HTML) and PageMapper / ReadPage (HTTP v1 JSON).
  */
 final readonly class PageView
 {
+    public ?int $releaseNo;
+
+    public ?string $releaseLabel;
+
     /**
      * @param  array<string, string>  $headers
      * @param  array<string, mixed>  $seo
@@ -51,5 +55,35 @@ final readonly class PageView
         public bool $cacheHit = false,
         public array $closedFields = [],
         public array $pinnedManifestAssets = [],
-    ) {}
+    ) {
+        $this->releaseNo = $generation;
+        $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
+    }
+
+    /** @return array<string, mixed> */
+    public function toProjection(): array
+    {
+        return [
+            'status' => $this->status,
+            'code' => $this->code,
+            'releaseNo' => $this->releaseNo,
+            'releaseLabel' => $this->releaseLabel,
+            'manifestHash' => $this->manifestHash,
+            'documentId' => $this->nodeId,
+            'locale' => $this->locale,
+            'revision' => $this->revision,
+            'revisionLabel' => $this->revisionLabel,
+            'owner' => $this->owner,
+            'target' => $this->target,
+            'location' => $this->location,
+            'canonical' => $this->canonical,
+            'canonicalPath' => $this->canonicalPath,
+            'seo' => $this->seo,
+            'menu' => $this->menu,
+            'release' => $this->release,
+            'theme' => $this->theme,
+            'blocks' => $this->blocks,
+            'entities' => $this->entities,
+        ];
+    }
 }

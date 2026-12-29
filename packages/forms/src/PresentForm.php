@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class PresentForm implements PublicBlockPresenter
 {
     /** @param  Closure(): Response  $next */
-    public function respond(SiteScope $site, PageView $page, Closure $next): Response
+    public function respond(object $site, PageView $page, Closure $next): Response
     {
         if ($page->status === 200 && ($page->owner === null || $page->owner === 'cms.content')) {
             foreach ($page->presentations as $block) {
@@ -39,8 +39,11 @@ final class PresentForm implements PublicBlockPresenter
         return $next();
     }
 
-    public function present(SiteScope $site, PageView $page): array
+    public function present(object $site, PageView $page): array
     {
+        if (! $site instanceof SiteScope) {
+            return $page->presentations;
+        }
         $result = [];
         foreach ($page->presentations as $block) {
             if ($block->blockKey !== 'forms.contact' || ! request()->hasSession() || ! app(Viewer::class)->equals(Viewer::guest())) {

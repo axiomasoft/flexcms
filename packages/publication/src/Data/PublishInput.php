@@ -8,8 +8,10 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 
 final readonly class PublishInput
 {
+    public ?int $baseReleaseNo;
+
     /**
-     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
+     * @param  array<string, array<string, int>>  $revisions  documentId => locale => revision
      */
     public function __construct(
         public string $operationKey,
@@ -20,22 +22,23 @@ final readonly class PublishInput
         public string $sessionId = 'default',
         public string $purpose = 'publish',
     ) {
+        $this->baseReleaseNo = $baseGeneration;
         if ($operationKey === '' || strlen($operationKey) > 128) {
             throw new PublicationException('invalid_operation_key', 422, 'operationKey must be 1..128 bytes.');
         }
         if ($baseGeneration !== null && $baseGeneration < 1) {
-            throw new PublicationException('invalid_base_generation', 422, 'baseGeneration must be >= 1 or null.');
+            throw new PublicationException('invalid_base_release_no', 422, 'baseReleaseNo must be >= 1 or null.');
         }
         if ($impactRef === '' || $manifestRef === '') {
             throw new PublicationException('invalid_confirmation_ref', 422, 'impactRef and manifestRef are required.');
         }
     }
 
-    public static function fromCandidate(PublicationCandidate $candidate, string $operationKey): self
+    public static function fromCandidate(ReleaseCandidate $candidate, string $operationKey): self
     {
         return new self(
             operationKey: $operationKey,
-            baseGeneration: $candidate->baseGeneration,
+            baseGeneration: $candidate->baseReleaseNo,
             revisions: $candidate->changeSet->normalizedRevisions(),
             impactRef: $candidate->impactRef,
             manifestRef: $candidate->candidateId,
@@ -48,13 +51,13 @@ final readonly class PublishInput
     public function normalizedRevisions(): array
     {
         $out = [];
-        $nodes = array_keys($this->revisions);
-        sort($nodes, SORT_STRING);
-        foreach ($nodes as $nodeId) {
-            $locales = $this->revisions[$nodeId];
+        $docs = array_keys($this->revisions);
+        sort($docs, SORT_STRING);
+        foreach ($docs as $docId) {
+            $locales = $this->revisions[$docId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[$nodeId][$locale] = $rev;
+                $out[$docId][$locale] = $rev;
             }
         }
 

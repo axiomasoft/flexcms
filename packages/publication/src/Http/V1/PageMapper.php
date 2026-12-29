@@ -41,6 +41,8 @@ final class PageMapper
      * @return array{
      *     pageId: string,
      *     revision: string,
+     *     releaseNo: int,
+     *     releaseLabel: string,
      *     generation: string,
      *     canonical: string,
      *     blocks: list<array<string, mixed>>,
@@ -168,9 +170,11 @@ final class PageMapper
             'revision' => $page->revisionLabel !== null && $page->revisionLabel !== ''
                 ? $page->revisionLabel
                 : ('r'.($page->revision ?? 1)),
+            'releaseNo' => $page->releaseNo ?? 1,
+            'releaseLabel' => $page->releaseLabel ?? ('r'.($page->releaseNo ?? 1)),
             'generation' => $page->generationLabel !== null && $page->generationLabel !== ''
                 ? $page->generationLabel
-                : ('g'.($page->generation ?? 1)),
+                : ('r'.($page->releaseNo ?? 1)),
             'canonical' => $page->canonical,
             'blocks' => $blocks,
             'entities' => $entities === [] ? new stdClass : $entities,

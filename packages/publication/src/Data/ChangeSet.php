@@ -11,8 +11,10 @@ use FlexCMS\Publication\Exceptions\PublicationException;
 
 final readonly class ChangeSet
 {
+    public ?int $baseReleaseNo;
+
     /**
-     * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
+     * @param  array<string, array<string, int>>  $revisions  documentId => locale => revision
      * @param  array<string, array<string, mixed>>  $snapshots  collectionKey => serialized RecordSnapshot array
      * @param  list<PreparedPlacement>  $grants  selected prepared placements for confirmation
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance  instance => field => value
@@ -25,7 +27,7 @@ final readonly class ChangeSet
      * @param  list<string>  $domainAliases
      * @param  array<string, mixed>  $assets
      * @param  list<string>  $supportedLocales
-     * @param  array<string, array<string, int>>  $withdrawals  node => locale => expected active revision
+     * @param  array<string, array<string, int>>  $withdrawals  documentId => locale => expected active revision
      * @param  list<string>  $replacedRouteOwners
      */
     public function __construct(
@@ -53,11 +55,12 @@ final readonly class ChangeSet
         public bool $releaseReservedSubtrees = false,
         public array $withdrawals = [],
     ) {
+        $this->baseReleaseNo = $baseGeneration;
         if (! in_array($purpose, ['publish', 'rollback', 'extension_fallback', 'extension_enable'], true)) {
             throw new PublicationException('invalid_purpose', 422, "Unsupported publication purpose '{$purpose}'.");
         }
         if ($baseGeneration !== null && $baseGeneration < 1) {
-            throw new PublicationException('invalid_base_generation', 422, 'baseGeneration must be >= 1 or null.');
+            throw new PublicationException('invalid_base_release_no', 422, 'baseReleaseNo must be >= 1 or null.');
         }
         if ($theme === '' || $release === '') {
             throw new PublicationException('invalid_release_or_theme', 422, 'Theme and release must be non-empty.');
@@ -65,20 +68,20 @@ final readonly class ChangeSet
     }
 
     /**
-     * Normalized explicit revisions sorted by nodeId and locale.
+     * Normalized explicit revisions sorted by documentId and locale.
      *
      * @return array<string, array<string, int>>
      */
     public function normalizedRevisions(): array
     {
         $out = [];
-        $nodes = array_keys($this->revisions);
-        sort($nodes, SORT_STRING);
-        foreach ($nodes as $nodeId) {
-            $locales = $this->revisions[$nodeId];
+        $docs = array_keys($this->revisions);
+        sort($docs, SORT_STRING);
+        foreach ($docs as $docId) {
+            $locales = $this->revisions[$docId];
             ksort($locales, SORT_STRING);
             foreach ($locales as $locale => $rev) {
-                $out[$nodeId][$locale] = $rev;
+                $out[$docId][$locale] = $rev;
             }
         }
 
@@ -89,6 +92,7 @@ final readonly class ChangeSet
     public function toCacheArray(): array
     {
         return [
+            'baseReleaseNo' => $this->baseReleaseNo,
             'baseGeneration' => $this->baseGeneration,
             'revisions' => $this->normalizedRevisions(),
             'snapshots' => $this->snapshots,
@@ -176,32 +180,34 @@ final readonly class ChangeSet
 
         $rawRevisions = is_array($data['revisions'] ?? null) ? $data['revisions'] : [];
         $revisions = [];
-        foreach ($rawRevisions as $nodeId => $locales) {
+        foreach ($rawRevisions as $docId => $locales) {
             if (! is_array($locales)) {
                 continue;
             }
             foreach ($locales as $locale => $rev) {
                 if (is_int($rev)) {
-                    $revisions[(string) $nodeId][(string) $locale] = $rev;
+                    $revisions[(string) $docId][(string) $locale] = $rev;
                 }
             }
         }
 
         $rawWithdrawals = is_array($data['withdrawals'] ?? null) ? $data['withdrawals'] : [];
         $withdrawals = [];
-        foreach ($rawWithdrawals as $nodeId => $locales) {
+        foreach ($rawWithdrawals as $docId => $locales) {
             if (! is_array($locales)) {
                 continue;
             }
             foreach ($locales as $locale => $rev) {
                 if (is_int($rev)) {
-                    $withdrawals[(string) $nodeId][(string) $locale] = $rev;
+                    $withdrawals[(string) $docId][(string) $locale] = $rev;
                 }
             }
         }
 
+        $rawBase = $data['baseReleaseNo'] ?? $data['baseGeneration'] ?? null;
+
         return new self(
-            baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
+            baseGeneration: is_int($rawBase) || is_string($rawBase) ? (int) $rawBase : null,
             revisions: $revisions,
             snapshots: self::nestedMap($data['snapshots'] ?? null),
             grants: $grants,

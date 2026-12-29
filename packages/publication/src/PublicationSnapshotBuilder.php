@@ -13,10 +13,9 @@ use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Collects required external collections from candidate pages, merges and
@@ -37,8 +36,8 @@ final readonly class PublicationSnapshotBuilder
      * @return array{snapshots: array<string, array<string, mixed>>, sourceVersions: array<string, string>}
      */
     public function build(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         ChangeSet $changeSet,
         array $afterRevs,
         ?Manifest $activeManifest,
@@ -115,7 +114,7 @@ final readonly class PublicationSnapshotBuilder
      * @param  array<string, array<string, Revision>>  $afterRevs
      * @return list<string>
      */
-    public function collectRequiredCollections(SiteScope $scope, array $afterRevs): array
+    public function collectRequiredCollections(object $scope, array $afterRevs): array
     {
         $required = [];
         foreach ($afterRevs as $locales) {
@@ -123,7 +122,7 @@ final readonly class PublicationSnapshotBuilder
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
-                $refs = $this->collectReferences->handle($scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
+                $refs = ContentBridge::collectReferences($this->collectReferences, $scope, new ValidatedDocument($rev->toDraftDocument(0), $rev->documentHash), $rev->key);
                 foreach ($refs->entries as $entry) {
                     if ($entry->kind === 'collection') {
                         $parts = explode('/', $entry->target, 2);

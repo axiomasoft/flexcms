@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Internal;
 
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Sites\SiteScope;
 
 /**
  * Validates and canonicalizes external pickup-point collection snapshots so PostgreSQL jsonb
@@ -43,11 +42,12 @@ final class SnapshotNormalizer
      *     canonical: array<string, mixed>
      * }
      */
-    public static function verifyAndNormalize(SiteScope $scope, array $snapshotData, string $collectionName = ''): array
+    public static function verifyAndNormalize(object $scope, array $snapshotData, string $collectionName = ''): array
     {
+        $ctx = ScopeContext::from($scope);
         if (
-            ($snapshotData['installationId'] ?? null) !== $scope->installationId
-            || ($snapshotData['siteId'] ?? null) !== $scope->siteId
+            ($snapshotData['installationId'] ?? null) !== $ctx->installationId
+            || ($snapshotData['siteId'] ?? null) !== $ctx->siteId
         ) {
             throw new PublicationException(
                 'snapshot_scope_mismatch',
@@ -58,7 +58,7 @@ final class SnapshotNormalizer
         }
 
         $locale = $snapshotData['locale'] ?? null;
-        if (! is_string($locale) || $locale !== $scope->locale) {
+        if (! is_string($locale) || $locale !== $ctx->locale) {
             throw new PublicationException(
                 'snapshot_locale_mismatch',
                 422,
@@ -270,10 +270,10 @@ final class SnapshotNormalizer
         $actualDigest = hash('sha256', json_encode([
             'city' => $city,
             'collection' => $key,
-            'installationId' => $scope->installationId,
+            'installationId' => $ctx->installationId,
             'items' => $items,
-            'locale' => $scope->locale,
-            'siteId' => $scope->siteId,
+            'locale' => $ctx->locale,
+            'siteId' => $ctx->siteId,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
         if (! hash_equals($expectedDigest, $actualDigest)) {
             throw new PublicationException(
@@ -301,9 +301,9 @@ final class SnapshotNormalizer
             'revision' => $revision,
             'canonical' => [
                 'revision' => $revision,
-                'installationId' => $scope->installationId,
-                'siteId' => $scope->siteId,
-                'locale' => $scope->locale,
+                'installationId' => $ctx->installationId,
+                'siteId' => $ctx->siteId,
+                'locale' => $ctx->locale,
                 'schemaVersion' => $schemaVersion,
                 'collection' => $key,
                 'city' => $city,

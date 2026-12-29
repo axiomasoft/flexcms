@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\FallbackRequest;
-use FlexCMS\Publication\Data\PublicationReceipt;
 use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\Data\ReleaseReceipt;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
+use FlexCMS\Publication\PublishRelease;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 
@@ -24,18 +25,17 @@ final readonly class HideExtension
 {
     public function __construct(
         private PrepareExtensionFallback $prepareFallback,
-        private Publish $publish,
-        private ?GenerationRepository $generations = null,
+        private Publish|PublishRelease $publish,
+        private ?ReleaseRepository $generations = null,
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
-    public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): PublicationReceipt
+    public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): ReleaseReceipt
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
-        // T11-R1-14: Recognize an already-accepted idempotent attempt BEFORE PrepareExtensionFallback checks baseGeneration!
-        $generations = $this->generations ?? app(GenerationRepository::class);
-        $prior = $generations->findReceiptByOperationKey($scope, $request->operationKey);
+        $releases = $this->generations ?? app(ReleaseRepository::class);
+        $prior = $releases->findReceiptByOperationKey($scope, $request->operationKey);
         if ($prior !== null) {
             if ($prior['subject_id'] !== $principal->principalId()) {
                 throw new PublicationException('receipt_owner_mismatch', 403, 'Receipt belongs to a different principal.');
@@ -43,7 +43,7 @@ final readonly class HideExtension
             $priorManifest = is_array($prior['manifest'] ?? null) ? $prior['manifest'] : [];
             $priorFallback = is_array($priorManifest['fallbackPackages'] ?? null) ? $priorManifest['fallbackPackages'] : [];
             if (
-                $prior['base_generation'] !== $request->expectedGeneration
+                $prior['base_release_no'] !== $request->expectedReleaseNo
                 || ($priorFallback[$request->package] ?? null) !== $request->fallbackVariant
             ) {
                 throw new PublicationException(
@@ -54,10 +54,10 @@ final readonly class HideExtension
                 );
             }
 
-            return new PublicationReceipt(
+            return new ReleaseReceipt(
                 operationKey: $prior['operation_key'],
-                generation: (int) $prior['generation'],
-                baseGeneration: $prior['base_generation'],
+                releaseNo: (int) $prior['release_no'],
+                baseReleaseNo: $prior['base_release_no'],
                 revisions: [],
                 manifestHash: $prior['manifest_hash'],
                 impactHash: $prior['impact_hash'],

@@ -39,8 +39,11 @@ final readonly class StudioPoints implements SnapshotVerifier
         return ($this->prepareCallback)($scope, $viewer, $key, $revision);
     }
 
-    public function confirm(SiteScope $scope, Viewer $viewer, string $collectionName, array $snapshotData): array
+    public function confirm(object $scope, object $viewer, string $collectionName, array $snapshotData): array
     {
+        if (! $scope instanceof SiteScope || ! $viewer instanceof Viewer) {
+            return ['status' => 'denied', 'reason' => 'invalid_scope', 'actualDigest' => ''];
+        }
         try {
             $verified = SnapshotNormalizer::verifyAndNormalize($scope, $snapshotData, $collectionName);
         } catch (PublicationException $e) {

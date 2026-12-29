@@ -4,28 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\SnapshotNormalizer;
-use FlexCMS\Sites\SiteScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(SnapshotNormalizer::class)]
 final class SnapshotNormalizerTest extends TestCase
 {
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
     protected function setUp(): void
     {
-        $this->scope = new SiteScope(
-            'inst-1',
-            'acc-1',
-            null,
-            'site-1',
-            'ru',
-            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            1,
+        $this->scope = new ExecutionContext(
+            installationId: 'inst-1',
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', 'site-1'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
     }
 
@@ -114,7 +115,7 @@ final class SnapshotNormalizerTest extends TestCase
         }
     }
 
-    private function scope(): SiteScope
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Fixture not initialized.');
     }

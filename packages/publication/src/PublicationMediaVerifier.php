@@ -12,9 +12,8 @@ use FlexCMS\Media\Publication\PlacementVisibilityService;
 use FlexCMS\Media\Publication\PreparedPlacement;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Sites\Contracts\PageConsumers;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ContentBridge;
+use FlexCMS\Publication\Internal\ScopeContext;
 use stdClass;
 
 /**
@@ -31,7 +30,7 @@ final class PublicationMediaVerifier
      * @return list<array<string, mixed>>
      */
     public function verify(
-        SiteScope $scope,
+        object $scope,
         array $afterRevs,
         array $selectedGrants,
         ?Manifest $activeManifest,
@@ -46,7 +45,7 @@ final class PublicationMediaVerifier
                 if (! $rev->body instanceof PageBody) {
                     continue;
                 }
-                $consumer = $this->resolvePageConsumerId($scope, $nodeId, $rev->body->slug);
+                $consumer = $this->resolvePageConsumerId($nodeId);
                 $pageUsages = [];
                 $this->collectImageUsagesFromSlots($rev->body->slots, $pageUsages);
                 foreach ($pageUsages as $u) {
@@ -61,9 +60,7 @@ final class PublicationMediaVerifier
                         'fileRef' => $u['fileRef'],
                     ];
                     $usagesByNodeLoc["{$locale}|{$nodeId}|{$locHash}"] = $entry;
-                    if ($consumer !== null) {
-                        $usagesByConsumerLoc["{$locale}|{$consumer}|{$locHash}"] = $entry;
-                    }
+                    $usagesByConsumerLoc["{$locale}|{$consumer}|{$locHash}"] = $entry;
                 }
             }
         }
@@ -91,6 +88,9 @@ final class PublicationMediaVerifier
 
         if ($activeManifest instanceof Manifest) {
             foreach ($activeManifest->grants as $existing) {
+                if (! is_array($existing)) {
+                    continue;
+                }
                 $matched = $this->verifyRetainedGrant($scope, $grantsRepo, $existing, $usagesByConsumerLoc, $matchedByNodeLoc);
                 if ($matched !== null) {
                     $matchedByNodeLoc[$matched['nodeKey']] = $matched['record'];
@@ -124,19 +124,19 @@ final class PublicationMediaVerifier
      * @return array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifySelectedGrant(
-        SiteScope $scope,
+        object $scope,
         PlacementVisibilityService $grantsRepo,
         PreparedPlacement $prepared,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
     ): array {
         try {
-            [$source, $row] = $grantsRepo->pair($scope, $prepared->ref);
-            $grantsRepo->allowed($scope, $source, $row);
-        } catch (Denied $e) {
+            [$source, $row] = ContentBridge::placementPair($grantsRepo, $scope, $prepared->ref);
+            ContentBridge::placementAllowed($grantsRepo, $scope, $source, $row);
+        } catch (\Throwable $e) {
             throw new PublicationException(
                 $e->getMessage(),
-                $e->getCode() !== 0 ? $e->getCode() : 409,
+                $e->getCode() !== 0 ? (int) $e->getCode() : 409,
                 "Media grant '{$prepared->ref->id}' rejected: {$e->getMessage()}.",
                 ['grantId' => $prepared->ref->id],
                 $e,
@@ -226,15 +226,16 @@ final class PublicationMediaVerifier
      * @return ?array{nodeKey: string, record: array<string, mixed>}
      */
     private function verifyRetainedGrant(
-        SiteScope $scope,
+        object $scope,
         PlacementVisibilityService $grantsRepo,
         array $existing,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
     ): ?array {
+        $ctx = ScopeContext::from($scope);
         $grantId = (string) ($existing['grantId'] ?? '');
         $version = (int) ($existing['version'] ?? 1);
-        $exLocale = (string) ($existing['locale'] ?? $scope->locale);
+        $exLocale = (string) ($existing['locale'] ?? $ctx->locale);
         $exConsumer = (string) ($existing['consumer'] ?? '');
         $exLocHash = (string) ($existing['locationHash'] ?? '');
         $exFileRef = (string) ($existing['fileRef'] ?? '');
@@ -254,12 +255,12 @@ final class PublicationMediaVerifier
         }
 
         try {
-            [$source, $row] = $grantsRepo->pair($scope, new PlacementRef($grantId, $version));
-            $grantsRepo->allowed($scope, $source, $row);
-        } catch (Denied $e) {
+            [$source, $row] = ContentBridge::placementPair($grantsRepo, $scope, new PlacementRef($grantId, $version));
+            ContentBridge::placementAllowed($grantsRepo, $scope, $source, $row);
+        } catch (\Throwable $e) {
             throw new PublicationException(
                 $e->getMessage(),
-                $e->getCode() !== 0 ? $e->getCode() : 410,
+                $e->getCode() !== 0 ? (int) $e->getCode() : 410,
                 "Retained media grant '{$grantId}' is no longer permitted: {$e->getMessage()}.",
                 ['grantId' => $grantId, 'fileRef' => $exFileRef],
                 $e,
@@ -335,9 +336,9 @@ final class PublicationMediaVerifier
         }
     }
 
-    private function resolvePageConsumerId(SiteScope $scope, string $nodeId, string $slug): ?string
+    private function resolvePageConsumerId(string $nodeId): string
     {
-        return app(PageConsumers::class)->resolve($scope, $nodeId, $slug)?->id;
+        return $nodeId;
     }
 
     private static function str(mixed $value): string

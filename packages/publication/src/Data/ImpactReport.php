@@ -6,6 +6,8 @@ namespace FlexCMS\Publication\Data;
 
 final readonly class ImpactReport
 {
+    public ?int $baseReleaseNo;
+
     /**
      * @param array<string, array{
      *     target: string,
@@ -19,6 +21,7 @@ final readonly class ImpactReport
      * @param  list<array<string, mixed>>  $affectedPages
      * @param  list<array<string, mixed>>  $exceptions
      * @param  array<string, string>  $sourceVersions
+     * @param  list<array{document_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>  $incomingReferences
      */
     public function __construct(
         public ?int $baseGeneration,
@@ -34,12 +37,16 @@ final readonly class ImpactReport
         public array $exceptions,
         public array $sourceVersions,
         public string $impactHash,
-    ) {}
+        public array $incomingReferences = [],
+    ) {
+        $this->baseReleaseNo = $baseGeneration;
+    }
 
     /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [
+            'baseReleaseNo' => $this->baseReleaseNo,
             'baseGeneration' => $this->baseGeneration,
             'graphPin' => $this->graphPin,
             'coveredPairs' => $this->coveredPairs,
@@ -53,6 +60,7 @@ final readonly class ImpactReport
             'exceptions' => $this->exceptions,
             'sourceVersions' => $this->sourceVersions,
             'impactHash' => $this->impactHash,
+            'incomingReferences' => $this->incomingReferences,
         ];
     }
 
@@ -94,8 +102,31 @@ final readonly class ImpactReport
             }
         }
 
+        $incoming = [];
+        if (is_array($data['incomingReferences'] ?? null)) {
+            foreach ($data['incomingReferences'] as $row) {
+                if (is_array($row)) {
+                    $loc = is_array($row['location'] ?? null) ? $row['location'] : [];
+                    $locMap = [];
+                    foreach ($loc as $lk => $lv) {
+                        $locMap[(string) $lk] = $lv;
+                    }
+                    $incoming[] = [
+                        'document_id' => is_string($row['document_id'] ?? null) ? $row['document_id'] : '',
+                        'locale' => is_string($row['locale'] ?? null) ? $row['locale'] : '',
+                        'revision' => is_int($row['revision'] ?? null) || is_numeric($row['revision'] ?? null) ? (int) $row['revision'] : 0,
+                        'ordinal' => is_int($row['ordinal'] ?? null) || is_numeric($row['ordinal'] ?? null) ? (int) $row['ordinal'] : 0,
+                        'location' => $locMap,
+                        'field_id' => is_string($row['field_id'] ?? null) ? $row['field_id'] : '',
+                    ];
+                }
+            }
+        }
+
+        $rawBase = $data['baseReleaseNo'] ?? $data['baseGeneration'] ?? null;
+
         return new self(
-            baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
+            baseGeneration: is_int($rawBase) || is_string($rawBase) ? (int) $rawBase : null,
             graphPin: (string) $data['graphPin'],
             coveredPairs: (int) $data['coveredPairs'],
             idxEdgeCount: (int) $data['idxEdgeCount'],
@@ -108,6 +139,7 @@ final readonly class ImpactReport
             exceptions: is_array($data['exceptions'] ?? null) ? array_values($data['exceptions']) : [],
             sourceVersions: $sourceVersions,
             impactHash: (string) $data['impactHash'],
+            incomingReferences: $incoming,
         );
     }
 }

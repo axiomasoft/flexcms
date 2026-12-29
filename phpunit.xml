@@ -73,6 +73,10 @@
             <directory>tests/Feature/Content</directory>
             <directory>tests/Feature/Blocks</directory>
             <directory>tests/Feature/Render</directory>
+            <directory>tests/Feature/Publication</directory>
+            <file>tests/Feature/PublishGenerationTest.php</file>
+            <file>tests/Feature/PublicationRaceTest.php</file>
+            <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>

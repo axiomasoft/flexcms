@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Queries;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
@@ -17,10 +16,9 @@ use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Walks visible page placements in document order, evaluates ExtensionGate
@@ -41,17 +39,18 @@ final readonly class PageBlockHydrator
      *
      * @return array<string, array{values: array<string, mixed>, ancestors: list<string>}>
      */
-    public function loadPinnedResolvedSections(SiteScope $scope, Manifest $manifest, string $locale): array
+    public function loadPinnedResolvedSections(object $scope, Manifest $manifest, string $locale): array
     {
-        $sectionIds = array_fill_keys($this->documentRows->sectionIds($scope), true);
+        $sectionIds = array_fill_keys(ContentBridge::sectionIds($this->documentRows, $scope), true);
         $rawSections = [];
-        foreach ($manifest->nodes as $nodeId => $locales) {
+        foreach ($manifest->documents as $nodeId => $locales) {
             if (! isset($locales[$locale]) || ! isset($sectionIds[$nodeId])) {
                 continue;
             }
-            $rev = $this->documentRows->read(
+            $rev = ContentBridge::readRevision(
+                $this->documentRows,
                 $scope,
-                new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $locales[$locale]),
+                new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $locales[$locale]),
             );
             if ($rev->body instanceof SectionBody) {
                 $rawSections[$nodeId] = $rev->body->values;
@@ -75,8 +74,8 @@ final readonly class PageBlockHydrator
      * }
      */
     public function plan(
-        SiteScope $scope,
-        Viewer $viewer,
+        object $scope,
+        object $viewer,
         Manifest $manifest,
         PageBody $body,
         BlockRegistry $pinnedRegistry,
@@ -274,7 +273,7 @@ final readonly class PageBlockHydrator
     /**
      * @return array{active: bool, package: ?string, variant: string}
      */
-    private function evaluateExtensionFallback(SiteScope $scope, Manifest $manifest, Placement $placement): array
+    private function evaluateExtensionFallback(object $scope, Manifest $manifest, Placement $placement): array
     {
         foreach ($manifest->activeExtensions as $ext) {
             if (($ext['blockType'] ?? null) === $placement->type && is_string($ext['package'] ?? null)) {

@@ -8,6 +8,10 @@ use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 
 final readonly class RouteContributions
 {
+    public int $releaseNo;
+
+    public int $generation;
+
     /**
      * @param  list<RouteContribution>  $entries
      * @param  list<string>  $reservedPrefixes
@@ -20,8 +24,8 @@ final readonly class RouteContributions
      * @param  list<string>  $previousReservedSubtrees
      */
     public function __construct(
-        public int $generation,
-        public string $canonicalDomain,
+        ?int $generation = null,
+        public string $canonicalDomain = '',
         public array $entries = [],
         public array $reservedPrefixes = [],
         public array $reservedSubtrees = [],
@@ -33,5 +37,10 @@ final readonly class RouteContributions
         public array $replacedRouteOwners = [],
         public array $previousReservedSubtrees = [],
         public bool $releaseReservedSubtrees = false,
-    ) {}
+        ?int $releaseNo = null,
+    ) {
+        $resolved = $releaseNo ?? $generation ?? 1;
+        $this->releaseNo = $resolved;
+        $this->generation = $resolved;
+    }
 }

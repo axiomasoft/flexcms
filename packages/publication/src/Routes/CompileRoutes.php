@@ -13,7 +13,7 @@ use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CanonicalJson;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 /**
  * Compiles and validates the complete URL route map for a publication generation (C4 / J4).
@@ -78,7 +78,7 @@ final class CompileRoutes
      * @param  list<string>  $reservedSubtrees
      */
     public static function reverifyCatalogBeforeCommit(
-        SiteScope $scope,
+        object $scope,
         array $entries,
         array $catalogVerifications,
         CatalogRouteAdapter $adapter,
@@ -88,17 +88,167 @@ final class CompileRoutes
     }
 
     /**
-     * Compiles the full route table for a candidate generation.
+     * Clean-slate v2 route compilation from document metadata arrays (`slug`, `parentId`, `seo`).
+     * Enforces 1536B NFC, no cross-locale collisions, no redirect chains/cycles, and `gone` (410).
+     *
+     * @param  array<string, array<string, array{slug: string, parentId: ?string, seo: array<string, mixed>}>>  $pages
+     */
+    public function compileDocumentRoutes(
+        object $scope,
+        array $pages,
+        RouteContributions $contributions,
+    ): RouteMap {
+        $ctx = ScopeContext::from($scope);
+        $releaseNo = $contributions->releaseNo;
+        $supportedLocales = array_values(array_unique([$ctx->locale, ...$contributions->supportedLocales]));
+        $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes);
+
+        $reservedSubtrees = [];
+        foreach ([...$contributions->previousReservedSubtrees, ...$contributions->reservedSubtrees] as $sub) {
+            $reservedSubtrees[] = RouteNormalizer::normalizeRequestPath($sub)['normalized'];
+        }
+        $reservedSubtrees = array_values(array_unique($reservedSubtrees));
+        sort($reservedSubtrees, SORT_STRING);
+
+        /** @var array<string, RouteEntry> $byExternalPath */
+        $byExternalPath = [];
+        /** @var array<string, RouteEntry> $canonicalByTarget */
+        $canonicalByTarget = [];
+        /** @var array<string, string> $explicitRedirectGraph */
+        $explicitRedirectGraph = [];
+
+        foreach ($contributions->entries as $contrib) {
+            $norm = RouteNormalizer::normalizeRequestPath($contrib->path);
+            if ($norm['redirectNeeded']) {
+                throw new PublicationException('non_canonical_contribution_path', 422, "Route contribution path '{$contrib->path}' must already be NFC and without trailing slash.");
+            }
+            $path = $norm['normalized'];
+            RouteNormalizer::assertNotSystemPrefix($path, $reservedPrefixes);
+
+            if ($contrib->kind === 'redirect' && $contrib->redirectToPath !== null) {
+                $explicitRedirectGraph[$path] = RouteNormalizer::normalizeRequestPath($contrib->redirectToPath)['normalized'];
+            }
+
+            $this->registerRouteEntry(new RouteEntry(
+                siteId: $ctx->siteId,
+                locale: $contrib->locale,
+                releaseNo: $releaseNo,
+                normalizedPath: $path,
+                owner: $contrib->owner,
+                target: $contrib->target,
+                kind: $contrib->kind,
+                indexable: $contrib->kind === 'canonical' && $contrib->indexable,
+            ), $byExternalPath, $canonicalByTarget);
+        }
+
+        $this->assertNoRedirectCycles($explicitRedirectGraph);
+
+        // Compile page canonical routes per locale.
+        $pagesByLocale = [];
+        foreach ($pages as $docId => $locales) {
+            foreach ($locales as $locale => $meta) {
+                $pagesByLocale[$locale][$docId] = $meta;
+            }
+        }
+        $locales = array_keys($pagesByLocale);
+        sort($locales, SORT_STRING);
+        foreach ($locales as $locale) {
+            $localePages = $pagesByLocale[$locale];
+            $docIds = array_keys($localePages);
+            sort($docIds, SORT_STRING);
+            foreach ($docIds as $docId) {
+                $meta = $localePages[$docId];
+                $path = $this->computeDocumentPagePath($ctx->locale, $locale, $docId, $localePages);
+                RouteNormalizer::assertNotSystemPrefix($path, $reservedPrefixes);
+                RouteNormalizer::assertNotReservedSubtree($path, $reservedSubtrees);
+                RouteNormalizer::assertUnambiguousLocale($path, $locale, $ctx->locale, $supportedLocales);
+                $seo = $meta['seo'];
+                $this->registerRouteEntry(new RouteEntry(
+                    siteId: $ctx->siteId,
+                    locale: $locale,
+                    releaseNo: $releaseNo,
+                    normalizedPath: $path,
+                    owner: 'cms.content',
+                    target: $docId,
+                    kind: 'canonical',
+                    indexable: ! array_key_exists('index', $seo) || (bool) $seo['index'],
+                ), $byExternalPath, $canonicalByTarget);
+            }
+        }
+
+        foreach ($contributions->goneEntries as $gone) {
+            $norm = RouteNormalizer::normalizeRequestPath($gone['path'])['normalized'];
+            RouteNormalizer::assertNotSystemPrefix($norm, $reservedPrefixes);
+            if (isset($byExternalPath[$norm])) {
+                throw new PublicationException('route_conflict', 409, "Gone path '{$norm}' conflicts with active route.", ['path' => $norm]);
+            }
+            $byExternalPath[$norm] = new RouteEntry($ctx->siteId, $gone['locale'], $releaseNo, $norm, $gone['owner'], $gone['target'], 'gone', false);
+        }
+
+        // Verify all redirects point directly to a canonical in the same release (0 chains!).
+        $redirectPairs = [];
+        foreach ($byExternalPath as $entry) {
+            if ($entry->kind === 'redirect') {
+                $targetKey = "{$entry->locale}|{$entry->owner}|{$entry->target}";
+                $canonical = $canonicalByTarget[$targetKey] ?? null;
+                if ($canonical === null) {
+                    throw new PublicationException('missing_canonical', 422, "Redirect '{$entry->normalizedPath}' has no canonical target for {$targetKey}.");
+                }
+                if ($canonical->normalizedPath === $entry->normalizedPath) {
+                    throw new PublicationException('redirect_cycle', 409, "Redirect '{$entry->normalizedPath}' loops onto itself.");
+                }
+                $redirectPairs[$entry->normalizedPath] = $canonical->normalizedPath;
+            }
+        }
+        $this->assertNoRedirectCycles($redirectPairs);
+
+        $entries = array_values($byExternalPath);
+        usort($entries, static function (RouteEntry $a, RouteEntry $b): int {
+            $cmp = strcmp($a->locale, $b->locale);
+
+            return $cmp !== 0 ? $cmp : strcmp($a->normalizedPath, $b->normalizedPath);
+        });
+
+        $externalPathToLocale = [];
+        $sitemap = [];
+        $domain = rtrim(strtolower($contributions->canonicalDomain), '/');
+        foreach ($entries as $entry) {
+            $externalPathToLocale[$entry->normalizedPath] = $entry->locale;
+            if ($entry->kind === 'canonical' && $entry->indexable) {
+                $sitemap[] = [
+                    'path' => $entry->normalizedPath,
+                    'canonicalUrl' => 'https://'.$domain.RouteNormalizer::encodeCanonicalPath($entry->normalizedPath),
+                    'locale' => $entry->locale,
+                    'owner' => $entry->owner,
+                    'target' => $entry->target,
+                ];
+            }
+        }
+
+        return new RouteMap(
+            entries: $entries,
+            externalPathToLocale: $externalPathToLocale,
+            canonicalDomain: $domain,
+            domainAliases: array_values(array_unique(array_map('strtolower', $contributions->domainAliases))),
+            reservedSubtrees: $reservedSubtrees,
+            sitemap: $sitemap,
+            routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $entries)),
+        );
+    }
+
+    /**
+     * Compiles the full route table for a candidate release.
      *
      * @param  array<string, array<string, Revision>>  $candidateNodes  nodeId => locale => Revision
      */
     public function handle(
-        SiteScope $scope,
+        object $scope,
         array $candidateNodes,
         RouteContributions $contributions,
     ): RouteMap {
-        $generation = $contributions->generation;
-        $supportedLocales = array_values(array_unique([$scope->locale, ...$contributions->supportedLocales]));
+        $ctx = ScopeContext::from($scope);
+        $releaseNo = $contributions->releaseNo;
+        $supportedLocales = array_values(array_unique([$ctx->locale, ...$contributions->supportedLocales]));
         $reservedPrefixes = RouteNormalizer::collectReservedPrefixes($contributions->reservedPrefixes);
 
         $rawSubtrees = $contributions->releaseReservedSubtrees
@@ -126,17 +276,16 @@ final class CompileRoutes
         /** @var array<string, string> $explicitRedirectGraph */
         $explicitRedirectGraph = [];
 
-        // 0. Preserve untouched external owners from active head verbatim.
         foreach ($contributions->previousRoutes as $prev) {
             if (isset($updatedOwners[$prev->owner])) {
                 continue;
             }
             RouteNormalizer::assertNotSystemPrefix($prev->normalizedPath, $reservedPrefixes);
-            RouteNormalizer::assertUnambiguousLocale($prev->normalizedPath, $prev->locale, $scope->locale, $supportedLocales);
+            RouteNormalizer::assertUnambiguousLocale($prev->normalizedPath, $prev->locale, $ctx->locale, $supportedLocales);
             $this->registerRouteEntry(new RouteEntry(
-                siteId: $scope->siteId,
+                siteId: $ctx->siteId,
                 locale: $prev->locale,
-                generation: $generation,
+                releaseNo: $releaseNo,
                 normalizedPath: $prev->normalizedPath,
                 owner: $prev->owner,
                 target: $prev->target,
@@ -145,7 +294,6 @@ final class CompileRoutes
             ), $byExternalPath, $canonicalByTarget);
         }
 
-        // 1. Process explicit non-CMS contributions, verifying redirect cycles and catalog entities.
         $catalogEntriesByEntity = [];
         $nonCatalogContribs = [];
         foreach ($contributions->entries as $contrib) {
@@ -179,9 +327,9 @@ final class CompileRoutes
             /** @var RouteContribution $contrib */
             $contrib = $item['contrib'];
             $this->registerRouteEntry(new RouteEntry(
-                siteId: $scope->siteId,
+                siteId: $ctx->siteId,
                 locale: $contrib->locale,
-                generation: $generation,
+                releaseNo: $releaseNo,
                 normalizedPath: $item['path'],
                 owner: $contrib->owner,
                 target: $contrib->target,
@@ -201,9 +349,9 @@ final class CompileRoutes
                     /** @var RouteContribution $c */
                     $c = $item['contrib'];
                     $this->registerRouteEntry(new RouteEntry(
-                        siteId: $scope->siteId,
+                        siteId: $ctx->siteId,
                         locale: $c->locale,
-                        generation: $generation,
+                        releaseNo: $releaseNo,
                         normalizedPath: $item['path'],
                         owner: $c->owner,
                         target: $verifiedTarget,
@@ -214,7 +362,6 @@ final class CompileRoutes
             }
         }
 
-        // 2. Compile CMS page routes.
         $pagesByLocale = [];
         foreach ($candidateNodes as $nodeId => $locales) {
             foreach ($locales as $locale => $rev) {
@@ -232,14 +379,14 @@ final class CompileRoutes
             foreach ($pageIds as $nodeId) {
                 /** @var PageBody $body */
                 $body = $pages[$nodeId]->body;
-                $path = $this->computePagePath($scope->locale, $locale, $nodeId, $pages);
+                $path = $this->computePagePath($ctx->locale, $locale, $nodeId, $pages);
                 RouteNormalizer::assertNotSystemPrefix($path, $reservedPrefixes);
                 RouteNormalizer::assertNotReservedSubtree($path, $reservedSubtrees);
-                RouteNormalizer::assertUnambiguousLocale($path, $locale, $scope->locale, $supportedLocales);
+                RouteNormalizer::assertUnambiguousLocale($path, $locale, $ctx->locale, $supportedLocales);
                 $this->registerRouteEntry(new RouteEntry(
-                    siteId: $scope->siteId,
+                    siteId: $ctx->siteId,
                     locale: $locale,
-                    generation: $generation,
+                    releaseNo: $releaseNo,
                     normalizedPath: $path,
                     owner: 'cms.content',
                     target: $nodeId,
@@ -249,18 +396,16 @@ final class CompileRoutes
             }
         }
 
-        // 3. Explicit 410 gone entries.
         foreach ($contributions->goneEntries as $gone) {
             $norm = RouteNormalizer::normalizeRequestPath($gone['path'])['normalized'];
             RouteNormalizer::assertNotSystemPrefix($norm, $reservedPrefixes);
-            RouteNormalizer::assertUnambiguousLocale($norm, $gone['locale'], $scope->locale, $supportedLocales);
+            RouteNormalizer::assertUnambiguousLocale($norm, $gone['locale'], $ctx->locale, $supportedLocales);
             if (isset($byExternalPath[$norm])) {
                 throw new PublicationException('route_conflict', 409, "Gone path '{$norm}' conflicts with active route.", ['path' => $norm]);
             }
-            $byExternalPath[$norm] = new RouteEntry($scope->siteId, $gone['locale'], $generation, $norm, $gone['owner'], $gone['target'], 'gone', false);
+            $byExternalPath[$norm] = new RouteEntry($ctx->siteId, $gone['locale'], $releaseNo, $norm, $gone['owner'], $gone['target'], 'gone', false);
         }
 
-        // 4. Carry forward / shorten redirects from previous generation for updated owners.
         foreach ($contributions->previousRoutes as $prev) {
             if (! isset($updatedOwners[$prev->owner])) {
                 continue;
@@ -274,7 +419,7 @@ final class CompileRoutes
 
                     continue;
                 }
-                $byExternalPath[$prev->normalizedPath] = new RouteEntry($scope->siteId, $prev->locale, $generation, $prev->normalizedPath, $prev->owner, $prev->target, 'gone', false);
+                $byExternalPath[$prev->normalizedPath] = new RouteEntry($ctx->siteId, $prev->locale, $releaseNo, $prev->normalizedPath, $prev->owner, $prev->target, 'gone', false);
 
                 continue;
             }
@@ -289,21 +434,20 @@ final class CompileRoutes
                 if ($existing->owner === $prev->owner && $existing->target === $prev->target && $existing->locale === $prev->locale) {
                     continue;
                 }
-                $homePath = $prev->locale === $scope->locale ? '/' : '/'.$prev->locale;
+                $homePath = $prev->locale === $ctx->locale ? '/' : '/'.$prev->locale;
                 if ($prev->normalizedPath === $homePath && $prev->owner === 'cms.content' && $existing->owner === 'cms.content' && $prev->kind === 'canonical' && $existing->kind === 'canonical' && $existing->locale === $prev->locale) {
                     continue;
                 }
                 throw new PublicationException('previous_route_conflict', 409, "Previous path '{$prev->normalizedPath}' of {$prev->owner}:{$prev->target} ({$prev->locale}) collides with {$existing->owner}:{$existing->target} ({$existing->locale}).", ['path' => $prev->normalizedPath, 'previousOwner' => $prev->owner, 'previousTarget' => $prev->target, 'newOwner' => $existing->owner, 'newTarget' => $existing->target]);
             }
 
-            RouteNormalizer::assertUnambiguousLocale($prev->normalizedPath, $prev->locale, $scope->locale, $supportedLocales);
-            $byExternalPath[$prev->normalizedPath] = new RouteEntry($scope->siteId, $prev->locale, $generation, $prev->normalizedPath, $prev->owner, $prev->target, 'redirect', false);
+            RouteNormalizer::assertUnambiguousLocale($prev->normalizedPath, $prev->locale, $ctx->locale, $supportedLocales);
+            $byExternalPath[$prev->normalizedPath] = new RouteEntry($ctx->siteId, $prev->locale, $releaseNo, $prev->normalizedPath, $prev->owner, $prev->target, 'redirect', false);
         }
 
-        // 5. Final integrity verification and sitemap build.
         $redirectPairs = [];
         foreach ($byExternalPath as $entry) {
-            RouteNormalizer::assertUnambiguousLocale($entry->normalizedPath, $entry->locale, $scope->locale, $supportedLocales);
+            RouteNormalizer::assertUnambiguousLocale($entry->normalizedPath, $entry->locale, $ctx->locale, $supportedLocales);
             if ($entry->kind === 'redirect') {
                 $targetKey = "{$entry->locale}|{$entry->owner}|{$entry->target}";
                 $canonical = $canonicalByTarget[$targetKey] ?? null;
@@ -350,6 +494,39 @@ final class CompileRoutes
             sitemap: $sitemap,
             routesHash: CanonicalJson::hash(array_map(static fn (RouteEntry $e): array => $e->toArray(), $entries)),
         );
+    }
+
+    /** @param array<string, array{slug: string, parentId: ?string, seo: array<string, mixed>}> $pages */
+    private function computeDocumentPagePath(string $defaultLocale, string $locale, string $docId, array $pages): string
+    {
+        $segments = [];
+        $visited = [];
+        $cursor = $docId;
+        while ($cursor !== null) {
+            if (isset($visited[$cursor])) {
+                throw new PublicationException('page_cycle', 422, "Cycle detected in page parent chain at '{$cursor}'.");
+            }
+            $visited[$cursor] = true;
+            $meta = $pages[$cursor] ?? null;
+            if ($meta === null) {
+                throw new PublicationException('dangling_parent', 422, "Missing page '{$cursor}' while building path.");
+            }
+            if ($meta['slug'] === 'home' && $meta['parentId'] === null) {
+                break;
+            }
+            $segments[] = RouteNormalizer::normalizeCmsSegment($meta['slug']);
+            $cursor = $meta['parentId'];
+        }
+        $segments = array_reverse($segments);
+        if ($locale !== $defaultLocale) {
+            array_unshift($segments, RouteNormalizer::normalizeCmsSegment($locale));
+        }
+        $path = $segments === [] ? '/' : '/'.implode('/', $segments);
+        if (strlen($path) > self::MAX_PATH_BYTES) {
+            throw new PublicationException('path_too_long', 422, "Page '{$docId}' path exceeds 1536 bytes.");
+        }
+
+        return $path;
     }
 
     /** @param array<string, Revision> $pages */

@@ -9,7 +9,7 @@ use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 
@@ -22,13 +22,13 @@ final class PublishedForm
      */
     public function assertCurrent(SiteScope $site, array $permit): void
     {
-        $rows = app(GenerationRepository::class);
+        $rows = app(ReleaseRepository::class);
         $head = $rows->head($site);
-        if ($head->generation !== $permit['generation']) {
+        if ($head->releaseNo !== $permit['generation']) {
             throw new Denied('form_changed', 409);
         }
         $manifest = $rows->load($site, $head);
-        $revision = $manifest?->nodes[$permit['page']][$permit['locale']] ?? null;
+        $revision = $manifest?->documents[$permit['page']][$permit['locale']] ?? null;
         if ($revision !== $permit['revision']) {
             throw new Denied('form_changed', 409);
         }

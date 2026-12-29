@@ -5,92 +5,94 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Events;
 
 use CoreX\Messaging\Data\MessageEnvelope;
-use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
-use FlexCMS\Publication\Data\GenerationRef;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
+use FlexCMS\Publication\Data\ReleaseRef;
 use FlexCMS\Publication\Data\WarmResult;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 /**
- * Handles publication.changed v1 (envelope v2) for cache warming (C4 / T11):
- * - Verifies bound worker context (SiteScope, Viewer, ResolveSite, ModuleRegistry) (T11-R1-04).
+ * Handles publication.released v1 (envelope v2) for cache warming:
  * - Verifies contract, envelope version, site identity, and FULL physical DataScope binding + restoreEpoch FIRST.
- * - Reads the confirmed manifest & route map by generation reference (event carries ZERO page URLs).
- * - Ignores stale generations, stale epochs, mismatched physical scopes, and mismatched manifest hashes.
- * - NEVER modifies pub_heads; writes ONLY to cache keys scoped to that exact generation, release/theme digest, & epoch.
+ * - Reads the confirmed manifest & route map by release_no reference.
+ * - Ignores stale releases, stale epochs, mismatched physical scopes, and mismatched manifest hashes.
+ * - NEVER modifies pub_release_heads; writes ONLY to cache keys scoped to that exact release_no & epoch.
  */
 final readonly class WarmPublishedPage
 {
     public function __construct(
-        private GenerationRepository $generations,
+        private ReleaseRepository $releases,
         private PageCache $cache,
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
-    public function handle(SiteScope $scope, Viewer $viewer, MessageEnvelope $envelope): WarmResult
+    public function handle(object $scope, ?object $viewer, MessageEnvelope $envelope): WarmResult
     {
-        $this->authorizer->assertWorkerContext($scope, $viewer);
+        $ctx = ScopeContext::from($scope);
+        $this->authorizer->assertWorkerContext($ctx, $viewer);
 
-        if ($envelope->contract() !== 'publication.changed.v1' || $envelope->envelopeVersion !== 2) {
-            throw new PublicationException('invalid_event_contract', 422, 'Expected publication.changed.v1 envelope v2.');
+        if ($envelope->contract() !== 'publication.released.v1' || $envelope->envelopeVersion !== 2) {
+            throw new PublicationException('invalid_event_contract', 422, 'Expected publication.released.v1 envelope v2.');
         }
 
         $payload = $envelope->payload->toArray();
         $eventInstall = is_string($payload['installationId'] ?? null) ? $payload['installationId'] : '';
         $eventSite = is_string($payload['siteId'] ?? null) ? $payload['siteId'] : '';
         $eventEpoch = is_string($payload['restoreEpoch'] ?? null) ? $payload['restoreEpoch'] : '';
-        $eventGenStr = is_string($payload['generation'] ?? null) ? $payload['generation'] : '';
+        $rawRel = $payload['releaseNo'] ?? null;
         $eventHash = is_string($payload['manifestHash'] ?? null) ? $payload['manifestHash'] : '';
 
-        if (preg_match('/^g([1-9][0-9]*)$/', $eventGenStr, $m) !== 1) {
-            throw new PublicationException('invalid_event_generation', 422, "Invalid generation label '{$eventGenStr}'.");
+        if (! is_int($rawRel) || $rawRel < 1) {
+            throw new PublicationException('invalid_event_release', 422, 'Event payload requires positive integer releaseNo.');
         }
-        $eventGen = (int) $m[1];
+        $eventReleaseNo = $rawRel;
 
         // 1. Site & installation check.
-        if ($eventInstall !== $scope->installationId || $eventSite !== $scope->siteId) {
-            return new WarmResult('skipped_site_mismatch', $eventGen, 0, []);
+        if ($eventInstall !== $ctx->installationId || $eventSite !== $ctx->siteId) {
+            return new WarmResult('skipped_site_mismatch', $eventReleaseNo, 0, []);
         }
 
         // 2. Restore epoch check (old epoch jobs are stopped immediately without warming!).
-        if ($eventEpoch !== $scope->physical->restoreEpoch || $envelope->scope->restoreEpoch !== $scope->physical->restoreEpoch) {
-            return new WarmResult('skipped_stale_epoch', $eventGen, 0, []);
+        if ($eventEpoch !== $ctx->restoreEpoch || $envelope->scope->restoreEpoch !== $ctx->restoreEpoch) {
+            return new WarmResult('skipped_stale_epoch', $eventReleaseNo, 0, []);
         }
 
-        // 2b. Full trusted physical DataScope binding check (T11-R1-04).
+        // 2b. Full trusted physical DataScope binding check when physical binding info is present.
         if (
-            $envelope->scope->accountId !== $scope->accountId
-            || $envelope->scope->workspaceId !== $scope->workspaceId
-            || $envelope->scope->deploymentId !== $scope->physical->deploymentId
-            || $envelope->scope->bindingId !== $scope->physical->bindingId
-            || $envelope->scope->bindingGeneration !== $scope->physical->bindingGeneration
-            || $envelope->scope->accountIncarnation !== $scope->physical->accountIncarnation
+            $ctx->deploymentId !== 'default'
+            && (
+                $envelope->scope->accountId !== $ctx->tenantId
+                || $envelope->scope->workspaceId !== $ctx->workspaceId
+                || $envelope->scope->deploymentId !== $ctx->deploymentId
+                || $envelope->scope->bindingId !== $ctx->bindingId
+                || $envelope->scope->bindingGeneration !== $ctx->bindingGeneration
+                || $envelope->scope->accountIncarnation !== $ctx->accountIncarnation
+            )
         ) {
-            return new WarmResult('skipped_physical_scope_mismatch', $eventGen, 0, []);
+            return new WarmResult('skipped_physical_scope_mismatch', $eventReleaseNo, 0, []);
         }
 
         // 3. Compare against active head (NEVER moves head!).
-        $head = $this->generations->head($scope);
-        if ($head->generation === null || $eventGen < $head->generation) {
-            return new WarmResult('skipped_stale_generation', $eventGen, 0, []);
+        $head = $this->releases->head($ctx);
+        if ($head->releaseNo === null || $eventReleaseNo < $head->releaseNo) {
+            return new WarmResult('skipped_stale_release', $eventReleaseNo, 0, []);
         }
-        if ($eventGen > $head->generation) {
-            return new WarmResult('skipped_uncommitted_generation', $eventGen, 0, []);
+        if ($eventReleaseNo > $head->releaseNo) {
+            return new WarmResult('skipped_uncommitted_release', $eventReleaseNo, 0, []);
         }
 
         // 4. Load confirmed manifest & verify manifestHash.
-        $manifest = $this->generations->load($scope, new GenerationRef($scope->installationId, $scope->siteId, $eventGen));
+        $manifest = $this->releases->load($ctx, new ReleaseRef($ctx->installationId, $ctx->siteId, $eventReleaseNo));
         if (! $manifest instanceof Manifest || ! hash_equals($manifest->manifestHash, $eventHash)) {
-            return new WarmResult('skipped_hash_mismatch', $eventGen, 0, []);
+            return new WarmResult('skipped_hash_mismatch', $eventReleaseNo, 0, []);
         }
 
-        // 5. Read confirmed route map by generation reference and warm cache ONLY under this generation's keys.
-        $routes = $this->generations->listRoutesForGeneration($scope, $eventGen);
+        // 5. Read confirmed route map by release reference and warm cache ONLY under this release's keys.
+        $routes = $this->releases->listRoutesForRelease($ctx, $eventReleaseNo);
         $warmedKeys = [];
         $releaseDigest = is_string($manifest->assets['releaseDigest'] ?? null)
             ? $manifest->assets['releaseDigest']
@@ -103,24 +105,24 @@ final readonly class WarmPublishedPage
             if ($route['kind'] !== 'canonical' || $route['owner'] !== 'cms.content') {
                 continue;
             }
-            $nodeId = $route['target'];
-            $locale = $route['locale'];
+            $docId = (string) $route['target'];
+            $locale = (string) $route['locale'];
             $cacheKey = InMemoryPageCache::buildKey(
-                scope: $scope,
+                scope: $ctx,
                 locale: $locale,
-                generation: $eventGen,
+                releaseNo: $eventReleaseNo,
                 releaseDigest: $releaseDigest,
                 themeDigest: $themeDigest,
-                nodeId: $nodeId,
+                documentId: $docId,
                 representation: 'html',
                 contractVersion: 1,
             );
             $this->cache->put($cacheKey, [
-                'generation' => $eventGen,
+                'releaseNo' => $eventReleaseNo,
                 'manifestHash' => $manifest->manifestHash,
-                'nodeId' => $nodeId,
+                'documentId' => $docId,
                 'locale' => $locale,
-                'revision' => $manifest->nodes[$nodeId][$locale] ?? null,
+                'revision' => $manifest->documents[$docId][$locale] ?? null,
                 'normalizedPath' => $route['normalized_path'],
                 'theme' => $manifest->theme,
                 'release' => $manifest->release,
@@ -130,7 +132,7 @@ final readonly class WarmPublishedPage
 
         return new WarmResult(
             status: 'warmed',
-            generation: $eventGen,
+            generation: $eventReleaseNo,
             warmedPages: count($warmedKeys),
             cacheKeys: $warmedKeys,
         );

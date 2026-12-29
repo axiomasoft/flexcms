@@ -25,8 +25,11 @@ final class ExtensionDisplay implements ExtensionGate
         ];
     }
 
-    public function forRender(SiteScope $scope, string $package, int $grantVersion): array
+    public function forRender(object $scope, string $package, int $grantVersion): array
     {
+        if (! $scope instanceof SiteScope) {
+            return ['allowed' => false, 'reason' => 'scope_mismatch', 'grantVersion' => 0, 'fallback' => true];
+        }
         $entry = $this->grants[$this->key($scope, $package)] ?? null;
         if ($entry === null) {
             return [

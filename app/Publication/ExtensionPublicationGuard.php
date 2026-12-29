@@ -10,8 +10,8 @@ use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PublicationGuard;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
@@ -20,20 +20,22 @@ use FlexCMS\Sites\SiteScope;
 
 /**
  * Host-composed PublicationGuard verifying `extension.notice` bindings inside
- * Publication's commit transaction before `pub_heads` CAS — replacing the old
- * `FlexCMS\Extensions\PublicationHead extends GenerationRows` inheritance hack.
+ * Publication's commit transaction before `pub_release_heads` CAS.
  */
 final readonly class ExtensionPublicationGuard implements PublicationGuard
 {
     public function __construct(
-        private GenerationRepository $generations,
+        private ReleaseRepository $generations,
         private DocumentRepository $documents,
         private ReadGrant $grants,
         private BlockRegistry $blocks,
     ) {}
 
-    public function assertCanAdvance(SiteScope $scope, ExpectedHead $expected, Manifest $manifest): void
+    public function assertCanAdvance(object $scope, ExpectedHead $expected, Manifest $manifest): void
     {
+        if (! $scope instanceof SiteScope) {
+            return;
+        }
         if (! isset($this->blocks->blocks['extension.notice'])) {
             return;
         }

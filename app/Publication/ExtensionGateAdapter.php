@@ -28,10 +28,13 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
     }
 
     /** @return array{allowed: bool, reason: string, grantVersion: int, fallback: bool} */
-    public function forRender(SiteScope $scope, string $package, int $grantVersion): array
+    public function forRender(object $scope, string $package, int $grantVersion): array
     {
         if (! str_contains($package, '@') && $this->prior instanceof ExtensionGate) {
             return $this->prior->forRender($scope, $package, $grantVersion);
+        }
+        if (! $scope instanceof SiteScope) {
+            return ['allowed' => false, 'reason' => 'scope_mismatch', 'grantVersion' => 0, 'fallback' => true];
         }
 
         return $this->grants->forRender($scope, $package, $grantVersion);

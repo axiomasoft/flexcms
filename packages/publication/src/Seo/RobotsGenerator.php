@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Seo;
 
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Data\ReleaseRef;
 
 /**
  * Builds `GET /robots.txt` for the active site with canonical sitemap reference
@@ -14,12 +14,12 @@ use FlexCMS\Sites\SiteScope;
  */
 final readonly class RobotsGenerator
 {
-    public function __construct(private GenerationRepository $generations) {}
+    public function __construct(private ReleaseRepository $releases) {}
 
-    public function generate(SiteScope $scope): string
+    public function generate(object $scope, ?ReleaseRef $ref = null): string
     {
-        $head = $this->generations->head($scope);
-        $manifest = $head->generation === null ? null : $this->generations->load($scope, $head);
+        $targetRef = $ref ?? $this->releases->head($scope);
+        $manifest = $targetRef->releaseNo === null ? null : $this->releases->load($scope, $targetRef);
         $domain = $manifest instanceof Manifest && $manifest->canonicalDomain !== ''
             ? rtrim(strtolower($manifest->canonicalDomain), '/')
             : null;

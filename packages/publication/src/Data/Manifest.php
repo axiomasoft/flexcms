@@ -10,12 +10,22 @@ use stdClass;
 
 final readonly class Manifest
 {
+    public int $generation;
+
+    public ?int $baseGeneration;
+
+    /** @var array<string, array<string, int>> */
+    public array $nodes;
+
+    /** @var list<array<string, mixed>|string> */
+    public array $grants;
+
     /**
-     * @param  array<string, array<string, int>>  $nodes  nodeId => locale => revision
+     * @param  array<string, array<string, int>>  $documents  documentId => locale => revision
      * @param  list<RouteEntry>  $routes
      * @param  array<string, array<string, mixed>>  $snapshots
      * @param  list<array<string, mixed>>  $activeExtensions
-     * @param  list<array<string, mixed>>  $grants
+     * @param  list<array<string, mixed>|string>  $placements
      * @param  array<string, mixed>  $assets
      * @param  array<string, string>  $fallbackPackages  package => fallbackVariant
      * @param  array<string, array<string, mixed>>  $lockedValues  instance => field => value
@@ -28,15 +38,15 @@ final readonly class Manifest
         public string $installationId,
         public string $siteId,
         public string $locale,
-        public int $generation,
-        public ?int $baseGeneration,
+        public int $releaseNo,
+        public ?int $baseReleaseNo,
         public string $release,
         public string $theme,
-        public array $nodes,
+        public array $documents,
         public array $routes,
         public array $snapshots,
         public array $activeExtensions,
-        public array $grants,
+        public array $placements,
         public array $assets,
         public array $fallbackPackages,
         public string $manifestHash,
@@ -46,17 +56,22 @@ final readonly class Manifest
         public array $domainAliases = [],
         public string $canonicalDomain = '',
         public array $supportedLocales = ['ru', 'en'],
-    ) {}
+    ) {
+        $this->generation = $releaseNo;
+        $this->baseGeneration = $baseReleaseNo;
+        $this->nodes = $documents;
+        $this->grants = $placements;
+    }
 
     /**
-     * Builds a Manifest and computes its deterministic CanonicalJson SHA-256 hash
-     * excluding derived HTML, prices, stock, raw files, and manifestHash itself (04-publication.md).
+     * Builds a Manifest satisfying DDL-04 `pub_releases_hash_ck` (`documents` object,
+     * `routes` array, `placements` array) and computes its deterministic CanonicalJson SHA-256 hash.
      *
-     * @param  array<string, array<string, int>>  $nodes
+     * @param  array<string, array<string, int>>  $documents
      * @param  list<RouteEntry>  $routes
      * @param  array<string, array<string, mixed>>  $snapshots
      * @param  list<array<string, mixed>>  $activeExtensions
-     * @param  list<array<string, mixed>>  $grants
+     * @param  list<array<string, mixed>|string>  $placements
      * @param  array<string, mixed>  $assets
      * @param  array<string, string>  $fallbackPackages
      * @param  array<string, array<string, mixed>>  $lockedValues
@@ -69,15 +84,15 @@ final readonly class Manifest
         string $installationId,
         string $siteId,
         string $locale,
-        int $generation,
-        ?int $baseGeneration,
+        int $releaseNo,
+        ?int $baseReleaseNo,
         string $release,
         string $theme,
-        array $nodes,
+        array $documents,
         array $routes,
         array $snapshots = [],
         array $activeExtensions = [],
-        array $grants = [],
+        array $placements = [],
         array $assets = [],
         array $fallbackPackages = [],
         array $lockedValues = [],
@@ -87,20 +102,29 @@ final readonly class Manifest
         string $canonicalDomain = '',
         array $supportedLocales = ['ru', 'en'],
     ): self {
-        $sortedNodes = [];
-        $nodeKeys = array_keys($nodes);
-        sort($nodeKeys, SORT_STRING);
-        foreach ($nodeKeys as $nodeId) {
-            $locMap = $nodes[$nodeId];
+        $sortedDocs = [];
+        $docKeys = array_keys($documents);
+        sort($docKeys, SORT_STRING);
+        foreach ($docKeys as $docId) {
+            $locMap = $documents[$docId];
             ksort($locMap, SORT_STRING);
             foreach ($locMap as $loc => $rev) {
-                $sortedNodes[$nodeId][$loc] = $rev;
+                $sortedDocs[$docId][$loc] = $rev;
             }
         }
 
-        $sortedGrants = $grants;
-        usort($sortedGrants, static function (array $a, array $b): int {
-            $cmp = strcmp((string) ($a['grantId'] ?? ''), (string) ($b['grantId'] ?? ''));
+        $sortedPlacements = $placements;
+        usort($sortedPlacements, static function (array|string $a, array|string $b): int {
+            if (is_string($a) && is_string($b)) {
+                return strcmp($a, $b);
+            }
+            if (is_string($a)) {
+                return -1;
+            }
+            if (is_string($b)) {
+                return 1;
+            }
+            $cmp = strcmp((string) ($a['grantId'] ?? $a['placementId'] ?? ''), (string) ($b['grantId'] ?? $b['placementId'] ?? ''));
             if ($cmp !== 0) {
                 return $cmp;
             }
@@ -137,15 +161,15 @@ final readonly class Manifest
             installationId: $installationId,
             siteId: $siteId,
             locale: $locale,
-            generation: $generation,
-            baseGeneration: $baseGeneration,
+            releaseNo: $releaseNo,
+            baseReleaseNo: $baseReleaseNo,
             release: $release,
             theme: $theme,
-            nodes: $sortedNodes,
+            documents: $sortedDocs,
             routes: $routes,
             snapshots: $snapshots,
             activeExtensions: $activeExtensions,
-            grants: $sortedGrants,
+            placements: $sortedPlacements,
             assets: $assets,
             fallbackPackages: $fallbackPackages,
             lockedValues: $normLocked,
@@ -162,15 +186,15 @@ final readonly class Manifest
             installationId: $installationId,
             siteId: $siteId,
             locale: $locale,
-            generation: $generation,
-            baseGeneration: $baseGeneration,
+            releaseNo: $releaseNo,
+            baseReleaseNo: $baseReleaseNo,
             release: $release,
             theme: $theme,
-            nodes: $sortedNodes,
+            documents: $sortedDocs,
             routes: $routes,
             snapshots: $snapshots,
             activeExtensions: $activeExtensions,
-            grants: $sortedGrants,
+            placements: $sortedPlacements,
             assets: $assets,
             fallbackPackages: $fallbackPackages,
             manifestHash: $hash,
@@ -190,15 +214,15 @@ final readonly class Manifest
             installationId: $this->installationId,
             siteId: $this->siteId,
             locale: $this->locale,
-            generation: $this->generation,
-            baseGeneration: $this->baseGeneration,
+            releaseNo: $this->releaseNo,
+            baseReleaseNo: $this->baseReleaseNo,
             release: $this->release,
             theme: $this->theme,
-            nodes: $this->nodes,
+            documents: $this->documents,
             routes: $this->routes,
             snapshots: $this->snapshots,
             activeExtensions: $this->activeExtensions,
-            grants: $this->grants,
+            placements: $this->placements,
             assets: $this->assets,
             fallbackPackages: $this->fallbackPackages,
             lockedValues: $this->lockedValues,
@@ -225,28 +249,44 @@ final readonly class Manifest
             }
         }
 
-        $nodes = [];
-        foreach (($data['nodes'] ?? []) as $nodeId => $locMap) {
-            if (is_array($locMap)) {
-                foreach ($locMap as $loc => $rev) {
-                    $nodes[(string) $nodeId][(string) $loc] = (int) $rev;
+        $documents = [];
+        $rawDocs = $data['documents'] ?? $data['nodes'] ?? [];
+        if (is_array($rawDocs)) {
+            foreach ($rawDocs as $docId => $locMap) {
+                if (is_array($locMap)) {
+                    foreach ($locMap as $loc => $rev) {
+                        $documents[(string) $docId][(string) $loc] = (int) $rev;
+                    }
                 }
             }
         }
 
+        $rawPlacements = $data['placements'] ?? $data['grants'] ?? [];
+        $placements = [];
+        if (is_array($rawPlacements)) {
+            foreach ($rawPlacements as $p) {
+                if (is_string($p) || is_array($p)) {
+                    $placements[] = $p;
+                }
+            }
+        }
+
+        $rawRel = $data['releaseNo'] ?? $data['generation'] ?? 1;
+        $rawBase = $data['baseReleaseNo'] ?? $data['baseGeneration'] ?? null;
+
         return self::create(
-            installationId: (string) $data['installationId'],
-            siteId: (string) $data['siteId'],
-            locale: (string) $data['locale'],
-            generation: (int) $data['generation'],
-            baseGeneration: isset($data['baseGeneration']) ? (int) $data['baseGeneration'] : null,
-            release: (string) $data['release'],
-            theme: (string) $data['theme'],
-            nodes: $nodes,
+            installationId: (string) ($data['installationId'] ?? ''),
+            siteId: (string) ($data['siteId'] ?? ''),
+            locale: (string) ($data['locale'] ?? 'ru'),
+            releaseNo: is_int($rawRel) || is_string($rawRel) ? (int) $rawRel : 1,
+            baseReleaseNo: is_int($rawBase) || is_string($rawBase) ? (int) $rawBase : null,
+            release: (string) ($data['release'] ?? 'b1'),
+            theme: (string) ($data['theme'] ?? 'agency'),
+            documents: $documents,
             routes: $routes,
             snapshots: self::nestedMap($data['snapshots'] ?? null),
             activeExtensions: is_array($data['activeExtensions'] ?? null) ? array_values($data['activeExtensions']) : [],
-            grants: is_array($data['grants'] ?? null) ? array_values($data['grants']) : [],
+            placements: $placements,
             assets: self::stringKeyedArray(is_array($data['assets'] ?? null) ? $data['assets'] : []),
             fallbackPackages: self::stringMap(is_array($data['fallbackPackages'] ?? null) ? $data['fallbackPackages'] : []),
             lockedValues: self::nestedMap($data['lockedValues'] ?? null),
@@ -305,11 +345,11 @@ final readonly class Manifest
     }
 
     /**
-     * @param  array<string, array<string, int>>  $nodes
+     * @param  array<string, array<string, int>>  $documents
      * @param  list<RouteEntry>  $routes
      * @param  array<string, array<string, mixed>>  $snapshots
      * @param  list<array<string, mixed>>  $activeExtensions
-     * @param  list<array<string, mixed>>  $grants
+     * @param  list<array<string, mixed>|string>  $placements
      * @param  array<string, mixed>  $assets
      * @param  array<string, string>  $fallbackPackages
      * @param  array<string, array<string, mixed>>  $lockedValues
@@ -323,15 +363,15 @@ final readonly class Manifest
         string $installationId,
         string $siteId,
         string $locale,
-        int $generation,
-        ?int $baseGeneration,
+        int $releaseNo,
+        ?int $baseReleaseNo,
         string $release,
         string $theme,
-        array $nodes,
+        array $documents,
         array $routes,
         array $snapshots,
         array $activeExtensions,
-        array $grants,
+        array $placements,
         array $assets,
         array $fallbackPackages,
         array $lockedValues,
@@ -346,17 +386,17 @@ final readonly class Manifest
         return [
             'activeExtensions' => $activeExtensions,
             'assets' => $assets === [] ? new stdClass : $assets,
-            'baseGeneration' => $baseGeneration,
+            'baseReleaseNo' => $baseReleaseNo,
             'canonicalDomain' => $canonicalDomain,
+            'documents' => $documents === [] ? new stdClass : $documents,
             'domainAliases' => $domainAliases,
             'fallbackPackages' => $fallbackPackages === [] ? new stdClass : $fallbackPackages,
-            'generation' => $generation,
-            'grants' => $grants,
             'installationId' => $installationId,
             'locale' => $locale,
             'lockedValues' => $lockedValues === [] ? new stdClass : $lockedValues,
-            'nodes' => $nodes === [] ? new stdClass : $nodes,
+            'placements' => $placements,
             'release' => $release,
+            'releaseNo' => $releaseNo,
             'reservedSubtrees' => $reservedSubtrees,
             'routes' => $routeArrays,
             'siteId' => $siteId,

@@ -11,7 +11,7 @@ use Commerz\Identity\SellableRef;
 use Commerz\Operations\Contracts\SaleTermsGuard;
 use Commerz\Operations\Contracts\Transactions;
 use Commerz\Stores\Data\StoreId;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Sites\Contracts\PageConsumers;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\ResolveSite;
@@ -61,8 +61,8 @@ final class StoreBinding
     {
         $slug ??= config('storefront.slug');
         if (app(PageConsumers::class)->hasPublishedSlug($site, $slug)
-            || (app()->bound(GenerationRepository::class)
-                && app(GenerationRepository::class)->resolveRoute($site, $site->locale, '/'.$slug) !== null)) {
+            || (app()->bound(ReleaseRepository::class)
+                && app(ReleaseRepository::class)->resolveRoute($site, $site->locale, '/'.$slug) !== null)) {
             throw new Denied('slug_conflict', 409);
         }
     }

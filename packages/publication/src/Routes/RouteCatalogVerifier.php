@@ -8,7 +8,6 @@ use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Data\RouteContribution;
 use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Exceptions\PublicationException;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Support\Str;
 
 /**
@@ -24,7 +23,7 @@ final class RouteCatalogVerifier
      * @param  list<string>  $reservedSubtrees
      */
     public static function verifyEntityGroup(
-        SiteScope $scope,
+        object $scope,
         CatalogRouteAdapter $adapter,
         string $locale,
         string $entityType,
@@ -149,7 +148,7 @@ final class RouteCatalogVerifier
      * @param  list<string>  $reservedSubtrees
      */
     public static function reverifyBeforeCommit(
-        SiteScope $scope,
+        object $scope,
         array $entries,
         array $catalogVerifications,
         CatalogRouteAdapter $adapter,
@@ -228,7 +227,7 @@ final class RouteCatalogVerifier
      * @return array<string, bool>
      */
     private static function loadKnownSlugs(
-        SiteScope $scope,
+        object $scope,
         CatalogRouteAdapter $adapter,
         string $entityType,
         string $entityId,
@@ -283,7 +282,7 @@ final class RouteCatalogVerifier
      * @return ?array{slug: string, resolved: array{kind: string, slug: string, canonicalSlug: string, entityId: string}}
      */
     private static function matchAdapterSlug(
-        SiteScope $scope,
+        object $scope,
         CatalogRouteAdapter $adapter,
         string $normalizedPath,
         string $locale,

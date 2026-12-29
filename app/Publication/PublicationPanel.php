@@ -11,16 +11,16 @@ use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\PageWorkspace;
-use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Publication\Data\GenerationRef;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublicationCandidate;
 use FlexCMS\Publication\Data\PublishInput;
+use FlexCMS\Publication\Data\ReleaseCandidate;
+use FlexCMS\Publication\Data\ReleaseRef;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
-use FlexCMS\Publication\PreparePublication;
-use FlexCMS\Publication\Publish;
+use FlexCMS\Publication\PrepareRelease;
+use FlexCMS\Publication\PublishRelease;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteExecution;
@@ -88,9 +88,9 @@ final class PublicationPanel
                 }
                 $session = $request->session()->getId();
                 $binding = hash('sha256', json_encode([
-                    'publication.confirm', $site->installationId, $site->siteId, $principal->getAuthIdentifier(), $session,
+                    'publication.confirm', $site->installationId, $site->siteId, $principal->principalId(), $session,
                 ], JSON_THROW_ON_ERROR));
-                $rows = app(GenerationRepository::class);
+                $rows = app(ReleaseRepository::class);
                 if (! $request->isMethod('POST')) {
                     return $this->index($site, $viewer, $rows);
                 }
@@ -107,7 +107,7 @@ final class PublicationPanel
                         throw new PublicationException('invalid_confirmation', 409);
                     }
                     $command = new PublishInput(...$sealed['command']);
-                    $receipt = app(Publish::class)->handle($site, $viewer, $command);
+                    $receipt = app(PublishRelease::class)->handle($site, $viewer, $command);
 
                     return $this->screen(['receipt' => $receipt]);
                 }
@@ -141,7 +141,7 @@ final class PublicationPanel
                 } else {
                     throw new PublicationException('invalid_selection');
                 }
-                $candidate = app(PreparePublication::class)->handle($site, $viewer, $changes, $session);
+                $candidate = app(PrepareRelease::class)->handle($site, $viewer, $changes, $session);
                 $review = $this->review($site, $candidate, $base);
                 $token = Crypt::encryptString(json_encode([
                     'binding' => $binding,
@@ -159,27 +159,27 @@ final class PublicationPanel
         }
     }
 
-    private function generation(SiteScope $site, GenerationRepository $rows, int $number): Manifest
+    private function generation(SiteScope $site, ReleaseRepository $rows, int $number): Manifest
     {
-        $manifest = $rows->load($site, new GenerationRef($site->installationId, $site->siteId, $number));
+        $manifest = $rows->load($site, new ReleaseRef($site->installationId, $site->siteId, $number));
         if (! $manifest instanceof Manifest) {
-            throw new PublicationException('generation_not_found', 404);
+            throw new PublicationException('release_not_found', 404);
         }
 
         return $manifest;
     }
 
-    private function index(SiteScope $site, Viewer $viewer, GenerationRepository $rows): Response
+    private function index(SiteScope $site, Viewer $viewer, ReleaseRepository $rows): Response
     {
         $base = $rows->load($site, $rows->head($site));
         $history = [];
         $previous = null;
-        foreach ($rows->listGenerations($site) as $item) {
-            if ($item['generation'] > ($base->generation ?? 0)) {
+        foreach ($rows->listReleases($site) as $item) {
+            if ($item['release_no'] > ($base->releaseNo ?? 0)) {
                 break;
             }
-            $current = $this->generation($site, $rows, $item['generation']);
-            $history[] = $item + ['changes' => $this->diff($previous, $current), 'theme' => $current->theme];
+            $current = $this->generation($site, $rows, $item['release_no']);
+            $history[] = $item + ['generation' => $item['release_no'], 'changes' => $this->diff($previous, $current), 'theme' => $current->theme];
             $previous = $current;
         }
         $documents = app(DocumentRepository::class);
@@ -246,7 +246,7 @@ final class PublicationPanel
     }
 
     /** @return array{pages: list<array{0: mixed, 1: string, 2: bool}>, links: list<array{0: string, 1: string}>, changes: list<string>} */
-    private function review(SiteScope $site, PublicationCandidate $candidate, ?Manifest $base): array
+    private function review(SiteScope $site, ReleaseCandidate $candidate, ?Manifest $base): array
     {
         $manifest = $candidate->manifest;
         $paths = $pages = $links = $affected = [];

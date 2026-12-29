@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Data;
 
-final readonly class GenerationRef
+readonly class ReleaseRef
 {
+    public ?int $generation;
+
     public function __construct(
         public string $installationId,
         public string $siteId,
-        public ?int $generation,
-    ) {}
+        public ?int $releaseNo,
+    ) {
+        $this->generation = $releaseNo;
+    }
 
     public function label(): ?string
     {
-        return $this->generation === null ? null : 'g'.$this->generation;
+        return $this->releaseNo === null ? null : 'r'.$this->releaseNo;
     }
 }

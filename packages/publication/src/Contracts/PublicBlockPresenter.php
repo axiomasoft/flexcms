@@ -7,7 +7,6 @@ namespace FlexCMS\Publication\Contracts;
 use Closure;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Sites\SiteScope;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Request-local HTML controls are added after structural resolution, never to the page cache or v1. */
@@ -18,8 +17,8 @@ interface PublicBlockPresenter
      *
      * @param  Closure(): Response  $next
      */
-    public function respond(SiteScope $site, PageView $page, Closure $next): Response;
+    public function respond(object $site, PageView $page, Closure $next): Response;
 
     /** @return list<BlockPresentation> */
-    public function present(SiteScope $site, PageView $page): array;
+    public function present(object $site, PageView $page): array;
 }

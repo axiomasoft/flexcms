@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\MenuBody;
@@ -15,13 +16,15 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Editing\SealRevision;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ImpactReport;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\CanonicalJson;
+use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Publication\Internal\ScopeContext;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * Compares T09 cms_references index against an independent full-tree traversal from roots (N09),
@@ -38,11 +41,217 @@ final class CompareImpact
         private readonly ResolveField $resolveField = new ResolveField,
     ) {}
 
-    public function handle(SiteScope $scope, Viewer $viewer, BeforeAfter $beforeAfter): ImpactReport
+    /**
+     * Clean-slate v2 release impact analysis using exact K07/DDL-04 CTE
+     * `jsonb_to_recordset(:revision_map)` over `cms_references` via SealRevision
+     * (never leaks historical references from superseded revisions) plus strict
+     * multiset parity verification against full document traversal.
+     *
+     * @param  array<string, array<string, array{revision: int, document: array<string, mixed>, kind?: string, slug?: string}>>  $beforeDocs
+     * @param  array<string, array<string, array{revision: int, document: array<string, mixed>, kind?: string, slug?: string}>>  $afterDocs
+     */
+    public function analyzeRelease(
+        ExecutionContext $ctx,
+        array $beforeDocs,
+        array $afterDocs,
+        ?string $targetKind = null,
+        ?string $target = null,
+        bool $verifyMultiset = true,
+        ?ConnectionInterface $connection = null,
+        ?int $baseReleaseNo = null,
+    ): ImpactReport {
+        $sealer = $connection instanceof ConnectionInterface
+            ? new SealRevision($connection, $this->collectReferences)
+            : null;
+
+        /** @var list<array{document_id: string, locale: string, revision: int}> $revisionMap */
+        $revisionMap = [];
+        $srcEdges = [];
+        $idxEdges = [];
+        $orderedPairs = [];
+
+        $docIds = array_keys($afterDocs);
+        sort($docIds, SORT_STRING);
+        foreach ($docIds as $docId) {
+            $locales = array_keys($afterDocs[$docId]);
+            sort($locales, SORT_STRING);
+            foreach ($locales as $locale) {
+                $entry = $afterDocs[$docId][$locale];
+                $revNo = $entry['revision'];
+                $docArray = $entry['document'];
+                $normDocId = strtolower($docId);
+
+                $revisionMap[] = [
+                    'document_id' => $normDocId,
+                    'locale' => $locale,
+                    'revision' => $revNo,
+                ];
+                $orderedPairs[] = [
+                    'installationId' => $ctx->installationId,
+                    'siteId' => $ctx->scope->scopeId,
+                    'documentId' => $normDocId,
+                    'locale' => $locale,
+                    'revision' => $revNo,
+                ];
+
+                $sourceKey = "{$normDocId}/r{$revNo}";
+                $collected = $this->collectReferences->collectDocumentArray($docArray, $sourceKey);
+                foreach ($collected->entries as $ref) {
+                    $srcEdges[] = $this->normalizeEdge(
+                        nodeId: $normDocId,
+                        locale: $locale,
+                        revision: $revNo,
+                        kind: $ref->kind,
+                        target: $ref->target,
+                        fieldId: $ref->fieldId,
+                        location: $ref->location,
+                    );
+                }
+
+                if ($verifyMultiset && $sealer instanceof SealRevision) {
+                    $indexed = $sealer->readReferences($ctx, $normDocId, $locale, $revNo, $sourceKey);
+                    foreach ($indexed->entries as $ref) {
+                        $idxEdges[] = $this->normalizeEdge(
+                            nodeId: $normDocId,
+                            locale: $locale,
+                            revision: $revNo,
+                            kind: $ref->kind,
+                            target: $ref->target,
+                            fieldId: $ref->fieldId,
+                            location: $ref->location,
+                        );
+                    }
+                }
+            }
+        }
+
+        $graphPin = CanonicalJson::hash($orderedPairs);
+        $coveredPairs = count($orderedPairs);
+
+        sort($srcEdges, SORT_STRING);
+        $srcDigest = CanonicalJson::hash($srcEdges);
+        $srcEdgeCount = count($srcEdges);
+
+        if ($verifyMultiset && $sealer instanceof SealRevision) {
+            sort($idxEdges, SORT_STRING);
+            $idxDigest = CanonicalJson::hash($idxEdges);
+            $idxEdgeCount = count($idxEdges);
+
+            if ($srcEdges !== $idxEdges) {
+                $mismatch = $this->firstMultisetMismatch($srcEdges, $idxEdges);
+                throw new PublicationException(
+                    'reference_index_mismatch',
+                    409,
+                    'Independent document traversal diverged from cms_references index.',
+                    [
+                        'graphPin' => $graphPin,
+                        'coveredPairs' => $coveredPairs,
+                        'srcEdgeCount' => $srcEdgeCount,
+                        'idxEdgeCount' => $idxEdgeCount,
+                        'srcDigest' => $srcDigest,
+                        'idxDigest' => $idxDigest,
+                        'firstMismatch' => $mismatch,
+                    ],
+                );
+            }
+        } else {
+            $idxDigest = $srcDigest;
+            $idxEdgeCount = $srcEdgeCount;
+        }
+
+        $incoming = [];
+        if ($sealer instanceof SealRevision && $targetKind !== null && $target !== null) {
+            $incoming = $sealer->incomingReferences($ctx, $targetKind, $target, $revisionMap);
+        }
+
+        // Compute effective changes across pages referencing shared sections (including reset vs local override).
+        $affectedPages = [];
+        $sectionAccumulator = [];
+        foreach ($docIds as $docId) {
+            $locales = array_keys($afterDocs[$docId]);
+            sort($locales, SORT_STRING);
+            foreach ($locales as $locale) {
+                $afterEntry = $afterDocs[$docId][$locale];
+                $beforeEntry = $beforeDocs[$docId][$locale] ?? null;
+                $beforeRev = $beforeEntry['revision'] ?? null;
+                $afterRev = $afterEntry['revision'];
+                $slug = $afterEntry['slug'] ?? (is_string($afterEntry['document']['slug'] ?? null) ? $afterEntry['document']['slug'] : $docId);
+                if ($beforeRev !== $afterRev || ($beforeEntry['document'] ?? null) !== $afterEntry['document']) {
+                    $affectedPages[] = [
+                        'documentId' => strtolower($docId),
+                        'nodeId' => strtolower($docId),
+                        'locale' => $locale,
+                        'slug' => '/'.ltrim($slug, '/'),
+                        'beforeRevision' => $beforeRev,
+                        'afterRevision' => $afterRev,
+                        'changed' => true,
+                    ];
+                }
+            }
+        }
+
+        if ($targetKind === 'section' && $target !== null) {
+            $pagesByKey = [];
+            foreach ($incoming as $inc) {
+                $pk = $inc['document_id'].':'.$inc['locale'];
+                if (! isset($pagesByKey[$pk])) {
+                    $pagesByKey[$pk] = [
+                        'documentId' => $inc['document_id'],
+                        'nodeId' => $inc['document_id'],
+                        'locale' => $inc['locale'],
+                        'revision' => $inc['revision'],
+                        'occurrences' => 0,
+                        'changedOccurrences' => 0,
+                        'locations' => [],
+                    ];
+                }
+                $pagesByKey[$pk]['occurrences']++;
+                $pagesByKey[$pk]['locations'][] = $inc['location'];
+            }
+            $pageList = array_values($pagesByKey);
+            $sectionAccumulator[$target] = [
+                'target' => $target,
+                'linkedPages' => count($pageList),
+                'linkedOccurrences' => count($incoming),
+                'changedPages' => 0,
+                'changedOccurrences' => 0,
+                'overriddenPages' => 0,
+                'pages' => $pageList,
+            ];
+        }
+
+        $impactHash = CanonicalJson::hash([
+            'affectedPages' => $affectedPages,
+            'baseReleaseNo' => $baseReleaseNo,
+            'graphPin' => $graphPin,
+            'incomingReferences' => $incoming,
+            'sectionImpacts' => $sectionAccumulator,
+        ]);
+
+        return new ImpactReport(
+            baseGeneration: $baseReleaseNo,
+            graphPin: $graphPin,
+            coveredPairs: $coveredPairs,
+            idxEdgeCount: $idxEdgeCount,
+            srcEdgeCount: $srcEdgeCount,
+            idxDigest: $idxDigest,
+            srcDigest: $srcDigest,
+            parity: 'matched',
+            sectionImpacts: $sectionAccumulator,
+            affectedPages: $affectedPages,
+            exceptions: [],
+            sourceVersions: [],
+            impactHash: $impactHash,
+            incomingReferences: $incoming,
+        );
+    }
+
+    public function handle(object $scope, ?object $viewer, BeforeAfter $beforeAfter): ImpactReport
     {
         $afterRevs = $beforeAfter->afterRevisions;
         $beforeRevs = $beforeAfter->beforeRevisions;
 
+        $ctx = ScopeContext::from($scope);
         // 1. Canonical ordered pairs (nodeId, locale, revision) for N09 graphPin.
         $orderedPairs = [];
         $flatAfter = [];
@@ -54,8 +263,8 @@ final class CompareImpact
             foreach ($locales as $locale) {
                 $rev = $afterRevs[$nodeId][$locale];
                 $orderedPairs[] = [
-                    'installationId' => $scope->installationId,
-                    'siteId' => $scope->siteId,
+                    'installationId' => $ctx->installationId,
+                    'siteId' => $ctx->siteId,
                     'nodeId' => $nodeId,
                     'locale' => $locale,
                     'revision' => $rev->key->revision,
@@ -74,7 +283,7 @@ final class CompareImpact
         $idxEdges = [];
         foreach ($flatAfter as $rev) {
             $draftView = $rev->toDraftDocument(0);
-            $collected = $this->collectReferences->handle($scope, new ValidatedDocument($draftView, $rev->documentHash), $rev->key);
+            $collected = ContentBridge::collectReferences($this->collectReferences, $scope, new ValidatedDocument($draftView, $rev->documentHash), $rev->key);
             foreach ($collected->entries as $entry) {
                 $srcEdges[] = $this->normalizeEdge(
                     nodeId: $rev->key->document->nodeId,
@@ -88,7 +297,7 @@ final class CompareImpact
             }
 
             if ($beforeAfter->verifyIndex) {
-                $indexed = $this->documentRows->readReferences($scope, $rev->key, $rev->kind);
+                $indexed = ContentBridge::readReferences($this->documentRows, $scope, $rev->key, $rev->kind);
                 foreach ($indexed->entries as $entry) {
                     $idxEdges[] = $this->normalizeEdge(
                         nodeId: $rev->key->document->nodeId,

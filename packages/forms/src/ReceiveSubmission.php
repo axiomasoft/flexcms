@@ -9,7 +9,7 @@ use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Sites\ActionRequest;
 use FlexCMS\Sites\Authorize;
 use FlexCMS\Sites\Context\GuestWorkScope;
@@ -59,7 +59,7 @@ final class ReceiveSubmission
                     app(CurrentWorkScope::class)->assert($data, $db);
                     // Same lock order as Publish. The site lock also serializes duplicate clicks and deletion.
                     app(SiteDirectory::class)->lockSiteExclusive($site, $db);
-                    app(GenerationRepository::class)->sharedLockHead($site);
+                    app(ReleaseRepository::class)->sharedLockHead($site);
                     app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
                     app(PublishedForm::class)->assertCurrent($site, $permit);
                     parse_str($body, $input);
