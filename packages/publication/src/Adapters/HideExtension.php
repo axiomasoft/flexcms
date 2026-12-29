@@ -13,8 +13,6 @@ use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\PublishRelease;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 final readonly class HideExtension
 {
@@ -25,7 +23,7 @@ final readonly class HideExtension
         private PublicationAuthorizer $authorizer = new PublicationAuthorizer,
     ) {}
 
-    public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): ReleaseReceipt
+    public function handle(object $scope, ?object $viewer, FallbackRequest $request): ReleaseReceipt
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
@@ -61,6 +59,9 @@ final readonly class HideExtension
             );
         }
 
+        if (! is_object($viewer)) {
+            throw new PublicationException('authentication_required', 401, 'Authenticated viewer is required.');
+        }
         $candidate = $this->prepareFallback->handle($scope, $viewer, $request);
 
         return $this->publish->handle(

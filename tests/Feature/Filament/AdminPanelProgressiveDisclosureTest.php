@@ -6,7 +6,7 @@ namespace Tests\Feature\Filament;
 
 use CoreX\Panels\Data\PanelContribution;
 use CoreX\Panels\Registry\PanelContributionRegistry;
-use FlexCMS\Chat\Filament\ChatPanelContribution;
+use FlexChat\Filament\ChatPanelContribution;
 use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
@@ -14,7 +14,7 @@ use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexStore\Storefront\Filament\StorefrontPanelContribution;
+use FlexStore\Core\Filament\StoreCorePanelContribution;
 use PHPUnit\Framework\TestCase;
 
 final class AdminPanelProgressiveDisclosureTest extends TestCase
@@ -35,8 +35,8 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
 
         $activeModules = array_map(static fn (PanelContribution $c): string => $c->moduleId, $registry->activeContributions());
         self::assertNotContains('flexcms/forms', $activeModules);
-        self::assertNotContains('flexstore/storefront', $activeModules);
-        self::assertNotContains('flexcms/chat', $activeModules);
+        self::assertNotContains('flexstore/store-core', $activeModules);
+        self::assertNotContains('flexchat/chat', $activeModules);
     }
 
     public function test_enabling_sites_locales_and_optional_modules_reveals_switchers_and_groups(): void
@@ -69,7 +69,7 @@ final class AdminPanelProgressiveDisclosureTest extends TestCase
             ->register(ExtensionsPanelContribution::contribution())
             ->register(SystemPanelContribution::contribution())
             ->register(FormsPanelContribution::contribution())
-            ->register(StorefrontPanelContribution::contribution())
+            ->register(StoreCorePanelContribution::contribution())
             ->register(ChatPanelContribution::contribution());
     }
 }

@@ -7,8 +7,8 @@ namespace FlexCMS\Release;
 use Composer\InstalledVersions;
 use FilesystemIterator;
 use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexCMS\Sites\SitesModule;
-use FlexStore\Storefront\StorefrontServiceProvider;
+use FlexCMS\Site\SiteModule;
+use FlexStore\Core\StoreCoreServiceProvider;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ZipArchive;
@@ -88,15 +88,14 @@ final class CompileProfile
         }
         $providers = array_values(array_intersect_key($map, $providers));
         if ($profile === 'store') {
-            $providers[] = StorefrontServiceProvider::class;
+            $providers[] = StoreCoreServiceProvider::class;
         }
         if (! class_exists(InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';
         }
-        require_once __DIR__.'/../../app/Compat/LegacySites/SitesModule.php';
         $owner = asString(readJson("$root/composer.json")['name'] ?? null, 'invalid root composer name');
         /** @var array<string, class-string> $modules */
-        $modules[$owner] = SitesModule::class;
+        $modules[$owner] = SiteModule::class;
         self::claim($writers, 'sites', $owner);
         $schemaMapPath = "$base/schema-map.json";
         check(is_file($schemaMapPath), 'missing schema-map.json');
@@ -106,7 +105,7 @@ final class CompileProfile
             throw new \RuntimeException('unreadable schema-map.json or composer.lock');
         }
 
-        return new ProfileBootPlan($profile, $providers, $modules, [SitesModule::NODE => SitesModule::RIGHTS], $writers, $lockSha, $schemaMapSha);
+        return new ProfileBootPlan($profile, $providers, $modules, ['site' => ['site.read', 'site.manage']], $writers, $lockSha, $schemaMapSha);
     }
 
     /**

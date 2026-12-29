@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
@@ -12,8 +14,6 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Bidirectional coordinator between server DraftDocument and Filament Builder FormState.
@@ -69,8 +69,8 @@ final class PageDraftMapper
      * @param  array<string, array<string, mixed>>  $previewSharedOverride
      */
     public function toForm(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftDocument $document,
         array $visibleFieldsByBlock = [],
         array $hiddenInstances = [],
@@ -80,7 +80,7 @@ final class PageDraftMapper
         ?object $pickupSnapshot = null,
     ): FormState {
         if (! $document->key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
+            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
         }
 
         $sections = $sharedSectionsOverride !== [] ? $sharedSectionsOverride : $this->sharedSections;
@@ -153,8 +153,8 @@ final class PageDraftMapper
      * @param  array<string, array<string, mixed>>  $lockedOverride
      */
     public function patch(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         FormState $form,
         DraftDocument $base,
         string $operationKey = '',

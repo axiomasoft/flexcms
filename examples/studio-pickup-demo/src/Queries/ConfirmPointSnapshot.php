@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Queries;
 
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Sites\Contracts\SiteDirectory;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-use FlexCMS\Sites\ViewerKind;
 use Illuminate\Database\DatabaseManager;
 
 /**
@@ -25,21 +23,21 @@ final readonly class ConfirmPointSnapshot
     ) {}
 
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ExpectedSourceDigest $expected,
     ): SnapshotCheck {
-        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
+        if (! app()->bound(ExecutionContext::class) || ! app(ExecutionContext::class)->equals($scope)) {
             return SnapshotCheck::denied('hidden');
         }
-        if ($viewer->kind() === ViewerKind::Guest) {
+        if ($viewer instanceof GuestPrincipal) {
             return SnapshotCheck::denied('forbidden');
         }
         try {
-            if (! $viewer->equals(Viewer::authenticated($scope))) {
+            if (! $viewer->equals(Principal::authenticated($scope))) {
                 return SnapshotCheck::denied('principal');
             }
-        } catch (Denied $e) {
+        } catch (\RuntimeException $e) {
             return SnapshotCheck::denied($e->getMessage());
         }
 
@@ -52,7 +50,7 @@ final readonly class ConfirmPointSnapshot
 
             $cityRow = $db->table('cst_cities')
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('locale', $scope->locale)
                 ->where('id', $key->cityId)
                 ->sharedLock()

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Performance;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use CoreX\Media\Processing\GdDriver;
 use FlexCMS\Publication\Cache\LaravelPageCache;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Container\Container;
@@ -17,6 +17,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 use Tests\Support\AssertsQueryBudget;
 use Tests\Support\TestEnvironment;
 
@@ -102,14 +103,14 @@ final class QueryBudgetTest extends TestCase
     public function test_warm_page_cache_hit_executes_zero_sql_queries_and_zero_gd_decodes(): void
     {
         $cache = new LaravelPageCache(new Repository(new ArrayStore), ttlSeconds: 600);
-        $scope = new SiteScope(
+        $scope = new ExecutionContext(
             installationId: 'inst-1',
-            accountId: 'acc-1',
-            workspaceId: null,
-            siteId: 'site-1',
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', 'site-1'),
             locale: 'ru',
-            physical: new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            version: 1,
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
         $key = LaravelPageCache::buildKey($scope, 1, '/catalog', 'ru');
         $cache->put($key, ['html' => '<main>Cached</main>', 'etag' => 'W/"v1"']);

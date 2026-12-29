@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Migration;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\Sites\SiteScope;
 
 /**
- * Exports all pages, menus, and shared sections of a SiteScope into a portable,
+ * Exports all pages, menus, and shared sections of a ExecutionContext into a portable,
  * deterministic `flexcms-site-bundle/1` array ready for JSON serialization.
  */
 final readonly class SiteBundleExporter
@@ -19,7 +19,7 @@ final readonly class SiteBundleExporter
     public function __construct(private DocumentRepository $documents) {}
 
     /** @return array<string, mixed> */
-    public function export(SiteScope $scope, ?string $locale = null): array
+    public function export(ExecutionContext $scope, ?string $locale = null): array
     {
         $targetLocale = $locale ?? $scope->locale;
         $pages = [];
@@ -58,7 +58,7 @@ final readonly class SiteBundleExporter
         return [
             'schema' => SiteBundleSchema::SCHEMA,
             'exportedAt' => gmdate(DATE_ATOM),
-            'siteId' => $scope->siteId,
+            'siteId' => $scope->scope->scopeId,
             'locale' => $targetLocale,
             'pages' => $pages,
             'menus' => $menus,

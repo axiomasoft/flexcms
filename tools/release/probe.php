@@ -16,7 +16,7 @@ use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Release\Support\CapturedApplication;
 use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexStore\Storefront\Queries\ListOffers;
+use FlexStore\Core\Queries\ListOffers;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\Route;

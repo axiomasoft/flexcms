@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Contracts;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\Placement;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use stdClass;
 
 /**
@@ -27,8 +27,8 @@ interface BlockPreviewProvider
      * @return list<string> Rendered item keys (for row-level preview markers)
      */
     public function hydratePreview(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Placement $placement,
         stdClass $viewData,
         array $specFields,

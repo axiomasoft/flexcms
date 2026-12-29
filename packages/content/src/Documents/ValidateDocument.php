@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Editing\FieldSchemaValidator;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Validates DraftDocument trees against compiled T08 BlockRegistry schemas,
@@ -38,15 +38,15 @@ final class ValidateDocument
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftDocument $document,
         array $sharedSectionsOverride = [],
         array $lockedValuesByInstance = [],
         array $themeDefaultsByBlock = [],
     ): ValidatedDocument {
         if (! $document->key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
+            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
         }
 
         $sections = $sharedSectionsOverride !== [] ? $sharedSectionsOverride : $this->sharedSections;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Preview;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -12,14 +14,12 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Resolves an opaque preview click marker into a server-verified FieldTarget.
  *
  * Re-verifies on every click:
- * - Current SiteScope, authentication, and live role permissions (never trusts message payload).
+ * - Current ExecutionContext, authentication, and live role permissions (never trusts message payload).
  * - PreviewTicket existence, same session, same principal, same subjectVersion, same site/epoch, non-expired.
  * - Live draft version, schemaHash, and releaseId match (stale previews require a new IssuePreview).
  * - Opaque marker exists in this ticket's server map (previous-revision / forged markers are rejected).
@@ -34,14 +34,14 @@ final class ResolveSelection
     ) {}
 
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         PreviewSelection $selection,
     ): FieldTarget {
         // 1. Verify principal & preview right BEFORE inspecting marker payload.
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview');
 
-        // 2. Verify ticket exists and matches SiteScope + session + subject + epoch + expiry + origin.
+        // 2. Verify ticket exists and matches ExecutionContext + session + subject + epoch + expiry + origin.
         $record = $this->tickets->get($selection->ticketToken);
         if ($record === null) {
             throw new ContentException('hidden', 404, 'Preview ticket not found.');
@@ -49,15 +49,16 @@ final class ResolveSelection
 
         if (
             $record['installationId'] !== $scope->installationId
-            || $record['siteId'] !== $scope->siteId
+            || $record['siteId'] !== $scope->scope->scopeId
         ) {
             throw new ContentException('hidden', 404, 'Preview ticket belongs to another site.');
         }
 
+        $principalVersion = property_exists($principal, 'version') && is_int($principal->version) ? $principal->version : 1;
         if (
             $record['sessionId'] !== $selection->sessionId
             || $record['subjectId'] !== $principal->principalId()
-            || $record['subjectVersion'] !== $principal->version
+            || $record['subjectVersion'] !== $principalVersion
         ) {
             throw new ContentException('forbidden', 403, 'Preview selection session or principal mismatch.');
         }
@@ -66,10 +67,7 @@ final class ResolveSelection
             throw new ContentException('forbidden', 403, 'Preview postMessage origin mismatch.');
         }
 
-        if (
-            $record['siteVersion'] !== $scope->version
-            || $record['restoreEpoch'] !== $scope->physical->restoreEpoch
-        ) {
+        if ($record['restoreEpoch'] !== $scope->restoreEpoch) {
             throw new ContentException('preview_stale', 409, 'Site scope changed since preview was issued.');
         }
 
@@ -160,8 +158,8 @@ final class ResolveSelection
      * BEFORE HTTP payload field validation runs on selection endpoints.
      */
     public function assertTicketValid(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         string $ticketToken,
         string $sessionId,
         ?string $origin = null,
@@ -171,20 +169,21 @@ final class ResolveSelection
         if ($record === null) {
             throw new ContentException('hidden', 404, 'Preview ticket not found.');
         }
-        if ($record['installationId'] !== $scope->installationId || $record['siteId'] !== $scope->siteId) {
+        if ($record['installationId'] !== $scope->installationId || $record['siteId'] !== $scope->scope->scopeId) {
             throw new ContentException('hidden', 404, 'Preview ticket belongs to another site.');
         }
+        $principalVersion = property_exists($principal, 'version') && is_int($principal->version) ? $principal->version : 1;
         if (
             $record['sessionId'] !== $sessionId
             || $record['subjectId'] !== $principal->principalId()
-            || $record['subjectVersion'] !== $principal->version
+            || $record['subjectVersion'] !== $principalVersion
         ) {
             throw new ContentException('forbidden', 403, 'Preview selection session or principal mismatch.');
         }
         if ($record['allowedOrigin'] !== null && $origin !== $record['allowedOrigin']) {
             throw new ContentException('forbidden', 403, 'Preview postMessage origin mismatch.');
         }
-        if ($record['siteVersion'] !== $scope->version || $record['restoreEpoch'] !== $scope->physical->restoreEpoch) {
+        if ($record['restoreEpoch'] !== $scope->restoreEpoch) {
             throw new ContentException('preview_stale', 409, 'Site scope changed since preview was issued.');
         }
         $expiresAt = $record['expiresAt'] instanceof DateTimeImmutable

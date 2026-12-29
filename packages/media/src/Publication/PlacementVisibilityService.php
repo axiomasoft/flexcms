@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace FlexCMS\Media\Publication;
 
 use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Data\AssetRecord;
+use CoreX\Media\Exceptions\MediaNotFoundException;
+use CoreX\Media\Exceptions\MediaRevokedException;
 use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\ConnectionInterface;
-use Tenant\Enums\IsolationMode;
 
 /**
  * Verifies media placements and tombstones during publication and live reads.
@@ -27,23 +25,22 @@ final readonly class PlacementVisibilityService
     ) {}
 
     /** @return array{0: object, 1: object} */
-    public function pair(SiteScope $site, PlacementRef $ref): array
+    public function pair(ExecutionContext $site, PlacementRef $ref): array
     {
         $row = $this->connection->table('cms_med_placements')
             ->where('installation_id', $site->installationId)
-            ->where('site_id', $site->siteId)
+            ->where('site_id', $site->scope->scopeId)
             ->where('id', $ref->id)
             ->first();
 
         if (! is_object($row)) {
-            throw new Denied('hidden', 404);
+            throw new MediaNotFoundException('hidden');
         }
 
         $fileId = is_string($row->file_id ?? null) ? $row->file_id : '';
-        $ctx = $this->contextFor($site);
-        $asset = $this->assets->find($ctx, $fileId);
+        $asset = $this->assets->find($site, $fileId);
         if (! $asset instanceof AssetRecord) {
-            throw new Denied('hidden', 404);
+            throw new MediaNotFoundException('hidden');
         }
 
         $rowId = is_string($row->id ?? null) ? $row->id : '';
@@ -73,47 +70,34 @@ final readonly class PlacementVisibilityService
         return [$asset, $placement];
     }
 
-    public function allowed(SiteScope $site, object $asset, object $placement): void
+    public function allowed(ExecutionContext $site, object $asset, object $placement): void
     {
         $fileId = is_string($placement->file_ref ?? null) ? $placement->file_ref : '';
         if (($placement->revoked_at ?? null) !== null) {
-            throw new Denied('revoked', 410);
+            throw new MediaRevokedException($fileId, 'revoked');
         }
 
-        if ($this->assets->isRevoked($this->contextFor($site), $fileId)) {
-            throw new Denied('revoked', 410);
+        if ($this->assets->isRevoked($site, $fileId)) {
+            throw new MediaRevokedException($fileId, 'revoked');
         }
     }
 
     public function isPublishedPlacementActive(
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $placementId,
         int $version,
         string $fileId,
     ): bool {
-        if ($this->assets->isRevoked($this->contextFor($scope), $fileId)) {
+        if ($this->assets->isRevoked($scope, $fileId)) {
             return false;
         }
 
         return $this->placements->isPlacementActive(
             $scope->installationId,
-            $scope->siteId,
+            $scope->scope->scopeId,
             $placementId,
             $fileId,
             $version,
-        );
-    }
-
-    private function contextFor(SiteScope $site): ExecutionContext
-    {
-        return new ExecutionContext(
-            installationId: $site->installationId,
-            tenantId: $site->accountId,
-            isolationMode: IsolationMode::Single,
-            scope: new ScopeDimension($site->accountId, 'site', $site->siteId),
-            locale: $site->locale,
-            channel: 'web',
-            restoreEpoch: $site->physical->restoreEpoch,
         );
     }
 }

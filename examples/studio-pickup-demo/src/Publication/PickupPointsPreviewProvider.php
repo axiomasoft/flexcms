@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Publication;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Queries\PreparePointSnapshot;
 use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
 use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Database\QueryException;
 use stdClass;
 
@@ -26,8 +25,8 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
     }
 
     public function hydratePreview(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Placement $placement,
         stdClass $viewData,
         array $specFields,
@@ -109,11 +108,11 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
         }
     }
 
-    private function resolveSnapshot(SiteScope $scope, Viewer $viewer, Placement $placement): ?RecordSnapshot
+    private function resolveSnapshot(ExecutionContext $scope, Principal $viewer, Placement $placement): ?RecordSnapshot
     {
         if (function_exists('app') && app()->bound(RecordSnapshot::class)) {
             $bound = app(RecordSnapshot::class);
-            if ($bound->installationId === $scope->installationId && $bound->siteId === $scope->siteId) {
+            if ($bound->installationId === $scope->installationId && $bound->scope->scopeId === $scope->scope->scopeId) {
                 return $bound;
             }
         }
@@ -127,7 +126,7 @@ final class PickupPointsPreviewProvider implements BlockPreviewProvider
                     $viewer,
                     new CollectionKey(cityId: $cityId, limit: 12, schemaVersion: 2),
                 );
-            } catch (Denied|ContentException|QueryException) {
+            } catch (\RuntimeException|ContentException|QueryException) {
                 return null;
             }
         }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -17,9 +18,6 @@ use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -143,8 +141,8 @@ final class BlockTreeController
 
     public function addBlock(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftDocument $base,
         string $slotName,
         string $type,
@@ -231,8 +229,8 @@ final class BlockTreeController
 
     public function createSharedSection(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -245,44 +243,41 @@ final class BlockTreeController
         if ($page->hasUnsavedChanges) {
             throw new ContentException('unsaved_changes', 422, 'Save the page before creating a section.');
         }
-        DB::transaction(fn () => app(WorkScopeRunner::class)->run(
-            app(SiteDataContext::class)->current(),
-            function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
-                $authorizer->assertAllowed($scope, $viewer, 'section_write', $page->nodeId);
-                $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
-                $serverForm = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections);
-                foreach ($serverForm->slots[$slotName] ?? [] as $item) {
-                    if ($item['instance'] !== $instance) {
-                        continue;
-                    }
-                    /** @var array<string, mixed> $values */
-                    $values = [];
-                    $schema = app(BlockPalette::class)->schema($item['type'], $slotName);
-                    foreach ($item['fields'] as $field => $data) {
-                        $spec = $schema['fields'][$field];
-                        if (in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) && FieldSchemaValidator::accepts($spec, $data['value'])) {
-                            $values[(string) $field] = $data['value'];
-                        }
-                    }
-                    if ($values === []) {
-                        throw new ContentException('incompatible_section', 422, 'Block has no shareable fields.');
-                    }
-                    $id = 'section-'.bin2hex(random_bytes(16));
-                    $rows->createNode($scope, $id, NodeKind::Section);
-                    $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $id, $page->locale), 0, null, new SectionBody($values));
-                    $saveDraft->handle(
-                        $scope,
-                        $viewer,
-                        new DraftPatch($id, $page->locale, 0, $serverForm->schemaRef, 'create-'.$id, []),
-                        $initial,
-                    );
-                    $page->announcements[] = 'Создана общая секция '.$id;
-
-                    return;
+        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $draft, $slotName, $instance): void {
+            $authorizer->assertAllowed($scope, $viewer, 'section_write', $page->nodeId);
+            $sections = app(SharedSections::class)->all($scope, $viewer, $page->locale);
+            $serverForm = $mapper->toForm($scope, $viewer, $draft, sharedSectionsOverride: $sections);
+            foreach ($serverForm->slots[$slotName] ?? [] as $item) {
+                if ($item['instance'] !== $instance) {
+                    continue;
                 }
-                throw new ContentException('unknown_instance', 422, 'Saved placement not found.');
-            },
-        ));
+                /** @var array<string, mixed> $values */
+                $values = [];
+                $schema = app(BlockPalette::class)->schema($item['type'], $slotName);
+                foreach ($item['fields'] as $field => $data) {
+                    $spec = $schema['fields'][$field];
+                    if (in_array('shared', $spec['allowedLayers'] ?? ['shared'], true) && FieldSchemaValidator::accepts($spec, $data['value'])) {
+                        $values[(string) $field] = $data['value'];
+                    }
+                }
+                if ($values === []) {
+                    throw new ContentException('incompatible_section', 422, 'Block has no shareable fields.');
+                }
+                $id = 'section-'.bin2hex(random_bytes(16));
+                $rows->createNode($scope, $id, NodeKind::Section);
+                $initial = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($scope, $id, $page->locale), 0, null, new SectionBody($values));
+                $saveDraft->handle(
+                    $scope,
+                    $viewer,
+                    new DraftPatch($id, $page->locale, 0, $serverForm->schemaRef, 'create-'.$id, []),
+                    $initial,
+                );
+                $page->announcements[] = 'Создана общая секция '.$id;
+
+                return;
+            }
+            throw new ContentException('unknown_instance', 422, 'Saved placement not found.');
+        });
     }
 
     public function copyBlock(EditPage $page, DraftDocument $draft, string $slotName, string $instance): void

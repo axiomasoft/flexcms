@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Publication;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Queries\ListPickupPoints;
 use Examples\PickupDemo\Queries\PointSelection;
 use Examples\PickupDemo\Queries\PreparePointSnapshot;
@@ -13,8 +15,6 @@ use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Support\SnapshotNormalizer;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvider
 {
@@ -46,7 +46,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         return false;
     }
 
-    public function planReference(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): array
+    public function planReference(ExecutionContext $scope, Principal $viewer, Placement $placement, array $context): array
     {
         /** @var Manifest $manifest */
         $manifest = $context['manifest'];
@@ -88,7 +88,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         ];
     }
 
-    public function loadGroupItems(SiteScope $scope, Viewer $viewer, Manifest $manifest, array $group): ?array
+    public function loadGroupItems(ExecutionContext $scope, Principal $viewer, Manifest $manifest, array $group): ?array
     {
         $collection = (string) ($group['collection'] ?? 'city');
         $snapData = $manifest->snapshots[$collection] ?? null;
@@ -118,7 +118,7 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
             generation: 'g'.$manifest->generation,
             confirmedBy: 'flexcms/publication',
             installationId: $scope->installationId,
-            siteId: $scope->siteId,
+            siteId: $scope->scope->scopeId,
             locale: $scope->locale,
             schemaVersion: $verified['schemaVersion'],
             collectionKey: $collectionKey,
@@ -145,12 +145,12 @@ final readonly class PickupPointsSnapshotProvider implements BlockSnapshotProvid
         return $pointList->items;
     }
 
-    public function resolveLive(SiteScope $scope, Viewer $viewer, Placement $placement, array $context): ?array
+    public function resolveLive(ExecutionContext $scope, Principal $viewer, Placement $placement, array $context): ?array
     {
         return null;
     }
 
-    public function prepareSnapshot(SiteScope $scope, Viewer $viewer, string $collection, ?Manifest $base): ?array
+    public function prepareSnapshot(ExecutionContext $scope, Principal $viewer, string $collection, ?Manifest $base): ?array
     {
         if (! function_exists('app') || ! app()->bound(PreparePointSnapshot::class)) {
             return null;

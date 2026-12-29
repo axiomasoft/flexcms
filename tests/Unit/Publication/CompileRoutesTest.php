@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\ExecutionContext;
 use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
@@ -19,7 +18,6 @@ use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Data\RouteMap;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Sites\SiteScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
@@ -149,18 +147,8 @@ final class CompileRoutesTest extends TestCase
 
     private function pageRevision(string $nodeId, string $locale, ?string $parentId, string $slug): Revision
     {
-        $legacyScope = new SiteScope(
-            '01950000-0000-7000-8000-000000000001',
-            '01950000-0000-7000-8000-000000000010',
-            null,
-            '01950000-0000-7000-8000-000000000100',
-            'ru',
-            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            1,
-        );
-
         return new Revision(
-            key: new RevisionKey(new DocumentKey($legacyScope, $nodeId, $locale), 1),
+            key: new RevisionKey(new DocumentKey($this->ctx(), $nodeId, $locale), 1),
             format: 1,
             schemaVersion: 1,
             kind: NodeKind::Page,

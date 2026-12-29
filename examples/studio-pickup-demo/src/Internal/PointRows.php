@@ -9,22 +9,20 @@ use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Contracts\LinkedPointAdapter;
 use Examples\PickupDemo\Contracts\PhotoUsageVerifier;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Generated\PickupPointFields;
 use Examples\PickupDemo\Models\PickupPointRow;
 use FlexCMS\Content\Blueprints\Field;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
 
 /**
  * Single scoped repository for Studio Pickup tables (`cst_cities`, `cst_pickup_points`, `cst_pickup_photos`).
- * Every method takes SiteScope explicitly. All writes wrap CoreX WorkScopeRunner::run inside DB::transaction()
+ * Every method takes ExecutionContext explicitly. All writes wrap CoreX WorkScopeRunner::run inside DB::transaction()
  * with zero SQL queries before the transaction; reads never open LocalWrite tickets.
  */
 final readonly class PointRows
@@ -58,9 +56,9 @@ final readonly class PointRows
     }
 
     /**
-     * Save or update a city strictly inside SiteScope (installation_id, site_id, locale).
+     * Save or update a city strictly inside ExecutionContext (installation_id, site_id, locale).
      */
-    public function saveCity(SiteScope $scope, string $cityId, string $title, ?int $expectedVersion = null): int
+    public function saveCity(ExecutionContext $scope, string $cityId, string $title, ?int $expectedVersion = null): int
     {
         $this->assertActiveScope($scope);
         if (trim($cityId) === '' || strlen($cityId) > 96) {
@@ -73,14 +71,14 @@ final readonly class PointRows
         return $this->runScopedWrite($scope, function (Connection $db) use ($scope, $cityId, $title, $expectedVersion): int {
             $base = $db->table('cst_cities')
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('id', $cityId)
                 ->where('locale', $scope->locale);
 
             if ($expectedVersion === null) {
                 $db->table('cst_cities')->insert([
                     'installation_id' => $scope->installationId,
-                    'site_id' => $scope->siteId,
+                    'site_id' => $scope->scope->scopeId,
                     'id' => $cityId,
                     'locale' => $scope->locale,
                     'title' => $title,
@@ -113,7 +111,7 @@ final readonly class PointRows
     /**
      * N-1 (v1) creator: inserts ONLY v1 columns without referencing or requiring `district`.
      */
-    public function createPointV1(SiteScope $scope, PointChange $change): int
+    public function createPointV1(ExecutionContext $scope, PointChange $change): int
     {
         $this->assertActiveScope($scope);
         $this->validateChange($scope, $change, requireDistrict: false, allowDistrict: false);
@@ -123,7 +121,7 @@ final readonly class PointRows
 
             $db->table('cst_pickup_points')->insert([
                 'installation_id' => $scope->installationId,
-                'site_id' => $scope->siteId,
+                'site_id' => $scope->scope->scopeId,
                 'id' => $change->id,
                 'locale' => $scope->locale,
                 'version' => 1,
@@ -146,7 +144,7 @@ final readonly class PointRows
     /**
      * N (v2) creator: enforces v2 form validation (`district` required on create, <= 120 chars).
      */
-    public function createPointV2(SiteScope $scope, PointChange $change): int
+    public function createPointV2(ExecutionContext $scope, PointChange $change): int
     {
         $this->assertActiveScope($scope);
         $this->validateChange($scope, $change, requireDistrict: true, allowDistrict: true);
@@ -156,7 +154,7 @@ final readonly class PointRows
 
             $db->table('cst_pickup_points')->insert([
                 'installation_id' => $scope->installationId,
-                'site_id' => $scope->siteId,
+                'site_id' => $scope->scope->scopeId,
                 'id' => $change->id,
                 'locale' => $scope->locale,
                 'version' => 1,
@@ -189,7 +187,7 @@ final readonly class PointRows
     /**
      * N-1 (v1) updater: updates ONLY explicit v1 columns (never overwrites or clears `district`) under CAS version check.
      */
-    public function updatePointV1(SiteScope $scope, PointChange $change, int $expectedVersion): int
+    public function updatePointV1(ExecutionContext $scope, PointChange $change, int $expectedVersion): int
     {
         $this->assertActiveScope($scope);
         $this->validateChange($scope, $change, requireDistrict: false, allowDistrict: false);
@@ -199,7 +197,7 @@ final readonly class PointRows
 
             $query = PickupPointRow::on($this->connectionName)
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('locale', $scope->locale)
                 ->where('id', $change->id);
 
@@ -241,7 +239,7 @@ final readonly class PointRows
      * Editor contract matching plan/specs/editor/classes.md (`PointRows::writeIfCurrent`).
      * Returns true when CAS succeeds, false on stale version conflict (rolling back its LocalWrite ticket cleanly).
      */
-    public function writeIfCurrent(SiteScope $scope, PointChange $change, int $seen): bool
+    public function writeIfCurrent(ExecutionContext $scope, PointChange $change, int $seen): bool
     {
         $this->assertActiveScope($scope);
         $this->validateChange($scope, $change, requireDistrict: false, allowDistrict: $change->hasDistrict);
@@ -252,7 +250,7 @@ final readonly class PointRows
 
                 $query = PickupPointRow::on($this->connectionName)
                     ->where('installation_id', $scope->installationId)
-                    ->where('site_id', $scope->siteId)
+                    ->where('site_id', $scope->scope->scopeId)
                     ->where('locale', $scope->locale)
                     ->where('id', $change->id);
 
@@ -311,7 +309,7 @@ final readonly class PointRows
     /**
      * Explicit manual correction of `district` by new v2 code under CAS version check.
      */
-    public function manualCorrectDistrict(SiteScope $scope, string $pointId, string $district, int $expectedVersion): int
+    public function manualCorrectDistrict(ExecutionContext $scope, string $pointId, string $district, int $expectedVersion): int
     {
         $this->assertActiveScope($scope);
         $trimmed = trim($district);
@@ -322,7 +320,7 @@ final readonly class PointRows
         return $this->runScopedWrite($scope, function (Connection $db) use ($scope, $pointId, $trimmed, $expectedVersion): int {
             $query = PickupPointRow::on($this->connectionName)
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('locale', $scope->locale)
                 ->where('id', $pointId);
 
@@ -375,7 +373,7 @@ final readonly class PointRows
      * @return list<array<string, mixed>>
      */
     public function selectByCity(
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $cityId,
         int $limit = 12,
         ?string $afterId = null,
@@ -393,7 +391,7 @@ final readonly class PointRows
 
         $params = [
             $scope->installationId,
-            $scope->siteId,
+            $scope->scope->scopeId,
             $scope->locale,
             $cityId,
         ];
@@ -464,11 +462,11 @@ final readonly class PointRows
     }
 
     /**
-     * Reads one point strictly inside SiteScope. Never creates a LocalWrite ticket.
+     * Reads one point strictly inside ExecutionContext. Never creates a LocalWrite ticket.
      *
      * @return ?array<string, mixed>
      */
-    public function readPoint(SiteScope $scope, string $pointId, int $schemaVersion = 2): ?array
+    public function readPoint(ExecutionContext $scope, string $pointId, int $schemaVersion = 2): ?array
     {
         $this->assertActiveScope($scope);
         $db = $this->db->connection($this->connectionName);
@@ -479,7 +477,7 @@ final readonly class PointRows
         }
         $row = $db->table('cst_pickup_points')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $scope->locale)
             ->where('id', $pointId)
             ->first($cols);
@@ -517,11 +515,11 @@ final readonly class PointRows
      * @param  Closure(Connection): T  $work
      * @return T
      */
-    public function runScopedWrite(SiteScope $scope, Closure $work): mixed
+    public function runScopedWrite(ExecutionContext $scope, Closure $work): mixed
     {
         $this->assertActiveScope($scope);
-        if (! app(SiteDataContext::class)->has()) {
-            throw new Denied('principal', 403);
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new \RuntimeException('principal', 403);
         }
 
         $db = $this->db->connection($this->connectionName);
@@ -541,7 +539,7 @@ final readonly class PointRows
      * @param  list<string>  $pointIds
      * @return array<string, list<array{position: int, fileRef: string, alt: string, decorative: bool}>>
      */
-    private function fetchPhotosBatch(Connection $db, SiteScope $scope, array $pointIds, bool $lockForShare): array
+    private function fetchPhotosBatch(Connection $db, ExecutionContext $scope, array $pointIds, bool $lockForShare): array
     {
         if ($pointIds === []) {
             return [];
@@ -555,7 +553,7 @@ final readonly class PointRows
               WHERE installation_id = ? AND site_id = ? AND locale = ?
                 AND point_id = ANY(CAST(? AS varchar[]))
               ORDER BY point_id, position{$lockSql}",
-            [$scope->installationId, $scope->siteId, $scope->locale, $pgArray],
+            [$scope->installationId, $scope->scope->scopeId, $scope->locale, $pgArray],
             false,
         );
 
@@ -591,7 +589,7 @@ final readonly class PointRows
      */
     public function upsertDistrictStateInTx(
         Connection $db,
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $pointId,
         string $origin,
         string $sourceDigest,
@@ -608,7 +606,7 @@ final readonly class PointRows
                 recorded_version = EXCLUDED.recorded_version',
             [
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $pointId,
                 $scope->locale,
                 $origin,
@@ -618,22 +616,22 @@ final readonly class PointRows
         );
     }
 
-    public function deleteDistrictStateInTx(Connection $db, SiteScope $scope, string $pointId): void
+    public function deleteDistrictStateInTx(Connection $db, ExecutionContext $scope, string $pointId): void
     {
         $db->table('cst_pickup_district_state')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('point_id', $pointId)
             ->where('locale', $scope->locale)
             ->delete();
     }
 
     /** @param list<PointPhotoInput> $photos */
-    private function replacePhotosInTx(Connection $db, SiteScope $scope, string $pointId, array $photos): void
+    private function replacePhotosInTx(Connection $db, ExecutionContext $scope, string $pointId, array $photos): void
     {
         $db->table('cst_pickup_photos')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('point_id', $pointId)
             ->where('locale', $scope->locale)
             ->delete();
@@ -642,7 +640,7 @@ final readonly class PointRows
         foreach ($photos as $idx => $photo) {
             $rows[] = [
                 'installation_id' => $scope->installationId,
-                'site_id' => $scope->siteId,
+                'site_id' => $scope->scope->scopeId,
                 'point_id' => $pointId,
                 'locale' => $scope->locale,
                 'position' => $idx + 1,
@@ -657,11 +655,11 @@ final readonly class PointRows
         }
     }
 
-    private function assertCityExistsInScope(Connection $db, SiteScope $scope, string $cityId): void
+    private function assertCityExistsInScope(Connection $db, ExecutionContext $scope, string $cityId): void
     {
         $exists = $db->table('cst_cities')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('id', $cityId)
             ->where('locale', $scope->locale)
             ->exists();
@@ -669,21 +667,21 @@ final readonly class PointRows
         if (! $exists) {
             throw new PickupDomainException(
                 'invalid_city_scope',
-                "City '{$cityId}' does not exist in site '{$scope->siteId}' and locale '{$scope->locale}'.",
+                "City '{$cityId}' does not exist in site '{$scope->scope->scopeId}' and locale '{$scope->locale}'.",
                 422,
-                ['cityId' => $cityId, 'siteId' => $scope->siteId, 'locale' => $scope->locale],
+                ['cityId' => $cityId, 'siteId' => $scope->scope->scopeId, 'locale' => $scope->locale],
             );
         }
     }
 
-    private function assertActiveScope(SiteScope $scope): void
+    private function assertActiveScope(ExecutionContext $scope): void
     {
-        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
-            throw new Denied('hidden', 404);
+        if (! app()->bound(ExecutionContext::class) || ! app(ExecutionContext::class)->equals($scope)) {
+            throw new \RuntimeException('hidden', 404);
         }
     }
 
-    private function validateChange(SiteScope $scope, PointChange $change, bool $requireDistrict, bool $allowDistrict): void
+    private function validateChange(ExecutionContext $scope, PointChange $change, bool $requireDistrict, bool $allowDistrict): void
     {
         // Reject forbidden Shipping / Commerce fields before opening any transaction
         foreach (array_keys($change->extraFields) as $extraKey) {
@@ -809,7 +807,7 @@ final readonly class PointRows
                         422,
                         [
                             'fileRef' => $photo->fileRef,
-                            'siteId' => $scope->siteId,
+                            'siteId' => $scope->scope->scopeId,
                             'locale' => $scope->locale,
                         ],
                     );
@@ -817,11 +815,11 @@ final readonly class PointRows
                 if (! $this->photoVerifier->isApproved($scope, $photo->fileRef)) {
                     throw new PickupDomainException(
                         'unapproved_photo_usage',
-                        "Photo '{$photo->fileRef}' is not approved for use in site '{$scope->siteId}' and locale '{$scope->locale}'.",
+                        "Photo '{$photo->fileRef}' is not approved for use in site '{$scope->scope->scopeId}' and locale '{$scope->locale}'.",
                         422,
                         [
                             'fileRef' => $photo->fileRef,
-                            'siteId' => $scope->siteId,
+                            'siteId' => $scope->scope->scopeId,
                             'locale' => $scope->locale,
                         ],
                     );

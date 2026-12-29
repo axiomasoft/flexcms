@@ -26,8 +26,13 @@ final class InternalEncapsulationArchTest extends TestCase
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
-        'FlexStore\\Storefront\\' => 'storefront',
-        'FlexCMS\\Chat\\' => 'chat',
+        'FlexStore\\Core\\' => 'products/store/core',
+        'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge',
+        'FlexStore\\Promotions\\' => 'products/store/promotions',
+        'FlexStore\\B2b\\' => 'products/store/b2b',
+        'FlexStore\\Subscriptions\\' => 'products/store/subscriptions',
+        'FlexStore\\StoredValue\\' => 'products/store/stored-value',
+        'FlexChat\\' => 'products/chat',
     ];
 
     /**
@@ -45,10 +50,18 @@ final class InternalEncapsulationArchTest extends TestCase
         $finder = new NodeFinder;
         $violations = [];
 
+        $targets = [];
         $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
-            $pkg = basename($dir);
-            $src = $dir.'/src';
+            $targets[basename($dir)] = $dir.'/src';
+        }
+        $storeDirs = glob($root.'/products/store/*', GLOB_ONLYDIR);
+        foreach ($storeDirs !== false ? $storeDirs : [] as $dir) {
+            $targets['products/store/'.basename($dir)] = $dir.'/src';
+        }
+        $targets['products/chat'] = $root.'/products/chat/src';
+
+        foreach ($targets as $pkg => $src) {
             if (! is_dir($src)) {
                 continue;
             }
@@ -76,9 +89,6 @@ final class InternalEncapsulationArchTest extends TestCase
         if (is_dir($root.'/app')) {
             foreach (self::phpFiles($root.'/app') as $file) {
                 $rel = substr($file, strlen($root) + 1);
-                if (str_starts_with($rel, 'app/Compat/LegacySites/')) {
-                    continue;
-                }
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
                     continue;

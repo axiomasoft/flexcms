@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Media\Publication;
 
 use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Data\AssetRecord;
 use FlexCMS\Media\Usage\PlacementRepository;
-use FlexCMS\Sites\SiteScope;
-use Tenant\Enums\IsolationMode;
 
 /**
  * Records `cms_med_placements` for image references and returns `PreparedPlacement` receipts.
@@ -25,22 +22,12 @@ final readonly class PreparePagePlacements
     ) {}
 
     public function prepareForFile(
-        SiteScope $site,
+        ExecutionContext $ctx,
         string $fileId,
         string $ownerKind,
         string $ownerId,
         string $slotKey,
     ): ?PreparedPlacement {
-        $ctx = new ExecutionContext(
-            installationId: $site->installationId,
-            tenantId: $site->accountId,
-            isolationMode: IsolationMode::Single,
-            scope: new ScopeDimension($site->accountId, 'site', $site->siteId),
-            locale: $site->locale,
-            channel: 'web',
-            restoreEpoch: $site->physical->restoreEpoch,
-        );
-
         $asset = $this->assets->find($ctx, $fileId);
         if (! $asset instanceof AssetRecord || $asset->isRevoked() || $this->assets->isRevoked($ctx, $fileId)) {
             return null;

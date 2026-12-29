@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-use FlexCMS\Sites\ViewerKind;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 
@@ -39,7 +37,7 @@ final readonly class BackfillDistrict
         $this->reconciler = new DistrictReconciler($this->db, $this->rows, $this->directory);
     }
 
-    public function handle(SiteScope $scope, Viewer $viewer, DistrictBatch $batch): BatchResult
+    public function handle(ExecutionContext $scope, Principal $viewer, DistrictBatch $batch): BatchResult
     {
         $this->assertAuthorized($scope, $viewer);
 
@@ -255,8 +253,8 @@ final readonly class BackfillDistrict
      * in `cst_pickup_district_state` without losing backfill progress on unchanged rows.
      */
     public function reconcile(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ?string $ledgerFile = null,
         bool $remediateStale = false,
         int $batchSize = 5000,
@@ -273,8 +271,8 @@ final readonly class BackfillDistrict
      * @return array{ready: bool, totalRows: int, nullCount: int, blankCount: int, valuesDigest: string}
      */
     public function assertReadyForTightening(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         bool $oldWritersStopped,
         ?ReconcileResult $reconcile = null,
     ): array {
@@ -326,30 +324,30 @@ final readonly class BackfillDistrict
 
     /**
      * Computes deterministic row count, NULL count, blank count, and normalized values digest
-     * across all rows in SiteScope (for comparing clean v2 vs upgraded v1->v2 and before/after repeat).
+     * across all rows in ExecutionContext (for comparing clean v2 vs upgraded v1->v2 and before/after repeat).
      *
      * @return array{totalRows: int, nullCount: int, blankCount: int, valuesDigest: string}
      */
-    public function computeScopeDigest(SiteScope $scope): array
+    public function computeScopeDigest(ExecutionContext $scope): array
     {
         return $this->updater->computeScopeDigest($scope);
     }
 
-    public function countNullDistricts(SiteScope $scope): int
+    public function countNullDistricts(ExecutionContext $scope): int
     {
         return $this->updater->countNullDistricts($scope);
     }
 
-    private function assertAuthorized(SiteScope $scope, Viewer $viewer): void
+    private function assertAuthorized(ExecutionContext $scope, Principal $viewer): void
     {
-        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
-            throw new Denied('hidden', 404);
+        if (! app()->bound(ExecutionContext::class) || ! app(ExecutionContext::class)->equals($scope)) {
+            throw new \RuntimeException('hidden', 404);
         }
-        if ($viewer->kind() === ViewerKind::Guest || ! app(SiteDataContext::class)->has()) {
-            throw new Denied('forbidden', 403);
+        if ($viewer instanceof GuestPrincipal || ! app()->bound(ExecutionContext::class)) {
+            throw new \RuntimeException('forbidden', 403);
         }
-        if (! $viewer->equals(Viewer::authenticated($scope))) {
-            throw new Denied('principal', 403);
+        if (! $viewer->equals(Principal::authenticated($scope))) {
+            throw new \RuntimeException('principal', 403);
         }
     }
 }

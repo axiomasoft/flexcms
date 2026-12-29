@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
 use Examples\PickupDemo\PickupModule;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 
@@ -25,10 +25,10 @@ final readonly class DistrictBatchUpdater
     /**
      * @return list<array{id: string, locale: string, version: int, city_id: string, address: ?string, provider: ?string, point_code: ?string}>
      */
-    public function fetchNullBatch(SiteScope $scope, ?string $afterId, ?string $afterLocale, int $limit): array
+    public function fetchNullBatch(ExecutionContext $scope, ?string $afterId, ?string $afterLocale, int $limit): array
     {
         $db = $this->db->connection($this->rows->connectionName());
-        $params = [$scope->installationId, $scope->siteId, $scope->locale];
+        $params = [$scope->installationId, $scope->scope->scopeId, $scope->locale];
         $cursorSql = '';
         if ($afterId !== null && $afterLocale !== null) {
             $cursorSql = ' AND (id, locale) > (?, ?)';
@@ -73,7 +73,7 @@ final readonly class DistrictBatchUpdater
      * @param  list<array{id: string, locale: string, seen_version: int, district: string, source_digest: string}>  $items
      * @return array<string, array{id: string, locale: string, version: int}>
      */
-    public function executeBulkCasUpdate(Connection $db, SiteScope $scope, array $items): array
+    public function executeBulkCasUpdate(Connection $db, ExecutionContext $scope, array $items): array
     {
         $ids = [];
         $locales = [];
@@ -110,7 +110,7 @@ final readonly class DistrictBatchUpdater
                 '{'.implode(',', $versions).'}',
                 self::pgTextArray($districts),
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $scope->locale,
             ],
             false,
@@ -136,7 +136,7 @@ final readonly class DistrictBatchUpdater
      *
      * @param  list<array{id: string, locale: string, origin: string, source_digest: string, recorded_version: int}>  $rows
      */
-    public function executeBulkUpsertDistrictState(Connection $db, SiteScope $scope, array $rows): void
+    public function executeBulkUpsertDistrictState(Connection $db, ExecutionContext $scope, array $rows): void
     {
         $ids = [];
         $locales = [];
@@ -170,7 +170,7 @@ final readonly class DistrictBatchUpdater
                 recorded_version = EXCLUDED.recorded_version',
             [
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 self::pgTextArray($ids),
                 self::pgTextArray($locales),
                 self::pgTextArray($origins),
@@ -186,7 +186,7 @@ final readonly class DistrictBatchUpdater
      * @param  list<array{id: string, locale: string, seen_version: int, district: string, source_digest: string}>  $missed
      * @return list<array{id: string, locale: string, seenVersion: int, currentVersion: ?int, outcome: string, district: ?string, sourceDigest: string}>
      */
-    public function diagnoseConflicts(Connection $db, SiteScope $scope, array $missed): array
+    public function diagnoseConflicts(Connection $db, ExecutionContext $scope, array $missed): array
     {
         $details = [];
         foreach ($missed as $item) {
@@ -194,7 +194,7 @@ final readonly class DistrictBatchUpdater
                 'SELECT version, city_id, address, provider, point_code, district
                    FROM cst_pickup_points
                   WHERE installation_id = ? AND site_id = ? AND locale = ? AND id = ?',
-                [$scope->installationId, $scope->siteId, $item['locale'], $item['id']],
+                [$scope->installationId, $scope->scope->scopeId, $item['locale'], $item['id']],
                 false,
             );
             if ($current === null) {
@@ -236,7 +236,7 @@ final readonly class DistrictBatchUpdater
     /**
      * @return array{totalRows: int, nullCount: int, blankCount: int, valuesDigest: string}
      */
-    public function computeScopeDigest(SiteScope $scope): array
+    public function computeScopeDigest(ExecutionContext $scope): array
     {
         $db = $this->db->connection($this->rows->connectionName());
         $counts = $db->selectOne(
@@ -245,7 +245,7 @@ final readonly class DistrictBatchUpdater
                     count(*) FILTER (WHERE district IS NOT NULL AND btrim(district) = '') AS blank_count
                FROM cst_pickup_points
               WHERE installation_id = ? AND site_id = ? AND locale = ?",
-            [$scope->installationId, $scope->siteId, $scope->locale],
+            [$scope->installationId, $scope->scope->scopeId, $scope->locale],
             false,
         );
 
@@ -253,7 +253,7 @@ final readonly class DistrictBatchUpdater
         $cursorId = null;
         $cursorLocale = null;
         while (true) {
-            $params = [$scope->installationId, $scope->siteId, $scope->locale];
+            $params = [$scope->installationId, $scope->scope->scopeId, $scope->locale];
             $cursorSql = '';
             if ($cursorId !== null) {
                 $cursorSql = ' AND (id, locale) > (?, ?)';
@@ -303,12 +303,12 @@ final readonly class DistrictBatchUpdater
         ];
     }
 
-    public function countNullDistricts(SiteScope $scope): int
+    public function countNullDistricts(ExecutionContext $scope): int
     {
         $db = $this->db->connection($this->rows->connectionName());
         $row = $db->selectOne(
             'SELECT count(*) AS cnt FROM cst_pickup_points WHERE installation_id = ? AND site_id = ? AND locale = ? AND district IS NULL',
-            [$scope->installationId, $scope->siteId, $scope->locale],
+            [$scope->installationId, $scope->scope->scopeId, $scope->locale],
             false,
         );
 
@@ -318,7 +318,7 @@ final readonly class DistrictBatchUpdater
     /**
      * @return array{lastId: ?string, lastLocale: ?string}
      */
-    public function readCursorFile(string $path, SiteScope $scope, string $expectedDirDigest, int $expectedRulesVersion): array
+    public function readCursorFile(string $path, ExecutionContext $scope, string $expectedDirDigest, int $expectedRulesVersion): array
     {
         $raw = file_get_contents($path);
         if ($raw === false) {
@@ -336,7 +336,7 @@ final readonly class DistrictBatchUpdater
 
         if (($data['setId'] ?? null) !== PickupModule::SET_ID
             || ($data['installationId'] ?? null) !== $scope->installationId
-            || ($data['siteId'] ?? null) !== $scope->siteId
+            || ($data['siteId'] ?? null) !== $scope->scope->scopeId
             || ($data['locale'] ?? null) !== $scope->locale
             || ! is_int($data['rulesVersion'] ?? null)
             || $data['rulesVersion'] !== $expectedRulesVersion
@@ -344,12 +344,12 @@ final readonly class DistrictBatchUpdater
             || ! hash_equals($expectedDirDigest, $data['directoryDigest'])) {
             throw new PickupDomainException(
                 'stale_cursor',
-                'Cursor file does not match active setId, SiteScope, locale, rulesVersion, or directory digest.',
+                'Cursor file does not match active setId, ExecutionContext, locale, rulesVersion, or directory digest.',
                 409,
                 [
                     'expectedSetId' => PickupModule::SET_ID,
                     'actualSetId' => $data['setId'] ?? null,
-                    'expectedSiteId' => $scope->siteId,
+                    'expectedSiteId' => $scope->scope->scopeId,
                     'actualSiteId' => $data['siteId'] ?? null,
                     'expectedLocale' => $scope->locale,
                     'actualLocale' => $data['locale'] ?? null,
@@ -369,7 +369,7 @@ final readonly class DistrictBatchUpdater
 
     public function writeCursorAtomic(
         string $path,
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $dirDigest,
         int $rulesVersion,
         ?string $lastId,
@@ -383,7 +383,7 @@ final readonly class DistrictBatchUpdater
         $data = [
             'setId' => PickupModule::SET_ID,
             'installationId' => $scope->installationId,
-            'siteId' => $scope->siteId,
+            'siteId' => $scope->scope->scopeId,
             'locale' => $scope->locale,
             'directoryDigest' => $dirDigest,
             'rulesVersion' => $rulesVersion,

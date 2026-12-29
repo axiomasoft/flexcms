@@ -6,8 +6,6 @@ namespace FlexCMS\Publication\Adapters;
 
 use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 final readonly class ExtensionGateAdapter implements ExtensionGate
 {
@@ -17,7 +15,7 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
     ) {}
 
     /** @return array<string, mixed>|null */
-    public function palette(SiteScope $site, Viewer $viewer, string $id): ?array
+    public function palette(object $site, ?object $viewer, string $id): ?array
     {
         return $this->grants->palette($site, $viewer, $id);
     }
@@ -27,9 +25,6 @@ final readonly class ExtensionGateAdapter implements ExtensionGate
     {
         if (! str_contains($package, '@') && $this->prior instanceof ExtensionGate) {
             return $this->prior->forRender($scope, $package, $grantVersion);
-        }
-        if (! $scope instanceof SiteScope) {
-            return ['allowed' => false, 'reason' => 'scope_mismatch', 'grantVersion' => 0, 'fallback' => true];
         }
 
         return $this->grants->forRender($scope, $package, $grantVersion);

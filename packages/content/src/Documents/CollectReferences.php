@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
-use FlexCMS\Sites\SiteScope;
+use CoreX\Context\ExecutionContext;
 
 /**
  * Deterministic reference collector producing distinct reference kinds:
@@ -15,7 +15,7 @@ use FlexCMS\Sites\SiteScope;
  */
 final class CollectReferences
 {
-    public function handle(SiteScope $scope, ValidatedDocument $validated, ?RevisionKey $revisionKey = null): ReferenceSet
+    public function handle(ExecutionContext $scope, ValidatedDocument $validated, ?RevisionKey $revisionKey = null): ReferenceSet
     {
         $doc = $validated->document;
         $sourceKey = $revisionKey instanceof RevisionKey

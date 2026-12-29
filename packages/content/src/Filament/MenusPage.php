@@ -6,6 +6,8 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -18,8 +20,6 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use FlexCMS\Content\CreateMenu;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use UnitEnum;
 
 final class MenusPage extends Page implements HasTable
@@ -72,13 +72,13 @@ final class MenusPage extends Page implements HasTable
                         ->required(),
                     TextInput::make('locale')
                         ->label('Locale')
-                        ->default(fn (): string => app()->bound(SiteScope::class) ? app(SiteScope::class)->locale : 'ru')
+                        ->default(fn (): string => app()->bound(ExecutionContext::class) ? app(ExecutionContext::class)->locale : 'ru')
                         ->required(),
                 ])
                 ->action(function (array $data): void {
                     $menuId = is_string($data['menu_id'] ?? null) ? $data['menu_id'] : 'main-menu';
                     $locale = is_string($data['locale'] ?? null) ? $data['locale'] : 'ru';
-                    app(CreateMenu::class)->handle(app(SiteScope::class), app(Viewer::class), $locale, $menuId);
+                    app(CreateMenu::class)->handle(app(ExecutionContext::class), app(Principal::class), $locale, $menuId);
                     Notification::make()->success()->title("Menu '{$menuId}' ready")->send();
                 }),
         ];

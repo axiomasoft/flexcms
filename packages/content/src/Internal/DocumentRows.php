@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Internal;
 
+use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
@@ -16,7 +17,6 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -41,7 +41,7 @@ final class DocumentRows implements DocumentRepository
         return $this->connection ?? DB::connection();
     }
 
-    public function createNode(SiteScope $scope, string $nodeId, NodeKind $kind): void
+    public function createNode(ExecutionContext $scope, string $nodeId, NodeKind $kind): void
     {
         $existing = $this->findNodeRow($scope, $nodeId);
         if ($existing instanceof stdClass) {
@@ -58,7 +58,7 @@ final class DocumentRows implements DocumentRepository
 
         $this->db()->table('cms_documents')->insert([
             'installation_id' => $scope->installationId,
-            'site_id' => $scope->siteId,
+            'site_id' => $scope->scope->scopeId,
             'document_id' => $documentId,
             'handle' => $nodeId,
             'kind' => $kind->value,
@@ -72,11 +72,11 @@ final class DocumentRows implements DocumentRepository
     }
 
     /** Transaction-scoped lock also serializes first requests before a document row exists. */
-    public function lockCreation(SiteScope $scope, string $nodeId): void
+    public function lockCreation(ExecutionContext $scope, string $nodeId): void
     {
         $this->db()->select(
             'SELECT pg_advisory_xact_lock(hashtextextended(?, 0))',
-            [$scope->installationId.'/'.$scope->siteId.'/'.$nodeId],
+            [$scope->installationId.'/'.$scope->scope->scopeId.'/'.$nodeId],
         );
     }
 
@@ -85,7 +85,7 @@ final class DocumentRows implements DocumentRepository
      *
      * @return ?array{author: string, inputHash: string}
      */
-    public function creation(SiteScope $scope, string $nodeId): ?array
+    public function creation(ExecutionContext $scope, string $nodeId): ?array
     {
         $doc = $this->findNodeRow($scope, $nodeId);
         if (! $doc instanceof stdClass) {
@@ -94,7 +94,7 @@ final class DocumentRows implements DocumentRepository
 
         $row = $this->db()->table('cms_drafts')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('document_id', self::str($doc->document_id))
             ->first(['document']);
         if ($row === null) {
@@ -111,7 +111,7 @@ final class DocumentRows implements DocumentRepository
         ];
     }
 
-    public function rememberCreation(SiteScope $scope, DocumentKey $key, string $author, string $inputHash): void
+    public function rememberCreation(ExecutionContext $scope, DocumentKey $key, string $author, string $inputHash): void
     {
         if (! $key->scope->equals($scope)) {
             throw new ContentException('site_mismatch', 404, 'Creation scope mismatch.');
@@ -124,7 +124,7 @@ final class DocumentRows implements DocumentRepository
             [
                 json_encode(['author' => $author, 'inputHash' => $inputHash], JSON_THROW_ON_ERROR),
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $docId,
                 $key->locale,
             ],
@@ -135,7 +135,7 @@ final class DocumentRows implements DocumentRepository
     }
 
     /** @return list<DocumentKey> */
-    public function pageKeys(SiteScope $scope): array
+    public function pageKeys(ExecutionContext $scope): array
     {
         $keys = $this->db()->select(
             "SELECT DISTINCT n.handle AS node_id, d.locale
@@ -147,7 +147,7 @@ final class DocumentRows implements DocumentRepository
                ) d USING (installation_id, site_id, document_id)
               WHERE n.installation_id = ? AND n.site_id = ? AND n.kind = 'page'
               ORDER BY n.handle, d.locale",
-            [$scope->installationId, $scope->siteId],
+            [$scope->installationId, $scope->scope->scopeId],
         );
 
         $result = [];
@@ -160,11 +160,11 @@ final class DocumentRows implements DocumentRepository
     }
 
     /** @return ?array{node_id: string, kind: NodeKind} */
-    public function lockNode(SiteScope $scope, string $nodeId): ?array
+    public function lockNode(ExecutionContext $scope, string $nodeId): ?array
     {
         $query = $this->db()->table('cms_documents')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId);
+            ->where('site_id', $scope->scope->scopeId);
         if (Str::isUuid($nodeId)) {
             $query->where(static function (mixed $q) use ($nodeId): void {
                 if ($q instanceof Builder) {
@@ -187,7 +187,7 @@ final class DocumentRows implements DocumentRepository
     }
 
     /** @return ?array{node_id: string, kind: NodeKind} */
-    public function findNode(SiteScope $scope, string $nodeId): ?array
+    public function findNode(ExecutionContext $scope, string $nodeId): ?array
     {
         $row = $this->findNodeRow($scope, $nodeId);
         if (! $row instanceof stdClass) {
@@ -213,7 +213,7 @@ final class DocumentRows implements DocumentRepository
      *     input_hash: string
      * }
      */
-    public function lockDraftRow(SiteScope $scope, DocumentKey $key): ?array
+    public function lockDraftRow(ExecutionContext $scope, DocumentKey $key): ?array
     {
         $doc = $this->findNodeRow($scope, $key->nodeId);
         if (! $doc instanceof stdClass) {
@@ -222,7 +222,7 @@ final class DocumentRows implements DocumentRepository
 
         $row = $this->db()->table('cms_drafts')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('document_id', self::str($doc->document_id))
             ->where('locale', $key->locale)
             ->lockForUpdate()
@@ -248,7 +248,7 @@ final class DocumentRows implements DocumentRepository
      *     input_hash: string
      * }
      */
-    public function lockDraft(SiteScope $scope, DocumentKey $key): ?array
+    public function lockDraft(ExecutionContext $scope, DocumentKey $key): ?array
     {
         $row = $this->lockDraftRow($scope, $key);
         if ($row === null || $row['discarded'] || $row['document'] === null) {
@@ -258,7 +258,7 @@ final class DocumentRows implements DocumentRepository
         return $row;
     }
 
-    public function readDraft(SiteScope $scope, DocumentKey $key): ?DraftDocument
+    public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
     {
         $doc = $this->findNodeRow($scope, $key->nodeId);
         if (! $doc instanceof stdClass) {
@@ -267,7 +267,7 @@ final class DocumentRows implements DocumentRepository
 
         $row = $this->db()->table('cms_drafts')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('document_id', self::str($doc->document_id))
             ->where('locale', $key->locale)
             ->first();
@@ -289,7 +289,7 @@ final class DocumentRows implements DocumentRepository
      *
      * @return list<DraftDocument>
      */
-    public function readActivePageDrafts(SiteScope $scope, string $locale = 'ru'): array
+    public function readActivePageDrafts(ExecutionContext $scope, string $locale = 'ru'): array
     {
         $rows = $this->db()->table('cms_drafts as d')
             ->join('cms_documents as n', static function (JoinClause $join): void {
@@ -298,7 +298,7 @@ final class DocumentRows implements DocumentRepository
                     ->on('n.document_id', '=', 'd.document_id');
             })
             ->where('d.installation_id', $scope->installationId)
-            ->where('d.site_id', $scope->siteId)
+            ->where('d.site_id', $scope->scope->scopeId)
             ->where('d.locale', $locale)
             ->where('n.kind', NodeKind::Page->value)
             ->orderBy('n.handle')
@@ -319,7 +319,7 @@ final class DocumentRows implements DocumentRepository
      * Persists a validated DraftDocument using conditional CAS update (or initial insert when no row exists).
      */
     public function save(
-        SiteScope $scope,
+        ExecutionContext $scope,
         DraftDocument $draft,
         DraftReceipt $receipt,
         string $authorId,
@@ -327,7 +327,7 @@ final class DocumentRows implements DocumentRepository
         ?int $existingRowVersion = null,
     ): int {
         if (! $draft->key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match SiteScope.');
+            throw new ContentException('site_mismatch', 404, 'DraftDocument scope does not match ExecutionContext.');
         }
 
         $docRow = $this->findNodeRow($scope, $draft->key->nodeId);
@@ -348,7 +348,7 @@ final class DocumentRows implements DocumentRepository
                  VALUES (?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, clock_timestamp())',
                 [
                     $scope->installationId,
-                    $scope->siteId,
+                    $scope->scope->scopeId,
                     $documentId,
                     $draft->key->locale,
                     $draft->baseRevision,
@@ -388,7 +388,7 @@ final class DocumentRows implements DocumentRepository
                 $receipt->operationKey,
                 $receipt->inputHash,
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $documentId,
                 $draft->key->locale,
                 $casVersion,
@@ -412,7 +412,7 @@ final class DocumentRows implements DocumentRepository
     }
 
     public function discardDraft(
-        SiteScope $scope,
+        ExecutionContext $scope,
         DocumentKey $key,
         int $expectedVersion,
         string $authorId,
@@ -425,7 +425,7 @@ final class DocumentRows implements DocumentRepository
             'discarded' => true,
             'format' => 1,
             'schemaVersion' => 1,
-            'siteId' => $scope->siteId,
+            'siteId' => $scope->scope->scopeId,
             'documentId' => $documentId,
             'nodeId' => $key->nodeId,
             'locale' => $key->locale,
@@ -453,7 +453,7 @@ final class DocumentRows implements DocumentRepository
                 $operationKey,
                 $inputHash,
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $documentId,
                 $key->locale,
                 $expectedVersion,
@@ -476,10 +476,11 @@ final class DocumentRows implements DocumentRepository
     }
 
     /** @return list<string> */
-    public function sectionIds(SiteScope $scope): array
+    public function sectionIds(ExecutionContext $scope): array
     {
         $raw = $this->db()->table('cms_documents')
-            ->where($scope->key()->columns())
+            ->where('installation_id', $scope->installationId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('kind', NodeKind::Section->value)
             ->orderBy('handle')
             ->pluck('handle')
@@ -493,7 +494,7 @@ final class DocumentRows implements DocumentRepository
         return $ids;
     }
 
-    public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int
+    public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
     {
         $doc = $this->findNodeRow($scope, $key->nodeId);
         if (! $doc instanceof stdClass) {
@@ -506,7 +507,7 @@ final class DocumentRows implements DocumentRepository
               WHERE installation_id = ? AND site_id = ? AND document_id = ? AND locale = ?
               ORDER BY revision DESC
               LIMIT 1',
-            [$scope->installationId, $scope->siteId, self::str($doc->document_id), $key->locale],
+            [$scope->installationId, $scope->scope->scopeId, self::str($doc->document_id), $key->locale],
         );
 
         if ($row === null) {
@@ -517,7 +518,7 @@ final class DocumentRows implements DocumentRepository
         return self::int($row->revision);
     }
 
-    public function append(SiteScope $scope, Revision $revision, ReferenceSet $references): void
+    public function append(ExecutionContext $scope, Revision $revision, ReferenceSet $references): void
     {
         $docRow = $this->findNodeRow($scope, $revision->key->document->nodeId);
         if (! $docRow instanceof stdClass) {
@@ -537,7 +538,7 @@ final class DocumentRows implements DocumentRepository
              VALUES (?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?, ?)',
             [
                 $scope->installationId,
-                $scope->siteId,
+                $scope->scope->scopeId,
                 $documentId,
                 $revision->key->document->locale,
                 $revision->key->revision,
@@ -554,7 +555,7 @@ final class DocumentRows implements DocumentRepository
         $this->insertReferences($scope, $documentId, $revision->key, $references);
     }
 
-    public function read(SiteScope $scope, RevisionKey $key): Revision
+    public function read(ExecutionContext $scope, RevisionKey $key): Revision
     {
         $doc = $this->findNodeRow($scope, $key->document->nodeId);
         if (! $doc instanceof stdClass) {
@@ -565,7 +566,7 @@ final class DocumentRows implements DocumentRepository
 
         $row = $this->db()->table('cms_revisions')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('document_id', $documentId)
             ->where('locale', $key->document->locale)
             ->where('revision', $key->revision)
@@ -605,7 +606,7 @@ final class DocumentRows implements DocumentRepository
         );
     }
 
-    public function readReferences(SiteScope $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
+    public function readReferences(ExecutionContext $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet
     {
         $doc = $this->findNodeRow($scope, $key->document->nodeId);
         if (! $doc instanceof stdClass) {
@@ -614,7 +615,7 @@ final class DocumentRows implements DocumentRepository
 
         $rows = $this->db()->table('cms_references')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('document_id', self::str($doc->document_id))
             ->where('locale', $key->document->locale)
             ->where('revision', $key->revision)
@@ -638,14 +639,14 @@ final class DocumentRows implements DocumentRepository
         return new ReferenceSet($entries);
     }
 
-    public function rebuildReferences(SiteScope $scope, RevisionKey $key, ReferenceSet $references): void
+    public function rebuildReferences(ExecutionContext $scope, RevisionKey $key, ReferenceSet $references): void
     {
         $documentId = $this->requireDocumentId($scope, $key->document->nodeId);
 
         $this->db()->transaction(function () use ($scope, $documentId, $key, $references): void {
             $rev = $this->db()->table('cms_revisions')
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('document_id', $documentId)
                 ->where('locale', $key->document->locale)
                 ->where('revision', $key->revision)
@@ -658,7 +659,7 @@ final class DocumentRows implements DocumentRepository
 
             $this->db()->table('cms_references')
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('document_id', $documentId)
                 ->where('locale', $key->document->locale)
                 ->where('revision', $key->revision)
@@ -674,7 +675,7 @@ final class DocumentRows implements DocumentRepository
      * @param  list<array{node_id: string, locale: string, revision: int}>  $revisionMap
      * @return list<array{node_id: string, locale: string, revision: int, ordinal: int, location: array<string, mixed>, field_id: string}>
      */
-    public function incomingReferences(SiteScope $scope, string $kind, string $target, array $revisionMap): array
+    public function incomingReferences(ExecutionContext $scope, string $kind, string $target, array $revisionMap): array
     {
         $resolved = [];
         foreach ($revisionMap as $item) {
@@ -708,7 +709,7 @@ final class DocumentRows implements DocumentRepository
                AND r.kind = ?
                AND r.target = ?
              ORDER BY d.handle, r.locale, r.ordinal',
-            [$mapJson, $scope->installationId, $scope->siteId, $kind, $target],
+            [$mapJson, $scope->installationId, $scope->scope->scopeId, $kind, $target],
         );
 
         $out = [];
@@ -727,11 +728,11 @@ final class DocumentRows implements DocumentRepository
         return $out;
     }
 
-    private function findNodeRow(SiteScope $scope, string $nodeId): ?stdClass
+    private function findNodeRow(ExecutionContext $scope, string $nodeId): ?stdClass
     {
         $query = $this->db()->table('cms_documents')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId);
+            ->where('site_id', $scope->scope->scopeId);
 
         if (Str::isUuid($nodeId)) {
             $query->where(static function (mixed $q) use ($nodeId): void {
@@ -746,7 +747,7 @@ final class DocumentRows implements DocumentRepository
         return $query->first();
     }
 
-    private function requireDocumentId(SiteScope $scope, string $nodeId): string
+    private function requireDocumentId(ExecutionContext $scope, string $nodeId): string
     {
         $doc = $this->findNodeRow($scope, $nodeId);
         if (! $doc instanceof stdClass) {
@@ -756,17 +757,17 @@ final class DocumentRows implements DocumentRepository
         return self::str($doc->document_id);
     }
 
-    private function ensureVariant(SiteScope $scope, string $documentId, string $locale, string $slug, string $title): void
+    private function ensureVariant(ExecutionContext $scope, string $documentId, string $locale, string $slug, string $title): void
     {
         $this->db()->statement(
             'INSERT INTO cms_document_variants (installation_id, site_id, document_id, locale, slug, title, seo_meta, custom_attrs, status, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, \'{}\'::jsonb, \'{}\'::jsonb, \'draft\', clock_timestamp())
              ON CONFLICT (installation_id, site_id, document_id, locale) DO NOTHING',
-            [$scope->installationId, $scope->siteId, $documentId, $locale, substr($slug, 0, 191), substr($title, 0, 255)],
+            [$scope->installationId, $scope->scope->scopeId, $documentId, $locale, substr($slug, 0, 191), substr($title, 0, 255)],
         );
     }
 
-    private function insertReferences(SiteScope $scope, string $documentId, RevisionKey $key, ReferenceSet $references): void
+    private function insertReferences(ExecutionContext $scope, string $documentId, RevisionKey $key, ReferenceSet $references): void
     {
         foreach ($references->entries as $entry) {
             $this->db()->statement(
@@ -775,7 +776,7 @@ final class DocumentRows implements DocumentRepository
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), ?)',
                 [
                     $scope->installationId,
-                    $scope->siteId,
+                    $scope->scope->scopeId,
                     $documentId,
                     $key->document->locale,
                     $key->revision,
@@ -800,7 +801,7 @@ final class DocumentRows implements DocumentRepository
      *     input_hash: string
      * }
      */
-    private function hydrateDraftRow(SiteScope $scope, NodeKind $kind, object $row): array
+    private function hydrateDraftRow(ExecutionContext $scope, NodeKind $kind, object $row): array
     {
         /** @var object{document: mixed, base_revision: mixed, version: mixed, author_id: mixed, operation_key: mixed, input_hash: mixed} $row */
         $decoded = $this->jsonDecoder->decodeObject(self::str($row->document));

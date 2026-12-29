@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -12,9 +14,6 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\Crypt;
 
 /**
@@ -25,14 +24,14 @@ final class DraftSaveCoordinator
 {
     /**
      * @param  list<array<string, mixed>>  $pendingLocalEdits
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope): DraftDocument  $originalDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext): DraftDocument  $originalDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      */
     public function save(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,

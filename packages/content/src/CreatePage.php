@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -15,10 +16,6 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\Contracts\PageConsumers;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /** Creates Content's node and first draft under one admission and transaction. */
@@ -29,7 +26,6 @@ final readonly class CreatePage
         private SaveDraft $saveDraft,
         private BlockRegistry $registry,
         private ContentAuthorizer $authorizer,
-        private PageConsumers $consumers,
     ) {}
 
     /**
@@ -37,11 +33,11 @@ final readonly class CreatePage
      *
      * @param  Closure(): array<string, mixed>  $input
      */
-    public function handle(SiteScope $scope, Viewer $viewer, Closure $input): string
+    public function handle(ExecutionContext $scope, Principal $viewer, Closure $input): string
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'write');
 
-        return DB::transaction(fn (): string => app(WorkScopeRunner::class)->run(app(SiteDataContext::class)->current(), function () use ($scope, $viewer, $input): string {
+        return DB::transaction(function () use ($scope, $viewer, $input): string {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write');
             $payload = $input();
             foreach (array_keys($payload) as $field) {
@@ -57,8 +53,7 @@ final readonly class CreatePage
             if (! is_string($locale)) {
                 throw new ContentException('invalid_locale', 422, 'Language must be a string.');
             }
-            // Scope and key determine the ID, never client-supplied nodeId or current payload.
-            $nodeId = 'page-'.hash('sha256', $scope->installationId.'/'.$scope->siteId.'/'.$operationKey);
+            $nodeId = 'page-'.hash('sha256', $scope->installationId.'/'.$scope->scope->scopeId.'/'.$operationKey);
             $key = new DocumentKey($scope, $nodeId, $locale);
             $metadata = app(Editing\PageMetadataInput::class)->validate([
                 'slug' => $payload['slug'] ?? null,
@@ -79,7 +74,6 @@ final readonly class CreatePage
                 if ($creation['author'] !== $principal->principalId() || ! hash_equals($creation['inputHash'], $hash)) {
                     throw new ContentException('idempotency_conflict', 409, 'Repeat key was used for another input or author.');
                 }
-                $this->consumers->register($scope, $viewer, $nodeId);
 
                 return $nodeId;
             }
@@ -88,13 +82,15 @@ final readonly class CreatePage
             }
             $this->rows->createNode($scope, $nodeId, NodeKind::Page);
             $initial = new DraftDocument(1, 1, NodeKind::Page, $key, 0, null, $body);
-            $this->saveDraft->handle($scope, $viewer,
-                new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, []), $initial);
-            // Sites owns a technical policy consumer; the SEO title stays in Content.
-            $this->consumers->register($scope, $viewer, $nodeId);
+            $this->saveDraft->handle(
+                $scope,
+                $viewer,
+                new DraftPatch($nodeId, $locale, 0, $this->registry->releaseId, $operationKey, []),
+                $initial,
+            );
             $this->rows->rememberCreation($scope, $key, $principal->principalId(), $hash);
 
             return $nodeId;
-        }));
+        });
     }
 }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Recovery;
 
+use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Sites\SiteScope;
 use FlexCMS\System\Recovery\Data\RestrictionIntent;
 use FlexCMS\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Support\Facades\DB;
@@ -23,26 +23,26 @@ final class MediaRestrictionJournalAdapter
         private readonly string $installationId,
     ) {}
 
-    public function permits(SiteScope $site, string $fileId, ?string $useId): bool
+    public function permits(ExecutionContext $site, string $fileId, ?string $useId): bool
     {
-        if (! $this->journal->permits($this->installationId, $site->siteId, 'media', 'source:'.$fileId)) {
+        if (! $this->journal->permits($this->installationId, $site->scope->scopeId, 'media', 'source:'.$fileId)) {
             return false;
         }
-        if ($useId !== null && ! $this->journal->permits($this->installationId, $site->siteId, 'media', 'use:'.$useId)) {
+        if ($useId !== null && ! $this->journal->permits($this->installationId, $site->scope->scopeId, 'media', 'use:'.$useId)) {
             return false;
         }
 
         return true;
     }
 
-    public function intent(SiteScope $site, string $changeId, string $target): int
+    public function intent(ExecutionContext $site, string $changeId, string $target): int
     {
         $epoch = (string) DB::table('sys_installations')->where('installation_id', $this->installationId)->value('restore_epoch');
         $recorded = $this->journal->begin(new RestrictionIntent(
             installationId: $this->installationId,
             restoreEpoch: $epoch,
             changeId: $changeId,
-            siteId: $site->siteId,
+            siteId: $site->scope->scopeId,
             owner: 'media',
             objectRef: $target,
             action: 'revoke',
@@ -59,12 +59,12 @@ final class MediaRestrictionJournalAdapter
         return $recorded->position;
     }
 
-    public function confirmed(SiteScope $site, string $changeId, string $target, int $position): bool
+    public function confirmed(ExecutionContext $site, string $changeId, string $target, int $position): bool
     {
         foreach ($this->journal->records($this->installationId) as $rec) {
             if ($rec->stage === 'confirmed'
                 && $rec->changeId === $changeId
-                && $rec->siteId === $site->siteId
+                && $rec->siteId === $site->scope->scopeId
                 && $rec->owner === 'media'
                 && $rec->objectRef === $target
                 && $rec->position >= $position) {
@@ -75,7 +75,7 @@ final class MediaRestrictionJournalAdapter
         return false;
     }
 
-    public function confirm(SiteScope $site, string $changeId, string $target, int $position): void
+    public function confirm(ExecutionContext $site, string $changeId, string $target, int $position): void
     {
         if ($this->failConfirmOnce) {
             $this->failConfirmOnce = false;
@@ -87,13 +87,13 @@ final class MediaRestrictionJournalAdapter
             installationId: $this->installationId,
             restoreEpoch: $epoch,
             changeId: $changeId,
-            siteId: $site->siteId,
+            siteId: $site->scope->scopeId,
             owner: 'media',
             objectRef: $target,
             action: 'revoke',
             appliedPosition: $position,
             recordedAt: (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
-            postconditionDigest: hash('sha256', "{$this->installationId}|{$site->siteId}|{$changeId}|{$target}|{$position}"),
+            postconditionDigest: hash('sha256', "{$this->installationId}|{$site->scope->scopeId}|{$changeId}|{$target}|{$position}"),
         ));
 
         DB::table('sys_installations')

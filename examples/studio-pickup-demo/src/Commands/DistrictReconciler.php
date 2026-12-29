@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 
@@ -23,7 +23,7 @@ final readonly class DistrictReconciler
     ) {}
 
     public function reconcile(
-        SiteScope $scope,
+        ExecutionContext $scope,
         bool $remediateStale = false,
         int $batchSize = 5000,
     ): ReconcileResult {
@@ -191,7 +191,7 @@ final readonly class DistrictReconciler
      * @param  list<array{id: string, locale: string, seen_version: int, old_district: string, reason: string}>  $staleNullResets
      * @return array{updates: array<string, array<string, mixed>>, nulls: list<array{id: string, locale: string, version: int, reason: string}>}
      */
-    private function applyRemediations(SiteScope $scope, array $staleUpdates, array $staleNullResets): array
+    private function applyRemediations(ExecutionContext $scope, array $staleUpdates, array $staleNullResets): array
     {
         return $this->rows->runScopedWrite($scope, function (Connection $txDb) use ($scope, $staleUpdates, $staleNullResets): array {
             $appliedUpdates = [];
@@ -205,7 +205,7 @@ final readonly class DistrictReconciler
                     [
                         $upd['new_district'],
                         $scope->installationId,
-                        $scope->siteId,
+                        $scope->scope->scopeId,
                         $scope->locale,
                         $upd['id'],
                         $upd['seen_version'],
@@ -243,7 +243,7 @@ final readonly class DistrictReconciler
                      RETURNING id, locale, version',
                     [
                         $scope->installationId,
-                        $scope->siteId,
+                        $scope->scope->scopeId,
                         $scope->locale,
                         $rst['id'],
                         $rst['seen_version'],
@@ -269,9 +269,9 @@ final readonly class DistrictReconciler
     /**
      * @return list<array{id: string, locale: string, version: int, city_id: string, title: string, address: ?string, provider: ?string, point_code: ?string, district: ?string, state_origin: ?string, state_source_digest: ?string, state_recorded_version: ?int}>
      */
-    private function fetchAllBatchWithState(Connection $db, SiteScope $scope, ?string $afterId, ?string $afterLocale, int $limit): array
+    private function fetchAllBatchWithState(Connection $db, ExecutionContext $scope, ?string $afterId, ?string $afterLocale, int $limit): array
     {
-        $params = [$scope->installationId, $scope->siteId, $scope->locale];
+        $params = [$scope->installationId, $scope->scope->scopeId, $scope->locale];
         $cursorSql = '';
         if ($afterId !== null && $afterLocale !== null) {
             $cursorSql = ' AND (p.id, p.locale) > (?, ?)';

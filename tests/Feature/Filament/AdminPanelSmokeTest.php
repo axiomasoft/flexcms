@@ -11,7 +11,7 @@ use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\FilamentManager;
 use Filament\Panel;
 use Filament\PanelRegistry;
-use FlexCMS\Chat\Filament\ChatPanelContribution;
+use FlexChat\Filament\ChatPanelContribution;
 use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
@@ -19,7 +19,7 @@ use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\System\Filament\SystemPanelContribution;
-use FlexStore\Storefront\Filament\StorefrontPanelContribution;
+use FlexStore\Core\Filament\StoreCorePanelContribution;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\Registrar;
@@ -77,7 +77,7 @@ final class AdminPanelSmokeTest extends TestCase
         $fullRoutes = $this->collectPanelRouteUris([
             ...$coreContributions,
             FormsPanelContribution::contribution(),
-            StorefrontPanelContribution::contribution(),
+            StoreCorePanelContribution::contribution(),
             ChatPanelContribution::contribution(),
         ], ['forms', 'store', 'chat']);
 

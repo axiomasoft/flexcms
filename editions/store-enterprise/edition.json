@@ -8,6 +8,11 @@
     "flexcms/trust",
     "flexcms/setup",
     "flexcms/system",
-    "flexstore/storefront"
+    "flexstore/store-core",
+    "flexstore/cms-bridge",
+    "flexstore/store-promotions",
+    "flexstore/store-b2b",
+    "flexstore/store-subscriptions",
+    "flexstore/store-stored-value"
   ]
 }

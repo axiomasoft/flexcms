@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\SaveTransportHook;
-use FlexCMS\Sites\SiteScope;
 
 final class NoopSaveTransportHook implements SaveTransportHook
 {
-    public function shouldDropAfterWrite(SiteScope $scope, DraftPatch $patch, DraftReceipt $receipt): bool
+    public function shouldDropAfterWrite(ExecutionContext $scope, DraftPatch $patch, DraftReceipt $receipt): bool
     {
         return false;
     }

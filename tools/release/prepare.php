@@ -7,7 +7,7 @@ namespace FlexCMS\Release;
 use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Release\Support\ProfileBootPlan;
-use FlexStore\Storefront\SchemaSets;
+use FlexStore\Core\SchemaSets;
 
 require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';
@@ -53,7 +53,7 @@ foreach (['src', 'database'] as $sub) {
 $copyTree(__DIR__.'/../../packages/site', 'packages/site');
 if ($plan->profile === 'store') {
     foreach (['src', 'database', 'routes', 'views', 'config', 'blocks'] as $part) {
-        $copyTree(__DIR__."/../../packages/storefront/$part", "packages/storefront/$part");
+        $copyTree(__DIR__."/../../products/store/core/$part", "products/store/core/$part");
     }
 }
 foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
@@ -72,7 +72,7 @@ if ($plan->profile === 'store') {
     /** @var array<string, mixed> $baseSchemaMap */
     $baseSchemaMap = readJson('config/platform/schema-map.json');
     /** @var array<string, mixed> $storeDelta */
-    $storeDelta = readJson(__DIR__.'/../../packages/storefront/schema-delta.json');
+    $storeDelta = readJson(__DIR__.'/../../products/store/core/schema-delta.json');
     $map = SchemaSets::extend($baseSchemaMap, $storeDelta);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     check(file_put_contents('config/platform/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');

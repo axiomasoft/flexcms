@@ -41,7 +41,6 @@ use FlexCMS\Publication\Internal\ScopeContext;
 use FlexCMS\Publication\PublishRelease;
 use FlexCMS\Publication\Queries\ResolvePage;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Container\Container;
@@ -468,37 +467,37 @@ abstract class PublicationTestCase extends TestCase
                 throw new \LogicException('Unused in v2 release path.');
             }
 
-            public function read(SiteScope $scope, RevisionKey $key): Revision
+            public function read(ExecutionContext $scope, RevisionKey $key): Revision
             {
                 throw new \LogicException('Unused in v2 release path.');
             }
 
-            public function readDraft(SiteScope $scope, DocumentKey $key): ?DraftDocument
+            public function readDraft(ExecutionContext $scope, DocumentKey $key): ?DraftDocument
             {
                 return null;
             }
 
-            public function readReferences(SiteScope $scope, RevisionKey $key, ?NodeKind $kind = null): ReferenceSet
+            public function readReferences(ExecutionContext $scope, RevisionKey $key, ?NodeKind $kind = null): ReferenceSet
             {
                 return new ReferenceSet([]);
             }
 
-            public function incomingReferences(SiteScope $scope, string $kind, string $target, array $activeSet): array
+            public function incomingReferences(ExecutionContext $scope, string $kind, string $target, array $activeSet): array
             {
                 return [];
             }
 
-            public function sectionIds(SiteScope $scope): array
+            public function sectionIds(ExecutionContext $scope): array
             {
                 return [];
             }
 
-            public function pageKeys(SiteScope $scope): array
+            public function pageKeys(ExecutionContext $scope): array
             {
                 return [];
             }
 
-            public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int
+            public function latestRevisionNumber(ExecutionContext $scope, DocumentKey $key): int
             {
                 return 0;
             }

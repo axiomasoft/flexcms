@@ -27,6 +27,8 @@
     "commerz/promotions": "0.1.20261226",
     "commerz/sales": "0.1.20261226",
     "commerz/shipping": "0.1.20261226",
+    "commerz/stored-value": "0.1.20261226",
+    "commerz/subscriptions": "0.1.20261226",
     "corex/access": "2.0.0",
     "corex/core": "2.0.0",
     "corex/media": "2.0.0",

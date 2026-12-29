@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Queries;
 
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Internal\PointRows;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-use FlexCMS\Sites\ViewerKind;
 use Illuminate\Database\DatabaseManager;
 
 /**
@@ -23,22 +22,22 @@ final readonly class PreparePointSnapshot
     ) {}
 
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         CollectionKey $key,
         string $revision = 'draft',
     ): RecordSnapshot {
-        if (! app()->bound(SiteScope::class) || ! app(SiteScope::class)->equals($scope)) {
-            throw new Denied('hidden', 404);
+        if (! app()->bound(ExecutionContext::class) || ! app(ExecutionContext::class)->equals($scope)) {
+            throw new \RuntimeException('hidden', 404);
         }
-        if ($viewer->kind() === ViewerKind::Guest || ! $viewer->equals(Viewer::authenticated($scope))) {
-            throw new Denied('forbidden', 403);
+        if ($viewer instanceof GuestPrincipal) {
+            throw new \RuntimeException('forbidden', 403);
         }
 
         $cityRow = $this->db->connection($this->rows->connectionName())
             ->table('cst_cities')
             ->where('installation_id', $scope->installationId)
-            ->where('site_id', $scope->siteId)
+            ->where('site_id', $scope->scope->scopeId)
             ->where('locale', $scope->locale)
             ->where('id', $key->cityId)
             ->first(['id', 'title', 'version']);
@@ -63,7 +62,7 @@ final readonly class PreparePointSnapshot
         return new RecordSnapshot(
             revision: $revision,
             installationId: $scope->installationId,
-            siteId: $scope->siteId,
+            siteId: $scope->scope->scopeId,
             locale: $scope->locale,
             schemaVersion: $key->schemaVersion,
             collectionKey: $key,

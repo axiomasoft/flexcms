@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Console;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Migration\SiteBundleExporter;
-use FlexCMS\Sites\Contracts\SiteDirectory;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteInput;
-use FlexCMS\Sites\SiteKey;
+use FlexCMS\Site\Http\HostNormalizer;
+use FlexCMS\Site\Http\ResolveSite;
 use Illuminate\Console\Command;
 
 final class SiteExportCommand extends Command
@@ -17,16 +16,16 @@ final class SiteExportCommand extends Command
 
     protected $description = 'Export a site\'s pages, menus, and shared sections into a portable flexcms-site-bundle/1 JSON file.';
 
-    public function handle(ResolveSite $resolver, SiteDirectory $sites, SiteBundleExporter $exporter): int
+    public function handle(ResolveSite $resolver, SiteBundleExporter $exporter): int
     {
         $domain = $this->argument('domain');
-        $siteKey = $sites->findActiveSiteKeyByHost(SiteInput::normalize($domain));
-        if (! $siteKey instanceof SiteKey) {
-            $this->error("Active site not found for domain: {$domain}");
+        if (! app()->bound(ExecutionContext::class)) {
+            $this->error("ExecutionContext is not bound for domain: {$domain}");
 
             return self::FAILURE;
         }
-        $scope = $resolver->handle(SiteInput::registered($siteKey));
+        $scope = app(ExecutionContext::class);
+        $resolver->resolve($scope->installationId, HostNormalizer::normalizeHost($domain));
         $locale = is_string($this->option('locale')) && $this->option('locale') !== '' ? $this->option('locale') : $scope->locale;
         $bundle = $exporter->export($scope, $locale);
         $json = json_encode($bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";

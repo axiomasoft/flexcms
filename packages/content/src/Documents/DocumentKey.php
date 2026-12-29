@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Sites\SiteScope;
 
 final readonly class DocumentKey
 {
     public function __construct(
-        public SiteScope $scope,
+        public ExecutionContext $scope,
         public string $nodeId,
         public string $locale,
     ) {
@@ -31,7 +31,7 @@ final readonly class DocumentKey
 
     public function storageKey(): string
     {
-        return "{$this->scope->installationId}/{$this->scope->siteId}/{$this->nodeId}/{$this->locale}";
+        return "{$this->scope->installationId}/{$this->scope->scope->scopeId}/{$this->nodeId}/{$this->locale}";
     }
 
     /** @return array{installation_id: string, site_id: string, node_id: string, locale: string} */
@@ -39,7 +39,7 @@ final readonly class DocumentKey
     {
         return [
             'installation_id' => $this->scope->installationId,
-            'site_id' => $this->scope->siteId,
+            'site_id' => $this->scope->scope->scopeId,
             'node_id' => $this->nodeId,
             'locale' => $this->locale,
         ];

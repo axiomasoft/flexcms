@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\InternalLink;
@@ -20,28 +22,27 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\BlockSpec;
 use FlexCMS\Render\Data\ReleaseAssets;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(ValidateDocument::class)]
 final class ValidateDocumentTest extends TestCase
 {
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
     private ?ValidateDocument $validator = null;
 
     protected function setUp(): void
     {
-        $this->scope = new SiteScope(
+        $this->scope = new ExecutionContext(
             installationId: 'inst-1',
-            accountId: 'acc-1',
-            workspaceId: null,
-            siteId: 'site-1',
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', 'site-1'),
             locale: 'ru',
-            physical: new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            version: 1,
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
 
         $heroSpec = new BlockSpec(
@@ -121,7 +122,7 @@ final class ValidateDocumentTest extends TestCase
             ]),
         );
 
-        $validated = $this->validator()->handle($this->scope(), Viewer::guest(), $page);
+        $validated = $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $page);
         self::assertSame($page->canonicalHash(), $validated->canonicalHash);
         self::assertArrayHasKey('h1', $validated->instanceIndex);
         self::assertArrayHasKey('c1', $validated->instanceIndex);
@@ -136,7 +137,7 @@ final class ValidateDocumentTest extends TestCase
             null,
             new SectionBody(['title' => 'Shared Hero']),
         );
-        self::assertSame($section->canonicalHash(), $this->validator()->handle($this->scope(), Viewer::guest(), $section)->canonicalHash);
+        self::assertSame($section->canonicalHash(), $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section)->canonicalHash);
 
         $menu = new DraftDocument(
             1,
@@ -147,14 +148,22 @@ final class ValidateDocumentTest extends TestCase
             null,
             new MenuBody([new InternalLink('Docs', null, 'https://example.com/docs')]),
         );
-        self::assertSame($menu->canonicalHash(), $this->validator()->handle($this->scope(), Viewer::guest(), $menu)->canonicalHash);
+        self::assertSame($menu->canonicalHash(), $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $menu)->canonicalHash);
     }
 
     public function test_rejects_invalid_site_block_slot_variant_duplicate_field_and_depth(): void
     {
-        $otherScope = new SiteScope('inst-1', 'acc-1', null, 'site-2', 'ru', $this->scope()->physical, 1);
+        $otherScope = new ExecutionContext(
+            installationId: 'inst-1',
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', 'site-2'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: $this->scope()->restoreEpoch,
+        );
         $wrongSite = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($otherScope, 's', 'ru'), 1, null, new SectionBody([]));
-        $this->assertThrowsCode('site_mismatch', fn (): ValidatedDocument => $this->validator()->handle($this->scope(), Viewer::guest(), $wrongSite));
+        $this->assertThrowsCode('site_mismatch', fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $wrongSite));
 
         $this->assertThrowsCode('unknown_block', fn () => $this->validatePage([
             new Placement('b1', 'unknown.block', 1),
@@ -204,7 +213,7 @@ final class ValidateDocumentTest extends TestCase
 
         $this->assertThrowsCode(
             'section_cycle',
-            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), Viewer::guest(), $section, ['sec-b' => ['values' => ['preset' => 'sec-a']]]),
+            fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $section, ['sec-b' => ['values' => ['preset' => 'sec-a']]]),
         );
     }
 
@@ -220,7 +229,7 @@ final class ValidateDocumentTest extends TestCase
             null,
             new PageBody(null, 'home', [], ['main' => new Slot('main', $placements)]),
         );
-        $this->validator()->handle($this->scope(), Viewer::guest(), $doc);
+        $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $doc);
     }
 
     /** @param callable(): mixed $fn */
@@ -234,7 +243,7 @@ final class ValidateDocumentTest extends TestCase
         }
     }
 
-    private function scope(): SiteScope
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Fixture not initialized.');
     }

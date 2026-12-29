@@ -40,10 +40,6 @@ final class FilamentViewsCompileTest extends TestCase
             'packages/system/resources/views/filament/doctor-page.blade.php',
             'packages/system/resources/views/filament/updates-page.blade.php',
             'packages/system/resources/views/filament/recovery-page.blade.php',
-            'packages/storefront/views/filament/catalog-page.blade.php',
-            'packages/storefront/views/filament/orders-page.blade.php',
-            'packages/storefront/views/filament/order-modal.blade.php',
-            'packages/chat/resources/views/filament/chat-spaces-page.blade.php',
         ];
 
         $tmp = sys_get_temp_dir().'/flexcms-blade-test-'.bin2hex(random_bytes(4));

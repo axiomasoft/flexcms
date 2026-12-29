@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -18,27 +19,27 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
-use FlexCMS\Sites\SiteScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(CollectReferences::class)]
 final class CollectReferencesTest extends TestCase
 {
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
     private ?CollectReferences $collector = null;
 
     protected function setUp(): void
     {
-        $this->scope = new SiteScope(
-            'inst-1',
-            'acc-1',
-            null,
-            'site-1',
-            'ru',
-            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            1,
+        $this->scope = new ExecutionContext(
+            installationId: 'inst-1',
+            tenantId: 'acc-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-1', 'site', 'site-1'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
         $this->collector = new CollectReferences;
     }
@@ -119,7 +120,7 @@ final class CollectReferencesTest extends TestCase
         self::assertSame('nav/d1', $menuRefs->entries[0]->sourceKey);
     }
 
-    private function scope(): SiteScope
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Fixture not initialized.');
     }

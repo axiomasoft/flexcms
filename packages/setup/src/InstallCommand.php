@@ -8,7 +8,6 @@ use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
 use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Exceptions\ScopeStale;
 use FlexCMS\Bootstrapper\BootstrapException;
-use FlexCMS\Sites\Denied;
 use Illuminate\Console\Command;
 
 final class InstallCommand extends Command
@@ -23,9 +22,9 @@ final class InstallCommand extends Command
                 InstallFailure::check($this->option($option) === getenv('FLEXCMS_'.$var), 'argument_mismatch');
             }
             $report = $runner->handle($planner->handle($intent));
-        } catch (InstallFailure|Denied|BootstrapException|ScopeAuthorityUnavailable|ScopeContextMismatch|ScopeStale|\PDOException $e) {
+        } catch (InstallFailure|BootstrapException|ScopeAuthorityUnavailable|ScopeContextMismatch|ScopeStale|\PDOException $e) {
             $this->line(json_encode(['ok' => false, 'class' => $e::class, 'error' => match (true) {
-                $e instanceof InstallFailure, $e instanceof Denied => $e->getMessage(),
+                $e instanceof InstallFailure => $e->getMessage(),
                 $e instanceof BootstrapException => $e->errorCode,
                 $e instanceof \PDOException => 'database_unavailable',
                 default => 'binding_conflict',

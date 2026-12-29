@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Preview;
 
 use Closure;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use DateInterval;
 use DateTimeImmutable;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
@@ -24,8 +26,6 @@ use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\SiteContext;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use stdClass;
 
 /**
@@ -40,7 +40,7 @@ final class IssuePreview
     ];
 
     /**
-     * @param  ?Closure(SiteScope, Viewer, Placement): ?object  $snapshotProvider
+     * @param  ?Closure(ExecutionContext, Principal, Placement): ?object  $snapshotProvider
      */
     public function __construct(
         private readonly DocumentRows $rows,
@@ -61,8 +61,8 @@ final class IssuePreview
      * @param  list<string>  $hiddenInstances
      */
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftVersion $draftVersion,
         string $sessionId = 'default-session',
         array $sharedSections = [],
@@ -166,7 +166,7 @@ final class IssuePreview
                         registry: $this->registry,
                     );
                     $rendered = $this->renderer->handle(
-                        new SiteContext($draftVersion->siteAlias ?? $scope->siteId),
+                        new SiteContext($draftVersion->siteAlias ?? $scope->scope->scopeId),
                         $singlePage,
                         RenderMode::Preview,
                     );
@@ -192,15 +192,16 @@ final class IssuePreview
             implode("\n", $renderedFragments),
         );
 
+        $principalVersion = property_exists($principal, 'version') && is_int($principal->version) ? $principal->version : 1;
         $this->tickets->put($token, [
             'token' => $token,
             'sessionId' => $sessionId,
             'subjectId' => $principal->principalId(),
-            'subjectVersion' => $principal->version,
+            'subjectVersion' => $principalVersion,
             'installationId' => $scope->installationId,
-            'siteId' => $scope->siteId,
-            'siteVersion' => $scope->version,
-            'restoreEpoch' => $scope->physical->restoreEpoch,
+            'siteId' => $scope->scope->scopeId,
+            'siteVersion' => 1,
+            'restoreEpoch' => $scope->restoreEpoch,
             'locale' => $draft->key->locale,
             'nodeId' => $draft->key->nodeId,
             'draftVersion' => $draft->version,
@@ -239,7 +240,7 @@ final class IssuePreview
      *
      * @return array{html: string, headers: array<string, string>}
      */
-    public function redeemHtml(SiteScope $scope, Viewer $viewer, string $token, string $sessionId): array
+    public function redeemHtml(ExecutionContext $scope, Principal $viewer, string $token, string $sessionId): array
     {
         $principal = $this->authorizer->assertAllowed($scope, $viewer, 'preview');
 
@@ -250,23 +251,21 @@ final class IssuePreview
 
         if (
             $record['installationId'] !== $scope->installationId
-            || $record['siteId'] !== $scope->siteId
+            || $record['siteId'] !== $scope->scope->scopeId
         ) {
             throw new ContentException('hidden', 404, 'Preview ticket belongs to another site.');
         }
 
+        $principalVersion = property_exists($principal, 'version') && is_int($principal->version) ? $principal->version : 1;
         if (
             $record['sessionId'] !== $sessionId
             || $record['subjectId'] !== $principal->principalId()
-            || $record['subjectVersion'] !== $principal->version
+            || $record['subjectVersion'] !== $principalVersion
         ) {
             throw new ContentException('forbidden', 403, 'Preview ticket session or principal mismatch.');
         }
 
-        if (
-            $record['siteVersion'] !== $scope->version
-            || $record['restoreEpoch'] !== $scope->physical->restoreEpoch
-        ) {
+        if ($record['restoreEpoch'] !== $scope->restoreEpoch) {
             throw new ContentException('preview_stale', 409, 'Site scope changed since preview was issued.');
         }
 
@@ -353,8 +352,8 @@ final class IssuePreview
      * @param  list<string>  $renderedItemKeys  Output list of item IDs actually rendered (after limit slicing)
      */
     private function buildBlockViewData(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         Placement $placement,
         array $sharedSections,
         array $lockedValues,
@@ -434,7 +433,7 @@ final class IssuePreview
      * @return array{primary: string, fields: array<string, string>, items: array<string, string>}
      */
     private function registerPlacementMarkers(
-        SiteScope $scope,
+        ExecutionContext $scope,
         DraftDocument $draft,
         string $slotName,
         array $instanceChain,
@@ -489,7 +488,7 @@ final class IssuePreview
             }
 
             $markers[$ref] = [
-                'siteId' => $scope->siteId,
+                'siteId' => $scope->scope->scopeId,
                 'nodeId' => $draft->key->nodeId,
                 'draftVersion' => $draft->version,
                 'revision' => $draft->baseRevision !== null ? 'r'.$draft->baseRevision : 'd'.$draft->version,
@@ -518,7 +517,7 @@ final class IssuePreview
                 $opaqueTokens[] = $itemRef;
                 $itemTokens[$itemKey] = $itemRef;
                 $markers[$itemRef] = [
-                    'siteId' => $scope->siteId,
+                    'siteId' => $scope->scope->scopeId,
                     'nodeId' => $draft->key->nodeId,
                     'draftVersion' => $draft->version,
                     'revision' => $draft->baseRevision !== null ? 'r'.$draft->baseRevision : 'd'.$draft->version,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Contracts;
 
-use FlexCMS\Sites\SiteScope;
+use CoreX\Context\ExecutionContext;
 
 /**
  * Narrow Store/Shipping adapter port for linked pickup cards ({provider, code}).
@@ -13,5 +13,5 @@ use FlexCMS\Sites\SiteScope;
  */
 interface LinkedPointAdapter
 {
-    public function check(SiteScope $scope, string $provider, string $code): LinkedPointAvailability;
+    public function check(ExecutionContext $scope, string $provider, string $code): LinkedPointAvailability;
 }

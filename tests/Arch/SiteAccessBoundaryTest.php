@@ -39,13 +39,13 @@ final class SiteAccessBoundaryTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $checked = [];
-        foreach (['app', 'packages'] as $directory) {
+        foreach (['app', 'packages', 'products'] as $directory) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory)) as $file) {
                 if (! $file instanceof \SplFileInfo) {
                     continue;
                 }
                 $pathname = $file->getPathname();
-                if ($file->getExtension() !== 'php' || $pathname === $root.'/app/Compat/LegacySites/Fields/SiteFieldPolicy.php') {
+                if ($file->getExtension() !== 'php') {
                     continue;
                 }
                 $source = file_get_contents($pathname);

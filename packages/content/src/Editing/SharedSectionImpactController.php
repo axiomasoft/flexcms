@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -14,8 +16,6 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Coordinates shared-section field edits, recursive impact previews, and explicit scope confirmations.
@@ -81,8 +81,8 @@ final class SharedSectionImpactController
      */
     public function computeSectionImpact(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         ImpactPreview $impactPreview,
@@ -141,8 +141,8 @@ final class SharedSectionImpactController
      */
     public function confirmScope(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         ImpactPreview $impactPreview,
@@ -156,13 +156,13 @@ final class SharedSectionImpactController
         $principal = $authorizer->assertAllowed($scope, $viewer, 'section_write', $sectionId);
 
         if ($summary === null) {
-            throw new ContentException('impact_preview_required', 422, 'Compute section impact before confirming scope.', meta: ['site' => $scope->siteId]);
+            throw new ContentException('impact_preview_required', 422, 'Compute section impact before confirming scope.', meta: ['site' => $scope->scope->scopeId]);
         }
 
         $rawField = $summary['field'] ?? $page->activeSectionField ?? '';
         $field = is_string($rawField) ? $rawField : '';
         if ($field === '') {
-            throw new ContentException('unknown_field', 422, 'Section field is required to confirm scope.', meta: ['site' => $scope->siteId]);
+            throw new ContentException('unknown_field', 422, 'Section field is required to confirm scope.', meta: ['site' => $scope->scope->scopeId]);
         }
 
         if ($pagesOverride === null) {
@@ -202,13 +202,13 @@ final class SharedSectionImpactController
                 409,
                 'Масштаб изменения секции изменился. Проверьте обновлённый расчёт и подтвердите снова.',
                 [['field' => $field, 'code' => 'impact_changed']],
-                ['site' => $scope->siteId],
+                ['site' => $scope->scope->scopeId],
             );
         }
 
         $page->scopeConfirmed = true;
         $page->confirmedScopePayload = [
-            'siteId' => $scope->siteId,
+            'siteId' => $scope->scope->scopeId,
             'section' => $sectionId,
             'field' => $field,
             'connectedPages' => $freshImpact['connectedPages'],
@@ -234,8 +234,8 @@ final class SharedSectionImpactController
      */
     public function sharedImpact(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         ImpactPreview $impactPreview,
@@ -365,7 +365,7 @@ final class SharedSectionImpactController
      */
     private function calculateSectionImpact(
         EditPage $page,
-        SiteScope $scope,
+        ExecutionContext $scope,
         DocumentRows $rows,
         ImpactPreview $impactPreview,
         string $sectionId,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Migration;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -14,11 +16,9 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
- * Idempotently imports a validated `flexcms-site-bundle/1` into a SiteScope,
+ * Idempotently imports a validated `flexcms-site-bundle/1` into a ExecutionContext,
  * supporting safe `--dry-run` validation before committing drafts.
  */
 final readonly class SiteBundleImporter
@@ -30,7 +30,7 @@ final readonly class SiteBundleImporter
     ) {}
 
     /** @param array<string, mixed> $bundle */
-    public function import(SiteScope $scope, Viewer $viewer, array $bundle, bool $dryRun = false): MigrationReport
+    public function import(ExecutionContext $scope, Principal $viewer, array $bundle, bool $dryRun = false): MigrationReport
     {
         SiteBundleSchema::validate($bundle);
 

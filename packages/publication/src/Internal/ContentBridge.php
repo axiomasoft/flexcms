@@ -26,17 +26,15 @@ final class ContentBridge
 {
     public static function documentKey(object $scope, string $nodeId, string $locale): DocumentKey
     {
-        $ref = new ReflectionClass(DocumentKey::class);
-        /** @var DocumentKey $key */
-        $key = $ref->newInstanceArgs([$scope, $nodeId, $locale]);
+        $ctx = ScopeContext::from($scope)->toExecutionContext();
 
-        return $key;
+        return new DocumentKey($ctx, $nodeId, $locale);
     }
 
     public static function readRevision(DocumentRepository $repo, object $scope, RevisionKey $key): Revision
     {
         /** @var Revision $rev */
-        $rev = self::call($repo, 'read', [$scope, $key]);
+        $rev = self::call($repo, 'read', [ScopeContext::from($scope)->toExecutionContext(), $key]);
 
         return $rev;
     }
@@ -44,7 +42,7 @@ final class ContentBridge
     public static function readReferences(DocumentRepository $repo, object $scope, RevisionKey $key, ?NodeKind $kind = null): ReferenceSet
     {
         /** @var ReferenceSet $refs */
-        $refs = self::call($repo, 'readReferences', [$scope, $key, $kind]);
+        $refs = self::call($repo, 'readReferences', [ScopeContext::from($scope)->toExecutionContext(), $key, $kind]);
 
         return $refs;
     }
@@ -53,7 +51,7 @@ final class ContentBridge
     public static function sectionIds(DocumentRepository $repo, object $scope): array
     {
         /** @var list<string> $ids */
-        $ids = self::call($repo, 'sectionIds', [$scope]);
+        $ids = self::call($repo, 'sectionIds', [ScopeContext::from($scope)->toExecutionContext()]);
 
         return $ids;
     }
@@ -62,14 +60,14 @@ final class ContentBridge
     public static function pageKeys(DocumentRepository $repo, object $scope): array
     {
         /** @var list<DocumentKey> $keys */
-        $keys = self::call($repo, 'pageKeys', [$scope]);
+        $keys = self::call($repo, 'pageKeys', [ScopeContext::from($scope)->toExecutionContext()]);
 
         return $keys;
     }
 
     public static function latestRevisionNumber(DocumentRepository $repo, object $scope, DocumentKey $key): int
     {
-        $num = self::call($repo, 'latestRevisionNumber', [$scope, $key]);
+        $num = self::call($repo, 'latestRevisionNumber', [ScopeContext::from($scope)->toExecutionContext(), $key]);
 
         return is_int($num) ? $num : 0;
     }
@@ -77,7 +75,7 @@ final class ContentBridge
     public static function collectReferences(CollectReferences $collector, object $scope, ValidatedDocument $doc, RevisionKey $key): ReferenceSet
     {
         /** @var ReferenceSet $refs */
-        $refs = self::call($collector, 'handle', [$scope, $doc, $key]);
+        $refs = self::call($collector, 'handle', [ScopeContext::from($scope)->toExecutionContext(), $doc, $key]);
 
         return $refs;
     }
@@ -96,13 +94,13 @@ final class ContentBridge
         array $locked,
         array $theme,
     ): void {
-        self::call($validator, 'handle', [$scope, $viewer, $draft, $shared, $locked, $theme]);
+        self::call($validator, 'handle', [ScopeContext::from($scope)->toExecutionContext(), $viewer, $draft, $shared, $locked, $theme]);
     }
 
     /** @return array{0: mixed, 1: mixed} */
     public static function placementPair(PlacementVisibilityService $service, object $scope, PlacementRef $ref): array
     {
-        $res = self::call($service, 'pair', [$scope, $ref]);
+        $res = self::call($service, 'pair', [ScopeContext::from($scope)->toExecutionContext(), $ref]);
 
         return is_array($res) && array_key_exists(0, $res) && array_key_exists(1, $res)
             ? [$res[0], $res[1]]
@@ -111,7 +109,7 @@ final class ContentBridge
 
     public static function placementAllowed(PlacementVisibilityService $service, object $scope, mixed $source, mixed $row): void
     {
-        self::call($service, 'allowed', [$scope, $source, $row]);
+        self::call($service, 'allowed', [ScopeContext::from($scope)->toExecutionContext(), $source, $row]);
     }
 
     public static function isPlacementActive(
@@ -121,7 +119,7 @@ final class ContentBridge
         int $version,
         string $fileId,
     ): bool {
-        $res = self::call($service, 'isPublishedPlacementActive', [$scope, $placementId, $version, $fileId]);
+        $res = self::call($service, 'isPublishedPlacementActive', [ScopeContext::from($scope)->toExecutionContext(), $placementId, $version, $fileId]);
 
         return $res === true;
     }

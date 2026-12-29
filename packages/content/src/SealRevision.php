@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
@@ -17,9 +19,6 @@ use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,8 +42,8 @@ final class SealRevision
      * @param  ?Closure(): void  $beforeReferencesHook  Optional hook for rollback fault-injection tests
      */
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         SealRequest $request,
         array $sharedSections = [],
         array $lockedValuesByInstance = [],
@@ -64,11 +63,6 @@ final class SealRevision
         ): RevisionKey {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
             $authorId = $principal->principalId();
-            $guard = app(SiteAccessGuard::class);
-            $guard->assertCurrentWorkScope(DB::connection());
-            $guard->lockForWrite($scope, $authorId);
-
-            $this->authorizer->assertAllowed($scope, $viewer, 'seal', $request->nodeId);
 
             $node = $this->rows->lockNode($scope, $request->nodeId);
             if ($node === null) {
@@ -140,6 +134,6 @@ final class SealRevision
             return $revisionKey;
         };
 
-        return app(SiteAccessGuard::class)->runInWriteTransaction($write, DB::connection());
+        return DB::transaction($write);
     }
 }

@@ -11,7 +11,7 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
 use FlexCMS\Render\RenderModule;
 use FlexCMS\Render\Themes\BuildTokens;
-use FlexStore\Storefront\Blocks\OfferGrid\Definition;
+use FlexStore\CmsBridge\Blocks\OfferGrid\Definition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
 /**
@@ -304,7 +304,7 @@ if (isset($opts['previous-cache']) && is_string($opts['previous-cache'])) {
     $prevSourceRoot = isset($opts['previous-source-root']) && is_string($opts['previous-source-root']) ? rtrim($opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
         'pkg:flexcms/blocks' => $prevSourceRoot.'/packages/blocks',
-        ...($profile === 'store' ? ['pkg:flexstore/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
+        ...($profile === 'store' ? ['pkg:flexstore/cms-bridge' => $prevSourceRoot.'/products/store/cms-bridge'] : []),
         'theme:agency' => $prevSourceRoot.'/themes/agency',
         'theme:showcase' => $prevSourceRoot.'/themes/showcase',
         'studio:s1' => $prevSourceRoot.'/studio/s1',
@@ -334,10 +334,10 @@ $sources = [
 ];
 
 if ($profile === 'store') {
-    require_once $sourceRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
+    require_once $sourceRoot.'/products/store/cms-bridge/blocks/OfferGrid/Definition.php';
     $sources[] = new BlockPackageSource(
-        ModuleManifest::make('flexstore/storefront')->components([Definition::class]),
-        $sourceRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
+        ModuleManifest::make('flexstore/cms-bridge')->components([Definition::class]),
+        $sourceRoot.'/products/store/cms-bridge', 'FlexStore\\CmsBridge\\Blocks\\',
     );
 }
 
@@ -352,7 +352,7 @@ $inputs = new ReleaseInputs(
     projects: [],
     allowedRoots: [
         $sourceRoot.'/packages/blocks',
-        ...($profile === 'store' ? [$sourceRoot.'/packages/storefront'] : []),
+        ...($profile === 'store' ? [$sourceRoot.'/products/store/cms-bridge'] : []),
         $sourceRoot.'/themes',
         $sourceRoot.'/studio',
     ],

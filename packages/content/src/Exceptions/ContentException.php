@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Exceptions;
 
+use CoreX\Context\ExecutionContext;
 use DomainException;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
@@ -79,8 +79,8 @@ final class ContentException extends DomainException
         } elseif ($request->attributes->has('content.resolved_site')) {
             $attrSite = $request->attributes->get('content.resolved_site');
             $siteId = is_string($attrSite) ? $attrSite : null;
-        } elseif (function_exists('app') && app()->bound(SiteScope::class)) {
-            $siteId = app(SiteScope::class)->siteId;
+        } elseif (function_exists('app') && app()->bound(ExecutionContext::class)) {
+            $siteId = app(ExecutionContext::class)->scope->scopeId;
         }
 
         $operation = is_string($this->meta['operation'] ?? null)

@@ -1,0 +1,30 @@
+{
+    "name": "flexstore/store-subscriptions",
+    "description": "Optional subscriptions addon wrapping commerz/subscriptions for store-enterprise",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "commerz/subscriptions": "^0.1",
+        "corex/panels": "^2.0",
+        "flexstore/store-core": "self.version",
+        "packman/modules": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexStore\\Subscriptions\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexStore\\Subscriptions\\SubscriptionsServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "FlexStore\\Subscriptions\\SubscriptionsModule"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

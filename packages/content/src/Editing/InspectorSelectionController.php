@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
@@ -24,9 +25,6 @@ use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,8 +38,8 @@ final class InspectorSelectionController
 
     public function preview(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftDocument $draft,
         IssuePreview $issuePreview,
         ResolveSelection $resolveSelection,
@@ -81,8 +79,8 @@ final class InspectorSelectionController
 
     public function selectField(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ResolveSelection $resolveSelection,
         string $ref,
         ?string $origin = null,
@@ -120,8 +118,8 @@ final class InspectorSelectionController
 
     public function prepareSelectedEdit(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftDocument $draft,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
@@ -188,8 +186,8 @@ final class InspectorSelectionController
 
     public function confirmSelectedEdit(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         ResolveSelection $resolveSelection,
@@ -208,60 +206,57 @@ final class InspectorSelectionController
         if (! $activePreview instanceof PreviewTicket) {
             throw new ContentException('preview_required', 409, 'Select a current preview field first.');
         }
-        DB::transaction(fn () => app(WorkScopeRunner::class)->run(
-            app(SiteDataContext::class)->current(),
-            function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
-                if ($command['section'] !== null) {
-                    DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
+        DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
+            if ($command['section'] !== null) {
+                DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
+            }
+            $rows->lockNode($scope, $page->nodeId);
+            $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
+            $target = $this->verifiedSelection($page, $scope, $viewer, $authorizer, $resolveSelection);
+            if ($target->instance !== $command['instance'] || $target->fieldId !== $command['field'] || $target->fieldId === null) {
+                throw new ContentException('stale_selection', 409, 'Selection changed.');
+            }
+            if ($command['section'] === null) {
+                $node = $page->nodeId;
+                $version = is_int($command['version'] ?? null) ? $command['version'] : 0;
+                $ops = [['op' => 'set_field', 'instance' => $target->instance, 'fieldId' => $target->fieldId, 'value' => $command['value']]];
+            } else {
+                $node = is_string($command['section']) ? $command['section'] : '';
+                $authorizer->assertAllowed($scope, $viewer, 'section_write', $node);
+                $section = $rows->readDraft($scope, new DocumentKey($scope, $node, $page->locale));
+                if (! $section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
+                    throw new ContentException('stale_selection', 409, 'Section changed; prepare again.');
                 }
-                $rows->lockNode($scope, $page->nodeId);
-                $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
-                $target = $this->verifiedSelection($page, $scope, $viewer, $authorizer, $resolveSelection);
-                if ($target->instance !== $command['instance'] || $target->fieldId !== $command['field'] || $target->fieldId === null) {
-                    throw new ContentException('stale_selection', 409, 'Selection changed.');
-                }
-                if ($command['section'] === null) {
-                    $node = $page->nodeId;
-                    $version = is_int($command['version'] ?? null) ? $command['version'] : 0;
-                    $ops = [['op' => 'set_field', 'instance' => $target->instance, 'fieldId' => $target->fieldId, 'value' => $command['value']]];
-                } else {
-                    $node = is_string($command['section']) ? $command['section'] : '';
-                    $authorizer->assertAllowed($scope, $viewer, 'section_write', $node);
-                    $section = $rows->readDraft($scope, new DocumentKey($scope, $node, $page->locale));
-                    if (! $section?->body instanceof SectionBody || $section->version !== $command['sectionVersion']) {
-                        throw new ContentException('stale_selection', 409, 'Section changed; prepare again.');
-                    }
-                    /** @var array<string, mixed> $after */
-                    $after = is_array($command['after'] ?? null) ? $command['after'] : [];
-                    /** @var array<string, mixed> $savedImpact */
-                    $savedImpact = is_array($command['impact'] ?? null) ? $command['impact'] : [];
-                    $fresh = $this->impactController->sharedImpact(
-                        $page,
-                        $scope,
-                        $viewer,
-                        $authorizer,
-                        $rows,
-                        $impactPreview,
-                        $node,
-                        $target->fieldId,
-                        $section->body->values,
-                        $after,
-                    );
-                    if ($this->impactController->comparableImpact($fresh) !== $this->impactController->comparableImpact($savedImpact)) {
-                        throw new ContentException('impact_changed', 409, 'Affected pages changed; prepare and confirm again.');
-                    }
-                    $version = $section->version;
-                    $ops = [['op' => 'set_section_values', 'values' => [$target->fieldId => $command['value']]]];
-                }
-                $saveDraft->handle(
+                /** @var array<string, mixed> $after */
+                $after = is_array($command['after'] ?? null) ? $command['after'] : [];
+                /** @var array<string, mixed> $savedImpact */
+                $savedImpact = is_array($command['impact'] ?? null) ? $command['impact'] : [];
+                $fresh = $this->impactController->sharedImpact(
+                    $page,
                     $scope,
                     $viewer,
-                    new DraftPatch($node, $page->locale, $version, $activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
-                    lockedValuesByInstance: $page->lockedValuesByInstance,
-                    themeDefaultsByBlock: $page->themeDefaultsByBlock,
+                    $authorizer,
+                    $rows,
+                    $impactPreview,
+                    $node,
+                    $target->fieldId,
+                    $section->body->values,
+                    $after,
                 );
-            },
-        ));
+                if ($this->impactController->comparableImpact($fresh) !== $this->impactController->comparableImpact($savedImpact)) {
+                    throw new ContentException('impact_changed', 409, 'Affected pages changed; prepare and confirm again.');
+                }
+                $version = $section->version;
+                $ops = [['op' => 'set_section_values', 'values' => [$target->fieldId => $command['value']]]];
+            }
+            $saveDraft->handle(
+                $scope,
+                $viewer,
+                new DraftPatch($node, $page->locale, $version, $activePreview->releaseId, 'inspector-'.bin2hex(random_bytes(12)), $ops),
+                lockedValuesByInstance: $page->lockedValuesByInstance,
+                themeDefaultsByBlock: $page->themeDefaultsByBlock,
+            );
+        });
         $page->selectedEdit = null;
         $page->selectedMarker = null;
         $page->selectedTarget = null;
@@ -293,8 +288,8 @@ final class InspectorSelectionController
 
     private function verifiedSelection(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         ResolveSelection $resolveSelection,
     ): FieldTarget {

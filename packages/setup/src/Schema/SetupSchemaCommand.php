@@ -12,7 +12,7 @@ use CoreX\Schema\Exceptions\SchemaPlanException;
 use CoreX\Schema\Execution\ApplySchema;
 use CoreX\Schema\Execution\CompareSchema;
 use CoreX\Schema\Execution\PlanSchema;
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
+use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Database\DatabaseManager;
@@ -173,8 +173,10 @@ final class SetupSchemaCommand extends Command
                 $pkg = $setSpec['package'];
                 if (isset($bootPlan->schemaModules()[$pkg])) {
                     $trustedRoots[$pkg] = $basePath.'/'.SchemaComposition::directory($pkg);
-                } elseif (in_array($pkg, ['flexcms/sites', 'flexcms/site', 'flexstore/storefront'], true)) {
-                    $trustedRoots[$pkg] = $basePath.'/packages/'.basename($pkg);
+                } elseif (in_array($pkg, ['flexcms/site', 'flexstore/store-core'], true)) {
+                    $trustedRoots[$pkg] = $pkg === 'flexstore/store-core'
+                        ? $basePath.'/products/store/core'
+                        : $basePath.'/packages/'.basename($pkg);
                 } elseif (! in_array($pkg, ['flexcms/delivery', 'flexcms/setup', 'flexcms/site', 'flexcms/trust', 'flexcms/system'], true)) {
                     $trustedRoots[$pkg] = $basePath.'/vendor/'.$pkg;
                 }

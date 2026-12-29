@@ -57,7 +57,7 @@ for name in paths:
         if current and key.startswith('bootstrap/cache/') and key not in (
                 'bootstrap/cache/modules.php', 'bootstrap/cache/flex-blocks.php'):
             continue
-        if profile != 'store' and key.startswith(('vendor/commerz/core', 'packages/storefront/', 'bootstrap/Storefront')):
+        if profile != 'store' and key.startswith(('vendor/commerz/core', 'products/store/', 'bootstrap/Storefront')):
             raise ValueError(key)
         files[key] = {'sha256': digest(f.read_bytes()), 'bytes': f.stat().st_size}
         for kind in inventory:

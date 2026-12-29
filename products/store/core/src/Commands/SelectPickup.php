@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexStore\Core\Commands;
+
+use Commerz\Ports\Delivery\Data\PickupChoice;
+use Commerz\Ports\Delivery\Enums\DeliveryMode;
+use Commerz\Sales\Carts\Data\CartId;
+use Commerz\Sales\Carts\Data\ChangePickup;
+use Commerz\Sales\Facades\Sales;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
+use FlexStore\Core\Data\DemoRefs;
+use InvalidArgumentException;
+
+final readonly class SelectPickup extends CartCommand
+{
+    protected const string OPERATION = 'storefront.pickup.v1';
+
+    protected const int FIELDS = 3;
+
+    protected function apply(ExecutionContext $context, Principal $principal, DemoRefs $refs, array $input): array
+    {
+        $point = config('store.pickup');
+        $requested = $input['pickupRef'] ?? null;
+        $cartId = $input['cartId'] ?? null;
+        $expectedVersion = $input['expectedVersion'] ?? null;
+        if (! is_array($point) || ! is_string($point['provider'] ?? null) || ! is_string($point['code'] ?? null)
+            || ! is_array($requested) || count($requested) !== 2 || ($requested['provider'] ?? null) !== $point['provider']
+            || ($requested['code'] ?? null) !== $point['code']
+            || ! is_string($cartId) || ! is_int($expectedVersion)) {
+            throw new InvalidArgumentException;
+        }
+
+        return $this->result(Sales::conditionalCartChanges()->pickup(new ChangePickup(
+            new CartId($cartId),
+            $expectedVersion,
+            new PickupChoice('pickup', DeliveryMode::LocalPickup, $point['provider'], $point['code']),
+        )));
+    }
+}

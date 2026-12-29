@@ -8,8 +8,7 @@ use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
+use CoreX\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
@@ -27,7 +26,7 @@ final readonly class LegacyPointV1Client
     ) {}
 
     public function createPoint(
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $id,
         string $cityId,
         string $title,
@@ -37,7 +36,7 @@ final readonly class LegacyPointV1Client
         return $this->runScopedWrite($scope, static function (Connection $db) use ($scope, $id, $cityId, $title, $address, $hoursText): int {
             $db->table('cst_pickup_points')->insert([
                 'installation_id' => $scope->installationId,
-                'site_id' => $scope->siteId,
+                'site_id' => $scope->scope->scopeId,
                 'id' => $id,
                 'locale' => $scope->locale,
                 'version' => 1,
@@ -54,7 +53,7 @@ final readonly class LegacyPointV1Client
     }
 
     public function updatePoint(
-        SiteScope $scope,
+        ExecutionContext $scope,
         string $id,
         string $cityId,
         string $title,
@@ -65,7 +64,7 @@ final readonly class LegacyPointV1Client
         return $this->runScopedWrite($scope, static function (Connection $db) use ($scope, $id, $cityId, $title, $address, $expectedVersion, $hoursText): int {
             $updated = $db->table('cst_pickup_points')
                 ->where('installation_id', $scope->installationId)
-                ->where('site_id', $scope->siteId)
+                ->where('site_id', $scope->scope->scopeId)
                 ->where('locale', $scope->locale)
                 ->where('id', $id)
                 ->where('version', $expectedVersion)
@@ -91,10 +90,10 @@ final readonly class LegacyPointV1Client
      *
      * @return list<array{id: string, version: int, title: string, address: ?string, cityId: string, hoursText: ?string}>
      */
-    public function readByCity(SiteScope $scope, string $cityId, int $limit = 12): array
+    public function readByCity(ExecutionContext $scope, string $cityId, int $limit = 12): array
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
-            throw new Denied('hidden', 404);
+        if (! app()->bound(ExecutionContext::class) || app(ExecutionContext::class) != $scope) {
+            throw new \RuntimeException('hidden', 404);
         }
 
         $rows = $this->db->connection($this->connectionName)->select(
@@ -104,7 +103,7 @@ final readonly class LegacyPointV1Client
                 AND p.city_id = ?
               ORDER BY p.id
               LIMIT ?',
-            [$scope->installationId, $scope->siteId, $scope->locale, $cityId, $limit],
+            [$scope->installationId, $scope->scope->scopeId, $scope->locale, $cityId, $limit],
             false,
         );
 
@@ -123,13 +122,13 @@ final readonly class LegacyPointV1Client
      * @param  \Closure(Connection): T  $work
      * @return T
      */
-    private function runScopedWrite(SiteScope $scope, \Closure $work): mixed
+    private function runScopedWrite(ExecutionContext $scope, \Closure $work): mixed
     {
-        if (! app()->bound(SiteScope::class) || app(SiteScope::class) != $scope) {
-            throw new Denied('hidden', 404);
+        if (! app()->bound(ExecutionContext::class) || app(ExecutionContext::class) != $scope) {
+            throw new \RuntimeException('hidden', 404);
         }
         if (! app()->bound('sites.data')) {
-            throw new Denied('principal', 403);
+            throw new \RuntimeException('principal', 403);
         }
         $db = $this->db->connection($this->connectionName);
 

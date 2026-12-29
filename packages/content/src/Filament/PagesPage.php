@@ -6,6 +6,8 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -19,8 +21,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\PageWorkspace;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -78,8 +78,8 @@ final class PagesPage extends Page implements HasTable
                         ->maxLength(320),
                 ])
                 ->action(function (array $data): void {
-                    $scope = app(SiteScope::class);
-                    $viewer = app(Viewer::class);
+                    $scope = app(ExecutionContext::class);
+                    $viewer = app(Principal::class);
 
                     $nodeId = app(CreatePage::class)->handle($scope, $viewer, static fn (): array => [
                         'operationKey' => (string) Str::uuid(),
@@ -148,8 +148,8 @@ final class PagesPage extends Page implements HasTable
     /** @return array<string, array<string, mixed>> */
     private function loadRecords(): array
     {
-        $scope = app(SiteScope::class);
-        $viewer = app(Viewer::class);
+        $scope = app(ExecutionContext::class);
+        $viewer = app(Principal::class);
         $rows = [];
 
         foreach (app(PageWorkspace::class)->index($scope, $viewer) as $page) {

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Exceptions\ContentException;
-use FlexCMS\Sites\SiteScope;
 
 final readonly class DraftDocument
 {
@@ -52,13 +52,13 @@ final readonly class DraftDocument
     }
 
     /**
-     * Decodes a persisted/fixture document array strictly within the trusted SiteScope.
+     * Decodes a persisted/fixture document array strictly within the trusted ExecutionContext.
      * Any conflicting siteId in JSON is rejected immediately (never switches scope).
      *
      * @param  array<string, mixed>  $data
      */
     public static function fromEnvelopeArray(
-        SiteScope $scope,
+        ExecutionContext $scope,
         NodeKind $kind,
         array $data,
         int $version,
@@ -79,9 +79,9 @@ final readonly class DraftDocument
             if (! is_string($docSiteId)) {
                 throw new ContentException('invalid_site_id', 422, 'Document siteId must be a string.');
             }
-            $matchesScope = $docSiteId === $scope->siteId || ($expectedSiteAlias !== null && $docSiteId === $expectedSiteAlias);
+            $matchesScope = $docSiteId === $scope->scope->scopeId || ($expectedSiteAlias !== null && $docSiteId === $expectedSiteAlias);
             if (! $matchesScope) {
-                throw new ContentException('site_mismatch', 404, 'Document siteId does not match current SiteScope.');
+                throw new ContentException('site_mismatch', 404, 'Document siteId does not match current ExecutionContext.');
             }
         }
 
@@ -112,7 +112,7 @@ final readonly class DraftDocument
         $envelope = [
             'format' => $this->format,
             'schemaVersion' => $this->schemaVersion,
-            'siteId' => $this->key->scope->siteId,
+            'siteId' => $this->key->scope->scope->scopeId,
             'nodeId' => $this->key->nodeId,
             'locale' => $this->key->locale,
         ];

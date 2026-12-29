@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -30,15 +32,9 @@ use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteInput;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -237,7 +233,7 @@ final class EditPage extends Component
             $this->siteAlias = $siteAlias;
         }
         $this->resetRenderMemo();
-        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+        $this->withSite(function (ExecutionContext $scope, Principal $viewer): void {
             $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
             $this->editorBinding = $this->binding($scope, $principal);
             if (! $this->rows()->readDraft($scope, new DocumentKey($scope, $this->nodeId, $this->locale)) instanceof DraftDocument
@@ -267,7 +263,7 @@ final class EditPage extends Component
     public function hydrate(): void
     {
         $this->resetRenderMemo();
-        $this->withSite(function (SiteScope $scope, Viewer $viewer): void {
+        $this->withSite(function (ExecutionContext $scope, Principal $viewer): void {
             $principal = $this->authorizer()->assertAllowed($scope, $viewer, 'preview', $this->nodeId);
             if ($this->editorBinding !== $this->binding($scope, $principal)) {
                 throw new ContentException('hidden', 404, 'Editor is unavailable.');
@@ -298,7 +294,7 @@ final class EditPage extends Component
             return $this->memoImageSourcePages[$key];
         }
         $out = ['items' => [], 'next' => null];
-        $this->withAllowed('write', function (SiteScope $s, Viewer $v) use (&$out): void {
+        $this->withAllowed('write', function (ExecutionContext $s, Principal $v) use (&$out): void {
             $out = $this->media()->imageSourcePage($this, $s, $v);
         });
 
@@ -325,7 +321,7 @@ final class EditPage extends Component
             return $this->memoCanManageImages;
         }
         $ok = false;
-        $this->withSite(function (SiteScope $s, Viewer $v) use (&$ok): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$ok): void {
             $ok = $this->authorizer()->can($s, $v, 'publish', $this->nodeId);
         });
 
@@ -336,7 +332,7 @@ final class EditPage extends Component
     public function prepareImages(int $revision): array
     {
         $grants = [];
-        $this->withAllowed('publish', function (SiteScope $s, Viewer $v) use ($revision, &$grants): void {
+        $this->withAllowed('publish', function (ExecutionContext $s, Principal $v) use ($revision, &$grants): void {
             $grants = $this->media()->prepareImages($s, $v, $this->nodeId, $this->locale, $revision);
         });
 
@@ -345,24 +341,24 @@ final class EditPage extends Component
 
     public function chooseImage(string $fileId): void
     {
-        $this->withAllowed('write', fn (SiteScope $s, Viewer $v) => $this->media()->chooseImage($this, $s, $v, $fileId));
+        $this->withAllowed('write', fn (ExecutionContext $s, Principal $v) => $this->media()->chooseImage($this, $s, $v, $fileId));
     }
 
     public function uploadImage(): void
     {
         $this->resetRenderMemo();
-        $this->withAllowed('write', fn (SiteScope $s, Viewer $v) => $this->media()->uploadImage($this, $s, $v));
+        $this->withAllowed('write', fn (ExecutionContext $s, Principal $v) => $this->media()->uploadImage($this, $s, $v));
     }
 
     public function reviewImageUses(string $fileId): void
     {
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->media()->reviewImageUses($this, $s, $v, $fileId));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->media()->reviewImageUses($this, $s, $v, $fileId));
     }
 
     public function revokeImageUse(string $grantId, bool $sourceWide = false): void
     {
         $this->resetRenderMemo();
-        $this->withAllowed('publish', fn (SiteScope $s, Viewer $v) => $this->media()->revokeImageUse($this, $s, $v, $grantId, $sourceWide));
+        $this->withAllowed('publish', fn (ExecutionContext $s, Principal $v) => $this->media()->revokeImageUse($this, $s, $v, $grantId, $sourceWide));
     }
 
     /** @return list<array<string, mixed>> */
@@ -372,7 +368,7 @@ final class EditPage extends Component
             return [];
         }
         $uses = [];
-        $this->withSite(function (SiteScope $s, Viewer $v) use (&$uses): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$uses): void {
             $uses = $this->media()->reviewedImageUses($this, $s, $v);
         });
 
@@ -386,7 +382,7 @@ final class EditPage extends Component
             return $this->memoBlockPalettes[$slotName];
         }
         $palette = [];
-        $this->withSite(function (SiteScope $s, Viewer $v) use ($slotName, &$palette): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use ($slotName, &$palette): void {
             if ($this->authorizer()->can($s, $v, 'write', $this->nodeId) && $this->form?->kind === NodeKind::Page && isset($this->form->slots[$slotName])) {
                 $palette = app(BlockPalette::class)->forSlot($slotName);
             }
@@ -402,7 +398,7 @@ final class EditPage extends Component
             return $this->memoAvailableSections;
         }
         $sections = [];
-        $this->withSite(function (SiteScope $s, Viewer $v) use (&$sections): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$sections): void {
             if ($this->authorizer()->can($s, $v, 'write', $this->nodeId)) {
                 $sections = app(SharedSections::class)->all($s, $v, $this->locale);
             }
@@ -432,7 +428,7 @@ final class EditPage extends Component
 
     public function addBlock(string $slotName, string $type, ?string $sectionId = null): void
     {
-        $this->withAllowed('write', fn (SiteScope $s, Viewer $v) => $this->blocks()->addBlock($this, $s, $v, $this->loadServerDraft($s), $slotName, $type, $sectionId));
+        $this->withAllowed('write', fn (ExecutionContext $s, Principal $v) => $this->blocks()->addBlock($this, $s, $v, $this->loadServerDraft($s), $slotName, $type, $sectionId));
     }
 
     public function setLinkField(string $instance, string $fieldId, string $part, string $value): void
@@ -448,12 +444,12 @@ final class EditPage extends Component
     public function createSharedSection(string $slotName, string $instance): void
     {
         $this->resetRenderMemo();
-        $this->withAllowed('section_write', fn (SiteScope $s, Viewer $v) => $this->blocks()->createSharedSection($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->loadServerDraft($s), $slotName, $instance));
+        $this->withAllowed('section_write', fn (ExecutionContext $s, Principal $v) => $this->blocks()->createSharedSection($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->loadServerDraft($s), $slotName, $instance));
     }
 
     public function copyBlock(string $slotName, string $instance): void
     {
-        $this->withAllowed('write', fn (SiteScope $s) => $this->blocks()->copyBlock($this, $this->loadServerDraft($s), $slotName, $instance));
+        $this->withAllowed('write', fn (ExecutionContext $s) => $this->blocks()->copyBlock($this, $this->loadServerDraft($s), $slotName, $instance));
     }
 
     public function moveBlock(string $slotName, string $instance, int $delta): void
@@ -468,7 +464,7 @@ final class EditPage extends Component
 
     public function setSectionField(string $fieldId, mixed $value): void
     {
-        $this->withSite(function (SiteScope $s, Viewer $v) use ($fieldId, $value): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use ($fieldId, $value): void {
             $this->authorizer()->assertAllowed($s, $v, 'section_write', $this->nodeId, $fieldId);
             $this->impact()->setSectionField($this, $fieldId, $value);
             $this->resetImpactState();
@@ -485,7 +481,7 @@ final class EditPage extends Component
     {
         [$targetSectionId, $targetField] = $this->impact()->resolveTarget($this, $sectionId, $field);
         $result = [];
-        $this->withSite(function (SiteScope $s, Viewer $v) use ($targetSectionId, $targetField, $beforeSectionValues, $afterSectionValues, $pagesOverride, &$result): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use ($targetSectionId, $targetField, $beforeSectionValues, $afterSectionValues, $pagesOverride, &$result): void {
             $computed = $this->impact()->computeSectionImpact($this, $s, $v, $this->authorizer(), $this->rows(), $this->impactPreview(), $targetSectionId, $targetField, $beforeSectionValues, $afterSectionValues, $pagesOverride);
             [$this->impactBeforeValues, $this->impactAfterValues, $this->impactPagesOverride, $result] = [$computed['before'], $computed['after'], $computed['pagesOverride'], $computed['result']];
         });
@@ -495,7 +491,7 @@ final class EditPage extends Component
 
     public function confirmScope(): void
     {
-        $this->withSite(function (SiteScope $s, Viewer $v): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v): void {
             $u = $this->impact()->confirmScope($this, $s, $v, $this->authorizer(), $this->rows(), $this->impactPreview(), $this->impactBeforeValues, $this->impactAfterValues, $this->impactPagesOverride);
             [$this->impactBeforeValues, $this->impactAfterValues, $this->impactPagesOverride] = [$u['before'], $u['after'], $u['pagesOverride']];
         });
@@ -556,7 +552,7 @@ final class EditPage extends Component
 
     public function openMenu(): void
     {
-        $this->withSite(function (SiteScope $s, Viewer $v): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v): void {
             $this->authorizer()->assertAllowed($s, $v, 'write', 'main-menu');
             $this->redirect($this->metadata()->openMenu($s, $v, $this->locale));
         });
@@ -564,7 +560,7 @@ final class EditPage extends Component
 
     public function selectMenuRevision(int $revision): void
     {
-        $this->withAllowed('write', function (SiteScope $s, Viewer $v) use ($revision): void {
+        $this->withAllowed('write', function (ExecutionContext $s, Principal $v) use ($revision): void {
             $this->metadata()->selectMenuRevision($this, $s, $v, $this->rows(), $this->mapper(), $revision);
             $this->inFlightPatch = null;
         });
@@ -572,7 +568,7 @@ final class EditPage extends Component
 
     public function discardDraft(): void
     {
-        $this->withAllowed('write', function (SiteScope $s, Viewer $v): void {
+        $this->withAllowed('write', function (ExecutionContext $s, Principal $v): void {
             if (! $this->form instanceof FormState || $this->form->expectedVersion < 1) {
                 throw new ContentException('stale_draft', 409, 'No active draft.');
             }
@@ -613,7 +609,7 @@ final class EditPage extends Component
         }
         $this->resetRenderMemo();
         [$prevInst, $prevField, $prevCtrl] = [$this->focusInstance, $this->focusFieldId, $this->focusControl];
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->saver()->save(
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->saver()->save(
             $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
             $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),
             $this->originalDraft(...), $this->binding(...), $operationKey, $this->inFlightPatch,
@@ -623,12 +619,12 @@ final class EditPage extends Component
 
     public function chooseConflict(int $index, string $choice): void
     {
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->conflicts()->chooseConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $index, $choice));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->chooseConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $index, $choice));
     }
 
     public function confirmConflict(string $reviewKey): void
     {
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->conflicts()->confirmConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $reviewKey));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->confirmConflict($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...), $reviewKey));
     }
 
     public function cancelSelectedEdit(): void
@@ -638,12 +634,12 @@ final class EditPage extends Component
 
     public function prepareSelectedEdit(bool $shared = false): void
     {
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->prepareSelectedEdit($this, $s, $v, $this->loadServerDraft($s), $this->authorizer(), $this->rows(), $this->resolveSelection(), $this->impactPreview(), $shared));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->inspector()->prepareSelectedEdit($this, $s, $v, $this->loadServerDraft($s), $this->authorizer(), $this->rows(), $this->resolveSelection(), $this->impactPreview(), $shared));
     }
 
     public function confirmSelectedEdit(): void
     {
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->confirmSelectedEdit($this, $s, $v, $this->authorizer(), $this->rows(), $this->resolveSelection(), $this->impactPreview(), $this->saveDraft()));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->inspector()->confirmSelectedEdit($this, $s, $v, $this->authorizer(), $this->rows(), $this->resolveSelection(), $this->impactPreview(), $this->saveDraft()));
     }
 
     public function preview(): void
@@ -651,7 +647,7 @@ final class EditPage extends Component
         if (! $this->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before preview.');
         }
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->preview($this, $s, $v, $this->loadServerDraft($s), $this->issuePreview(), $this->resolveSelection(), $this->collectionSnapshots['default'] ?? null));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->inspector()->preview($this, $s, $v, $this->loadServerDraft($s), $this->issuePreview(), $this->resolveSelection(), $this->collectionSnapshots['default'] ?? null));
     }
 
     public function selectField(string $ref, ?string $origin = null): void
@@ -659,17 +655,17 @@ final class EditPage extends Component
         if (! $this->activePreview instanceof PreviewTicket) {
             throw new ContentException('preview_required', 409, 'Preview must be issued before selecting a field.');
         }
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->selectField($this, $s, $v, $this->resolveSelection(), $ref, $origin));
+        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->inspector()->selectField($this, $s, $v, $this->resolveSelection(), $ref, $origin));
     }
 
     public function render(): View
     {
         $this->resetRenderMemo();
         if (isset($this->conflictDetails['fields'])) {
-            $this->withSite(fn (SiteScope $s, Viewer $v) => $this->conflicts()->refreshBeforeRender($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...)));
+            $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->conflicts()->refreshBeforeRender($this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->impactPreview(), $this->loadServerDraft(...), $this->binding(...)));
         }
         $menuRevisions = $navigationTargets = [];
-        $this->withSite(function (SiteScope $s, Viewer $v) use (&$menuRevisions, &$navigationTargets): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use (&$menuRevisions, &$navigationTargets): void {
             if (! $this->form instanceof FormState) {
                 $this->authorizer()->assertAllowed($s, $v, 'write', $this->nodeId);
                 $menuRevisions = $this->metadata()->menuRevisions($s, $this->rows(), $this->nodeId, $this->locale);
@@ -778,21 +774,21 @@ final class EditPage extends Component
         return $this->saver ??= new DraftSaveCoordinator;
     }
 
-    /** @param callable(SiteScope, Viewer): void $work */
+    /** @param callable(ExecutionContext, Principal): void $work */
     private function withAllowed(string $action, callable $work): void
     {
-        $this->withSite(function (SiteScope $s, Viewer $v) use ($action, $work): void {
+        $this->withSite(function (ExecutionContext $s, Principal $v) use ($action, $work): void {
             $this->authorizer()->assertAllowed($s, $v, $action, $this->nodeId);
             $work($s, $v);
         });
     }
 
-    private function binding(SiteScope $scope, SiteUser $user): string
+    private function binding(ExecutionContext $scope, Principal $user): string
     {
-        return hash('sha256', json_encode([$scope->installationId, $scope->siteId, $scope->accountId, $scope->physical->restoreEpoch, $user->principalId(), $this->nodeId, $this->locale], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$scope->installationId, $scope->scope->scopeId, $scope->tenantId, $scope->restoreEpoch, $user->principalId(), $this->nodeId, $this->locale], JSON_THROW_ON_ERROR));
     }
 
-    private function originalDraft(SiteScope $scope): DraftDocument
+    private function originalDraft(ExecutionContext $scope): DraftDocument
     {
         if (! $this->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before loading original draft.');
@@ -801,7 +797,7 @@ final class EditPage extends Component
         return DraftDocument::fromEnvelopeArray($scope, $this->form->kind, json_decode(Crypt::decryptString($this->draftBase), true, flags: JSON_THROW_ON_ERROR), $this->form->expectedVersion, $this->form->baseRevision);
     }
 
-    private function loadServerDraft(SiteScope $scope): DraftDocument
+    private function loadServerDraft(ExecutionContext $scope): DraftDocument
     {
         if ($this->resumeRevision !== null) {
             return $this->rows()->read($scope, new RevisionKey(new DocumentKey($scope, $this->nodeId, $this->locale), $this->resumeRevision))->toDraftDocument();
@@ -811,36 +807,21 @@ final class EditPage extends Component
             ?? throw new ContentException('hidden', 404, "Draft '{$this->nodeId}' not found.");
     }
 
-    /** @param callable(SiteScope, Viewer): void $work */
+    /** @param callable(ExecutionContext, Principal): void $work */
     private function withSite(callable $work): void
     {
         $resolvedSiteId = null;
         request()->attributes->set('content.resolved_site', null);
-        try {
-            if (app()->bound(SiteScope::class) && app()->bound(Viewer::class)) {
-                $scope = app(SiteScope::class);
-                request()->attributes->set('content.resolved_site', $scope->siteId);
-                $work($scope, app(Viewer::class));
-
-                return;
-            }
-            $scope = app(ResolveSite::class)->handle(SiteInput::http(request()));
-            $resolvedSiteId = $scope->siteId;
-            request()->attributes->set('content.resolved_site', $resolvedSiteId);
-            $principal = SiteUser::fromGuard();
-            if (! $principal instanceof SiteUser) {
-                throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $resolvedSiteId]);
-            }
-            $viewer = Viewer::authenticated($scope);
-            app(SiteExecution::class)->run($scope, $viewer, static fn () => $work($scope, $viewer));
-        } catch (Denied $e) {
-            $rawStatus = $e->getCode();
-            $status = $rawStatus !== 0 ? $rawStatus : 403;
-            $code = match ($status) {
-                401 => 'authentication_required', 404 => 'hidden', 409 => 'conflict', 422 => 'invalid_input', 503 => 'service_unavailable', default => 'forbidden'
-            };
-            $msg = $e->getMessage();
-            throw new ContentException($code, $status, $msg !== '' ? $msg : $code, meta: ['site' => $resolvedSiteId], previous: $e);
+        if (! app()->bound(ExecutionContext::class)) {
+            throw new ContentException('hidden', 404, 'Site context not bound.', meta: ['site' => $resolvedSiteId]);
         }
+        $scope = app(ExecutionContext::class);
+        $resolvedSiteId = $scope->scope->scopeId;
+        request()->attributes->set('content.resolved_site', $resolvedSiteId);
+        $principal = app()->bound(Principal::class) ? app(Principal::class) : Auth::guard()->user();
+        if (! $principal instanceof Principal) {
+            throw new ContentException('authentication_required', 401, 'Authentication required.', meta: ['site' => $resolvedSiteId]);
+        }
+        $work($scope, $principal);
     }
 }

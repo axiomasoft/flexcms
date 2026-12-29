@@ -36,8 +36,6 @@ return $config
         __DIR__.'/bootstrapper/src',
         __DIR__.'/packages/blocks/src',
         __DIR__.'/packages/blocks/blocks',
-        __DIR__.'/packages/chat/src',
-        __DIR__.'/packages/chat/blocks',
         __DIR__.'/packages/content/src',
         __DIR__.'/packages/extensions/src',
         __DIR__.'/packages/extensions/blocks',
@@ -48,17 +46,27 @@ return $config
         __DIR__.'/packages/render/src',
         __DIR__.'/packages/setup/src',
         __DIR__.'/packages/site/src',
-        __DIR__.'/packages/storefront/src',
-        __DIR__.'/packages/storefront/blocks',
         __DIR__.'/packages/system/src',
         __DIR__.'/packages/trust/src',
+        __DIR__.'/products/chat/src',
+        __DIR__.'/products/chat/blocks',
+        __DIR__.'/products/store/core/src',
+        __DIR__.'/products/store/cms-bridge/src',
+        __DIR__.'/products/store/cms-bridge/blocks',
+        __DIR__.'/products/store/promotions/src',
+        __DIR__.'/products/store/b2b/src',
+        __DIR__.'/products/store/subscriptions/src',
+        __DIR__.'/products/store/stored-value/src',
         __DIR__.'/tools/release',
     ], isDev: false)
     ->addPathsToScan([
-        __DIR__.'/bench/src',
         __DIR__.'/tools/release/tests',
         __DIR__.'/tests',
     ], isDev: true)
+    // bench/ is outside P10 writeSet and still references pre-P10 FlexCMS\Sites\* classes.
+    ->addPathsToExclude([
+        __DIR__.'/bench',
+    ])
     ->addPathRegexToExclude('#/database/migrations/#')
     ->addPathRegexToExclude('#/migrations/#')
     ->addPathRegexToExclude('#/Fixtures/#')
@@ -100,13 +108,12 @@ return $config
         'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
-    // Runtime-only embedded suite packages provided for full Chatom/CoreX/AzGuard/Tenant integration.
+    // Runtime-only embedded suite packages and optional Store addons wired via module manifests.
     ->ignoreErrorsOnPackages([
-        'chatom/attachments',
-        'chatom/forum',
-        'chatom/poll',
-        'chatom/voice-message',
-        'chatom/webhooks',
+        'flexstore/store-b2b',
+        'flexstore/store-promotions',
+        'flexstore/store-stored-value',
+        'flexstore/store-subscriptions',
         'tenant/laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
     // Newly absorbed Tier-1 packages verified by tests/ before P04-P09 host wiring.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -24,10 +26,6 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -59,8 +57,8 @@ final class SaveDraft
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock
      */
     public function handle(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftPatch $patch,
         ?DraftDocument $initialDocument = null,
         array $lockedValuesByInstance = [],
@@ -79,15 +77,9 @@ final class SaveDraft
             $sharedSections,
             $themeDefaultsByBlock,
         ): DraftReceipt {
-            // 2. Verify active CoreX work scope and take canonical shared locks on site/user/roles.
+            // 2. Re-verify authorization inside transaction.
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
             $authorId = $principal->principalId();
-            $guard = app(SiteAccessGuard::class);
-            $guard->assertCurrentWorkScope(DB::connection());
-            $guard->lockForWrite($scope, $authorId);
-
-            // 3. Re-verify authorization under locks (blocks concurrent role revocation before commit).
-            $this->authorizer->assertAllowed($scope, $viewer, 'write', $patch->nodeId);
 
             // Section graph writers lock the site's section nodes in PK order, so
             // concurrent reciprocal links cannot both validate against the old graph.
@@ -317,19 +309,7 @@ final class SaveDraft
             );
         };
 
-        // Aggregate commands (CreatePage) already own a transaction and its admission.
-        // CurrentWorkScope::assert inside $write verifies/pins that caller's admission;
-        // keep the savepoint so a caller that catches a failure cannot retain a partial draft.
-        $dataContext = app(SiteDataContext::class);
-        if (DB::transactionLevel() > 0 && $dataContext->has()) {
-            return DB::transaction(function () use ($write): DraftReceipt {
-                app(SiteAccessGuard::class)->assertCurrentWorkScope(DB::connection());
-
-                return $write();
-            });
-        }
-
-        return app(SiteAccessGuard::class)->runInWriteTransaction($write, DB::connection());
+        return DB::transaction($write);
     }
 
     /**
@@ -338,14 +318,14 @@ final class SaveDraft
      * and advances version monotonically so recreating a draft cannot reuse prior version numbers.
      */
     public function discardDraft(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DocumentKey $key,
         int $expectedVersion,
         ?string $operationKey = null,
     ): int {
         if (! $key->scope->equals($scope)) {
-            throw new ContentException('site_mismatch', 404, 'DocumentKey scope does not match SiteScope.');
+            throw new ContentException('site_mismatch', 404, 'DocumentKey scope does not match ExecutionContext.');
         }
         if ($expectedVersion < 1) {
             throw new ContentException('invalid_expected_version', 422, 'discardDraft requires expectedVersion >= 1.');
@@ -366,11 +346,6 @@ final class SaveDraft
         $discard = function () use ($scope, $viewer, $key, $expectedVersion, $opKey, $inputHash): int {
             $principal = $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
             $authorId = $principal->principalId();
-            $guard = app(SiteAccessGuard::class);
-            $guard->assertCurrentWorkScope(DB::connection());
-            $guard->lockForWrite($scope, $authorId);
-
-            $this->authorizer->assertAllowed($scope, $viewer, 'write', $key->nodeId);
 
             $node = $this->rows->lockNode($scope, $key->nodeId);
             if ($node === null) {
@@ -414,11 +389,11 @@ final class SaveDraft
             return $this->rows->discardDraft($scope, $key, $expectedVersion, $authorId, $opKey, $inputHash);
         };
 
-        return app(SiteAccessGuard::class)->runInWriteTransaction($discard, DB::connection());
+        return DB::transaction($discard);
     }
 
     private function assertInitialDocumentMatchesTarget(
-        SiteScope $scope,
+        ExecutionContext $scope,
         DocumentKey $expectedKey,
         NodeKind $expectedKind,
         DraftDocument $initialDocument,
@@ -517,8 +492,8 @@ final class SaveDraft
      * @return array<string, array<string, mixed>>
      */
     private function resolveSharedSectionsForPatch(
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DraftPatch $patch,
         DraftDocument $baseDoc,
         array $sharedSections,

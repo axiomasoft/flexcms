@@ -10,7 +10,6 @@
     <testsuites>
         <testsuite name="unit">
             <directory>tests/Unit</directory>
-            <directory>packages/chat/tests/Unit</directory>
         </testsuite>
         <testsuite name="core-unit">
             <directory>tests/Unit/Core</directory>
@@ -42,14 +41,14 @@
             <file>tests/Feature/PublishGenerationTest.php</file>
         </testsuite>
         <testsuite name="feature-store">
-            <directory>packages/storefront/tests/Feature</directory>
+            <directory>tests/Feature/Store</directory>
         </testsuite>
         <testsuite name="feature-studio">
             <file>tests/Feature/DistrictUpgradeTest.php</file>
             <file>tests/Feature/PickupBackfillTest.php</file>
         </testsuite>
         <testsuite name="feature-chat">
-            <directory>packages/chat/tests/Feature</directory>
+            <directory>tests/Feature/Chat</directory>
         </testsuite>
         <testsuite name="performance">
             <directory>tests/Feature/Performance</directory>
@@ -78,6 +77,8 @@
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Filament</directory>
             <directory>tests/Feature/Forms</directory>
+            <directory>tests/Feature/Store</directory>
+            <directory>tests/Feature/Chat</directory>
             <file>tests/Feature/PublishGenerationTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
@@ -104,12 +105,15 @@
             <directory>bootstrapper/src</directory>
             <directory>core</directory>
             <directory>packages</directory>
+            <directory>products</directory>
         </include>
         <exclude>
             <directory>core/*/database/migrations</directory>
             <directory>core/*/tests</directory>
             <directory>packages/*/database/migrations</directory>
             <directory>packages/*/tests</directory>
+            <directory>products/*/database/migrations</directory>
+            <directory>products/*/*/database/migrations</directory>
         </exclude>
     </source>
 </phpunit>

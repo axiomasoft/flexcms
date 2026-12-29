@@ -27,15 +27,15 @@ final class StoreCoreIsolationArchTest extends TestCase
 
         $root = dirname(__DIR__, 2);
         $src = $root.'/products/store/core/src';
-        if (! is_dir($src)) {
-            return;
-        }
+        self::assertDirectoryExists($src, 'products/store/core/src must exist.');
 
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
         $violations = [];
+        $files = self::phpFiles($src);
+        self::assertNotEmpty($files, 'products/store/core/src must contain PHP source files.');
 
-        foreach (self::phpFiles($src) as $file) {
+        foreach ($files as $file) {
             $rel = substr($file, strlen($root) + 1);
             $source = (string) file_get_contents($file);
             array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel));

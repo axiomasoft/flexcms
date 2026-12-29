@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Internal;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Setup\SetupStepRepository;
-use FlexCMS\Sites\SiteScope;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -58,9 +58,9 @@ final readonly class StoredInstallationMarkerReader implements InstallationMarke
         return $this->steps->hasCompletedStep($step);
     }
 
-    public function findCompletedStep(SiteScope $site, string $step): ?object
+    public function findCompletedStep(ExecutionContext $site, string $step): ?object
     {
-        return $this->steps->findCompletedStep($site->installationId, $site->siteId, $step);
+        return $this->steps->findCompletedStep($site->installationId, $site->scope->scopeId, $step);
     }
 
     /** @param array<string, mixed> $key */

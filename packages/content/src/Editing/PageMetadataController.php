@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\CreateMenu;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -13,8 +15,6 @@ use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\PageWorkspace;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /**
  * Coordinates page metadata (title/slug/SEO/parent), home selection, and menu item editing for EditPage.
@@ -64,7 +64,7 @@ final class PageMetadataController
         $page->form = FormState::fromLivewire($state);
     }
 
-    public function openMenu(SiteScope $scope, Viewer $viewer, string $locale): string
+    public function openMenu(ExecutionContext $scope, Principal $viewer, string $locale): string
     {
         $id = 'main-menu';
         try {
@@ -80,8 +80,8 @@ final class PageMetadataController
 
     public function selectMenuRevision(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
         int $revision,
@@ -101,7 +101,7 @@ final class PageMetadataController
     }
 
     /** @return list<int> */
-    public function menuRevisions(SiteScope $scope, DocumentRows $rows, string $nodeId, string $locale): array
+    public function menuRevisions(ExecutionContext $scope, DocumentRows $rows, string $nodeId, string $locale): array
     {
         if (($rows->findNode($scope, $nodeId)['kind'] ?? null) === NodeKind::Menu) {
             $latest = $rows->latestRevisionNumber($scope, new DocumentKey($scope, $nodeId, $locale));
@@ -166,7 +166,7 @@ final class PageMetadataController
     }
 
     /** @return list<array<string, mixed>> */
-    public function navigationTargets(SiteScope $scope, Viewer $viewer, string $locale): array
+    public function navigationTargets(ExecutionContext $scope, Principal $viewer, string $locale): array
     {
         return array_values(array_filter(
             app(PageWorkspace::class)->index($scope, $viewer),

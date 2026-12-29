@@ -1,0 +1,30 @@
+{
+    "name": "flexstore/store-b2b",
+    "description": "Optional B2B addon wrapping commerz/b2b for store-enterprise",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "commerz/b2b": "^0.1",
+        "corex/panels": "^2.0",
+        "flexstore/store-core": "self.version",
+        "packman/modules": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexStore\\B2b\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexStore\\B2b\\B2bServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "FlexStore\\B2b\\B2bModule"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

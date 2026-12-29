@@ -25,8 +25,8 @@ final class TableOwnershipArchTest extends TestCase
         'med_' => 'core/media',
         'frm_' => 'forms',
         'ext_' => 'extensions',
-        'str_' => 'storefront',
-        'cht_' => 'chat',
+        'str_' => 'products/store/core',
+        'cht_' => 'products/chat',
     ];
 
     /** @var array<string, string> */
@@ -48,9 +48,9 @@ final class TableOwnershipArchTest extends TestCase
         'packages/setup/src/PlanInstall.php' => ['corex_scope_routes'],
         // System control-plane scope routing & ticket recovery verification.
         'packages/system/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
-        // Logical table alias resolved dynamically by Storefront TableNames::table('outbox_messages').
-        'packages/storefront/src/Events/OutboxDispatcher.php' => ['outbox_messages'],
-        'packages/storefront/src/Health/ReceiverLagHealthProbe.php' => ['outbox_messages'],
+        // Logical table alias resolved dynamically by Store Core TableNames::table('outbox_messages').
+        'products/store/core/src/Events/OutboxDispatcher.php' => ['outbox_messages'],
+        'products/store/core/src/Health/ReceiverLagHealthProbe.php' => ['outbox_messages'],
     ];
 
     public function test_package_sources_only_query_owned_tables(): void
@@ -60,10 +60,18 @@ final class TableOwnershipArchTest extends TestCase
         $finder = new NodeFinder;
         $violations = [];
 
+        $targets = [];
         $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
-            $pkg = basename($dir);
-            $src = $dir.'/src';
+            $targets[basename($dir)] = $dir.'/src';
+        }
+        $storeDirs = glob($root.'/products/store/*', GLOB_ONLYDIR);
+        foreach ($storeDirs !== false ? $storeDirs : [] as $dir) {
+            $targets['products/store/'.basename($dir)] = $dir.'/src';
+        }
+        $targets['products/chat'] = $root.'/products/chat/src';
+
+        foreach ($targets as $pkg => $src) {
             if (! is_dir($src)) {
                 continue;
             }

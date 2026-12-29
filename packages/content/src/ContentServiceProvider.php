@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
@@ -32,8 +34,6 @@ use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
@@ -62,7 +62,7 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->bindIf(PrepareImages::class, static fn (): PrepareImages => new class implements PrepareImages
         {
             /** @return list<object> */
-            public function handle(SiteScope $site, Viewer $viewer, RevisionKey $key): array
+            public function handle(ExecutionContext $site, Principal $viewer, RevisionKey $key): array
             {
                 return [];
             }

@@ -27,8 +27,13 @@ final class PackageDependencyArchTest extends TestCase
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
-        'FlexStore\\Storefront\\' => 'storefront',
-        'FlexCMS\\Chat\\' => 'chat',
+        'FlexStore\\Core\\' => 'products/store/core',
+        'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge',
+        'FlexStore\\Promotions\\' => 'products/store/promotions',
+        'FlexStore\\B2b\\' => 'products/store/b2b',
+        'FlexStore\\Subscriptions\\' => 'products/store/subscriptions',
+        'FlexStore\\StoredValue\\' => 'products/store/stored-value',
+        'FlexChat\\' => 'products/chat',
     ];
 
     /** @var list<string> */
@@ -51,7 +56,7 @@ final class PackageDependencyArchTest extends TestCase
         'FlexStore\\',
         'Commerz\\',
         'Studio\\Pickup\\',
-        'FlexCMS\\Chat\\',
+        'FlexChat\\',
     ];
 
     /** @var list<string> */
@@ -82,7 +87,6 @@ final class PackageDependencyArchTest extends TestCase
         'operations',
         'schema',
         'tools',
-        'chat',
     ];
 
     /** @var list<string> */
@@ -145,7 +149,7 @@ final class PackageDependencyArchTest extends TestCase
                     }
 
                     if ($pkg === 'blocks') {
-                        foreach (['FlexCMS\\Publication\\', 'FlexCMS\\Content\\', 'FlexCMS\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexCMS\\Chat\\'] as $forbiddenBlockPrefix) {
+                        foreach (['FlexCMS\\Publication\\', 'FlexCMS\\Content\\', 'FlexCMS\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexChat\\'] as $forbiddenBlockPrefix) {
                             if (str_starts_with($fqcn, $forbiddenBlockPrefix)) {
                                 $blocksIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                             }
@@ -228,7 +232,7 @@ final class PackageDependencyArchTest extends TestCase
         sort($scanned);
         $expected = self::EXPECTED_TIER1_CORE_PACKAGES;
         sort($expected);
-        self::assertSame($expected, $scanned, 'core/* must contain exactly the 17 target CoreX packages plus temporary chat.');
+        self::assertSame($expected, $scanned, 'core/* must contain exactly the 17 target CoreX packages.');
         self::assertSame([], array_values(array_unique($violations)), 'core/* packages must not import FlexCMS\\*, FlexStore\\*, FlexChat\\*, App\\*, or Studio\\*.');
     }
 

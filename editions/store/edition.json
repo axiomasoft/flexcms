@@ -8,6 +8,7 @@
     "flexcms/trust",
     "flexcms/setup",
     "flexcms/system",
-    "flexstore/storefront"
+    "flexstore/store-core",
+    "flexstore/cms-bridge"
   ]
 }

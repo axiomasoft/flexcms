@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\SectionBody;
@@ -13,10 +14,6 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\SaveDraft;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,14 +27,14 @@ final class ConflictResolutionController
     ) {}
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      * @param  array<string, array<string, mixed>>  $originalSections
      */
     public function openConflict(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -80,11 +77,11 @@ final class ConflictResolutionController
         $this->refreshComparison($page, $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf));
     }
 
-    /** @param callable(SiteScope, SiteUser): string $bindingOf */
+    /** @param callable(ExecutionContext, Principal): string $bindingOf */
     public function assertConflictAccess(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         callable $bindingOf,
     ): void {
@@ -109,13 +106,13 @@ final class ConflictResolutionController
     }
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      */
     public function chooseConflict(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -150,13 +147,13 @@ final class ConflictResolutionController
     }
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      */
     public function confirmConflict(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -173,57 +170,54 @@ final class ConflictResolutionController
         }
         $patch = $this->chosenPatch($page, $plan['key']);
         try {
-            $receipt = DB::transaction(fn () => app(WorkScopeRunner::class)->run(
-                app(SiteDataContext::class)->current(),
-                function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
-                    $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
-                    if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
-                        DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+            $receipt = DB::transaction(function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
+                $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
+                if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
+                    DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+                }
+                $rows->lockNode($scope, $page->nodeId);
+                $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
+                /** @var array<string, mixed> $deps */
+                $deps = is_array($page->conflictDetails['dependencies'] ?? null) ? $page->conflictDetails['dependencies'] : [];
+                $sections = array_keys($deps);
+                sort($sections, SORT_STRING);
+                foreach ($sections as $id) {
+                    $rows->lockNode($scope, $id);
+                }
+                $fresh = $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf);
+                if (($row['operation_key'] ?? null) !== $patch->operationKey) {
+                    if ($this->refreshComparison($page, $fresh)
+                        || $plan['impact'] !== $this->conflictImpact($page, $scope, $viewer, $authorizer, $rows, $mapper, $impactPreview, $loadDraft, $patch)) {
+                        throw new ContentException('impact_changed', 409, 'Область изменения устарела.');
                     }
-                    $rows->lockNode($scope, $page->nodeId);
-                    $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));
-                    /** @var array<string, mixed> $deps */
-                    $deps = is_array($page->conflictDetails['dependencies'] ?? null) ? $page->conflictDetails['dependencies'] : [];
-                    $sections = array_keys($deps);
-                    sort($sections, SORT_STRING);
-                    foreach ($sections as $id) {
-                        $rows->lockNode($scope, $id);
-                    }
-                    $fresh = $this->comparison($page, $scope, $viewer, $authorizer, $rows, $mapper, $loadDraft, $bindingOf);
-                    if (($row['operation_key'] ?? null) !== $patch->operationKey) {
-                        if ($this->refreshComparison($page, $fresh)
-                            || $plan['impact'] !== $this->conflictImpact($page, $scope, $viewer, $authorizer, $rows, $mapper, $impactPreview, $loadDraft, $patch)) {
-                            throw new ContentException('impact_changed', 409, 'Область изменения устарела.');
-                        }
-                    }
-                    if ($patch->isEmpty()) {
-                        return null;
-                    }
-                    $receipt = $saveDraft->handle(
-                        $scope,
-                        $viewer,
-                        $patch,
-                        lockedValuesByInstance: $page->lockedValuesByInstance,
-                        themeDefaultsByBlock: $page->themeDefaultsByBlock,
-                    );
-                    $saved = $loadDraft($scope);
-                    if ($saved->version !== $receipt->version) {
-                        throw new ContentException('stale_draft', 409, 'Версия сохранённого черновика изменилась.');
-                    }
+                }
+                if ($patch->isEmpty()) {
+                    return null;
+                }
+                $receipt = $saveDraft->handle(
+                    $scope,
+                    $viewer,
+                    $patch,
+                    lockedValuesByInstance: $page->lockedValuesByInstance,
+                    themeDefaultsByBlock: $page->themeDefaultsByBlock,
+                );
+                $saved = $loadDraft($scope);
+                if ($saved->version !== $receipt->version) {
+                    throw new ContentException('stale_draft', 409, 'Версия сохранённого черновика изменилась.');
+                }
 
-                    return new DraftReceipt(
-                        nodeId: $receipt->nodeId,
-                        locale: $receipt->locale,
-                        version: $receipt->version,
-                        baseRevision: $receipt->baseRevision,
-                        operationKey: $receipt->operationKey,
-                        inputHash: $receipt->inputHash,
-                        documentHash: $saved->canonicalHash(),
-                        replayed: $receipt->replayed,
-                        references: $receipt->references,
-                    );
-                },
-            ));
+                return new DraftReceipt(
+                    nodeId: $receipt->nodeId,
+                    locale: $receipt->locale,
+                    version: $receipt->version,
+                    baseRevision: $receipt->baseRevision,
+                    operationKey: $receipt->operationKey,
+                    inputHash: $receipt->inputHash,
+                    documentHash: $saved->canonicalHash(),
+                    replayed: $receipt->replayed,
+                    references: $receipt->references,
+                );
+            });
         } catch (ContentException $e) {
             if ($e->errorCode !== 'impact_changed') {
                 throw $e;
@@ -238,13 +232,13 @@ final class ConflictResolutionController
     }
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      */
     public function refreshBeforeRender(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -260,14 +254,14 @@ final class ConflictResolutionController
     }
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
-     * @param  callable(SiteScope, SiteUser): string  $bindingOf
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext, Principal): string  $bindingOf
      * @return array<string, mixed>
      */
     private function comparison(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,
@@ -364,13 +358,13 @@ final class ConflictResolutionController
     }
 
     /**
-     * @param  callable(SiteScope): DraftDocument  $loadDraft
+     * @param  callable(ExecutionContext): DraftDocument  $loadDraft
      * @return list<array<string, mixed>>
      */
     private function conflictImpact(
         EditPage $page,
-        SiteScope $scope,
-        Viewer $viewer,
+        ExecutionContext $scope,
+        Principal $viewer,
         ContentAuthorizer $authorizer,
         DocumentRows $rows,
         PageDraftMapper $mapper,

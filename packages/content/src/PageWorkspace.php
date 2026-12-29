@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 final readonly class PageWorkspace
 {
@@ -22,7 +22,7 @@ final readonly class PageWorkspace
      * @param  array<string, array<string, string>>  $publishedPaths  Canonical paths from the same generation.
      * @return list<array<string, mixed>>
      */
-    public function index(SiteScope $scope, Viewer $viewer, string $title = '', string $status = '', array $published = [], array $publishedPaths = []): array
+    public function index(ExecutionContext $scope, Principal $viewer, string $title = '', string $status = '', array $published = [], array $publishedPaths = []): array
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'panel');
         if (! $this->authorizer->can($scope, $viewer, 'preview') || ! $this->authorizer->can($scope, $viewer, 'read')) {

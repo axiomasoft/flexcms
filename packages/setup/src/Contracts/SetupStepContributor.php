@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup\Contracts;
 
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Setup\InstallPlan;
-use FlexCMS\Sites\Installation\VerifiedInstall;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Setup\VerifiedInstall;
 
 /**
- * Allows optional modules (e.g. Storefront) to contribute idempotent
- * installation steps and post-install probes without Delivery importing them.
+ * Allows optional modules (e.g. Store) to contribute idempotent
+ * installation steps and post-install probes without Setup importing them.
  */
 interface SetupStepContributor
 {
@@ -18,11 +18,11 @@ interface SetupStepContributor
 
     public function appliesTo(InstallPlan $plan): bool;
 
-    public function isApplied(SiteScope $site): bool;
+    public function isApplied(ExecutionContext $site): bool;
 
-    public function verify(SiteScope $site): void;
+    public function verify(ExecutionContext $site): void;
 
-    public function run(SiteScope $site, VerifiedInstall $install, InstallPlan $plan): mixed;
+    public function run(ExecutionContext $site, VerifiedInstall $install, InstallPlan $plan): mixed;
 
     /**
      * Optional post-install HTTP probe path & expected substring.

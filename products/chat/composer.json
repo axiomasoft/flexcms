@@ -1,0 +1,43 @@
+{
+    "name": "flexchat/chat",
+    "description": "Consolidated FlexChat product module over Chatom with ChatomMigrationResolver",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "azguard/filament": "^2.0",
+        "chatom/attachments": "^1.0",
+        "chatom/core": "^1.0",
+        "chatom/forum": "^1.0",
+        "chatom/poll": "^1.0",
+        "chatom/voice-message": "^1.0",
+        "chatom/webhooks": "^1.0",
+        "corex/access": "^2.0",
+        "corex/core": "^2.0",
+        "corex/panels": "^2.0",
+        "corex/schema": "^2.0",
+        "filament/filament": "^5.0",
+        "flexcms/site": "self.version",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexChat\\": "src/",
+            "FlexChat\\Blocks\\": "blocks/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexChat\\ChatServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "FlexChat\\ChatModule"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

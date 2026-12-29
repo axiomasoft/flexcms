@@ -13,6 +13,20 @@
         },
         {
             "type": "path",
+            "url": "products/chat",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "products/store/*",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
             "url": "bootstrapper",
             "options": {
                 "symlink": true
@@ -25,7 +39,6 @@
                 "symlink": true,
                 "versions": {
                     "corex/access": "2.0.0",
-                    "corex/chat": "2.0.0",
                     "corex/core": "2.0.0",
                     "corex/custom-fields": "2.0.0",
                     "corex/import-export": "2.0.0",
@@ -157,14 +170,17 @@
         "chatom/poll": "1.0.0",
         "chatom/voice-message": "1.0.0",
         "chatom/webhooks": "1.0.0",
+        "commerz/b2b": "0.1.20261226",
         "commerz/catalog": "0.1.20261226",
         "commerz/core": "0.1.20261226",
         "commerz/inventory": "0.1.20261226",
         "commerz/pricing": "0.1.20261226",
+        "commerz/promotions": "0.1.20261226",
         "commerz/sales": "0.1.20261226",
         "commerz/shipping": "0.1.20261226",
+        "commerz/stored-value": "0.1.20261226",
+        "commerz/subscriptions": "0.1.20261226",
         "corex/access": "2.0.0",
-        "corex/chat": "2.0.0",
         "corex/core": "2.0.0",
         "corex/custom-fields": "2.0.0",
         "corex/import-export": "2.0.0",
@@ -180,9 +196,9 @@
         "corex/workflow": "2.0.0",
         "enshrined/svg-sanitize": "^1.1.1",
         "filament/filament": "^5.0",
+        "flexchat/chat": "@dev",
         "flexcms/bootstrapper": "@dev",
         "flexcms/blocks": "@dev",
-        "flexcms/chat": "@dev",
         "flexcms/content": "@dev",
         "flexcms/extensions": "@dev",
         "flexcms/forms": "@dev",
@@ -193,7 +209,12 @@
         "flexcms/site": "@dev",
         "flexcms/system": "@dev",
         "flexcms/trust": "@dev",
-        "flexstore/storefront": "@dev",
+        "flexstore/cms-bridge": "@dev",
+        "flexstore/store-b2b": "@dev",
+        "flexstore/store-core": "@dev",
+        "flexstore/store-promotions": "@dev",
+        "flexstore/store-stored-value": "@dev",
+        "flexstore/store-subscriptions": "@dev",
         "laravel/framework": "^13.0",
         "livewire/livewire": "^4.0",
         "packman/core": "0.1.4",
@@ -232,12 +253,8 @@
     },
     "autoload": {
         "psr-4": {
-            "App\\": "app/",
-            "FlexCMS\\Sites\\": "app/Compat/LegacySites/"
-        },
-        "files": [
-            "app/Compat/LegacySites/Compat/aliases.php"
-        ]
+            "App\\": "app/"
+        }
     },
     "autoload-dev": {
         "psr-4": {
@@ -246,6 +263,7 @@
             "Examples\\PickupDemo\\": "examples/studio-pickup-demo/src/",
             "Examples\\PickupDemo\\Blocks\\": "examples/studio-pickup-demo/blocks/",
             "Examples\\PickupDemo\\LegacyV1\\": "examples/studio-pickup-demo/tests/Fixtures/v1-code/",
+            "Examples\\StoreDemo\\": "examples/store-demo/src/",
             "FlexCMS\\Bench\\": "bench/src/",
             "Tests\\": "tests/"
         },

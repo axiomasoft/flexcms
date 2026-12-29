@@ -15,8 +15,8 @@ use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
+use FlexCMS\Publication\Internal\ScopeContext;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\SiteScope;
 
 final readonly class ExtensionPublicationGuard implements PublicationGuard
 {
@@ -29,14 +29,12 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
 
     public function assertCanAdvance(object $scope, ExpectedHead $expected, Manifest $manifest): void
     {
-        if (! $scope instanceof SiteScope) {
-            return;
-        }
         if (! isset($this->blocks->blocks['extension.notice'])) {
             return;
         }
 
-        $before = $this->generations->load($scope, $this->generations->head($scope));
+        $ctx = ScopeContext::from($scope)->toExecutionContext();
+        $before = $this->generations->load($ctx, $this->generations->head($ctx));
         $sameBindings = $before instanceof Manifest && $before->activeExtensions === $manifest->activeExtensions;
         $bindings = array_values(array_filter(
             $manifest->activeExtensions,
@@ -48,10 +46,10 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
                 if ($sameBindings && ($before->nodes[$id][$locale] ?? null) === $number) {
                     continue;
                 }
-                $key = new RevisionKey(new DocumentKey($scope, $id, $locale), $number);
-                $body = $this->documents->read($scope, $key)->body;
+                $key = new RevisionKey(new DocumentKey($ctx, $id, $locale), $number);
+                $body = $this->documents->read($ctx, $key)->body;
                 if ($body instanceof PageBody) {
-                    $this->checkSlots($scope, $body->slots, $bindings);
+                    $this->checkSlots($ctx, $body->slots, $bindings);
                 }
             }
         }
@@ -61,7 +59,7 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
      * @param  array<string, Slot>  $slots
      * @param  list<array<string, mixed>>  $bindings
      */
-    private function checkSlots(SiteScope $site, array $slots, array $bindings): void
+    private function checkSlots(object $site, array $slots, array $bindings): void
     {
         foreach ($slots as $slot) {
             foreach ($slot->placements as $placement) {

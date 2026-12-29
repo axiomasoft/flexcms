@@ -8,7 +8,7 @@ use Dom\HTMLDocument;
 use FlexCMS\Bootstrapper\Preflight;
 use FlexCMS\Setup\Contracts\SetupStepContributor;
 use FlexCMS\Setup\InstallFailure as Guard;
-use FlexCMS\Sites\Capabilities\SiteCapabilities;
+use FlexCMS\Site\Capabilities\SiteCapabilities;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;

@@ -10,7 +10,7 @@
     "packman": "Packman\\Filament\\PackmanFilamentPlugin",
     "azguard": "AzGuard\\Filament\\AzGuardPlugin",
     "site": "FlexCMS\\Site\\Filament\\SitePanelContribution",
-    "storefront": "FlexStore\\Storefront\\Filament\\StorefrontPanelContribution"
+    "storefront": "FlexStore\\Core\\Filament\\StoreCorePanelContribution"
   },
   "releasePlugins": {
     "content": "FlexCMS\\Content\\Filament\\ContentPanelContribution",
@@ -26,7 +26,6 @@
     "FlexCMS\\Setup\\SetupServiceProvider",
     "FlexCMS\\Site\\SiteServiceProvider",
     "FlexCMS\\Site\\AzGuard\\AdminAzGuardPanelProvider",
-    "FlexCMS\\Sites\\SitesServiceProvider",
     "FlexCMS\\System\\SystemServiceProvider",
     "FlexCMS\\Trust\\TrustServiceProvider",
     "Illuminate\\Auth\\AuthServiceProvider",
@@ -95,7 +94,7 @@
     "flexcms/system:scope-control",
     "flexcms/system:tenant",
     "flexcms/trust:tenant",
-    "flexstore/storefront:tenant",
+    "flexstore/store:tenant",
     "packman/modules:tenant",
     "packman/panels:tenant",
     "vaulter/core:core",

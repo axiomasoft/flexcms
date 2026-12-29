@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Adapters;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\Documents\PageBody;
@@ -23,9 +25,6 @@ use FlexCMS\Setup\InstallFailure;
 use FlexCMS\Setup\InstallPlan;
 use FlexCMS\Setup\RunStep;
 use FlexCMS\Setup\Step;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 final readonly class PublishHome implements HomePublisher
 {
@@ -35,7 +34,7 @@ final readonly class PublishHome implements HomePublisher
         private ReleaseRepository $generations,
     ) {}
 
-    public function handle(InstallPlan $plan, SiteScope $site, Viewer $viewer): array
+    public function handle(InstallPlan $plan, ExecutionContext $site, Principal $viewer): array
     {
         $release = $plan->intent->state->desiredRelease;
         $page = $this->steps->handle($plan, Step::Page, function () use ($plan, $site, $viewer, $release): void {
@@ -50,12 +49,11 @@ final readonly class PublishHome implements HomePublisher
                 ]],
             ));
             app(SealRevision::class)->handle($site, $viewer, new SealRequest($node, $site->locale, $draft->version));
-        }, function () use ($site): array {
+        }, function () use ($site, $viewer): array {
             $keys = $this->documents->pageKeys($site);
             InstallFailure::check(count($keys) === 1 && $keys[0]->locale === $site->locale, 'page_conflict');
             $revision = $this->documents->read($site, new RevisionKey($keys[0], 1));
-            $user = SiteUser::fromGuard();
-            InstallFailure::check($user instanceof SiteUser && $revision->authorId === $user->principalId()
+            InstallFailure::check($revision->authorId === $viewer->principalId()
                 && $revision->body instanceof PageBody && $revision->body->slug === 'home', 'page_conflict');
 
             return ['node' => $keys[0]->nodeId, 'revision' => 1, 'hash' => $revision->documentHash];
@@ -79,13 +77,12 @@ final readonly class PublishHome implements HomePublisher
                 InstallFailure::check($input instanceof PublishInput, 'publication_conflict');
                 app(PublishRelease::class)->handle($site, $viewer, $input);
             },
-            function () use ($site, $operation, $revisions, $page, $release): array {
+            function () use ($site, $viewer, $operation, $revisions, $page, $release): array {
                 $receipt = $this->generations->findReceiptByOperationKey($site, $operation);
                 $head = $this->generations->head($site);
                 $manifest = $this->generations->load($site, $head);
-                $user = SiteUser::fromGuard();
-                InstallFailure::check($user instanceof SiteUser && $receipt !== null && $manifest instanceof Manifest
-                    && ($receipt['subject_id'] ?? null) === $user->principalId()
+                InstallFailure::check($receipt !== null && $manifest instanceof Manifest
+                    && ($receipt['subject_id'] ?? null) === $viewer->principalId()
                     && ($receipt['release_no'] ?? null) === 1 && $head->releaseNo === 1 && $manifest->documents === $revisions
                     && $manifest->release === $release && ($receipt['manifest_hash'] ?? null) === $manifest->manifestHash, 'publication_conflict');
 

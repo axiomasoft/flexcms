@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Adapters;
 
 use FlexCMS\Publication\Contracts\ExtensionGate;
-use FlexCMS\Sites\SiteScope;
+use FlexCMS\Publication\Internal\ScopeContext;
 
 final class ExtensionDisplay implements ExtensionGate
 {
     /** @var array<string, array{enabled: bool, grantVersion: int, fallback: bool}> */
     private array $grants = [];
 
-    public function setGrant(SiteScope $scope, string $package, bool $enabled, int $grantVersion, bool $fallback = false): void
+    public function setGrant(object $scope, string $package, bool $enabled, int $grantVersion, bool $fallback = false): void
     {
         $this->grants[$this->key($scope, $package)] = [
             'enabled' => $enabled,
@@ -23,9 +23,6 @@ final class ExtensionDisplay implements ExtensionGate
 
     public function forRender(object $scope, string $package, int $grantVersion): array
     {
-        if (! $scope instanceof SiteScope) {
-            return ['allowed' => false, 'reason' => 'scope_mismatch', 'grantVersion' => 0, 'fallback' => true];
-        }
         $entry = $this->grants[$this->key($scope, $package)] ?? null;
         if ($entry === null) {
             return [
@@ -53,8 +50,10 @@ final class ExtensionDisplay implements ExtensionGate
         ];
     }
 
-    private function key(SiteScope $scope, string $package): string
+    private function key(object $scope, string $package): string
     {
-        return "{$scope->installationId}|{$scope->siteId}|{$package}";
+        $ctx = ScopeContext::from($scope);
+
+        return "{$ctx->installationId}|{$ctx->siteId}|{$package}";
     }
 }

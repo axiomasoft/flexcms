@@ -1,0 +1,185 @@
+{
+    "tablePrefix": "cht",
+    "deltaDigest": "ece4c752a5167d34798fe8608927db51a1eadab80100c9841e40158c6e1824cc",
+    "catalogDelta": {
+        "relations": {
+            "cht_site_spaces": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            }
+        },
+        "columns": {
+            "cht_site_spaces": [
+                {
+                    "attname": "id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "account_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "space_key",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "chatom_space_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "subject_type",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": "''::character varying"
+                },
+                {
+                    "attname": "subject_id",
+                    "data_type": "character varying(128)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": "''::character varying"
+                },
+                {
+                    "attname": "status",
+                    "data_type": "character varying(16)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": "'active'::character varying"
+                },
+                {
+                    "attname": "created_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "updated_at",
+                    "data_type": "timestamp(6) with time zone",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ]
+        },
+        "constraints": {
+            "cht_site_spaces": {
+                "cht_site_spaces_ck": {
+                    "contype": "c",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])) AND ((chatom_space_id)::text <> ''::text))"
+                },
+                "cht_site_spaces_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (id)"
+                },
+                "cht_site_spaces_subject_uq": {
+                    "contype": "u",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "UNIQUE (installation_id, site_id, subject_type, subject_id)"
+                }
+            }
+        },
+        "indexes": {
+            "cht_site_spaces": {
+                "cht_site_spaces_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX cht_site_spaces_pk ON public.cht_site_spaces USING btree (id)",
+                    "predicate": null
+                },
+                "cht_site_spaces_subject_uq": {
+                    "indisprimary": false,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX cht_site_spaces_subject_uq ON public.cht_site_spaces USING btree (installation_id, site_id, subject_type, subject_id)",
+                    "predicate": null
+                },
+                "cht_site_spaces_tenant_ix": {
+                    "indisprimary": false,
+                    "indisunique": false,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE INDEX cht_site_spaces_tenant_ix ON public.cht_site_spaces USING btree (installation_id, account_id, site_id)",
+                    "predicate": null
+                }
+            }
+        },
+        "triggers": [],
+        "functions": [],
+        "moduleRecords": [
+            {
+                "module_name": "flexchat/chat",
+                "record_type": "table",
+                "reference": "cht_site_spaces"
+            }
+        ]
+    }
+}

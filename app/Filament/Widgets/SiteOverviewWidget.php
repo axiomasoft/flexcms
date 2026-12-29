@@ -9,7 +9,6 @@ use CoreX\Panels\Registry\PanelContributionRegistry;
 use CoreX\Panels\Widgets\SafeWidgetBoundary;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Throwable;
@@ -38,9 +37,9 @@ final class SiteOverviewWidget extends SafeWidgetBoundary
                 }
             }
 
-            if ($pagesCount === 0 && app()->bound(SiteScope::class) && app()->bound(DocumentRepository::class)) {
+            if ($pagesCount === 0 && $ctx instanceof ExecutionContext && app()->bound(DocumentRepository::class)) {
                 try {
-                    $pagesCount = count(app(DocumentRepository::class)->pageKeys(app(SiteScope::class)));
+                    $pagesCount = count(app(DocumentRepository::class)->pageKeys($ctx));
                 } catch (Throwable) {
                     $pagesCount = 0;
                 }

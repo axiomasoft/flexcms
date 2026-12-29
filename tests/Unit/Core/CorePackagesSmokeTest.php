@@ -60,14 +60,14 @@ final class CorePackagesSmokeTest extends TestCase
         'recurring-tasks',
     ];
 
-    public function test_core_topology_contains_16_target_packages_plus_temp_chat_and_excludes_crm(): void
+    public function test_core_topology_contains_target_packages_and_excludes_chat_and_crm(): void
     {
         $root = dirname(__DIR__, 3);
 
         foreach (self::TARGET_CORE_PACKAGES as $pkg) {
             self::assertFileExists("{$root}/core/{$pkg}/composer.json", "Missing core/{$pkg}/composer.json");
         }
-        self::assertFileExists("{$root}/core/chat/composer.json", 'Missing temporary core/chat/composer.json');
+        self::assertDirectoryDoesNotExist("{$root}/core/chat", 'core/chat must be removed after consolidation into products/chat.');
 
         foreach (self::EXCLUDED_CRM_PACKAGES as $pkg) {
             self::assertDirectoryDoesNotExist("{$root}/core/{$pkg}", "CRM-only package core/{$pkg} must not be absorbed.");

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Http;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
@@ -20,15 +22,10 @@ use FlexCMS\Content\Preview\PreviewSession;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Context\SiteExecution;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteInput;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Site\Http\ResolveSite;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,8 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * STRICT SECURITY ORDER (enforced on every request BEFORE payload decoding/validation):
  * 1. Domain/site resolution via ResolveSite::handle(SiteInput::http($request)) -> 404 hidden (site: null)
- * 2. Authentication check (auth()->user() instanceof SiteUser) -> 401 authentication_required (with resolved site!)
- * 3. Site membership & version verification (Viewer::authenticated($scope)) -> 403 forbidden (with resolved site!)
+ * 2. Authentication check (auth()->user() instanceof Principal) -> 401 authentication_required (with resolved site!)
+ * 3. Site membership & version verification (Principal::authenticated($scope)) -> 403 forbidden (with resolved site!)
  * 4. CoreX AccessChecker role/action authorization inside SiteExecution -> 403 forbidden (with resolved site!)
  * 5. ONLY THEN strict JSON decoding (duplicate key rejection) and payload validation -> 422 / 409 / 200
  *
@@ -88,7 +85,7 @@ final readonly class ContentRoutes
 
     private function createPageEndpoint(Request $request): Response
     {
-        return $this->guarded($request, 'page.create', 'write', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
+        return $this->guarded('page.create', 'write', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $locale = $scope->locale;
             $nodeId = app(CreatePage::class)->handle($scope, $viewer, function () use ($request, &$locale): array {
                 if ($request->isJson()) {
@@ -121,7 +118,7 @@ final readonly class ContentRoutes
 
     private function resumePageEndpoint(Request $request, string $nodeId): Response
     {
-        return $this->guarded($request, 'page.resume', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
+        return $this->guarded('page.resume', 'write', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $rows = app(DocumentRows::class);
             if (! in_array($rows->findNode($scope, $nodeId)['kind'] ?? null, [NodeKind::Page, NodeKind::Menu], true)) {
                 throw new ContentException('hidden', 404, 'Page not found in this site.');
@@ -171,7 +168,7 @@ final readonly class ContentRoutes
 
     private function saveDraftEndpoint(Request $request, string $nodeId): Response
     {
-        return $this->guarded($request, 'draft.save', 'write', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
+        return $this->guarded('draft.save', 'write', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $payload = $this->decodeBody($request);
             $headerKey = $request->headers->get('Idempotency-Key');
             $opKey = (is_string($headerKey) && $headerKey !== '')
@@ -217,7 +214,7 @@ final readonly class ContentRoutes
 
     private function issuePreviewEndpoint(Request $request, string $nodeId): Response
     {
-        return $this->guarded($request, 'preview.issue', 'preview', $nodeId, function (SiteScope $scope, Viewer $viewer) use ($request, $nodeId): Response {
+        return $this->guarded('preview.issue', 'preview', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $payload = $this->decodeBody($request);
             $version = $this->parseVersion($payload['version'] ?? ($payload['draftVersion'] ?? null));
             $locale = is_string($payload['locale'] ?? null) ? $payload['locale'] : $scope->locale;
@@ -245,7 +242,7 @@ final readonly class ContentRoutes
 
     private function renderPreviewEndpoint(Request $request, string $ticket): Response
     {
-        return $this->guarded($request, 'preview.render', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($ticket): Response {
+        return $this->guarded('preview.render', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($ticket): Response {
             $sessionId = PreviewSession::current();
             $redeemed = $this->issuePreview->redeemHtml($scope, $viewer, $ticket, $sessionId);
 
@@ -255,7 +252,7 @@ final readonly class ContentRoutes
 
     private function resolveSelectionEndpoint(Request $request): Response
     {
-        return $this->guarded($request, 'preview.select', 'preview', null, function (SiteScope $scope, Viewer $viewer) use ($request): Response {
+        return $this->guarded('preview.select', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
             $sessionId = PreviewSession::current();
             $ticketToken = is_string($payload['ticket'] ?? null) ? $payload['ticket'] : '';
@@ -287,7 +284,7 @@ final readonly class ContentRoutes
 
     private function editorPageEndpoint(Request $request, string $nodeId): Response
     {
-        return $this->guarded($request, 'editor.open', 'preview', $nodeId, static function (SiteScope $scope) use ($request, $nodeId): Response {
+        return $this->guarded('editor.open', 'preview', $nodeId, static function (ExecutionContext $scope) use ($request, $nodeId): Response {
             $locale = is_string($request->query('locale')) && $request->query('locale') !== ''
                 ? $request->query('locale')
                 : $scope->locale;
@@ -322,16 +319,15 @@ final readonly class ContentRoutes
      */
     private function publishGateEndpoint(Request $request, string $nodeId): Response
     {
-        return $this->guarded($request, 'content.publish', 'publish', $nodeId, static function (): Response {
+        return $this->guarded('content.publish', 'publish', $nodeId, static function (): Response {
             return response()->json(['status' => 'delegated_to_publication'], 202, IssuePreview::SECURITY_HEADERS);
         });
     }
 
     /**
-     * @param  callable(SiteScope, Viewer): Response  $action
+     * @param  callable(ExecutionContext, Principal): Response  $action
      */
     private function guarded(
-        Request $request,
         string $operation,
         string $requiredRight,
         ?string $nodeId,
@@ -341,39 +337,24 @@ final readonly class ContentRoutes
         $resolvedSite = null;
 
         try {
-            // STEP 1: Domain & SiteScope resolution FIRST (before auth & before payload!)
-            $resolvedSite = app(ResolveSite::class)->handle(SiteInput::http($request));
+            // STEP 1: ExecutionContext resolution FIRST (before auth & before payload!)
+            if (! app()->bound(ExecutionContext::class)) {
+                throw new ContentException('hidden', 404, 'Site context not bound.');
+            }
+            $resolvedSite = app(ExecutionContext::class);
 
             // STEP 2: Authentication BEFORE payload!
-            $user = SiteUser::fromGuard();
-            if (! $user instanceof SiteUser) {
+            $user = Auth::guard()->user();
+            if (! $user instanceof Principal) {
                 throw new ContentException('authentication_required', 401, 'Authentication required.');
             }
 
-            // STEP 3: Membership & SiteScope binding BEFORE payload!
-            $viewer = Viewer::authenticated($resolvedSite);
+            // STEP 3: AccessChecker role check BEFORE payload!
+            $this->authorizer->assertAllowed($resolvedSite, $user, $requiredRight, $nodeId);
 
-            // STEP 4: CoreX SiteExecution + AccessChecker role check BEFORE payload!
-            return app(SiteExecution::class)->run($resolvedSite, $viewer, function () use ($resolvedSite, $viewer, $requiredRight, $nodeId, $action): Response {
-                $this->authorizer->assertAllowed($resolvedSite, $viewer, $requiredRight, $nodeId);
-
-                return $action($resolvedSite, $viewer);
-            });
-        } catch (Denied $e) {
-            $rawStatus = $e->getCode();
-            $status = $rawStatus !== 0 ? $rawStatus : 403;
-            $code = match ($status) {
-                401 => 'authentication_required',
-                404 => 'hidden',
-                409 => 'conflict',
-                422 => 'invalid_input',
-                default => 'forbidden',
-            };
-            $msg = $e->getMessage();
-
-            return $this->problemResponse($operation, $resolvedSite?->siteId, $status, $code, $msg !== '' ? $msg : $code, [], $requestId);
+            return $action($resolvedSite, $user);
         } catch (ContentException $e) {
-            return $this->problemResponse($operation, $resolvedSite?->siteId, $e->httpStatus, $e->errorCode, $e->getMessage(), $e->errors, $requestId);
+            return $this->problemResponse($operation, $resolvedSite?->scope->scopeId, $e->httpStatus, $e->errorCode, $e->getMessage(), $e->errors, $requestId);
         }
     }
 

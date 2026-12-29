@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Contracts;
 
-use FlexCMS\Sites\SiteScope;
+use CoreX\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -26,7 +26,7 @@ interface InstallationMarkerReader
 
     public function hasCompletedStep(string $step): bool;
 
-    public function findCompletedStep(SiteScope $site, string $step): ?object;
+    public function findCompletedStep(ExecutionContext $site, string $step): ?object;
 
     /** @param array<string, mixed> $key */
     public function findStepByKey(ConnectionInterface $db, array $key): int;

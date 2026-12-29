@@ -8,7 +8,6 @@ parameters:
     level: 8
     tmpDir: build/phpstan
     bootstrapFiles:
-        - app/Compat/LegacySites/Compat/aliases.php
         - tests/Unit/Trust/legacy_delivery_test_aliases.php
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
@@ -81,8 +80,6 @@ parameters:
         - bootstrapper/src
         - packages/blocks/src
         - packages/blocks/blocks
-        - packages/chat/src
-        - packages/chat/blocks
         - packages/content/src
         - packages/extensions/src
         - packages/extensions/blocks
@@ -93,15 +90,22 @@ parameters:
         - packages/render/src
         - packages/setup/src
         - packages/site/src
-        - packages/storefront/src
-        - packages/storefront/blocks
         - packages/system/src
         - packages/trust/src
+        - products/chat/src
+        - products/chat/blocks
+        - products/store/core/src
+        - products/store/cms-bridge/src
+        - products/store/cms-bridge/blocks
+        - products/store/promotions/src
+        - products/store/b2b/src
+        - products/store/subscriptions/src
+        - products/store/stored-value/src
         - tools/release
-        - bench/src
         - tests/Arch
         - tests/Feature/Access
         - tests/Feature/Blocks
+        - tests/Feature/Chat
         - tests/Feature/Content
         - tests/Feature/Core
         - tests/Feature/Extensions
@@ -119,6 +123,7 @@ parameters:
         - tests/Feature/Schema/TransactionalDdlRollbackTest.php
         - tests/Feature/Setup
         - tests/Feature/Site
+        - tests/Feature/Store
         - tests/Feature/System
         - tests/Feature/Trust
         - tests/Feature/Performance

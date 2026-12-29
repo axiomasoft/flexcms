@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use CoreX\Media\Revocation\RevokeAsset;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\ImageUse;
@@ -11,8 +13,6 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Media\Filament\MediaPicker;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -33,13 +33,13 @@ final class MediaPickerController
     }
 
     /** @return array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string} */
-    public function imageSourcePage(EditPage $page, SiteScope $scope, Viewer $viewer): array
+    public function imageSourcePage(EditPage $page, ExecutionContext $scope, Principal $viewer): array
     {
         return app(MediaPicker::class)->page($scope, $page->imageAfter)->toLegacyArray();
     }
 
     /** @return list<object> */
-    public function prepareImages(SiteScope $scope, Viewer $viewer, string $nodeId, string $locale, int $revision): array
+    public function prepareImages(ExecutionContext $scope, Principal $viewer, string $nodeId, string $locale, int $revision): array
     {
         return app(PrepareImages::class)->handle(
             $scope,
@@ -48,7 +48,7 @@ final class MediaPickerController
         );
     }
 
-    public function chooseImage(EditPage $page, SiteScope $scope, Viewer $viewer, string $fileId): void
+    public function chooseImage(EditPage $page, ExecutionContext $scope, Principal $viewer, string $fileId): void
     {
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
@@ -61,7 +61,7 @@ final class MediaPickerController
         $page->imageTarget = null;
     }
 
-    public function uploadImage(EditPage $page, SiteScope $scope, Viewer $viewer): void
+    public function uploadImage(EditPage $page, ExecutionContext $scope, Principal $viewer): void
     {
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
@@ -83,14 +83,14 @@ final class MediaPickerController
         $page->mediaFile = null;
     }
 
-    public function reviewImageUses(EditPage $page, SiteScope $scope, Viewer $viewer, string $fileId): void
+    public function reviewImageUses(EditPage $page, ExecutionContext $scope, Principal $viewer, string $fileId): void
     {
         app(MediaPicker::class)->uses($scope, $fileId);
         $page->reviewedImage = $fileId;
     }
 
     /** @return list<array{placement: array{id: string, version: int}, locations: list<array{nodeId: string, locale: string, instance: string, slot: string}>, revoked: bool}> */
-    public function reviewedImageUses(EditPage $page, SiteScope $scope, Viewer $viewer): array
+    public function reviewedImageUses(EditPage $page, ExecutionContext $scope, Principal $viewer): array
     {
         if ($page->reviewedImage === null) {
             return [];
@@ -99,7 +99,7 @@ final class MediaPickerController
         return app(MediaPicker::class)->uses($scope, $page->reviewedImage);
     }
 
-    public function revokeImageUse(EditPage $page, SiteScope $scope, Viewer $viewer, string $placementId, bool $sourceWide = false): void
+    public function revokeImageUse(EditPage $page, ExecutionContext $scope, Principal $viewer, string $placementId, bool $sourceWide = false): void
     {
         if ($page->reviewedImage === null) {
             throw new ContentException('image_use', 404, 'Review current uses before revoking.');

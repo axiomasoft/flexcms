@@ -6,6 +6,7 @@ namespace FlexCMS\Media\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Context\ExecutionContext;
 use CoreX\Media\Revocation\RevokeAsset;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
@@ -17,7 +18,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -99,7 +99,7 @@ final class MediaLibraryPage extends Page implements HasTable
                     }
 
                     app(MediaPicker::class)->upload(
-                        app(SiteScope::class),
+                        app(ExecutionContext::class),
                         (string) Str::uuid(),
                         $name,
                         $bytes,
@@ -137,7 +137,7 @@ final class MediaLibraryPage extends Page implements HasTable
                     ->modalHeading(self::trans('admin.media.grants'))
                     ->modalContent(function (array $record): Htmlable {
                         $fileId = is_string($record['fileId'] ?? null) ? $record['fileId'] : '';
-                        $uses = app(MediaPicker::class)->uses(app(SiteScope::class), $fileId);
+                        $uses = app(MediaPicker::class)->uses(app(ExecutionContext::class), $fileId);
                         $content = View::file(__DIR__.'/../../resources/views/filament/media-uses-modal.blade.php', ['uses' => $uses]);
                         if (! $content instanceof Htmlable) {
                             throw new \LogicException('Expected Htmlable view.');
@@ -152,9 +152,8 @@ final class MediaLibraryPage extends Page implements HasTable
                     ->color('danger')
                     ->requiresConfirmation()
                     ->action(function (array $record): void {
-                        $scope = app(SiteScope::class);
+                        $ctx = app(ExecutionContext::class);
                         $fileId = is_string($record['fileId'] ?? null) ? $record['fileId'] : '';
-                        $ctx = app(MediaPicker::class)->contextFor($scope);
                         app(RevokeAsset::class)->revoke($ctx, $fileId, 'admin_revoke');
 
                         Notification::make()
@@ -169,7 +168,7 @@ final class MediaLibraryPage extends Page implements HasTable
     /** @return array<string, array{fileId: string, version: string, visibility: string}> */
     private function loadRecords(): array
     {
-        $page = app(MediaPicker::class)->page(app(SiteScope::class));
+        $page = app(MediaPicker::class)->page(app(ExecutionContext::class));
         $rows = [];
 
         foreach ($page->items as $item) {

@@ -1,0 +1,209 @@
+{
+    "deltaDigest": "989589cef3ff458df725ba309e15f6d524d06b9308c548f9439e0d3d506ffc26",
+    "migration": {
+        "migration": "2026_12_18_000400_create_str_catalog_links",
+        "sha256": "5727ca0ec3edc84242aeef8faea40780b44e6e8b4de1d0ffebfea25a341c39c9",
+        "tables": [
+            "str_catalog_links",
+            "str_catalog_requests"
+        ],
+        "alteredTables": [],
+        "hasTablesFalse": true,
+        "extendsClass": "PackmanMigration",
+        "indexes": []
+    },
+    "catalogDelta": {
+        "relations": {
+            "str_catalog_links": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            },
+            "str_catalog_requests": {
+                "nspname": "public",
+                "relkind": "r",
+                "role_name": "postgres",
+                "relpersistence": "p",
+                "relrowsecurity": false,
+                "relforcerowsecurity": false,
+                "relacl": "{}"
+            }
+        },
+        "columns": {
+            "str_catalog_links": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "channel_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "alias",
+                    "data_type": "character varying(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "sellable",
+                    "data_type": "character varying(191)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "C",
+                    "default_expression": null
+                },
+                {
+                    "attname": "item_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                }
+            ],
+            "str_catalog_requests": [
+                {
+                    "attname": "installation_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "site_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "channel_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "subject_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "request_id",
+                    "data_type": "uuid",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": null,
+                    "default_expression": null
+                },
+                {
+                    "attname": "fingerprint",
+                    "data_type": "character(64)",
+                    "attnotnull": true,
+                    "attidentity": "",
+                    "attgenerated": "",
+                    "collname": "default",
+                    "default_expression": null
+                }
+            ]
+        },
+        "constraints": {
+            "str_catalog_links": {
+                "str_catalog_links_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, channel_id, alias)"
+                }
+            },
+            "str_catalog_requests": {
+                "str_catalog_requests_pk": {
+                    "contype": "p",
+                    "convalidated": true,
+                    "condeferrable": false,
+                    "condeferred": false,
+                    "definition": "PRIMARY KEY (installation_id, site_id, channel_id, subject_id, request_id)"
+                }
+            }
+        },
+        "indexes": {
+            "str_catalog_links": {
+                "str_catalog_links_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX str_catalog_links_pk ON public.str_catalog_links USING btree (installation_id, site_id, channel_id, alias)",
+                    "predicate": null
+                }
+            },
+            "str_catalog_requests": {
+                "str_catalog_requests_pk": {
+                    "indisprimary": true,
+                    "indisunique": true,
+                    "indnullsnotdistinct": false,
+                    "indisready": true,
+                    "indisvalid": true,
+                    "definition": "CREATE UNIQUE INDEX str_catalog_requests_pk ON public.str_catalog_requests USING btree (installation_id, site_id, channel_id, subject_id, request_id)",
+                    "predicate": null
+                }
+            }
+        },
+        "triggers": [],
+        "functions": [],
+        "moduleRecords": [
+            {
+                "module_name": "flexstore/store-core",
+                "record_type": "table",
+                "reference": "str_catalog_links"
+            },
+            {
+                "module_name": "flexstore/store-core",
+                "record_type": "table",
+                "reference": "str_catalog_requests"
+            }
+        ]
+    }
+}

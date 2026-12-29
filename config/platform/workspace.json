@@ -22,7 +22,6 @@
     "packages": {
       "core": "corex/core",
       "access": "corex/access",
-      "chat": "corex/chat",
       "custom-fields": "corex/custom-fields",
       "import-export": "corex/import-export",
       "intl": "corex/intl",

@@ -55,7 +55,6 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
 use FlexCMS\Setup\Contracts\HomePublisher;
-use FlexCMS\Sites\SiteScope;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -347,9 +346,9 @@ final class PublicationServiceProvider extends ServiceProvider
                 {
                     public function __construct(private readonly GenerationRepository $generations) {}
 
-                    public function currentGeneration(SiteScope $site): ?int
+                    public function currentGeneration(object $site): ?int
                     {
-                        return $this->generations->head($site)->generation;
+                        return $this->generations->head($site)->releaseNo;
                     }
                 },
             );

@@ -6,11 +6,11 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Sites\SiteScope;
 use Livewire\Attributes\Locked;
 use UnitEnum;
 
@@ -50,8 +50,8 @@ final class PageEditorPage extends Page
         $requestedLocale = request()->query('locale');
         if (is_string($requestedLocale) && $requestedLocale !== '') {
             $this->locale = $requestedLocale;
-        } elseif (app()->bound(SiteScope::class)) {
-            $this->locale = app(SiteScope::class)->locale;
+        } elseif (app()->bound(ExecutionContext::class)) {
+            $this->locale = app(ExecutionContext::class)->locale;
         }
     }
 

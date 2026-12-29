@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c060329d190e8f9b2924f9dee03839ef",
+    "content-hash": "8ccae60d2f3c62a07a9a9b430ddb3a28",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1625,6 +1625,80 @@
             "published-time": "2026-03-20T21:26:09+00:00"
         },
         {
+            "name": "commerz/b2b",
+            "version": "0.1.20261226",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/commerz/packages/b2b",
+                "reference": "e66af514229c71d34a690dec9b580119349406bb"
+            },
+            "require": {
+                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
+                "commerz/core": "^0.1",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1.2",
+                "packman/panels": "^0.1.2",
+                "packman/plugins": "^0.1.2",
+                "packman/schema": "^0.1.2",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Commerz\\B2b\\B2bServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "b2b",
+                    "owns": [
+                        "Approvals",
+                        "BusinessUnits",
+                        "Configuration",
+                        "Diagnostics",
+                        "Errors",
+                        "Facades",
+                        "Internal",
+                        "Laravel",
+                        "Panels",
+                        "PaymentTerms",
+                        "Plugins",
+                        "Quotes",
+                        "Schema"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Commerz\\B2b\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Commerz\\B2b\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Commerz B2B: business unit hierarchies, associates, approval flows, payment terms, credit limits, and 3-stage negotiated quotes.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "commerz/catalog",
             "version": "0.1.20261226",
             "dist": {
@@ -1952,6 +2026,83 @@
             }
         },
         {
+            "name": "commerz/promotions",
+            "version": "0.1.20261226",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/commerz/packages/promotions",
+                "reference": "f21a1d4ebcacf318ac1be7c4714c5158e6fe070d"
+            },
+            "require": {
+                "commerz/core": "^0.1",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1.2",
+                "packman/panels": "^0.1.2",
+                "packman/plugins": "^0.1.2",
+                "packman/schema": "^0.1.2",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Commerz\\Promotions\\PromotionsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "promotions",
+                    "owns": [
+                        "Campaigns",
+                        "Common",
+                        "Configuration",
+                        "Coupons",
+                        "Definitions",
+                        "Diagnostics",
+                        "Errors",
+                        "Evaluation",
+                        "Facades",
+                        "Internal",
+                        "Laravel",
+                        "Panels",
+                        "Plugins",
+                        "Rules",
+                        "Schema",
+                        "Usage"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Commerz\\Promotions\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Commerz\\Promotions\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Commerz promotions: discounts, coupons, usage limits.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "commerz/sales",
             "version": "0.1.20261226",
             "dist": {
@@ -2113,6 +2264,154 @@
             }
         },
         {
+            "name": "commerz/stored-value",
+            "version": "0.1.20261226",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/commerz/packages/stored-value",
+                "reference": "7be091ca4518ef2b35c40528cadaf5d9a2c15dbf"
+            },
+            "require": {
+                "commerz/core": "^0.1",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1.2",
+                "packman/panels": "^0.1.2",
+                "packman/plugins": "^0.1.2",
+                "packman/schema": "^0.1.2",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Commerz\\StoredValue\\StoredValueServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "stored-value",
+                    "owns": [
+                        "Configuration",
+                        "Diagnostics",
+                        "Errors",
+                        "Facades",
+                        "GiftCards",
+                        "Internal",
+                        "Laravel",
+                        "Ledger",
+                        "Panels",
+                        "Plugins",
+                        "Schema",
+                        "Tender",
+                        "Wallets"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Commerz\\StoredValue\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Commerz\\StoredValue\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Commerz stored value: gift cards, customer wallets (store credit), immutable double-entry ledger, and post-tax tender settlement.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "commerz/subscriptions",
+            "version": "0.1.20261226",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/commerz/packages/subscriptions",
+                "reference": "ae7aa0d265f7103a3a3ab51ba642ea2186e04385"
+            },
+            "require": {
+                "brick/math": "^0.14.2 || ^0.15 || ^0.16 || ^0.17 || ^1.0",
+                "commerz/core": "^0.1",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1.2",
+                "packman/panels": "^0.1.2",
+                "packman/plugins": "^0.1.2",
+                "packman/schema": "^0.1.2",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Commerz\\Subscriptions\\SubscriptionsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "subscriptions",
+                    "owns": [
+                        "Billing",
+                        "Configuration",
+                        "Diagnostics",
+                        "Errors",
+                        "Facades",
+                        "Internal",
+                        "Laravel",
+                        "Lifecycle",
+                        "Panels",
+                        "Plugins",
+                        "Renewals",
+                        "Schema"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Commerz\\Subscriptions\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Commerz\\Subscriptions\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Commerz subscriptions: recurring subscription contracts, billing cycles, retry dunning policy, Outbox order listener, and automatic renewal orders.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "composer/class-map-generator",
             "version": "1.9.2",
             "source": {
@@ -2265,7 +2564,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "a544b8e8165dad58df623a77a78299a223912b36"
+                "reference": "056451b7faed674d491ceed6f3cf885fc302fe3b"
             },
             "require": {
                 "azguard/audit": "^2.0",
@@ -2373,93 +2672,12 @@
             }
         },
         {
-            "name": "corex/chat",
-            "version": "2.0.0",
-            "dist": {
-                "type": "path",
-                "url": "core/chat",
-                "reference": "02921b7dfb8ad306ca858a626acfaa770d083026"
-            },
-            "require": {
-                "chatom/attachments": "^1.0",
-                "chatom/core": "^1.0",
-                "chatom/forum": "^1.0",
-                "chatom/poll": "^1.0",
-                "chatom/voice-message": "^1.0",
-                "chatom/webhooks": "^1.0",
-                "corex/core": "^2.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/support": "^13.0",
-                "packman/core": "^0.1",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "corex": {
-                    "schema-version": 1,
-                    "package-type": "integration",
-                    "stability": "stable"
-                },
-                "laravel": {
-                    "providers": [
-                        "CoreX\\Chat\\ChatServiceProvider"
-                    ]
-                },
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
-                "packman": {
-                    "schema-version": 1,
-                    "package-type": "integration",
-                    "stability": "stable",
-                    "profile": "laravel-package",
-                    "error-prefix": "chat",
-                    "owns": [
-                        "Contracts",
-                        "Data",
-                        "Internal"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "CoreX\\Chat\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "CoreX\\Chat\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Dmitry Vostrikov",
-                    "email": "dv.vostrikov@gmail.com"
-                }
-            ],
-            "description": "CoreX tenant-safe chat integration over the complete vendored Chatom suite (core, attachments, forum, poll, voice-message, webhooks).",
-            "keywords": [
-                "chat",
-                "chatom",
-                "laravel",
-                "messaging",
-                "multi-tenancy"
-            ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
             "name": "corex/core",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/core",
-                "reference": "da3f9e246db4fad13512ea1a68e3c84a24558bf1"
+                "reference": "7401aeac388e2eb11d7e0645915b86a49f7abd27"
             },
             "require": {
                 "ext-ctype": "*",
@@ -2603,7 +2821,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "da59a044d065db9fbc4860e0779d8fc494db2713"
+                "reference": "f471eedaa9bf9e7bcccd65764289d5b4d4148249"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2688,7 +2906,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "c87c164b46ae91bdd209cf2952824fb9c2f69f77"
+                "reference": "4efd16fa0876973c8ac790801c2bab73e7d383a9"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2759,7 +2977,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/media",
-                "reference": "e54532a1a9067bf147ccb0be5d8edecb2d0d0de6"
+                "reference": "c5260b6b48b6537e9bdd2fa8e22a4436110fd97f"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2856,7 +3074,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "f0d035110638a84aaa9ba070a7e488e55dbe20d8"
+                "reference": "ce3d2c034a066f4532293d789c1488b2951a4310"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2935,7 +3153,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "595697950a5063a35def183c66dceb5ab97d122a"
+                "reference": "915e68e05ca56dd07e69d80d595c2782ba6bc2cf"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -3041,7 +3259,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "8c6d5fdf7f89a21316a3e83e19a70bb37217553c"
+                "reference": "c6207d25b5201eb20946ca47c8fe6e3907e75d12"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -3118,7 +3336,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "bd5e54a6617b146bf993e9853a0d89f777836515"
+                "reference": "5c64e195d6395d26b14bbc2a57d462c5467e9fc8"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -3191,7 +3409,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "41c20c486aff59a712d97ab05ed4525883f0ee3f"
+                "reference": "bd919135c77f79be0effa4e36119b032a6b6fa9f"
             },
             "require": {
                 "illuminate/container": "^13.0",
@@ -3238,7 +3456,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "20b5a12394ef67bfac877b4166330c6cacdc854d"
+                "reference": "6930e28bad1c024aa3c0103e9804aa924fd75823"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -3323,7 +3541,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "e87be14806e026e572da305fbff9b5f8d4394297"
+                "reference": "ea189cafc4885c25cbbc73c8ad52a56a02201ed5"
             },
             "require": {
                 "composer-runtime-api": "^2.1",
@@ -3423,7 +3641,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "d8c4737ba44ea0ce7b45d4abb4e8fef5bdd8c3e8"
+                "reference": "de8369dadbbb6735e5cbfe805cf3c86ff5da9f4f"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -3522,7 +3740,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "4197a7e1a70a76e5828ed8266be83aca7fc60f1a"
+                "reference": "cbffe7e054aa0e9619e89df5f83b5f38c741c076"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -4626,6 +4844,59 @@
             "published-time": "2026-12-18T12:04:14+00:00"
         },
         {
+            "name": "flexchat/chat",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/chat",
+                "reference": "5270f7c5b2d64096fd9c30c73f1571708f899944"
+            },
+            "require": {
+                "azguard/filament": "^2.0",
+                "chatom/attachments": "^1.0",
+                "chatom/core": "^1.0",
+                "chatom/forum": "^1.0",
+                "chatom/poll": "^1.0",
+                "chatom/voice-message": "^1.0",
+                "chatom/webhooks": "^1.0",
+                "corex/access": "^2.0",
+                "corex/core": "^2.0",
+                "corex/panels": "^2.0",
+                "corex/schema": "^2.0",
+                "filament/filament": "^5.0",
+                "flexcms/site": "self.version",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexChat\\ChatServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexChat\\ChatModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexChat\\": "src/",
+                    "FlexChat\\Blocks\\": "blocks/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Consolidated FlexChat product module over Chatom with ChatomMigrationResolver",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/blocks",
             "version": "dev-main",
             "dist": {
@@ -4694,58 +4965,6 @@
             }
         },
         {
-            "name": "flexcms/chat",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/chat",
-                "reference": "2c9376a59b6d67124d8bd3fd785a319fcc3fe0b3"
-            },
-            "require": {
-                "chatom/attachments": "^1.0",
-                "chatom/core": "^1.0",
-                "chatom/forum": "^1.0",
-                "chatom/poll": "^1.0",
-                "chatom/voice-message": "^1.0",
-                "chatom/webhooks": "^1.0",
-                "corex/chat": "^2.0",
-                "corex/core": "^2.0",
-                "filament/filament": "^5.0",
-                "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
-                "packman/modules": "^0.1",
-                "packman/schema": "^0.1",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "FlexCMS\\Chat\\ChatServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "FlexCMS\\Chat\\": "src/",
-                    "FlexCMS\\Chat\\Blocks\\": "blocks/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "FlexCMS\\Chat\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Optional FlexCMS site-scoped chat module integrating chatom/core",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
             "name": "flexcms/content",
             "version": "dev-main",
             "dist": {
@@ -4793,15 +5012,17 @@
             "dist": {
                 "type": "path",
                 "url": "packages/extensions",
-                "reference": "143f7e2b0d4cef67b235fbf51f1a06f07e940e4d"
+                "reference": "aa42992ba95ab09882a47a17e0ec18e642e45183"
             },
             "require": {
                 "corex/access": "^2.0",
                 "corex/core": "^2.0",
+                "corex/operations": "^2.0",
                 "filament/filament": "^5.0",
-                "flexcms/sites": "self.version",
+                "flexcms/site": "self.version",
                 "flexcms/system": "self.version",
                 "flexcms/trust": "self.version",
+                "packman/core": "^0.1",
                 "packman/modules": "^0.1",
                 "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7"
@@ -4812,6 +5033,9 @@
                     "providers": [
                         "FlexCMS\\Extensions\\ExtensionsServiceProvider"
                     ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Extensions\\ExtensionsModule"
                 }
             },
             "autoload": {
@@ -4835,14 +5059,21 @@
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
-                "reference": "34ccddb194ed8cf21c92074d098b21ca64c920a0"
+                "reference": "ab379f3a6a0b8f40694ee0e8f4be0984631b86b8"
             },
             "require": {
+                "corex/access": "^2.0",
                 "corex/core": "^2.0",
+                "corex/notifications": "^2.0",
+                "corex/operations": "^2.0",
+                "corex/scheduler": "^2.0",
+                "corex/webhooks": "^2.0",
                 "filament/filament": "^5.0",
+                "flexcms/content": "self.version",
                 "flexcms/publication": "self.version",
                 "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
+                "flexcms/site": "self.version",
+                "packman/core": "^0.1",
                 "packman/modules": "^0.1",
                 "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7"
@@ -4853,6 +5084,9 @@
                     "providers": [
                         "FlexCMS\\Forms\\FormsServiceProvider"
                     ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Forms\\FormsModule"
                 }
             },
             "autoload": {
@@ -4864,7 +5098,7 @@
             "license": [
                 "proprietary"
             ],
-            "description": "FlexCMS site forms submission and contact block module",
+            "description": "FlexCMS compact forms module over core/operations, notifications, webhooks, and scheduler",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4919,15 +5153,17 @@
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
-                "reference": "6e6f059c8345ece6411c2e6d991f8390da87c9b7"
+                "reference": "f30ab6146a372c34674411f87870d081a561d7bd"
             },
             "require": {
                 "corex/access": "^2.0",
                 "corex/core": "^2.0",
+                "corex/operations": "^2.0",
                 "filament/filament": "^5.0",
                 "flexcms/content": "self.version",
+                "flexcms/media": "self.version",
                 "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
+                "flexcms/site": "self.version",
                 "packman/core": "^0.1",
                 "packman/modules": "^0.1",
                 "packman/schema": "^0.1",
@@ -4954,7 +5190,7 @@
             "license": [
                 "proprietary"
             ],
-            "description": "FlexCMS site publication, generations, and routing module",
+            "description": "FlexCMS site publication, releases, and 1536B NFC routing module",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5161,25 +5397,112 @@
             }
         },
         {
-            "name": "flexstore/storefront",
+            "name": "flexstore/cms-bridge",
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/storefront",
-                "reference": "ec7281771e9e6e1bf1f24d708d866d7d07b266d7"
+                "url": "products/store/cms-bridge",
+                "reference": "7a51a8dd95dbb2ea1261da3d766f6c3e9992ba5a"
             },
             "require": {
+                "corex/core": "^2.0",
+                "flexcms/content": "self.version",
+                "flexcms/publication": "self.version",
+                "flexcms/setup": "self.version",
+                "flexcms/site": "self.version",
+                "flexcms/system": "self.version",
+                "flexcms/trust": "self.version",
+                "flexstore/store-core": "self.version",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexStore\\CmsBridge\\StoreCmsBridgeServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexStore\\CmsBridge\\StoreCmsBridgeModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexStore\\CmsBridge\\": "src/",
+                    "FlexStore\\CmsBridge\\Blocks\\": "blocks/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "FlexCMS integration bridge for FlexStore Core (OfferGrid block, /shop route, health and setup adapters)",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexstore/store-b2b",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/store/b2b",
+                "reference": "6aa69952a91f3ccec961cb4cc4b1562630252d10"
+            },
+            "require": {
+                "commerz/b2b": "^0.1",
+                "corex/panels": "^2.0",
+                "flexstore/store-core": "self.version",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexStore\\B2b\\B2bServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexStore\\B2b\\B2bModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexStore\\B2b\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Optional B2B addon wrapping commerz/b2b for store-enterprise",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexstore/store-core",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/store/core",
+                "reference": "95b644e7ca2a1d556b03e29f1c2551bc0e8988f2"
+            },
+            "require": {
+                "azguard/filament": "^2.0",
                 "commerz/catalog": "^0.1",
                 "commerz/core": "^0.1",
                 "commerz/inventory": "^0.1",
                 "commerz/pricing": "^0.1",
                 "commerz/sales": "^0.1",
                 "commerz/shipping": "^0.1",
+                "corex/access": "^2.0",
                 "corex/core": "^2.0",
+                "corex/panels": "^2.0",
+                "corex/schema": "^2.0",
                 "filament/filament": "^5.0",
-                "flexcms/publication": "self.version",
-                "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
                 "packman/modules": "^0.1",
                 "packman/plugins": "^0.1",
                 "packman/schema": "^0.1",
@@ -5189,25 +5512,142 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexStore\\Storefront\\StorefrontServiceProvider"
+                        "FlexStore\\Core\\StoreCoreServiceProvider"
                     ]
+                },
+                "packman": {
+                    "module": "FlexStore\\Core\\StoreCoreModule"
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "FlexStore\\Storefront\\": "src/",
-                    "FlexStore\\Storefront\\Blocks\\": "blocks/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "FlexStore\\Storefront\\Tests\\": "tests/"
+                    "FlexStore\\Core\\": "src/"
                 }
             },
             "license": [
                 "proprietary"
             ],
-            "description": "FlexStore storefront integration, checkout, and offer grid block",
+            "description": "Independent FlexStore commerce core (zero FlexCMS dependencies)",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexstore/store-promotions",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/store/promotions",
+                "reference": "df293cb9c4bd2f1d3c31118f55c1080cacbeff33"
+            },
+            "require": {
+                "commerz/promotions": "^0.1",
+                "corex/panels": "^2.0",
+                "flexstore/store-core": "self.version",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexStore\\Promotions\\PromotionsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexStore\\Promotions\\PromotionsModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexStore\\Promotions\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Optional promotions addon wrapping commerz/promotions for store-enterprise",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexstore/store-stored-value",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/store/stored-value",
+                "reference": "e29cde657cf83221907f7f95d39414549dc018ea"
+            },
+            "require": {
+                "commerz/stored-value": "^0.1",
+                "corex/panels": "^2.0",
+                "flexstore/store-core": "self.version",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexStore\\StoredValue\\StoredValueServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexStore\\StoredValue\\StoredValueModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexStore\\StoredValue\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Optional stored-value addon wrapping commerz/stored-value for store-enterprise",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexstore/store-subscriptions",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "products/store/subscriptions",
+                "reference": "89429fa0838f15193954e83d62e83262e7877628"
+            },
+            "require": {
+                "commerz/subscriptions": "^0.1",
+                "corex/panels": "^2.0",
+                "flexstore/store-core": "self.version",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexStore\\Subscriptions\\SubscriptionsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexStore\\Subscriptions\\SubscriptionsModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexStore\\Subscriptions\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Optional subscriptions addon wrapping commerz/subscriptions for store-enterprise",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -5836,16 +6276,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v13.49.0",
+            "version": "v13.50.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                "reference": "695d9d48b17aca2eb2830e51bb21ec864c70a085"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
-                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/695d9d48b17aca2eb2830e51bb21ec864c70a085",
+                "reference": "695d9d48b17aca2eb2830e51bb21ec864c70a085",
                 "shasum": ""
             },
             "require": {
@@ -5954,7 +6394,7 @@
                 "ext-gmp": "*",
                 "fakerphp/faker": "^1.24",
                 "intervention/image": "^4.2",
-                "jasonmccreary/double": "^1.2.1",
+                "jasonmccreary/double": "^1.5",
                 "laravel/pint": "^1.18",
                 "league/flysystem-aws-s3-v3": "^3.25.1",
                 "league/flysystem-ftp": "^3.25.1",
@@ -5966,10 +6406,10 @@
                 "orchestra/testbench-core": "^11.6.0",
                 "pda/pheanstalk": "^7.0.0 || ^8.0.0",
                 "php-http/discovery": "^1.15",
-                "phpstan/phpstan": "2.3.5",
+                "phpstan/phpstan": "2.4.1",
                 "phpunit/phpunit": "^11.5.50 || ^12.5.8 || ^13.0.3",
                 "predis/predis": "^2.3 || ^3.0",
-                "rector/rector": "2.6.3",
+                "rector/rector": "2.9.7",
                 "resend/resend-php": "^1.0",
                 "symfony/cache": "^7.4.0 || ^8.0.0",
                 "symfony/http-client": "^7.4.0 || ^8.0.0",
@@ -6065,8 +6505,8 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-22T15:23:42+00:00",
-            "published-time": "2026-12-22T15:23:52+00:00"
+            "time": "2026-12-29T21:47:33+00:00",
+            "published-time": "2026-12-29T21:47:43+00:00"
         },
         {
             "name": "laravel/prompts",
@@ -7536,16 +7976,16 @@
         },
         {
             "name": "openspout/openspout",
-            "version": "v4.33.1",
+            "version": "v4.33.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/openspout/openspout.git",
-                "reference": "82f741346e740301c5fcacb330ca5b8bb70e6243"
+                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/openspout/openspout/zipball/82f741346e740301c5fcacb330ca5b8bb70e6243",
-                "reference": "82f741346e740301c5fcacb330ca5b8bb70e6243",
+                "url": "https://api.github.com/repos/openspout/openspout/zipball/f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
+                "reference": "f83e2a48257434caf73d61dfb84c92dd5f6ef62f",
                 "shasum": ""
             },
             "require": {
@@ -7613,7 +8053,7 @@
             ],
             "support": {
                 "issues": "https://github.com/openspout/openspout/issues",
-                "source": "https://github.com/openspout/openspout/tree/v4.33.1"
+                "source": "https://github.com/openspout/openspout/tree/v4.33.2"
             },
             "funding": [
                 {
@@ -7625,8 +8065,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-24T14:04:42+00:00",
-            "published-time": "2026-12-24T14:40:19+00:00"
+            "time": "2026-12-29T20:16:41+00:00",
+            "published-time": "2026-12-29T20:17:47+00:00"
         },
         {
             "name": "opis/json-schema",
@@ -17302,9 +17742,9 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "flexchat/chat": 20,
         "flexcms/blocks": 20,
         "flexcms/bootstrapper": 20,
-        "flexcms/chat": 20,
         "flexcms/content": 20,
         "flexcms/extensions": 20,
         "flexcms/forms": 20,
@@ -17315,7 +17755,12 @@
         "flexcms/site": 20,
         "flexcms/system": 20,
         "flexcms/trust": 20,
-        "flexstore/storefront": 20
+        "flexstore/cms-bridge": 20,
+        "flexstore/store-b2b": 20,
+        "flexstore/store-core": 20,
+        "flexstore/store-promotions": 20,
+        "flexstore/store-stored-value": 20,
+        "flexstore/store-subscriptions": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

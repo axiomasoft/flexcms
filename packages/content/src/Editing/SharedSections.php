@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -12,8 +14,6 @@ use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 
 /** Reads the site's section documents; never accepts browser-supplied section values. */
 final readonly class SharedSections
@@ -21,7 +21,7 @@ final readonly class SharedSections
     public function __construct(private DocumentRows $rows, private ContentAuthorizer $authorizer) {}
 
     /** @return array<string, array<string, mixed>> */
-    public function all(SiteScope $scope, Viewer $viewer, string $locale): array
+    public function all(ExecutionContext $scope, Principal $viewer, string $locale): array
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read');
         $sections = [];
@@ -37,7 +37,7 @@ final readonly class SharedSections
     }
 
     /** @return array<string, array<string, mixed>> */
-    public function require(SiteScope $scope, Viewer $viewer, string $locale, string $id, bool $forWrite = false, bool $activeDrafts = false): array
+    public function require(ExecutionContext $scope, Principal $viewer, string $locale, string $id, bool $forWrite = false, bool $activeDrafts = false): array
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         $sections = [];
@@ -50,7 +50,7 @@ final readonly class SharedSections
      * @param  array<string, array<string, mixed>>  $sections
      * @param  list<string>  $stack
      */
-    private function load(SiteScope $scope, Viewer $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false, bool $activeDrafts = false): void
+    private function load(ExecutionContext $scope, Principal $viewer, string $locale, string $id, array &$sections, array $stack, bool $forWrite = false, bool $activeDrafts = false): void
     {
         $this->authorizer->assertAllowed($scope, $viewer, 'read', $id);
         if (in_array($id, $stack, true)) {
