@@ -32,6 +32,7 @@
         "packages/extensions/database/migrations",
         "packages/forms/database/migrations",
         "packages/media/database/migrations",
+        "packages/migrate/database/migrations",
         "packages/publication/database/migrations",
         "packages/setup/database/migrations",
         "packages/site/database/migrations",

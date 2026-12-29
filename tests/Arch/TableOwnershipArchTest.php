@@ -27,6 +27,7 @@ final class TableOwnershipArchTest extends TestCase
         'ext_' => 'extensions',
         'str_' => 'products/store/core',
         'cht_' => 'products/chat',
+        'mig_' => 'migrate',
     ];
 
     /** @var array<string, string> */

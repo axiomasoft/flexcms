@@ -50,6 +50,12 @@
         <testsuite name="feature-chat">
             <directory>tests/Feature/Chat</directory>
         </testsuite>
+        <testsuite name="feature-migrate">
+            <directory>tests/Feature/Migrate</directory>
+        </testsuite>
+        <testsuite name="acceptance-recovery">
+            <directory>tests/Acceptance/Recovery</directory>
+        </testsuite>
         <testsuite name="performance">
             <directory>tests/Feature/Performance</directory>
         </testsuite>
@@ -79,6 +85,8 @@
             <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Store</directory>
             <directory>tests/Feature/Chat</directory>
+            <directory>tests/Feature/Migrate</directory>
+            <directory>tests/Acceptance/Recovery</directory>
             <file>tests/Feature/PublishGenerationTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>

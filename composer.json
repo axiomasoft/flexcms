@@ -203,6 +203,7 @@
         "flexcms/extensions": "@dev",
         "flexcms/forms": "@dev",
         "flexcms/media": "@dev",
+        "flexcms/migrate": "@dev",
         "flexcms/publication": "@dev",
         "flexcms/render": "@dev",
         "flexcms/setup": "@dev",

@@ -26,6 +26,7 @@ final class InternalEncapsulationArchTest extends TestCase
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
+        'FlexCMS\\Migrate\\' => 'migrate',
         'FlexStore\\Core\\' => 'products/store/core',
         'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge',
         'FlexStore\\Promotions\\' => 'products/store/promotions',

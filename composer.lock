@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8ccae60d2f3c62a07a9a9b430ddb3a28",
+    "content-hash": "a513694265b280b15940cc4e366ee619",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -5142,6 +5142,58 @@
                 "proprietary"
             ],
             "description": "FlexCMS Media/DAM web delivery, presets, placements, signed URLs, and Filament library",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "flexcms/migrate",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/migrate",
+                "reference": "83fe034fe288565f480fab2a3ac21543875deac8"
+            },
+            "require": {
+                "commerz/catalog": "0.1.20261226",
+                "commerz/core": "0.1.20261226",
+                "commerz/inventory": "0.1.20261226",
+                "commerz/pricing": "0.1.20261226",
+                "corex/core": "^2.0",
+                "corex/media": "^2.0",
+                "ext-simplexml": "*",
+                "ext-zip": "*",
+                "flexcms/content": "self.version",
+                "flexcms/forms": "self.version",
+                "flexcms/media": "self.version",
+                "flexcms/publication": "self.version",
+                "flexcms/site": "self.version",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Migrate\\MigrateServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Migrate\\MigrateModule"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Migrate\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "FlexCMS graph SiteBundle v2 exporter/importer and resumable WordPress WXR, Bitrix, and 1C CommerceML importers",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -17749,6 +17801,7 @@
         "flexcms/extensions": 20,
         "flexcms/forms": 20,
         "flexcms/media": 20,
+        "flexcms/migrate": 20,
         "flexcms/publication": 20,
         "flexcms/render": 20,
         "flexcms/setup": 20,

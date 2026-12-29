@@ -78,6 +78,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/packages/forms/src',
         __DIR__.'/packages/forms/blocks',
         __DIR__.'/packages/media/src',
+        __DIR__.'/packages/migrate/src',
         __DIR__.'/packages/publication/src',
         __DIR__.'/packages/render/src',
         __DIR__.'/packages/setup/src',
@@ -104,6 +105,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/tests/Feature/Filament',
         __DIR__.'/tests/Feature/Forms',
         __DIR__.'/tests/Feature/Media',
+        __DIR__.'/tests/Feature/Migrate',
         __DIR__.'/tests/Feature/Modules',
         __DIR__.'/tests/Feature/Operations',
         __DIR__.'/tests/Feature/Publication',
@@ -122,6 +124,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/tests/Feature/Templates',
         __DIR__.'/tests/Feature/Tools',
         __DIR__.'/tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php',
+        __DIR__.'/tests/Acceptance/Recovery',
         __DIR__.'/tests/Unit',
         __DIR__.'/tools/qa',
     ]);

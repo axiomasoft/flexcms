@@ -86,6 +86,7 @@ parameters:
         - packages/forms/src
         - packages/forms/blocks
         - packages/media/src
+        - packages/migrate/src
         - packages/publication/src
         - packages/render/src
         - packages/setup/src
@@ -112,6 +113,7 @@ parameters:
         - tests/Feature/Filament
         - tests/Feature/Forms
         - tests/Feature/Media
+        - tests/Feature/Migrate
         - tests/Feature/Modules
         - tests/Feature/Operations
         - tests/Feature/Publication
@@ -130,6 +132,7 @@ parameters:
         - tests/Feature/Templates
         - tests/Feature/Tools
         - tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php
+        - tests/Acceptance/Recovery
         - tests/Unit
         - tools/qa
     excludePaths:

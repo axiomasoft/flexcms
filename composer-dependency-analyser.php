@@ -42,6 +42,7 @@ return $config
         __DIR__.'/packages/forms/src',
         __DIR__.'/packages/forms/blocks',
         __DIR__.'/packages/media/src',
+        __DIR__.'/packages/migrate/src',
         __DIR__.'/packages/publication/src',
         __DIR__.'/packages/render/src',
         __DIR__.'/packages/setup/src',

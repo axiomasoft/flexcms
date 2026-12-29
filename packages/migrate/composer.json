@@ -1,0 +1,42 @@
+{
+    "name": "flexcms/migrate",
+    "description": "FlexCMS graph SiteBundle v2 exporter/importer and resumable WordPress WXR, Bitrix, and 1C CommerceML importers",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-simplexml": "*",
+        "ext-zip": "*",
+        "commerz/catalog": "0.1.20261226",
+        "commerz/core": "0.1.20261226",
+        "commerz/inventory": "0.1.20261226",
+        "commerz/pricing": "0.1.20261226",
+        "corex/core": "^2.0",
+        "corex/media": "^2.0",
+        "flexcms/content": "self.version",
+        "flexcms/forms": "self.version",
+        "flexcms/media": "self.version",
+        "flexcms/publication": "self.version",
+        "flexcms/site": "self.version",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Migrate\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Migrate\\MigrateServiceProvider"
+            ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Migrate\\MigrateModule"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

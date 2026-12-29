@@ -27,6 +27,7 @@ final class PackageDependencyArchTest extends TestCase
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
+        'FlexCMS\\Migrate\\' => 'migrate',
         'FlexStore\\Core\\' => 'products/store/core',
         'FlexStore\\CmsBridge\\' => 'products/store/cms-bridge',
         'FlexStore\\Promotions\\' => 'products/store/promotions',
@@ -280,6 +281,31 @@ final class PackageDependencyArchTest extends TestCase
 
         self::assertGreaterThan(0, $scannedDirs, 'Expected read-only vendor source directories to be scanned.');
         self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import CoreX\\*, FlexCMS\\*, FlexStore\\*, FlexChat\\*, or App\\*.');
+    }
+
+    public function test_migrate_package_has_zero_corex_import_export_imports(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $src = $root.'/packages/migrate/src';
+        self::assertDirectoryExists($src);
+
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $forbidden = ['CoreX\\ImportExport\\'];
+        $violations = [];
+        $files = self::phpFiles($src);
+        self::assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            $rel = substr($file, strlen($root) + 1);
+            $source = (string) file_get_contents($file);
+            array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, $forbidden));
+        }
+
+        self::assertSame([], array_values(array_unique($violations)), 'packages/migrate must never import CoreX\\ImportExport\\*.');
+
+        $synthetic = "<?php\nuse CoreX\\ImportExport\\Importer;\nfinal class Bad { public function x(): void { new \\CoreX\\ImportExport\\Importer(); } }\n";
+        self::assertNotEmpty(self::findForbiddenImports($parser, $finder, $synthetic, 'synthetic.php', $forbidden));
     }
 
     /**
