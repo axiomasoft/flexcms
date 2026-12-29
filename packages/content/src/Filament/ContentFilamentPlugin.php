@@ -26,6 +26,7 @@ final class ContentFilamentPlugin implements Plugin
         $panel->pages([
             PagesPage::class,
             PageEditorPage::class,
+            MenusPage::class,
         ]);
     }
 

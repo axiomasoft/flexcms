@@ -101,6 +101,10 @@ final class PublicationServiceProvider extends ServiceProvider
 
         $this->app->singleton(PublicationAuthorizer::class);
         $this->app->singleton(CompileRoutes::class);
+        $this->app->singleton(Redirects\RedirectRepository::class);
+        $this->app->singleton(Redirects\RedirectManager::class);
+        $this->app->bind(Seo\SitemapGenerator::class);
+        $this->app->bind(Seo\RobotsGenerator::class);
         $this->app->singleton(PersistentReleaseStore::class, static function (Application $app): PersistentReleaseStore {
             $cacheRepo = null;
             if ($app->bound(CacheFactory::class)) {
@@ -245,6 +249,14 @@ final class PublicationServiceProvider extends ServiceProvider
             authorizer: $app->make(PublicationAuthorizer::class),
             resolvePage: $app->make(ResolvePage::class),
             pageMapper: $app->make(PageMapper::class),
+        ));
+        $this->app->bind(PublicationManager::class, static fn (Application $app): PublicationManager => new PublicationManager(
+            generations: $app->make(GenerationRepository::class),
+            prepare: $app->make(PreparePublication::class),
+            publish: $app->make(Publish::class),
+            resolvePage: $app->make(ResolvePage::class),
+            reader: $app->make(ReadPublishedPage::class),
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
         ));
     }
 

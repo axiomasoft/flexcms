@@ -38,7 +38,19 @@ final readonly class PageBody
             throw new ContentException('invalid_slug', 422, 'Page slug must be a string.');
         }
         $seo = StrictJsonDecoder::normalizeMap($data['seo'] ?? [], 'invalid_seo', 'Page seo must be an object.');
-        $allowedSeo = ['title', 'description', 'index'];
+        $allowedSeo = [
+            'title',
+            'description',
+            'index',
+            'canonical',
+            'ogTitle',
+            'ogDescription',
+            'ogImage',
+            'ogType',
+            'twitterCard',
+            'jsonLd',
+            'layout',
+        ];
         foreach (array_keys($seo) as $k) {
             if (! in_array($k, $allowedSeo, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown seo field '{$k}'.");

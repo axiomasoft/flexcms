@@ -42,3 +42,86 @@
     max-width: 100%;
     height: auto;
 }
+
+/* Extended real-site migration blocks */
+.fcms-hero {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding-block: 3rem;
+}
+
+@media (min-width: 48rem) {
+    .fcms-hero {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.fcms-hero__eyebrow {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.fcms-hero__media img,
+.fcms-gallery__item img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.fcms-feature-grid__items,
+.fcms-gallery__grid,
+.fcms-stats {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.fcms-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2rem;
+    border-radius: 0.75rem;
+}
+
+.fcms-faq__item {
+    border-bottom: 1px solid currentColor;
+    padding-block: 0.75rem;
+}
+
+.fcms-divider {
+    border: 0;
+    border-top: 1px solid currentColor;
+    margin-block: 2rem;
+    opacity: 0.2;
+}
+
+.fcms-divider--space {
+    border-top-width: 0;
+}
+
+.fcms-divider--accent {
+    border-top-width: 2px;
+    opacity: 1;
+}
+
+.fcms-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.fcms-breadcrumbs li + li::before {
+    content: "/";
+    margin-inline-end: 0.5rem;
+    opacity: 0.5;
+}

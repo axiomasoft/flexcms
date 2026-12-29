@@ -17,6 +17,7 @@ use FlexCMS\Forms\Inbox;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class InboxPage extends Page implements HasTable, RequiresSiteRight
 {
@@ -49,6 +50,31 @@ final class InboxPage extends Page implements HasTable, RequiresSiteRight
     public function getTitle(): string
     {
         return self::trans('admin.forms.plural_label');
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('export_csv')
+                ->label('Export CSV')
+                ->icon(Heroicon::OutlinedArrowDownTray)
+                ->action(function (): StreamedResponse {
+                    $records = $this->loadRecords();
+
+                    return response()->streamDownload(static function () use ($records): void {
+                        $out = fopen('php://output', 'w');
+                        if ($out === false) {
+                            return;
+                        }
+                        fputcsv($out, ['receipt', 'reply', 'body'], escape: '\\');
+                        foreach ($records as $row) {
+                            fputcsv($out, [$row['receipt'], $row['reply'], $row['body']], escape: '\\');
+                        }
+                        fclose($out);
+                    }, 'submissions.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+                }),
+        ];
     }
 
     public function table(Table $table): Table

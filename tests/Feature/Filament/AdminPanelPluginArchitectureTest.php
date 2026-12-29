@@ -21,6 +21,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use FlexCMS\Chat\Filament\ChatFilamentPlugin;
 use FlexCMS\Chat\Filament\ChatSpacesPage;
 use FlexCMS\Content\Filament\ContentFilamentPlugin;
+use FlexCMS\Content\Filament\MenusPage;
 use FlexCMS\Content\Filament\PageEditorPage;
 use FlexCMS\Content\Filament\PagesPage;
 use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
@@ -31,11 +32,13 @@ use FlexCMS\MediaPublication\Filament\MediaFilamentPlugin;
 use FlexCMS\MediaPublication\Filament\MediaLibraryPage;
 use FlexCMS\Publication\Filament\PublicationFilamentPlugin;
 use FlexCMS\Publication\Filament\PublicationPage;
+use FlexCMS\Publication\Filament\RedirectsPage;
 use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Admin\CmsFilamentSurfaceGate;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\Admin\EditorsPage;
+use FlexCMS\Sites\Admin\SiteSettingsPage;
 use FlexCMS\Sites\Admin\SitesFilamentPlugin;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\SiteScope;
@@ -90,6 +93,7 @@ final class AdminPanelPluginArchitectureTest extends TestCase
                 'guardPanel' => null,
                 'enforce' => false,
                 'abilities' => [],
+                'abilityAliases' => [],
                 'exclude' => ['resources' => [], 'pages' => [], 'widgets' => []],
                 'persistentMiddleware' => [],
                 'resources' => [],
@@ -191,9 +195,12 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
         self::assertSame([
             EditorsPage::class,
+            SiteSettingsPage::class,
             PagesPage::class,
             PageEditorPage::class,
+            MenusPage::class,
             PublicationPage::class,
+            RedirectsPage::class,
             MediaLibraryPage::class,
             InboxPage::class,
             ExtensionsPage::class,

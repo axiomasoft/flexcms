@@ -13,10 +13,11 @@ final class Definition
             'key' => 'core.heading', 'schemaVersion' => 1, 'viewContract' => 1, 'slot' => 'main',
             'fields' => [
                 'heading' => ['type' => 'text', 'max' => 120, 'required' => true],
+                'level' => ['type' => 'choice', 'values' => ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], 'default' => 'h2'],
             ],
             'variants' => ['default' => ['view' => 'views/default.blade.php', 'css' => []]],
             'baseCss' => [],
-            'publicData' => ['required' => ['heading']],
+            'publicData' => ['required' => ['heading'], 'optional' => ['level']],
         ];
     }
 }

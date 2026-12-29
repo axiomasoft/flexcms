@@ -153,6 +153,7 @@ final class AdminPanelSmokeTest extends TestCase
                     'guardPanel' => null,
                     'enforce' => false,
                     'abilities' => [],
+                    'abilityAliases' => [],
                     'exclude' => ['resources' => [], 'pages' => [], 'widgets' => []],
                     'persistentMiddleware' => [],
                     'resources' => [],

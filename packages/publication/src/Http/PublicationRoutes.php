@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http;
 
+use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Documents\DocumentKey;
+use FlexCMS\Content\Documents\MenuBody;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PublishInput;
@@ -16,7 +21,10 @@ use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Queries\ResolvePage;
+use FlexCMS\Publication\Redirects\RedirectManager;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Publication\Seo\RobotsGenerator;
+use FlexCMS\Publication\Seo\SitemapGenerator;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\PublicAction;
 use FlexCMS\Sites\Context\PublicExecution;
@@ -69,10 +77,139 @@ final readonly class PublicationRoutes
         $router->post('admin/publication/prepare', static fn (Request $request): Response => app(self::class)->prepareEndpoint($request))->middleware('web');
         $router->post('admin/publication/publish', static fn (Request $request): Response => app(self::class)->publishEndpoint($request))->middleware('web');
         $router->match(['GET', 'HEAD'], 'public-page', static fn (Request $request): Response => app(self::class)->publicPageEndpoint($request));
+        $router->get('sitemap.xml', static fn (Request $request): Response => app(self::class)->sitemapEndpoint($request));
+        $router->get('robots.txt', static fn (Request $request): Response => app(self::class)->robotsEndpoint($request));
         $router->get('api/v1/page', static fn (Request $request): Response => app(self::class)->apiV1PageEndpoint($request));
+        $router->get('api/v1/site', static fn (Request $request): Response => app(self::class)->apiV1SiteEndpoint($request));
+        $router->get('api/v1/pages', static fn (Request $request): Response => app(self::class)->apiV1PagesEndpoint($request));
+        $router->get('api/v1/menus/{key}', static fn (Request $request, string $key): Response => app(self::class)->apiV1MenuEndpoint($request, $key));
+        $router->get('api/v1/redirects', static fn (Request $request): Response => app(self::class)->apiV1RedirectsEndpoint($request));
 
         // T11-R1-13: Real public GET/HEAD route registered as lowest-priority fallback AFTER all system routes!
         $router->fallback(static fn (Request $request): Response => app(self::class)->publicPathEndpoint($request));
+    }
+
+    public function sitemapEndpoint(Request $request): Response
+    {
+        try {
+            $site = $this->resolvePublicSite($request);
+            $xml = app(SitemapGenerator::class)->generate($site);
+
+            return response($xml, 200, [
+                'Content-Type' => 'application/xml; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=300',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (Denied $e) {
+            return response('', $e->getCode() !== 0 ? $e->getCode() : 404, ['Cache-Control' => 'private, no-store']);
+        }
+    }
+
+    public function robotsEndpoint(Request $request): Response
+    {
+        try {
+            $site = $this->resolvePublicSite($request);
+            $txt = app(RobotsGenerator::class)->generate($site);
+
+            return response($txt, 200, [
+                'Content-Type' => 'text/plain; charset=UTF-8',
+                'Cache-Control' => 'public, max-age=300',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (Denied $e) {
+            return response('', $e->getCode() !== 0 ? $e->getCode() : 404, ['Cache-Control' => 'private, no-store']);
+        }
+    }
+
+    public function apiV1SiteEndpoint(Request $request): Response
+    {
+        $requestId = (string) Str::uuid();
+        try {
+            $site = $this->resolvePublicSite($request);
+            $manifest = app(GenerationRepository::class)->load($site, app(GenerationRepository::class)->head($site));
+
+            return response()->json([
+                'siteId' => $site->siteId,
+                'locale' => $site->locale,
+                'canonicalDomain' => $manifest?->canonicalDomain,
+                'supportedLocales' => $manifest->supportedLocales ?? [$site->locale],
+                'theme' => $manifest?->theme,
+                'generation' => $manifest?->generation,
+            ], 200, self::SECURITY_HEADERS);
+        } catch (Denied $e) {
+            return $this->apiProblem('api.v1.site', null, $e->getCode() !== 0 ? $e->getCode() : 404, 'not_found', 'Not Found', [], $requestId);
+        }
+    }
+
+    public function apiV1PagesEndpoint(Request $request): Response
+    {
+        $requestId = (string) Str::uuid();
+        try {
+            $site = $this->resolvePublicSite($request);
+            $repo = app(GenerationRepository::class);
+            $manifest = $repo->load($site, $repo->head($site));
+            $pages = [];
+            if ($manifest !== null) {
+                $domain = rtrim(strtolower($manifest->canonicalDomain !== '' ? $manifest->canonicalDomain : 'localhost'), '/');
+                foreach ($manifest->routes as $route) {
+                    if ($route->kind !== 'canonical' || $route->owner !== 'cms.content') {
+                        continue;
+                    }
+                    $path = CompileRoutes::encodeCanonicalPath($route->normalizedPath);
+                    $pages[] = [
+                        'nodeId' => $route->target,
+                        'locale' => $route->locale,
+                        'path' => $path,
+                        'canonicalUrl' => 'https://'.$domain.$path,
+                        'indexable' => $route->indexable,
+                    ];
+                }
+            }
+
+            return response()->json(['items' => $pages], 200, self::SECURITY_HEADERS);
+        } catch (Denied $e) {
+            return $this->apiProblem('api.v1.pages', null, $e->getCode() !== 0 ? $e->getCode() : 404, 'not_found', 'Not Found', [], $requestId);
+        }
+    }
+
+    public function apiV1MenuEndpoint(Request $request, string $key): Response
+    {
+        $requestId = (string) Str::uuid();
+        try {
+            $site = $this->resolvePublicSite($request);
+            $locale = is_string($request->query('locale')) && $request->query('locale') !== '' ? $request->query('locale') : $site->locale;
+            $repo = app(GenerationRepository::class);
+            $manifest = $repo->load($site, $repo->head($site));
+            if ($manifest === null || ! isset($manifest->nodes[$key][$locale])) {
+                return $this->apiProblem('api.v1.menu', $site->siteId, 404, 'not_found', 'Not Found', [], $requestId);
+            }
+            $docs = app(DocumentRepository::class);
+            $rev = $docs->read($site, new RevisionKey(new DocumentKey($site, $key, $locale), $manifest->nodes[$key][$locale]));
+            if (! $rev->body instanceof MenuBody) {
+                return $this->apiProblem('api.v1.menu', $site->siteId, 404, 'not_found', 'Not Found', [], $requestId);
+            }
+
+            return response()->json([
+                'menuId' => $key,
+                'locale' => $locale,
+                'items' => $rev->body->toArray()['items'],
+            ], 200, self::SECURITY_HEADERS);
+        } catch (Denied $e) {
+            return $this->apiProblem('api.v1.menu', null, $e->getCode() !== 0 ? $e->getCode() : 404, 'not_found', 'Not Found', [], $requestId);
+        }
+    }
+
+    public function apiV1RedirectsEndpoint(Request $request): Response
+    {
+        $requestId = (string) Str::uuid();
+        try {
+            $site = $this->resolvePublicSite($request);
+            $items = app(RedirectManager::class)->all($site);
+
+            return response()->json(['items' => $items], 200, self::SECURITY_HEADERS);
+        } catch (Denied $e) {
+            return $this->apiProblem('api.v1.redirects', null, $e->getCode() !== 0 ? $e->getCode() : 404, 'not_found', 'Not Found', [], $requestId);
+        }
     }
 
     public function prepareEndpoint(Request $request): Response

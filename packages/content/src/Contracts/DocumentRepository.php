@@ -28,5 +28,7 @@ interface DocumentRepository
 
     public function readDraft(SiteScope $scope, DocumentKey $key): ?DraftDocument;
 
+    public function latestRevisionNumber(SiteScope $scope, DocumentKey $key): int;
+
     public function readReferences(SiteScope $scope, RevisionKey $key, NodeKind $kind = NodeKind::Page): ReferenceSet;
 }

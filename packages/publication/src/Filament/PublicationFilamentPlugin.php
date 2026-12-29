@@ -25,6 +25,7 @@ final class PublicationFilamentPlugin implements Plugin
     {
         $panel->pages([
             PublicationPage::class,
+            RedirectsPage::class,
         ]);
     }
 

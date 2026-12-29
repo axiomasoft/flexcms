@@ -25,6 +25,7 @@ final class SitesFilamentPlugin implements Plugin
     {
         $panel->pages([
             EditorsPage::class,
+            SiteSettingsPage::class,
         ]);
     }
 

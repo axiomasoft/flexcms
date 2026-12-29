@@ -38,16 +38,19 @@ final class VerifyDerivative
             throw new Denied('image_size', $status);
         }
         $info = @getimagesizefromstring($bytes);
-        if ($info === false || ! in_array($info['mime'], ['image/jpeg', 'image/png'], true)) {
+        if ($info === false || ! in_array($info['mime'], ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
             throw new Denied('image_type', $status);
         }
         [$w, $h] = $info;
         if ($w < 1 || $h < 1 || $w > intdiv(8000000, $h) || ($output && max($w, $h) > 960)) {
             throw new Denied('image_dimensions', $status);
         }
-        $valid = $info['mime'] === 'image/jpeg'
-            ? Internal\ImageContainer::jpeg($bytes, $output)
-            : Internal\ImageContainer::png($bytes, $output);
+        $valid = match ($info['mime']) {
+            'image/jpeg' => Internal\ImageContainer::jpeg($bytes, $output),
+            'image/png' => Internal\ImageContainer::png($bytes, $output),
+            'image/webp' => str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP',
+            'image/gif' => str_starts_with($bytes, 'GIF87a') || str_starts_with($bytes, 'GIF89a'),
+        };
         if (! $valid) {
             throw new Denied('image_metadata', $status);
         }

@@ -90,6 +90,25 @@ final class Shop extends Controller
         return response()->view('storefront::shop', ['offers' => $list->items]);
     }
 
+    public function productBySlug(Request $request, string $slug, ListOffers $offers): Response
+    {
+        $list = $offers->handle(app(SiteScope::class), app(Viewer::class), null);
+        $matched = [];
+        foreach ($list->items as $offer) {
+            if ($offer->variantId === $slug || strtolower($offer->title) === strtolower($slug)) {
+                $matched[] = $offer;
+            }
+        }
+        if ($matched === []) {
+            throw new Denied('not_found', 404);
+        }
+        if (! $request->session()->has('storefront.guest')) {
+            $request->session()->put('storefront.guest', bin2hex(random_bytes(32)));
+        }
+
+        return response()->view('storefront::shop', ['offers' => $matched, 'slug' => $slug]);
+    }
+
     public function submit(Request $request, CartAccess $access): Response
     {
         $site = app(SiteScope::class);

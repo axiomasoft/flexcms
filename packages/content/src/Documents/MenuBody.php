@@ -31,7 +31,7 @@ final readonly class MenuBody
         return new self($items);
     }
 
-    /** @return array{items: list<array<string, string>>} */
+    /** @return array{items: list<array<string, mixed>>} */
     public function toArray(): array
     {
         return [

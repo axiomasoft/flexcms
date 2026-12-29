@@ -65,7 +65,10 @@ final class ReceiveSubmission
                     parse_str($body, $input);
                     $keys = array_keys($input);
                     sort($keys);
-                    if ($keys !== ['_token', 'reply', 'text']) {
+                    if ($keys !== ['_token', 'reply', 'text'] && $keys !== ['_hp', '_token', 'reply', 'text']) {
+                        throw new Denied('input', 422);
+                    }
+                    if (array_key_exists('_hp', $input) && (! is_string($input['_hp']) || trim($input['_hp']) !== '')) {
                         throw new Denied('input', 422);
                     }
                     if (! is_string($input['_token'])
@@ -96,6 +99,14 @@ final class ReceiveSubmission
                     $receipt = (string) Str::uuid();
                     DB::table('frm_submissions')->insert($key + ['input_hash' => $hash, 'receipt' => $receipt,
                         'body' => $input['text'], 'reply' => $input['reply'], 'created_at' => now()]);
+                    event(new Events\FormSubmissionReceived(
+                        installationId: $site->installationId,
+                        siteId: $site->siteId,
+                        receipt: $receipt,
+                        pageId: $permit['page'],
+                        formId: $permit['form'],
+                        submittedAt: gmdate(DATE_ATOM),
+                    ));
 
                     return ['receipt' => $receipt];
                 }));

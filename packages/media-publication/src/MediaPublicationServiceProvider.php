@@ -40,6 +40,12 @@ final class MediaPublicationServiceProvider extends ServiceProvider
         $this->app->make('config')->set('corex-media.conversion.thumbnail', [
             'max_width' => 960, 'max_height' => 960, 'max_pixels' => 8000000, 'max_output_bytes' => 2097152,
         ]);
+        $this->app->make('config')->set('corex-media.conversion.profiles', [
+            'thumb' => ['max_width' => 400, 'max_height' => 400],
+            'medium' => ['max_width' => 960, 'max_height' => 960],
+            'large' => ['max_width' => 1920, 'max_height' => 1920],
+        ]);
+        $this->app->bind(MediaManager::class);
     }
 
     public function boot(): void

@@ -36,6 +36,16 @@ final class ContentModule extends ModuleDefinition implements WithSchema
                 Blocks\Text\Definition::class,
                 Blocks\Image\Definition::class,
                 Blocks\Link\Definition::class,
+                Blocks\Hero\Definition::class,
+                Blocks\RichText\Definition::class,
+                Blocks\FeatureGrid\Definition::class,
+                Blocks\CtaBanner\Definition::class,
+                Blocks\FaqAccordion\Definition::class,
+                Blocks\Testimonial\Definition::class,
+                Blocks\Gallery\Definition::class,
+                Blocks\Stats\Definition::class,
+                Blocks\Divider\Definition::class,
+                Blocks\Breadcrumbs\Definition::class,
             ]);
     }
 

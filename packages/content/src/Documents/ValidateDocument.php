@@ -17,9 +17,9 @@ use FlexCMS\Sites\Viewer;
  */
 final class ValidateDocument
 {
-    public const int MAX_PLACEMENTS = 32;
+    public const int MAX_PLACEMENTS = 64;
 
-    public const int MAX_DEPTH = 2;
+    public const int MAX_DEPTH = 4;
 
     /**
      * @param  array<string, array<string, mixed>>  $extraBlockSchemas  Optional additional server-known block schemas

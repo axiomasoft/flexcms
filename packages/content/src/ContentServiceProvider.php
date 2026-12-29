@@ -100,6 +100,16 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(ResolveSelection::class),
             $app->make(ContentAuthorizer::class),
         ));
+        $this->app->bind(ContentManager::class, static fn (Application $app): ContentManager => new ContentManager(
+            documents: $app->make(DocumentRepository::class),
+            createPage: $app->make(CreatePage::class),
+            createMenu: $app->make(CreateMenu::class),
+            saveDraft: $app->make(SaveDraft::class),
+            sealRevision: $app->make(SealRevision::class),
+            workspace: $app->make(PageWorkspace::class),
+        ));
+        $this->app->bind(Migration\SiteBundleExporter::class);
+        $this->app->bind(Migration\SiteBundleImporter::class);
     }
 
     public function boot(): void
@@ -116,6 +126,12 @@ final class ContentServiceProvider extends ServiceProvider
             /** @var Router $router */
             $router = $this->app->make('router');
             ContentRoutes::registerLazy($router);
+        }
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                Console\SiteExportCommand::class,
+                Console\SiteImportCommand::class,
+            ]);
         }
     }
 }

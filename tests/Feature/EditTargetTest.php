@@ -1023,8 +1023,8 @@ final class EditTargetTest extends ContentTestCase
         yield 'unknown block type' => ['unknown_block', 'unknown_block', 422];
         yield 'unknown field injected' => ['unknown_field', 'unknown_field', 422];
         yield 'forbidden slot' => ['forbidden_slot', 'forbidden_slot', 422];
-        yield 'more than 32 placements' => ['too_many_placements', 'too_many_placements', 422];
-        yield 'nesting depth > 2' => ['max_depth_exceeded', 'max_depth_exceeded', 422];
+        yield 'more than 64 placements' => ['too_many_placements', 'too_many_placements', 422];
+        yield 'nesting depth > 4' => ['max_depth_exceeded', 'max_depth_exceeded', 422];
         yield 'section cycle A->B->A' => ['section_cycle', 'section_cycle', 422];
         yield 'cross-site siteId spoof in JSON' => ['site_mismatch', 'site_mismatch', 404];
         yield 'script tag code injection in heading' => ['code_injection', 'field_out_of_range', 422];
@@ -1107,7 +1107,7 @@ final class EditTargetTest extends ContentTestCase
 
                     case 'too_many_placements':
                         $many = [];
-                        for ($i = 1; $i <= 33; $i++) {
+                        for ($i = 1; $i <= 65; $i++) {
                             $many[] = new Placement("p-{$i}", 'core.text-media', 1, 'default', null, ['heading' => "H{$i}", 'text' => "T{$i}"]);
                         }
                         $doc = new DraftDocument(1, 1, NodeKind::Page, new DocumentKey($this->siteA, 'delivery', 'ru'), 1, null, new PageBody(null, 'delivery', [], ['main' => new Slot('main', $many)]));
@@ -1115,7 +1115,9 @@ final class EditTargetTest extends ContentTestCase
                         break;
 
                     case 'max_depth_exceeded':
-                        $lvl3 = new Placement('b3', 'core.box', 1, 'default', null, ['title' => 'L3']);
+                        $lvl5 = new Placement('b5', 'core.box', 1, 'default', null, ['title' => 'L5']);
+                        $lvl4 = new Placement('b4', 'core.box', 1, 'default', null, ['title' => 'L4'], ['inner' => new Slot('inner', [$lvl5])]);
+                        $lvl3 = new Placement('b3', 'core.box', 1, 'default', null, ['title' => 'L3'], ['inner' => new Slot('inner', [$lvl4])]);
                         $lvl2 = new Placement('b2', 'core.box', 1, 'default', null, ['title' => 'L2'], ['inner' => new Slot('inner', [$lvl3])]);
                         $lvl1 = new Placement('b1', 'core.box', 1, 'default', null, ['title' => 'L1'], ['inner' => new Slot('inner', [$lvl2])]);
                         $doc = new DraftDocument(1, 1, NodeKind::Page, new DocumentKey($this->siteA, 'delivery', 'ru'), 1, null, new PageBody(null, 'delivery', [], ['main' => new Slot('main', [$lvl1])]));
