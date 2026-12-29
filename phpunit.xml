@@ -12,6 +12,9 @@
             <directory>tests/Unit</directory>
             <directory>packages/chat/tests/Unit</directory>
         </testsuite>
+        <testsuite name="core-unit">
+            <directory>tests/Unit/Core</directory>
+        </testsuite>
         <testsuite name="arch">
             <directory>tests/Arch</directory>
         </testsuite>
@@ -64,10 +67,13 @@
     <source>
         <include>
             <directory>app</directory>
+            <directory>core</directory>
             <directory>installer/src</directory>
             <directory>packages</directory>
         </include>
         <exclude>
+            <directory>core/*/database/migrations</directory>
+            <directory>core/*/tests</directory>
             <directory>packages/*/database/migrations</directory>
             <directory>packages/*/tests</directory>
         </exclude>

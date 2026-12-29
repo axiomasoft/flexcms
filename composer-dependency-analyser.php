@@ -80,6 +80,19 @@ return $config
         'chatom/webhooks',
         'corex/panels',
     ], [ErrorType::UNUSED_DEPENDENCY])
+    // Newly absorbed Tier-1 packages verified by tests/Unit/Core/ before P02-P08 host wiring.
+    ->ignoreErrorsOnPackages([
+        'corex/operations',
+        'corex/scheduler',
+        'corex/search',
+        'corex/tools',
+        'corex/workflow',
+    ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
+    // Optional Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
+    ->ignoreErrorsOnPaths([
+        __DIR__.'/core/search-meilisearch/src/Internal/MeilisearchIndexAdapter.php',
+        __DIR__.'/core/search-meilisearch/src/Laravel/MeilisearchDriverFactory.php',
+    ], [ErrorType::UNKNOWN_CLASS])
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([
         __DIR__.'/tests',

@@ -39,9 +39,11 @@ return static function (RectorConfig $rectorConfig): void {
 
     PackmanRectorSet::configure($rectorConfig, [
         __DIR__.'/*/database/migrations/*',
+        __DIR__.'/core/*/database/migrations/*',
         __DIR__.'/packages/*/database/migrations/*',
         __DIR__.'/tools/release/module/migrations/*',
         __DIR__.'/*/tests/Fixtures/*',
+        __DIR__.'/core/*/tests/Fixtures/*',
         __DIR__.'/packages/*/tests/Fixtures/*',
         __DIR__.'/tests/Fixtures/*',
         __DIR__.'/tests/Feature/Schema/Fixtures/*',

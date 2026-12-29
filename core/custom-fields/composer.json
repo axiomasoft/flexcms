@@ -1,0 +1,87 @@
+{
+    "name": "corex/custom-fields",
+    "description": "Versioned custom field schemas, typed values and PostgreSQL storage for CoreX.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "ext-filter": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "php": ">=8.5 <8.7",
+        "corex/core": "^2.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0",
+        "psr/clock": "^1.0",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1.1",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "CoreX\\CustomFields\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CoreX\\CustomFields\\Tests\\": "tests/"
+        },
+        "files": [
+            "tests/helpers.php"
+        ]
+    },
+    "extra": {
+        "corex": {
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable"
+        },
+        "laravel": {
+            "providers": [
+                "CoreX\\CustomFields\\CustomFieldsServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable",
+            "profile": "laravel-package",
+            "error-prefix": "custom-fields",
+            "owns": [
+                "Errors",
+                "Internal",
+                "Laravel",
+                "Query",
+                "Schemas",
+                "Types",
+                "Values"
+            ]
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../core",
+            "options": {
+                "versions": {
+                    "corex/core": "2.0.x-dev"
+                },
+                "reference": "config"
+            }
+        }
+    ],
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require-dev": {
+        "mockery/mockery": "^1.6",
+        "orchestra/testbench": "^11.3",
+        "orchestra/testbench-core": "^11.5",
+        "symfony/process": "^7.2|^8.0"
+    },
+    "suggest": {
+        "ext-pdo_pgsql": "Direct DDL sessions for queued schema operations on PostgreSQL connections."
+    }
+}

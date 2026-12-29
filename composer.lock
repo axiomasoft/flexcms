@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "52c8f625e7f9c9865ece5067193d435e",
+    "content-hash": "bbf88ff75efe2bf8e1fcdbb8d0592854",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -76,7 +76,7 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/azguard/packages/core",
+                "url": "extra/vendors/azguard/packages/core",
                 "reference": "dea6647f0ac9a78662e5a29b9a816aa369b63f1f"
             },
             "require": {
@@ -178,7 +178,7 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/azguard/packages/filament",
+                "url": "extra/vendors/azguard/packages/filament",
                 "reference": "84479b18cb532d3da9764b9c0d47842de5893e18"
             },
             "require": {
@@ -527,7 +527,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/attachments",
+                "url": "extra/vendors/chatom/packages/attachments",
                 "reference": "020d7fec59a167cd1bb12aae20d4312c46bb3adb"
             },
             "require": {
@@ -645,8 +645,8 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/core",
-                "reference": "289a8e3374c73e5ab1aeecec249af9a97162d498"
+                "url": "extra/vendors/chatom/packages/core",
+                "reference": "e7678c1874506dd330bb6540758eb1c642c954c2"
             },
             "require": {
                 "ext-filter": "*",
@@ -727,7 +727,8 @@
                         "Storage",
                         "Support",
                         "Telemetry"
-                    ]
+                    ],
+                    "error-prefix": "chatom"
                 },
                 "laravel": {
                     "providers": [
@@ -880,7 +881,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/forum",
+                "url": "extra/vendors/chatom/packages/forum",
                 "reference": "5a000aedcc3641d38d0e391f8d254f778f912b5a"
             },
             "require": {
@@ -1016,7 +1017,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/poll",
+                "url": "extra/vendors/chatom/packages/poll",
                 "reference": "4a4796155b3c6f09c3b6a02a65088bd45c4de6ec"
             },
             "require": {
@@ -1114,7 +1115,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/voice-message",
+                "url": "extra/vendors/chatom/packages/voice-message",
                 "reference": "6a21b414cc571488083656b8e2fb295ea4760c9c"
             },
             "require": {
@@ -1215,7 +1216,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/chatom/packages/webhooks",
+                "url": "extra/vendors/chatom/packages/webhooks",
                 "reference": "8243e13aead4a53a659df3c7288857cc1633efea"
             },
             "require": {
@@ -2130,8 +2131,8 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/packages/access",
-                "reference": "5fef6c2aac8330ecfdb9665397d473b0eeb1f66f"
+                "url": "core/access",
+                "reference": "a8edda9f25f68be4eb2e80448e113b5220385792"
             },
             "require": {
                 "azguard/core": "^2.0",
@@ -2153,7 +2154,6 @@
                 "mockery/mockery": "^1.6",
                 "orchestra/testbench": "^11.3",
                 "orchestra/testbench-core": "^11.5",
-                "pestphp/pest": "^5.2",
                 "phpunit/phpunit": "^13.3",
                 "symfony/process": "^7.2|^8.0"
             },
@@ -2209,15 +2209,6 @@
                 }
             },
             "scripts": {
-                "test": [
-                    "pest --exclude-group=pg"
-                ],
-                "test:pg": [
-                    "pest --group=pg"
-                ],
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/access/phpstan.neon --memory-limit=2G --no-progress"
-                ],
                 "lint": [
                     "pint"
                 ],
@@ -2251,8 +2242,8 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/packages/chat",
-                "reference": "e045b94454812b3b7270bf145c33df27e54ecf34"
+                "url": "core/chat",
+                "reference": "dc99bb8acc10bc63f0d888d58bde40e41a84b53b"
             },
             "require": {
                 "chatom/attachments": "^1.0",
@@ -2332,8 +2323,8 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/packages/core",
-                "reference": "1e9e9bca5c90bce404d0b6069be0a51bf92a0034"
+                "url": "core/core",
+                "reference": "3ad00e7ac50bfdfc8bc25bd2466474aaff0551a2"
             },
             "require": {
                 "ext-ctype": "*",
@@ -2442,23 +2433,6 @@
                     "tests/Release/octane-consumer/LifecycleServiceProvider.php"
                 ]
             },
-            "scripts": {
-                "test": [
-                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg"
-                ],
-                "test:pg": [
-                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --group=pg"
-                ],
-                "test:coverage": [
-                    "XDEBUG_MODE=coverage ../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg --coverage --min=80"
-                ],
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/core/phpstan.neon --memory-limit=2G --no-progress"
-                ],
-                "lint:check": [
-                    "../../vendor/bin/pint --test"
-                ]
-            },
             "license": [
                 "MIT"
             ],
@@ -2488,8 +2462,8 @@
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/packages/media",
-                "reference": "ee73c213f6db57564f7523be679ac76f126cfdef"
+                "url": "core/media",
+                "reference": "1bd7ab66b6dd9b619c5446df3fa2ff62d682fbc8"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2508,8 +2482,7 @@
                 "laravel/pint": "^1.32",
                 "mockery/mockery": "^1.6",
                 "orchestra/testbench": "^11.3",
-                "orchestra/testbench-core": "^11.5",
-                "pestphp/pest": "^5.2"
+                "orchestra/testbench-core": "^11.5"
             },
             "suggest": {
                 "ext-gd": "Enables the optional bounded PNG/JPEG thumbnail driver."
@@ -2559,18 +2532,6 @@
                 }
             },
             "scripts": {
-                "test": [
-                    "pest --exclude-group=pg"
-                ],
-                "test:pg": [
-                    "pest --group=pg"
-                ],
-                "test:coverage": [
-                    "pest --exclude-group=pg --coverage --min=80"
-                ],
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/media/phpstan.neon --memory-limit=2G --no-progress"
-                ],
                 "lint:check": [
                     "pint --test"
                 ]
@@ -2585,12 +2546,118 @@
             }
         },
         {
+            "name": "corex/operations",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/operations",
+                "reference": "e25efd88c7082568e39975fe69b9a7d1cff0e1f0"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "ext-filter": "*",
+                "ext-mbstring": "*",
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/validation": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "symfony/http-kernel": "^7.2|^8.0"
+            },
+            "require-dev": {
+                "corex/webhooks": "^2.0",
+                "ext-curl": "*",
+                "ext-openssl": "*",
+                "ext-pcntl": "*",
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "opis/json-schema": "^2.4.1",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpunit/phpunit": "^12.0|^13.0"
+            },
+            "suggest": {
+                "ext-curl": "Optional webhook transport; missing curl returns capability_unavailable.",
+                "opis/json-schema": "2.4.1 — bounded offline tool-schema/1 validation adapter"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "laravel": {
+                    "providers": []
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "operations",
+                    "owns": [
+                        "Authorization",
+                        "Bulk",
+                        "Cost",
+                        "Definition",
+                        "Errors",
+                        "Idempotency",
+                        "Internal",
+                        "Invocation",
+                        "Laravel",
+                        "Metadata",
+                        "OpenApi",
+                        "Pagination",
+                        "Testing",
+                        "Validation",
+                        "Versioning"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Operations\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Operations\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint:check": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Opt-in module operation dispatch, trusted context contracts and OpenAPI projection for Laravel.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "corex/panels",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/packages/panels",
-                "reference": "3e9560801733e4f558c3e227393b856143a958aa"
+                "url": "core/panels",
+                "reference": "107794cf90d9ef76eaa4e059416b531aeab08a36"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2609,7 +2676,6 @@
                 "orchestra/testbench": "^11.3",
                 "orchestra/testbench-core": "^11.5",
                 "packman/schema": "^0.1",
-                "pestphp/pest": "^5.2",
                 "psr/clock": "^1.0"
             },
             "type": "library",
@@ -2649,15 +2715,6 @@
                 }
             },
             "scripts": {
-                "test": [
-                    "pest"
-                ],
-                "test:coverage": [
-                    "pest --coverage --min=80"
-                ],
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/panels/phpstan.neon --memory-limit=2G --no-progress"
-                ],
                 "lint:check": [
                     "pint --test"
                 ]
@@ -2666,6 +2723,340 @@
                 "MIT"
             ],
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/scheduler",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/scheduler",
+                "reference": "318cbe5e2ab53ace42ea55b89ab48cb22e2809ea"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "ext-pdo": "*",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Scheduler\\SchedulerServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "CoreX\\Scheduler\\SchedulerModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "scheduler",
+                    "owns": [
+                        "Internal",
+                        "Laravel",
+                        "Testing"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Scheduler\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Scheduler\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/search",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/search",
+                "reference": "96a363d7494da334268b168b36c5006b2b8004c6"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "ext-filter": "*",
+                "ext-openssl": "*",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpunit/phpunit": "^13.3"
+            },
+            "suggest": {
+                "corex/custom-fields": "Optional custom fields search projection integration",
+                "corex/intl": "Optional localized search projection integration"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Search\\SearchServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "search",
+                    "owns": [
+                        "Errors",
+                        "Exceptions",
+                        "Index",
+                        "Internal",
+                        "Lane",
+                        "Laravel",
+                        "Postgres",
+                        "Projection",
+                        "Query",
+                        "Rebuild",
+                        "Testing"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Search\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Search\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Authorized search queries, owner projections and durable index generations for CoreX.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/tools",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/tools",
+                "reference": "1775e070ef1d0c0cf62f19a71dd4b3f450cf1b62"
+            },
+            "require": {
+                "composer-runtime-api": "^2.1",
+                "corex/core": "^2.0",
+                "corex/operations": "^2.0",
+                "ext-filter": "*",
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/validation": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "php": ">=8.5 <8.7",
+                "symfony/http-kernel": "^7.2|^8.0"
+            },
+            "require-dev": {
+                "corex/import-export": "^2.0",
+                "ext-curl": "*",
+                "ext-openssl": "*",
+                "ext-pcntl": "*",
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "opis/json-schema": "^2.4.1",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "packman/schema": "^0.1",
+                "phpunit/phpunit": "^12.0|^13.0",
+                "psr/clock": "^1.0",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "corex/import-export": "Optional bounded import/export adapter for durable bulk operations",
+                "ext-curl": "Optional webhook transport; missing curl returns capability_unavailable.",
+                "opis/json-schema": "2.4.1 — bounded offline tool-schema/1 validation adapter"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Tools\\ToolsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "tools",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Errors",
+                        "Internal",
+                        "Mcp"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Tools\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Tools\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint:check": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/workflow",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/workflow",
+                "reference": "d62bcc75fa687ef73b4d25348bd8d5a16457d824"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "ext-filter": "*",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Workflow\\WorkflowServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "CoreX\\Workflow\\WorkflowModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "workflow",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Enums",
+                        "Execution",
+                        "Internal",
+                        "Laravel"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Workflow\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Workflow\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Optional durable workflow engine binding for CoreX modules.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -3643,7 +4034,7 @@
         },
         {
             "name": "flexcms/chat",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/chat",
@@ -3695,7 +4086,7 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
@@ -3738,7 +4129,7 @@
         },
         {
             "name": "flexcms/delivery",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/delivery",
@@ -3775,7 +4166,7 @@
         },
         {
             "name": "flexcms/extensions",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/extensions",
@@ -3816,7 +4207,7 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
@@ -3857,7 +4248,7 @@
         },
         {
             "name": "flexcms/installer",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "installer",
@@ -3883,7 +4274,7 @@
         },
         {
             "name": "flexcms/media-publication",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/media-publication",
@@ -3924,7 +4315,7 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
@@ -3971,7 +4362,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -4008,7 +4399,7 @@
         },
         {
             "name": "flexcms/sites",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/sites",
@@ -4050,7 +4441,7 @@
         },
         {
             "name": "flexstore/storefront",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/storefront",
@@ -6684,7 +7075,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/core",
+                "url": "extra/vendors/packman/packages/core",
                 "reference": "30f22ea00e1e0aedde733e6abdbb259fec4cdaca"
             },
             "require": {
@@ -6764,7 +7155,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/filament",
+                "url": "extra/vendors/packman/packages/filament",
                 "reference": "7024e3ad005f447b4bdf75aeeec1610053ca8042"
             },
             "require": {
@@ -6818,7 +7209,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/modules",
+                "url": "extra/vendors/packman/packages/modules",
                 "reference": "fd6f5fbf98de978dc4ce6f56a1a45a8401ea01cb"
             },
             "require": {
@@ -6880,7 +7271,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/panels",
+                "url": "extra/vendors/packman/packages/panels",
                 "reference": "99ea2437370e597aeb76c75b611d919175363e54"
             },
             "require": {
@@ -6937,7 +7328,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/plugins",
+                "url": "extra/vendors/packman/packages/plugins",
                 "reference": "7f30735f3bf5a4deea8d66d9c6e5382dd413d6c1"
             },
             "require": {
@@ -6995,7 +7386,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/schema",
+                "url": "extra/vendors/packman/packages/schema",
                 "reference": "d7d934e94294894d99ab3f23c1c9108b97c2e8b7"
             },
             "require": {
@@ -8295,7 +8686,7 @@
         },
         {
             "name": "studio/pickup",
-            "version": "dev-refactor/v3-corex-embedded-cms-api",
+            "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/studio-pickup",
@@ -11337,7 +11728,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/vaulter/packages/core",
+                "url": "extra/vendors/vaulter/packages/core",
                 "reference": "9ad62072dab532d0cfbfb25724cd6b864ddf7fc7"
             },
             "require": {
@@ -11442,7 +11833,7 @@
             "version": "1.0.0",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/vaulter/packages/media",
+                "url": "extra/vendors/vaulter/packages/media",
                 "reference": "e492de2a5ceeaf63bbc3379415d1834b7bf4d8e3"
             },
             "require": {
@@ -13308,7 +13699,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/devtools",
+                "url": "extra/vendors/packman/packages/devtools",
                 "reference": "18d0568587758f67e956b3c4750c71fce504dc79"
             },
             "require": {
@@ -13368,7 +13759,7 @@
             "version": "0.1.4",
             "dist": {
                 "type": "path",
-                "url": "extra/corex/extra/vendors/packman/packages/testkit",
+                "url": "extra/vendors/packman/packages/testkit",
                 "reference": "afe05daaae4cdbd3899e2d5e993197c1fe5bc0b5"
             },
             "require": {
@@ -15941,5 +16332,5 @@
         "ext-zip": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

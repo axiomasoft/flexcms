@@ -1,0 +1,75 @@
+{
+    "name": "corex/scheduler",
+    "description": "Durable tenant-local scheduling of one-shot work for CoreX.",
+    "type": "packman-module",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "corex/core": "^2.0",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0",
+        "psr/clock": "^1.0",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1.1",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "CoreX\\Scheduler\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CoreX\\Scheduler\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "corex": {
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable"
+        },
+        "laravel": {
+            "providers": [
+                "CoreX\\Scheduler\\SchedulerServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        },
+        "packman": {
+            "module": "CoreX\\Scheduler\\SchedulerModule",
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable",
+            "profile": "modular-platform",
+            "error-prefix": "scheduler",
+            "owns": [
+                "Internal",
+                "Laravel",
+                "Testing"
+            ]
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../core",
+            "options": {
+                "versions": {
+                    "corex/core": "2.0.x-dev"
+                },
+                "reference": "config"
+            }
+        }
+    ],
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require-dev": {
+        "ext-pdo": "*",
+        "orchestra/testbench": "^11.3",
+        "orchestra/testbench-core": "^11.5"
+    }
+}

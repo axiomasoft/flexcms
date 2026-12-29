@@ -1,0 +1,78 @@
+{
+    "name": "corex/workflow",
+    "description": "Optional durable workflow engine binding for CoreX modules.",
+    "type": "packman-module",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-filter": "*",
+        "corex/core": "^2.0",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1.1",
+        "packman/schema": "^0.1",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0",
+        "psr/clock": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "CoreX\\Workflow\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "CoreX\\Workflow\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "corex": {
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable"
+        },
+        "laravel": {
+            "providers": [
+                "CoreX\\Workflow\\WorkflowServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        },
+        "packman": {
+            "module": "CoreX\\Workflow\\WorkflowModule",
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable",
+            "profile": "modular-platform",
+            "error-prefix": "workflow",
+            "owns": [
+                "Contracts",
+                "Data",
+                "Enums",
+                "Execution",
+                "Internal",
+                "Laravel"
+            ]
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../core",
+            "options": {
+                "versions": {
+                    "corex/core": "2.0.x-dev"
+                },
+                "reference": "config"
+            }
+        }
+    ],
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require-dev": {
+        "orchestra/testbench": "^11.3",
+        "orchestra/testbench-core": "^11.5",
+        "mockery/mockery": "^1.6"
+    }
+}

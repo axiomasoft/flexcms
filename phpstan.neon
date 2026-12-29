@@ -42,6 +42,7 @@ parameters:
         - tests/Unit
         - tools/qa
     excludePaths:
+        - 'core/*/database/migrations/**'
         - '**/database/migrations/**'
         - '**/Fixtures/**'
         - '**/Generated/**'

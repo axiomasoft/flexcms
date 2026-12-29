@@ -1,5 +1,5 @@
-.PHONY: help qa lint lint-fix analyse deps blade-check theme-check \
-        test-unit test-arch test-templates test-filament test-pg \
+.PHONY: help qa lint lint-fix analyse deps blade-check theme-check vendor-verify \
+        test-unit test-core-unit test-arch test-templates test-filament test-pg \
         bench release-check ci-pins
 
 COMPOSER ?= composer
@@ -34,8 +34,14 @@ blade-check: ## Validate Blade compilation, security rules, and TemplateGuard
 theme-check: ## Verify generated theme token manifests
 	$(PHP) tools/release/build-theme-tokens.php --source-root=.
 
+vendor-verify: ## Verify read-only vendor SHA-256 digests against extra/manifest.json
+	$(COMPOSER) vendor:verify
+
 test-unit: ## Run unit test suite
 	$(COMPOSER) test:unit
+
+test-core-unit: ## Run core package unit smoke test suite
+	$(COMPOSER) test:core-unit
 
 test-arch: ## Run architecture boundary test suite
 	$(COMPOSER) test:arch

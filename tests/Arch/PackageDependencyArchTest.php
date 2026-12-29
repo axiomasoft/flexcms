@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +47,45 @@ final class PackageDependencyArchTest extends TestCase
         'Commerz\\',
         'Studio\\Pickup\\',
         'FlexCMS\\Chat\\',
+    ];
+
+    /** @var list<string> */
+    private const array FORBIDDEN_TIER1_CORE_PREFIXES = [
+        'FlexCMS\\',
+        'FlexStore\\',
+        'FlexChat\\',
+        'App\\',
+        'Studio\\',
+    ];
+
+    /** @var list<string> */
+    private const array EXPECTED_TIER1_CORE_PACKAGES = [
+        'core',
+        'access',
+        'media',
+        'custom-fields',
+        'intl',
+        'search',
+        'search-meilisearch',
+        'notifications',
+        'webhooks',
+        'import-export',
+        'scheduler',
+        'workflow',
+        'tenancy',
+        'panels',
+        'operations',
+        'tools',
+        'chat',
+    ];
+
+    /** @var list<string> */
+    private const array FORBIDDEN_VENDOR_PREFIXES = [
+        'CoreX\\',
+        'FlexCMS\\',
+        'FlexStore\\',
+        'FlexChat\\',
+        'App\\',
     ];
 
     public function test_package_dependency_graph_is_acyclic_and_respects_layer_boundaries(): void
@@ -142,6 +182,114 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         self::assertSame([], array_values(array_unique($violations)), 'installer/src and delivery/src/Trust must remain framework-free.');
+    }
+
+    public function test_core_packages_have_zero_upward_imports_and_respect_tier1_boundary(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $violations = [];
+        $scanned = [];
+
+        $coreDirs = glob($root.'/core/*', GLOB_ONLYDIR);
+        foreach ($coreDirs !== false ? $coreDirs : [] as $dir) {
+            $pkg = basename($dir);
+            $src = $dir.'/src';
+            if (! is_dir($src)) {
+                continue;
+            }
+            $scanned[] = $pkg;
+
+            foreach (self::phpFiles($src) as $file) {
+                $rel = substr($file, strlen($root) + 1);
+                $source = (string) file_get_contents($file);
+                array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, self::FORBIDDEN_TIER1_CORE_PREFIXES));
+            }
+        }
+
+        sort($scanned);
+        $expected = self::EXPECTED_TIER1_CORE_PACKAGES;
+        sort($expected);
+        self::assertSame($expected, $scanned, 'core/* must contain exactly the 16 target CoreX packages plus temporary chat.');
+        self::assertSame([], array_values(array_unique($violations)), 'core/* packages must not import FlexCMS\\*, FlexStore\\*, FlexChat\\*, App\\*, or Studio\\*.');
+    }
+
+    public function test_core_boundary_guard_rejects_upward_imports(): void
+    {
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $samples = [
+            'FlexCMS\\Content\\Document',
+            'FlexStore\\Core\\Order',
+            'FlexChat\\Room',
+            'App\\Models\\User',
+        ];
+
+        foreach ($samples as $fqcn) {
+            $source = "<?php\nuse {$fqcn};\nfinal class Bad { public function x(): void { new \\{$fqcn}(); } }\n";
+            $violations = self::findForbiddenImports($parser, $finder, $source, 'synthetic.php', self::FORBIDDEN_TIER1_CORE_PREFIXES);
+            self::assertNotEmpty($violations, "Expected Tier-1 boundary guard to reject {$fqcn}.");
+        }
+    }
+
+    public function test_extra_vendors_have_zero_platform_imports(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+        $violations = [];
+        $patterns = [
+            $root.'/extra/vendors/*/packages/*/src',
+            $root.'/extra/vendors/tenant/php/*/src',
+        ];
+
+        $scannedDirs = 0;
+        foreach ($patterns as $pattern) {
+            $dirs = glob($pattern, GLOB_ONLYDIR);
+            foreach ($dirs !== false ? $dirs : [] as $src) {
+                $scannedDirs++;
+                foreach (self::phpFiles($src) as $file) {
+                    $rel = substr($file, strlen($root) + 1);
+                    $source = (string) file_get_contents($file);
+                    array_push($violations, ...self::findForbiddenImports($parser, $finder, $source, $rel, self::FORBIDDEN_VENDOR_PREFIXES));
+                }
+            }
+        }
+
+        self::assertGreaterThan(0, $scannedDirs, 'Expected read-only vendor source directories to be scanned.');
+        self::assertSame([], array_values(array_unique($violations)), 'extra/vendors/* must not import CoreX\\*, FlexCMS\\*, FlexStore\\*, FlexChat\\*, or App\\*.');
+    }
+
+    /**
+     * @param  list<string>  $forbiddenPrefixes
+     * @return list<string>
+     */
+    private static function findForbiddenImports(
+        Parser $parser,
+        NodeFinder $finder,
+        string $source,
+        string $label,
+        array $forbiddenPrefixes,
+    ): array {
+        $ast = $parser->parse($source);
+        if ($ast === null) {
+            return [];
+        }
+        $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
+        $violations = [];
+
+        foreach ($finder->findInstanceOf($nodes, Node\Name\FullyQualified::class) as $nameNode) {
+            $fqcn = $nameNode->toString();
+            foreach ($forbiddenPrefixes as $prefix) {
+                if (str_starts_with($fqcn, $prefix)) {
+                    $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    break;
+                }
+            }
+        }
+
+        return $violations;
     }
 
     private static function ownerOf(string $fqcn): ?string
