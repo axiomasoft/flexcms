@@ -13,11 +13,11 @@ for profile in cms store studio; do
     docker run --rm -v "$PWD:/repo:ro" -v "$work/dist:/dist:ro" -v "$work/$profile:/app" \
         -e PROFILE="$profile" -e OWNER="$(id -u):$(id -g)" -w /app flexcms-t01:p1 sh -ec '
         php /repo/tools/release/preflight.php
-        cp /repo/profiles/"$PROFILE"/composer.* .
+        cp /repo/editions/"$PROFILE"/composer.* .
         composer validate --no-plugins --no-check-publish
         composer install --prefer-dist --no-dev --no-plugins --no-scripts --no-progress --no-interaction
         composer check-platform-reqs --no-dev
         sh /repo/tools/release/boot.sh
         chown -R "$OWNER" public bootstrap/cache'
-    python3 tools/release/artifact.py "$work/$profile" "$work/theme" "$work/profiles"
+    python3 tools/release/artifact.py "$work/$profile" "$work/theme" "$work/editions"
 done

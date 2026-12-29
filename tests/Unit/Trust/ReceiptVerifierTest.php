@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Trust;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\InstallationIdentity;
-use FlexCMS\Delivery\Trust\Data\TrustKey;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
-use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
-use FlexCMS\Delivery\Trust\Data\VerifiedReceipt;
-use FlexCMS\Delivery\Trust\EnvelopeVerifier;
-use FlexCMS\Delivery\Trust\ReceiptVerifier;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\InstallationIdentity;
+use FlexCMS\Trust\Verify\Data\TrustKey;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
+use FlexCMS\Trust\Verify\Data\VerificationPurpose;
+use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
+use FlexCMS\Trust\Verify\EnvelopeVerifier;
+use FlexCMS\Trust\Verify\ReceiptVerifier;
+use FlexCMS\Trust\Verify\TrustException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

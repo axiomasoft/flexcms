@@ -16,14 +16,16 @@ final class PackageDependencyArchTest extends TestCase
 {
     /** @var array<string, string> */
     private const array NAMESPACE_OWNERS = [
-        'FlexCMS\\Sites\\' => 'sites',
+        'FlexCMS\\Site\\' => 'site',
+        'FlexCMS\\Trust\\' => 'trust',
+        'FlexCMS\\Setup\\' => 'setup',
+        'FlexCMS\\System\\' => 'system',
         'FlexCMS\\Render\\' => 'render',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
         'FlexCMS\\MediaPublication\\' => 'media-publication',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
-        'FlexCMS\\Delivery\\' => 'delivery',
         'FlexStore\\Storefront\\' => 'storefront',
         'Studio\\Pickup\\' => 'studio-pickup',
         'FlexCMS\\Chat\\' => 'chat',
@@ -31,14 +33,16 @@ final class PackageDependencyArchTest extends TestCase
 
     /** @var list<string> */
     private const array CMS_CORE_PACKAGES = [
-        'sites',
+        'site',
+        'trust',
+        'setup',
+        'system',
         'render',
         'content',
         'publication',
         'media-publication',
         'forms',
         'extensions',
-        'delivery',
     ];
 
     /** @var list<string> */
@@ -154,18 +158,18 @@ final class PackageDependencyArchTest extends TestCase
         self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));
     }
 
-    public function test_installer_and_delivery_trust_have_zero_framework_imports(): void
+    public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void
     {
         $root = dirname(__DIR__, 2);
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
         $violations = [];
+        $scanned = 0;
 
-        foreach ([$root.'/installer/src', $root.'/packages/delivery/src/Trust'] as $dir) {
-            if (! is_dir($dir)) {
-                continue;
-            }
+        foreach ([$root.'/bootstrapper/src', $root.'/packages/trust/src/Verify'] as $dir) {
+            self::assertDirectoryExists($dir);
             foreach (self::phpFiles($dir) as $file) {
+                $scanned++;
                 $rel = substr($file, strlen($root) + 1);
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
@@ -182,7 +186,8 @@ final class PackageDependencyArchTest extends TestCase
             }
         }
 
-        self::assertSame([], array_values(array_unique($violations)), 'installer/src and delivery/src/Trust must remain framework-free.');
+        self::assertGreaterThan(0, $scanned);
+        self::assertSame([], array_values(array_unique($violations)), 'bootstrapper/src and packages/trust/src/Verify must remain framework-free.');
     }
 
     public function test_core_packages_have_zero_upward_imports_and_respect_tier1_boundary(): void

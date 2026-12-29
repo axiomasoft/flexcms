@@ -27,7 +27,7 @@ for profile in cms store; do
     done
 done
 [[ $(git rev-parse HEAD) = "$product" && -z $(git status --porcelain) ]]
-git archive "$product" profiles/{workspace,origins,locks,providers,writers,theme}.json profiles/repository.sha256 |
+git archive "$product" config/platform/{workspace,origins,locks,providers,writers,theme}.json config/platform/repository.sha256 |
     tar -xf - -C "$work"
 printf '%s\n' "$product" > "$work/product.sha"
 printf '%s\n' "$previous" > "$work/previous/product.sha"

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlexStore\Storefront\Health;
 
 use Commerz\Schema\TableNames;
-use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
+use FlexCMS\System\Release\Contracts\HealthProbeContributor;
 use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;

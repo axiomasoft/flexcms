@@ -6,16 +6,16 @@ namespace FlexStore\Storefront\Installation;
 
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
-use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
-use FlexCMS\Delivery\Installation\InstallFailure;
-use FlexCMS\Delivery\Installation\InstallPlan;
-use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Setup\Contracts\SetupStepContributor;
+use FlexCMS\Setup\InstallFailure;
+use FlexCMS\Setup\InstallPlan;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteDataContext;
 use FlexCMS\Sites\Installation\VerifiedInstall;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\System\Contracts\InstallationMarkerReader;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use FlexStore\Storefront\Data\DemoRefs;
 use Illuminate\Database\RecordsNotFoundException;
@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /** Store-only tail of the verified installation. Delivery owns the journal. */
-final readonly class StorefrontInstallStep implements InstallStepContributor
+final readonly class StorefrontInstallStep implements SetupStepContributor
 {
     public function __construct(private SeedDemo $seed, private StoreBinding $binding) {}
 

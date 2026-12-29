@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
-use FlexCMS\Delivery\Schema\SchemaComposition;
+use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexStore\Storefront\SchemaSets;
 
 require __DIR__.'/CompileProfile.php';
 require_once __DIR__.'/LocalAutoload.php';
 
-$workspace = (new ReadWorkspace)->read(__DIR__.'/../../profiles/workspace.json');
+$workspace = (new ReadWorkspace)->read(__DIR__.'/../../config/platform/workspace.json');
 $cwd = getcwd();
 if ($cwd === false) {
     throw new \RuntimeException('missing cwd');
@@ -48,9 +48,9 @@ $copyTree = static function (string $source, string $dest) use (&$copyTree): voi
     }
 };
 foreach (['src', 'database'] as $sub) {
-    $copyTree(__DIR__."/../../packages/delivery/$sub", "packages/delivery/$sub");
+    $copyTree(__DIR__."/../../packages/system/$sub", "packages/system/$sub");
 }
-$copyTree(__DIR__.'/../../packages/sites', 'packages/sites');
+$copyTree(__DIR__.'/../../packages/site', 'packages/site');
 if ($plan->profile === 'store') {
     foreach (['src', 'database', 'routes', 'views', 'config', 'blocks'] as $part) {
         $copyTree(__DIR__."/../../packages/storefront/$part", "packages/storefront/$part");
@@ -65,18 +65,18 @@ foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
 }
 LocalAutoload::write($cwd);
 LocalAutoload::register($cwd);
-if (! is_dir('profiles')) {
-    mkdir('profiles', 0755, true);
+if (! is_dir('config/platform')) {
+    mkdir('config/platform', 0755, true);
 }
-copy(__DIR__.'/../../profiles/schema-map.json', 'profiles/schema-map.json');
+copy(__DIR__.'/../../config/platform/schema-map.json', 'config/platform/schema-map.json');
 if ($plan->profile === 'store') {
     /** @var array<string, mixed> $baseSchemaMap */
-    $baseSchemaMap = readJson('profiles/schema-map.json');
+    $baseSchemaMap = readJson('config/platform/schema-map.json');
     /** @var array<string, mixed> $storeDelta */
     $storeDelta = readJson(__DIR__.'/../../packages/storefront/schema-delta.json');
     $map = SchemaSets::extend($baseSchemaMap, $storeDelta);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
+    check(file_put_contents('config/platform/schema-map.json', $bytes) === strlen($bytes), 'write Storefront schema');
     $plan = new ProfileBootPlan(
         profile: $plan->profile,
         providers: $plan->providers,
@@ -112,10 +112,10 @@ if ($current || ($argv[2] ?? null) === '--with-schema-modules') {
     check(! array_key_exists($name, $modules), "duplicate module $name");
     $modules[$name] = DeclarativeBlockModule::class;
     /** @var array<string, mixed> $currentSchemaMap */
-    $currentSchemaMap = readJson('profiles/schema-map.json');
+    $currentSchemaMap = readJson('config/platform/schema-map.json');
     $map = SchemaComposition::build($currentSchemaMap, $plan->profile, $cwd, SchemaComposition::CURRENT);
     $bytes = json_encode($map, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-    check(file_put_contents('profiles/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
+    check(file_put_contents('config/platform/schema-map.json', $bytes) === strlen($bytes), 'write composed schema');
     $plan = new ProfileBootPlan(
         profile: $plan->profile,
         providers: $plan->providers,

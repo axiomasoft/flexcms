@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions\Filament;
 
 use CoreX\Access\Contracts\AccessChecker;
-use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Extensions\Access;
 use FlexCMS\Extensions\Catalog;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
@@ -16,6 +15,7 @@ use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Tests\Unit\Trust;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
-use FlexCMS\Delivery\Trust\Data\TrustKey;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
-use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
-use FlexCMS\Delivery\Trust\Data\VerifiedManifest;
-use FlexCMS\Delivery\Trust\EnvelopeVerifier;
-use FlexCMS\Delivery\Trust\ReleaseVerifier;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
+use FlexCMS\Trust\Verify\Data\TrustKey;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
+use FlexCMS\Trust\Verify\Data\VerificationPurpose;
+use FlexCMS\Trust\Verify\Data\VerifiedManifest;
+use FlexCMS\Trust\Verify\EnvelopeVerifier;
+use FlexCMS\Trust\Verify\ReleaseVerifier;
+use FlexCMS\Trust\Verify\TrustException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

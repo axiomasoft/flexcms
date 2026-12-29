@@ -14,9 +14,12 @@ final class LocalAutoload
 {
     /** @var array<string, string> */
     private const array KNOWN_PREFIXES = [
-        'FlexCMS\\Delivery\\Bootstrap\\' => 'installer/src/',
-        'FlexCMS\\Delivery\\' => 'packages/delivery/src/',
-        'FlexCMS\\Sites\\' => 'packages/sites/src/',
+        'FlexCMS\\Bootstrapper\\' => 'bootstrapper/src/',
+        'FlexCMS\\Trust\\' => 'packages/trust/src/',
+        'FlexCMS\\Setup\\' => 'packages/setup/src/',
+        'FlexCMS\\System\\' => 'packages/system/src/',
+        'FlexCMS\\Site\\' => 'packages/site/src/',
+        'FlexCMS\\Sites\\' => 'app/Compat/LegacySites/',
         'FlexCMS\\Render\\' => 'packages/render/src/',
         'FlexCMS\\Chat\\Blocks\\' => 'packages/chat/blocks/',
         'FlexCMS\\Chat\\' => 'packages/chat/src/',

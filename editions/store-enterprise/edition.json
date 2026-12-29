@@ -1,0 +1,13 @@
+{
+  "edition": "store-enterprise",
+  "commerce": true,
+  "b2b": true,
+  "tenancy": false,
+  "packages": [
+    "flexcms/site",
+    "flexcms/trust",
+    "flexcms/setup",
+    "flexcms/system",
+    "flexstore/storefront"
+  ]
+}

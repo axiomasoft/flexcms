@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Tests;
 
-use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
-use FlexCMS\Delivery\Bootstrap\PrivateState;
-use FlexCMS\Delivery\Bootstrap\ReleaseLock;
-use FlexCMS\Delivery\Installation\PlanInstall;
-use FlexCMS\Delivery\Installation\ReleaseFiles;
-use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use CoreX\Schema\Execution\DisposableDatabaseGuard;
+use FlexCMS\Bootstrapper\ReleaseLock;
 use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Setup\PlanInstall;
+use FlexCMS\Setup\ReleaseFiles;
+use FlexCMS\Trust\Clients\Data\InstallLocation;
+use FlexCMS\Trust\Clients\PrivateState;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;

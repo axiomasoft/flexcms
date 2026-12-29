@@ -27,7 +27,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 mkdir "$work/source" "$work/root"
-git archive "$sha" app installer packages profiles themes tools/release tests/Support/Publisher/PublisherKeyring.php |
+git archive "$sha" app bootstrapper packages editions config/platform themes tools/release tests/Support/Publisher/PublisherKeyring.php |
     tar -xf - -C "$work/source"
 cd "$work/source"
 php_image=${FLEXCMS_PHP_IMAGE:-flexcms-t01:p1}
@@ -38,7 +38,7 @@ run=(docker run --rm --name "$name" --network none --user "$(id -u):$(id -g)"
     -e COMPOSER_DISABLE_NETWORK=1 -e COMPOSER_HOME=/tmp/composer -e COMPOSER_MEMORY_LIMIT=512M "$php_image" sh -ec '
     php_cli() { php -d memory_limit=512M -d display_errors=stderr "$@"; }
     php_cli /repo/tools/release/preflight.php >/dev/null
-    cp /repo/profiles/"$PROFILE"/composer.* .
+    cp /repo/editions/"$PROFILE"/composer.* .
     cp -R /input vendor
     php_cli /usr/local/bin/composer install --no-dev --no-plugins --no-scripts --no-progress --no-interaction --quiet
     php_cli /usr/local/bin/composer check-platform-reqs --no-dev --quiet

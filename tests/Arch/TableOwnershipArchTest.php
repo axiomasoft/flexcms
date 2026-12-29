@@ -15,17 +15,24 @@ final class TableOwnershipArchTest extends TestCase
 {
     /** @var array<string, string> */
     private const array PREFIX_OWNER = [
-        'sit_' => 'sites',
-        'aut_' => 'sites', // CoreX Access tables co-managed by SiteAccessGuard & Sites installation.
+        'site_' => 'site',
+        'trs_' => 'trust',
+        'stp_' => 'setup',
+        'sys_' => 'system',
         'cms_' => 'content',
         'pub_' => 'publication',
         'mga_' => 'media-publication',
         'frm_' => 'forms',
         'ext_' => 'extensions',
-        'dlv_' => 'delivery',
         'str_' => 'storefront',
         'cst_' => 'studio-pickup',
         'cht_' => 'chat',
+    ];
+
+    /** @var array<string, string> */
+    private const array TABLE_OWNER = [
+        'users' => 'site',
+        'customers' => 'site',
     ];
 
     /**
@@ -35,21 +42,12 @@ final class TableOwnershipArchTest extends TestCase
      * @var array<string, list<string>>
      */
     private const array READ_ONLY_ALLOWLIST = [
-        // Delivery install preflight/postcondition assertions verifying empty/seeded state.
-        'packages/delivery/src/Installation/RunStep.php' => ['aut_direct_grants'],
-        'packages/delivery/src/Installation/RunInstall.php' => [
-            'sit_sites', 'sit_domains', 'sit_users',
-            'aut_role_assignments', 'aut_roles', 'aut_role_matrix',
-            'mod_modules',
-        ],
-        // Delivery control-plane scope routing & ticket recovery verification.
-        'packages/delivery/src/Installation/ProvisionRoute.php' => ['corex_scope_routes'],
-        'packages/delivery/src/Installation/PlanInstall.php' => ['corex_scope_routes'],
-        'packages/delivery/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
-        // Sites standalone installation marker/receipt checks (keeps Sites DAG root acyclic).
-        'packages/sites/src/Context/InstallationMarker.php' => ['dlv_installations'],
-        'packages/sites/src/Installation/CreateFirstSite.php' => ['dlv_installations'],
-        'packages/sites/src/Installation/UpgradeFirstAdmin.php' => ['dlv_steps'],
+        // Setup read-only verification of active module row & control-plane scope routing.
+        'packages/setup/src/RunInstall.php' => ['mod_modules'],
+        'packages/setup/src/ProvisionRoute.php' => ['corex_scope_routes'],
+        'packages/setup/src/PlanInstall.php' => ['corex_scope_routes'],
+        // System control-plane scope routing & ticket recovery verification.
+        'packages/system/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
         // Logical table alias resolved dynamically by Storefront TableNames::table('outbox_messages').
         'packages/storefront/src/Events/OutboxDispatcher.php' => ['outbox_messages'],
         'packages/storefront/src/Health/ReceiverLagHealthProbe.php' => ['outbox_messages'],
@@ -91,8 +89,7 @@ final class TableOwnershipArchTest extends TestCase
                         continue;
                     }
                     $table = (string) preg_replace('/\s+as\s+.*/i', '', trim($call->args[0]->value->value));
-                    $prefix = substr($table, 0, 4);
-                    $owner = self::PREFIX_OWNER[$prefix] ?? 'corex/other';
+                    $owner = self::TABLE_OWNER[$table] ?? self::PREFIX_OWNER[substr($table, 0, 5)] ?? self::PREFIX_OWNER[substr($table, 0, 4)] ?? 'corex/other';
 
                     if ($owner === $pkg) {
                         continue;

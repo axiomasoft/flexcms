@@ -1,0 +1,27 @@
+{
+    "name": "flexcms/trust",
+    "description": "FlexCMS Ed25519 trust verification, sequence guards, and activation clients",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-sodium": "*",
+        "ext-zip": "*",
+        "illuminate/support": "^13.0",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Trust\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Trust\\TrustServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

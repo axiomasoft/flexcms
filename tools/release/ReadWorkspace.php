@@ -108,7 +108,7 @@ final class ReadWorkspace
         $roots = [];
         $baseline = [];
         foreach (['cms', 'store', 'studio'] as $profile) {
-            $root = readJson("$base/$profile/composer.json");
+            $root = readJson("$base/../../editions/".($profile === 'studio' ? 'agency' : $profile).'/composer.json');
             $extra = is_array($root['extra'] ?? null) ? $root['extra'] : [];
             $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
             $config = is_array($root['config'] ?? null) ? $root['config'] : [];
@@ -127,7 +127,7 @@ final class ReadWorkspace
                 }
             }
             $roots[$profile] = $require;
-            $lock = "$base/$profile/composer.lock";
+            $lock = "$base/../../editions/".($profile === 'studio' ? 'agency' : $profile).'/composer.lock';
             check(is_file($lock) && hash_file('sha256', $lock) === ($locks[$profile] ?? null), "unknown lock $profile");
             $data = readJson($lock);
             $dataPackages = asArray($data['packages'] ?? null, "lock packages $profile");

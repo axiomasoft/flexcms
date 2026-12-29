@@ -31,7 +31,7 @@ final class InspectBoot
     public function handle(ProfileBootPlan $plan, BootCapture $actual): BootDiff
     {
         $facts = $actual->facts;
-        $expected = readJson(__DIR__.'/../../profiles/boot.json');
+        $expected = readJson(__DIR__.'/../../config/platform/boot.json');
         $framework = array_values(array_filter(asArray($expected['framework'] ?? null, 'missing framework boot list'), 'is_string'));
         $loaded = array_values(array_filter([...$framework, ...$plan->providers()], 'is_string'));
         $errors = [];

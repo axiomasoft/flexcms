@@ -17,10 +17,10 @@ sh tools/release/check.sh /tmp/t01-a
 
 ## Источники и обновления
 
-- `profiles/workspace.json` задаёт издателя, ревизию, систему и вложенные пакеты. У Tenant и Chatom нет активных пакетов. Themeon поставляет исходный workspace Themeply. В ресурс попадает CSS с именем по хешу. Исходная версия 0.0.0 остаётся внутри сборщика. У студии собственный вариант темы и symfony/yaml.
+- `config/platform/workspace.json` задаёт издателя, ревизию, систему и вложенные пакеты. У Tenant и Chatom нет активных пакетов. Themeon поставляет исходный workspace Themeply. В ресурс попадает CSS с именем по хешу. Исходная версия 0.0.0 остаётся внутри сборщика. У студии собственный вариант темы и symfony/yaml.
 - Версии с номером патча 20261215 — внутренние снимки на основе исходных ограничений. Это номера репозитория сборщика. Они не обозначают теги upstream. Пакеты используют неизменённые манифесты с исходными лицензиями. Внешние библиотеки берутся из Packagist по lock. Установка отключает plugins и scripts. Известные взаимные зависимости Filament 5.12.6 и Flysystem Local 3.35.3 указаны явно в ReadWorkspace. Для модулей дополнительно работает компилятор Packman.
 - Для обновления выделить новый номер, проверить HEAD издателя и лицензии. В новом каталоге выполнить `python3 tools/release/dist.py SRC DIST`, сверить origins.json и SHA-256 packages.json с реестром, отдельно разрешить корни через Composer update в изолированной среде с DIST на /dist. Обновить карту провайдеров, ограничения, lock и их хеши совместно с проверками холодного запуска и повторной сборкой. Отдельно проверить изменения регистрации и привязок.
-- Для изъятия указать SHA-256 архива в массиве `/dist/withdrawn.json` в рабочей копии каталога выбора. Перепроверить `php /repo/tools/release/preflight.php`. Сохранённые каталоги `profiles/<profile>/<tree>/` не переиспользуются. Восстановление состава проверяется compare.py по двум независимым копиям. Доступны граф, реестр лицензий, инвентаризация файлов, SBOM, план, отчёты загрузки, lock и архив. Кэш конфигурации включён в сравнение. Из дерева исключены только отчёты, storage и тестовый стенд.
+- Для изъятия указать SHA-256 архива в массиве `/dist/withdrawn.json` в рабочей копии каталога выбора. Перепроверить `php /repo/tools/release/preflight.php`. Сохранённые каталоги `editions/<edition>/<tree>/` не переиспользуются. Восстановление состава проверяется compare.py по двум независимым копиям. Доступны граф, реестр лицензий, инвентаризация файлов, SBOM, план, отчёты загрузки, lock и архив. Кэш конфигурации включён в сравнение. Из дерева исключены только отчёты, storage и тестовый стенд.
 
 ## Пределы стенда
 
@@ -57,7 +57,7 @@ flock -x "$W2_STATE/stand.lock" bash tools/release/build-current.sh "$PROFILE" "
 palettes. Child values override the single parent's values. The generated
 `theme.json` keeps the existing compiler contract; `CompileBlocks` remains the
 only publisher of immutable CSS and release manifests. The supplier pin in
-`profiles/theme.json` is unchanged.
+`config/platform/theme.json` is unchanged.
 
 From the selected profile's `/app`, with vendor mounted read only:
 
@@ -101,7 +101,7 @@ flock -x "$W2_STATE/stand.lock" bash tools/release/build-pair.sh "$CMS_VENDOR" "
 первого родителя HEAD. Оба исходных SHA записаны в соответствующие `product.sha`.
 Сборка прервётся при расхождении профилей с T25 или занятом выходном пути.
 Файлы `control.json` и `pgsql.json` содержат планы для корня /build.
-Сверяйте `deltaDigest` в выбранном профиле внутри `profiles/schema-map.json`
+Сверяйте `deltaDigest` в выбранном профиле внутри `config/platform/schema-map.json`
 из ZIP, включая набор Storefront в Store. Сохраняйте каждый выпуск целиком.
 
 Для ReleasePairTest в штатном /app задайте PROFILE, PROFILE_PLAN_SHA256,

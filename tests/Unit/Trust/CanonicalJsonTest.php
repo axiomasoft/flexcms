@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Trust;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\TrustException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;

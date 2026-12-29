@@ -29,7 +29,7 @@ final class ProfileCompositionTest extends TestCase
 
     protected function setUp(): void
     {
-        $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
+        $workspace = (new ReadWorkspace)->read('/repo/config/platform/workspace.json');
         $profile = getenv('PROFILE');
         $cwd = getcwd();
         self::assertIsString($profile);
@@ -231,7 +231,7 @@ final class ProfileCompositionTest extends TestCase
     #[DataProvider('corruptions')]
     public function test_reject_before_install(string $case, string $reason): void
     {
-        $lockData = readJson('/repo/profiles/cms/composer.lock');
+        $lockData = readJson('/repo/editions/cms/composer.lock');
         /** @var array<string, array<string, mixed>> $packages */
         $packages = array_column(asArray($lockData['packages'] ?? null), null, 'name');
         $root = $this->input()->workspace->roots['cms'];
@@ -276,7 +276,7 @@ final class ProfileCompositionTest extends TestCase
                 $pack['name'] = 'products/flex-crm';
                 break;
             case 'store':
-                $storeLock = readJson('/repo/profiles/store/composer.lock');
+                $storeLock = readJson('/repo/editions/store/composer.lock');
                 $store = array_column(asArray($storeLock['packages'] ?? null), null, 'name');
                 $commerz = asArray($store['commerz/core'] ?? null);
                 $packages['commerz/core'] = $commerz;

@@ -26,10 +26,10 @@ profile = plan['profile']
 lock = root / 'composer.lock'
 if plan['lock'] != digest(lock.read_bytes()) or read(root / 'vendor/composer/installed.json')['dev']:
     raise ValueError('production lock required')
-schema_map = root / 'profiles/schema-map.json'
+schema_map = root / 'config/platform/schema-map.json'
 if not plan.get('schemaMap') or not schema_map.is_file() or plan['schemaMap'] != digest(schema_map.read_bytes()):
     raise ValueError('schema map provenance')
-assets = read('profiles/theme.json')
+assets = read('config/platform/theme.json')
 css = (theme / assets['entry']).read_bytes()
 if digest(css) != assets['sha256'] or digest((theme / 'pnpm-lock.yaml').read_bytes()) != assets['lock']:
     raise ValueError('theme provenance')
@@ -39,10 +39,10 @@ entry = 'theme-' + digest(css) + '.css'
 (root / 'public/LICENSE.themeply').write_bytes((theme / 'LICENSE').read_bytes())
 files = {}
 inventory = {k: [] for k in ('migrations', 'Models', 'Jobs', 'Events')}
-paths = ['config','bootstrap','vendor','public','packages','profiles','artisan','composer.json','composer.lock']
+paths = ['config','bootstrap','vendor','public','packages','config/platform','artisan','composer.json','composer.lock']
 current = bool(plan.get('release'))
 if current:
-    paths.extend(['installer/src', 'app/Providers/PublicationBindings.php', 'app/Publication',
+    paths.extend(['bootstrapper/src', 'app/Providers/PublicationBindings.php', 'app/Publication',
                   'themes/agency', 'themes/showcase', 'database/migrations', 'pnpm-lock.yaml'])
 for name in paths:
     path = root / name
@@ -66,7 +66,7 @@ for name in paths:
 tree = digest(json.dumps(files, sort_keys=True).encode())
 out = output / profile / tree
 out.mkdir(parents=True, exist_ok=False)
-origins = read('profiles/origins.json')
+origins = read('config/platform/origins.json')
 graph, sbom, exceptions = {}, {}, {}
 for p in read(lock)['packages']:
     name = p['name']
@@ -85,7 +85,7 @@ save(out/'graph.json', graph)
 save(out/'tree.json', files)
 save(out/'inventory.json', inventory)
 save(out/'assets.json', dict(assets, entry=entry, sha256=digest(css), sourceSha256=assets['sha256'],
-                             commit=read('profiles/workspace.json')['themeon']['commit'], javascript=[]))
+                             commit=read('config/platform/workspace.json')['themeon']['commit'], javascript=[]))
 for key in ['composer.json','composer.lock','bootstrap/plan.json','reports/cold.json','reports/warm.json']:
     (out/Path(key).name).write_bytes((root/key).read_bytes())
 archive = out/'application.zip'

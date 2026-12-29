@@ -7,14 +7,14 @@ namespace FlexCMS\Release;
 use App\Bridge\Boot\CurrentHost;
 use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Content\ContentModule;
-use FlexCMS\Delivery\Installation\ReleaseFiles;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
 use FlexCMS\Extensions\Blocks\Notice\Definition as Notice;
 use FlexCMS\Forms\FormsModule;
 use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\ReleaseInputs;
+use FlexCMS\Setup\ReleaseFiles;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
 use FlexStore\Storefront\Blocks\OfferGrid\Definition as OfferGrid;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use Studio\Pickup\PickupModule;
@@ -45,7 +45,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     if ($root === false) {
         throw new \RuntimeException('missing cwd');
     }
-    foreach (['app/Publication', 'installer/src', 'packages/render/src', 'packages/content/resources',
+    foreach (['app/Publication', 'bootstrapper/src', 'packages/render/src', 'packages/content/resources',
         'packages/content/blocks', 'packages/studio-pickup/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
         $copyTree("$repo/$part", $part);
@@ -61,7 +61,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     LocalAutoload::register($root);
     require_once $root.'/bootstrap/CurrentHost.php';
 
-    $assets = readJson("$repo/profiles/theme.json");
+    $assets = readJson("$repo/config/platform/theme.json");
     $lock = file_get_contents("$theme/pnpm-lock.yaml");
     if ($lock === false || hash('sha256', $lock) !== ($assets['lock'] ?? null)) {
         throw new \RuntimeException('theme lock');
@@ -82,7 +82,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     $policy = new BlockCompilePolicy(
         $plan->profile === 'store' ? [] : ['Commerz\\', 'FlexStore\\Storefront\\'],
     );
-    $themeon = asArray(readJson("$repo/profiles/workspace.json")['themeon'] ?? null, 'missing themeon');
+    $themeon = asArray(readJson("$repo/config/platform/workspace.json")['themeon'] ?? null, 'missing themeon');
     $registry = (new CompileBlocks(policy: $policy))->handle(new ReleaseInputs(
         releaseId: $id, baseRelease: $id, profile: $plan->profile, sources: $sources,
         themes: $themes, projects: [], allowedRoots: [...array_column($sources, 'root'), ...$themes],

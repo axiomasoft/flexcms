@@ -13,7 +13,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Extensions\Catalog;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\PublicationHeadReader;
@@ -21,6 +20,7 @@ use FlexCMS\Extensions\RequestInstall;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 

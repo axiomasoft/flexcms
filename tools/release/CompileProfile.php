@@ -27,10 +27,10 @@ final class CompileProfile
     {
         $profile = $input->profile;
         $root = $input->root;
-        $base = __DIR__.'/../../profiles';
+        $base = __DIR__.'/../../config/platform';
         check(isset($input->workspace->roots[$profile]), 'unsupported profile');
         foreach (['composer.json', 'composer.lock'] as $file) {
-            check(hash_file('sha256', "$base/$profile/$file") === hash_file('sha256', "$root/$file"), "drift $file");
+            check(hash_file('sha256', "$base/../../editions/".($profile === 'studio' ? 'agency' : $profile)."/$file") === hash_file('sha256', "$root/$file"), "drift $file");
         }
         $lock = readJson("$root/composer.lock");
         $installed = readJson("$root/vendor/composer/installed.json");
@@ -93,7 +93,7 @@ final class CompileProfile
         if (! class_exists(InstalledVersions::class)) {
             require_once $root.'/vendor/autoload.php';
         }
-        require_once __DIR__.'/../../packages/sites/src/SitesModule.php';
+        require_once __DIR__.'/../../app/Compat/LegacySites/SitesModule.php';
         $owner = asString(readJson("$root/composer.json")['name'] ?? null, 'invalid root composer name');
         /** @var array<string, class-string> $modules */
         $modules[$owner] = SitesModule::class;

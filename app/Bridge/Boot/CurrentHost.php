@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Bridge\Boot;
 
 use App\Providers\PublicationBindings;
+use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Content\ContentServiceProvider;
-use FlexCMS\Delivery\Schema\SchemaComposition;
 use FlexCMS\Forms\FormsServiceProvider;
 use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
@@ -32,7 +32,7 @@ final class CurrentHost
         }
         $root = $app->basePath();
         self::verify($root, [
-            'profiles/schema-map.json' => $plan->schemaMap,
+            'config/platform/schema-map.json' => $plan->schemaMap,
             'composer.lock' => $plan->lock,
             'bootstrap/schema-plan.json' => $release['schemaPlan'],
             'bootstrap/cache/flex-blocks.php' => $release['blocks'],

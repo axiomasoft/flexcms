@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Schema;
 
+use CoreX\Schema\Data\SchemaCatalogSnapshot;
+use CoreX\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Content\ContentModule;
-use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
 
 /**
  * Loads the pinned CMS Content schema composition manifest (`packages/content/schema-map.json`)

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Tests;
 
-use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
-use FlexCMS\Delivery\Bootstrap\PrivateState;
-use FlexCMS\Delivery\Installation\InstallIntent;
-use FlexCMS\Delivery\Installation\InstallPlan;
-use FlexCMS\Delivery\Installation\PlanInstall;
-use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
+use CoreX\Schema\Execution\DisposableDatabaseGuard;
+use FlexCMS\Setup\InstallIntent;
+use FlexCMS\Setup\InstallPlan;
+use FlexCMS\Setup\PlanInstall;
+use FlexCMS\Trust\Clients\Data\InstallLocation;
+use FlexCMS\Trust\Clients\PrivateState;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Runner\Filter\IncludeNameFilterIterator;

@@ -1,0 +1,20 @@
+{
+    "name": "flexcms/bootstrapper",
+    "description": "FlexCMS zero-dependency Stage-1 bootstrapper (PHP 8.5 + ext-sodium only)",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-curl": "*",
+        "ext-sodium": "*",
+        "ext-zip": "*",
+        "flexcms/trust": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Bootstrapper\\": "src/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

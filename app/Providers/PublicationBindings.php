@@ -16,9 +16,6 @@ use App\Publication\PublishHome;
 use App\Publication\StudioPoints;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Editing\PrepareImages;
-use FlexCMS\Delivery\Installation\Contracts\HomePublisher;
-use FlexCMS\Delivery\Recovery\MediaRestrictionJournalAdapter;
-use FlexCMS\Delivery\Recovery\ReadInstallationMarker;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\PublicationHeadReader;
 use FlexCMS\Extensions\DisablePackage;
@@ -36,8 +33,11 @@ use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Render\Data\BlockRegistry;
+use FlexCMS\Setup\Contracts\HomePublisher;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
+use FlexCMS\System\Recovery\MediaRestrictionJournalAdapter;
+use FlexCMS\System\Recovery\ReadInstallationMarker;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
@@ -87,7 +87,7 @@ final class PublicationBindings extends ServiceProvider
                 if ($marker->installationId !== $id) {
                     throw new Denied('restriction_journal_unavailable', 503);
                 }
-                $journal = new \FlexCMS\Delivery\Recovery\RestrictionJournal($path, $secret);
+                $journal = new \FlexCMS\System\Recovery\RestrictionJournal($path, $secret);
                 $journal->assertAvailable($id);
                 if ($journal->checkpoint($id)->restoreEpoch !== $marker->restoreEpoch) {
                     throw new Denied('restriction_journal_unavailable', 503);

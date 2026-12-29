@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Release;
 
 use App\Bridge\Boot\ProfileBootPlan;
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\ReleaseExpectation;
-use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
-use FlexCMS\Delivery\Trust\EnvelopeVerifier;
-use FlexCMS\Delivery\Trust\ReleaseVerifier;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
+use FlexCMS\Trust\Verify\Data\VerificationPurpose;
+use FlexCMS\Trust\Verify\EnvelopeVerifier;
+use FlexCMS\Trust\Verify\ReleaseVerifier;
 use Tests\Support\Publisher\PublisherKeyring;
 use ZipArchive;
 

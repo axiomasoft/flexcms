@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Delivery\Installation\Host;
-use FlexCMS\Delivery\Installation\InstallFailure;
-use FlexCMS\Delivery\Installation\InstallIntent;
-use FlexCMS\Delivery\Release\DeploymentHealth;
+use FlexCMS\Setup\Host;
+use FlexCMS\Setup\InstallFailure;
+use FlexCMS\Setup\InstallIntent;
+use FlexCMS\System\Release\DeploymentHealth;
 use Illuminate\Contracts\Console\Kernel;
 
 if (PHP_SAPI !== 'cli') {

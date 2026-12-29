@@ -42,7 +42,7 @@ final class WholeJourneyTest extends TestCase
     public function test_j1_clean_profile_and_installation(): void
     {
         self::assertDirectoryDoesNotExist('installer');
-        $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
+        $workspace = (new ReadWorkspace)->read('/repo/config/platform/workspace.json');
         $expected = (new CompileProfile)->handle(new ProfileInput($this->profile, getcwd(), $workspace));
         self::assertEquals($expected, ProfileBootPlan::fromVerifiedFile('bootstrap/plan.json'));
         $cold = $this->json('reports/cold.json');
@@ -174,7 +174,7 @@ final class WholeJourneyTest extends TestCase
             require_once '/repo/tools/release/LocalAutoload.php';
             LocalAutoload::register('/repo');
         }
-        $map = $this->json('profiles/schema-map.json');
+        $map = $this->json('config/platform/schema-map.json');
         $pickup = StudioSchemaManifest::load('/repo');
         $issues = [];
         foreach ([['Content', ContentSchemaManifest::load('/repo'), 1], ['Pickup', $pickup, 1], ['Pickup', $pickup, 2]] as [$name, $manifest, $version]) {
@@ -195,8 +195,8 @@ final class WholeJourneyTest extends TestCase
     {
         $profile = $this->profile;
         // Pin the studio addition independently of the two product roots.
-        $lock = $this->json('/repo/profiles/studio/composer.lock');
-        self::assertSame(hash_file('sha256', '/repo/profiles/studio/composer.lock'), hash_file('sha256', '/studio/composer.lock'));
+        $lock = $this->json('/repo/editions/agency/composer.lock');
+        self::assertSame(hash_file('sha256', '/repo/editions/agency/composer.lock'), hash_file('sha256', '/studio/composer.lock'));
         $yaml = array_column($lock['packages'], null, 'name')['symfony/yaml'];
         $root = '/studio/vendor/symfony/yaml/';
         $files = [];

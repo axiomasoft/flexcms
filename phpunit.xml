@@ -25,11 +25,13 @@
             <directory>tests/Feature/Filament</directory>
         </testsuite>
         <testsuite name="feature-cms">
-            <directory>tests/Feature/Delivery</directory>
+            <directory>tests/Feature/Site</directory>
+            <directory>tests/Feature/Trust</directory>
+            <directory>tests/Feature/Setup</directory>
+            <directory>tests/Feature/System</directory>
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Schema</directory>
-            <directory>tests/Feature/Sites</directory>
             <file>tests/Feature/BlockResolutionTest.php</file>
             <file>tests/Feature/DraftRoundTripTest.php</file>
             <file>tests/Feature/EditTargetTest.php</file>
@@ -64,8 +66,13 @@
             <directory>tests/Feature/Access</directory>
             <directory>tests/Feature/Operations</directory>
             <directory>tests/Feature/Tools</directory>
+            <directory>tests/Feature/Site</directory>
+            <directory>tests/Feature/Trust</directory>
+            <directory>tests/Feature/Setup</directory>
+            <directory>tests/Feature/System</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
+            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
         </testsuite>
         <testsuite name="acceptance-p6">
             <directory>tests/Acceptance/P6</directory>
@@ -83,8 +90,8 @@
     <source>
         <include>
             <directory>app</directory>
+            <directory>bootstrapper/src</directory>
             <directory>core</directory>
-            <directory>installer/src</directory>
             <directory>packages</directory>
         </include>
         <exclude>

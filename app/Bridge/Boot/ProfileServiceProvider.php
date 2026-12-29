@@ -10,12 +10,13 @@ use App\Bridge\Admin\SitePanel;
 use App\Bridge\Admin\SiteRoutes;
 use Filament\Facades\Filament;
 use Filament\Panel;
-use FlexCMS\Delivery\Release\DeploymentHealth;
-use FlexCMS\Delivery\Release\WriteBarrier;
-use FlexCMS\Delivery\Schema\DeliverySchemaServiceProvider;
 use FlexCMS\Render\BlockCompilePolicy;
+use FlexCMS\Setup\SetupServiceProvider;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use FlexCMS\Sites\SitesServiceProvider;
+use FlexCMS\System\Release\DeploymentHealth;
+use FlexCMS\System\Release\WriteBarrier;
+use FlexCMS\System\SystemServiceProvider;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application as ApplicationContract;
@@ -72,8 +73,11 @@ final class ProfileServiceProvider extends ServiceProvider
                 $sitesProvider->bindContext();
             }
         }
-        if (is_dir($this->app->basePath('packages/delivery/src/Schema'))) {
-            $this->app->register(DeliverySchemaServiceProvider::class);
+        if (is_dir($this->app->basePath('packages/setup/src'))) {
+            $this->app->register(SetupServiceProvider::class);
+        }
+        if (is_dir($this->app->basePath('packages/system/src'))) {
+            $this->app->register(SystemServiceProvider::class);
         }
         if ($plan->release !== [] && $this->app instanceof Application) {
             require_once __DIR__.'/CurrentHost.php';

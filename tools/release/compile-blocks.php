@@ -128,10 +128,10 @@ $cacheFile = isset($opts['cache-file']) && is_string($opts['cache-file'])
     ? $opts['cache-file']
     : ($outDir.'/bootstrap/cache/flex-blocks.php');
 
-$themeJson = json_decode((string) file_get_contents($repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-$workspaceJson = json_decode((string) file_get_contents($repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
-$locksJson = json_decode((string) file_get_contents($repoRoot.'/profiles/locks.json'), true, flags: JSON_THROW_ON_ERROR);
-$writersJson = json_decode((string) file_get_contents($repoRoot.'/profiles/writers.json'), true, flags: JSON_THROW_ON_ERROR);
+$themeJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+$workspaceJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+$locksJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/locks.json'), true, flags: JSON_THROW_ON_ERROR);
+$writersJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/writers.json'), true, flags: JSON_THROW_ON_ERROR);
 if (! is_array($themeJson) || ! is_array($workspaceJson) || ! is_array($locksJson) || ! is_array($writersJson)) {
     fwrite(STDERR, "Invalid profile metadata JSON\n");
     exit(3);
@@ -168,7 +168,8 @@ if ($isFixtures) {
     }
 
     $t01LockFile = $t01Root.'/composer.lock';
-    $profileLockFile = $repoRoot."/profiles/{$profile}/composer.lock";
+    $editionDir = $profile === 'studio' ? 'agency' : $profile;
+    $profileLockFile = $repoRoot."/editions/{$editionDir}/composer.lock";
     if (! is_file($t01LockFile) || ! is_file($profileLockFile)) {
         fwrite(STDERR, "Missing composer.lock for T01 lock verification in {$t01Root}\n");
         exit(3);
@@ -230,7 +231,7 @@ if ($isFixtures) {
         exit(3);
     }
     $handoff = json_decode((string) file_get_contents($t01HandoffPath), true, flags: JSON_THROW_ON_ERROR);
-    $handoffProfiles = is_array($handoff) && is_array($handoff['profiles'] ?? null) ? $handoff['profiles'] : [];
+    $handoffProfiles = is_array($handoff) && is_array($handoff['config/platform'] ?? null) ? $handoff['config/platform'] : [];
     $handoffProfile = is_array($handoffProfiles[$profile] ?? null) ? $handoffProfiles[$profile] : null;
     if (
         $handoffProfile === null

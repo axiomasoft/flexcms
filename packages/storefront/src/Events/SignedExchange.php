@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace FlexStore\Storefront\Events;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\TrustException;
 use FlexStore\Storefront\Data\DeliveryAttempt;
 use FlexStore\Storefront\Data\ReceiptLookup;
 use FlexStore\Storefront\Data\ReceiverReceipt;

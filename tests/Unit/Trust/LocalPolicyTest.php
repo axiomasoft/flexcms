@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Trust;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Trust\Data\InstallationIdentity;
-use FlexCMS\Delivery\Trust\Data\RequestedAction;
-use FlexCMS\Delivery\Trust\Data\VerifiedReceipt;
-use FlexCMS\Delivery\Trust\LocalPolicy;
+use FlexCMS\Trust\Clients\LocalPolicy;
+use FlexCMS\Trust\Verify\Data\InstallationIdentity;
+use FlexCMS\Trust\Verify\Data\RequestedAction;
+use FlexCMS\Trust\Verify\Data\VerifiedReceipt;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

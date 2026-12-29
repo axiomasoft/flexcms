@@ -18,14 +18,16 @@ final class InternalEncapsulationArchTest extends TestCase
 {
     /** @var array<string, string> */
     private const array NAMESPACE_OWNERS = [
-        'FlexCMS\\Sites\\' => 'sites',
+        'FlexCMS\\Site\\' => 'site',
+        'FlexCMS\\Trust\\' => 'trust',
+        'FlexCMS\\Setup\\' => 'setup',
+        'FlexCMS\\System\\' => 'system',
         'FlexCMS\\Render\\' => 'render',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
         'FlexCMS\\MediaPublication\\' => 'media-publication',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
-        'FlexCMS\\Delivery\\' => 'delivery',
         'FlexStore\\Storefront\\' => 'storefront',
         'Studio\\Pickup\\' => 'studio-pickup',
         'FlexCMS\\Chat\\' => 'chat',
@@ -85,6 +87,9 @@ final class InternalEncapsulationArchTest extends TestCase
         if (is_dir($root.'/app')) {
             foreach (self::phpFiles($root.'/app') as $file) {
                 $rel = substr($file, strlen($root) + 1);
+                if (str_starts_with($rel, 'app/Compat/LegacySites/')) {
+                    continue;
+                }
                 $ast = $parser->parse((string) file_get_contents($file));
                 if ($ast === null) {
                     continue;

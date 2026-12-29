@@ -8,7 +8,6 @@ use Closure;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Delivery\Contracts\InstallationMarkerReader;
 use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Context\SiteDataContext;
@@ -17,6 +16,7 @@ use FlexCMS\Sites\ResolveSite;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 

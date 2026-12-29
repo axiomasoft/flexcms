@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use CoreX\Context\Laravel\WorkAuthentication;
-use FlexCMS\Delivery\Trust\TrustException;
 use FlexCMS\Extensions\Packman\EnsureHandler;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\SiteExecution;
@@ -15,6 +14,7 @@ use FlexCMS\Sites\SiteInput;
 use FlexCMS\Sites\SiteKey;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\Trust\Verify\TrustException;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ApplyPackage

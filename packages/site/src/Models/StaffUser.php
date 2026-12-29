@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Site\Models;
+
+use AzGuard\Concerns\Subjects\HasAzGuard;
+use AzGuard\Contracts\Subjects\AzGuardSubject;
+use AzGuard\Kernel\Identity\SubjectRef;
+use Carbon\CarbonInterface;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+/**
+ * Staff identity model for `/admin` (DR-26). Strictly separated from storefront Customer.
+ *
+ * @property string $id
+ * @property string $installation_id
+ * @property string $email
+ * @property string $name
+ * @property string $password
+ * @property string|null $mfa_secret
+ * @property CarbonInterface|null $mfa_confirmed_at
+ * @property bool $is_active
+ * @property int $version
+ * @property CarbonInterface|null $revoked_at
+ */
+final class StaffUser extends Authenticatable implements AzGuardSubject, FilamentUser
+{
+    use HasAzGuard;
+
+    public const string AUTH_GUARD = 'staff';
+
+    public const string SESSION_COOKIE = '__Host-staff_sid';
+
+    protected $table = 'users';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'id',
+        'installation_id',
+        'email',
+        'name',
+        'password',
+        'mfa_secret',
+        'mfa_confirmed_at',
+        'is_active',
+        'version',
+        'revoked_at',
+    ];
+
+    /** @var list<string> */
+    protected $hidden = [
+        'password',
+        'mfa_secret',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'version' => 'integer',
+            'mfa_confirmed_at' => 'immutable_datetime',
+            'revoked_at' => 'immutable_datetime',
+        ];
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin'
+            && $this->is_active
+            && $this->revoked_at === null;
+    }
+
+    public function azguardDefaultPanel(): string
+    {
+        return 'admin';
+    }
+
+    public function azguardRef(): SubjectRef
+    {
+        return SubjectRef::of('staff_user', (string) $this->getKey());
+    }
+}

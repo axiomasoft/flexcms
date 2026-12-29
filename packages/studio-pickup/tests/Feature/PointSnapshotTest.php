@@ -469,8 +469,8 @@ final class PointSnapshotTest extends PickupTestCase
         mkdir($compileOut.'/storage/framework/views', 0755, true);
         mkdir($compileOut.'/public/assets', 0755, true);
 
-        $themeJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-        $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+        $themeJson = json_decode((string) file_get_contents($this->repoRoot.'/config/platform/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+        $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyCssDir = getenv('THEMEPLY_CSS_DIR') ?: ($this->repoRoot.'/tests/Fixtures/themeply/packages/css');
 
         $cleanThemeDir = $this->workDir.'/themes/base';

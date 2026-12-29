@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use FlexCMS\Delivery\Trust\BlockDataVerifier;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
-use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
-use FlexCMS\Delivery\Trust\EnvelopeVerifier;
 use FlexCMS\Sites\Denied;
+use FlexCMS\Trust\Verify\BlockDataVerifier;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
+use FlexCMS\Trust\Verify\Data\VerificationPurpose;
+use FlexCMS\Trust\Verify\EnvelopeVerifier;
 
 final class PackageStore
 {

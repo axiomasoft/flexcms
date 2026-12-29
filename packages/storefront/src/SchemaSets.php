@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront;
 
-use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
+use CoreX\Schema\Data\SchemaCatalogSnapshot;
+use CoreX\Schema\Exceptions\SchemaPlanException;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;

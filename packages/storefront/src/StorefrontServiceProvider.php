@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace FlexStore\Storefront;
 
 use Commerz\CommerzServiceProvider;
+use CoreX\Schema\Contracts\VendorMigrationResolver;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
-use FlexCMS\Delivery\Installation\Contracts\InstallStepContributor;
-use FlexCMS\Delivery\Release\Contracts\HealthProbeContributor;
-use FlexCMS\Delivery\Schema\Contracts\VendorMigrationResolver;
 use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockApiProjector;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Contracts\ReservedSubtreeContributor;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
+use FlexCMS\Setup\Contracts\SetupStepContributor;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\Contracts\SiteChannelValidator;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
+use FlexCMS\System\Release\Contracts\HealthProbeContributor;
 use FlexStore\Storefront\Capabilities\StoreChannelValidator;
 use FlexStore\Storefront\Capabilities\StorePermissionContributor;
 use FlexStore\Storefront\Contracts\OfferSource;
@@ -93,9 +93,9 @@ class StorefrontServiceProvider extends ServiceProvider
         if (interface_exists(SiteChannelValidator::class)) {
             $this->app->singleton(SiteChannelValidator::class, StoreChannelValidator::class);
         }
-        if (interface_exists(InstallStepContributor::class)) {
+        if (interface_exists(SetupStepContributor::class)) {
             $this->app->bind(StorefrontInstallStep::class);
-            $this->app->tag(StorefrontInstallStep::class, InstallStepContributor::class);
+            $this->app->tag(StorefrontInstallStep::class, SetupStepContributor::class);
         }
         if (interface_exists(HealthProbeContributor::class)) {
             $this->app->singleton(ReceiverLagHealthProbe::class, static fn (Application $app): ReceiverLagHealthProbe => new ReceiverLagHealthProbe($app));

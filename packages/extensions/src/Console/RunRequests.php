@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Console;
 
-use FlexCMS\Delivery\Release\ReleaseException;
-use FlexCMS\Delivery\Release\WriteBarrier;
 use FlexCMS\Extensions\ApplyPackage;
 use FlexCMS\Extensions\ClaimRequest;
 use FlexCMS\Sites\Denied;
+use FlexCMS\System\Release\ReleaseException;
+use FlexCMS\System\Release\WriteBarrier;
 use Illuminate\Console\Command;
 use Throwable;
 

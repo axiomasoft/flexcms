@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Delivery\Installation\Host;
-use FlexCMS\Delivery\Installation\InstallFailure;
-use FlexCMS\Delivery\Installation\InstallIntent;
-use FlexCMS\Delivery\Installation\PlanInstall;
-use FlexCMS\Delivery\Installation\RunInstall;
+use FlexCMS\Setup\Host;
+use FlexCMS\Setup\InstallFailure;
+use FlexCMS\Setup\InstallIntent;
+use FlexCMS\Setup\PlanInstall;
+use FlexCMS\Setup\RunInstall;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Studio\Pickup\Schema;
 
-use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
+use CoreX\Schema\Data\SchemaCatalogSnapshot;
+use CoreX\Schema\Exceptions\SchemaPlanException;
 use Studio\Pickup\PickupModule;
 
 /**
@@ -118,7 +118,7 @@ final readonly class StudioSchemaManifest
 
     /**
      * Reconstructs the verified expected PG17 catalog by combining the frozen core baseline from
-     * `profiles/schema-map.json` with the pinned studio catalog delta and pinned deltaDigest.
+     * `config/platform/schema-map.json` with the pinned studio catalog delta and pinned deltaDigest.
      * Throws `catalog_baseline_corrupt` if computed digest diverges from the pinned digest.
      *
      * @param  array<string, mixed>  $coreSchemaMap

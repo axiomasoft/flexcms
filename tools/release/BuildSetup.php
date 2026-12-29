@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;
 
@@ -27,75 +27,77 @@ final readonly class SetupSources
 
         // Explicit topological order of pure Trust + Stage 0 Bootstrap sources (NO autoload.php, NO Laravel/vendor)
         $trustFiles = [
-            $root.'/packages/delivery/src/Trust/TrustException.php',
-            $root.'/packages/delivery/src/Trust/CanonicalJson.php',
-            $root.'/packages/delivery/src/Trust/Data/VerificationPurpose.php',
-            $root.'/packages/delivery/src/Trust/Data/TrustKey.php',
-            $root.'/packages/delivery/src/Trust/Data/TrustRoots.php',
-            $root.'/packages/delivery/src/Trust/Data/VerifiedPayload.php',
-            $root.'/packages/delivery/src/Trust/Data/ReleaseExpectation.php',
-            $root.'/packages/delivery/src/Trust/Data/VerifiedManifest.php',
-            $root.'/packages/delivery/src/Trust/Data/InstallationIdentity.php',
-            $root.'/packages/delivery/src/Trust/Data/VerifiedReceipt.php',
-            $root.'/packages/delivery/src/Trust/Data/DeliveryRequest.php',
-            $root.'/packages/delivery/src/Trust/Data/VerifiedDelivery.php',
-            $root.'/packages/delivery/src/Trust/Data/RootProposal.php',
-            $root.'/packages/delivery/src/Trust/Data/VerifiedTrustRoots.php',
-            $root.'/packages/delivery/src/Trust/Data/SequenceFloor.php',
-            $root.'/packages/delivery/src/Trust/Data/SequenceDecision.php',
-            $root.'/packages/delivery/src/Trust/Data/ExternalCheckpoint.php',
-            $root.'/packages/delivery/src/Trust/Data/ReceiptDecision.php',
-            $root.'/packages/delivery/src/Trust/Data/RequestedAction.php',
-            $root.'/packages/delivery/src/Trust/Data/PolicyDecision.php',
-            $root.'/packages/delivery/src/Trust/EnvelopeVerifier.php',
-            $root.'/packages/delivery/src/Trust/ReleaseVerifier.php',
-            $root.'/packages/delivery/src/Trust/ReceiptVerifier.php',
-            $root.'/packages/delivery/src/Trust/DeliveryVerifier.php',
-            $root.'/packages/delivery/src/Trust/BlockDataVerifier.php',
-            $root.'/packages/delivery/src/Trust/RotateTrust.php',
-            $root.'/packages/delivery/src/Trust/SequenceGuard.php',
-            $root.'/packages/delivery/src/Trust/ApplyReceipt.php',
-            $root.'/packages/delivery/src/Trust/LocalPolicy.php',
+            $root.'/packages/trust/src/Verify/TrustException.php',
+            $root.'/packages/trust/src/Verify/CanonicalJson.php',
+            $root.'/packages/trust/src/Verify/Data/VerificationPurpose.php',
+            $root.'/packages/trust/src/Verify/Data/TrustKey.php',
+            $root.'/packages/trust/src/Verify/Data/TrustRoots.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedPayload.php',
+            $root.'/packages/trust/src/Verify/Data/ReleaseExpectation.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedManifest.php',
+            $root.'/packages/trust/src/Verify/Data/InstallationIdentity.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedReceipt.php',
+            $root.'/packages/trust/src/Verify/Data/DeliveryRequest.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedDelivery.php',
+            $root.'/packages/trust/src/Verify/Data/RootProposal.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedTrustRoots.php',
+            $root.'/packages/trust/src/Verify/Data/SequenceFloor.php',
+            $root.'/packages/trust/src/Verify/Data/SequenceDecision.php',
+            $root.'/packages/trust/src/Verify/Data/ExternalCheckpoint.php',
+            $root.'/packages/trust/src/Verify/Data/ReceiptDecision.php',
+            $root.'/packages/trust/src/Verify/Data/RequestedAction.php',
+            $root.'/packages/trust/src/Verify/Data/PolicyDecision.php',
+            $root.'/packages/trust/src/Verify/Data/VerifiedArchive.php',
+            $root.'/packages/trust/src/Verify/EnvelopeVerifier.php',
+            $root.'/packages/trust/src/Verify/ReleaseVerifier.php',
+            $root.'/packages/trust/src/Verify/ReceiptVerifier.php',
+            $root.'/packages/trust/src/Verify/BlockDataVerifier.php',
+            $root.'/packages/trust/src/Verify/RotateTrust.php',
+            $root.'/packages/trust/src/Verify/SequenceGuard.php',
+            $root.'/packages/trust/src/Clients/ClientException.php',
+            $root.'/packages/trust/src/Clients/Contracts/ClientHttpTransport.php',
+            $root.'/packages/trust/src/Clients/SecretScrubber.php',
+            $root.'/packages/trust/src/Clients/Data/InstallLocation.php',
+            $root.'/packages/trust/src/Clients/Data/LocalState.php',
+            $root.'/packages/trust/src/Clients/Data/ActivationRequest.php',
+            $root.'/packages/trust/src/Clients/Data/ActivationProof.php',
+            $root.'/packages/trust/src/Clients/Data/SignedEnvelope.php',
+            $root.'/packages/trust/src/Clients/Data/ActivationLookup.php',
+            $root.'/packages/trust/src/Clients/Data/TemporaryTarget.php',
+            $root.'/packages/trust/src/Clients/Data/DownloadResult.php',
+            $root.'/packages/trust/src/Clients/DeliveryVerifier.php',
+            $root.'/packages/trust/src/Clients/ApplyReceipt.php',
+            $root.'/packages/trust/src/Clients/LocalPolicy.php',
+            $root.'/packages/trust/src/Clients/PrivateState.php',
+            $root.'/packages/trust/src/Clients/ActivationClient.php',
+            $root.'/packages/trust/src/Clients/CatalogClient.php',
         ];
 
         $bootstrapFiles = [
-            $root.'/installer/src/BootstrapException.php',
-            $root.'/installer/src/SecretScrubber.php',
-            $root.'/installer/src/Data/InstallLocation.php',
-            $root.'/installer/src/Data/DatabaseConnectionSpec.php',
-            $root.'/installer/src/Data/InputStream.php',
-            $root.'/installer/src/Data/SetupInput.php',
-            $root.'/installer/src/Data/EnvironmentReport.php',
-            $root.'/installer/src/Data/LockHandle.php',
-            $root.'/installer/src/Data/LocalState.php',
-            $root.'/installer/src/Data/ActivationRequest.php',
-            $root.'/installer/src/Data/ActivationProof.php',
-            $root.'/installer/src/Data/SignedEnvelope.php',
-            $root.'/installer/src/Data/ActivationLookup.php',
-            $root.'/installer/src/Data/TemporaryTarget.php',
-            $root.'/installer/src/Data/DownloadResult.php',
-            $root.'/installer/src/Data/VerifiedArchive.php',
-            $root.'/installer/src/Data/VerifiedTree.php',
-            $root.'/installer/src/Data/ConfigurationRef.php',
-            $root.'/installer/src/Data/StageResult.php',
-            $root.'/installer/src/Data/VerifiedFallback.php',
-            $root.'/installer/src/Data/PointerResult.php',
-            $root.'/installer/src/Data/SetupResult.php',
-            $root.'/installer/src/Input.php',
-            $root.'/installer/src/Preflight.php',
-            $root.'/installer/src/ReleaseLock.php',
-            $root.'/installer/src/PrivateState.php',
-            $root.'/installer/src/HttpTransport.php',
-            $root.'/installer/src/ActivationClient.php',
-            $root.'/installer/src/CatalogClient.php',
-            $root.'/installer/src/ArtifactVerifier.php',
-            $root.'/installer/src/StagingTree.php',
-            $root.'/installer/src/SharedConfiguration.php',
-            $root.'/installer/src/StageOne.php',
-            $root.'/installer/src/EmergencySwitch.php',
-            $root.'/installer/src/SetupActivationFlow.php',
-            $root.'/installer/src/SetupStepRunner.php',
-            $root.'/installer/src/Setup.php',
+            $root.'/bootstrapper/src/BootstrapException.php',
+            $root.'/bootstrapper/src/SetupTtlGuard.php',
+            $root.'/bootstrapper/src/Data/DatabaseConnectionSpec.php',
+            $root.'/bootstrapper/src/Data/InputStream.php',
+            $root.'/bootstrapper/src/Data/SetupInput.php',
+            $root.'/bootstrapper/src/Data/EnvironmentReport.php',
+            $root.'/bootstrapper/src/Data/LockHandle.php',
+            $root.'/bootstrapper/src/Data/ConfigurationRef.php',
+            $root.'/bootstrapper/src/Data/StageResult.php',
+            $root.'/bootstrapper/src/Data/VerifiedFallback.php',
+            $root.'/bootstrapper/src/Data/PointerResult.php',
+            $root.'/bootstrapper/src/Data/SetupResult.php',
+            $root.'/bootstrapper/src/Data/VerifiedTree.php',
+            $root.'/bootstrapper/src/Input.php',
+            $root.'/bootstrapper/src/Preflight.php',
+            $root.'/bootstrapper/src/ReleaseLock.php',
+            $root.'/bootstrapper/src/HttpTransport.php',
+            $root.'/bootstrapper/src/StagingTree.php',
+            $root.'/bootstrapper/src/StageOne.php',
+            $root.'/bootstrapper/src/EmergencySwitch.php',
+            $root.'/packages/setup/src/Bootstrap/SharedConfiguration.php',
+            $root.'/packages/setup/src/Bootstrap/SetupActivationFlow.php',
+            $root.'/packages/setup/src/Bootstrap/SetupStepRunner.php',
+            $root.'/packages/setup/src/Bootstrap/Setup.php',
         ];
 
         return new self($root, $trustFiles, $bootstrapFiles);
@@ -241,31 +243,37 @@ PHP;
     {
         $exportedTrust = var_export($trustRootsJson, true);
         $exportedSources = var_export($sourceManifestJson, true);
+        $builtAt = time();
 
         return <<<PHP
 namespace {
-    use FlexCMS\Delivery\Bootstrap\BootstrapException;
-    use FlexCMS\Delivery\Bootstrap\Data\InputStream;
-    use FlexCMS\Delivery\Bootstrap\Data\InstallLocation;
-    use FlexCMS\Delivery\Bootstrap\Data\VerifiedFallback;
-    use FlexCMS\Delivery\Bootstrap\EmergencySwitch;
-    use FlexCMS\Delivery\Bootstrap\Input;
-    use FlexCMS\Delivery\Bootstrap\Preflight;
-    use FlexCMS\Delivery\Bootstrap\ReleaseLock;
-    use FlexCMS\Delivery\Bootstrap\Setup;
-    use FlexCMS\Delivery\Trust\CanonicalJson;
-    use FlexCMS\Delivery\Trust\Data\RootProposal;
-    use FlexCMS\Delivery\Trust\Data\TrustRoots;
-    use FlexCMS\Delivery\Trust\TrustException;
+    use FlexCMS\Bootstrapper\BootstrapException;
+    use FlexCMS\Bootstrapper\Data\InputStream;
+    use FlexCMS\Bootstrapper\EmergencySwitch;
+    use FlexCMS\Bootstrapper\Input;
+    use FlexCMS\Bootstrapper\Preflight;
+    use FlexCMS\Bootstrapper\ReleaseLock;
+    use FlexCMS\Bootstrapper\SetupTtlGuard;
+    use FlexCMS\Setup\Bootstrap\Setup;
+    use FlexCMS\Trust\Clients\ClientException;
+    use FlexCMS\Trust\Clients\Data\InstallLocation;
+    use FlexCMS\Trust\Verify\CanonicalJson;
+    use FlexCMS\Trust\Verify\Data\RootProposal;
+    use FlexCMS\Trust\Verify\Data\TrustRoots;
+    use FlexCMS\Trust\Verify\TrustException;
 
     const FLEXCMS_SETUP_TRUST_ROOTS_JSON = {$exportedTrust};
     const FLEXCMS_SETUP_SOURCE_MANIFEST_JSON = {$exportedSources};
+    const FLEXCMS_SETUP_BUILT_AT = {$builtAt};
+    const FLEXCMS_SETUP_TTL_SECONDS = 1800;
 
     if (PHP_SAPI !== 'cli') {
         http_response_code(403);
         echo "CLI only\\n";
         exit(1);
     }
+
+    (new SetupTtlGuard(FLEXCMS_SETUP_TTL_SECONDS))->enforceOrDelete(__FILE__, FLEXCMS_SETUP_BUILT_AT);
 
     \$argvList = \$_SERVER['argv'] ?? [];
     \$command = \$argvList[1] ?? 'self-check';
@@ -398,8 +406,8 @@ namespace {
             'message' => "Unknown command '{\$command}'. Expected: install, verify-env, rotate-trust, emergency-switch, self-check.",
         ])."\\n");
         exit(2);
-    } catch (BootstrapException|TrustException \$e) {
-        \$stage = \$e instanceof BootstrapException ? \$e->stage : \$e->stage;
+    } catch (BootstrapException|ClientException|TrustException \$e) {
+        \$stage = \$e->stage;
         echo CanonicalJson::encode([
             'ok' => false,
             'stage' => \$stage,

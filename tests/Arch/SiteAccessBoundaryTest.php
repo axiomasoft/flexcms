@@ -45,7 +45,7 @@ final class SiteAccessBoundaryTest extends TestCase
                     continue;
                 }
                 $pathname = $file->getPathname();
-                if ($file->getExtension() !== 'php' || $pathname === $root.'/packages/sites/src/Fields/SiteFieldPolicy.php') {
+                if ($file->getExtension() !== 'php' || $pathname === $root.'/app/Compat/LegacySites/Fields/SiteFieldPolicy.php') {
                     continue;
                 }
                 $source = file_get_contents($pathname);
@@ -55,7 +55,7 @@ final class SiteAccessBoundaryTest extends TestCase
             }
         }
         self::assertContains($root.'/app/Bridge/Admin/EditNode.php', $checked);
-        self::assertContains($root.'/packages/sites/src/Authorize.php', $checked);
+        self::assertContains($root.'/packages/site/src/SiteModule.php', $checked);
     }
 
     public function test_rejects_resource_import_resolution_and_facade_without_changing_sources(): void

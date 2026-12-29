@@ -1,0 +1,64 @@
+{
+  "name": "flexcms/store-enterprise",
+  "type": "project",
+  "license": "proprietary",
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "file:///dist",
+      "only": [
+        "corex/*",
+        "packman/*",
+        "azguard/*",
+        "vaulter/*",
+        "chatom/*",
+        "commerz/*"
+      ]
+    }
+  ],
+  "require": {
+    "azguard/core": "2.0.0",
+    "azguard/filament": "2.0.0",
+    "commerz/b2b": "0.1.20261226",
+    "commerz/catalog": "0.1.20261226",
+    "commerz/core": "0.1.20261226",
+    "commerz/inventory": "0.1.20261226",
+    "commerz/pricing": "0.1.20261226",
+    "commerz/promotions": "0.1.20261226",
+    "commerz/sales": "0.1.20261226",
+    "commerz/shipping": "0.1.20261226",
+    "corex/access": "2.0.0",
+    "corex/core": "2.0.0",
+    "corex/media": "2.0.0",
+    "ext-gd": "*",
+    "ext-mbstring": "*",
+    "ext-pdo_pgsql": "*",
+    "ext-sodium": "*",
+    "filament/filament": "^5.0",
+    "laravel/framework": "^13.0",
+    "livewire/livewire": "^4.0",
+    "packman/core": "0.1.4",
+    "packman/filament": "0.1.4",
+    "packman/modules": "0.1.4",
+    "packman/panels": "0.1.4",
+    "packman/plugins": "0.1.4",
+    "packman/schema": "0.1.4",
+    "php": ">=8.5 <8.7",
+    "vaulter/core": "1.0.0",
+    "vaulter/media": "1.0.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12.0"
+  },
+  "config": {
+    "allow-plugins": false,
+    "sort-packages": true
+  },
+  "extra": {
+    "laravel": {
+      "dont-discover": [
+        "*"
+      ]
+    }
+  }
+}

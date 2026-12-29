@@ -8,8 +8,8 @@ parameters:
     level: 8
     tmpDir: build/phpstan
     bootstrapFiles:
-        - packages/delivery/src/Schema/aliases.php
-        - packages/sites/src/Compat/aliases.php
+        - app/Compat/LegacySites/Compat/aliases.php
+        - tests/Unit/Trust/legacy_delivery_test_aliases.php
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
@@ -50,12 +50,11 @@ parameters:
         - core/webhooks/src/Internal/WebhookCircuitBreaker.php
         - core/webhooks/src/Internal/StandardWebhookVerifier.php
         - core/workflow/src/Approvals
-        - installer/src
+        - bootstrapper/src
         - packages/chat/src
         - packages/chat/blocks
         - packages/content/src
         - packages/content/blocks
-        - packages/delivery/src
         - packages/extensions/src
         - packages/extensions/blocks
         - packages/forms/src
@@ -63,11 +62,14 @@ parameters:
         - packages/media-publication/src
         - packages/publication/src
         - packages/render/src
-        - packages/sites/src
+        - packages/setup/src
+        - packages/site/src
         - packages/storefront/src
         - packages/storefront/blocks
         - packages/studio-pickup/src
         - packages/studio-pickup/blocks
+        - packages/system/src
+        - packages/trust/src
         - tools/release
         - tools/schema
         - bench/src
@@ -79,9 +81,14 @@ parameters:
         - tests/Feature/Operations
         - tests/Feature/Schema/SchemaGroupExecutorTest.php
         - tests/Feature/Schema/TransactionalDdlRollbackTest.php
+        - tests/Feature/Setup
+        - tests/Feature/Site
+        - tests/Feature/System
+        - tests/Feature/Trust
         - tests/Feature/Performance
         - tests/Feature/Templates
         - tests/Feature/Tools
+        - tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php
         - tests/Unit
         - tools/qa
     excludePaths:
