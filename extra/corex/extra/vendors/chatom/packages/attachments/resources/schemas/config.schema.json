@@ -1,0 +1,95 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "chatom/attachments configuration",
+    "type": "object",
+    "properties": {
+        "chatom-attachments": {
+            "type": "object",
+            "properties": {
+                "allowed_types": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "disk": {
+                    "type": [
+                        "string",
+                        "integer",
+                        "number",
+                        "boolean",
+                        "null"
+                    ],
+                    "default": null
+                },
+                "max_size": {
+                    "type": "object",
+                    "properties": {
+                        "default": {
+                            "type": [
+                                "string",
+                                "integer",
+                                "number",
+                                "boolean",
+                                "array",
+                                "object",
+                                "null"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "unsafe_unbounded": {
+                    "type": "boolean",
+                    "default": false
+                }
+            },
+            "additionalProperties": false
+        },
+        "sections": {
+            "type": "object",
+            "properties": {
+                "chatom-attachments.allowed_types": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "image",
+                            "document",
+                            "voice",
+                            "video"
+                        ]
+                    },
+                    "default": [],
+                    "description": "Allow-list of MediaKind values; empty allows every type."
+                },
+                "chatom-attachments.disk": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Filesystem disk for attachment binaries; null uses the application default disk."
+                },
+                "chatom-attachments.max_size": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10737418240
+                    },
+                    "default": {
+                        "default": 26214400
+                    },
+                    "description": "Maximum upload size in bytes per attachment type, plus the required default entry."
+                },
+                "chatom-attachments.unsafe_unbounded": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Lift every attachment size limit. Unsafe: production requires chatom.unsafe.allow_in_production."
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

@@ -1,0 +1,28 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/attachments",
+    "codes": [
+        {
+            "package": "chatom/attachments",
+            "enum": "Chatom\\Attachments\\Enums\\AttachmentsErrorCode",
+            "case": "Disabled",
+            "code": "attachments.disabled",
+            "type": "urn:packman:problem:attachments.disabled",
+            "status": 422,
+            "title": "Attachments disabled",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "chatom/attachments",
+            "enum": "Chatom\\Attachments\\Enums\\AttachmentsErrorCode",
+            "case": "TooLarge",
+            "code": "attachments.too_large",
+            "type": "urn:packman:problem:attachments.too_large",
+            "status": 413,
+            "title": "Attachment too large",
+            "retryable": false,
+            "category": "validation"
+        }
+    ]
+}

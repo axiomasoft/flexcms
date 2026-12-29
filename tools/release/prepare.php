@@ -24,8 +24,8 @@ foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache
         mkdir($dir, 0755, true);
     }
 }
-foreach (['corex' => 'corex', 'corex-access' => 'corex-access', 'packman' => 'packman', 'modules' => 'packman-modules'] as $key => $package) {
-    copy("vendor/axiomasoft/$package/config/$key.php", "config/$key.php");
+foreach (['corex' => 'corex/core', 'corex-access' => 'corex/access', 'packman' => 'packman/core', 'modules' => 'packman/modules'] as $key => $package) {
+    copy("vendor/$package/config/$key.php", "config/$key.php");
 }
 copy(__DIR__.'/../../app/Bridge/Boot/app.php', 'bootstrap/app.php');
 foreach (['ProfileBootPlan', 'ProfileRuntimeContextAdapter', 'ProfileServiceProvider', 'CapturedApplication'] as $class) {

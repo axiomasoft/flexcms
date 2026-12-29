@@ -1,0 +1,17 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/testkit",
+    "codes": [
+        {
+            "package": "chatom/testkit",
+            "enum": "Chatom\\Testkit\\Internal\\Enums\\TestkitErrorCode",
+            "case": "UnsafeDatabase",
+            "code": "testkit.unsafe_database",
+            "type": "urn:packman:problem:testkit.unsafe_database",
+            "status": 500,
+            "title": "Unsafe test database",
+            "retryable": false,
+            "category": "internal"
+        }
+    ]
+}

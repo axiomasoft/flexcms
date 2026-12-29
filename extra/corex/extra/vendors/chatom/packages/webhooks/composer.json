@@ -1,0 +1,116 @@
+{
+    "name": "chatom/webhooks",
+    "description": "Signed webhook delivery for Chatom with retries, redrive and egress profiles.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "chatom",
+        "webhooks"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-curl": "*",
+        "ext-filter": "*",
+        "ext-mbstring": "*",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "illuminate/auth": "^13.0",
+        "illuminate/bus": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/queue": "^13.0",
+        "illuminate/support": "^13.0",
+        "nesbot/carbon": "^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\Webhooks\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Webhooks\\Tests\\": "tests/"
+        },
+        "classmap": [
+            "tests/Fixtures/"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatom\\Webhooks\\WebhooksServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "webhooks",
+            "owns": []
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\Webhooks\\"
+                ],
+                "paths": [
+                    "packages/webhooks/src",
+                    "packages/webhooks/resources",
+                    "packages/webhooks/config",
+                    "packages/webhooks/database",
+                    "packages/webhooks/docs"
+                ],
+                "tables": [
+                    "chatom_webhook_deliveries",
+                    "chatom_webhook_endpoints"
+                ],
+                "config": [
+                    "chatom-webhooks"
+                ],
+                "publish-tags": [
+                    "chatom-webhooks-config"
+                ],
+                "commands": [
+                    "chatom:webhooks:retry",
+                    "chatom:webhooks:redrive",
+                    "chatom:webhooks:egress-profile",
+                    "chatom:webhooks:register",
+                    "chatom:webhooks:list",
+                    "chatom:webhooks:show",
+                    "chatom:webhooks:rotate",
+                    "chatom:webhooks:disable"
+                ],
+                "routes": [],
+                "event-types": [],
+                "npm-exports": [],
+                "plugin-ids": [
+                    "chatom.webhooks"
+                ],
+                "schema-components": [
+                    "webhooks"
+                ]
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

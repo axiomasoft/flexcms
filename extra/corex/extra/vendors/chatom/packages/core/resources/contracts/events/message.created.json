@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "channel_id",
+    "sender",
+    "type"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string"
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "client_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sender": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    },
+    "content": {
+      "$ref": "urn:chatom:schema:core:json-schema/message-document"
+    },
+    "partial": {
+      "type": "boolean"
+    }
+  },
+  "$id": "urn:chatom:schema:core:events/message.created"
+}

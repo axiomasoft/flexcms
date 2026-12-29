@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/text-node",
+  "x-typescript-name": "ChatomTextNode",
+  "type": "object",
+  "required": [
+    "type",
+    "text"
+  ],
+  "properties": {
+    "type": {
+      "const": "text"
+    },
+    "text": {
+      "type": "string"
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/text-mark"
+      }
+    }
+  },
+  "additionalProperties": true
+}

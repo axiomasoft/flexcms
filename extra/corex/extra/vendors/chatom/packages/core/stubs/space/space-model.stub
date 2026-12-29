@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Chatom\Spaces\Models\Concerns\HasChatomSpace;
+use {{ baseModel }};
+
+/**
+ * Per-space {{ entity }} model for the "{{ space }}" space.
+ *
+ * A thin concrete subclass: HasChatomSpace resolves getTable() to this space's
+ * "{{ entity }}" table and uses the space's id strategy, so queued jobs,
+ * broadcasts and Scout rehydrate to the right table — never a runtime $table
+ * footgun. Add your own casts, scopes and accessors for custom domain columns
+ * here; the table itself is created by `chatom:schema:sync --space={{ space }}`
+ * plus your own follow-up migrations.
+ */
+final class {{ class }} extends {{ baseClass }}
+{
+    use HasChatomSpace;
+
+    protected string $chatomSpace = '{{ space }}';
+
+    protected string $chatomEntity = '{{ entity }}';
+}

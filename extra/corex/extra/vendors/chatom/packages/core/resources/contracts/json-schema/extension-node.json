@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/extension-node",
+  "x-typescript-name": "ChatomExtensionNode",
+  "type": "object",
+  "required": [
+    "type",
+    "attrs"
+  ],
+  "properties": {
+    "type": {
+      "const": "extension"
+    },
+    "attrs": {
+      "type": "object",
+      "required": [
+        "ext",
+        "instanceId",
+        "version",
+        "data",
+        "fallbackText"
+      ],
+      "properties": {
+        "ext": {
+          "type": "string"
+        },
+        "instanceId": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "fallbackText": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.:-]{0,63}$",
+              "description": "Morph alias of the consumer model, never a class name"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

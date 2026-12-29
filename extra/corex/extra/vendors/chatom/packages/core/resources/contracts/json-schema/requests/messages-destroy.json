@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/messages-destroy",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Observed revision; required in the body unless supplied by If-Match."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "self",
+        "everyone"
+      ]
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

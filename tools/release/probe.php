@@ -56,7 +56,7 @@ try {
     $scope = new TenantContext(
         new AccountRef('offline', 'offline', 'inactive', [], []), boxed: true
     );
-    $decision = $gate->check($scope, 'axiomasoft/corex-media', 'standard');
+    $decision = $gate->check($scope, 'corex/media', 'standard');
     $discovered = $app->make(ModuleDiscovery::class)->discover();
     $compiled = $app->make(ModuleRegistry::class)->all();
     $sets = $app->make(SchemaSets::class)->all();

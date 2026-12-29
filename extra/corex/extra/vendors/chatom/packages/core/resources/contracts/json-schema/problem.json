@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "required": [
+    "type",
+    "title",
+    "status",
+    "detail",
+    "code",
+    "instance"
+  ],
+  "properties": {
+    "type": {
+      "type": "string",
+      "pattern": "^urn:chatom:problem:"
+    },
+    "title": {
+      "type": "string"
+    },
+    "status": {
+      "type": "integer",
+      "minimum": 400,
+      "maximum": 599
+    },
+    "detail": {
+      "type": "string"
+    },
+    "code": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:core:json-schema/error-code"
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+          "description": "An error code of a module: declared in the json-schema/error-code of its owner."
+        }
+      ]
+    },
+    "instance": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pointer",
+          "detail"
+        ],
+        "properties": {
+          "pointer": {
+            "type": "string",
+            "pattern": "^#/"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/problem",
+  "title": "Problem"
+}

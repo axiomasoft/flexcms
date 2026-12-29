@@ -1,0 +1,132 @@
+{
+    "name": "chatom/forum",
+    "description": "Forum bounded context for Chatom: topics, taxonomy, votes, moderation, ranking, search, subscriptions, read state.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "chatom",
+        "forum"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-mbstring": "*",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "illuminate/collections": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/pagination": "^13.0",
+        "illuminate/routing": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/validation": "^13.0",
+        "symfony/http-foundation": "^7.0|^8.1",
+        "symfony/http-kernel": "^7.0|^8.1",
+        "ext-filter": "*"
+    },
+    "suggest": {
+        "chatom/attachments": "Files in forum posts (any MessageFileSource provider works)."
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\Forum\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Forum\\Tests\\": "tests/"
+        },
+        "classmap": [
+            "tests/Fixtures/"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatom\\Forum\\ForumServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "forum",
+            "owns": [
+                "Audit",
+                "Moderation",
+                "Ranking",
+                "ReadState",
+                "Search",
+                "Subscriptions",
+                "Taxonomy",
+                "Topics",
+                "Votes"
+            ]
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\Forum\\"
+                ],
+                "paths": [
+                    "packages/forum/src",
+                    "packages/forum/resources",
+                    "packages/forum/config",
+                    "packages/forum/routes",
+                    "packages/forum/docs",
+                    "packages/forum/js"
+                ],
+                "tables": [
+                    "chatom_forum_*",
+                    "forum_*"
+                ],
+                "config": [
+                    "chatom-forum"
+                ],
+                "publish-tags": [
+                    "chatom-forum-config"
+                ],
+                "commands": [
+                    "chatom:forum:*"
+                ],
+                "routes": [
+                    "chatom.forum.*"
+                ],
+                "event-types": [
+                    "chatom.forum.*"
+                ],
+                "npm-exports": [
+                    "@chatom/forum",
+                    "@chatom/forum/vue",
+                    "@chatom/forum/vue/style.css"
+                ],
+                "plugin-ids": [
+                    "chatom.forum"
+                ],
+                "schema-components": [
+                    "forum"
+                ]
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

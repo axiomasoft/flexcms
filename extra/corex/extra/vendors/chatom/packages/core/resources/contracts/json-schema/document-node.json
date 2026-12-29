@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/document-node",
+  "x-typescript-name": "ChatomNode",
+  "anyOf": [
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/paragraph-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/inline-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/unknown-node"
+    }
+  ]
+}

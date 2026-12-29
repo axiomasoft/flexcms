@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/topic",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "slug",
+    "first_message_id",
+    "accepted_message_id",
+    "accepted_at",
+    "accepted_by",
+    "forum_mode",
+    "sort_mode",
+    "view_count",
+    "pinned_at",
+    "closed_at",
+    "category_id",
+    "hot_score",
+    "top_score",
+    "hot_rank_key",
+    "top_rank_key",
+    "ranking_mode",
+    "needs_rerank",
+    "score_updated_at",
+    "seo_meta",
+    "created_at",
+    "updated_at",
+    "viewer_state"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "first_message_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accepted_message_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accepted_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "accepted_by": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "forum_mode": {
+      "type": "string"
+    },
+    "sort_mode": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "view_count": {
+      "type": "integer"
+    },
+    "pinned_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "closed_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "category_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "hot_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "top_score": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "hot_rank_key": {
+      "type": "string"
+    },
+    "top_rank_key": {
+      "type": "string"
+    },
+    "ranking_mode": {
+      "const": "live"
+    },
+    "needs_rerank": {
+      "type": "boolean"
+    },
+    "score_updated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "seo_meta": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "array",
+          "maxItems": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:forum:json-schema/tag"
+      }
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "viewer_state": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:forum:json-schema/topic-viewer-state"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

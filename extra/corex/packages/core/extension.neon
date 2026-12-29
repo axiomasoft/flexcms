@@ -1,0 +1,9 @@
+services:
+    -
+        class: CoreX\Messaging\PHPStan\Rules\DurablePayloadRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: CoreX\Messaging\PHPStan\Rules\DurablePayloadPromotedPropertyRule
+        tags:
+            - phpstan.rules.rule

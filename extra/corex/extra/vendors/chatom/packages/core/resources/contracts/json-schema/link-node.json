@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/link-node",
+  "x-typescript-name": "ChatomLinkNode",
+  "type": "object",
+  "required": [
+    "type",
+    "attrs",
+    "content"
+  ],
+  "properties": {
+    "type": {
+      "const": "link"
+    },
+    "attrs": {
+      "type": "object",
+      "required": [
+        "href"
+      ],
+      "properties": {
+        "href": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "content": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/inline-node"
+      }
+    }
+  },
+  "additionalProperties": true
+}

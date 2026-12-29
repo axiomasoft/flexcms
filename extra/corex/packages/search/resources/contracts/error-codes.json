@@ -1,0 +1,83 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "corex/search",
+    "codes": [
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "SearchFeatureUnavailable",
+            "code": "search.feature_unavailable",
+            "type": "urn:packman:problem:search.feature_unavailable",
+            "status": 422,
+            "title": "Search feature unavailable.",
+            "retryable": false,
+            "category": "unsupported"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "GenerationChanged",
+            "code": "search.generation_changed",
+            "type": "urn:packman:problem:search.generation_changed",
+            "status": 409,
+            "title": "Search generation changed.",
+            "retryable": false,
+            "category": "conflict"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "IndexNotReady",
+            "code": "search.index_not_ready",
+            "type": "urn:packman:problem:search.index_not_ready",
+            "status": 503,
+            "title": "Search index is not ready.",
+            "retryable": false,
+            "category": "unavailable"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "InvalidSearchCursor",
+            "code": "search.invalid_cursor",
+            "type": "urn:packman:problem:search.invalid_cursor",
+            "status": 422,
+            "title": "Invalid search cursor.",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "InvalidSearchConfiguration",
+            "code": "search.invalid_search_configuration",
+            "type": "urn:packman:problem:search.invalid_search_configuration",
+            "status": 500,
+            "title": "Invalid search configuration.",
+            "retryable": false,
+            "category": "internal"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "MetadataDenied",
+            "code": "search.metadata_denied",
+            "type": "urn:packman:problem:search.metadata_denied",
+            "status": 403,
+            "title": "Search metadata is unavailable.",
+            "retryable": false,
+            "category": "authorization"
+        },
+        {
+            "package": "corex/search",
+            "enum": "CoreX\\Search\\Errors\\Enums\\SearchErrorCode",
+            "case": "SearchWitnessChanged",
+            "code": "search.witness_changed",
+            "type": "urn:packman:problem:search.witness_changed",
+            "status": 409,
+            "title": "Search witness changed.",
+            "retryable": false,
+            "category": "conflict"
+        }
+    ]
+}

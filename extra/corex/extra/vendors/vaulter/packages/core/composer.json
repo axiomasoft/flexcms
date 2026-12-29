@@ -1,0 +1,100 @@
+{
+    "name": "vaulter/core",
+    "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "kernel",
+        "modules",
+        "idempotency",
+        "outbox",
+        "tenancy"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "packman/core": "^0.1",
+        "packman/plugins": "^0.1.1",
+        "packman/schema": "^0.1",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/routing": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/validation": "^13.0",
+        "psr/http-message": "^1.1|^2.0",
+        "psr/log": "^3.0",
+        "staudenmeir/laravel-cte": "^1.12"
+    },
+    "suggest": {
+        "vaulter/media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning.",
+        "packman/testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
+        "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
+        "opis/json-schema": "Testing kit: the OpenAPI contract check (VAULTER_OPENAPI_VALIDATE=1).",
+        "symfony/yaml": "Testing kit: reads openapi/vaulter-v1.yaml for the contract check."
+    },
+    "autoload": {
+        "psr-4": {
+            "Vaulter\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vaulter\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "packman": {
+            "schema-version": 1,
+            "package-type": "foundation",
+            "stability": "stable",
+            "error-prefix": "vaulter",
+            "owns": [
+                "Attributes",
+                "Configuration",
+                "Console",
+                "Contracts",
+                "Data",
+                "Database",
+                "Doctor",
+                "Errors",
+                "Events",
+                "Exceptions",
+                "Http",
+                "Idempotency",
+                "Internal",
+                "Laravel",
+                "Models",
+                "Modules",
+                "Observability",
+                "Operations",
+                "Providers",
+                "Schema",
+                "Security",
+                "Support",
+                "Tenancy",
+                "Testing",
+                "ValueObjects"
+            ]
+        },
+        "laravel": {
+            "providers": [
+                "Vaulter\\VaulterServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}

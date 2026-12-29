@@ -1,0 +1,17 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/voice-message",
+    "codes": [
+        {
+            "package": "chatom/voice-message",
+            "enum": "Chatom\\VoiceMessage\\Enums\\VoiceMessageProblemCode",
+            "case": "ProbeUnavailable",
+            "code": "voicemessage.probe_unavailable",
+            "type": "urn:packman:problem:voicemessage.probe_unavailable",
+            "status": 503,
+            "title": "Voice media probe unavailable",
+            "retryable": true,
+            "category": "unavailable"
+        }
+    ]
+}

@@ -1,0 +1,197 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:audit-intent:1",
+    "title": "Immutable sanitized local audit delivery input",
+    "description": "Owning transaction stores this input in outbox_deliveries. Domain success guarantees local intent; default/cross-DB insertion is eventual and retriable. No transient event payload is copied.",
+    "x-protected-fields": [
+        "record.actor_type",
+        "record.actor_id",
+        "record.target",
+        "record.correlation_id",
+        "event_id",
+        "tenant",
+        "outbox_deliveries.scope",
+        "outbox_deliveries.originating_space"
+    ],
+    "x-access": "Configured system audit sink, tenant-scoped relay and explicitly authorized operators only. No user/moderator-list transport. Initiator role revocation does not erase historical obligations. Hosts enforce destination access and tenant isolation.",
+    "x-retention": "Keep pending/leased/dead local input until explicit redrive/cancel or audited expiry. Destination identity/content deduplication lasts at least the configured redrive horizon (default 30 days) and while any redrivable intent remains. Historical audit retention is host policy; no destination deletion is introduced. Capture excludes credentials, reason/note/body and viewer projections.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "version",
+        "destination_revision",
+        "audience_policy",
+        "record",
+        "content_hash",
+        "event_id",
+        "tenant"
+    ],
+    "properties": {
+        "version": {
+            "const": 1
+        },
+        "destination_revision": {
+            "const": "1"
+        },
+        "audience_policy": {
+            "const": "audit.system"
+        },
+        "content_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        },
+        "event_id": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "tenant": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "record": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "action",
+                "actor_type",
+                "actor_id",
+                "target",
+                "outcome",
+                "correlation_id",
+                "occurred_at"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                },
+                "action": {
+                    "enum": [
+                        "AUD-ROLE",
+                        "AUD-REMOVE",
+                        "AUD-MODERATE",
+                        "AUD-ENDPOINT",
+                        "AUD-REPAIR",
+                        "AUD-REDRIVE"
+                    ]
+                },
+                "actor_type": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "actor_id": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "target": {
+                    "type": [
+                        "object",
+                        "array"
+                    ],
+                    "maxItems": 0,
+                    "additionalProperties": false,
+                    "properties": {
+                        "channel_id": {
+                            "type": "string"
+                        },
+                        "message_id": {
+                            "type": "string"
+                        },
+                        "member_id": {
+                            "type": "string"
+                        },
+                        "endpoint_id": {
+                            "type": "string"
+                        },
+                        "topic_id": {
+                            "type": "string"
+                        },
+                        "post_id": {
+                            "type": "string"
+                        },
+                        "flag_id": {
+                            "type": "string"
+                        },
+                        "status": {
+                            "type": "string"
+                        },
+                        "role": {
+                            "type": "string"
+                        },
+                        "previous_role": {
+                            "type": "string"
+                        },
+                        "action": {
+                            "type": "string"
+                        },
+                        "reason_code": {
+                            "type": "string"
+                        },
+                        "projection": {
+                            "type": "string"
+                        },
+                        "space": {
+                            "type": "string"
+                        },
+                        "range_digest": {
+                            "type": "string"
+                        },
+                        "checkpoint": {
+                            "type": "string"
+                        },
+                        "event_id": {
+                            "type": "string"
+                        },
+                        "destination_revision": {
+                            "type": "string"
+                        },
+                        "count": {
+                            "type": "string"
+                        },
+                        "reopened": {
+                            "type": "boolean"
+                        },
+                        "from": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "to": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "version": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$"
+                        }
+                    }
+                },
+                "outcome": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                },
+                "correlation_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "maxLength": 64
+                },
+                "occurred_at": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            }
+        }
+    }
+}

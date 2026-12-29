@@ -1,0 +1,76 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "chatom/voice-message configuration",
+    "type": "object",
+    "properties": {
+        "chatom-voice-message": {
+            "type": "object",
+            "properties": {
+                "probe": {
+                    "type": "object",
+                    "properties": {
+                        "max_bytes": {
+                            "type": "integer",
+                            "default": 26214400
+                        },
+                        "timeout_seconds": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "waveform": {
+                    "type": "object",
+                    "properties": {
+                        "max_seconds": {
+                            "type": "integer",
+                            "default": 300
+                        },
+                        "peaks": {
+                            "type": "integer",
+                            "default": 64
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        },
+        "sections": {
+            "type": "object",
+            "properties": {
+                "chatom-voice-message.probe.max_bytes": {
+                    "type": "integer",
+                    "default": 26214400,
+                    "minimum": 1,
+                    "maximum": 9223372036854775807,
+                    "description": "Maximum bytes accepted by the local audio probe."
+                },
+                "chatom-voice-message.probe.timeout_seconds": {
+                    "type": "number",
+                    "default": 15,
+                    "minimum": 0.05,
+                    "maximum": 15,
+                    "description": "Timeout of the media probe in seconds."
+                },
+                "chatom-voice-message.waveform.max_seconds": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 1,
+                    "maximum": 300,
+                    "description": "Seconds of audio decoded for the waveform envelope."
+                },
+                "chatom-voice-message.waveform.peaks": {
+                    "type": "integer",
+                    "default": 64,
+                    "minimum": 1,
+                    "maximum": 1024,
+                    "description": "Number of peak buckets in the stored waveform envelope."
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

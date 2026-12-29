@@ -1,0 +1,17 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/webhooks",
+    "codes": [
+        {
+            "package": "chatom/webhooks",
+            "enum": "Chatom\\Webhooks\\Enums\\WebhooksErrorCode",
+            "case": "UnknownEndpoint",
+            "code": "webhooks.unknown_endpoint",
+            "type": "urn:packman:problem:webhooks.unknown_endpoint",
+            "status": 404,
+            "title": "Unknown webhook endpoint",
+            "retryable": false,
+            "category": "not_found"
+        }
+    ]
+}

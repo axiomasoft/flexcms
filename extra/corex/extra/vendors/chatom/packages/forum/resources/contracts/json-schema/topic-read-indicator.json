@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/topic-read-indicator",
+  "x-typescript-name": "ForumTopicReadIndicator",
+  "type": "object",
+  "required": [
+    "status",
+    "last_seen_post_number",
+    "latest_post_number",
+    "unread_count"
+  ],
+  "properties": {
+    "status": {
+      "enum": [
+        "unread",
+        "new-since"
+      ]
+    },
+    "last_seen_post_number": {
+      "type": "integer"
+    },
+    "latest_post_number": {
+      "type": "integer"
+    },
+    "unread_count": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,13 @@
+{
+    "schema": "chatom-nodes/v1",
+    "plugin": "core",
+    "nodes": [
+        {
+            "slug": "chatom.link-card",
+            "version": 1,
+            "kind": "block",
+            "storage": "inline",
+            "interactive": false
+        }
+    ]
+}

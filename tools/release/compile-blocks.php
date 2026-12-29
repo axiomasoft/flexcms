@@ -188,8 +188,8 @@ if ($isFixtures) {
     }
 
     $planModules = is_array($plan['modules'] ?? null) ? $plan['modules'] : [];
-    if (! isset($planModules['axiomasoft/corex-media'])) {
-        fwrite(STDERR, "T01 plan missing axiomasoft/corex-media\n");
+    if (! isset($planModules['corex/media'])) {
+        fwrite(STDERR, "T01 plan missing corex/media\n");
         exit(3);
     }
     $planWriters = is_array($plan['writers'] ?? null) ? $plan['writers'] : [];
@@ -212,13 +212,13 @@ if ($isFixtures) {
     $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
     $installedPkgs = is_array($installed) && is_array($installed['packages'] ?? null) ? $installed['packages'] : [];
     $installedNames = array_column($installedPkgs, 'name');
-    if (! in_array('axiomasoft/packman-modules', $installedNames, true)) {
-        fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
+    if (! in_array('packman/modules', $installedNames, true)) {
+        fwrite(STDERR, "T01 vendor missing packman/modules\n");
         exit(3);
     }
     if ($profile !== 'store') {
         foreach ($installedNames as $pkgName) {
-            if (is_string($pkgName) && str_starts_with($pkgName, 'axiomasoft/commerz')) {
+            if (is_string($pkgName) && str_starts_with($pkgName, 'commerz/core')) {
                 fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
                 exit(3);
             }
@@ -304,7 +304,7 @@ if (isset($opts['previous-cache']) && is_string($opts['previous-cache'])) {
     $prevSourceRoot = isset($opts['previous-source-root']) && is_string($opts['previous-source-root']) ? rtrim($opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
         'pkg:flexcms/content' => $prevSourceRoot.'/packages/content',
-        ...($profile === 'store' ? ['pkg:flexcms/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
+        ...($profile === 'store' ? ['pkg:flexstore/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
         'pkg:studio/pickup' => $prevSourceRoot.'/packages/studio-pickup',
         'theme:agency' => $prevSourceRoot.'/themes/agency',
         'theme:showcase' => $prevSourceRoot.'/themes/showcase',
@@ -344,7 +344,7 @@ $sources = [
 if ($profile === 'store') {
     require_once $sourceRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
     $sources[] = new BlockPackageSource(
-        ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
+        ModuleManifest::make('flexstore/storefront')->components([Definition::class]),
         $sourceRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
     );
 }

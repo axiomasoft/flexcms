@@ -1,0 +1,94 @@
+{
+    "name": "chatom/poll",
+    "description": "Poll bounded context for Chatom.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "chatom",
+        "poll"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/validation": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\Poll\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Poll\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatom\\Poll\\PollServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "poll",
+            "owns": []
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\Poll\\"
+                ],
+                "paths": [
+                    "packages/poll/src",
+                    "packages/poll/resources",
+                    "packages/poll/database",
+                    "packages/poll/docs",
+                    "packages/poll/js"
+                ],
+                "tables": [
+                    "chatom_polls",
+                    "chatom_poll_*"
+                ],
+                "config": [],
+                "publish-tags": [],
+                "commands": [],
+                "routes": [],
+                "event-types": [],
+                "npm-exports": [
+                    "@chatom/poll"
+                ],
+                "plugin-ids": [
+                    "chatom.poll"
+                ],
+                "schema-components": [
+                    "poll"
+                ]
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

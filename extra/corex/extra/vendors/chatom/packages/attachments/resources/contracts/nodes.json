@@ -1,0 +1,13 @@
+{
+    "schema": "chatom-nodes/v1",
+    "plugin": "chatom.attachments",
+    "nodes": [
+        {
+            "slug": "chatom.image",
+            "version": 1,
+            "kind": "block",
+            "storage": "external",
+            "interactive": false
+        }
+    ]
+}

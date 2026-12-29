@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/online",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "online"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string"
+    },
+    "online": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+      }
+    }
+  }
+}

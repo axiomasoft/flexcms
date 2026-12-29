@@ -4,7 +4,14 @@
     "type": "library",
     "license": "proprietary",
     "require": {
-        "php": ">=8.5 <8.7"
+        "php": ">=8.5 <8.7",
+        "corex/core": "^2.0",
+        "flexcms/publication": "self.version",
+        "flexcms/render": "self.version",
+        "flexcms/sites": "self.version",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1",
+        "symfony/yaml": "^8.2"
     },
     "autoload": {
         "psr-4": {
@@ -24,5 +31,7 @@
                 "Studio\\Pickup\\PickupServiceProvider"
             ]
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

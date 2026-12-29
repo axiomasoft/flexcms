@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/channel",
+  "title": "Channel",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "name",
+    "title",
+    "frozen",
+    "revision",
+    "member_count",
+    "settings",
+    "extra_data",
+    "last_message_at",
+    "archived_at",
+    "locked_at",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "frozen": {
+      "type": "boolean"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "member_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "settings": true,
+    "extra_data": true,
+    "last_message_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "archived_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "locked_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    }
+  }
+}

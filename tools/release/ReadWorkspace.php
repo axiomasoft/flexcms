@@ -83,7 +83,16 @@ final class ReadWorkspace
                 $pin = is_array($pins[$pkgName] ?? null) ? $pins[$pkgName] : [];
                 $expectedCommit = $pin['commit'] ?? $commit;
                 $expectedVersion = $pin['version'] ?? ($unitArr['version'] ?? null);
-                check(! isset($seen[$pkgName]) && is_array($fact) && ($fact['path'] ?? null) === "packages/$dir"
+                $factPath = is_string($fact['path'] ?? null) ? $fact['path'] : '';
+                $validPath = in_array($factPath, [
+                    "packages/$dir",
+                    "extra/corex/packages/$dir",
+                    "extra/corex/extra/vendors/$repoName/packages/$dir",
+                    "extra/corex/extra/vendors/$repoName/php/$dir",
+                    "extra/vendors/$repoName/packages/$dir",
+                ], true);
+                check(! isset($seen[$pkgName]) && is_array($fact) && $validPath
+                    && ! str_starts_with($pkgName, 'axiomasoft/') && ! str_starts_with($pkgName, 'axioma-studio/')
                     && is_string($expectedCommit) && preg_match('/^[a-f0-9]{40}$/D', $expectedCommit) === 1
                     && ($fact['url'] ?? null) === $url && ($fact['commit'] ?? null) === $expectedCommit
                     && ($fact['version'] ?? null) === $expectedVersion && ($fact['license'] ?? null) === 'MIT'
@@ -103,13 +112,13 @@ final class ReadWorkspace
             $extra = is_array($root['extra'] ?? null) ? $root['extra'] : [];
             $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
             $config = is_array($root['config'] ?? null) ? $root['config'] : [];
-            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['axiomasoft/*']]]
+            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['corex/*', 'packman/*', 'azguard/*', 'vaulter/*', 'chatom/*', 'commerz/*']]]
                 && ($laravel['dont-discover'] ?? null) === ['*']
                 && ! isset($root['scripts']) && ($config['allow-plugins'] ?? null) === false, "root $profile");
             /** @var array<string, string> $require */
             $require = asArray($root['require'] ?? null, "require $profile");
             foreach ($require as $name => $constraint) {
-                if (str_starts_with($name, 'axiomasoft/')) {
+                if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
                     check(isset($origins[$name]) && $constraint === ($origins[$name]['version'] ?? null), "constraint $name");
                     $digest = asString($origins[$name]['sha256'] ?? null, "dist $name");
                     check(! in_array($digest, $withdrawn, true), "withdrawn $name");
@@ -129,8 +138,8 @@ final class ReadWorkspace
                 $baseline = $resolved;
             } else {
                 $extraPkgs = $profile === 'studio' ? ['symfony/yaml'] : [
-                    'axiomasoft/commerz', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz-inventory',
-                    'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
+                    'commerz/catalog', 'commerz/core', 'commerz/inventory',
+                    'commerz/pricing', 'commerz/sales', 'commerz/shipping',
                 ];
                 check(array_keys(array_diff_key($resolved, $baseline)) === $extraPkgs, "delta $profile");
                 foreach ($baseline as $name => $package) {
@@ -164,9 +173,9 @@ final class ReadWorkspace
                 && ($source['type'] ?? null) !== 'path'
                 && ! in_array($type, ['composer-plugin', 'composer-installer'], true)
                 && preg_match('/^v?0\.0\.0(?:$|[-+])|dev/i', $version) !== 1, "invalid package $name");
-            check(preg_match('~flex-?crm|^products/|^axiomasoft/(tenant|billium|tariffler)~i', $name) !== 1, "excluded $name");
-            check(! str_starts_with($name, 'axiomasoft/chatom') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
-            if (str_starts_with($name, 'axiomasoft/')) {
+            check(preg_match('~flex-?crm|^products/|^tenant/|^billium/|^tariffler/~i', $name) !== 1, "excluded $name");
+            check(! str_starts_with($name, 'chatom/') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
+            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
                 $fact = $origins[$name] ?? null;
                 $factSha = is_array($fact) ? ($fact['sha256'] ?? null) : null;
                 check(is_array($fact) && isset($requirements[$name]) && $version === ($fact['version'] ?? null)
@@ -174,7 +183,7 @@ final class ReadWorkspace
                     && ($dist['reference'] ?? null) === ($fact['commit'] ?? null)
                     && is_string($factSha) && ($dist['url'] ?? null) === "file:///dist/{$factSha}.zip", "origin $name");
                 check(! str_contains($name, 'commerz') || ($profile === 'store'
-                    && preg_match('~^axiomasoft/commerz(?:-(catalog|pricing|inventory|shipping|sales))?$~D', $name) === 1), "commerce $name");
+                    && preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales)$~D', $name) === 1), "commerce $name");
             } else {
                 $distUrl = is_string($dist['url'] ?? null) ? $dist['url'] : '';
                 check(str_starts_with($distUrl, 'https://'), "invalid dist $name");

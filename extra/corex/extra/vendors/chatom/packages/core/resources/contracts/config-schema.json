@@ -1,0 +1,375 @@
+{
+    "$schema": "urn:chatom:config-schema:v1",
+    "package": "core",
+    "root": "chatom",
+    "keys": [
+        {
+            "path": "chatom.actors.guard",
+            "type": "?string",
+            "default": null,
+            "doc": "Laravel auth guard used by the built-in user actor provider; null uses the default guard."
+        },
+        {
+            "path": "chatom.actors.include_default_user_provider",
+            "type": "bool",
+            "default": true,
+            "doc": "Automatically append the built-in user actor provider when no configured provider handles the default user actor-kind."
+        },
+        {
+            "path": "chatom.actors.providers",
+            "type": "list<class-string>",
+            "default": [
+                "Chatom\\Actors\\Internal\\Providers\\EloquentUserProvider"
+            ],
+            "doc": "ActorProvider classes, one per stable actor type.",
+            "parent": "Chatom\\Actors\\Contracts\\ActorProvider"
+        },
+        {
+            "path": "chatom.actors.user_model",
+            "type": "?class-string",
+            "default": null,
+            "doc": "Model of the built-in user actor provider; null falls back to auth.providers.users.model.",
+            "parent": "Illuminate\\Database\\Eloquent\\Model"
+        },
+        {
+            "path": "chatom.audit.destination",
+            "type": "string",
+            "default": "core.database",
+            "doc": "Pinned AuditSinkDefinition ID; core.database uses the explicitly idempotent configured audit recorder."
+        },
+        {
+            "path": "chatom.audit.enabled",
+            "type": "bool",
+            "default": true,
+            "doc": "Required first-party audit intents. Disabled creates no audit obligation."
+        },
+        {
+            "path": "chatom.broadcasting.echo_connection",
+            "type": "?string",
+            "default": null,
+            "doc": "Named Laravel broadcasting connection passed to ->via() by the echo broadcast driver; null uses the default broadcasting connection."
+        },
+        {
+            "path": "chatom.broadcasting.max_payload_bytes",
+            "type": "int",
+            "default": 8192,
+            "doc": "Largest serialized realtime envelope in bytes; message.created and message.updated drop content, then body, and set partial when they exceed it.",
+            "min": 1024,
+            "max": 1048576
+        },
+        {
+            "path": "chatom.broadcasting.redis_connection",
+            "type": "?string",
+            "default": null,
+            "doc": "Named Laravel Redis connection used by the redis broadcast driver; null uses the default Redis connection."
+        },
+        {
+            "path": "chatom.channel_types",
+            "type": "map",
+            "default": [],
+            "doc": "Channel type definitions that override or extend the built-in presets, keyed by type name."
+        },
+        {
+            "path": "chatom.content_filters.blocklist",
+            "type": "list<string>",
+            "default": [],
+            "doc": "Case-insensitive substrings that reject a message body."
+        },
+        {
+            "path": "chatom.default_space",
+            "type": "class-string",
+            "default": "Chatom\\Spaces\\Internal\\DefaultSpaceProvider",
+            "doc": "ChatSpaceProvider of the default space; null keeps the built-in provider.",
+            "parent": "Chatom\\Spaces\\ChatSpaceProvider"
+        },
+        {
+            "path": "chatom.drivers.broadcast",
+            "type": "string",
+            "default": "null",
+            "doc": "Broadcast driver name; null disables realtime broadcasting.",
+            "pattern": "/^[a-z][a-z0-9_-]*$/"
+        },
+        {
+            "path": "chatom.drivers.presence",
+            "type": "string",
+            "default": "array",
+            "doc": "Presence store driver name.",
+            "pattern": "/^[a-z][a-z0-9_-]*$/"
+        },
+        {
+            "path": "chatom.drivers.push",
+            "type": "string",
+            "default": "null",
+            "doc": "Push notification driver name; null disables push.",
+            "pattern": "/^[a-z][a-z0-9_-]*$/"
+        },
+        {
+            "path": "chatom.drivers.search",
+            "type": "string",
+            "default": "null",
+            "doc": "Search driver name; null disables search.",
+            "pattern": "/^[a-z][a-z0-9_-]*$/"
+        },
+        {
+            "path": "chatom.drivers.storage",
+            "type": "string",
+            "default": "null",
+            "doc": "File storage driver name; null disables binary storage.",
+            "pattern": "/^[a-z][a-z0-9_-]*$/"
+        },
+        {
+            "path": "chatom.extra_data.enabled",
+            "type": "bool",
+            "default": true,
+            "doc": "Create and expose the extra_data column; false omits it from new installs."
+        },
+        {
+            "path": "chatom.http.space_selector",
+            "type": "class-string",
+            "default": "Chatom\\Spaces\\Internal\\InputSpaceSelector",
+            "doc": "SpaceSelector class that picks the space of an HTTP request; null keeps the built-in `space` input. An unknown space id answers 404, never the default space.",
+            "parent": "Chatom\\Spaces\\Contracts\\SpaceSelector"
+        },
+        {
+            "path": "chatom.ids.default",
+            "type": "enum",
+            "default": "uuid7",
+            "doc": "Primary key strategy of the default space; recorded at first migration.",
+            "allowed": [
+                "uuid7",
+                "ulid",
+                "bigint"
+            ]
+        },
+        {
+            "path": "chatom.messages.max_content_bytes",
+            "type": "int",
+            "default": 65536,
+            "doc": "Maximum JSON-encoded content size in bytes (also the HTTP edge rule).",
+            "min": 256,
+            "max": 16777216
+        },
+        {
+            "path": "chatom.messages.max_depth",
+            "type": "int",
+            "default": 64,
+            "doc": "Maximum nesting depth of a message-document (the frontend renders at most 64).",
+            "min": 1,
+            "max": 64
+        },
+        {
+            "path": "chatom.messages.max_length",
+            "type": "int",
+            "default": 4000,
+            "doc": "Maximum derived plain-text body length (characters).",
+            "min": 1,
+            "max": 100000
+        },
+        {
+            "path": "chatom.messages.max_nodes",
+            "type": "int",
+            "default": 5000,
+            "doc": "Maximum number of nodes in a message-document (checked before the deep walk).",
+            "min": 1,
+            "max": 100000
+        },
+        {
+            "path": "chatom.messages.unsafe_unbounded",
+            "type": "bool",
+            "default": false,
+            "doc": "Disable every message limit above. Unsafe: production requires chatom.unsafe.allow_in_production.",
+            "unsafe": true
+        },
+        {
+            "path": "chatom.migrations.path",
+            "type": "?string",
+            "default": null,
+            "doc": "Directory for migrations generated by chatom:schema:sync; null uses database/migrations/chatom."
+        },
+        {
+            "path": "chatom.models",
+            "type": "map<string,string>",
+            "default": {
+                "channel": "Chatom\\Channels\\Internal\\Models\\DefaultChannel",
+                "member": "Chatom\\Members\\Internal\\Models\\DefaultChannelMember",
+                "message": "Chatom\\Messages\\Internal\\Models\\DefaultMessage",
+                "reaction": "Chatom\\Reactions\\Internal\\Models\\DefaultReaction",
+                "pin": "Chatom\\Pins\\Internal\\Models\\DefaultPin",
+                "mention": "Chatom\\Mentions\\Internal\\Models\\DefaultMention",
+                "receipt": "Chatom\\Operations\\Internal\\Models\\IdempotencyReceipt",
+                "outbox": "Chatom\\Outbox\\Internal\\Models\\OutboxMessage"
+            },
+            "doc": "Default-space model overrides, keyed by singular entity (e.g. message => App\\Models\\ChatMessage); unlisted entities keep the built-in models."
+        },
+        {
+            "path": "chatom.operations.audit_recorder",
+            "type": "class-string",
+            "default": "Chatom\\Audit\\Internal\\DatabaseAuditRecorder",
+            "doc": "IdempotentAuditSink class; null keeps the built-in database recorder.",
+            "parent": "Chatom\\Audit\\Contracts\\IdempotentAuditSink"
+        },
+        {
+            "path": "chatom.operations.signal_recorder",
+            "type": "class-string",
+            "default": "Chatom\\Telemetry\\Internal\\NullSignalRecorder",
+            "doc": "SignalRecorder class for operation telemetry; null keeps the built-in no-op recorder.",
+            "parent": "Chatom\\Telemetry\\Contracts\\SignalRecorder"
+        },
+        {
+            "path": "chatom.pagination.default_limit",
+            "type": "int",
+            "default": 50,
+            "doc": "Page size when a request omits a limit; must not exceed max_limit.",
+            "min": 1,
+            "max": 1000
+        },
+        {
+            "path": "chatom.pagination.max_limit",
+            "type": "int",
+            "default": 100,
+            "doc": "Upper bound for a requested page size.",
+            "min": 1,
+            "max": 1000
+        },
+        {
+            "path": "chatom.plugins.disabled",
+            "type": "list<string>",
+            "default": [],
+            "doc": "Plugin ids to leave out of the plugin graph, e.g. [\"chatom.poll\"]; an unknown id fails the compile."
+        },
+        {
+            "path": "chatom.presence.cache_store",
+            "type": "?string",
+            "default": null,
+            "doc": "Named Laravel cache store used by the cache presence driver; null uses the default cache store."
+        },
+        {
+            "path": "chatom.presence.heartbeat_ttl",
+            "type": "int",
+            "default": 30,
+            "doc": "Seconds an actor stays online after a heartbeat.",
+            "min": 1,
+            "max": 3600
+        },
+        {
+            "path": "chatom.presence.redis_connection",
+            "type": "?string",
+            "default": null,
+            "doc": "Named Laravel Redis connection used by the redis presence driver; null uses the default Redis connection."
+        },
+        {
+            "path": "chatom.presence.typing_ttl",
+            "type": "int",
+            "default": 5,
+            "doc": "Seconds a typing indicator lives before it expires.",
+            "min": 1,
+            "max": 600
+        },
+        {
+            "path": "chatom.push.delivery_mode",
+            "type": "enum",
+            "default": "durable",
+            "doc": "Durable push delivery via the outbox delivery ledger.",
+            "allowed": [
+                "durable"
+            ]
+        },
+        {
+            "path": "chatom.push.destination_revisions",
+            "type": "map<string,string>",
+            "default": [],
+            "doc": "Driver key to semantic destination revision. Bump when the destination changes; exclude credentials and operational settings. Default revision is 1."
+        },
+        {
+            "path": "chatom.route.core_enabled",
+            "type": "bool",
+            "default": true,
+            "doc": "Expose core REST and optional core endpoints. Feature routes remain independent. Rebuild config, definitions and routes and restart workers after changes."
+        },
+        {
+            "path": "chatom.route.disabled_groups",
+            "type": "list<string>",
+            "default": [],
+            "doc": "Installed typed feature route group IDs to disable; disabled plugins remain valid catalog entries. Remove entries when uninstalling packages. Rebuild caches and restart workers."
+        },
+        {
+            "path": "chatom.route.enabled",
+            "type": "bool",
+            "default": true,
+            "doc": "Register core, plugin and optional endpoint REST routes. Env: CHATOM_ROUTES. Disable for GraphQL or CLI hosts; domain operations and commands stay available. Rebuild route:cache after a change."
+        },
+        {
+            "path": "chatom.route.endpoints",
+            "type": "list<string>",
+            "default": [],
+            "doc": "Optional HTTP endpoint groups to expose: presence, typing, search. Their routes load only when listed. Rebuild route:cache after a change.",
+            "allowed": [
+                "presence",
+                "typing",
+                "search"
+            ]
+        },
+        {
+            "path": "chatom.route.middleware",
+            "type": "list<string>",
+            "default": [
+                "api"
+            ],
+            "doc": "Middleware applied to every chatom route before chatom.user."
+        },
+        {
+            "path": "chatom.route.prefix",
+            "type": "string",
+            "default": "api/v1/chatom",
+            "doc": "URL prefix for every chatom route.",
+            "pattern": "#^[A-Za-z0-9/_.-]+$#"
+        },
+        {
+            "path": "chatom.search_projection.destination",
+            "type": "?string",
+            "default": null,
+            "doc": "Opt-in external Forum projection destination; requires a SearchProjectionDefinition. Independent of the read-only search driver."
+        },
+        {
+            "path": "chatom.search_projection.generation",
+            "type": "int",
+            "default": 1,
+            "doc": "Monotonic destination index incarnation; never reuse an earlier generation.",
+            "min": 1,
+            "max": 9223372036854775807
+        },
+        {
+            "path": "chatom.spaces",
+            "type": "list<class-string>",
+            "default": [],
+            "doc": "Additional ChatSpaceProvider classes to register.",
+            "parent": "Chatom\\Spaces\\ChatSpaceProvider"
+        },
+        {
+            "path": "chatom.table_names",
+            "type": "map<string,string>",
+            "default": [],
+            "doc": "Default-space table name overrides, keyed by logical table name (plural, e.g. channels => chat_channels); unlisted tables keep the chatom_ prefix (chatom_channels)."
+        },
+        {
+            "path": "chatom.tenancy.context",
+            "type": "class-string",
+            "default": "Chatom\\Spaces\\Internal\\NullTenantContext",
+            "doc": "TenantContext class that reports the tenant the host tenancy library has initialized; null keeps the built-in no-tenancy context.",
+            "parent": "Chatom\\Spaces\\Contracts\\TenantContext"
+        },
+        {
+            "path": "chatom.unsafe.allow_in_production",
+            "type": "bool",
+            "default": false,
+            "doc": "Accept settings that switch safety limits off (unsafe_unbounded) in production."
+        },
+        {
+            "path": "chatom.wire.app_id",
+            "type": "string",
+            "default": "laravel",
+            "doc": "CloudEvents source application id; defaults to the slug of app.name.",
+            "pattern": "/^[a-z0-9][a-z0-9-]*$/"
+        }
+    ]
+}

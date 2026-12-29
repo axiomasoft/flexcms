@@ -1,0 +1,52 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "packman/core configuration",
+    "type": "object",
+    "properties": {
+        "packman": {
+            "type": "object",
+            "properties": {
+                "acknowledged_dangerous_modes": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "errors": {
+                    "type": "object",
+                    "properties": {
+                        "urn_prefix": {
+                            "type": "string",
+                            "default": "urn:packman:problem:"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "runtime_gate": {
+                    "type": "object",
+                    "properties": {
+                        "build_commands": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "unsafe": {
+                    "type": "object",
+                    "properties": {
+                        "allow_in_production": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

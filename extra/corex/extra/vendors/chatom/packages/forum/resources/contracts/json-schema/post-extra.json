@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/post-extra",
+  "x-typescript-name": "ForumPostExtra",
+  "type": "object",
+  "required": [
+    "vote",
+    "is_accepted"
+  ],
+  "properties": {
+    "vote": {
+      "$ref": "urn:chatom:schema:forum:json-schema/post-vote-aggregate"
+    },
+    "is_accepted": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

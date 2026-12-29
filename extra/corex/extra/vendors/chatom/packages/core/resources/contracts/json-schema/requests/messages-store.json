@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/messages-store",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "content": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:core:json-schema/message-document"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "type": {
+      "enum": [
+        "regular",
+        "system",
+        "ephemeral",
+        "error",
+        "deleted"
+      ],
+      "type": "string"
+    },
+    "reply_to_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parent_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "client_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "silent": {
+      "type": "boolean"
+    },
+    "mentions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "extra_data": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "additionalProperties": true
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/message-attachment-input"
+      }
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

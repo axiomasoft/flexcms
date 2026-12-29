@@ -1,0 +1,7 @@
+parameters:
+    level: max
+    phpVersion: 80500
+    tmpDir: %currentWorkingDirectory%/build/phpstan
+    checkMissingCallableSignature: true
+    checkPhpDocMissingReturn: true
+    reportUnmatchedIgnoredErrors: true

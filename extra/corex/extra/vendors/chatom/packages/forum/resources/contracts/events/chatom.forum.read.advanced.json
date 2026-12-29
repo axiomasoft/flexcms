@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:event:chatom.forum.read.advanced:1",
+    "title": "chatom.forum.read.advanced",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "topic_id",
+        "last_seen_post_number"
+    ],
+    "properties": {
+        "topic_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "last_seen_post_number": {
+            "type": "integer",
+            "minimum": 1
+        }
+    }
+}
+

@@ -1,0 +1,171 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "chatom/webhooks configuration",
+    "type": "object",
+    "properties": {
+        "chatom-webhooks": {
+            "type": "object",
+            "properties": {
+                "backoff": {
+                    "type": "array"
+                },
+                "disable_after_failures": {
+                    "type": "integer",
+                    "default": 10
+                },
+                "egress": {
+                    "type": "object",
+                    "properties": {
+                        "profiles": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "lease_seconds": {
+                    "type": "integer",
+                    "default": 40
+                },
+                "max_attempts": {
+                    "type": "integer",
+                    "default": 5
+                },
+                "max_body_bytes": {
+                    "type": "integer",
+                    "default": 262144
+                },
+                "max_redirects": {
+                    "type": "integer",
+                    "default": 0
+                },
+                "models": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "replay_window_seconds": {
+                    "type": "integer",
+                    "default": 300
+                },
+                "retention_days": {
+                    "type": "integer",
+                    "default": 30
+                },
+                "rotation_window_seconds": {
+                    "type": "integer",
+                    "default": 86400
+                },
+                "timeout": {
+                    "type": "integer",
+                    "default": 10
+                }
+            },
+            "additionalProperties": false
+        },
+        "sections": {
+            "type": "object",
+            "properties": {
+                "chatom-webhooks.backoff": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 86400
+                    },
+                    "minItems": 1,
+                    "default": [
+                        10,
+                        30,
+                        60,
+                        300
+                    ],
+                    "description": "Retry delays in seconds by failed attempt; the last entry repeats."
+                },
+                "chatom-webhooks.disable_after_failures": {
+                    "type": "integer",
+                    "default": 10,
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "Consecutive endpoint failures that deactivate the endpoint."
+                },
+                "chatom-webhooks.egress.profiles": {
+                    "type": "object",
+                    "description": "Named operator-managed private egress profiles; public is implicit and reserved."
+                },
+                "chatom-webhooks.lease_seconds": {
+                    "type": "integer",
+                    "default": 40,
+                    "minimum": 2,
+                    "maximum": 3600,
+                    "description": "Seconds a worker holds a delivery lease; must exceed timeout."
+                },
+                "chatom-webhooks.max_attempts": {
+                    "type": "integer",
+                    "default": 5,
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "Delivery attempts before a delivery is marked dead."
+                },
+                "chatom-webhooks.max_body_bytes": {
+                    "type": "integer",
+                    "default": 262144,
+                    "minimum": 1024,
+                    "maximum": 16777216,
+                    "description": "Largest request body sent; larger deliveries are suppressed as payload_too_large."
+                },
+                "chatom-webhooks.max_redirects": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Same-origin 307/308 redirects followed per delivery; 0 follows none."
+                },
+                "chatom-webhooks.models": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "default": {
+                        "webhook_endpoint": "Chatom\\Webhooks\\Models\\Internal\\WebhookEndpoint",
+                        "webhook_delivery": "Chatom\\Webhooks\\Models\\Internal\\WebhookDelivery"
+                    },
+                    "description": "Webhook model overrides; replacing them is not supported."
+                },
+                "chatom-webhooks.replay_window_seconds": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "description": "Accepted signature timestamp skew in seconds."
+                },
+                "chatom-webhooks.retention_days": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "maximum": 3650,
+                    "description": "Days before dispatched outbox rows and terminal deliveries are pruned."
+                },
+                "chatom-webhooks.rotation_window_seconds": {
+                    "type": "integer",
+                    "default": 86400,
+                    "minimum": 60,
+                    "maximum": 2592000,
+                    "description": "Seconds the previous signing secret stays valid after rotation."
+                },
+                "chatom-webhooks.timeout": {
+                    "type": "integer",
+                    "default": 10,
+                    "minimum": 1,
+                    "maximum": 120,
+                    "description": "HTTP timeout in seconds of one delivery request."
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

@@ -1,0 +1,772 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "chatom/core configuration",
+    "type": "object",
+    "properties": {
+        "chatom": {
+            "type": "object",
+            "properties": {
+                "actors": {
+                    "type": "object",
+                    "properties": {
+                        "guard": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "include_default_user_provider": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "providers": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        },
+                        "user_model": {
+                            "type": [
+                                "string",
+                                "integer",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "audit": {
+                    "type": "object",
+                    "properties": {
+                        "destination": {
+                            "type": "string",
+                            "default": "core.database"
+                        },
+                        "enabled": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "broadcasting": {
+                    "type": "object",
+                    "properties": {
+                        "echo_connection": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "max_payload_bytes": {
+                            "type": "integer",
+                            "default": 8192
+                        },
+                        "redis_connection": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "channel_types": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "content_filters": {
+                    "type": "object",
+                    "properties": {
+                        "blocklist": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "default_space": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": null
+                },
+                "drivers": {
+                    "type": "object",
+                    "properties": {
+                        "broadcast": {
+                            "type": "string",
+                            "default": "null"
+                        },
+                        "presence": {
+                            "type": "string",
+                            "default": "array"
+                        },
+                        "push": {
+                            "type": "string",
+                            "default": "null"
+                        },
+                        "search": {
+                            "type": "string",
+                            "default": "null"
+                        },
+                        "storage": {
+                            "type": "string",
+                            "default": "null"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "extra_data": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "http": {
+                    "type": "object",
+                    "properties": {
+                        "space_selector": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "ids": {
+                    "type": "object",
+                    "properties": {
+                        "default": {
+                            "type": "string",
+                            "default": "uuid7"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "messages": {
+                    "type": "object",
+                    "properties": {
+                        "max_content_bytes": {
+                            "type": "integer",
+                            "default": 65536
+                        },
+                        "max_depth": {
+                            "type": "integer",
+                            "default": 64
+                        },
+                        "max_length": {
+                            "type": "integer",
+                            "default": 4000
+                        },
+                        "max_nodes": {
+                            "type": "integer",
+                            "default": 5000
+                        },
+                        "unsafe_unbounded": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "migrations": {
+                    "type": "object",
+                    "properties": {
+                        "path": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "models": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "operations": {
+                    "type": "object",
+                    "properties": {
+                        "audit_recorder": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "signal_recorder": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "pagination": {
+                    "type": "object",
+                    "properties": {
+                        "default_limit": {
+                            "type": "integer",
+                            "default": 50
+                        },
+                        "max_limit": {
+                            "type": "integer",
+                            "default": 100
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "plugins": {
+                    "type": "object",
+                    "properties": {
+                        "disabled": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "presence": {
+                    "type": "object",
+                    "properties": {
+                        "cache_store": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "heartbeat_ttl": {
+                            "type": "integer",
+                            "default": 30
+                        },
+                        "redis_connection": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "typing_ttl": {
+                            "type": "integer",
+                            "default": 5
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "push": {
+                    "type": "object",
+                    "properties": {
+                        "delivery_mode": {
+                            "type": "string",
+                            "default": "durable"
+                        },
+                        "destination_revisions": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "route": {
+                    "type": "object",
+                    "properties": {
+                        "core_enabled": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "disabled_groups": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        },
+                        "enabled": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "endpoints": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        },
+                        "middleware": {
+                            "type": "array"
+                        },
+                        "prefix": {
+                            "type": "string",
+                            "default": "api/v1/chatom"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "search_projection": {
+                    "type": "object",
+                    "properties": {
+                        "destination": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "generation": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "spaces": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "table_names": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "tenancy": {
+                    "type": "object",
+                    "properties": {
+                        "context": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "unsafe": {
+                    "type": "object",
+                    "properties": {
+                        "allow_in_production": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "wire": {
+                    "type": "object",
+                    "properties": {
+                        "app_id": {
+                            "type": [
+                                "string",
+                                "integer",
+                                "number",
+                                "boolean",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        },
+        "sections": {
+            "type": "object",
+            "properties": {
+                "chatom.actors.guard": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Laravel auth guard used by the built-in user actor provider; null uses the default guard."
+                },
+                "chatom.actors.include_default_user_provider": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Automatically append the built-in user actor provider when no configured provider handles the default user actor-kind."
+                },
+                "chatom.actors.providers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        "Chatom\\Actors\\Internal\\Providers\\EloquentUserProvider"
+                    ],
+                    "description": "ActorProvider classes, one per stable actor type."
+                },
+                "chatom.actors.user_model": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Model of the built-in user actor provider; null falls back to auth.providers.users.model."
+                },
+                "chatom.audit.destination": {
+                    "type": "string",
+                    "default": "core.database",
+                    "minLength": 1,
+                    "description": "Pinned AuditSinkDefinition ID; core.database uses the explicitly idempotent configured audit recorder."
+                },
+                "chatom.audit.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Required first-party audit intents. Disabled creates no audit obligation."
+                },
+                "chatom.broadcasting.echo_connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Named Laravel broadcasting connection passed to ->via() by the echo broadcast driver; null uses the default broadcasting connection."
+                },
+                "chatom.broadcasting.max_payload_bytes": {
+                    "type": "integer",
+                    "default": 8192,
+                    "minimum": 1024,
+                    "maximum": 1048576,
+                    "description": "Largest serialized realtime envelope in bytes; message.created and message.updated drop content, then body, and set partial when they exceed it."
+                },
+                "chatom.broadcasting.redis_connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Named Laravel Redis connection used by the redis broadcast driver; null uses the default Redis connection."
+                },
+                "chatom.channel_types": {
+                    "type": "object",
+                    "description": "Channel type definitions that override or extend the built-in presets, keyed by type name."
+                },
+                "chatom.content_filters.blocklist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Case-insensitive substrings that reject a message body."
+                },
+                "chatom.default_space": {
+                    "type": "string",
+                    "default": "Chatom\\Spaces\\Internal\\DefaultSpaceProvider",
+                    "description": "ChatSpaceProvider of the default space; null keeps the built-in provider."
+                },
+                "chatom.drivers.broadcast": {
+                    "type": "string",
+                    "default": "null",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_-]*$/",
+                    "description": "Broadcast driver name; null disables realtime broadcasting."
+                },
+                "chatom.drivers.presence": {
+                    "type": "string",
+                    "default": "array",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_-]*$/",
+                    "description": "Presence store driver name."
+                },
+                "chatom.drivers.push": {
+                    "type": "string",
+                    "default": "null",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_-]*$/",
+                    "description": "Push notification driver name; null disables push."
+                },
+                "chatom.drivers.search": {
+                    "type": "string",
+                    "default": "null",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_-]*$/",
+                    "description": "Search driver name; null disables search."
+                },
+                "chatom.drivers.storage": {
+                    "type": "string",
+                    "default": "null",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_-]*$/",
+                    "description": "File storage driver name; null disables binary storage."
+                },
+                "chatom.extra_data.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Create and expose the extra_data column; false omits it from new installs."
+                },
+                "chatom.http.space_selector": {
+                    "type": "string",
+                    "default": "Chatom\\Spaces\\Internal\\InputSpaceSelector",
+                    "description": "SpaceSelector class that picks the space of an HTTP request; null keeps the built-in `space` input. An unknown space id answers 404, never the default space."
+                },
+                "chatom.ids.default": {
+                    "type": "string",
+                    "enum": [
+                        "uuid7",
+                        "ulid",
+                        "bigint"
+                    ],
+                    "default": "uuid7",
+                    "description": "Primary key strategy of the default space; recorded at first migration."
+                },
+                "chatom.messages.max_content_bytes": {
+                    "type": "integer",
+                    "default": 65536,
+                    "minimum": 256,
+                    "maximum": 16777216,
+                    "description": "Maximum JSON-encoded content size in bytes (also the HTTP edge rule)."
+                },
+                "chatom.messages.max_depth": {
+                    "type": "integer",
+                    "default": 64,
+                    "minimum": 1,
+                    "maximum": 64,
+                    "description": "Maximum nesting depth of a message-document (the frontend renders at most 64)."
+                },
+                "chatom.messages.max_length": {
+                    "type": "integer",
+                    "default": 4000,
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Maximum derived plain-text body length (characters)."
+                },
+                "chatom.messages.max_nodes": {
+                    "type": "integer",
+                    "default": 5000,
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Maximum number of nodes in a message-document (checked before the deep walk)."
+                },
+                "chatom.messages.unsafe_unbounded": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Disable every message limit above. Unsafe: production requires chatom.unsafe.allow_in_production."
+                },
+                "chatom.migrations.path": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Directory for migrations generated by chatom:schema:sync; null uses database/migrations/chatom."
+                },
+                "chatom.models": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "default": {
+                        "channel": "Chatom\\Channels\\Internal\\Models\\DefaultChannel",
+                        "member": "Chatom\\Members\\Internal\\Models\\DefaultChannelMember",
+                        "message": "Chatom\\Messages\\Internal\\Models\\DefaultMessage",
+                        "reaction": "Chatom\\Reactions\\Internal\\Models\\DefaultReaction",
+                        "pin": "Chatom\\Pins\\Internal\\Models\\DefaultPin",
+                        "mention": "Chatom\\Mentions\\Internal\\Models\\DefaultMention",
+                        "receipt": "Chatom\\Operations\\Internal\\Models\\IdempotencyReceipt",
+                        "outbox": "Chatom\\Outbox\\Internal\\Models\\OutboxMessage"
+                    },
+                    "description": "Default-space model overrides, keyed by singular entity (e.g. message => App\\Models\\ChatMessage); unlisted entities keep the built-in models."
+                },
+                "chatom.operations.audit_recorder": {
+                    "type": "string",
+                    "default": "Chatom\\Audit\\Internal\\DatabaseAuditRecorder",
+                    "description": "IdempotentAuditSink class; null keeps the built-in database recorder."
+                },
+                "chatom.operations.signal_recorder": {
+                    "type": "string",
+                    "default": "Chatom\\Telemetry\\Internal\\NullSignalRecorder",
+                    "description": "SignalRecorder class for operation telemetry; null keeps the built-in no-op recorder."
+                },
+                "chatom.pagination.default_limit": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "Page size when a request omits a limit; must not exceed max_limit."
+                },
+                "chatom.pagination.max_limit": {
+                    "type": "integer",
+                    "default": 100,
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "Upper bound for a requested page size."
+                },
+                "chatom.plugins.disabled": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Plugin ids to leave out of the plugin graph, e.g. [\"chatom.poll\"]; an unknown id fails the compile."
+                },
+                "chatom.presence.cache_store": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Named Laravel cache store used by the cache presence driver; null uses the default cache store."
+                },
+                "chatom.presence.heartbeat_ttl": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 1,
+                    "maximum": 3600,
+                    "description": "Seconds an actor stays online after a heartbeat."
+                },
+                "chatom.presence.redis_connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Named Laravel Redis connection used by the redis presence driver; null uses the default Redis connection."
+                },
+                "chatom.presence.typing_ttl": {
+                    "type": "integer",
+                    "default": 5,
+                    "minimum": 1,
+                    "maximum": 600,
+                    "description": "Seconds a typing indicator lives before it expires."
+                },
+                "chatom.push.delivery_mode": {
+                    "type": "string",
+                    "enum": [
+                        "durable"
+                    ],
+                    "default": "durable",
+                    "description": "Durable push delivery via the outbox delivery ledger."
+                },
+                "chatom.push.destination_revisions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Driver key to semantic destination revision. Bump when the destination changes; exclude credentials and operational settings. Default revision is 1."
+                },
+                "chatom.route.core_enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Expose core REST and optional core endpoints. Feature routes remain independent. Rebuild config, definitions and routes and restart workers after changes."
+                },
+                "chatom.route.disabled_groups": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Installed typed feature route group IDs to disable; disabled plugins remain valid catalog entries. Remove entries when uninstalling packages. Rebuild caches and restart workers."
+                },
+                "chatom.route.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Register core, plugin and optional endpoint REST routes. Env: CHATOM_ROUTES. Disable for GraphQL or CLI hosts; domain operations and commands stay available. Rebuild route:cache after a change."
+                },
+                "chatom.route.endpoints": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "presence",
+                            "typing",
+                            "search"
+                        ]
+                    },
+                    "default": [],
+                    "description": "Optional HTTP endpoint groups to expose: presence, typing, search. Their routes load only when listed. Rebuild route:cache after a change."
+                },
+                "chatom.route.middleware": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [
+                        "api"
+                    ],
+                    "description": "Middleware applied to every chatom route before chatom.user."
+                },
+                "chatom.route.prefix": {
+                    "type": "string",
+                    "default": "api/v1/chatom",
+                    "minLength": 1,
+                    "pattern": "#^[A-Za-z0-9/_.-]+$#",
+                    "description": "URL prefix for every chatom route."
+                },
+                "chatom.search_projection.destination": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Opt-in external Forum projection destination; requires a SearchProjectionDefinition. Independent of the read-only search driver."
+                },
+                "chatom.search_projection.generation": {
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1,
+                    "maximum": 9223372036854775807,
+                    "description": "Monotonic destination index incarnation; never reuse an earlier generation."
+                },
+                "chatom.spaces": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Additional ChatSpaceProvider classes to register."
+                },
+                "chatom.table_names": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Default-space table name overrides, keyed by logical table name (plural, e.g. channels => chat_channels); unlisted tables keep the chatom_ prefix (chatom_channels)."
+                },
+                "chatom.tenancy.context": {
+                    "type": "string",
+                    "default": "Chatom\\Spaces\\Internal\\NullTenantContext",
+                    "description": "TenantContext class that reports the tenant the host tenancy library has initialized; null keeps the built-in no-tenancy context."
+                },
+                "chatom.unsafe.allow_in_production": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Accept settings that switch safety limits off (unsafe_unbounded) in production."
+                },
+                "chatom.wire.app_id": {
+                    "type": "string",
+                    "default": "laravel",
+                    "minLength": 1,
+                    "pattern": "/^[a-z0-9][a-z0-9-]*$/",
+                    "description": "CloudEvents source application id; defaults to the slug of app.name."
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

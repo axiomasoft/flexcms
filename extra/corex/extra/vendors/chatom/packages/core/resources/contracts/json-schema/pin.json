@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/pin",
+  "title": "Pin",
+  "type": "object",
+  "required": [
+    "id",
+    "channel_id",
+    "message_id",
+    "pinned_by",
+    "pinned_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "$ref": "urn:chatom:schema:core:json-schema/message"
+    },
+    "pinned_at": {
+      "type": "string"
+    },
+    "pinned_by": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  }
+}

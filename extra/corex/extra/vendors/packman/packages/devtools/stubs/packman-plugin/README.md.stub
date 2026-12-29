@@ -1,0 +1,3 @@
+# {{ composer_name }}
+
+The Laravel service provider registers this plugin in the application’s Packman catalog.

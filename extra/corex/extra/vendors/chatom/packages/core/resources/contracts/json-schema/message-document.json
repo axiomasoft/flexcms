@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/message-document",
+  "x-typescript-name": "MessageDocument",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "type",
+    "content"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer"
+    },
+    "type": {
+      "const": "doc"
+    },
+    "content": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/document-node"
+      }
+    }
+  },
+  "additionalProperties": true
+}

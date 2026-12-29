@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/post-viewer-state",
+  "x-typescript-name": "ForumPostViewerState",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "vote": {
+      "$ref": "urn:chatom:schema:forum:json-schema/post-viewer-vote"
+    }
+  },
+  "additionalProperties": true
+}

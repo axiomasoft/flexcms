@@ -1,0 +1,39 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:event:chatom.forum.subscription.changed:1",
+    "title": "chatom.forum.subscription.changed",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "subscription_id",
+        "target_type",
+        "target_id",
+        "level"
+    ],
+    "properties": {
+        "subscription_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "target_type": {
+            "enum": [
+                "topic",
+                "category",
+                "tag"
+            ]
+        },
+        "target_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "level": {
+            "enum": [
+                "muted",
+                "normal",
+                "tracking",
+                "watching"
+            ]
+        }
+    }
+}
+

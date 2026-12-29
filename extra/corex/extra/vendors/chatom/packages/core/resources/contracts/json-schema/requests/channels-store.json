@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/channels-store",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "type": "string"
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "member_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Shorthand for members of the default actor type `user`."
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+      },
+      "description": "Members to seat besides the creator, as ActorRefs."
+    },
+    "settings": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "additionalProperties": true
+    },
+    "extra_data": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

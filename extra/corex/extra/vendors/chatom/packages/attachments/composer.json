@@ -1,0 +1,114 @@
+{
+    "name": "chatom/attachments",
+    "description": "Attachment upload and storage for Chatom.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "chatom",
+        "attachments"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-fileinfo": "*",
+        "ext-filter": "*",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/filesystem": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/routing": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/validation": "^13.0",
+        "nesbot/carbon": "^3.0",
+        "symfony/http-foundation": "^7.0|^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\Attachments\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Attachments\\Tests\\": "tests/"
+        },
+        "classmap": [
+            "tests/Fixtures/"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatom\\Attachments\\AttachmentsServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "attachments",
+            "owns": []
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\Attachments\\"
+                ],
+                "paths": [
+                    "packages/attachments/src",
+                    "packages/attachments/resources",
+                    "packages/attachments/config",
+                    "packages/attachments/database",
+                    "packages/attachments/routes",
+                    "packages/attachments/docs",
+                    "packages/attachments/js"
+                ],
+                "tables": [
+                    "chatom_attachments"
+                ],
+                "config": [
+                    "chatom-attachments"
+                ],
+                "publish-tags": [
+                    "chatom-attachments-config"
+                ],
+                "commands": [
+                    "chatom:attachments:*"
+                ],
+                "routes": [
+                    "chatom.channels.attachments"
+                ],
+                "event-types": [],
+                "npm-exports": [
+                    "@chatom/attachments"
+                ],
+                "plugin-ids": [
+                    "chatom.attachments"
+                ],
+                "schema-components": [
+                    "attachments"
+                ]
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

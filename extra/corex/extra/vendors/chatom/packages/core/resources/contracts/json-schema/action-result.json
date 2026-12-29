@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/action-result",
+  "type": "object",
+  "required": [
+    "data",
+    "event_id"
+  ],
+  "properties": {
+    "data": {
+      "type": [
+        "object",
+        "array",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "event_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 512
+    }
+  }
+}

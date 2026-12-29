@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "azguard/audit configuration",
+    "type": "object",
+    "properties": {
+        "azguard-audit": {
+            "type": "object",
+            "properties": {
+                "retention_days": {
+                    "type": "integer",
+                    "default": 90
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

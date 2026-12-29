@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:attachments:json-schema/image-data",
+  "x-typescript-name": "ImageData",
+  "type": "object",
+  "required": [
+    "attachmentIndex"
+  ],
+  "properties": {
+    "attachmentIndex": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

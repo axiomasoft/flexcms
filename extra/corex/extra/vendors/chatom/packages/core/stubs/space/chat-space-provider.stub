@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use Chatom\Spaces\ChatSpaceProvider;
+use Chatom\Spaces\Space;
+
+/**
+ * Chat space provider for the "{{ id }}" space.
+ *
+ * You own this class: edit the feature flags, table/model maps, id strategy and
+ * pipes below, then run `chatom:schema:sync --space={{ id }}` to generate the
+ * per-space tables. Register it by adding {{ class }}::class to
+ * config('chatom.spaces').
+ */
+final class {{ class }} extends ChatSpaceProvider
+{
+    public function space(Space $space): Space
+    {
+        return $space
+            ->id('{{ id }}')
+            ->tablePrefix('{{ prefix }}'){{ host }}
+            ->idStrategy('{{ id_strategy }}')
+            ->models([
+{{ models }}
+            ]){{ members }};
+    }
+}

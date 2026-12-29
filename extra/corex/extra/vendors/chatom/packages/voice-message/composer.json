@@ -1,0 +1,97 @@
+{
+    "name": "chatom/voice-message",
+    "description": "Voice messages for Chatom with measured duration and waveform.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "chatom",
+        "voice-message",
+        "audio"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-fileinfo": "*",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "illuminate/contracts": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0",
+        "symfony/process": "^7.0|^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\VoiceMessage\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\VoiceMessage\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Chatom\\VoiceMessage\\VoiceMessageServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "voicemessage",
+            "owns": []
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\VoiceMessage\\"
+                ],
+                "paths": [
+                    "packages/voice-message/src",
+                    "packages/voice-message/resources",
+                    "packages/voice-message/config",
+                    "packages/voice-message/docs",
+                    "packages/voice-message/js"
+                ],
+                "tables": [],
+                "config": [
+                    "chatom-voice-message"
+                ],
+                "publish-tags": [
+                    "chatom-voice-message-config"
+                ],
+                "commands": [],
+                "routes": [],
+                "event-types": [],
+                "npm-exports": [
+                    "@chatom/voice-message"
+                ],
+                "plugin-ids": [
+                    "chatom.voice-message"
+                ],
+                "schema-components": []
+            }
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "suggest": {
+        "chatom/attachments": "Provides the upload route and file storage that voice-message uploads ride on; any other message file provider works too."
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

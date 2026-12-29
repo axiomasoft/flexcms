@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "reader",
+    "unread_count"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "last_read_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "unread_count": {
+      "type": "integer"
+    },
+    "reader": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  },
+  "$id": "urn:chatom:schema:core:events/viewer.read"
+}

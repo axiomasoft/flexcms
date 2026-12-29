@@ -1,0 +1,46 @@
+{
+    "name": "tenant/postgres",
+    "description": "PostgreSQL physical isolation support for Tenant.",
+    "license": "MIT",
+    "type": "library",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-sodium": "*",
+        "packman/core": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "tenant/core": "self.version",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/database": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
+        "ramsey/uuid": "^4.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tenant\\Postgres\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Tenant\\Postgres\\TenantPostgresServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "addon",
+            "stability": "stable",
+            "error-prefix": "tenant",
+            "owns": [
+                "Contracts",
+                "Data",
+                "Database",
+                "Enums",
+                "Exceptions",
+                "Internal",
+                "Registrars"
+            ]
+        }
+    }
+}

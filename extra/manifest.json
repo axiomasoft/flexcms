@@ -1,0 +1,228 @@
+{
+    "schema_version": 1,
+    "description": "Self-contained embedded CoreX + Commerz + Themeply dependencies for FlexCMS (zero axiomasoft/*, zero Packagist, zero CI tokens required).",
+    "rewrite": {
+        "packages": {
+            "axiomasoft/commerz": "commerz/core",
+            "axiomasoft/commerz-core": "commerz/core",
+            "axiomasoft/commerz-catalog": "commerz/catalog",
+            "axiomasoft/commerz-pricing": "commerz/pricing",
+            "axiomasoft/commerz-inventory": "commerz/inventory",
+            "axiomasoft/commerz-shipping": "commerz/shipping",
+            "axiomasoft/commerz-sales": "commerz/sales",
+            "axiomasoft/commerz-full": "commerz/full",
+            "axiomasoft/commerz-promotions": "commerz/promotions",
+            "axiomasoft/commerz-b2b": "commerz/b2b",
+            "axiomasoft/commerz-subscriptions": "commerz/subscriptions",
+            "axiomasoft/commerz-stored-value": "commerz/stored-value",
+            "axiomasoft/commerz-testkit": "commerz/testkit",
+            "axiomasoft/packman": "packman/core",
+            "axiomasoft/packman-core": "packman/core",
+            "axiomasoft/packman-schema": "packman/schema",
+            "axiomasoft/packman-modules": "packman/modules",
+            "axiomasoft/packman-panels": "packman/panels",
+            "axiomasoft/packman-plugins": "packman/plugins",
+            "axiomasoft/packman-filament": "packman/filament",
+            "axiomasoft/packman-devtools": "packman/devtools",
+            "axiomasoft/packman-testkit": "packman/testkit",
+            "axiomasoft/corex": "corex/core",
+            "axiomasoft/corex-access": "corex/access",
+            "axiomasoft/corex-chat": "corex/chat",
+            "axiomasoft/corex-media": "corex/media",
+            "axiomasoft/corex-panels": "corex/panels",
+            "axiomasoft/azguard": "azguard/core",
+            "axiomasoft/azguard-filament": "azguard/filament",
+            "axiomasoft/chatom": "chatom/core",
+            "axiomasoft/vaulter-core": "vaulter/core",
+            "axiomasoft/vaulter-media": "vaulter/media",
+            "axiomasoft/tenant": "tenant/core",
+            "axiomasoft/tenant-laravel": "tenant/laravel"
+        }
+    },
+    "corex": {
+        "url": "https://github.com/axiomasoft/corex.git",
+        "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+        "version": "2.0.0",
+        "license": "MIT",
+        "packages": {
+            "core": "corex/core",
+            "access": "corex/access",
+            "chat": "corex/chat",
+            "custom-fields": "corex/custom-fields",
+            "import-export": "corex/import-export",
+            "intl": "corex/intl",
+            "media": "corex/media",
+            "notifications": "corex/notifications",
+            "panels": "corex/panels",
+            "search": "corex/search",
+            "tenancy": "corex/tenancy",
+            "webhooks": "corex/webhooks"
+        },
+        "digests": {
+            "corex/access": "5a4556b4c41f6968cce7135f09c3c0bc38f5d1e5039e7a5375dc662d5a233514",
+            "corex/chat": "7d31c4f93ef94b6e66b6989baa8263905731394311983628edf61751ab4ae222",
+            "corex/core": "3299f060c14e2c44b1b33d384db2982a0b818baaf42d399f06c2ffd5006e9290",
+            "corex/custom-fields": "617a7a7ee6c4a1e94b1436fce6fd58283d1017b34a1a56f5e960a33533725abf",
+            "corex/import-export": "434564718f27b9213610ba934858e52180cdbd6c6005bd7e7d63d54f8fcb72a2",
+            "corex/intl": "c58e6ee08c59065d7f225fd050beb90b44d51be6a6fbbe175ef2c9408a2ea7d5",
+            "corex/media": "27685460b824f28070df0fae4f8f3498a52f030b17f3398358f606207f7d6978",
+            "corex/notifications": "91e7989823037684172cdb413a2f43d99f4cdf6fd2a685f9da05864bd4bfce30",
+            "corex/panels": "b799ec6d303a25f40660ed5f782e3d6cd73acbe51ce309998ccfe5452c69118e",
+            "corex/search": "62c7c0184e37a69f6e0586e63e0028f822dc8b7bd41969486b698e61f1f3c90e",
+            "corex/tenancy": "17d93ae9971a66e039de9486ebb9e2459f8dcb2530499f3cd49d0de82891dbb6",
+            "corex/webhooks": "f6463dd40a601918a420976a3c67e0e5bd6371aaffd5d3aeb5a66f977503eff7"
+        },
+        "vendors": {
+            "packman": {
+                "commit": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "version": "0.1.4",
+                "license": "MIT",
+                "subdir": "packages",
+                "packages": {
+                    "core": "packman/core",
+                    "schema": "packman/schema",
+                    "modules": "packman/modules",
+                    "panels": "packman/panels",
+                    "plugins": "packman/plugins",
+                    "filament": "packman/filament",
+                    "devtools": "packman/devtools",
+                    "testkit": "packman/testkit"
+                },
+                "digests": {
+                    "packman/core": "e007161ee5a8d6615575f8a754ac783347cc34237bfae57b1c375333f4032abc",
+                    "packman/devtools": "3fe91b122a8a7b4f09ab03e99f7457b09b89766767317e7e27de37de26d27a0e",
+                    "packman/filament": "f16f99aeb3ce492c4d71418e20c621df0f18c3adac112527befc2619c7208832",
+                    "packman/modules": "c2dc4b5c36272d1a88b4a34735fe059ac13f3e75a6ffbb5b12fad5b195baeda2",
+                    "packman/panels": "4beca72cc05ef7dba73b05fe870ae16b6cf18e13e03a419cfe9504866dbf6875",
+                    "packman/plugins": "de4d18cc56d8b9cb271e4372b64d39a1cf7054f315b3d8c7bf4ed88f4ac247f0",
+                    "packman/schema": "3ac51528264b7bab1a7f0d192bc20e237ede3549f4ce73338b55dbbe5b8d3822",
+                    "packman/testkit": "8d6a6ebbb8c3c69c65893aeadc6809a36cbe5acce659fb307476548cdc79b891"
+                }
+            },
+            "azguard": {
+                "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
+                "version": "2.0.0",
+                "license": "MIT",
+                "subdir": "packages",
+                "packages": {
+                    "core": "azguard/core",
+                    "filament": "azguard/filament",
+                    "audit": "azguard/audit",
+                    "scopes": "azguard/scopes"
+                },
+                "digests": {
+                    "azguard/audit": "7dab43c0829a225395e601f2cf1a5518c80624b08c6d95b5fbbd6f9d6bc1bd0c",
+                    "azguard/core": "f25669cf901ea964734eec180580a8763b3d45fa0db4100f61d0867961395fb2",
+                    "azguard/filament": "f56eeeaa4e3d0c37691c6d60b4be7a8dce936c5de042ac0cb702ce6d94e1df7e",
+                    "azguard/scopes": "931ed1406f6cd0a864ae2f53b0ea6e0eda30f3ad9d59dc579d8a23bb5cf3c8de"
+                }
+            },
+            "chatom": {
+                "commit": "1c2b8683c5615abc02d233c62c744be8ec956e67",
+                "version": "1.0.0",
+                "license": "MIT",
+                "subdir": "packages",
+                "packages": {
+                    "core": "chatom/core",
+                    "attachments": "chatom/attachments",
+                    "forum": "chatom/forum",
+                    "poll": "chatom/poll",
+                    "voice-message": "chatom/voice-message",
+                    "webhooks": "chatom/webhooks",
+                    "testkit": "chatom/testkit"
+                },
+                "digests": {
+                    "chatom/attachments": "7a1a54cb5c3d320bdee0ad2d1e32735832636a0f9341aa94a8008b6824b4b091",
+                    "chatom/core": "97c8e6ba961fc36c3a9e0998f250d7575fff38ee8f7bec6c48e99e1f05ee14b3",
+                    "chatom/forum": "17eb0784b26d94304dcbc791cfa218ba83bcbe9e83b6169bdc0e7bf66a6d234f",
+                    "chatom/poll": "c6bec11037713fae2b0b207bed586bf9599992f396083aadf2fdd8a57c2a7465",
+                    "chatom/testkit": "b3f6b6c175c51f331f49f7903ed22afd839dd40cd30a8945c8bd86cfac05823c",
+                    "chatom/voice-message": "f9103e4f079355a9f6a00e4f45424f620a3bb7bf1c16c6d187dfef3f02aef352",
+                    "chatom/webhooks": "88a10b67778875de03b9b453491378600df8d34db44a641bfff3c0a53bfaeddf"
+                }
+            },
+            "vaulter": {
+                "commit": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+                "version": "1.0.0",
+                "license": "MIT",
+                "subdir": "packages",
+                "packages": {
+                    "core": "vaulter/core",
+                    "media": "vaulter/media"
+                },
+                "digests": {
+                    "vaulter/core": "c44f8df7c0f48f61a140f5f702b8e8651c96c8f321df248b43165acc46e59014",
+                    "vaulter/media": "5ff95bbadb2b0de8c64d5fb7c6965e5d728afb4cf448002f8d27b0e513bcdf18"
+                }
+            },
+            "tenant": {
+                "commit": "6f29e3f6d51c0c31b6046cedb8321281c1f30f25",
+                "version": "1.0.0",
+                "license": "MIT",
+                "subdir": "php",
+                "packages": {
+                    "core": "tenant/core",
+                    "laravel": "tenant/laravel",
+                    "postgres": "tenant/postgres",
+                    "panels": "tenant/panels"
+                },
+                "digests": {
+                    "tenant/core": "29218b826a4bac36d4c06352d0b257b6069603dbd477a759c41817f8ca9da4ea",
+                    "tenant/laravel": "6934dd5f4137dc12cb5a160ec2778e66dc2d167f3cfb2dcf7d827199b04c9a18",
+                    "tenant/panels": "ea70b48be8fb8998508277bca37a5b86c86b7b0ba45d59940aaf6c2dec2e5326",
+                    "tenant/postgres": "dd1644abd9a3f4e4014b4950e6a2ab1204dbbd99f0cfcf40cf47c1a757ae9161"
+                }
+            }
+        }
+    },
+    "vendors": {
+        "commerz": {
+            "url": "https://github.com/axiomasoft/commerz.git",
+            "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+            "version": "0.1.20261226",
+            "license": "MIT",
+            "subdir": "packages",
+            "packages": {
+                "core": "commerz/core",
+                "catalog": "commerz/catalog",
+                "pricing": "commerz/pricing",
+                "inventory": "commerz/inventory",
+                "shipping": "commerz/shipping",
+                "sales": "commerz/sales",
+                "full": "commerz/full",
+                "promotions": "commerz/promotions",
+                "b2b": "commerz/b2b",
+                "subscriptions": "commerz/subscriptions",
+                "stored-value": "commerz/stored-value"
+            },
+            "digests": {
+                "commerz/b2b": "3733ea58d9275e6956ddbe053a866c86d1916b5c2302efcf0d453e7903ecf21a",
+                "commerz/catalog": "cc4e010f2096da7c74210c67d5e8319ec9f2114dd1d77bee32c13962fa42135c",
+                "commerz/core": "6ec53a4c6c8e8c0bd144c495a88f945aa7ee75127a0cd470b7c1a9949fad9344",
+                "commerz/full": "2cce9cdc1b2a229710e651c397b1ffa18f65a7cd777183ae9cd6181020029ead",
+                "commerz/inventory": "72cb84cf088b1dd0f5cdb9881f5e9ab1f8aeb4e9a22538a9a4eb20497a17737a",
+                "commerz/pricing": "a1e036e7828acf2aae72f1dbaf2a992b4d1ad0842106cc823b47ed579710a185",
+                "commerz/promotions": "0d5d4df6d30a8786386b75abb9ac52b616e03fae39a874bf586a449eabbc27de",
+                "commerz/sales": "eb83a66d3c64186d85af65ec151181bb34f6569fa424217d1ece678617cb3092",
+                "commerz/shipping": "cc911cc08306bac72b4f7fd523cb9029e78f410f591e19c4d445b61e0d594168",
+                "commerz/stored-value": "938ab6ed4fdb216ade96bed925f02df89333ad8b3be6ef7fc08781ab468ce3f9",
+                "commerz/subscriptions": "75a1bcb1cf361caa383f762d60f555b47a1a6a37ab7451bc287c1a957fd281d6"
+            }
+        },
+        "themeply": {
+            "url": "https://github.com/axiomasoft/themeon.git",
+            "commit": "cd643b9987e0d7e1d6b18907e7c7459954d9b4b6",
+            "package": "@themeply/css",
+            "license": "MIT",
+            "entrySha256": "df5408f98f9458ff32f3aa7744876b642c17b33909ac2272d6ed7d38401af3de",
+            "lockSha256": "bfd0f6a0db77cbfaeb644577e2ef2f71b5349f93c3d43e5b12cbbb82c0cda73a",
+            "treeDigest": "b8e72bb05a9bbe6ec65c7976d28d4c92789939ce67b4de8d8b188dbbc9a05c83"
+        }
+    },
+    "sources": {
+        "corex": {
+            "ref": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+            "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08"
+        }
+    }
+}

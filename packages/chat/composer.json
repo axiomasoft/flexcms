@@ -1,13 +1,23 @@
 {
     "name": "flexcms/chat",
-    "description": "Optional FlexCMS site-scoped chat module integrating axiomasoft/chatom",
+    "description": "Optional FlexCMS site-scoped chat module integrating chatom/core",
     "type": "library",
     "license": "proprietary",
     "require": {
         "php": ">=8.5 <8.7",
-        "axiomasoft/chatom": "^1.0",
+        "chatom/attachments": "^1.0",
+        "chatom/core": "^1.0",
+        "chatom/forum": "^1.0",
+        "chatom/poll": "^1.0",
+        "chatom/voice-message": "^1.0",
+        "chatom/webhooks": "^1.0",
+        "corex/chat": "^2.0",
+        "corex/core": "^2.0",
+        "filament/filament": "^5.0",
         "flexcms/render": "self.version",
-        "flexcms/sites": "self.version"
+        "flexcms/sites": "self.version",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1"
     },
     "autoload": {
         "psr-4": {

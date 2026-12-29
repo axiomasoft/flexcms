@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "actor",
+    "ttl_seconds"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  },
+  "$id": "urn:chatom:schema:core:events/typing.started"
+}

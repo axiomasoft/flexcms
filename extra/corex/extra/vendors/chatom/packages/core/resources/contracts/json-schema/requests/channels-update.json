@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/channels-update",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 255
+    },
+    "settings": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "additionalProperties": true
+    },
+    "extra_data": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "additionalProperties": true
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Observed revision; required in the body unless supplied by If-Match."
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

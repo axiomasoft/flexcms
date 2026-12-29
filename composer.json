@@ -5,13 +5,6 @@
     "license": "proprietary",
     "repositories": [
         {
-            "type": "composer",
-            "url": "file:///dist",
-            "only": [
-                "axiomasoft/*"
-            ]
-        },
-        {
             "type": "path",
             "url": "packages/*",
             "options": {
@@ -23,6 +16,117 @@
             "url": "installer",
             "options": {
                 "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "corex/access": "2.0.0",
+                    "corex/chat": "2.0.0",
+                    "corex/core": "2.0.0",
+                    "corex/custom-fields": "2.0.0",
+                    "corex/import-export": "2.0.0",
+                    "corex/intl": "2.0.0",
+                    "corex/media": "2.0.0",
+                    "corex/notifications": "2.0.0",
+                    "corex/panels": "2.0.0",
+                    "corex/search": "2.0.0",
+                    "corex/tenancy": "2.0.0",
+                    "corex/webhooks": "2.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/extra/vendors/packman/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "packman/core": "0.1.4",
+                    "packman/devtools": "0.1.4",
+                    "packman/filament": "0.1.4",
+                    "packman/modules": "0.1.4",
+                    "packman/panels": "0.1.4",
+                    "packman/plugins": "0.1.4",
+                    "packman/schema": "0.1.4",
+                    "packman/testkit": "0.1.4"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/extra/vendors/azguard/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "azguard/audit": "2.0.0",
+                    "azguard/core": "2.0.0",
+                    "azguard/filament": "2.0.0",
+                    "azguard/scopes": "2.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/extra/vendors/chatom/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "chatom/attachments": "1.0.0",
+                    "chatom/core": "1.0.0",
+                    "chatom/forum": "1.0.0",
+                    "chatom/poll": "1.0.0",
+                    "chatom/testkit": "1.0.0",
+                    "chatom/voice-message": "1.0.0",
+                    "chatom/webhooks": "1.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/extra/vendors/vaulter/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "vaulter/core": "1.0.0",
+                    "vaulter/media": "1.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/corex/extra/vendors/tenant/php/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "tenant/core": "1.0.0",
+                    "tenant/laravel": "1.0.0",
+                    "tenant/panels": "1.0.0",
+                    "tenant/postgres": "1.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "extra/vendors/commerz/packages/*",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "commerz/b2b": "0.1.20261226",
+                    "commerz/catalog": "0.1.20261226",
+                    "commerz/core": "0.1.20261226",
+                    "commerz/full": "0.1.20261226",
+                    "commerz/inventory": "0.1.20261226",
+                    "commerz/pricing": "0.1.20261226",
+                    "commerz/promotions": "0.1.20261226",
+                    "commerz/sales": "0.1.20261226",
+                    "commerz/shipping": "0.1.20261226",
+                    "commerz/stored-value": "0.1.20261226",
+                    "commerz/subscriptions": "0.1.20261226"
+                }
             }
         }
     ],
@@ -36,26 +140,25 @@
         "ext-pdo_pgsql": "*",
         "ext-sodium": "*",
         "ext-zip": "*",
-        "axiomasoft/azguard": "2.0.20261226",
-        "axiomasoft/azguard-filament": "2.0.20261226",
-        "axiomasoft/chatom": "1.0.20261226",
-        "axiomasoft/commerz": "0.1.20261226",
-        "axiomasoft/commerz-catalog": "0.1.20261226",
-        "axiomasoft/commerz-inventory": "0.1.20261226",
-        "axiomasoft/commerz-pricing": "0.1.20261226",
-        "axiomasoft/commerz-sales": "0.1.20261226",
-        "axiomasoft/commerz-shipping": "0.1.20261226",
-        "axiomasoft/corex": "2.0.20261226",
-        "axiomasoft/corex-access": "2.0.20261226",
-        "axiomasoft/corex-media": "2.0.20261226",
-        "axiomasoft/packman": "0.1.20261226",
-        "axiomasoft/packman-filament": "0.1.20261226",
-        "axiomasoft/packman-modules": "0.1.20261226",
-        "axiomasoft/packman-panels": "0.1.20261226",
-        "axiomasoft/packman-plugins": "0.1.20261226",
-        "axiomasoft/packman-schema": "0.1.20261226",
-        "axiomasoft/vaulter-core": "1.0.20261226",
-        "axiomasoft/vaulter-media": "1.0.20261226",
+        "azguard/core": "2.0.0",
+        "azguard/filament": "2.0.0",
+        "chatom/attachments": "1.0.0",
+        "chatom/core": "1.0.0",
+        "chatom/forum": "1.0.0",
+        "chatom/poll": "1.0.0",
+        "chatom/voice-message": "1.0.0",
+        "chatom/webhooks": "1.0.0",
+        "commerz/catalog": "0.1.20261226",
+        "commerz/core": "0.1.20261226",
+        "commerz/inventory": "0.1.20261226",
+        "commerz/pricing": "0.1.20261226",
+        "commerz/sales": "0.1.20261226",
+        "commerz/shipping": "0.1.20261226",
+        "corex/access": "2.0.0",
+        "corex/chat": "2.0.0",
+        "corex/core": "2.0.0",
+        "corex/media": "2.0.0",
+        "corex/panels": "2.0.0",
         "filament/filament": "^5.0",
         "flexcms/chat": "@dev",
         "flexcms/content": "@dev",
@@ -70,15 +173,23 @@
         "flexstore/storefront": "@dev",
         "laravel/framework": "^13.0",
         "livewire/livewire": "^4.0",
+        "packman/core": "0.1.4",
+        "packman/filament": "0.1.4",
+        "packman/modules": "0.1.4",
+        "packman/panels": "0.1.4",
+        "packman/plugins": "0.1.4",
+        "packman/schema": "0.1.4",
         "studio/pickup": "@dev",
-        "symfony/yaml": "^8.2"
+        "symfony/yaml": "^8.2",
+        "vaulter/core": "1.0.0",
+        "vaulter/media": "1.0.0"
     },
     "require-dev": {
-        "axiomasoft/packman-devtools": "0.1.20261226",
-        "axiomasoft/packman-testkit": "0.1.20261226",
         "brianium/paratest": "^7.20",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
+        "packman/devtools": "0.1.4",
+        "packman/testkit": "0.1.4",
         "phpbench/phpbench": "^1.4",
         "phpstan/phpstan": "^2.3",
         "phpstan/phpstan-strict-rules": "^2.0",
@@ -127,6 +238,8 @@
         "test:arch": "phpunit --testsuite=arch",
         "test:templates": "phpunit --testsuite=templates",
         "test:filament": "phpunit --testsuite=filament",
-        "bench": "phpbench run --report=default"
+        "bench": "phpbench run --report=default",
+        "corex:sync": "php scripts/sync-corex.php",
+        "corex:verify": "php scripts/sync-corex.php --verify"
     }
 }

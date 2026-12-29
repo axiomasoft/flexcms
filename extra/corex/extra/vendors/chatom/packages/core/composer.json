@@ -1,0 +1,232 @@
+{
+    "name": "chatom/core",
+    "description": "Embeddable, transport-agnostic Laravel chat domain core \u2014 spaces, channels, members, messages, swappable drivers.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "chat",
+        "messaging",
+        "channels",
+        "realtime",
+        "chatom"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/schema": "^0.1.2",
+        "illuminate/cache": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/bus": "^13.0",
+        "illuminate/filesystem": "^13.0",
+        "illuminate/pagination": "^13.0",
+        "illuminate/routing": "^13.0",
+        "illuminate/collections": "^13.0",
+        "illuminate/validation": "^13.0",
+        "laravel/framework": "^13.0",
+        "ext-mbstring": "*",
+        "nesbot/carbon": "^3.0",
+        "ramsey/uuid": "^4.9",
+        "symfony/http-foundation": "^7.0|^8.1",
+        "illuminate/container": "^13.0",
+        "ext-filter": "*",
+        "symfony/console": "^7.0|^8.0",
+        "illuminate/auth": "^13.0",
+        "symfony/http-kernel": "^7.0|^8.1",
+        "opis/json-schema": "^2.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\": "src/"
+        }
+    },
+    "suggest": {
+        "ext-zend-opcache": "Caches compiled PHP definitions; supported without this extension.",
+        "illuminate/redis": "presence/broadcasting redis drivers",
+        "ext-pcntl": "Required by CLI durable-delivery workers for bounded handler timeouts; ordinary core consumers can run without it."
+    },
+    "extra": {
+        "packman": {
+            "schema-version": 1,
+            "package-type": "kernel",
+            "stability": "stable",
+            "owns": [
+                "Actors",
+                "Agents",
+                "Audit",
+                "Authorization",
+                "Broadcasting",
+                "Capabilities",
+                "Channels",
+                "Configuration",
+                "Diagnostics",
+                "Documents",
+                "Errors",
+                "Events",
+                "Facades",
+                "Http",
+                "Internal",
+                "Laravel",
+                "Members",
+                "Mentions",
+                "Messages",
+                "Notifications",
+                "Operations",
+                "Outbox",
+                "Panels",
+                "Pins",
+                "Plugins",
+                "Presence",
+                "Reactions",
+                "ReadState",
+                "Realtime",
+                "Repair",
+                "Retention",
+                "Schema",
+                "Search",
+                "Spaces",
+                "Storage",
+                "Support",
+                "Telemetry"
+            ],
+            "error-prefix": "chatom"
+        },
+        "laravel": {
+            "providers": [
+                "Chatom\\ChatomServiceProvider"
+            ]
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\"
+                ],
+                "paths": [
+                    "packages/core/src",
+                    "packages/core/resources",
+                    "packages/core/config",
+                    "packages/core/database",
+                    "packages/core/routes",
+                    "packages/core/stubs",
+                    "packages/core/docs",
+                    "packages/core/js"
+                ],
+                "tables": [
+                    "chatom_audit_records",
+                    "chatom_channels",
+                    "chatom_members",
+                    "chatom_mentions",
+                    "chatom_messages",
+                    "chatom_message_hides",
+                    "chatom_pins",
+                    "chatom_reactions",
+                    "chatom_receipts",
+                    "chatom_schema_registry",
+                    "chatom_space_state",
+                    "chatom_outbox",
+                    "chatom_outbox_deliveries",
+                    "chatom_agent_reply_slots",
+                    "chatom_agent_reply_changes"
+                ],
+                "config": [
+                    "chatom"
+                ],
+                "publish-tags": [
+                    "chatom-config"
+                ],
+                "commands": [
+                    "chatom:install",
+                    "chatom:make-space",
+                    "chatom:nodes:upgrade",
+                    "chatom:schema:sync",
+                    "chatom:schema:status",
+                    "chatom:schema:doctor",
+                    "chatom:schema:repair",
+                    "chatom:schema:uninstall",
+                    "chatom:prune",
+                    "chatom:relay",
+                    "chatom:doctor",
+                    "chatom:about",
+                    "chatom:repair",
+                    "chatom:restore-rehearse",
+                    "chatom:optimize",
+                    "chatom:outbox",
+                    "chatom:pipelines",
+                    "chatom:clear"
+                ],
+                "routes": [
+                    "chatom.channels.index",
+                    "chatom.channels.store",
+                    "chatom.channels.show",
+                    "chatom.channels.update",
+                    "chatom.channels.destroy",
+                    "chatom.channels.archive",
+                    "chatom.channels.unarchive",
+                    "chatom.channels.recovery",
+                    "chatom.channels.pins",
+                    "chatom.channels.members.*",
+                    "chatom.messages.*",
+                    "chatom.mentions.*",
+                    "chatom.reactions.*",
+                    "chatom.nodes.*",
+                    "chatom.pins.*",
+                    "chatom.reads.*",
+                    "chatom.presence.*",
+                    "chatom.typing.*",
+                    "chatom.channels.search"
+                ],
+                "event-types": [
+                    "message.*",
+                    "channel.*",
+                    "member.*",
+                    "reaction.*",
+                    "extension.*",
+                    "viewer.*",
+                    "presence.*",
+                    "typing.*"
+                ],
+                "npm-exports": [
+                    "@chatom/core"
+                ],
+                "plugin-ids": [
+                    "chatom.broadcasting",
+                    "chatom.presence",
+                    "chatom.search"
+                ],
+                "schema-components": [
+                    "core",
+                    "audit",
+                    "registry"
+                ]
+            }
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Core\\Tests\\": "tests/"
+        },
+        "classmap": [
+            "tests/Fixtures/"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

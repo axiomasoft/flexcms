@@ -1,0 +1,13 @@
+{
+    "schema": "chatom-nodes/v1",
+    "plugin": "chatom.voice-message",
+    "nodes": [
+        {
+            "slug": "chatom.voice-message",
+            "version": 1,
+            "kind": "block",
+            "storage": "external",
+            "interactive": false
+        }
+    ]
+}

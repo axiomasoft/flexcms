@@ -1,0 +1,41 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "packman/schema configuration",
+    "type": "object",
+    "properties": {
+        "packman-schema": {
+            "type": "object",
+            "properties": {
+                "auto_load_migrations": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "baseline_pattern": {
+                    "type": "string",
+                    "default": "/^2026_10_01_(\\d{2})\\d{4}_/"
+                },
+                "connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": null
+                },
+                "module_prerequisite_set": {
+                    "type": "string",
+                    "default": "packman/modules:tenant"
+                },
+                "module_prerequisite_table": {
+                    "type": "string",
+                    "default": "mod_records"
+                },
+                "table_prefix": {
+                    "type": "string",
+                    "default": "pmn_"
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

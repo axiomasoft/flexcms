@@ -1,0 +1,49 @@
+{
+    "$schema": "urn:chatom:config-schema:v1",
+    "package": "attachments",
+    "root": "chatom-attachments",
+    "keys": [
+        {
+            "path": "chatom-attachments.allowed_types",
+            "type": "list<string>",
+            "default": [],
+            "doc": "Allow-list of MediaKind values; empty allows every type.",
+            "allowed": [
+                "image",
+                "document",
+                "voice",
+                "video"
+            ]
+        },
+        {
+            "path": "chatom-attachments.disk",
+            "type": "?string",
+            "default": null,
+            "doc": "Filesystem disk for attachment binaries; null uses the application default disk."
+        },
+        {
+            "path": "chatom-attachments.max_size",
+            "type": "map<string,int>",
+            "default": {
+                "default": 26214400
+            },
+            "doc": "Maximum upload size in bytes per attachment type, plus the required default entry.",
+            "min": 1,
+            "max": 10737418240,
+            "allowed_keys": [
+                "default",
+                "image",
+                "document",
+                "voice",
+                "video"
+            ]
+        },
+        {
+            "path": "chatom-attachments.unsafe_unbounded",
+            "type": "bool",
+            "default": false,
+            "doc": "Lift every attachment size limit. Unsafe: production requires chatom.unsafe.allow_in_production.",
+            "unsafe": true
+        }
+    ]
+}

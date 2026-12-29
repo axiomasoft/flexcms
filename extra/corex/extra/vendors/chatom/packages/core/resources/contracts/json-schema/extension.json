@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/extension",
+  "title": "Extension",
+  "type": "object",
+  "required": [
+    "type",
+    "version",
+    "instanceId",
+    "fallbackText",
+    "data",
+    "status",
+    "reason"
+  ],
+  "properties": {
+    "type": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "instanceId": {
+      "type": "string"
+    },
+    "fallbackText": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "unknown"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "unregistered",
+        "future_version",
+        "invalid_version",
+        "upgrade_failed",
+        null
+      ]
+    }
+  }
+}

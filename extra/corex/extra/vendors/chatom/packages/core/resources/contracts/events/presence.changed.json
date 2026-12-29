@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "actor",
+    "online"
+  ],
+  "properties": {
+    "online": {
+      "type": "boolean"
+    },
+    "last_seen_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  },
+  "$id": "urn:chatom:schema:core:events/presence.changed"
+}

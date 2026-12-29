@@ -1,0 +1,159 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "tenant/laravel configuration",
+    "type": "object",
+    "$defs": {
+        "sharedOwner": {
+            "type": "object",
+            "required": [
+                "owner",
+                "purpose"
+            ],
+            "properties": {
+                "owner": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "purpose": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "properties": {
+        "tenant": {
+            "type": "object",
+            "properties": {
+                "cache_stores": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "default": [
+                        "tenant"
+                    ]
+                },
+                "central_cache_stores": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "uniqueItems": true,
+                    "default": [
+                        "central"
+                    ]
+                },
+                "central_connection": {
+                    "type": "string",
+                    "minLength": 1,
+                    "not": {
+                        "const": "tenant"
+                    },
+                    "default": "central"
+                },
+                "database_search_path": {
+                    "oneOf": [
+                        {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": null
+                },
+                "facilities": {
+                    "type": "object",
+                    "properties": {
+                        "cache": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "database": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "session": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "storage": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "queue_control_store": {
+                    "oneOf": [
+                        {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": null
+                },
+                "runtime_profile": {
+                    "type": "string",
+                    "enum": [
+                        "laravel-pg-database",
+                        "laravel-scoped"
+                    ],
+                    "default": "laravel-pg-database"
+                },
+                "shared": {
+                    "oneOf": [
+                        {
+                            "type": "array",
+                            "maxItems": 0
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "cache": {
+                                    "$ref": "#/$defs/sharedOwner"
+                                },
+                                "database": {
+                                    "$ref": "#/$defs/sharedOwner"
+                                },
+                                "session": {
+                                    "$ref": "#/$defs/sharedOwner"
+                                },
+                                "storage": {
+                                    "$ref": "#/$defs/sharedOwner"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ],
+                    "default": []
+                },
+                "storage_driver": {
+                    "type": "string",
+                    "minLength": 1,
+                    "default": "local"
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

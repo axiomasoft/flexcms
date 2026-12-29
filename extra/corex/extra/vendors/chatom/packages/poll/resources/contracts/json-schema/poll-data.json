@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:poll:json-schema/poll-data",
+  "x-typescript-name": "PollData",
+  "type": "object",
+  "required": [
+    "question",
+    "options",
+    "allowMultiselect"
+  ],
+  "properties": {
+    "question": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:poll:json-schema/poll-option"
+      }
+    },
+    "allowMultiselect": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": true
+}

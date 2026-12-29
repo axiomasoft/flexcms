@@ -1,0 +1,61 @@
+parameters:
+    packmanModules:
+        # Module PSR-4 namespace => manifest tablePrefix (table ownership isolation).
+        modulePrefixes: []
+        # Module PSR-4 namespaces scanned by filesystem isolation rules.
+        moduleNamespaces: []
+        # System table owner namespaces allowed to write sys_*/mod_* directly.
+        systemTableNamespaces:
+            - Packman\
+            - Packman\Modules\
+
+parametersSchema:
+    packmanModules: structure([
+        modulePrefixes: arrayOf(string(), string())
+        moduleNamespaces: listOf(string())
+        systemTableNamespaces: listOf(string())
+    ])
+
+services:
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoSetWithoutLocalRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoSessionAdvisoryLockRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoListenNotifyRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoTempTableRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoSqlPrepareRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Pooling\NoEvalRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Boundaries\NoForeignPrefixSqlRule
+        arguments:
+            modulePrefixes: %packmanModules.modulePrefixes%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Boundaries\NoFsOutsideModuleRule
+        arguments:
+            moduleNamespaces: %packmanModules.moduleNamespaces%
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Packman\Modules\PHPStan\Rules\Boundaries\NoDirectSystemTableWriteRule
+        arguments:
+            systemTableNamespaces: %packmanModules.systemTableNamespaces%
+        tags:
+            - phpstan.rules.rule

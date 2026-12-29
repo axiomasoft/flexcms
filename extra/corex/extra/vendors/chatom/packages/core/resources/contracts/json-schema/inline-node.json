@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/inline-node",
+  "x-typescript-name": "ChatomInlineNode",
+  "anyOf": [
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/text-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/mention-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/link-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/emoji-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/extension-node"
+    },
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/unknown-node"
+    }
+  ]
+}

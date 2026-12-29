@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:event:chatom.forum.post.restored:1",
+    "title": "chatom.forum.post.restored",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "topic_id",
+        "message_id",
+        "status",
+        "revision"
+    ],
+    "properties": {
+        "topic_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "message_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "status": {
+            "enum": [
+                "sending",
+                "sent",
+                "delivered",
+                "read"
+            ]
+        },
+        "revision": {
+            "type": "integer",
+            "minimum": 1
+        }
+    }
+}
+

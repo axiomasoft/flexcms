@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/mention",
+  "title": "Mention",
+  "type": "object",
+  "required": [
+    "id",
+    "message_id",
+    "created_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "$ref": "urn:chatom:schema:core:json-schema/message"
+    },
+    "created_at": {
+      "type": "string"
+    }
+  }
+}

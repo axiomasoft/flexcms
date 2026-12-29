@@ -1,0 +1,17 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/forum",
+    "codes": [
+        {
+            "package": "chatom/forum",
+            "enum": "Chatom\\Forum\\Enums\\ForumErrorCode",
+            "case": "SpaceMisconfigured",
+            "code": "forum.space_misconfigured",
+            "type": "urn:packman:problem:forum.space_misconfigured",
+            "status": 500,
+            "title": "Forum space misconfigured",
+            "retryable": false,
+            "category": "internal"
+        }
+    ]
+}

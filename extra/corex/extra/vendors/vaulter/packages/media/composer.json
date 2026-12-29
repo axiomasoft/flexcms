@@ -1,0 +1,79 @@
+{
+    "name": "vaulter/media",
+    "description": "Content-addressed file/blob layer (CAS) for Vaulter \u2014 sha256 dedup, race-free commit, two-phase GC over Flysystem.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "cas",
+        "content-addressed",
+        "blob",
+        "storage",
+        "dedup",
+        "vaulter"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "packman/core": "^0.1",
+        "packman/plugins": "^0.1",
+        "packman/schema": "^0.1",
+        "vaulter/core": "self.version"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vaulter\\Media\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vaulter\\Media\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "packman": {
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable",
+            "error-prefix": "media",
+            "owns": [
+                "Cas",
+                "Configuration",
+                "Console",
+                "Content",
+                "Contracts",
+                "Data",
+                "Doctor",
+                "Encryption",
+                "Enums",
+                "Errors",
+                "Exceptions",
+                "Http",
+                "Models",
+                "Providers",
+                "Repositories",
+                "Schema",
+                "Support",
+                "Testing",
+                "ValueObjects"
+            ]
+        },
+        "laravel": {
+            "providers": [
+                "Vaulter\\Media\\VaulterMediaServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
+}

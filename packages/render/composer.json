@@ -4,7 +4,11 @@
     "type": "library",
     "license": "proprietary",
     "require": {
-        "php": ">=8.5 <8.7"
+        "php": ">=8.5 <8.7",
+        "illuminate/support": "^13.0",
+        "illuminate/view": "^13.0",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -17,5 +21,7 @@
                 "FlexCMS\\Render\\RenderServiceProvider"
             ]
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

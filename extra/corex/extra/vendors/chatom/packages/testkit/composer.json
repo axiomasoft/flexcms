@@ -1,0 +1,84 @@
+{
+    "name": "chatom/testkit",
+    "description": "Shared isolated test harness and fixtures for Chatom packages.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "chatom/core": "^1.0",
+        "packman/core": "^0.1.2",
+        "packman/plugins": "^0.1.2",
+        "packman/testkit": "^0.1.2",
+        "orchestra/testbench": "^11.3",
+        "pestphp/pest": "^5.0",
+        "symfony/process": "^7.0|^8.0",
+        "opis/json-schema": "^2.3.0",
+        "orchestra/testbench-core": "^11.3",
+        "ext-pdo": "*",
+        "ext-pcntl": "*",
+        "phpunit/phpunit": "^13.0"
+    },
+    "conflict": {
+        "brianium/paratest": "7.28.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Chatom\\Testkit\\": "src/"
+        },
+        "files": [
+            "src/functions.php",
+            "src/global.php",
+            "fixtures/ConfigurationFixtures.php",
+            "fixtures/ViewerProjectionFixtures.php"
+        ]
+    },
+    "extra": {
+        "packman": {
+            "schema-version": 1,
+            "package-type": "dev",
+            "stability": "stable",
+            "owns": [
+                "Scenarios"
+            ],
+            "error-prefix": "testkit"
+        },
+        "chatom": {
+            "owns": {
+                "namespaces": [
+                    "Chatom\\Testkit\\"
+                ],
+                "paths": [
+                    "packages/testkit/src",
+                    "packages/testkit/resources",
+                    "packages/testkit/docs",
+                    "packages/testkit/js",
+                    "packages/testkit/bin"
+                ],
+                "tables": [],
+                "config": [],
+                "publish-tags": [],
+                "commands": [],
+                "routes": [],
+                "event-types": [],
+                "npm-exports": [
+                    "@chatom/testkit"
+                ],
+                "plugin-ids": [],
+                "schema-components": []
+            }
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Chatom\\Testkit\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

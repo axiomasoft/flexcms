@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Chatom\Channels\Data;
+
+use Chatom\Actors\Data\ActorRef;
+use Chatom\Errors\Exceptions\InvalidCommandException;
+use Chatom\Spaces\Data\SpaceId;
+use Packman\Attributes\Api;
+
+#[Api(since: '1.0')]
+final readonly class ArchiveChannel
+{
+    public function __construct(
+        public ChannelId $channel,
+        public ActorRef $actor,
+        public int $expectedRevision,
+        public ?SpaceId $space = null,
+    ) {
+        if ($expectedRevision < 1) {
+            throw InvalidCommandException::field(self::class, 'expectedRevision', 'must be positive');
+        }
+    }
+}

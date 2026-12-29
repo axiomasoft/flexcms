@@ -1,0 +1,36 @@
+{
+    "name": "tenant/core",
+    "description": "Portable isolation context and scoped execution contracts.",
+    "license": "MIT",
+    "type": "library",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-intl": "*",
+        "packman/core": "^0.1.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tenant\\": "src/"
+        }
+    },
+    "extra": {
+        "packman": {
+            "schema-version": 1,
+            "package-type": "domain",
+            "stability": "stable",
+            "error-prefix": "tenant",
+            "owns": [
+                "Attributes",
+                "Composition",
+                "Contracts",
+                "Data",
+                "Enums",
+                "Errors",
+                "Exceptions",
+                "Extensions",
+                "Internal",
+                "Runtime"
+            ]
+        }
+    }
+}

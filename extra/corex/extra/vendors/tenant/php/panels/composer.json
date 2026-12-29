@@ -1,0 +1,35 @@
+{
+    "name": "tenant/panels",
+    "description": "Optional Packman panel admission inside the shared Tenant isolation runtime.",
+    "license": "MIT",
+    "type": "library",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "packman/core": "^0.1.2",
+        "packman/panels": "^0.1.2",
+        "tenant/core": "self.version",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Tenant\\Panels\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Tenant\\Panels\\TenantPanelsServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "integration",
+            "stability": "stable",
+            "owns": [
+                "Contracts",
+                "Registrars"
+            ]
+        }
+    }
+}

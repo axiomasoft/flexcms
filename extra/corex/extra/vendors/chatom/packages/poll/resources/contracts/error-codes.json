@@ -1,0 +1,28 @@
+{
+    "schema": "packman-error-codes/1",
+    "package": "chatom/poll",
+    "codes": [
+        {
+            "package": "chatom/poll",
+            "enum": "Chatom\\Poll\\Enums\\PollErrorCode",
+            "case": "InvalidState",
+            "code": "poll.invalid_state",
+            "type": "urn:packman:problem:poll.invalid_state",
+            "status": 409,
+            "title": "Invalid poll state",
+            "retryable": false,
+            "category": "conflict"
+        },
+        {
+            "package": "chatom/poll",
+            "enum": "Chatom\\Poll\\Enums\\PollErrorCode",
+            "case": "InvalidVote",
+            "code": "poll.invalid_vote",
+            "type": "urn:packman:problem:poll.invalid_vote",
+            "status": 422,
+            "title": "Invalid poll vote",
+            "retryable": false,
+            "category": "validation"
+        }
+    ]
+}

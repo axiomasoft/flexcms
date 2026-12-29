@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/search-result",
+  "type": "object",
+  "required": [
+    "message_id",
+    "channel_id",
+    "category_id",
+    "author",
+    "is_accepted",
+    "snippet",
+    "created_at"
+  ],
+  "properties": {
+    "message_id": {
+      "type": "string"
+    },
+    "channel_id": {
+      "type": "string"
+    },
+    "category_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "author": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    },
+    "is_accepted": {
+      "type": "boolean"
+    },
+    "snippet": {
+      "type": "string"
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

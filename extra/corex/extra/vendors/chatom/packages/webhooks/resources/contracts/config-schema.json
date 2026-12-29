@@ -1,0 +1,108 @@
+{
+    "$schema": "urn:chatom:config-schema:v1",
+    "package": "webhooks",
+    "root": "chatom-webhooks",
+    "keys": [
+        {
+            "path": "chatom-webhooks.backoff",
+            "type": "list<int>",
+            "default": [
+                10,
+                30,
+                60,
+                300
+            ],
+            "doc": "Retry delays in seconds by failed attempt; the last entry repeats.",
+            "min": 1,
+            "max": 86400,
+            "non_empty": true
+        },
+        {
+            "path": "chatom-webhooks.disable_after_failures",
+            "type": "int",
+            "default": 10,
+            "doc": "Consecutive endpoint failures that deactivate the endpoint.",
+            "min": 1,
+            "max": 1000
+        },
+        {
+            "path": "chatom-webhooks.egress.profiles",
+            "type": "map",
+            "default": [],
+            "doc": "Named operator-managed private egress profiles; public is implicit and reserved."
+        },
+        {
+            "path": "chatom-webhooks.lease_seconds",
+            "type": "int",
+            "default": 40,
+            "doc": "Seconds a worker holds a delivery lease; must exceed timeout.",
+            "min": 2,
+            "max": 3600
+        },
+        {
+            "path": "chatom-webhooks.max_attempts",
+            "type": "int",
+            "default": 5,
+            "doc": "Delivery attempts before a delivery is marked dead.",
+            "min": 1,
+            "max": 100
+        },
+        {
+            "path": "chatom-webhooks.max_body_bytes",
+            "type": "int",
+            "default": 262144,
+            "doc": "Largest request body sent; larger deliveries are suppressed as payload_too_large.",
+            "min": 1024,
+            "max": 16777216
+        },
+        {
+            "path": "chatom-webhooks.max_redirects",
+            "type": "int",
+            "default": 0,
+            "doc": "Same-origin 307/308 redirects followed per delivery; 0 follows none.",
+            "min": 0,
+            "max": 10
+        },
+        {
+            "path": "chatom-webhooks.models",
+            "type": "map<string,string>",
+            "default": {
+                "webhook_endpoint": "Chatom\\Webhooks\\Models\\Internal\\WebhookEndpoint",
+                "webhook_delivery": "Chatom\\Webhooks\\Models\\Internal\\WebhookDelivery"
+            },
+            "doc": "Webhook model overrides; replacing them is not supported."
+        },
+        {
+            "path": "chatom-webhooks.replay_window_seconds",
+            "type": "int",
+            "default": 300,
+            "doc": "Accepted signature timestamp skew in seconds.",
+            "min": 1,
+            "max": 3600
+        },
+        {
+            "path": "chatom-webhooks.retention_days",
+            "type": "int",
+            "default": 30,
+            "doc": "Days before dispatched outbox rows and terminal deliveries are pruned.",
+            "min": 1,
+            "max": 3650
+        },
+        {
+            "path": "chatom-webhooks.rotation_window_seconds",
+            "type": "int",
+            "default": 86400,
+            "doc": "Seconds the previous signing secret stays valid after rotation.",
+            "min": 60,
+            "max": 2592000
+        },
+        {
+            "path": "chatom-webhooks.timeout",
+            "type": "int",
+            "default": 10,
+            "doc": "HTTP timeout in seconds of one delivery request.",
+            "min": 1,
+            "max": 120
+        }
+    ]
+}

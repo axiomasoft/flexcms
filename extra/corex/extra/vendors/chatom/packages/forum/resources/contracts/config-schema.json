@@ -1,0 +1,115 @@
+{
+    "$schema": "urn:chatom:config-schema:v1",
+    "package": "forum",
+    "root": "chatom-forum",
+    "keys": [
+        {
+            "path": "chatom-forum.channel_type",
+            "type": "string",
+            "default": "forum_topic",
+            "doc": "Channel type the forum registers for topics."
+        },
+        {
+            "path": "chatom-forum.connection",
+            "type": "?string",
+            "default": null,
+            "doc": "Database connection for forum tables; null follows database.default."
+        },
+        {
+            "path": "chatom-forum.creator_role",
+            "type": "enum",
+            "default": "member",
+            "doc": "Member role a topic author is seated with; the CreateTopic grant is checked against it.",
+            "allowed": [
+                "owner",
+                "moderator",
+                "member",
+                "guest"
+            ]
+        },
+        {
+            "path": "chatom-forum.features",
+            "type": "array",
+            "default": [],
+            "doc": "Feature switches of the forum space over its defaults (reactions, threads, pins; attachments when a model is bound)."
+        },
+        {
+            "path": "chatom-forum.forum_mode",
+            "type": "enum",
+            "default": "flat",
+            "doc": "Default mode of new topics.",
+            "allowed": [
+                "flat",
+                "flat_with_reply_refs"
+            ]
+        },
+        {
+            "path": "chatom-forum.forum_modes",
+            "type": "list<string>",
+            "default": [
+                "flat",
+                "flat_with_reply_refs"
+            ],
+            "doc": "Topic modes a client may choose.",
+            "allowed": [
+                "flat",
+                "flat_with_reply_refs"
+            ]
+        },
+        {
+            "path": "chatom-forum.http.profile",
+            "type": "enum",
+            "default": "standard-ui",
+            "doc": "standard-ui requires core message/read/reaction endpoints. Explicit headless profile requires host-owned protected post adapters.",
+            "allowed": [
+                "standard-ui",
+                "headless"
+            ]
+        },
+        {
+            "path": "chatom-forum.models",
+            "type": "map<string,string>",
+            "default": [],
+            "doc": "Host models added to the forum space, keyed by entity (e.g. attachment => App\\Chatom\\Models\\ForumAttachment); scaffold them with chatom:make-space --entities-only."
+        },
+        {
+            "path": "chatom-forum.moderation.content_limits.below_trust_level",
+            "type": "int",
+            "default": 10,
+            "doc": "Members below this trust level are subject to the content limits.",
+            "min": 0,
+            "max": 1000
+        },
+        {
+            "path": "chatom-forum.moderation.content_limits.max_links",
+            "type": "?int",
+            "default": null,
+            "doc": "Maximum links per post for members below the trust threshold; null disables the check.",
+            "min": 0,
+            "max": 1000
+        },
+        {
+            "path": "chatom-forum.moderation.content_limits.max_mentions",
+            "type": "?int",
+            "default": null,
+            "doc": "Maximum mentions per post for members below the trust threshold; null disables the check.",
+            "min": 0,
+            "max": 1000
+        },
+        {
+            "path": "chatom-forum.moderation.default_trust_level",
+            "type": "int",
+            "default": 100,
+            "doc": "Trust level of a member without a stored trust row.",
+            "min": 0,
+            "max": 1000
+        },
+        {
+            "path": "chatom-forum.space",
+            "type": "string",
+            "default": "forum",
+            "doc": "Dedicated space the forum owns; must not be default.",
+            "pattern": "/^[a-z][a-z0-9_]*$/"
+        }
+    ]
+}

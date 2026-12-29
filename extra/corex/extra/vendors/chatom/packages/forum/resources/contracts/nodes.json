@@ -1,0 +1,5 @@
+{
+    "schema": "chatom-nodes/v1",
+    "plugin": "chatom.forum",
+    "nodes": []
+}

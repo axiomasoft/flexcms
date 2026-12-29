@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:events/envelope",
+  "type": "object",
+  "required": [
+    "specversion",
+    "id",
+    "source",
+    "type",
+    "time",
+    "datacontenttype",
+    "dataschema",
+    "chatomspace",
+    "chatomorigin",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^chatom://[a-z0-9][a-z0-9-]*/spaces/"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^chatom\\.[a-z0-9_.-]+$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "datacontenttype": {
+      "const": "application/json"
+    },
+    "dataschema": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^urn:chatom:event:"
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chatomspace": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chatomactor": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,31}:.+$"
+    },
+    "chatomorigin": {
+      "enum": [
+        "human",
+        "agent",
+        "system"
+      ]
+    },
+    "chatomrevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "chatomposition": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "chatomorigin": {
+            "const": "system"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "chatomactor"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "chatomactor"
+        ]
+      }
+    }
+  ]
+}

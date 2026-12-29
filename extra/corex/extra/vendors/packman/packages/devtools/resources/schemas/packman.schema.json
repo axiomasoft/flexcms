@@ -1,0 +1,119 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://axiomasoft.dev/schemas/packman/packman.schema.json",
+    "title": "Packman Monorepo Configuration",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["schema_version", "name", "profile", "packages"],
+    "properties": {
+        "$schema": { "type": "string" },
+        "schema_version": { "type": "integer", "const": 1 },
+        "name": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+        "profile": { "enum": ["php-library", "laravel-package", "modular-platform", "product"] },
+        "php": { "type": "string", "minLength": 1 },
+        "phpstan_level": { "type": ["string", "integer"] },
+        "provider_max_lines": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "packages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "path", "namespace", "profile", "layer", "type"],
+                "properties": {
+                    "name": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" },
+                    "path": { "type": "string", "minLength": 1 },
+                    "namespace": { "type": "string", "pattern": "^(|.*\\\\)$" },
+                    "profile": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                    "layer": { "enum": ["L1", "L2", "L3", "L4"] },
+                    "type": { "enum": ["kernel", "foundation", "addon", "domain", "capability", "integration", "dev", "tooling", "product", "metapackage"] },
+                    "dev_only": { "type": "boolean" },
+                    "owns": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                    }
+                }
+            }
+        },
+        "gates": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+                "strict_ownership": { "type": "boolean" },
+                "provider_size_limit": { "type": "integer", "minimum": 1 },
+                "disallow_internal_cross_imports": { "type": "boolean" },
+                "internal_ownership_groups": {
+                    "type": "object",
+                    "propertyNames": { "type": "string", "minLength": 1 },
+                    "additionalProperties": {
+                        "type": "array", "minItems": 2, "uniqueItems": true,
+                        "items": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" }
+                    }
+                },
+                "require_api_manifest": { "type": "boolean" },
+                "error_urn_prefix": { "type": "string" },
+                "custom": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "disabled": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "system_owner_packages": {
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" }
+                },
+                "protected_table_prefixes": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                },
+                "config_composition": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "exempt_segments": {
+                            "type": "array",
+                            "items": { "type": "string", "minLength": 1 }
+                        }
+                    }
+                },
+                "zero_leakage": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "forbidden_literals": {
+                            "type": "array",
+                            "items": { "type": "string", "minLength": 1 }
+                        },
+                        "forbidden_patterns": {
+                            "type": "array",
+                            "items": { "type": "string", "minLength": 1 }
+                        },
+                        "extensions": {
+                            "type": "array",
+                            "items": { "type": "string", "minLength": 1 }
+                        }
+                    }
+                }
+            }
+        },
+        "scaffold": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "stubs_path": { "type": "string", "minLength": 1 },
+                "default_vendor": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                "vendor_namespaces": {
+                    "type": "object",
+                    "propertyNames": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                    "additionalProperties": { "type": "string", "minLength": 1 }
+                },
+                "profiles": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                }
+            }
+        }
+    }
+}

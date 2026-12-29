@@ -1,0 +1,14 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "packman/plugins configuration",
+    "type": "object",
+    "properties": {
+        "packman-plugins": {
+            "type": [
+                "array",
+                "object"
+            ]
+        }
+    },
+    "additionalProperties": false
+}

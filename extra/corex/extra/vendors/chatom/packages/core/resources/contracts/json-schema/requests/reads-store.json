@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/reads-store",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "up_to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

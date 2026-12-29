@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/read-state",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "member",
+    "last_seen_post_number",
+    "last_read_at",
+    "notification_level"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string"
+    },
+    "member": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    },
+    "last_seen_post_number": {
+      "type": "integer"
+    },
+    "last_read_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notification_level": {
+      "type": "string"
+    }
+  }
+}

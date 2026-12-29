@@ -22,8 +22,8 @@ if (! $app->environment('testing') || ! in_array(getenv('DB_HOST'), ['t01-'.$pro
     || DB::connection()->getDatabaseName() !== $profile) {
     throw new RuntimeException('isolated P1 databases only');
 }
-$paths = ['vendor/axiomasoft/packman-modules/database/migrations/tenant'];
-$commerzPaths = glob('vendor/axiomasoft/commerz*/database/migrations', GLOB_ONLYDIR);
+$paths = ['vendor/packman/modules/database/migrations/tenant'];
+$commerzPaths = glob('vendor/commerz/core*/database/migrations', GLOB_ONLYDIR);
 foreach ($commerzPaths !== false ? $commerzPaths : [] as $path) {
     $paths[] = $path;
 }

@@ -1,0 +1,40 @@
+{
+    "name": "{{ composer_name }}",
+    "description": "DB-backed Packman module {{ composer_name }}.",
+    "type": "packman-module",
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "packman/testkit": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "{{ namespace_escaped }}": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "{{ namespace_escaped }}Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "packman": {
+            "profile": "packman-module",
+            "module": "{{ namespace_escaped }}{{ class_prefix }}Module"
+        },
+        "laravel": {
+            "providers": [
+                "{{ namespace_escaped }}Laravel\\{{ class_prefix }}ServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/subscription",
+  "type": "object",
+  "required": [
+    "id",
+    "member",
+    "target_type",
+    "target_id",
+    "level",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "member": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    },
+    "target_type": {
+      "enum": [
+        "topic",
+        "category",
+        "tag"
+      ]
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "level": {
+      "enum": [
+        "watching",
+        "tracking",
+        "normal",
+        "muted"
+      ]
+    },
+    "created_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "updated_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

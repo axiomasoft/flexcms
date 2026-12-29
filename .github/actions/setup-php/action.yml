@@ -44,23 +44,10 @@ runs:
           composer-${{ runner.os }}-php${{ inputs.php-version }}-
           composer-${{ runner.os }}-
 
-    - name: Cache private Axioma Soft Composer dist mirror
-      id: dist-cache
+    - name: Verify embedded extra/ ecosystem packages (offline, zero CI tokens)
       if: ${{ inputs.install-composer == 'true' }}
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: /dist
-        key: axiomasoft-dist-${{ hashFiles('profiles/workspace.json') }}
-
-    - name: Build private Axioma Soft Composer dist mirror
-      if: ${{ inputs.install-composer == 'true' && steps.dist-cache.outputs.cache-hit != 'true' }}
       shell: bash
-      run: |
-        set -euo pipefail
-        if [ ! -f /dist/packages.json ]; then
-          sudo mkdir -p /dist && sudo chown "$(id -u):$(id -g)" /dist
-          python3 tools/release/dist.py "${RUNNER_TEMP}/axiomasoft-src" /dist
-        fi
+      run: php scripts/sync-corex.php --verify
 
     - name: Install Composer dependencies
       if: ${{ inputs.install-composer == 'true' }}

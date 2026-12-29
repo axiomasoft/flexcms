@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:voice-message:json-schema/voice-message-data",
+  "x-typescript-name": "VoiceMessageData",
+  "type": "object",
+  "required": [
+    "attachmentIndex"
+  ],
+  "properties": {
+    "attachmentIndex": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": true
+}

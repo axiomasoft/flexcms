@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/paragraph-node",
+  "x-typescript-name": "ChatomParagraphNode",
+  "type": "object",
+  "required": [
+    "type",
+    "content"
+  ],
+  "properties": {
+    "type": {
+      "const": "paragraph"
+    },
+    "content": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/inline-node"
+      }
+    }
+  },
+  "additionalProperties": true
+}

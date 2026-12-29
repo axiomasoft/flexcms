@@ -1,0 +1,23 @@
+{
+    "schema": "chatom-first-party-owners/v1",
+    "plugin_ids": [
+        "chatom.attachments",
+        "chatom.broadcasting",
+        "chatom.forum",
+        "chatom.poll",
+        "chatom.presence",
+        "chatom.search",
+        "chatom.voice-message",
+        "chatom.webhooks",
+        "core"
+    ],
+    "composer_packages": [
+        "chatom/core",
+        "chatom/attachments",
+        "chatom/forum",
+        "chatom/poll",
+        "chatom/testkit",
+        "chatom/voice-message",
+        "chatom/webhooks"
+    ]
+}

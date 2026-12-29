@@ -1,0 +1,9 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:schema:voice-message:json-schema/error-code",
+    "title": "Voice message ErrorCode",
+    "type": "string",
+    "enum": [
+        "voice_message.probe_unavailable"
+    ]
+}

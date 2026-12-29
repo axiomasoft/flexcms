@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:event:chatom.forum.topic.created:1",
+    "title": "chatom.forum.topic.created",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "topic_id",
+        "first_message_id",
+        "slug",
+        "category_id",
+        "forum_mode"
+    ],
+    "properties": {
+        "topic_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "first_message_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "slug": {
+            "type": "string",
+            "minLength": 1
+        },
+        "category_id": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "minLength": 1
+        },
+        "forum_mode": {
+            "type": "string",
+            "minLength": 1
+        }
+    }
+}
+

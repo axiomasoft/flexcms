@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/emoji-node",
+  "x-typescript-name": "ChatomEmojiNode",
+  "type": "object",
+  "required": [
+    "type",
+    "attrs"
+  ],
+  "properties": {
+    "type": {
+      "const": "emoji"
+    },
+    "attrs": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "emoji": {
+          "type": "string"
+        },
+        "shortcode": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

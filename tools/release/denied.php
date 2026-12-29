@@ -28,7 +28,7 @@ $snapshot = static fn (): array => DB::table('mod_modules')->selectRaw('to_jsonb
 for ($i = 0; $i < 2; $i++) {
     $before = $snapshot();
     try {
-        $lifecycle->enable('axiomasoft/corex-media');
+        $lifecycle->enable('corex/media');
         throw new RuntimeException('unexpected enable');
     } catch (ScopeAuthorityUnavailable $error) {
         DB::purge();

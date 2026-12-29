@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/unknown-node",
+  "x-typescript-name": "ChatomUnknownNode",
+  "type": "object",
+  "required": [
+    "type"
+  ],
+  "properties": {
+    "type": {
+      "type": "string"
+    },
+    "attrs": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "content": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/document-node"
+      }
+    },
+    "text": {
+      "type": "string"
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/text-mark"
+      }
+    }
+  },
+  "additionalProperties": true
+}

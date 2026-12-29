@@ -1,0 +1,53 @@
+{
+    "name": "azguard/filament",
+    "description": "Filament 5 editors and authorization enforcement for AzGuard panels, built on Packman Filament",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "filament",
+        "authorization",
+        "permissions",
+        "roles",
+        "admin"
+    ],
+    "authors": [
+        {
+            "name": "Dmitry Vostrikov",
+            "email": "dv.vostrikov@gmail.com"
+        }
+    ],
+    "require": {
+        "php": ">=8.5 <8.7",
+        "azguard/core": "^2.0",
+        "packman/core": "^0.1",
+        "packman/filament": "^0.1",
+        "packman/plugins": "^0.1.1",
+        "filament/filament": "^5.8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "AzGuard\\Filament\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "AzGuard\\Filament\\AzGuardFilamentServiceProvider"
+            ]
+        },
+        "packman": {
+            "schema-version": 1,
+            "package-type": "integration",
+            "stability": "stable",
+            "owns": [
+                "Attributes",
+                "Authorization",
+                "Exports",
+                "Extensions",
+                "Pages",
+                "Sources"
+            ]
+        }
+    }
+}

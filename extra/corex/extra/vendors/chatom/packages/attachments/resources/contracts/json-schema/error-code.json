@@ -1,0 +1,10 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:schema:attachments:json-schema/error-code",
+    "title": "Attachments ErrorCode",
+    "type": "string",
+    "enum": [
+        "attachments.disabled",
+        "attachments.too_large"
+    ]
+}

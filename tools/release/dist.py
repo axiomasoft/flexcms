@@ -1,79 +1,111 @@
-"""Recreate the private Composer repository from git objects, never checkout files."""
+"""Recreate the local Composer dist repository 100% offline from embedded extra/ packages."""
 import hashlib
 import io
 import json
 from pathlib import Path
-import subprocess
 import sys
-import tarfile
 import zipfile
 
-src, out = map(Path, sys.argv[1:3])
+out = Path(sys.argv[2] if len(sys.argv) >= 3 else sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-workspace = json.loads(Path('profiles/workspace.json').read_text())
+manifest = json.loads(Path('extra/manifest.json').read_text(encoding='utf-8'))
+
 packages = {}
 facts = {}
 
 
-def git(*args):
-    return subprocess.check_output(['git', '-C', src / repo, *args])
-
-
-def publish(path, data):
+def publish(path: Path, data: bytes) -> None:
     if path.exists():
         if path.read_bytes() != data:
-            raise ValueError(f'Immutable: {path}')
+            raise ValueError(f'Immutable artifact drift: {path}')
     else:
         with path.open('xb') as f:
             f.write(data)
 
 
-for repo, unit in workspace.items():
-    ref = unit['commit']
-    url = unit['url']
-    if not (src / repo).exists():
-        subprocess.run(['git', 'init', '-q', src / repo], check=True)
-        git('remote', 'add', 'origin', url)
-    if git('remote', 'get-url', 'origin').decode().strip() != url:
-        raise ValueError(repo)
-    if subprocess.run(['git', '-C', src / repo, 'rev-parse', '--verify', '--quiet',
-                       ref + '^{commit}'], stdout=subprocess.DEVNULL).returncode:
-        git('fetch', '--depth=1', 'origin', ref)
-    if git('rev-parse', ref + '^{commit}').decode().strip() != ref:
-        raise ValueError(ref)
-    if unit['ecosystem'] == 'pnpm':
-        continue
-    pins = unit.get('packagePins', {})
-    for part, name in unit['packages'].items():
-        pkg_ref = pins.get(name, {}).get('commit', ref)
-        pkg_version = pins.get(name, {}).get('version', unit['version'])
-        if subprocess.run(['git', '-C', src / repo, 'rev-parse', '--verify', '--quiet',
-                           pkg_ref + '^{commit}'], stdout=subprocess.DEVNULL).returncode:
-            git('fetch', '--depth=1', 'origin', pkg_ref)
-        path = 'packages/' + part
-        archive = git('archive', '--format=tar', pkg_ref + ':' + path)
-        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-            files = {f.name: tar.extractfile(f).read() for f in tar if f.isfile()}
-        files.setdefault('LICENSE', git('show', pkg_ref + ':LICENSE'))
-        manifest = json.loads(files['composer.json'])
-        if name != manifest['name'] or name in facts or manifest['license'] != 'MIT':
-            raise ValueError(name)
-        version = pkg_version
-        stream = io.BytesIO()
-        with zipfile.ZipFile(stream, 'w') as z:
-            for file, content in sorted(files.items()):
-                entry = zipfile.ZipInfo('package/' + file)
-                entry.external_attr = 0o100644 << 16
-                z.writestr(entry, content)
-        data = stream.getvalue()
-        digest = hashlib.sha256(data).hexdigest()
-        publish(out / (digest + '.zip'), data)
-        dist = dict(type='zip', url=f'file:///dist/{digest}.zip', reference=pkg_ref,
-                    shasum=hashlib.sha1(data).hexdigest())
-        packages[name] = {version: dict(manifest, version=version, dist=dist)}
-        facts[name] = dict(url=url, path=path, commit=pkg_ref, version=version,
-                           tree=git('rev-parse', pkg_ref + ':' + path).decode().strip(),
-                           sha256=digest, sha1=dist['shasum'], license=manifest['license'],
-                           requires=manifest['require'], bytes=len(data))
+def pack_dir(pkg_dir: Path, canonical_name: str, version: str, origin_url: str, origin_commit: str, rel_path: str) -> None:
+    if canonical_name in facts:
+        raise ValueError(f'Duplicate package: {canonical_name}')
+    if canonical_name.startswith(('axiomasoft/', 'axioma-studio/')):
+        raise ValueError(f'Forbidden vendor prefix: {canonical_name}')
+    cj = json.loads((pkg_dir / 'composer.json').read_text(encoding='utf-8'))
+    if cj.get('name') != canonical_name or cj.get('license') != 'MIT':
+        raise ValueError(f'Invalid manifest for {canonical_name}: name={cj.get("name")}, license={cj.get("license")}')
+
+    files = {}
+    for f in sorted(pkg_dir.rglob('*')):
+        if f.is_symlink():
+            raise ValueError(f'Refusing symlink in {f}')
+        if not f.is_file():
+            continue
+        rel = str(f.relative_to(pkg_dir)).replace('\\', '/')
+        files[rel] = f.read_bytes()
+
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as z:
+        for rel_file, content in sorted(files.items()):
+            entry = zipfile.ZipInfo('package/' + rel_file)
+            entry.external_attr = (0o100755 if rel_file.startswith('bin/') else 0o100644) << 16
+            z.writestr(entry, content)
+    data = stream.getvalue()
+    digest = hashlib.sha256(data).hexdigest()
+    publish(out / f'{digest}.zip', data)
+    shasum = hashlib.sha1(data).hexdigest()
+    dist = dict(type='zip', url=f'file:///dist/{digest}.zip', reference=origin_commit, shasum=shasum)
+    packages[canonical_name] = {version: dict(cj, version=version, dist=dist)}
+    facts[canonical_name] = dict(
+        url=origin_url,
+        path=rel_path,
+        commit=origin_commit,
+        version=version,
+        sha256=digest,
+        sha1=shasum,
+        license=cj['license'],
+        requires=cj.get('require', {}),
+        bytes=len(data),
+    )
+
+
+# 1. CoreX packages
+corex = manifest['corex']
+for dir_name, name in sorted(corex['packages'].items()):
+    pack_dir(
+        Path('extra/corex/packages') / dir_name,
+        name,
+        corex['version'],
+        corex['url'],
+        corex['commit'],
+        f'extra/corex/packages/{dir_name}',
+    )
+
+# 2. CoreX vendored upstream packages (packman, azguard, chatom, vaulter base, tenant PHP)
+corex_vendor_manifest = json.loads(Path('extra/corex/extra/vendors/manifest.json').read_text(encoding='utf-8'))
+for vrepo, vspec in sorted(corex['vendors'].items()):
+    vurl = corex_vendor_manifest['vendors'][vrepo]['url']
+    for dir_name, name in sorted(vspec['packages'].items()):
+        sub = f"{vspec['subdir']}/{dir_name}"
+        pack_dir(
+            Path('extra/corex/extra/vendors') / vrepo / sub,
+            name,
+            vspec['version'],
+            vurl,
+            vspec['commit'],
+            f'extra/corex/extra/vendors/{vrepo}/{sub}',
+        )
+
+# 3. Commerz packages
+cmz = manifest['vendors']['commerz']
+for dir_name, name in sorted(cmz['packages'].items()):
+    sub = f"{cmz['subdir']}/{dir_name}"
+    pack_dir(
+        Path('extra/vendors/commerz') / sub,
+        name,
+        cmz['version'],
+        cmz['url'],
+        cmz['commit'],
+        f'extra/vendors/commerz/{sub}',
+    )
+
 for filename, body in [('origins.json', facts), ('packages.json', dict(packages=packages))]:
-    publish(out / filename, (json.dumps(body, indent=2, sort_keys=True) + '\n').encode())
+    publish(out / filename, (json.dumps(body, indent=2, sort_keys=True) + '\n').encode('utf-8'))
+print(f'Built offline dist: {len(packages)} packages -> {out}')

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/requests/messages-update",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "content": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:core:json-schema/message-document"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "extra_data": {
+      "type": [
+        "object",
+        "array",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Observed revision; required in the body unless supplied by If-Match."
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "content"
+      ],
+      "properties": {
+        "content": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    {
+      "required": [
+        "body"
+      ],
+      "properties": {
+        "body": {
+          "type": "string"
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

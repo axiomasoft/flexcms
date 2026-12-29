@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "required": [
+    "myVote",
+    "score",
+    "up_count",
+    "down_count"
+  ],
+  "properties": {
+    "myVote": {
+      "enum": [
+        -1,
+        0,
+        1
+      ]
+    },
+    "score": {
+      "type": "integer"
+    },
+    "up_count": {
+      "type": "integer"
+    },
+    "down_count": {
+      "type": "integer"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/vote-projection",
+  "x-typescript-name": "ForumVoteProjection"
+}

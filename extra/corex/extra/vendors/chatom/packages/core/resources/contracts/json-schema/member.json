@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/member",
+  "title": "Member",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "role",
+    "notifications",
+    "joined_at",
+    "left_at",
+    "muted_until",
+    "last_read_at",
+    "last_read_message_id",
+    "member"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "moderator",
+        "member",
+        "guest"
+      ]
+    },
+    "notifications": {
+      "type": "boolean"
+    },
+    "joined_at": {
+      "type": "string"
+    },
+    "left_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "muted_until": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "last_read_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "last_read_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "member": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  }
+}

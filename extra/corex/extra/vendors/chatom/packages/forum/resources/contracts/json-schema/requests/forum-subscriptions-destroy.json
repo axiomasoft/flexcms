@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/requests/forum-subscriptions-destroy",
+  "type": "object",
+  "required": [
+    "target_type",
+    "target_id"
+  ],
+  "properties": {
+    "target_type": {
+      "type": "string",
+      "enum": [
+        "topic",
+        "category",
+        "tag"
+      ]
+    },
+    "target_id": {
+      "type": "string"
+    },
+    "space": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

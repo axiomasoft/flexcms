@@ -71,6 +71,15 @@ return $config
         'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
+    // Runtime-only embedded suite packages provided for full Chatom/CoreX panel integration.
+    ->ignoreErrorsOnPackages([
+        'chatom/attachments',
+        'chatom/forum',
+        'chatom/poll',
+        'chatom/voice-message',
+        'chatom/webhooks',
+        'corex/panels',
+    ], [ErrorType::UNUSED_DEPENDENCY])
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([
         __DIR__.'/tests',

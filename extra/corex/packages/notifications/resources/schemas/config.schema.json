@@ -1,0 +1,48 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "corex/notifications configuration",
+    "type": "object",
+    "properties": {
+        "corex-notifications": {
+            "type": "object",
+            "properties": {
+                "delivery": {
+                    "type": "object",
+                    "properties": {
+                        "claim_seconds": {
+                            "type": "integer",
+                            "default": 60
+                        },
+                        "max_attempts": {
+                            "type": "integer",
+                            "default": 5
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "digest": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "retention": {
+                    "type": "object",
+                    "properties": {
+                        "settled_days": {
+                            "type": "integer",
+                            "default": 90
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

@@ -56,7 +56,7 @@ final class CompileProfile
             foreach (['version', 'dist', 'extra', 'autoload', 'require', 'type'] as $key) {
                 check(($entry[$key] ?? null) === ($pkg[$key] ?? null), "installed $key $name");
             }
-            if (str_starts_with($name, 'axiomasoft/')) {
+            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
                 $digest = $input->workspace->origins[$name]['sha256'] ?? null;
                 check(is_string($digest), "unknown origin $name");
                 self::checkFiles("$root/vendor/$name", $name, $digest);
@@ -75,7 +75,7 @@ final class CompileProfile
             }
         }
         check($expected === [], 'missing '.implode(',', array_keys($expected)));
-        check(isset($modules['axiomasoft/corex-media']), 'missing media module');
+        check(isset($modules['corex/media']), 'missing media module');
         foreach (readJson("$base/writers.json") as $row) {
             $rowArr = asArray($row, 'invalid writer row');
             $key = asString($rowArr[0] ?? null, 'invalid writer key');

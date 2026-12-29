@@ -28,7 +28,8 @@
         "packages/studio-pickup/src/Generated",
         "packages/studio-pickup/tests/Fixtures",
         "tests/Fixtures",
-        "tests/Feature/Schema/Fixtures"
+        "tests/Feature/Schema/Fixtures",
+        "extra"
     ],
     "notPath": [
         "#database/migrations/#",

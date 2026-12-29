@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/topic-viewer-state",
+  "x-typescript-name": "ForumTopicViewerState",
+  "type": "object",
+  "required": [
+    "read"
+  ],
+  "properties": {
+    "read": {
+      "$ref": "urn:chatom:schema:forum:json-schema/topic-read-indicator"
+    }
+  },
+  "additionalProperties": true
+}

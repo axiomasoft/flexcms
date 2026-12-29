@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "commerz/subscriptions configuration",
+    "type": "object",
+    "properties": {
+        "commerz-subscriptions": {
+            "type": "object",
+            "properties": {
+                "batch_size": {
+                    "type": "integer",
+                    "default": 100
+                },
+                "retry_policy": {
+                    "type": "object",
+                    "properties": {
+                        "backoff_delays_seconds": {
+                            "type": "array"
+                        },
+                        "exhausted_action": {
+                            "type": "string",
+                            "default": "cancel"
+                        },
+                        "max_attempts": {
+                            "type": "integer",
+                            "default": 4
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

@@ -222,24 +222,28 @@ jobs:
       - name: Audit locked Composer dependencies
         run: composer audit --locked --abandoned=report
 
-      - name: Verify upstream axiomasoft/* packages are MIT licensed
+      - name: Verify embedded extra/ ecosystem packages are MIT licensed with zero legacy prefixes
         run: |
           python3 - <<'PY'
           import json
           import sys
 
-          with open("profiles/origins.json", encoding="utf-8") as fh:
-              origins = json.load(fh)
+          with open("extra/manifest.json", encoding="utf-8") as fh:
+              manifest = json.load(fh)
 
-          violations = {
-              name: meta.get("license")
-              for name, meta in sorted(origins.items())
-              if name.startswith("axiomasoft/") and meta.get("license") != "MIT"
-          }
+          violations = []
+          for label, spec in [("corex", manifest["corex"]), *manifest["corex"]["vendors"].items(), ("commerz", manifest["vendors"]["commerz"])]:
+              if spec.get("license") != "MIT":
+                  violations.append(f"{label}: license={spec.get('license')}")
+              for name in spec.get("packages", {}).values():
+                  if name.startswith(("axiomasoft/", "axioma-studio/")):
+                      violations.append(f"{label}: forbidden vendor prefix {name}")
+          if manifest["vendors"]["themeply"].get("license") != "MIT":
+              violations.append("themeply: non-MIT license")
           if violations:
-              print(f"FAIL: non-MIT upstream packages found: {violations}", file=sys.stderr)
+              print(f"FAIL: embedded ecosystem policy violations: {violations}", file=sys.stderr)
               sys.exit(1)
-          print(f"OK: all {sum(1 for n in origins if n.startswith('axiomasoft/'))} axiomasoft/* packages are MIT licensed.")
+          print("OK: all embedded extra/ packages are MIT licensed with zero axiomasoft/axioma-studio prefixes.")
           PY
 
       - name: Scan secrets with gitleaks

@@ -1,0 +1,47 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "corex/search configuration",
+    "type": "object",
+    "properties": {
+        "corex-search": {
+            "type": "object",
+            "properties": {
+                "cluster": {
+                    "type": "string",
+                    "default": "primary"
+                },
+                "cursor_secret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": null
+                },
+                "driver": {
+                    "type": "string",
+                    "default": "null"
+                },
+                "postgres": {
+                    "type": "object",
+                    "properties": {
+                        "scan_budget": {
+                            "type": "integer",
+                            "default": 1000
+                        },
+                        "text_search_config": {
+                            "type": "string",
+                            "default": "simple"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "retention_seconds": {
+                    "type": "integer",
+                    "default": 604800
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

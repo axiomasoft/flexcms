@@ -1,0 +1,13 @@
+{
+    "schema": "chatom-nodes/v1",
+    "plugin": "chatom.poll",
+    "nodes": [
+        {
+            "slug": "chatom.poll",
+            "version": 1,
+            "kind": "block",
+            "storage": "child_state",
+            "interactive": true
+        }
+    ]
+}

@@ -1,0 +1,33 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:chatom:event:chatom.forum.answer.accepted:1",
+    "title": "chatom.forum.answer.accepted",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "topic_id",
+        "accepted_message_id",
+        "previous_accepted_message_id"
+    ],
+    "properties": {
+        "topic_id": {
+            "type": "string",
+            "minLength": 1
+        },
+        "accepted_message_id": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "minLength": 1
+        },
+        "previous_accepted_message_id": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "minLength": 1
+        }
+    }
+}
+

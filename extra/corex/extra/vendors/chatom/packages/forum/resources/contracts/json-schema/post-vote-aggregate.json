@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:forum:json-schema/post-vote-aggregate",
+  "x-typescript-name": "ForumPostVoteAggregate",
+  "type": "object",
+  "required": [
+    "score",
+    "up_count",
+    "down_count"
+  ],
+  "properties": {
+    "score": {
+      "type": "integer"
+    },
+    "up_count": {
+      "type": "integer"
+    },
+    "down_count": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": true
+}

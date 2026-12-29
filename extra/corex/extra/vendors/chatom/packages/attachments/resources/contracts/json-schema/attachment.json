@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:attachments:json-schema/attachment",
+  "title": "Attachment",
+  "type": "object",
+  "required": [],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "staging",
+        "validated",
+        "finalized",
+        "failed",
+        "deleted"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "urn:chatom:schema:core:json-schema/attachment"
+    }
+  ]
+}

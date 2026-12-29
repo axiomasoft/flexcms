@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/message",
+  "title": "Message",
+  "type": "object",
+  "required": [
+    "id",
+    "channel_id",
+    "type",
+    "status",
+    "content",
+    "nodes",
+    "body",
+    "silent",
+    "reply_to_id",
+    "parent_id",
+    "reaction_summary",
+    "client_message_id",
+    "position",
+    "revision",
+    "extra_data",
+    "edited_at",
+    "created_at",
+    "updated_at",
+    "viewer_state",
+    "extra",
+    "sender"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "regular",
+        "system",
+        "ephemeral",
+        "error",
+        "deleted"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "content": {
+      "anyOf": [
+        {
+          "$ref": "urn:chatom:schema:core:json-schema/message-document"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/attachment"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "urn:chatom:schema:core:json-schema/extension"
+      }
+    },
+    "body": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "silent": {
+      "type": "boolean"
+    },
+    "reply_to_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parent_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "thread_root_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reaction_summary": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "client_message_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "position": {
+      "type": "integer"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "extra_data": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": true
+        },
+        {
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "edited_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    },
+    "viewer_state": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "extra": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": true
+    },
+    "sender": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    },
+    "sender_kind": {
+      "description": "Server-resolved category of the message sender; null when its provider is unavailable.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "human",
+        "agent",
+        null
+      ]
+    }
+  }
+}

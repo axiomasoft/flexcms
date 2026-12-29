@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "channel_id",
+    "message_id"
+  ],
+  "properties": {
+    "channel_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pinned_by": {
+      "$ref": "urn:chatom:schema:core:json-schema/actor-ref"
+    }
+  },
+  "$id": "urn:chatom:schema:core:events/message.pinned"
+}

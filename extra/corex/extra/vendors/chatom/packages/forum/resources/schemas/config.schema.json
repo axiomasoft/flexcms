@@ -1,0 +1,210 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "chatom/forum configuration",
+    "type": "object",
+    "properties": {
+        "chatom-forum": {
+            "type": "object",
+            "properties": {
+                "channel_type": {
+                    "type": "string",
+                    "default": "forum_topic"
+                },
+                "connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": null
+                },
+                "creator_role": {
+                    "type": "string",
+                    "default": "member"
+                },
+                "features": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "forum_mode": {
+                    "type": "string",
+                    "default": "flat"
+                },
+                "forum_modes": {
+                    "type": "array"
+                },
+                "http": {
+                    "type": "object",
+                    "properties": {
+                        "profile": {
+                            "type": "string",
+                            "default": "standard-ui"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "models": {
+                    "type": [
+                        "array",
+                        "object"
+                    ]
+                },
+                "moderation": {
+                    "type": "object",
+                    "properties": {
+                        "content_limits": {
+                            "type": "object",
+                            "properties": {
+                                "below_trust_level": {
+                                    "type": "integer",
+                                    "default": 10
+                                },
+                                "max_links": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": null
+                                },
+                                "max_mentions": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "default": null
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "default_trust_level": {
+                            "type": "integer",
+                            "default": 100
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "space": {
+                    "type": "string",
+                    "default": "forum"
+                }
+            },
+            "additionalProperties": false
+        },
+        "sections": {
+            "type": "object",
+            "properties": {
+                "chatom-forum.channel_type": {
+                    "type": "string",
+                    "default": "forum_topic",
+                    "minLength": 1,
+                    "description": "Channel type the forum registers for topics."
+                },
+                "chatom-forum.connection": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Database connection for forum tables; null follows database.default."
+                },
+                "chatom-forum.creator_role": {
+                    "type": "string",
+                    "enum": [
+                        "owner",
+                        "moderator",
+                        "member",
+                        "guest"
+                    ],
+                    "default": "member",
+                    "description": "Member role a topic author is seated with; the CreateTopic grant is checked against it."
+                },
+                "chatom-forum.features": {
+                    "type": "object",
+                    "description": "Feature switches of the forum space over its defaults (reactions, threads, pins; attachments when a model is bound)."
+                },
+                "chatom-forum.forum_mode": {
+                    "type": "string",
+                    "enum": [
+                        "flat",
+                        "flat_with_reply_refs"
+                    ],
+                    "default": "flat",
+                    "description": "Default mode of new topics."
+                },
+                "chatom-forum.forum_modes": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "flat",
+                            "flat_with_reply_refs"
+                        ]
+                    },
+                    "default": [
+                        "flat",
+                        "flat_with_reply_refs"
+                    ],
+                    "description": "Topic modes a client may choose."
+                },
+                "chatom-forum.http.profile": {
+                    "type": "string",
+                    "enum": [
+                        "standard-ui",
+                        "headless"
+                    ],
+                    "default": "standard-ui",
+                    "description": "standard-ui requires core message/read/reaction endpoints. Explicit headless profile requires host-owned protected post adapters."
+                },
+                "chatom-forum.models": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Host models added to the forum space, keyed by entity (e.g. attachment => App\\Chatom\\Models\\ForumAttachment); scaffold them with chatom:make-space --entities-only."
+                },
+                "chatom-forum.moderation.content_limits.below_trust_level": {
+                    "type": "integer",
+                    "default": 10,
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Members below this trust level are subject to the content limits."
+                },
+                "chatom-forum.moderation.content_limits.max_links": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Maximum links per post for members below the trust threshold; null disables the check."
+                },
+                "chatom-forum.moderation.content_limits.max_mentions": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Maximum mentions per post for members below the trust threshold; null disables the check."
+                },
+                "chatom-forum.moderation.default_trust_level": {
+                    "type": "integer",
+                    "default": 100,
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Trust level of a member without a stored trust row."
+                },
+                "chatom-forum.space": {
+                    "type": "string",
+                    "default": "forum",
+                    "minLength": 1,
+                    "pattern": "/^[a-z][a-z0-9_]*$/",
+                    "description": "Dedicated space the forum owns; must not be default."
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

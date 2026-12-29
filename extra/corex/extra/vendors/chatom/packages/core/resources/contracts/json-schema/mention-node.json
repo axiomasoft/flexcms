@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chatom:schema:core:json-schema/mention-node",
+  "x-typescript-name": "ChatomMentionNode",
+  "type": "object",
+  "required": [
+    "type",
+    "attrs"
+  ],
+  "properties": {
+    "type": {
+      "const": "mention"
+    },
+    "attrs": {
+      "type": "object",
+      "required": [
+        "actorType",
+        "actorId"
+      ],
+      "properties": {
+        "actorType": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+          "description": "Actor type of the mentioned actor."
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Id of the mentioned actor within its actor type."
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

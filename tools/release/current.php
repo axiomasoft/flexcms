@@ -75,7 +75,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     ];
     if ($plan->profile === 'store') {
         require_once $root.'/packages/storefront/blocks/OfferGrid/Definition.php';
-        $sources[] = new BlockPackageSource(ModuleManifest::make('flexcms/storefront')->components([OfferGrid::class]),
+        $sources[] = new BlockPackageSource(ModuleManifest::make('flexstore/storefront')->components([OfferGrid::class]),
             "$root/packages/storefront", 'FlexStore\\Storefront\\Blocks\\');
     }
     $themes = ["$root/themes/agency", "$root/themes/showcase"];
@@ -106,7 +106,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
 
     $files = [];
     $pkgDirs = glob('packages/*/database/migrations');
-    $vendorDirs = glob('vendor/axiomasoft/*/database/migrations');
+    $vendorDirs = glob('vendor/*/database/migrations');
     $dirs = [...($pkgDirs !== false ? $pkgDirs : []), ...($vendorDirs !== false ? $vendorDirs : []), 'public/assets'];
     foreach ($dirs as $dir) {
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $entry) {

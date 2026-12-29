@@ -1,0 +1,179 @@
+{
+    "schema_version": 1,
+    "description": "Self-contained vendored upstream dependencies for CoreX (zero axiomasoft/* or axioma-studio/* package names, zero Packagist/CI tokens required).",
+    "rewrite": {
+        "packages": {
+            "axiomasoft/packman": "packman/core",
+            "axiomasoft/packman-core": "packman/core",
+            "axiomasoft/packman-schema": "packman/schema",
+            "axiomasoft/packman-modules": "packman/modules",
+            "axiomasoft/packman-panels": "packman/panels",
+            "axiomasoft/packman-plugins": "packman/plugins",
+            "axiomasoft/packman-filament": "packman/filament",
+            "axiomasoft/packman-devtools": "packman/devtools",
+            "axiomasoft/packman-testkit": "packman/testkit",
+            "axiomasoft/azguard": "azguard/core",
+            "axiomasoft/azguard-core": "azguard/core",
+            "axiomasoft/azguard-filament": "azguard/filament",
+            "axiomasoft/azguard-audit": "azguard/audit",
+            "axiomasoft/azguard-scopes": "azguard/scopes",
+            "axiomasoft/azguard-devtools": "azguard/devtools",
+            "axioma-studio/azguard-core": "azguard/core",
+            "axioma-studio/azguard-filament": "azguard/filament",
+            "axiomasoft/chatom": "chatom/core",
+            "axiomasoft/chatom-core": "chatom/core",
+            "axiomasoft/chatom-attachments": "chatom/attachments",
+            "axiomasoft/chatom-forum": "chatom/forum",
+            "axiomasoft/chatom-poll": "chatom/poll",
+            "axiomasoft/chatom-voice-message": "chatom/voice-message",
+            "axiomasoft/chatom-webhooks": "chatom/webhooks",
+            "axiomasoft/chatom-testkit": "chatom/testkit",
+            "axiomasoft/vaulter-core": "vaulter/core",
+            "axiomasoft/vaulter-media": "vaulter/media",
+            "axioma-studio/vaulter-core": "vaulter/core",
+            "axioma-studio/vaulter-media": "vaulter/media",
+            "axiomasoft/tenant": "tenant/core",
+            "axiomasoft/tenant-core": "tenant/core",
+            "axiomasoft/tenant-laravel": "tenant/laravel",
+            "axiomasoft/tenant-postgres": "tenant/postgres",
+            "axiomasoft/tenant-panels": "tenant/panels",
+            "axiomasoft/corex": "corex/core",
+            "axiomasoft/corex-access": "corex/access",
+            "axiomasoft/corex-chat": "corex/chat",
+            "axiomasoft/corex-custom-fields": "corex/custom-fields",
+            "axiomasoft/corex-import-export": "corex/import-export",
+            "axiomasoft/corex-intl": "corex/intl",
+            "axiomasoft/corex-media": "corex/media",
+            "axiomasoft/corex-notifications": "corex/notifications",
+            "axiomasoft/corex-operations": "corex/operations",
+            "axiomasoft/corex-panels": "corex/panels",
+            "axiomasoft/corex-recurrence": "corex/recurrence",
+            "axiomasoft/corex-recurring-tasks": "corex/recurring-tasks",
+            "axiomasoft/corex-scheduler": "corex/scheduler",
+            "axiomasoft/corex-search": "corex/search",
+            "axiomasoft/corex-search-custom-fields": "corex/search-custom-fields",
+            "axiomasoft/corex-search-intl": "corex/search-intl",
+            "axiomasoft/corex-search-meilisearch": "corex/search-meilisearch",
+            "axiomasoft/corex-tasks": "corex/tasks",
+            "axiomasoft/corex-tasks-workflow": "corex/tasks-workflow",
+            "axiomasoft/corex-tenancy": "corex/tenancy",
+            "axiomasoft/corex-tools": "corex/tools",
+            "axiomasoft/corex-webhooks": "corex/webhooks",
+            "axiomasoft/corex-workflow": "corex/workflow"
+        },
+        "plugin_ids": {
+            "axiomasoft.azguard-filament": "azguard.filament",
+            "axiomasoft.azguard-devtools": "azguard.devtools",
+            "axiomasoft.azguard-scopes": "azguard.scopes",
+            "axiomasoft.azguard-audit": "azguard.audit",
+            "axiomasoft.azguard": "azguard.core"
+        }
+    },
+    "vendors": {
+        "packman": {
+            "url": "https://github.com/axiomasoft/packman.git",
+            "commit": "22c62dbbd6155af390f79e336a3594fdf91254af",
+            "version": "0.1.4",
+            "license": "MIT",
+            "subdir": "packages",
+            "packages": {
+                "core": "packman/core",
+                "schema": "packman/schema",
+                "modules": "packman/modules",
+                "panels": "packman/panels",
+                "plugins": "packman/plugins",
+                "filament": "packman/filament",
+                "devtools": "packman/devtools",
+                "testkit": "packman/testkit"
+            },
+            "digests": {
+                "packman/core": "e007161ee5a8d6615575f8a754ac783347cc34237bfae57b1c375333f4032abc",
+                "packman/devtools": "3fe91b122a8a7b4f09ab03e99f7457b09b89766767317e7e27de37de26d27a0e",
+                "packman/filament": "f16f99aeb3ce492c4d71418e20c621df0f18c3adac112527befc2619c7208832",
+                "packman/modules": "c2dc4b5c36272d1a88b4a34735fe059ac13f3e75a6ffbb5b12fad5b195baeda2",
+                "packman/panels": "4beca72cc05ef7dba73b05fe870ae16b6cf18e13e03a419cfe9504866dbf6875",
+                "packman/plugins": "de4d18cc56d8b9cb271e4372b64d39a1cf7054f315b3d8c7bf4ed88f4ac247f0",
+                "packman/schema": "3ac51528264b7bab1a7f0d192bc20e237ede3549f4ce73338b55dbbe5b8d3822",
+                "packman/testkit": "8d6a6ebbb8c3c69c65893aeadc6809a36cbe5acce659fb307476548cdc79b891"
+            }
+        },
+        "azguard": {
+            "url": "https://github.com/axiomasoft/azguard.git",
+            "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
+            "version": "2.0.0",
+            "license": "MIT",
+            "subdir": "packages",
+            "packages": {
+                "core": "azguard/core",
+                "filament": "azguard/filament",
+                "audit": "azguard/audit",
+                "scopes": "azguard/scopes"
+            },
+            "digests": {
+                "azguard/audit": "7dab43c0829a225395e601f2cf1a5518c80624b08c6d95b5fbbd6f9d6bc1bd0c",
+                "azguard/core": "f25669cf901ea964734eec180580a8763b3d45fa0db4100f61d0867961395fb2",
+                "azguard/filament": "f56eeeaa4e3d0c37691c6d60b4be7a8dce936c5de042ac0cb702ce6d94e1df7e",
+                "azguard/scopes": "931ed1406f6cd0a864ae2f53b0ea6e0eda30f3ad9d59dc579d8a23bb5cf3c8de"
+            }
+        },
+        "chatom": {
+            "url": "https://github.com/axiomasoft/chatom.git",
+            "commit": "1c2b8683c5615abc02d233c62c744be8ec956e67",
+            "version": "1.0.0",
+            "license": "MIT",
+            "subdir": "packages",
+            "packages": {
+                "core": "chatom/core",
+                "attachments": "chatom/attachments",
+                "forum": "chatom/forum",
+                "poll": "chatom/poll",
+                "voice-message": "chatom/voice-message",
+                "webhooks": "chatom/webhooks",
+                "testkit": "chatom/testkit"
+            },
+            "digests": {
+                "chatom/attachments": "7a1a54cb5c3d320bdee0ad2d1e32735832636a0f9341aa94a8008b6824b4b091",
+                "chatom/core": "97c8e6ba961fc36c3a9e0998f250d7575fff38ee8f7bec6c48e99e1f05ee14b3",
+                "chatom/forum": "17eb0784b26d94304dcbc791cfa218ba83bcbe9e83b6169bdc0e7bf66a6d234f",
+                "chatom/poll": "c6bec11037713fae2b0b207bed586bf9599992f396083aadf2fdd8a57c2a7465",
+                "chatom/testkit": "b3f6b6c175c51f331f49f7903ed22afd839dd40cd30a8945c8bd86cfac05823c",
+                "chatom/voice-message": "f9103e4f079355a9f6a00e4f45424f620a3bb7bf1c16c6d187dfef3f02aef352",
+                "chatom/webhooks": "88a10b67778875de03b9b453491378600df8d34db44a641bfff3c0a53bfaeddf"
+            }
+        },
+        "vaulter": {
+            "url": "https://github.com/axiomasoft/vaulter.git",
+            "commit": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+            "version": "1.0.0",
+            "license": "MIT",
+            "subdir": "packages",
+            "packages": {
+                "core": "vaulter/core",
+                "media": "vaulter/media"
+            },
+            "digests": {
+                "vaulter/core": "c44f8df7c0f48f61a140f5f702b8e8651c96c8f321df248b43165acc46e59014",
+                "vaulter/media": "5ff95bbadb2b0de8c64d5fb7c6965e5d728afb4cf448002f8d27b0e513bcdf18"
+            }
+        },
+        "tenant": {
+            "url": "https://github.com/axiomasoft/tenant.git",
+            "commit": "6f29e3f6d51c0c31b6046cedb8321281c1f30f25",
+            "version": "1.0.0",
+            "license": "MIT",
+            "subdir": "php",
+            "packages": {
+                "core": "tenant/core",
+                "laravel": "tenant/laravel",
+                "postgres": "tenant/postgres",
+                "panels": "tenant/panels"
+            },
+            "digests": {
+                "tenant/core": "29218b826a4bac36d4c06352d0b257b6069603dbd477a759c41817f8ca9da4ea",
+                "tenant/laravel": "6934dd5f4137dc12cb5a160ec2778e66dc2d167f3cfb2dcf7d827199b04c9a18",
+                "tenant/panels": "ea70b48be8fb8998508277bca37a5b86c86b7b0ba45d59940aaf6c2dec2e5326",
+                "tenant/postgres": "dd1644abd9a3f4e4014b4950e6a2ab1204dbbd99f0cfcf40cf47c1a757ae9161"
+            }
+        }
+    }
+}
