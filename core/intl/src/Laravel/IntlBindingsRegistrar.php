@@ -4,19 +4,7 @@ declare(strict_types=1);
 
 namespace CoreX\Intl\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
 use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Intl\Currency\Contracts\CurrencyConverter;
-use CoreX\Intl\Currency\Contracts\CurrencyMetadata;
-use CoreX\Intl\Currency\Contracts\RateImporter;
-use CoreX\Intl\Currency\Contracts\RateProvider;
-use CoreX\Intl\Currency\Internal\BrickCurrencyConverter;
-use CoreX\Intl\Currency\Internal\BrickCurrencyMetadata;
-use CoreX\Intl\Currency\Internal\SqlRateImporter;
-use CoreX\Intl\Currency\Internal\SqlRateProvider;
-use CoreX\Intl\Formatting\Contracts\MoneyFormatter;
-use CoreX\Intl\Formatting\Internal\PlainMoneyFormatter;
 use CoreX\Intl\Internal\IntlModuleReferences;
 use CoreX\Intl\Internal\IntlOptions;
 use CoreX\Intl\Locale\Contracts\LocaleResolver;
@@ -30,13 +18,15 @@ use CoreX\Intl\Translation\Contracts\TranslationReader;
 use CoreX\Intl\Translation\Internal\LaravelTranslationReader;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Database\DatabaseManager;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Foundation\Contracts\PackageRegistrar;
-use Psr\Clock\ClockInterface;
 
+/**
+ * Eager bindings for locale resolution and fallback only.
+ * Heavy currency/money (brick/money) and territory bindings live in IntlDeferredServiceProvider.
+ */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class IntlBindingsRegistrar implements PackageRegistrar
 {
@@ -59,21 +49,6 @@ final class IntlBindingsRegistrar implements PackageRegistrar
         $app->scoped(LocaleResolver::class, DefaultLocaleResolver::class);
         $app->scoped(TranslationReader::class, LaravelTranslationReader::class);
         $app->scoped(RequestLocaleScope::class);
-        $app->scoped(CurrencyMetadata::class, static fn (Application $app): CurrencyMetadata => new BrickCurrencyMetadata(
-            metadataVersion: $app->make(IntlOptions::class)->moneyMetadataVersion,
-        ));
-        $app->scoped(RateProvider::class, static fn (Application $app): RateProvider => new SqlRateProvider(connection: $app->make(DatabaseManager::class)->connection()));
-        $app->scoped(RateImporter::class, static fn (Application $app): RateImporter => new SqlRateImporter(
-            connection: $app->make(DatabaseManager::class)->connection(),
-            authorizer: $app->make(DataScopeAuthorizer::class),
-            current: $app->make(CurrentWorkScope::class),
-            clock: $app->make(ClockInterface::class),
-            batchLimit: $app->make(IntlOptions::class)->moneyBatchLimit,
-        ));
-        $app->scoped(CurrencyConverter::class, BrickCurrencyConverter::class);
-        $app->scoped(MoneyFormatter::class, static fn (Application $app): MoneyFormatter => new PlainMoneyFormatter(
-            icuEnabled: $app->make(IntlOptions::class)->formattingIcuEnabled,
-        ));
     }
 
     #[Override]

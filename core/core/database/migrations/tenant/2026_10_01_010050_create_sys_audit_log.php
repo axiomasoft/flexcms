@@ -22,7 +22,10 @@ return new class extends PackmanMigration
             $table->primary(['id'], 'sys_audit_log_pk');
             $table->timestampTz('occurred_at', precision: 6)->useCurrent();
             $table->string('actor_type', 16);
+            $table->string('actor_kind', 32)->default('staff');
             $table->uuid('actor_id')->nullable();
+            $table->string('agent_client_id', 128)->nullable();
+            $table->uuid('delegating_user_id')->nullable();
             $table->uuid('workspace_id')->nullable();
             $table->string('entity_type', 64)->nullable();
             $table->uuid('entity_id')->nullable();
@@ -35,7 +38,9 @@ return new class extends PackmanMigration
         // A sequence keeps keyset pagination independent of wall-clock ordering.
         DB::statement("ALTER TABLE {$table} ADD COLUMN seq bigserial");
 
-        DB::statement("ALTER TABLE {$table} ADD CONSTRAINT sys_audit_log_actor_ck CHECK (actor_type IN ('user','agent','api_key','system','support'))");
+        DB::statement("ALTER TABLE {$table} ADD CONSTRAINT sys_audit_log_actor_ck CHECK (actor_type IN ('user','agent','ai_agent','api_key','system','support'))");
+        DB::statement("ALTER TABLE {$table} ADD CONSTRAINT sys_audit_log_actor_kind_ck CHECK (actor_kind IN ('staff','customer','guest','api_key','service','ai_agent','system','support'))");
+        DB::statement("ALTER TABLE {$table} ADD CONSTRAINT sys_audit_log_ai_dual_identity_ck CHECK ((actor_kind = 'ai_agent') = (agent_client_id IS NOT NULL AND delegating_user_id IS NOT NULL))");
         DB::statement("CREATE INDEX sys_audit_log_seq_ix ON {$table} (seq)");
         DB::statement("CREATE INDEX sys_audit_log_entity_ix ON {$table} (entity_type, entity_id, occurred_at DESC)");
         DB::statement("CREATE INDEX sys_audit_log_actor_ix ON {$table} (actor_type, actor_id, occurred_at DESC)");

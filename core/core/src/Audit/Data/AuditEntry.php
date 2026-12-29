@@ -26,7 +26,20 @@ use Packman\Attributes\Api;
 #[Api(since: '1.0')]
 final readonly class AuditEntry
 {
-    public function __construct(public string $action, public ActorType $actorType, public ?string $actorId = null, public ?string $entityType = null, public ?string $entityId = null, public ?JsonDocument $changes = null, public JsonDocument $context = new JsonDocument('[]'), public ?DateTimeImmutable $occurredAt = null, public ?string $workspaceId = null) {}
+    public function __construct(
+        public string $action,
+        public ActorType $actorType,
+        public ?string $actorId = null,
+        public ?string $entityType = null,
+        public ?string $entityId = null,
+        public ?JsonDocument $changes = null,
+        public JsonDocument $context = new JsonDocument('[]'),
+        public ?DateTimeImmutable $occurredAt = null,
+        public ?string $workspaceId = null,
+        public ?string $actorKind = null,
+        public ?string $agentClientId = null,
+        public ?string $delegatingUserId = null,
+    ) {}
 
     /**
      * Return a copy carrying the event-time snapshot (occurredAt + workspaceId).
@@ -45,6 +58,9 @@ final readonly class AuditEntry
             context: JsonDocuments::capture($this->context),
             occurredAt: $occurredAt,
             workspaceId: $workspaceId,
+            actorKind: $this->actorKind,
+            agentClientId: $this->agentClientId,
+            delegatingUserId: $this->delegatingUserId,
         );
     }
 
@@ -73,6 +89,9 @@ final readonly class AuditEntry
             ]),
             occurredAt: $this->occurredAt,
             workspaceId: $this->workspaceId,
+            actorKind: 'support',
+            agentClientId: $this->agentClientId,
+            delegatingUserId: $this->delegatingUserId,
         );
     }
 }

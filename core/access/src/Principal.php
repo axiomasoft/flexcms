@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CoreX\Access;
+
+use CoreX\Access\Enums\PrincipalKind;
+use CoreX\Context\Contracts\Principal as PrincipalContract;
+use CoreX\Context\Enums\PrincipalType;
+use InvalidArgumentException;
+use Override;
+
+final readonly class Principal implements PrincipalContract
+{
+    /**
+     * @param  list<string>  $abilities
+     */
+    public function __construct(
+        public PrincipalKind $kind,
+        public string $id,
+        public ?string $tenantId = null,
+        public ?string $agentClientId = null,
+        public ?string $delegatingUserId = null,
+        public array $abilities = [],
+    ) {
+        if ($id === '') {
+            throw new InvalidArgumentException('Principal id must be non-empty.');
+        }
+
+        if ($kind === PrincipalKind::AiAgent) {
+            if ($agentClientId === null || $agentClientId === '') {
+                throw new InvalidArgumentException('AiAgent principal requires a non-empty agentClientId.');
+            }
+            if ($delegatingUserId === null || $delegatingUserId === '') {
+                throw new InvalidArgumentException('AiAgent principal requires a non-empty delegatingUserId.');
+            }
+        }
+    }
+
+    #[Override]
+    public function principalType(): PrincipalType
+    {
+        return $this->kind->toPrincipalType();
+    }
+
+    #[Override]
+    public function principalId(): string
+    {
+        return $this->id;
+    }
+
+    public function hasAbility(string $ability): bool
+    {
+        if ($this->kind !== PrincipalKind::ApiKey) {
+            return true;
+        }
+
+        return in_array('*', $this->abilities, true) || in_array($ability, $this->abilities, true);
+    }
+
+    /**
+     * @param  list<string>  $abilities
+     */
+    public static function staff(string $id, ?string $tenantId = null, array $abilities = []): self
+    {
+        return new self(PrincipalKind::Staff, $id, $tenantId, abilities: $abilities);
+    }
+
+    public static function customer(string $id, ?string $tenantId = null): self
+    {
+        return new self(PrincipalKind::Customer, $id, $tenantId);
+    }
+
+    /**
+     * @param  list<string>  $abilities
+     */
+    public static function apiKey(string $id, ?string $tenantId = null, array $abilities = []): self
+    {
+        return new self(PrincipalKind::ApiKey, $id, $tenantId, abilities: $abilities);
+    }
+
+    public static function service(string $id, ?string $tenantId = null): self
+    {
+        return new self(PrincipalKind::Service, $id, $tenantId);
+    }
+
+    public static function aiAgent(
+        string $id,
+        string $agentClientId,
+        string $delegatingUserId,
+        ?string $tenantId = null,
+    ): self {
+        return new self(
+            kind: PrincipalKind::AiAgent,
+            id: $id,
+            tenantId: $tenantId,
+            agentClientId: $agentClientId,
+            delegatingUserId: $delegatingUserId,
+        );
+    }
+
+    public function auditIdentity(): string
+    {
+        if ($this->kind === PrincipalKind::AiAgent) {
+            return sprintf('%s@%s', $this->agentClientId, $this->delegatingUserId);
+        }
+
+        return sprintf('%s:%s', $this->kind->value, $this->id);
+    }
+}

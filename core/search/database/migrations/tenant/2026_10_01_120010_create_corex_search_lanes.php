@@ -24,6 +24,9 @@ return new class extends PackmanMigration
             $table->string('account_id', 128);
             $table->string('account_incarnation', 128);
             $table->string('workspace_scope', 140);
+            $table->uuid('scope_id');
+            $table->string('locale', 16)->default('en');
+            $table->string('visibility', 16)->default('internal');
             $table->string('entity', 128);
             $table->string('backend', 128);
             $table->string('cluster', 128);

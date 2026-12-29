@@ -6383,7 +6383,7 @@
                 }
             ]
         },
-        "CoreX\\Operations\\Invocation\\Laravel\\AuthenticatedOperationContext": {
+        "CoreX\\Operations\\Invocation\\Laravel\\OperationContextResolver": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",

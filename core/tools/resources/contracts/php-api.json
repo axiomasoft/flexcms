@@ -902,7 +902,7 @@
                     "parameters": [
                         {
                             "name": "contexts",
-                            "type": "CoreX\\Operations\\Invocation\\Laravel\\AuthenticatedOperationContext",
+                            "type": "CoreX\\Operations\\Invocation\\Laravel\\OperationContextResolver",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,

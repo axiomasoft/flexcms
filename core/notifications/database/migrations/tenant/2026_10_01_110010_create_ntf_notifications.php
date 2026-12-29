@@ -21,6 +21,7 @@ return new class extends PackmanMigration
             $table->string('account_id', 128);
             $table->string('account_incarnation', 128);
             $table->string('workspace_scope', 138);
+            $table->uuid('scope_id');
             $table->string('recipient_kind', 64);
             $table->string('recipient_id', 128);
             $table->string('source', 128);
@@ -37,6 +38,7 @@ return new class extends PackmanMigration
             $table->timestampsTz();
             $table->unique(['account_id', 'account_incarnation', 'workspace_scope', 'recipient_kind', 'recipient_id', 'source', 'event_id', 'template_action'], 'ntf_notifications_intent_uq');
             $table->index(['account_id', 'account_incarnation', 'workspace_scope', 'recipient_kind', 'recipient_id', 'read_at', 'id'], 'ntf_notifications_scan_ix');
+            $table->index(['scope_id', 'recipient_id', 'read_at'], 'ntf_notifications_scope_recipient_ix');
         });
     }
 

@@ -8,19 +8,27 @@ use AzGuard\AzGuard;
 use AzGuard\Contracts\Scopes\ProvidesAccessScope;
 use AzGuard\Exceptions\Authorization\VisibilityNotSupportedException;
 use AzGuard\Kernel\Decision\AccessRequest;
+use AzGuard\Kernel\Identity\AccessScope;
 use AzGuard\Kernel\Identity\PermissionKey;
-use AzGuard\Kernel\Identity\SubjectRef;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Access\Data\AccessDecision;
 use CoreX\Access\Data\RecordContext;
+use CoreX\Access\Enums\PrincipalKind;
 use CoreX\Access\Exceptions\ExactVisibilityUnavailable;
+use CoreX\Access\GuestPrincipal;
 use CoreX\Access\Laravel\AuthOptions;
 use CoreX\Access\Laravel\ScopeResolver;
-use CoreX\Access\Matrix\Contracts\EntityActivity;
+use CoreX\Access\Principal as AccessPrincipal;
 use CoreX\Context\Contracts\Principal;
 use Illuminate\Database\Eloquent\Builder;
+use NoDiscard;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
+use Packman\Modules\Data\Entities\EntityDefinition;
 
+/**
+ * Direct AzGuard-backed AccessChecker and ScopeResolver (zero legacy matrix engine).
+ */
 #[Internal]
 final readonly class PanelAccessChecker implements AccessChecker, ScopeResolver
 {
@@ -28,103 +36,83 @@ final readonly class PanelAccessChecker implements AccessChecker, ScopeResolver
         private AzGuard $authorization,
         private CoreXAccessContextMapper $contexts,
         private AuthOptions $options,
-        private EntityRegistry $entities,
-        private EntityActivity $activity,
-        private MatrixPermissions $matrix,
-        private ScopePredicate $predicate,
+        private ?EntityRegistry $entities = null,
     ) {}
 
     public function allowed(Principal $p, string $entityKey, string $action): bool
     {
-        return $this->decide(principal: $p, entity: $entityKey, action: $action);
+        return $this->decide($p, $entityKey, $action)->isAllowed();
     }
 
     public function canOnRecord(Principal $p, string $action, object $record): bool
     {
-        $entity = $this->entities->forModel($record::class);
-
-        if ($entity === null || ! $this->decide(principal: $p, entity: $entity->handle, action: $action, record: $record)) {
+        $entity = $this->entities?->forModel($record::class);
+        if (! $entity instanceof EntityDefinition) {
             return false;
         }
 
-        return isset($this->options->policyPanels[$entity->handle.'.'.$action])
-            || $this->matrix->directlyGranted(principal: $p, entity: $entity->handle, action: $action)
-            || $this->predicate->matches(scope: $this->matrix->scope(principal: $p, entity: $entity->handle, action: $action), record: $record, p: $p);
+        return $this->decide($p, $entity->handle, $action, $record)->isAllowed();
+    }
+
+    #[NoDiscard]
+    public function decide(Principal $p, string $entityKey, string $action, ?object $record = null): AccessDecision
+    {
+        if ($p instanceof GuestPrincipal || ($p instanceof AccessPrincipal && $p->kind === PrincipalKind::Guest)) {
+            return AccessDecision::Deny;
+        }
+
+        if ($this->entities instanceof EntityRegistry && ! $this->entities->has($entityKey)) {
+            return AccessDecision::NotFound;
+        }
+
+        $scope = $this->contexts->scope();
+        if (! $scope instanceof AccessScope) {
+            return AccessDecision::Deny;
+        }
+
+        if ($record instanceof ProvidesAccessScope && ! $scope->equals($record->azguardScope())) {
+            return AccessDecision::NotFound;
+        }
+
+        $permission = $entityKey.'.'.$action;
+        if ($p instanceof AccessPrincipal && ! $p->hasAbility($permission)) {
+            return AccessDecision::Deny;
+        }
+
+        $panelId = $this->options->policyPanels[$permission] ?? $this->options->panel;
+        $subject = $this->contexts->subject($p);
+        $request = AccessRequest::for($subject, PermissionKey::of($panelId, $permission))->inScope($scope, $record);
+
+        $panel = $this->authorization->panel($panelId);
+
+        return $panel->decide($request)->allowed() ? AccessDecision::Allow : AccessDecision::Deny;
     }
 
     public function apply(Builder $q, Principal $p, string $entityKey, string $action, ?RecordContext $ctx = null): Builder
     {
-        $entity = $this->entities->forModel($q->getModel()::class);
-        $scope = $entity?->handle === $entityKey ? $this->contexts->scope($ctx) : null;
+        $entity = $this->entities?->forModel($q->getModel()::class);
+        $scope = (! $this->entities instanceof EntityRegistry || $entity?->handle === $entityKey) ? $this->contexts->scope($ctx) : null;
 
-        if ($scope === null || ! $this->activity->isActive($entityKey)) {
+        if (! $scope instanceof AccessScope) {
             $q->getQuery()->whereRaw('1 = 0');
 
             return $q;
         }
 
         $permission = $entityKey.'.'.$action;
-        $owner = $this->options->policyPanels[$permission] ?? null;
+        $panelId = $this->options->policyPanels[$permission] ?? $this->options->panel;
+        $panel = $this->authorization->panel($panelId);
 
-        if ($owner !== null) {
-            $panel = $this->authorization->panel($owner);
-
-            try {
-                return $panel->visibility()->visibleTo($panel->definition(), $q, $this->contexts->subject($p), PermissionKey::of($owner, $permission)->full(), $scope);
-            } catch (VisibilityNotSupportedException $exception) {
-                throw new ExactVisibilityUnavailable(reason: $exception->reason, component: $exception->component, previous: $exception);
-            }
+        try {
+            return $panel->visibility()->visibleTo(
+                $panel->definition(),
+                $q,
+                $this->contexts->subject($p),
+                PermissionKey::of($panelId, $permission)->full(),
+                $scope,
+            );
+        } catch (VisibilityNotSupportedException $exception) {
+            throw new ExactVisibilityUnavailable(reason: $exception->reason, component: $exception->component, previous: $exception);
         }
-
-        if (! $this->decide(principal: $p, entity: $entityKey, action: $action)) {
-            $q->getQuery()->whereRaw('1 = 0');
-
-            return $q;
-        }
-
-        // A model-defined tenant boundary needs its owning panel to provide an exact SQL mapping.
-        if ($q->getModel() instanceof ProvidesAccessScope) {
-            throw new ExactVisibilityUnavailable(reason: 'resource_owner_adapter', component: $q->getModel()::class);
-        }
-
-        if ($this->matrix->directlyGranted(principal: $p, entity: $entityKey, action: $action)) {
-            return $q;
-        }
-
-        return $this->predicate->applyTo(q: $q, scope: $this->matrix->scope(principal: $p, entity: $entityKey, action: $action, context: $ctx), p: $p);
-    }
-
-    private function decide(Principal $principal, string $entity, string $action, ?object $record = null): bool
-    {
-        if (! $this->entities->has($entity)) {
-            return false;
-        }
-
-        $scope = $this->contexts->scope();
-
-        if ($scope === null || ! $this->activity->isActive($entity)) {
-            return false;
-        }
-        $subject = $this->contexts->subject($principal);
-        $permission = $entity.'.'.$action;
-        $owner = $this->options->policyPanels[$permission] ?? null;
-
-        if ($owner !== null) {
-            $request = AccessRequest::for($subject, PermissionKey::of($owner, $permission))->inScope($scope, $record);
-
-            return $this->authorization->panel($owner)->decide($request)->allowed();
-        }
-
-        if ($record instanceof ProvidesAccessScope && ! $scope->equals($record->azguardScope())) {
-            return false;
-        }
-
-        $panel = MatrixPanel::getId();
-        $model = MatrixSubject::fromPrincipal($principal);
-        $request = AccessRequest::for(SubjectRef::of($model->getMorphClass(), $subject->key()), PermissionKey::of($panel, MatrixPermission::Evaluate->value))
-            ->on(null, new MatrixCell(principal: $principal, entity: $entity, action: $action, scope: $scope))
-            ->withSubjectModel($model);
-
-        return $this->authorization->panel($panel)->decide($request)->allowed();
     }
 }

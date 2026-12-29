@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace CoreX\Tools\Mcp\Laravel;
 
-use CoreX\Data\Laravel\JsonDocuments;
+use CoreX\Access\Enums\PrincipalKind;
+use CoreX\Data\Data\JsonDocument;
 use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
 use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
 use CoreX\Operations\Definition\Contracts\OperationRegistry;
@@ -14,23 +15,30 @@ use CoreX\Operations\Errors\Contracts\ResponseSerializer;
 use CoreX\Operations\Errors\Exceptions\ApiError;
 use CoreX\Operations\Errors\Laravel\ProblemProjection;
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
+use CoreX\Operations\Invocation\Data\AcceptedOperation;
 use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use CoreX\Operations\Validation\Laravel\JsonObjectFactory;
+use CoreX\Tools\Attributes\McpExposure;
 use CoreX\Tools\Contracts\ToolCatalogue;
 use CoreX\Tools\Contracts\ToolInvoker;
 use CoreX\Tools\Data\ToolCall;
 use CoreX\Tools\Data\ToolDescriptor;
 use CoreX\Tools\Data\ToolOutcome;
 use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use CoreX\Tools\Exceptions\AiActionForbiddenException;
+use CoreX\Tools\Internal\AiAgentPolicyGuard;
+use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Contracts\ProblemRegistry;
 use Packman\Errors\Exceptions\ProblemRegistryException;
+use ReflectionClass;
 use stdClass;
 use Throwable;
 
@@ -40,7 +48,7 @@ final readonly class McpToolEndpoint
     private const string PROTOCOL = '2025-11-25';
 
     public function __construct(
-        private AuthenticatedOperationContext $contexts,
+        private OperationContextResolver $contexts,
         private ToolCatalogue $catalogue,
         private ToolInvoker $invoker,
         private OperationRegistry $operations,
@@ -50,6 +58,8 @@ final readonly class McpToolEndpoint
         private ResponseSerializer $serializer,
         private ProblemRegistry $problems,
         private ProblemProjection $projection,
+        private AiAgentPolicyGuard $aiGuard = new AiAgentPolicyGuard,
+        private ?Connection $auditConnection = null,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -102,6 +112,12 @@ final readonly class McpToolEndpoint
                 'tools/call' => $this->call(context: $context, id: $id, params: (array) $params),
                 default => $this->error(id: $id, code: -32601, message: 'Method not found.'),
             };
+        } catch (AiActionForbiddenException $forbidden) {
+            return new JsonResponse(
+                data: $forbidden->toProblemDetails(),
+                status: 403,
+                headers: ['Content-Type' => 'application/problem+json'],
+            );
         } catch (Throwable $error) {
             return $this->serializer->error(error: $this->errors->map($error), metadata: $metadata);
         }
@@ -117,24 +133,21 @@ final readonly class McpToolEndpoint
             if (! $this->visible(context: $context, descriptor: $descriptor, operation: $operation)) {
                 continue;
             }
+            $exposure = $operation instanceof Operation ? $this->exposureFor($operation) : null;
+            if (! $operation instanceof Operation || ! $exposure instanceof McpExposure) {
+                continue;
+            }
             $tools[] = [
                 'name' => $descriptor->wireName,
-                'description' => $descriptor->description !== '' ? $descriptor->description : $descriptor->title,
-                'annotations' => [
-                    'readOnlyHint' => $descriptor->sideEffect === 'read',
-                    'destructiveHint' => $descriptor->sideEffect === 'irreversible',
-                    'idempotentHint' => in_array($descriptor->idempotency, ['read-only', 'domain-key', 'provider-key'], true),
-                    'openWorldHint' => (bool) (JsonDocuments::map(value: $descriptor->availability)['openWorld'] ?? false),
-                ],
+                'description' => $exposure->description !== '' ? $exposure->description : ($descriptor->description !== '' ? $descriptor->description : $descriptor->title),
+                'annotations' => $exposure->annotations->toArray(),
                 'inputSchema' => JsonCanonical::decodeObject($descriptor->inputSchema->canonicalJson),
                 'outputSchema' => JsonCanonical::decodeObject($descriptor->outputSchema->canonicalJson),
                 'canonicalCode' => $descriptor->code,
                 'toolVersion' => $descriptor->toolVersion,
                 'contractHash' => $descriptor->contractHash,
-                ...($operation === null ? [] : [
-                    'operationRef' => $descriptor->operationRef,
-                    'operationContractHash' => $operation->contractHash,
-                ]),
+                'operationRef' => $descriptor->operationRef,
+                'operationContractHash' => $operation->contractHash,
             ];
         }
 
@@ -156,12 +169,27 @@ final readonly class McpToolEndpoint
             static fn (ToolDescriptor $tool): bool => $tool->wireName === $name);
         $operation = $descriptor === null ? null : $this->operation($descriptor);
 
-        if ($descriptor === null || ($descriptor->operationRef !== null && $operation === null)) {
+        if ($descriptor === null || ($descriptor->operationRef !== null && ! $operation instanceof Operation)) {
             return $this->error(id: $id, code: -32602, message: 'Tool unavailable.');
         }
 
-        if ($operation !== null) {
-            $context = AuthenticatedOperationContext::forOperation(context: $context, operation: $operation);
+        $exposure = $operation instanceof Operation ? $this->exposureFor($operation) : null;
+        if ($operation instanceof Operation && ! $exposure instanceof McpExposure) {
+            return $this->error(id: $id, code: -32602, message: 'Tool unavailable.');
+        }
+
+        if ($operation instanceof Operation) {
+            $principalKind = $context->principal()->principalType()->value === 'agent'
+                ? PrincipalKind::AiAgent
+                : PrincipalKind::Staff;
+            $this->aiGuard->assertAllowed(
+                principalKind: $principalKind,
+                category: $exposure->category,
+                instance: '/mcp/v1/tools/call',
+                correlationId: $context->metadata()->correlationId,
+            );
+            $context = OperationContextResolver::forOperation(context: $context, operation: $operation);
+            $this->recordDualIdentityAudit($context, $exposure->toolName, $exposure->category);
         }
         $named = [];
         foreach ((array) $args as $field => $value) {
@@ -176,7 +204,7 @@ final readonly class McpToolEndpoint
         ));
         $isError = $result->outcome !== ToolOutcome::Committed;
         $body = $isError
-            ? ($result->problem === null ? $this->toolProblem(code: $result->errorCode) : json_decode($result->problem->canonicalJson))
+            ? ($result->problem instanceof JsonDocument ? json_decode($result->problem->canonicalJson) : $this->toolProblem(code: $result->errorCode))
             : JsonCanonical::decodeObject($result->structuredData->canonicalJson ?? '{}');
 
         return $this->result(id: $id, result: [
@@ -187,7 +215,7 @@ final readonly class McpToolEndpoint
             'outcome' => match ($result->outcome) {
                 ToolOutcome::Unknown => 'unknown',
                 ToolOutcome::NotExecuted => 'not_executed',
-                ToolOutcome::Committed => $result->accepted === null ? 'completed' : 'accepted',
+                ToolOutcome::Committed => $result->accepted instanceof AcceptedOperation ? 'accepted' : 'completed',
             },
         ]);
     }
@@ -213,10 +241,63 @@ final readonly class McpToolEndpoint
             && 'v2:'.$operation->id === $descriptor->operationRef);
     }
 
+    private function exposureFor(Operation $operation): ?McpExposure
+    {
+        if (! class_exists($operation->handler)) {
+            return null;
+        }
+
+        $reflection = new ReflectionClass($operation->handler);
+        $attrs = $reflection->getAttributes(McpExposure::class);
+        if ($attrs !== []) {
+            return $attrs[0]->newInstance();
+        }
+
+        if ($reflection->hasMethod('handle')) {
+            $methodAttrs = $reflection->getMethod('handle')->getAttributes(McpExposure::class);
+            if ($methodAttrs !== []) {
+                return $methodAttrs[0]->newInstance();
+            }
+        }
+
+        return null;
+    }
+
+    private function recordDualIdentityAudit(ClientRequestContext $context, string $toolName, string $category): void
+    {
+        if (! $this->auditConnection instanceof Connection) {
+            return;
+        }
+
+        if ($context->principal()->principalType()->value !== 'agent') {
+            return;
+        }
+
+        $this->auditConnection->insert(
+            <<<'SQL'
+            INSERT INTO sys_audit_log (
+                id, occurred_at, actor_type, actor_kind, actor_id,
+                agent_client_id, delegating_user_id, action, context, created_at
+            ) VALUES (
+                ?::uuid, clock_timestamp(), 'ai_agent', 'ai_agent', ?::uuid,
+                ?, ?::uuid, ?, ?::jsonb, clock_timestamp()
+            )
+            SQL,
+            [
+                (string) Str::uuid7(),
+                $context->principal()->principalId(),
+                $context->clientId(),
+                $context->principal()->principalId(),
+                'mcp.tool.'.$toolName,
+                json_encode(['category' => $category], JSON_THROW_ON_ERROR),
+            ],
+        );
+    }
+
     private function visible(ClientRequestContext $context, ToolDescriptor $descriptor, ?Operation $operation): bool
     {
         return $descriptor->operationRef === null
-            || ($operation !== null && $operation->executionSupported
+            || ($operation instanceof Operation && $operation->executionSupported
                 && $this->clients->allows(operation: $operation, context: $context)
                 && $this->actions->allows(operation: $operation, context: $context));
     }

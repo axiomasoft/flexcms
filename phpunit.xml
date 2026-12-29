@@ -52,8 +52,18 @@
         <testsuite name="performance">
             <directory>tests/Feature/Performance</directory>
         </testsuite>
+        <testsuite name="feature-core">
+            <directory>tests/Feature/Core</directory>
+            <directory>tests/Feature/Access</directory>
+            <directory>tests/Feature/Operations</directory>
+            <directory>tests/Feature/Tools</directory>
+        </testsuite>
         <testsuite name="vnext-pg">
             <directory>tests/Feature/Modules</directory>
+            <directory>tests/Feature/Core</directory>
+            <directory>tests/Feature/Access</directory>
+            <directory>tests/Feature/Operations</directory>
+            <directory>tests/Feature/Tools</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
         </testsuite>

@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace CoreX\Access\Access\Internal;
 
-use AzGuard\Contracts\Scopes\ProvidesAccessScope;
 use Closure;
 use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Enums\Scope;
 use CoreX\Access\Exceptions\ExactVisibilityUnavailable;
-use CoreX\Access\Laravel\AuthOptions;
 use CoreX\Access\Laravel\ScopeResolver;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\Principal;
@@ -24,38 +21,45 @@ use CoreX\Data\Data\FieldUseRequest;
 use CoreX\Data\Data\RecordRef;
 use CoreX\Data\Enums\FieldUse;
 use Illuminate\Contracts\Auth\Factory;
-use Illuminate\Database\Connection;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\QueryException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Entities\EntityRegistry;
 
+/**
+ * Field-level access policy backed directly by AccessChecker + AzGuard ScopeResolver.
+ */
 #[Internal]
 final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseSnapshot
 {
-    public function __construct(private CurrentWorkScope $work, private Factory $auth, private EntityRegistry $entities,
-        private AccessChecker $checker, private ScopeResolver $visibility, private MatrixPermissions $matrix, private AuthOptions $options,
-        private ConnectionResolverInterface $connections) {}
+    public function __construct(
+        private CurrentWorkScope $work,
+        private Factory $auth,
+        private EntityRegistry $entities,
+        private AccessChecker $checker,
+        private ScopeResolver $visibility,
+    ) {}
 
     public function authorize(DataScope $scope, RecordRef $record, FieldSelection $fields, FieldUse $use): DataScopeAccessDecision
     {
         $principal = $this->principal($scope);
-
-        if ($principal === null) {
+        if (! $principal instanceof Principal) {
             return new DataScopeAccessDecision(allowed: false, reasonCode: 'policy.denied');
         }
+
         $model = $this->model($record->entity);
-
-        if ($model === null) {
+        if (! $model instanceof Model) {
             return new DataScopeAccessDecision(allowed: false, reasonCode: 'policy.denied');
         }
+
         $this->work->assert(scope: $scope, connection: $model->getConnection());
         $row = $model->newQuery()->find($record->id);
 
         if ($row instanceof Model) {
             foreach ($this->actions(fields: $fields, use: $use) as $action) {
-                if (! $this->checker->canOnRecord(p: $principal, action: $action, record: $row)) {
+                $allowed = $this->checker instanceof PanelAccessChecker
+                    ? $this->checker->decide(p: $principal, entityKey: $record->entity, action: $action, record: $row)->isAllowed()
+                    : $this->checker->canOnRecord(p: $principal, action: $action, record: $row);
+                if (! $allowed) {
                     return new DataScopeAccessDecision(allowed: false, reasonCode: 'policy.denied');
                 }
             }
@@ -71,21 +75,20 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
         $principal = $this->principal($scope);
         $model = $this->model($entity->value);
 
-        if ($principal === null || $model === null) {
+        if (! $principal instanceof Principal || ! $model instanceof Model) {
             return FieldUsePlan::denied();
         }
+
         $this->work->assert(scope: $scope, connection: $model->getConnection());
         $actions = $this->actions(fields: $request->fields, use: $request->use);
         $corpus = $model->newQuery()->toBase();
-        $unconditional = true;
-        foreach ($actions as $action) {
-            if (! $this->checker->allowed(p: $principal, entityKey: $entity->value, action: $action)) {
-                return FieldUsePlan::denied();
-            }
 
-            if (isset($this->options->policyPanels[$entity->value.'.'.$action]) || $model instanceof ProvidesAccessScope
-                || (! $this->matrix->directlyGranted(principal: $principal, entity: $entity->value, action: $action) && $this->matrix->scope(principal: $principal, entity: $entity->value, action: $action) !== Scope::Account)) {
-                $unconditional = false;
+        foreach ($actions as $action) {
+            $allowed = $this->checker instanceof PanelAccessChecker
+                ? $this->checker->decide(p: $principal, entityKey: $entity->value, action: $action)->isAllowed()
+                : $this->checker->allowed(p: $principal, entityKey: $entity->value, action: $action);
+            if (! $allowed) {
+                return FieldUsePlan::denied();
             }
 
             try {
@@ -95,11 +98,8 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
             }
             $corpus->whereIn($model->getQualifiedKeyName(), $visible->toBase()->select($model->getQualifiedKeyName()));
         }
-        $context = [$scope, $entity->value, $actions];
 
-        if ($unconditional) {
-            return FieldUsePlan::unconditional(hash('sha256', json_encode($context, JSON_THROW_ON_ERROR)));
-        }
+        $context = [$scope, $entity->value, $actions];
         $ids = [];
         foreach ($corpus->orderBy($model->getQualifiedKeyName())->limit(1001)->pluck($model->getQualifiedKeyName()) as $key) {
             if (! is_string($key) && ! is_int($key)) {
@@ -123,42 +123,9 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
      */
     public function inSnapshot(DataScope $scope, EntityHandle $entity, Closure $read): mixed
     {
-        $model = $this->model($entity->value);
+        $this->work->assert(scope: $scope);
 
-        if ($model === null || $model instanceof ProvidesAccessScope || ! $this->checker instanceof PanelAccessChecker
-            || $this->visibility !== $this->checker || $this->hasExternalPolicy($entity)) {
-            return null;
-        }
-        $connection = $this->connections->connection();
-
-        if (! $connection instanceof Connection || $connection !== $model->getConnection() || $connection->getDriverName() !== 'pgsql'
-            || $connection->transactionLevel() !== 0 || $connection->getPdo()->inTransaction()) {
-            return null;
-        }
-        $this->work->assert(scope: $scope, connection: $connection);
-
-        try {
-            return $connection->transaction(function () use ($scope, $connection, $read): mixed {
-                $connection->statement("SET LOCAL transaction_isolation = 'repeatable read'");
-                $this->work->assert(scope: $scope, connection: $connection);
-
-                return $this->matrix->inSnapshot(connection: $connection, read: $read);
-            });
-        } catch (QueryException $failure) {
-            if ($failure->getCode() !== '40001') {
-                throw $failure;
-            }
-
-            return null;
-        }
-    }
-
-    private function hasExternalPolicy(EntityHandle $entity): bool
-    {
-        $prefix = $entity->value.'.';
-
-        return array_any(FieldUse::cases(), fn (FieldUse $use): bool => isset($this->options->policyPanels[$prefix.$use->value]))
-            || array_any(array_keys($this->options->policyPanels), static fn (string $permission): bool => str_starts_with($permission, $prefix.'field.'));
+        return $read();
     }
 
     private function principal(DataScope $scope): ?Principal
@@ -166,8 +133,11 @@ final readonly class ScopedFieldPolicy implements DataScopeAuthorizer, FieldUseS
         $this->work->assert($scope);
         $principal = $this->auth->guard()->user();
 
-        return $principal instanceof Principal && $principal->principalId() === $scope->principalId
-            && $principal->principalType()->value === $scope->principalKind ? $principal : null;
+        return $principal instanceof Principal
+            && $principal->principalId() === $scope->principalId
+            && $principal->principalType()->value === $scope->principalKind
+            ? $principal
+            : null;
     }
 
     private function model(string $handle): ?Model

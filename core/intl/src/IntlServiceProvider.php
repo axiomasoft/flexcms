@@ -7,7 +7,7 @@ namespace CoreX\Intl;
 use CoreX\Intl\Errors\Internal\PackageProblemDefinitions;
 use CoreX\Intl\Internal\IntlConfigSection;
 use CoreX\Intl\Laravel\IntlBindingsRegistrar;
-use CoreX\Intl\Laravel\IntlReferenceRegistrar;
+use CoreX\Intl\Locale\LocaleContext;
 use CoreX\Intl\Money\Laravel\MoneyCast;
 use Illuminate\Support\ServiceProvider;
 use Override;
@@ -23,11 +23,12 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 final class IntlServiceProvider extends ServiceProvider
 {
     /** @var list<class-string<PackageRegistrar>> */
-    private const array REGISTRARS = [IntlBindingsRegistrar::class, IntlReferenceRegistrar::class];
+    private const array REGISTRARS = [IntlBindingsRegistrar::class];
 
     #[Override]
     public function register(): void
     {
+        $this->app->singleton(LocaleContext::class, static fn (): LocaleContext => new LocaleContext('en'));
         $this->app->tag((new IntlModule)->schemaSetProviders(), SchemaSetProvider::class);
 
         ProblemDefinitions::register(app: $this->app, composerManifest: __DIR__.'/../composer.json', provider: PackageProblemDefinitions::class);

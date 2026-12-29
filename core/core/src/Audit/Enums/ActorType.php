@@ -18,6 +18,7 @@ enum ActorType: string
 {
     case User = 'user';
     case Agent = 'agent';
+    case AiAgent = 'ai_agent';
     case ApiKey = 'api_key';
     case System = 'system';
     case Support = 'support';

@@ -9,6 +9,7 @@ parameters:
     tmpDir: build/phpstan
     bootstrapFiles:
         - packages/delivery/src/Schema/aliases.php
+        - packages/sites/src/Compat/aliases.php
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
@@ -16,8 +17,39 @@ parameters:
     treatPhpDocTypesAsCertain: true
     paths:
         - app
+        - core/access/src
+        - core/core/src/Context/ScopeDimension.php
+        - core/core/src/Context/ExecutionContext.php
+        - core/core/src/Context/ContextCacheKey.php
+        - core/core/src/Context/UnboundContext.php
+        - core/core/src/Context/Exceptions/StaleEpochJobException.php
+        - core/core/src/Context/ContextStateHolder.php
+        - core/core/src/Context/ExecutionContextRunner.php
+        - core/core/src/Context/TenantDatabaseProfile.php
         - core/core/src/Modules
+        - core/core/src/Settings/CascadeSettingsStore.php
+        - core/custom-fields/src/Enums/FieldVisibility.php
+        - core/custom-fields/src/Schemas/JsonSchemaExporter.php
+        - core/import-export/src/Data/FieldVisibilityProfile.php
+        - core/intl/src/Locale/LocaleContext.php
+        - core/intl/src/IntlDeferredServiceProvider.php
+        - core/operations/src/Definition/Enums/OperationAudience.php
+        - core/operations/src/Invocation/Data/OperationContext.php
+        - core/operations/src/Invocation/Enums/ExecutionMode.php
+        - core/operations/src/Invocation/Laravel/OperationContextResolver.php
+        - core/operations/src/Invocation/LocalOperationExecutor.php
+        - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
         - core/schema/src
+        - core/search/src/Data/ScopedSearchDocument.php
+        - core/search-meilisearch/src/Security/TenantTokenSigner.php
+        - core/tools/src/Attributes
+        - core/tools/src/Exceptions/AiActionForbiddenException.php
+        - core/tools/src/Internal/AiAgentPolicyGuard.php
+        - core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php
+        - core/tools/src/Mcp/Laravel/McpToolEndpoint.php
+        - core/webhooks/src/Internal/WebhookCircuitBreaker.php
+        - core/webhooks/src/Internal/StandardWebhookVerifier.php
+        - core/workflow/src/Approvals
         - installer/src
         - packages/chat/src
         - packages/chat/blocks
@@ -40,12 +72,16 @@ parameters:
         - tools/schema
         - bench/src
         - tests/Arch
+        - tests/Feature/Access
+        - tests/Feature/Core
         - tests/Feature/Filament
         - tests/Feature/Modules
+        - tests/Feature/Operations
         - tests/Feature/Schema/SchemaGroupExecutorTest.php
         - tests/Feature/Schema/TransactionalDdlRollbackTest.php
         - tests/Feature/Performance
         - tests/Feature/Templates
+        - tests/Feature/Tools
         - tests/Unit
         - tools/qa
     excludePaths:

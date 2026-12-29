@@ -20,6 +20,8 @@
         "php": ">=8.5 <8.7",
         "corex/core": "^2.0",
         "azguard/core": "^2.0",
+        "azguard/scopes": "^2.0",
+        "azguard/audit": "^2.0",
         "illuminate/auth": "^13.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",

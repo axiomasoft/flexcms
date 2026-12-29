@@ -15,7 +15,7 @@ use CoreX\Operations\Internal\Http\HttpOperationResponder;
 use CoreX\Operations\Invocation\Contracts\ContextResolver;
 use CoreX\Operations\Invocation\Contracts\OperationInvoker;
 use CoreX\Operations\Invocation\Internal\TrustedContextResolver;
-use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
+use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use CoreX\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
 use CoreX\Operations\Laravel\Support\ApiOptions;
 use Illuminate\Contracts\Config\Repository;
@@ -64,7 +64,7 @@ final class HttpRegistrar implements PackageRegistrar
 
         return new HttpOperationDispatcher(
             operations: $app->make(OperationRegistry::class),
-            contexts: $app->make(AuthenticatedOperationContext::class),
+            contexts: $app->make(OperationContextResolver::class),
             serializer: $app->make(ResponseSerializer::class),
             errors: $app->make(ErrorMapping::class),
             invoker: $app->make(OperationInvoker::class),

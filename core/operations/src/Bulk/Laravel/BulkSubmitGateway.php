@@ -15,7 +15,7 @@ use CoreX\Operations\Errors\Exceptions\ApiError;
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
 use CoreX\Operations\Invocation\Data\OperationInvocation;
 use CoreX\Operations\Invocation\Internal\OperationInput;
-use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
+use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use Illuminate\Contracts\Container\Container;
 use Packman\Attributes\Internal;
 
@@ -47,7 +47,7 @@ final readonly class BulkSubmitGateway implements OperationHandler
         if (! $context instanceof ClientRequestContext) {
             throw new ApiError(errorCode: OperationsErrorCode::AuthenticationRequired, status: 401, message: 'Authentication is required.');
         }
-        $context = AuthenticatedOperationContext::forOperation(context: $context, operation: $target);
+        $context = OperationContextResolver::forOperation(context: $context, operation: $target);
 
         return new OperationInvocation(operation: $target, context: $context, input: $invocation->input,
             parameters: [], idempotencyKey: $invocation->idempotencyKey, clientId: $invocation->clientId);

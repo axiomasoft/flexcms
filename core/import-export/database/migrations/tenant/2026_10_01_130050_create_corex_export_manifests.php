@@ -19,6 +19,8 @@ return new class extends PackmanMigration
         $this->create('corex_export_manifests', function (Blueprint $table): void {
             $table->uuid('id');
             $table->primary(['id'], 'corex_export_manifests_pk');
+            $table->uuid('scope_id')->nullable();
+            $table->string('field_visibility_profile', 64)->default('internal');
             $table->uuid('job_id')->unique('corex_export_manifests_job_uq');
             $table->char('capture_attempt', 64)->unique('corex_export_manifests_capture_attempt_uq');
             $table->char('schema_hash', 64);

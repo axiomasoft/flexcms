@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CoreX\Context\Laravel;
 
 use CoreX\Config\Data\CoreOptions;
+use CoreX\Context\ContextStateHolder;
 use CoreX\Context\Contracts\CentralWorkRunner;
 use CoreX\Context\Contracts\CurrentWorkScope;
 use CoreX\Context\Contracts\DataScopeFactory;
@@ -22,6 +23,8 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use CoreX\Context\Contracts\WorkScopeDirectory;
 use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ExecutionContextRunner;
 use CoreX\Context\Internal\AuthenticatedWorkPrincipal;
 use CoreX\Context\Internal\BoxedCentralWorkRunner;
 use CoreX\Context\Internal\BoxedWorkScopeDirectory;
@@ -36,18 +39,22 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Log\Context\Repository as LogContextRepository;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Queue;
 use Illuminate\Queue\QueueManager;
+use Illuminate\Support\Facades\Context;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Laravel\ConfiguredImplementation;
 use Packman\Foundation\Contracts\PackageRegistrar;
+use Tenant\Tenant;
 
 /** Composition of the kernel module; the public provider delegates here. */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
@@ -62,6 +69,12 @@ final class ContextRegistrar implements PackageRegistrar
         $app->singleton(TenantContextResolver::class, static fn (Application $app): TenantContextResolver => ConfiguredImplementation::resolve(app: $app, contract: TenantContextResolver::class, implementation: $app->make(CoreOptions::class)->tenantContextResolver));
         $app->singleton(ScopeOptions::class, static fn (Application $app): ScopeOptions => ScopeOptionsFactory::fromArray(
             (array) $app->make(Repository::class)->get('corex.scope', []),
+        ));
+        $app->singleton(ContextStateHolder::class);
+        $app->singleton(ExecutionContextRunner::class, static fn (Application $app): ExecutionContextRunner => new ExecutionContextRunner(
+            holder: $app->make(ContextStateHolder::class),
+            connections: $app->bound(ConnectionResolverInterface::class) ? $app->make(ConnectionResolverInterface::class) : null,
+            tenant: $app->bound(Tenant::class) ? $app->make(Tenant::class) : null,
         ));
         $app->singleton(WorkProcessHealth::class);
         $app->singleton(LocalWorkTransactions::class);
@@ -95,9 +108,37 @@ final class ContextRegistrar implements PackageRegistrar
         });
         $events = $app->make(Dispatcher::class);
 
-        // A transport failure skips Octane's OperationTerminated. Clear the root that its next sandbox will clone.
+        // Clear ExecutionContext, principal state, and DB modification flags on all Octane lifecycle boundaries.
         $worker = $app->make(Container::class);
-        $events->listen('Laravel\\Octane\\Events\\WorkerErrorOccurred', $worker->forgetScopedInstances(...));
+        $runner = $app->make(ExecutionContextRunner::class);
+        $flush = static function () use ($worker, $runner): void {
+            $runner->resetForOctane();
+            $worker->forgetScopedInstances();
+        };
+        foreach ([
+            'Laravel\\Octane\\Events\\RequestReceived',
+            'Laravel\\Octane\\Events\\RequestTerminated',
+            'Laravel\\Octane\\Events\\WorkerErrorOccurred',
+            'Laravel\\Octane\\Events\\OperationTerminated',
+        ] as $octaneEvent) {
+            $events->listen($octaneEvent, $flush);
+        }
+
+        if (class_exists(Context::class) && $app->bound(LogContextRepository::class)) {
+            Context::dehydrating(static function (LogContextRepository $context) use ($app): void {
+                $holder = $app->make(ContextStateHolder::class);
+                $current = $holder->current();
+                if ($current instanceof ExecutionContext) {
+                    $context->addHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY, $current->toScalarProjection());
+                }
+            });
+            Context::hydrated(static function (LogContextRepository $context) use ($app): void {
+                $payload = $context->getHidden(ExecutionContextRunner::LARAVEL_CONTEXT_KEY);
+                if (is_array($payload)) {
+                    $app->make(ContextStateHolder::class)->bind(ExecutionContext::fromScalarProjection($payload));
+                }
+            });
+        }
         $events->listen(QueryExecuted::class, [LocalWorkTransactions::class, 'query']);
         $events->listen([TransactionCommitted::class, TransactionRolledBack::class], [LocalWorkTransactions::class, 'completed']);
 

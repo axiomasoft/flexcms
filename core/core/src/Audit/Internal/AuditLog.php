@@ -19,7 +19,10 @@ use Packman\Attributes\Internal;
  * @property string $id
  * @property Carbon $occurred_at
  * @property ActorType $actor_type
+ * @property string $actor_kind
  * @property string|null $actor_id
+ * @property string|null $agent_client_id
+ * @property string|null $delegating_user_id
  * @property string|null $workspace_id
  * @property string|null $entity_type
  * @property string|null $entity_id

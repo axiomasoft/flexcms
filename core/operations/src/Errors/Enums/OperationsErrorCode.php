@@ -30,6 +30,8 @@ enum OperationsErrorCode: string implements ErrorCode
     case IdempotencyKeyForbidden = 'operations.idempotency_key_forbidden';
     case IdempotencyKeyInvalid = 'operations.idempotency_key_invalid';
     case IdempotencyKeyRequired = 'operations.idempotency_key_required';
+    case MissingIdempotencyKey = 'missing_idempotency_key';
+    case IdempotencyPayloadMismatch = 'idempotency_payload_mismatch';
     case IdempotencyNotSupported = 'operations.idempotency_not_supported';
     case InvalidRequest = 'operations.invalid_request';
     case ModuleUnavailable = 'operations.module_unavailable';

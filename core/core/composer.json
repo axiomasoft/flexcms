@@ -34,7 +34,8 @@
         "packman/core": "^0.1",
         "packman/modules": "^0.1.1",
         "packman/plugins": "^0.1",
-        "packman/schema": "^0.1"
+        "packman/schema": "^0.1",
+        "tenant/core": "^1.0"
     },
     "provide": {
         "psr/clock-implementation": "1.0"
@@ -60,6 +61,8 @@
         "monolog/monolog": "^3.10"
     },
     "suggest": {
+        "tenant/laravel": "Optional Laravel runtime boundary adapter for SaaS isolation.",
+        "tenant/postgres": "Optional PostgreSQL per-tenant binding and search_path isolation for SaaS profile.",
         "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
         "psr/log": "Optional PSR-3 projection of operation lifecycle events.",
         "nikic/php-parser": "Development tooling for source API and error registry scans.",

@@ -26,10 +26,20 @@ final readonly class DatabaseSynchronousAuditWriter implements SynchronousAuditW
         }
 
         $connection->transaction(static function () use ($entry, $connectionName): void {
+            $actorKind = $entry->actorKind ?? match ($entry->actorType->value) {
+                'user' => 'staff',
+                'agent', 'ai_agent' => 'ai_agent',
+                'api_key' => 'api_key',
+                'support' => 'support',
+                default => 'system',
+            };
             $row = new AuditLog([
                 'occurred_at' => $entry->occurredAt,
                 'actor_type' => $entry->actorType,
+                'actor_kind' => $actorKind,
                 'actor_id' => $entry->actorId,
+                'agent_client_id' => $entry->agentClientId,
+                'delegating_user_id' => $entry->delegatingUserId,
                 'workspace_id' => $entry->workspaceId,
                 'entity_type' => $entry->entityType,
                 'entity_id' => $entry->entityId,

@@ -10,8 +10,20 @@ $config = new Configuration;
 return $config
     ->addPathsToScan([
         __DIR__.'/app',
+        __DIR__.'/core/access/src',
+        __DIR__.'/core/core/src/Context/ExecutionContext.php',
+        __DIR__.'/core/core/src/Context/TenantDatabaseProfile.php',
         __DIR__.'/core/core/src/Modules',
+        __DIR__.'/core/core/src/Settings/CascadeSettingsStore.php',
+        __DIR__.'/core/custom-fields/src/Schemas/JsonSchemaExporter.php',
+        __DIR__.'/core/import-export/src/Data/FieldVisibilityProfile.php',
+        __DIR__.'/core/operations/src/Invocation',
         __DIR__.'/core/schema/src',
+        __DIR__.'/core/tools/src/Attributes',
+        __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
+        __DIR__.'/core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php',
+        __DIR__.'/core/webhooks/src/Internal/WebhookCircuitBreaker.php',
+        __DIR__.'/core/workflow/src/Approvals',
         __DIR__.'/installer/src',
         __DIR__.'/packages/chat/src',
         __DIR__.'/packages/chat/blocks',
@@ -62,6 +74,7 @@ return $config
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Sub-packages bundled by meta-packages filament/filament and laravel/framework.
     ->ignoreErrorsOnPackages([
+        'brick/math',
         'filament/actions',
         'filament/forms',
         'filament/notifications',
@@ -69,31 +82,36 @@ return $config
         'filament/tables',
         'filament/widgets',
         'nikic/php-parser',
+        'psr/clock',
         'ramsey/uuid',
         'symfony/console',
         'symfony/http-foundation',
         'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
-    // Runtime-only embedded suite packages provided for full Chatom/CoreX panel integration.
+    // Runtime-only embedded suite packages provided for full Chatom/CoreX/AzGuard/Tenant integration.
     ->ignoreErrorsOnPackages([
+        'azguard/audit',
         'chatom/attachments',
         'chatom/forum',
         'chatom/poll',
         'chatom/voice-message',
         'chatom/webhooks',
+        'corex/notifications',
         'corex/panels',
+        'tenant/laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
-    // Newly absorbed Tier-1 packages verified by tests/Unit/Core/ before P02-P08 host wiring.
+    // Newly absorbed Tier-1 packages verified by tests/ before P04-P09 host wiring.
     ->ignoreErrorsOnPackages([
-        'corex/operations',
+        'corex/import-export',
         'corex/scheduler',
         'corex/search',
-        'corex/tools',
+        'corex/webhooks',
         'corex/workflow',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
-    // Optional Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
+    // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
+        __DIR__.'/core/intl/src',
         __DIR__.'/core/search-meilisearch/src/Internal/MeilisearchIndexAdapter.php',
         __DIR__.'/core/search-meilisearch/src/Laravel/MeilisearchDriverFactory.php',
     ], [ErrorType::UNKNOWN_CLASS])

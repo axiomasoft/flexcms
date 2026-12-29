@@ -18,7 +18,10 @@
     "autoload": {
         "psr-4": {
             "FlexCMS\\Sites\\": "src/"
-        }
+        },
+        "files": [
+            "src/Compat/aliases.php"
+        ]
     },
     "extra": {
         "laravel": {

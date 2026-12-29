@@ -6,6 +6,7 @@ namespace CoreX\Operations\Definition\Data;
 
 use CoreX\Data\Data\JsonDocument;
 use CoreX\Invocation\Contracts\OperationHandler;
+use CoreX\Operations\Definition\Enums\OperationAudience;
 use CoreX\Operations\Definition\Enums\OperationMode;
 use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
 use CoreX\Operations\Invocation\Enums\InputEnvelope;
@@ -52,6 +53,7 @@ final readonly class Operation
         public bool $executionSupported = true,
         public ?array $cost = null,
         public InputEnvelope $inputEnvelope = InputEnvelope::JsonObject,
+        public OperationAudience $audience = OperationAudience::Admin,
     ) {}
 
 }

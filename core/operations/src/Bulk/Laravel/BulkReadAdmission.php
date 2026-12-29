@@ -15,8 +15,8 @@ use CoreX\Operations\Definition\Data\Operation;
 use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
 use CoreX\Operations\Invocation\Contracts\ContextResolver;
 use CoreX\Operations\Invocation\Internal\AuthenticatedRequestContext;
-use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
 use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;
@@ -80,7 +80,7 @@ final readonly class BulkReadAdmission
 
     private function allowed(ClientRequestContext $context, Operation $operation): bool
     {
-        $context = AuthenticatedOperationContext::forOperation(context: $context, operation: $operation);
+        $context = OperationContextResolver::forOperation(context: $context, operation: $operation);
 
         return $operation->executionSupported && $this->modules->isActive(name: $operation->module, ctx: $context->tenant())
             && $this->clients->allows(operation: $operation, context: $context)

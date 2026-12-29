@@ -17,6 +17,9 @@ return new class extends PackmanMigration
         $this->create('corex_search_dirty', function (Blueprint $table): void {
             $table->char('lane_key', 64);
             $table->bigInteger('seq');
+            $table->uuid('scope_id');
+            $table->string('locale', 16)->default('en');
+            $table->string('visibility', 16)->default('internal');
             $table->string('source', 128);
             $table->string('event_id', 128);
             $table->string('record_id', 128);

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f3c9df2be9b18f14a90dc0a5a5367649",
+    "content-hash": "1cbb0e9670aa7fc3d3c7223626364023",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -70,6 +70,70 @@
                 "source": "https://github.com/AnourValar/eloquent-serialize/tree/1.3.13"
             },
             "time": "2026-12-11T07:40:49+00:00"
+        },
+        {
+            "name": "azguard/audit",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/azguard/packages/audit",
+                "reference": "1b1c9425b96aab0bb7e41c76db66a213fcd84972"
+            },
+            "require": {
+                "azguard/core": "^2.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/filesystem": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/plugins": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "AzGuard\\Audit\\AuditServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "owns": [
+                        "Extensions"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "AzGuard\\Audit\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Transactional change journal and retention pruning for AzGuard panels",
+            "keywords": [
+                "audit",
+                "authorization",
+                "azguard",
+                "journal",
+                "laravel",
+                "rbac"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "azguard/core",
@@ -232,6 +296,66 @@
                 "laravel",
                 "permissions",
                 "roles"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "azguard/scopes",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/azguard/packages/scopes",
+                "reference": "9300b5535c8be0a8f259d2f72a7a256c951195cb"
+            },
+            "require": {
+                "azguard/core": "^2.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "packman/core": "^0.1",
+                "packman/plugins": "^0.1.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "AzGuard\\Scopes\\ScopesServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "owns": [
+                        "Extensions"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "AzGuard\\Scopes\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Dmitry Vostrikov",
+                    "email": "dv.vostrikov@gmail.com"
+                }
+            ],
+            "description": "Scoped role and permission assignment filtering for AzGuard panels",
+            "keywords": [
+                "abac",
+                "authorization",
+                "azguard",
+                "laravel",
+                "rbac",
+                "scopes"
             ],
             "transport-options": {
                 "symlink": true,
@@ -2132,10 +2256,12 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "fc6d3bc362d72011c2e2b6a56ff06e2795dbfb6f"
+                "reference": "a544b8e8165dad58df623a77a78299a223912b36"
             },
             "require": {
+                "azguard/audit": "^2.0",
                 "azguard/core": "^2.0",
+                "azguard/scopes": "^2.0",
                 "corex/core": "^2.0",
                 "ext-mbstring": "*",
                 "illuminate/auth": "^13.0",
@@ -2324,7 +2450,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/core",
-                "reference": "906a73872b7d29c94527d45330868dd45683af3d"
+                "reference": "da3f9e246db4fad13512ea1a68e3c84a24558bf1"
             },
             "require": {
                 "ext-ctype": "*",
@@ -2342,7 +2468,8 @@
                 "packman/plugins": "^0.1",
                 "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0"
+                "psr/clock": "^1.0",
+                "tenant/core": "^1.0"
             },
             "provide": {
                 "psr/clock-implementation": "1.0"
@@ -2372,7 +2499,9 @@
                 "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
                 "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
                 "phpstan/phpstan": "Development tooling for shipped static analysis rules.",
-                "psr/log": "Optional PSR-3 projection of operation lifecycle events."
+                "psr/log": "Optional PSR-3 projection of operation lifecycle events.",
+                "tenant/laravel": "Optional Laravel runtime boundary adapter for SaaS isolation.",
+                "tenant/postgres": "Optional PostgreSQL per-tenant binding and search_path isolation for SaaS profile."
             },
             "type": "library",
             "extra": {
@@ -2454,6 +2583,162 @@
                 "settings",
                 "uuid"
             ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/custom-fields",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/custom-fields",
+                "reference": "da59a044d065db9fbc4860e0779d8fc494db2713"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "ext-filter": "*",
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "ext-pdo_pgsql": "Direct DDL sessions for queued schema operations on PostgreSQL connections."
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\CustomFields\\CustomFieldsServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "custom-fields",
+                    "owns": [
+                        "Errors",
+                        "Internal",
+                        "Laravel",
+                        "Query",
+                        "Schemas",
+                        "Types",
+                        "Values"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\CustomFields\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\CustomFields\\Tests\\": "tests/"
+                },
+                "files": [
+                    "tests/helpers.php"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Versioned custom field schemas, typed values and PostgreSQL storage for CoreX.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/import-export",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/import-export",
+                "reference": "c87c164b46ae91bdd209cf2952824fb9c2f69f77"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "illuminate/contracts": "^13.0",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\ImportExport\\ImportExportServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "import-export",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Exceptions",
+                        "Internal"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\ImportExport\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\ImportExport\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Bounded CSV/NDJSON import and export of application records for CoreX.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -2542,6 +2827,85 @@
                 "MIT"
             ],
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/notifications",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/notifications",
+                "reference": "f0d035110638a84aaa9ba070a7e488e55dbe20d8"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "laravel/framework": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "corex/scheduler": "^2.0",
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5"
+            },
+            "type": "packman-module",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Notifications\\NotificationsServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "packman": {
+                    "module": "CoreX\\Notifications\\NotificationsModule",
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "modular-platform",
+                    "error-prefix": "notifications",
+                    "owns": [
+                        "Delivery",
+                        "Digest",
+                        "Errors",
+                        "Inbox",
+                        "Internal",
+                        "Laravel",
+                        "Preferences",
+                        "Runtime"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Notifications\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Notifications\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Durable tenant-scoped notification primitives for CoreX.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -3030,6 +3394,105 @@
                 "MIT"
             ],
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "corex/webhooks",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/webhooks",
+                "reference": "d8c4737ba44ea0ce7b45d4abb4e8fef5bdd8c3e8"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "corex/operations": "^2.0",
+                "ext-filter": "*",
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/validation": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "corex/import-export": "^2.0",
+                "ext-curl": "*",
+                "ext-openssl": "*",
+                "ext-pcntl": "*",
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "opis/json-schema": "^2.4.1",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpunit/phpunit": "^12.0|^13.0"
+            },
+            "suggest": {
+                "corex/import-export": "Optional bounded import/export adapter for durable bulk operations",
+                "ext-curl": "Optional webhook transport; missing curl returns capability_unavailable.",
+                "opis/json-schema": "2.4.1 — bounded offline tool-schema/1 validation adapter"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable"
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Webhooks\\WebhooksServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "capability",
+                    "stability": "stable",
+                    "profile": "laravel-package",
+                    "error-prefix": "webhooks",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Enums",
+                        "Errors",
+                        "Internal",
+                        "Laravel"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Webhooks\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Webhooks\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "lint:check": [
+                    "pint --test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Webhook subscriptions, signing, delivery and replay for CoreX operations.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -4452,7 +4915,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/sites",
-                "reference": "13f12a152d76c43d5f408b7d8d01a35ed5fa083a"
+                "reference": "9eaee25ad1ccad49571ce9444dc1b7d3ff3fc1a0"
             },
             "require": {
                 "azguard/core": "^2.0",
@@ -4477,7 +4940,10 @@
             "autoload": {
                 "psr-4": {
                     "FlexCMS\\Sites\\": "src/"
-                }
+                },
+                "files": [
+                    "src/Compat/aliases.php"
+                ]
             },
             "license": [
                 "proprietary"
@@ -11647,6 +12113,181 @@
                 }
             ],
             "time": "2026-12-16T07:52:44+00:00"
+        },
+        {
+            "name": "tenant/core",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/tenant/php/core",
+                "reference": "49cfc1364bcae755ed0f59d1436c70c3d4442bb0"
+            },
+            "require": {
+                "ext-intl": "*",
+                "packman/core": "^0.1.2",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "domain",
+                    "stability": "stable",
+                    "error-prefix": "tenant",
+                    "owns": [
+                        "Attributes",
+                        "Composition",
+                        "Contracts",
+                        "Data",
+                        "Enums",
+                        "Errors",
+                        "Exceptions",
+                        "Extensions",
+                        "Internal",
+                        "Runtime"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Tenant\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Portable isolation context and scoped execution contracts.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "tenant/laravel",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/tenant/php/laravel",
+                "reference": "29c96e99757585d8ee4707d3cac3730f37512266"
+            },
+            "require": {
+                "ext-intl": "*",
+                "ext-posix": "*",
+                "illuminate/cache": "^12.0 || ^13.0",
+                "illuminate/database": "^12.0 || ^13.0",
+                "illuminate/events": "^12.0 || ^13.0",
+                "illuminate/filesystem": "^12.0 || ^13.0",
+                "illuminate/http": "^12.0 || ^13.0",
+                "illuminate/queue": "^12.0 || ^13.0",
+                "illuminate/session": "^12.0 || ^13.0",
+                "illuminate/support": "^12.0 || ^13.0",
+                "laravel/framework": "^12.0 || ^13.0",
+                "league/flysystem-local": "^3.0",
+                "packman/core": "^0.1.2",
+                "php": ">=8.5 <8.7",
+                "tenant/core": "self.version"
+            },
+            "suggest": {
+                "tenant/postgres": "Provides SchemaSearchPath and PostgreSQL physical isolation ownership (^1.0)."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Tenant\\Laravel\\TenantServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "tenant",
+                    "owns": [
+                        "Codec",
+                        "Configuration",
+                        "Contracts",
+                        "Data",
+                        "Diagnostics",
+                        "Enums",
+                        "Http",
+                        "Internal",
+                        "Laravel",
+                        "Queue",
+                        "Registrars"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Tenant\\Laravel\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Guarded Laravel facilities for the Tenant runtime.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "tenant/postgres",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "extra/vendors/tenant/php/postgres",
+                "reference": "6dd524f96e1498343a7ea909ac40404bd3383d00"
+            },
+            "require": {
+                "ext-pdo": "*",
+                "ext-pdo_pgsql": "*",
+                "ext-sodium": "*",
+                "illuminate/contracts": "^12.0 || ^13.0",
+                "illuminate/database": "^12.0 || ^13.0",
+                "illuminate/support": "^12.0 || ^13.0",
+                "packman/core": "^0.1.2",
+                "packman/schema": "^0.1.2",
+                "php": ">=8.5 <8.7",
+                "ramsey/uuid": "^4.7",
+                "tenant/core": "self.version"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Tenant\\Postgres\\TenantPostgresServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "schema-version": 1,
+                    "package-type": "addon",
+                    "stability": "stable",
+                    "error-prefix": "tenant",
+                    "owns": [
+                        "Contracts",
+                        "Data",
+                        "Database",
+                        "Enums",
+                        "Exceptions",
+                        "Internal",
+                        "Registrars"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Tenant\\Postgres\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "PostgreSQL physical isolation support for Tenant.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "tijsverkoyen/css-to-inline-styles",

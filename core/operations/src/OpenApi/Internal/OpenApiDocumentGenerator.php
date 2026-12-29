@@ -7,6 +7,7 @@ namespace CoreX\Operations\OpenApi\Internal;
 use CoreX\Data\Laravel\JsonDocuments;
 use CoreX\Operations\Definition\Contracts\OperationRegistry;
 use CoreX\Operations\Definition\Contracts\SchemaContributor;
+use CoreX\Operations\Definition\Enums\OperationAudience;
 use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
 use CoreX\Operations\OpenApi\Contracts\OpenApiDocuments;
 use InvalidArgumentException;
@@ -22,11 +23,47 @@ final readonly class OpenApiDocumentGenerator implements OpenApiDocuments
     ) {}
 
     /**
+     * Generates the public OpenAPI document (/api/v1) containing ONLY public-audience operations.
+     *
+     * @return array<string, mixed>
+     */
+    public function publicDocument(string $version = 'v1', string $serverUrl = '/api/v1'): array
+    {
+        return $this->documentForAudience(OperationAudience::Public, $version, $serverUrl);
+    }
+
+    /**
+     * Generates the admin OpenAPI document (/api/admin/v1) containing ONLY admin-audience operations.
+     *
+     * @return array<string, mixed>
+     */
+    public function adminDocument(string $version = 'v1', string $serverUrl = '/api/admin/v1'): array
+    {
+        return $this->documentForAudience(OperationAudience::Admin, $version, $serverUrl);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function documentForAudience(OperationAudience $audience, string $version, string $serverUrl = ''): array
+    {
+        return $this->buildDocument($version, $serverUrl, $audience);
+    }
+
+    /**
      * $serverUrl includes the application's chosen mount prefix and API version.
      *
      * @return array<string, mixed>
      */
     public function document(string $version, string $serverUrl = ''): array
+    {
+        return $this->buildDocument($version, $serverUrl, null);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildDocument(string $version, string $serverUrl, ?OperationAudience $audience): array
     {
         $paths = [];
         $meta = ['type' => 'object', 'required' => ['request_id', 'correlation_id', 'api_version'], 'properties' => [
@@ -60,6 +97,9 @@ final readonly class OpenApiDocumentGenerator implements OpenApiDocuments
         ]];
 
         foreach ($this->operations->all($version) as $operation) {
+            if ($audience !== null && $operation->audience !== $audience) {
+                continue;
+            }
             $parameters = [
                 ['name' => 'X-Request-ID', 'in' => 'header', 'required' => false, 'schema' => [
                     'type' => 'string', 'pattern' => '^[a-zA-Z0-9_.-]{1,128}$',

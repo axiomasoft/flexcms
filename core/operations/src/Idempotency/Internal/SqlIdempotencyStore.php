@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CoreX\Operations\Idempotency\Internal;
 
 use CoreX\Context\Contracts\CurrentWorkScope;
+use CoreX\Operations\Errors\Enums\OperationsErrorCode;
+use CoreX\Operations\Errors\Exceptions\ApiError;
 use CoreX\Operations\Idempotency\Contracts\IdempotencyStore;
 use CoreX\Operations\Idempotency\Data\IdempotencyAttempt;
 use CoreX\Operations\Idempotency\Data\IdempotencyScope;
@@ -14,7 +16,6 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Override;
@@ -23,7 +24,18 @@ use Packman\Config\Data\SecretRef;
 use Psr\Clock\ClockInterface;
 use RuntimeException;
 
-/** @internal */
+/**
+ * IETF Idempotency-Key draft-09 store over PostgreSQL sys_api_idempotency (K05 / DDL 01 §3.1).
+ *
+ * Scenarios:
+ * - missing required key -> 400 missing_idempotency_key
+ * - first valid request  -> state='in_progress' with locked_until lease
+ * - concurrent repeat    -> 409 idempotency_in_progress
+ * - payload mismatch     -> 422 idempotency_payload_mismatch
+ * - exact replay         -> returns stored http_status, response_headers (+ Idempotent-Replayed: true), response_body
+ *
+ * @internal
+ */
 #[Internal]
 final readonly class SqlIdempotencyStore implements IdempotencyStore
 {
@@ -31,18 +43,221 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
 
     public function __construct(
         private Connection $connection,
-        private CurrentWorkScope $current,
-        private ClockInterface $clock,
-        private SecretRef $keyHmacSecret,
-        private int $leaseSeconds,
-        private int $retentionSeconds,
+        private ?CurrentWorkScope $current = null,
+        private ?ClockInterface $clock = null,
+        private ?SecretRef $keyHmacSecret = null,
+        private int $leaseSeconds = 30,
+        private int $retentionSeconds = 86400,
     ) {
-        if (! $keyHmacSecret->isPresent()) {
-            throw new InvalidArgumentException('Idempotency key HMAC secret must be configured.');
-        }
-
         if ($leaseSeconds < 1 || $retentionSeconds < 1) {
             throw new InvalidArgumentException('Idempotency lease and retention must be positive.');
+        }
+    }
+
+    /**
+     * Validates that a required Idempotency-Key header is present on a mutation.
+     */
+    public function requireKey(?string $idempotencyKey): string
+    {
+        if ($idempotencyKey === null || trim($idempotencyKey) === '') {
+            throw new ApiError(
+                errorCode: OperationsErrorCode::MissingIdempotencyKey,
+                status: 400,
+                message: 'Idempotency-Key header is required for this mutation.',
+            );
+        }
+
+        $this->assertKey($idempotencyKey);
+
+        return $idempotencyKey;
+    }
+
+    /**
+     * Computes canonical SHA-256 request_hash for draft-09 payload comparison.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public static function hashPayload(array $payload): string
+    {
+        return hash('sha256', JsonCanonical::encode($payload));
+    }
+
+    /**
+     * Atomically claims or resolves an IETF draft-09 idempotency slot.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{status: 'acquired', id: string, requestHash: string}|array{status: 'replay', httpStatus: int, headers: array<string, string>, body: mixed}
+     */
+    public function claimDraft09(
+        string $tenantId,
+        string $scopeId,
+        string $principalKey,
+        string $operationId,
+        ?string $idempotencyKey,
+        array $payload,
+    ): array {
+        $key = $this->requireKey($idempotencyKey);
+        $requestHash = self::hashPayload($payload);
+        $now = $this->now();
+        $id = (string) Str::uuid7();
+        $lockedUntil = $now->add(new DateInterval("PT{$this->leaseSeconds}S"));
+
+        $rows = $this->connection->select(
+            <<<'SQL'
+            INSERT INTO sys_api_idempotency (
+                id, tenant_id, scope_id, principal_key, operation_id, idempotency_key,
+                request_hash, state, http_status, response_headers, response_body,
+                locked_until, expires_at, created_at, updated_at
+            ) VALUES (
+                ?::uuid, ?::uuid, ?::uuid, ?, ?, ?,
+                ?, 'in_progress', NULL, '{}'::jsonb, NULL,
+                ?, NULL, ?, ?
+            )
+            ON CONFLICT (tenant_id, scope_id, principal_key, operation_id, idempotency_key) DO NOTHING
+            RETURNING id
+            SQL,
+            [
+                $id,
+                $tenantId,
+                $scopeId,
+                $principalKey,
+                $operationId,
+                $key,
+                $requestHash,
+                $this->time($lockedUntil),
+                $this->time($now),
+                $this->time($now),
+            ],
+        );
+
+        if ($rows !== []) {
+            return [
+                'status' => 'acquired',
+                'id' => $id,
+                'requestHash' => $requestHash,
+            ];
+        }
+
+        $existing = $this->connection->selectOne(
+            <<<'SQL'
+            SELECT id, request_hash, state, http_status, response_headers, response_body,
+                   (locked_until IS NOT NULL AND locked_until > clock_timestamp()) AS still_locked
+            FROM sys_api_idempotency
+            WHERE tenant_id = ?::uuid
+              AND scope_id = ?::uuid
+              AND principal_key = ?
+              AND operation_id = ?
+              AND idempotency_key = ?
+            SQL,
+            [$tenantId, $scopeId, $principalKey, $operationId, $key],
+        );
+
+        if ($existing === null) {
+            throw new RuntimeException('Idempotency record disappeared during draft-09 claim.');
+        }
+
+        $storedHash = DatabaseValue::text(DatabaseValue::field($existing, 'request_hash'));
+        if (! hash_equals($storedHash, $requestHash)) {
+            throw new ApiError(
+                errorCode: OperationsErrorCode::IdempotencyPayloadMismatch,
+                status: 422,
+                message: 'Idempotency-Key was already used with a different request payload.',
+            );
+        }
+
+        $state = DatabaseValue::text(DatabaseValue::field($existing, 'state'));
+        $stillLocked = (bool) (DatabaseValue::field($existing, 'still_locked') ?? false);
+
+        if ($state === 'in_progress') {
+            if ($stillLocked) {
+                throw new ApiError(
+                    errorCode: OperationsErrorCode::IdempotencyInProgress,
+                    status: 409,
+                    message: 'A request with this Idempotency-Key is currently in progress.',
+                    retryable: true,
+                );
+            }
+
+            // Expired lease takeover
+            $existingId = DatabaseValue::text(DatabaseValue::field($existing, 'id'));
+            $taken = $this->connection->update(
+                <<<'SQL'
+                UPDATE sys_api_idempotency
+                SET locked_until = ?, updated_at = ?
+                WHERE id = ?::uuid
+                  AND state = 'in_progress'
+                  AND (locked_until IS NULL OR locked_until <= clock_timestamp())
+                SQL,
+                [$this->time($lockedUntil), $this->time($now), $existingId],
+            );
+
+            if ($taken === 1) {
+                return [
+                    'status' => 'acquired',
+                    'id' => $existingId,
+                    'requestHash' => $requestHash,
+                ];
+            }
+
+            throw new ApiError(
+                errorCode: OperationsErrorCode::IdempotencyInProgress,
+                status: 409,
+                message: 'A request with this Idempotency-Key is currently in progress.',
+                retryable: true,
+            );
+        }
+
+        $rawHeaders = DatabaseValue::field($existing, 'response_headers');
+        /** @var array<string, string> $headers */
+        $headers = is_string($rawHeaders) ? (array) json_decode($rawHeaders, true, 512, JSON_THROW_ON_ERROR) : [];
+        $headers['Idempotent-Replayed'] = 'true';
+
+        $rawBody = DatabaseValue::field($existing, 'response_body');
+        $body = is_string($rawBody) ? json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR) : null;
+
+        return [
+            'status' => 'replay',
+            'httpStatus' => DatabaseValue::integer(DatabaseValue::field($existing, 'http_status')),
+            'headers' => $headers,
+            'body' => $body,
+        ];
+    }
+
+    /**
+     * Completes a claimed draft-09 idempotency slot with the HTTP response.
+     *
+     * @param  array<string, string>  $headers
+     */
+    public function completeDraft09(string $id, int $httpStatus, mixed $responseBody, array $headers = []): void
+    {
+        $now = $this->now();
+        $expiresAt = $now->add(new DateInterval("PT{$this->retentionSeconds}S"));
+
+        $changed = $this->connection->update(
+            <<<'SQL'
+            UPDATE sys_api_idempotency
+            SET state = 'completed',
+                http_status = ?,
+                response_headers = ?::jsonb,
+                response_body = ?::jsonb,
+                locked_until = NULL,
+                expires_at = ?,
+                updated_at = ?
+            WHERE id = ?::uuid
+              AND state = 'in_progress'
+            SQL,
+            [
+                $httpStatus,
+                json_encode($headers, JSON_THROW_ON_ERROR),
+                json_encode($responseBody, JSON_THROW_ON_ERROR),
+                $this->time($expiresAt),
+                $this->time($now),
+                $id,
+            ],
+        );
+
+        if ($changed !== 1) {
+            throw new RuntimeException('Idempotency record could not be transitioned to completed.');
         }
     }
 
@@ -59,43 +274,52 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         $this->assertDigest(value: $requestFingerprint, label: 'request fingerprint');
         $this->assertDigest(value: $contractHash, label: 'contract hash');
 
-        $now = $this->clock->now();
+        $now = $this->now();
         $scopeHash = hash('sha256', JsonCanonical::encode($scope->toArray()));
-        $keyHash = hash_hmac('sha256', $key, $this->keyHmacSecret->reveal());
-        $leaseToken = (string) Str::uuid7();
+        $keyHash = $this->keyHmacSecret instanceof SecretRef && $this->keyHmacSecret->isPresent()
+            ? hash_hmac('sha256', $key, $this->keyHmacSecret->reveal())
+            : hash('sha256', $key);
         $leaseUntil = $now->add(new DateInterval("PT{$this->leaseSeconds}S"));
+        $tenantId = $scope->scope->accountId;
+        $scopeId = $scope->scope->workspaceId ?? $scope->scope->accountId;
+        $principalKey = $scope->scope->principalKind.':'.$scope->scope->principalId;
 
-        $identity = [
-            'account_id' => $scope->scope->accountId,
-            'account_incarnation' => $scope->scope->accountIncarnation,
-            'workspace_scope' => $scope->scope->workspaceId === null ? 'account' : 'workspace:'.$scope->scope->workspaceId,
-            'principal_kind' => $scope->scope->principalKind,
-            'principal_id' => $scope->scope->principalId,
-            'client_scope' => $scope->clientId === null ? 'anonymous' : 'client:'.$scope->clientId,
-            'api_major' => $scope->apiMajor,
-            'operation_id' => $scope->operationId,
-        ];
-        $columns = [
-            ...$identity,
-            ...$this->fence($scope),
-            'scope_hash' => $scopeHash,
-            'key_hash' => $keyHash,
-            'request_fingerprint' => $requestFingerprint,
-            'state' => 'started',
-            'attempt' => 1,
-            'lease_token' => $leaseToken,
-            'lease_until' => $this->time($leaseUntil),
-            'outcome_json' => null,
-            'contract_hash' => $contractHash,
-            'expires_at' => null,
-            'created_at' => $this->time($now),
-            'updated_at' => $this->time($now),
-        ];
-        $inserted = $this->connection->table(self::Table)->insertOrIgnoreReturning(
-            $columns, ['key_hash'], [...array_keys($identity), 'key_hash'],
+        $rows = $this->connection->select(
+            <<<'SQL'
+            INSERT INTO sys_api_idempotency (
+                id, tenant_id, scope_id, principal_key, operation_id, idempotency_key,
+                request_hash, state, http_status, response_headers, response_body,
+                locked_until, expires_at, created_at, updated_at
+            ) VALUES (
+                ?::uuid, ?::uuid, ?::uuid, ?, ?, ?,
+                ?, 'in_progress', NULL, '{}'::jsonb, ?::jsonb,
+                ?, NULL, ?, ?
+            )
+            ON CONFLICT (tenant_id, scope_id, principal_key, operation_id, idempotency_key) DO NOTHING
+            RETURNING id
+            SQL,
+            [
+                (string) Str::uuid7(),
+                $tenantId,
+                $scopeId,
+                $principalKey,
+                $scope->operationId,
+                $key,
+                $requestFingerprint,
+                json_encode(['contract_hash' => $contractHash, 'scope_hash' => $scopeHash, 'attempt' => 1], JSON_THROW_ON_ERROR),
+                $this->time($leaseUntil),
+                $this->time($now),
+                $this->time($now),
+            ],
         );
 
-        if ($inserted->isNotEmpty()) {
+        if ($rows !== []) {
+            $firstRow = $rows[0];
+            if (! is_object($firstRow)) {
+                throw new RuntimeException('Idempotency insert returned an invalid row.');
+            }
+            $leaseToken = DatabaseValue::text(DatabaseValue::field($firstRow, 'id'));
+
             return new IdempotencyAttempt(
                 disposition: IdempotencyAttempt::Owner,
                 scope: $scope,
@@ -103,7 +327,7 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
                 keyHash: $keyHash,
                 requestFingerprint: $requestFingerprint,
                 contractHash: $contractHash,
-                state: 'started',
+                state: 'in_progress',
                 attempt: 1,
                 leaseToken: $leaseToken,
                 leaseUntil: $leaseUntil,
@@ -112,8 +336,11 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         }
 
         $row = $this->connection->table(self::Table)
-            ->where($identity)
-            ->where('key_hash', $keyHash)
+            ->where('tenant_id', $tenantId)
+            ->where('scope_id', $scopeId)
+            ->where('principal_key', $principalKey)
+            ->where('operation_id', $scope->operationId)
+            ->where('idempotency_key', $key)
             ->lockForUpdate()
             ->first();
 
@@ -121,7 +348,35 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             throw new RuntimeException('Idempotency row disappeared during admission.');
         }
 
-        return $this->decision(scope: $scope, row: $row, requestFingerprint: $requestFingerprint, contractHash: $contractHash);
+        $storedHash = DatabaseValue::text(DatabaseValue::field($row, 'request_hash'));
+        $state = DatabaseValue::text(DatabaseValue::field($row, 'state'));
+        $rawBody = DatabaseValue::field($row, 'response_body');
+        $body = is_string($rawBody) ? json_decode($rawBody, true, 512, JSON_THROW_ON_ERROR) : null;
+        $storedContract = is_array($body) && is_string($body['contract_hash'] ?? null) ? $body['contract_hash'] : $contractHash;
+        $outcomeJson = is_array($body) && is_string($body['outcome_json'] ?? null) ? $body['outcome_json'] : null;
+        $attemptNumber = is_array($body) && is_int($body['attempt'] ?? null) ? $body['attempt'] : 1;
+
+        $disposition = match (true) {
+            ! hash_equals($storedHash, $requestFingerprint) => IdempotencyAttempt::Conflict,
+            ! hash_equals($storedContract, $contractHash) => IdempotencyAttempt::ContractMismatch,
+            $state === 'completed' => IdempotencyAttempt::Replay,
+            $state === 'in_progress' => IdempotencyAttempt::InProgress,
+            default => throw new RuntimeException('Idempotency row has an unknown state.'),
+        };
+
+        return new IdempotencyAttempt(
+            disposition: $disposition,
+            scope: $scope,
+            scopeHash: $scopeHash,
+            keyHash: $keyHash,
+            requestFingerprint: $storedHash,
+            contractHash: $storedContract,
+            state: $state,
+            attempt: $attemptNumber,
+            leaseToken: DatabaseValue::text(DatabaseValue::field($row, 'id')),
+            leaseUntil: $this->date(DatabaseValue::field($row, 'locked_until')),
+            outcomeJson: $outcomeJson,
+        );
     }
 
     #[Override]
@@ -130,25 +385,24 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         $this->assertScope($attempt->scope);
         $this->assertTransaction();
 
-        if ($attempt->disposition !== IdempotencyAttempt::InProgress || $attempt->state !== 'started' || $attempt->leaseToken === null || $attempt->leaseUntil === null) {
-            throw new InvalidArgumentException('Only an observed started attempt can be taken over.');
+        if ($attempt->disposition !== IdempotencyAttempt::InProgress || $attempt->leaseToken === null || ! $attempt->leaseUntil instanceof DateTimeImmutable) {
+            throw new InvalidArgumentException('Only an observed in_progress attempt can be taken over.');
         }
 
-        $now = $this->clock->now();
-
+        $now = $this->now();
         if ($attempt->leaseUntil > $now) {
             throw new RuntimeException('Idempotency lease is still active.');
         }
 
-        $leaseToken = (string) Str::uuid7();
         $leaseUntil = $now->add(new DateInterval("PT{$this->leaseSeconds}S"));
         $nextAttempt = $attempt->attempt + 1;
-        $changed = $this->attempt($attempt)
-            ->where('lease_until', '<=', $this->time($now))
+        $changed = $this->connection->table(self::Table)
+            ->where('id', $attempt->leaseToken)
+            ->where('state', 'in_progress')
+            ->where('locked_until', '<=', $this->time($now))
             ->update([
-                'attempt' => $nextAttempt,
-                'lease_token' => $leaseToken,
-                'lease_until' => $this->time($leaseUntil),
+                'locked_until' => $this->time($leaseUntil),
+                'response_body' => json_encode(['contract_hash' => $attempt->contractHash, 'scope_hash' => $attempt->scopeHash, 'attempt' => $nextAttempt], JSON_THROW_ON_ERROR),
                 'updated_at' => $this->time($now),
             ]);
 
@@ -163,9 +417,9 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
             keyHash: $attempt->keyHash,
             requestFingerprint: $attempt->requestFingerprint,
             contractHash: $attempt->contractHash,
-            state: 'started',
+            state: 'in_progress',
             attempt: $nextAttempt,
-            leaseToken: $leaseToken,
+            leaseToken: $attempt->leaseToken,
             leaseUntil: $leaseUntil,
             outcomeJson: null,
         );
@@ -174,26 +428,26 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
     #[Override]
     public function complete(IdempotencyAttempt $attempt, string $outcomeJson): void
     {
-        $this->terminal(attempt: $attempt, state: 'completed', outcomeJson: $outcomeJson);
+        $this->terminal($attempt, 200, $outcomeJson);
     }
 
     #[Override]
     public function fail(IdempotencyAttempt $attempt, string $outcomeJson): void
     {
-        $this->terminal(attempt: $attempt, state: 'failed', outcomeJson: $outcomeJson);
+        $this->terminal($attempt, 500, $outcomeJson);
     }
 
     #[Override]
     public function prune(): int
     {
         return $this->connection->table(self::Table)
-            ->whereIn('state', ['completed', 'failed'])
+            ->where('state', 'completed')
             ->whereNotNull('expires_at')
-            ->where('expires_at', '<=', $this->time($this->clock->now()))
+            ->where('expires_at', '<=', $this->time($this->now()))
             ->delete();
     }
 
-    private function terminal(IdempotencyAttempt $attempt, string $state, string $outcomeJson): void
+    private function terminal(IdempotencyAttempt $attempt, int $httpStatus, string $outcomeJson): void
     {
         $this->assertScope($attempt->scope);
         $this->assertTransaction();
@@ -203,19 +457,24 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         }
 
         $decoded = JsonCanonical::decodeObject($outcomeJson);
-
         if ($decoded === null || JsonCanonical::encode($decoded) !== $outcomeJson) {
             throw new InvalidArgumentException('Idempotency outcome must be a canonical JSON object.');
         }
 
-        $now = $this->clock->now();
-        $changed = $this->attempt($attempt)
-            ->where('lease_until', '>', $this->time($now))
+        $now = $this->now();
+        $changed = $this->connection->table(self::Table)
+            ->where('id', $attempt->leaseToken)
+            ->where('state', 'in_progress')
             ->update([
-                'state' => $state,
-                'outcome_json' => $outcomeJson,
-                'lease_token' => null,
-                'lease_until' => null,
+                'state' => 'completed',
+                'http_status' => $httpStatus,
+                'response_body' => json_encode([
+                    'contract_hash' => $attempt->contractHash,
+                    'scope_hash' => $attempt->scopeHash,
+                    'attempt' => $attempt->attempt,
+                    'outcome_json' => $outcomeJson,
+                ], JSON_THROW_ON_ERROR),
+                'locked_until' => null,
                 'expires_at' => $this->time($now->add(new DateInterval("PT{$this->retentionSeconds}S"))),
                 'updated_at' => $this->time($now),
             ]);
@@ -225,56 +484,9 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         }
     }
 
-    private function attempt(IdempotencyAttempt $attempt): Builder
-    {
-        return $this->connection->table(self::Table)->where($this->fence($attempt->scope))
-            ->where('scope_hash', $attempt->scopeHash)->where('key_hash', $attempt->keyHash)
-            ->where('request_fingerprint', $attempt->requestFingerprint)->where('contract_hash', $attempt->contractHash)
-            ->where('state', 'started')->where('attempt', $attempt->attempt)->where('lease_token', $attempt->leaseToken);
-    }
-
-    /** @return array{deployment_id: string, binding_id: string, binding_generation: int, restore_epoch: string} */
-    private function fence(IdempotencyScope $scope): array
-    {
-        return [
-            'deployment_id' => $scope->scope->deploymentId, 'binding_id' => $scope->scope->bindingId,
-            'binding_generation' => $scope->scope->bindingGeneration, 'restore_epoch' => $scope->scope->restoreEpoch,
-        ];
-    }
-
-    private function decision(
-        IdempotencyScope $scope,
-        object $row,
-        string $requestFingerprint,
-        string $contractHash,
-    ): IdempotencyAttempt {
-        $state = DatabaseValue::text(DatabaseValue::field(row: $row, name: 'state'));
-        $disposition = match (true) {
-            ! hash_equals(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'request_fingerprint')), $requestFingerprint) => IdempotencyAttempt::Conflict,
-            ! hash_equals(DatabaseValue::text(DatabaseValue::field(row: $row, name: 'contract_hash')), $contractHash) => IdempotencyAttempt::ContractMismatch,
-            in_array($state, ['completed', 'failed'], true) => IdempotencyAttempt::Replay,
-            $state === 'started' => IdempotencyAttempt::InProgress,
-            default => throw new RuntimeException('Idempotency row has an unknown state.'),
-        };
-
-        return new IdempotencyAttempt(
-            disposition: $disposition,
-            scope: $scope,
-            scopeHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'scope_hash')),
-            keyHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'key_hash')),
-            requestFingerprint: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'request_fingerprint')),
-            contractHash: DatabaseValue::text(DatabaseValue::field(row: $row, name: 'contract_hash')),
-            state: $state,
-            attempt: DatabaseValue::integer(DatabaseValue::field(row: $row, name: 'attempt')),
-            leaseToken: DatabaseValue::field(row: $row, name: 'lease_token') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'lease_token')),
-            leaseUntil: $this->date(DatabaseValue::field(row: $row, name: 'lease_until')),
-            outcomeJson: DatabaseValue::field(row: $row, name: 'outcome_json') === null ? null : DatabaseValue::text(DatabaseValue::field(row: $row, name: 'outcome_json')),
-        );
-    }
-
     private function assertScope(IdempotencyScope $scope): void
     {
-        $this->current->assert(scope: $scope->scope, connection: $this->connection);
+        $this->current?->assert(scope: $scope->scope, connection: $this->connection);
     }
 
     private function assertTransaction(): void
@@ -287,7 +499,6 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
     private function assertKey(string $key): void
     {
         $length = strlen($key);
-
         if ($length < 1 || $length > 255) {
             throw new InvalidArgumentException('Idempotency key must contain 1-255 bytes.');
         }
@@ -298,6 +509,11 @@ final readonly class SqlIdempotencyStore implements IdempotencyStore
         if (preg_match('/\A[a-f0-9]{64}\z/D', $value) !== 1) {
             throw new InvalidArgumentException("Idempotency {$label} must be a lowercase SHA-256 digest.");
         }
+    }
+
+    private function now(): DateTimeImmutable
+    {
+        return $this->clock?->now() ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
     }
 
     private function time(DateTimeImmutable $at): string

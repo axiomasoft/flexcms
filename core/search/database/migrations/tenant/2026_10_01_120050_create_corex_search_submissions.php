@@ -18,6 +18,9 @@ return new class extends PackmanMigration
             $table->char('lane_key', 64);
             $table->bigInteger('generation');
             $table->uuid('submission_id');
+            $table->uuid('scope_id');
+            $table->string('locale', 16)->default('en');
+            $table->string('visibility', 16)->default('internal');
             $table->bigInteger('claim_epoch');
             $table->string('uid', 128);
             $table->string('deployment_id', 128);

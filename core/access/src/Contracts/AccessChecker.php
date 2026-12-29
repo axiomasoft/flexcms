@@ -8,7 +8,7 @@ use CoreX\Context\Contracts\Principal;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 
-/** CoreX capability and record authorization for an active entity. */
+/** CoreX capability and record authorization for an active entity on AzGuard. */
 #[Spi(kind: SpiKind::Implement, since: '1.0')]
 interface AccessChecker
 {

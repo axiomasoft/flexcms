@@ -19,6 +19,8 @@ return new class extends PackmanMigration
         $this->create('corex_transfer_jobs', function (Blueprint $table): void {
             $table->uuid('id');
             $table->primary(['id'], 'corex_transfer_jobs_pk');
+            $table->uuid('scope_id')->nullable();
+            $table->string('field_visibility_profile', 64)->default('internal');
             $table->jsonb('source_manifest');
             $table->char('source_hash', 64);
             $table->jsonb('mapping_snapshot');

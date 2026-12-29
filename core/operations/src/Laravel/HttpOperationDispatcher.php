@@ -19,8 +19,8 @@ use CoreX\Operations\Invocation\Data\OperationInvocation;
 use CoreX\Operations\Invocation\Enums\InputEnvelope;
 use CoreX\Operations\Invocation\Internal\JsonObjectEnvelopeReader;
 use CoreX\Operations\Invocation\Internal\QueryEnvelopeReader;
-use CoreX\Operations\Invocation\Laravel\AuthenticatedOperationContext;
 use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use CoreX\Operations\Laravel\Contracts\HttpOperationDispatcher as Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +34,7 @@ final readonly class HttpOperationDispatcher implements Dispatcher
 {
     public function __construct(
         private OperationRegistry $operations,
-        private AuthenticatedOperationContext $contexts,
+        private OperationContextResolver $contexts,
         private ResponseSerializer $serializer,
         private ErrorMapping $errors,
         private OperationInvoker $invoker,
@@ -103,6 +103,10 @@ final readonly class HttpOperationDispatcher implements Dispatcher
             if (is_array($body) && is_array($body['meta'] ?? null)) {
                 $body['meta'] = [...$body['meta'], ...JsonDocuments::map($result->metadata), 'replayed' => $result->replayed];
                 $response->setData($body);
+            }
+
+            if ($result->replayed) {
+                $response->headers->set('Idempotent-Replayed', 'true');
             }
 
             if ($result->privateWitness !== null) {
