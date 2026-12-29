@@ -105,7 +105,6 @@ return $config
         'chatom/poll',
         'chatom/voice-message',
         'chatom/webhooks',
-        'corex/notifications',
         'corex/panels',
         'tenant/laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
@@ -114,7 +113,6 @@ return $config
         'corex/import-export',
         'corex/scheduler',
         'corex/search',
-        'corex/webhooks',
         'corex/workflow',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).

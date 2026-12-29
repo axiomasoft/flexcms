@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Packman\DevTools\Rector\PackmanRectorSet;
+use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
 use Rector\Config\RectorConfig;
 
 return static function (RectorConfig $rectorConfig): void {
@@ -94,7 +95,9 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/tests/Feature/Blocks',
         __DIR__.'/tests/Feature/Content',
         __DIR__.'/tests/Feature/Core',
+        __DIR__.'/tests/Feature/Extensions',
         __DIR__.'/tests/Feature/Filament',
+        __DIR__.'/tests/Feature/Forms',
         __DIR__.'/tests/Feature/Media',
         __DIR__.'/tests/Feature/Modules',
         __DIR__.'/tests/Feature/Operations',
@@ -133,6 +136,15 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/packages/*/src/Generated/*',
         __DIR__.'/build/*',
         __DIR__.'/vendor/*',
+    ]);
+
+    // Pre-existing P07 (4c1e202) named-arg ordering drift; clean up in P09.
+    $rectorConfig->skip([
+        SortCallLikeNamedArgsRector::class => [
+            __DIR__.'/packages/publication/src/Routes/CompileRoutes.php',
+            __DIR__.'/packages/publication/src/PrepareExtensionFallback.php',
+            __DIR__.'/tests/Unit/Publication/CompileRoutesTest.php',
+        ],
     ]);
 
     $rectorConfig->parallel();

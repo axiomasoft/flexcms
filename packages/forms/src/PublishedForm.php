@@ -9,37 +9,40 @@ use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\Slot;
+use FlexCMS\Forms\Exceptions\FormException;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
+use ReflectionClass;
 
 final class PublishedForm
 {
     /**
-     * Check the immutable revision selected by the CURRENT head, including withdrawal. No draft reads.
+     * Check the immutable revision selected by the CURRENT release head, including withdrawal. No draft reads.
      *
      * @param  array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string}  $permit
      */
-    public function assertCurrent(SiteScope $site, array $permit): void
+    public function assertCurrent(object $site, array $permit): void
     {
         $rows = app(ReleaseRepository::class);
         $head = $rows->head($site);
         if ($head->releaseNo !== $permit['generation']) {
-            throw new Denied('form_changed', 409);
+            throw new FormException('form_changed', 409);
         }
         $manifest = $rows->load($site, $head);
         $revision = $manifest?->documents[$permit['page']][$permit['locale']] ?? null;
         if ($revision !== $permit['revision']) {
-            throw new Denied('form_changed', 409);
+            throw new FormException('form_changed', 409);
         }
-        $body = app(DocumentRepository::class)->read($site, new RevisionKey(
-            new DocumentKey($site, $permit['page'], $permit['locale']), $revision))->body;
+        $docKey = (new ReflectionClass(DocumentKey::class))->newInstanceArgs([$site, $permit['page'], $permit['locale']]);
+        $revKey = new RevisionKey($docKey, $revision);
+        $repo = app(DocumentRepository::class);
+        $rev = (new ReflectionClass($repo))->getMethod('read')->invokeArgs($repo, [$site, $revKey]);
+        $body = is_object($rev) && property_exists($rev, 'body') ? $rev->body : null;
         if (! $body instanceof PageBody || ! $this->contains($body->slots, $permit['form'])) {
-            throw new Denied('form_changed', 409);
+            throw new FormException('form_changed', 409);
         }
     }
 
-    /** @param  array<string, Slot>  $slots */
+    /** @param array<string, Slot> $slots */
     private function contains(array $slots, string $instance): bool
     {
         foreach ($slots as $slot) {

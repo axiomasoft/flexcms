@@ -8,13 +8,19 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
 use CoreX\Context\Data\WorkspaceRef;
+use CoreX\Modules\Compiler\ModuleCompiler;
+use CoreX\Modules\Discovery\ModuleDiscoverer;
+use CoreX\Modules\Enums\DiscoverySource;
+use FlexCMS\Extensions\Exceptions\ExtensionException;
+use FlexCMS\Extensions\ExtensionsModule;
+use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
-use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
-use FlexCMS\Sites\Installation\SitesActivation;
-use FlexCMS\Sites\SitesModule;
+use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 #[CoversClass(HandlerPolicy::class)]
 final class HandlerPolicyTest extends TestCase
@@ -25,8 +31,7 @@ final class HandlerPolicyTest extends TestCase
     {
         parent::setUp();
         $this->previous = Container::getInstance();
-        $container = new Container;
-        Container::setInstance($container);
+        Container::setInstance(new Container);
     }
 
     protected function tearDown(): void
@@ -43,6 +48,7 @@ final class HandlerPolicyTest extends TestCase
 
         $policy = new HandlerPolicy;
         self::assertTrue($policy->check($boxed, HandlerPolicy::MODULE, 'standard')->allowed);
+        self::assertTrue($policy->check($boxed, ExtensionsModule::PACKAGE, 'standard')->allowed);
         self::assertFalse($policy->check($boxed, HandlerPolicy::MODULE, 'pro')->allowed);
         self::assertFalse($policy->check($boxed, 'other/module', 'standard')->allowed);
 
@@ -62,21 +68,54 @@ final class HandlerPolicyTest extends TestCase
         self::assertFalse($policy->check($boxed, HandlerPolicy::MODULE, 'standard')->allowed);
     }
 
-    public function test_delegates_sites_owner_check_to_sites_activation(): void
+    public function test_activation_gate_signature_accepts_no_user_parameter(): void
     {
-        $account = new AccountRef('acc-1', 'acc-1', 'active', [], []);
-        $boxed = new TenantContext($account, boxed: true);
-        $this->bindContext($boxed, 'cms');
-        Container::getInstance()->instance(SitesActivation::class, new SitesActivation);
+        $method = new ReflectionMethod(ModuleActivationGate::class, 'check');
+        $params = $method->getParameters();
+        self::assertCount(3, $params);
+        self::assertSame('ctx', $params[0]->getName());
+        self::assertSame('module', $params[1]->getName());
+        self::assertSame('edition', $params[2]->getName());
+    }
 
-        $policy = new HandlerPolicy;
-        self::assertTrue($policy->check($boxed, SitesModule::owner(), 'standard')->allowed);
-        self::assertFalse($policy->check($boxed, SitesModule::owner(), 'enterprise')->allowed);
+    public function test_rejects_data_package_ddl_or_executable_fields(): void
+    {
+        HandlerPolicy::assertNoDataPackageDdl(['kind' => 'data', 'permissions' => []]);
+
+        foreach ([
+            ['migrations' => ['create_evil_table.php']],
+            ['ddl' => 'CREATE TABLE evil (id int)'],
+            ['script' => 'php'],
+            ['permissions' => ['system.admin']],
+            ['kind' => 'code'],
+        ] as $invalid) {
+            try {
+                HandlerPolicy::assertNoDataPackageDdl($invalid);
+                self::fail('Expected ExtensionException for '.json_encode($invalid));
+            } catch (ExtensionException $e) {
+                self::assertSame('data_package_ddl_forbidden', $e->errorCode);
+            }
+        }
+    }
+
+    public function test_extensions_module_compiles_offline_without_closures_or_prefix_collision(): void
+    {
+        $discoverer = new ModuleDiscoverer;
+        $compiled = (new ModuleCompiler)->compile([
+            $discoverer->fromDefinition(new ExtensionsModule, DiscoverySource::Official),
+            $discoverer->fromDefinition(new DeclarativeBlockModule, DiscoverySource::Official),
+        ]);
+
+        self::assertFalse($compiled->containsClosures);
+        self::assertSame('flexcms/extensions', $compiled->blockTable['extension.notice']);
+        self::assertSame('flexcms/extensions', $compiled->permissionTable['extensions.install']);
+        self::assertSame('flexcms/extensions', $compiled->permissionTable['extensions.disable']);
     }
 
     private function bindContext(TenantContext $current, string $profile): void
     {
         $container = Container::getInstance();
+        $container->instance('config', new Repository(['flexcms' => ['profile' => $profile]]));
         $container->instance(TenantContextResolver::class, new readonly class($current) implements TenantContextResolver
         {
             public function __construct(private TenantContext $tenant) {}
@@ -85,68 +124,6 @@ final class HandlerPolicyTest extends TestCase
             {
                 return $this->tenant;
             }
-        });
-        $container->instance(ProfileRuntimeContext::class, new readonly class($profile) implements ProfileRuntimeContext
-        {
-            public function __construct(private string $name) {}
-
-            public function profile(): string
-            {
-                return $this->name;
-            }
-
-            /** @return list<string> */
-            public function providers(): array
-            {
-                return [];
-            }
-
-            /** @return array<string, class-string> */
-            public function modules(): array
-            {
-                return [];
-            }
-
-            /** @return array<string, int> */
-            public function schemaModules(): array
-            {
-                return [];
-            }
-
-            /** @return array<string, mixed> */
-            public function release(): array
-            {
-                return [];
-            }
-
-            public function lock(): string
-            {
-                return '';
-            }
-
-            public function schemaMap(): string
-            {
-                return '';
-            }
-
-            /** @return array<string, string> */
-            public function writers(): array
-            {
-                return [];
-            }
-
-            /** @return array<string, mixed> */
-            public function permissions(): array
-            {
-                return [];
-            }
-
-            public function hasCapability(string $capability): bool
-            {
-                return false;
-            }
-
-            public function assertConsistent(): void {}
         });
     }
 }

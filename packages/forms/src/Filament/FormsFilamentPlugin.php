@@ -28,5 +28,14 @@ final class FormsFilamentPlugin implements Plugin
         ]);
     }
 
+    /** @return list<class-string> */
+    public static function resources(): array
+    {
+        return [
+            FormResource::class,
+            SubmissionResource::class,
+        ];
+    }
+
     public function boot(Panel $panel): void {}
 }

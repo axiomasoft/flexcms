@@ -11,6 +11,6 @@ final class DeclarativeBlockModule extends ModuleDefinition
 {
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make(HandlerPolicy::MODULE)->title('Declarative notice')->tablePrefix('ext');
+        return ModuleManifest::make(HandlerPolicy::MODULE)->title('Declarative notice');
     }
 }

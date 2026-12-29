@@ -11,12 +11,12 @@
     ],
     "requires": [],
     "prerequisiteSets": [
-        "flexcms/sites:tenant"
+        "flexcms/site:tenant"
     ],
     "migrations": [
         {
-            "migration": "2026_12_17_000400_create_ext_tables",
-            "sha256": "42ec4b0c2bf4b3b093f72f2afaf295515af356ec602dde7ad82afe0c4c8da658",
+            "migration": "2026_12_30_000300_create_ext_tables",
+            "sha256": "ab0f02e404ea27d7d6a13e480555b292e24a4a12b7123f0285e526b8091e2717",
             "tables": [
                 "ext_packages",
                 "ext_purchases",

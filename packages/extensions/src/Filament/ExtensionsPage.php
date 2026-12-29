@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions\Filament;
 
 use BackedEnum;
+use CoreX\Context\ExecutionContext;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -16,15 +17,14 @@ use Filament\Tables\Table;
 use FlexCMS\Extensions\Catalog;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\PublicationHeadReader;
+use FlexCMS\Extensions\DisablePackage;
+use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\RequestInstall;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 
-final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
+final class ExtensionsPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
@@ -117,66 +117,95 @@ final class ExtensionsPage extends Page implements HasTable, RequiresSiteRight
     /** @param array<string, mixed> $record */
     private function dispatchPackageAction(string $action, array $record): void
     {
-        $site = app(SiteScope::class);
-        $viewer = app(Viewer::class);
+        $scope = $this->resolveScope();
+        if ($scope === null) {
+            return;
+        }
+        $ext = ExtensionScope::from($scope);
+        $actor = auth()->guard()->user();
         $purchase = $record['purchase'] ?? '';
         $package = $record['package'] ?? '';
         $expected = $record['expected'] ?? 0;
         $digest = $record['digest'] ?? '';
+        $release = app()->bound(InstallationMarkerReader::class)
+            ? app(InstallationMarkerReader::class)->activeRelease($ext->installationId)
+            : 'b1';
+
+        $generation = null;
+        if ($action === 'disable' && app()->bound(PublicationHeadReader::class)) {
+            $reader = app(PublicationHeadReader::class);
+            if (method_exists($reader, 'currentGeneration')) {
+                $generation = $reader->currentGeneration($scope);
+            }
+        }
+
         $payload = [
             'action' => $action,
-            'identity' => auth()->guard()->user()?->getAuthIdentifier(),
+            'identity' => $actor?->getAuthIdentifier(),
             'purchase' => is_string($purchase) ? $purchase : '',
             'package' => is_string($package) ? $package : '',
             'version' => $record['versionRaw'] ?? '',
             'expected' => is_int($expected) ? $expected : 0,
             'digest' => is_string($digest) ? $digest : '',
-            'release' => app(InstallationMarkerReader::class)->activeRelease($site->installationId),
-            'generation' => $action === 'disable' && app()->bound(PublicationHeadReader::class)
-                ? app(PublicationHeadReader::class)->currentGeneration($site)
-                : null,
+            'release' => $release ?? 'b1',
+            'generation' => $generation,
             'operation' => (string) Str::uuid(),
         ];
 
         if ($action === 'install') {
-            app(RequestInstall::class)->handle($site, $viewer, $payload);
+            app(RequestInstall::class)->handle($ext, is_object($actor) ? $actor : null, $payload);
 
             return;
         }
-        app(DisablePackageAction::class)->handle($site, $viewer, $payload);
+
+        $disabler = app()->bound(DisablePackageAction::class)
+            ? app(DisablePackageAction::class)
+            : app(DisablePackage::class);
+        $disabler->handle($ext, is_object($actor) ? $actor : null, $payload);
     }
 
     /** @return array<string, array<string, mixed>> */
     private function loadRecords(): array
     {
-        $site = app(SiteScope::class);
+        $scope = $this->resolveScope();
+        if ($scope === null) {
+            return [];
+        }
+        $ext = ExtensionScope::from($scope);
         $rows = [];
 
-        foreach (Catalog::purchases($site)->get() as $purchase) {
+        foreach (Catalog::purchases($ext)->get() as $purchase) {
             $packageId = is_string($purchase->package_id ?? null) ? $purchase->package_id : '';
-            $grant = Catalog::grant($site, $packageId)->first();
-            $disabledAt = $grant !== null ? ($grant->disabled_at ?? null) : null;
-            $revokedAt = $grant !== null ? ($grant->revoked_at ?? null) : null;
-            $active = $grant !== null && $disabledAt === null && $revokedAt === null;
-            $status = $active ? 'enabled' : ($grant !== null ? 'disabled' : 'available');
-            $grantId = is_string($purchase->grant_id ?? null) ? $purchase->grant_id : '';
+            $grant = Catalog::grant($ext, $packageId)->first();
+            $enabled = $grant !== null && ($grant->enabled ?? false) === true && ($grant->revoked_at ?? null) === null;
+            $status = $enabled ? 'enabled' : ($grant !== null ? 'disabled' : 'available');
+            $entitlementId = is_string($purchase->entitlement_id ?? null) ? $purchase->entitlement_id : '';
             $version = is_string($purchase->version ?? null) ? $purchase->version : '';
-            $expected = $grant !== null && is_int($grant->version ?? null) ? $grant->version : 0;
+            $expected = $grant !== null && is_int($grant->grant_version ?? null) ? $grant->grant_version : 0;
             $grantDigest = $grant !== null && is_string($grant->digest ?? null) ? $grant->digest : '';
-            $purchaseDigest = is_string($purchase->digest ?? null) ? $purchase->digest : '';
+            $purchaseDigest = is_string($purchase->receipt_digest ?? null) ? $purchase->receipt_digest : '';
 
             $rows[$packageId] = [
                 'package' => $packageId,
-                'purchase' => $grantId,
+                'purchase' => $entitlementId,
                 'version' => $version,
-                'versionRaw' => $purchase->version ?? '',
+                'versionRaw' => $version,
                 'expected' => $expected,
-                'digest' => $active ? $grantDigest : $purchaseDigest,
+                'digest' => $enabled ? $grantDigest : $purchaseDigest,
                 'status' => $status,
             ];
         }
 
         return $rows;
+    }
+
+    private function resolveScope(): ?object
+    {
+        if (app()->bound(ExecutionContext::class)) {
+            return app(ExecutionContext::class);
+        }
+
+        return null;
     }
 
     private static function trans(string $key): string

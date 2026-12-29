@@ -103,7 +103,9 @@ parameters:
         - tests/Feature/Blocks
         - tests/Feature/Content
         - tests/Feature/Core
+        - tests/Feature/Extensions
         - tests/Feature/Filament
+        - tests/Feature/Forms
         - tests/Feature/Media
         - tests/Feature/Modules
         - tests/Feature/Operations

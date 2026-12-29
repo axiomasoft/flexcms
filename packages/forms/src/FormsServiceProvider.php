@@ -4,79 +4,59 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
-use FlexCMS\Forms\Filament\FormsFilamentPlugin;
-use FlexCMS\Forms\Internal\ActiveFormSubmissionGate;
+use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
+use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use CoreX\Webhooks\Contracts\WebhookHttpTransport;
+use CoreX\Webhooks\Contracts\WebhookSigner;
+use FlexCMS\Forms\Http\SubmitFormController;
+use FlexCMS\Forms\Operations\SubmitFormOperation;
+use FlexCMS\Forms\Retention\RetentionPruner;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
-use FlexCMS\Sites\Capabilities\SiteCapabilities;
-use FlexCMS\Sites\Context\PublicAction;
-use FlexCMS\Sites\Context\PublicExecution;
-use FlexCMS\Sites\Contracts\ModulePermissionContributor;
-use FlexCMS\Sites\Contracts\PublicFormSubmissionGate;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteInput;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
+use Psr\Clock\ClockInterface;
 
 final class FormsServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
-        if (class_exists(AdminPanelPluginRegistry::class)) {
-            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-                $registry->register('admin', FormsFilamentPlugin::make());
-            });
-        }
+
+        $this->app->singleton(FormsRepository::class);
         $this->app->singleton(PresentForm::class);
+        $this->app->singleton(Inbox::class);
+        $this->app->singleton(RetentionPruner::class, static fn (Application $app): RetentionPruner => new RetentionPruner(
+            forms: $app->make(FormsRepository::class),
+            clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
+        ));
+        $this->app->singleton(SubmitFormOperation::class, static fn (Application $app): SubmitFormOperation => new SubmitFormOperation(
+            forms: $app->make(FormsRepository::class),
+            notifications: $app->bound(NotificationCenter::class) ? $app->make(NotificationCenter::class) : null,
+            webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
+            webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
+            clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
+        ));
+        $this->app->bind(ReceiveSubmission::class, static fn (Application $app): ReceiveSubmission => new ReceiveSubmission(
+            submit: $app->make(SubmitFormOperation::class),
+            forms: $app->make(FormsRepository::class),
+        ));
         $this->app->bind(FormManager::class);
+
+        $this->app->singleton('forms.retention.wakeup_definition', static fn (): WakeupHandlerDefinition => RetentionPruner::handlerDefinition());
+        $this->app->tag('forms.retention.wakeup_definition', WakeupHandlerDefinition::TAG);
+
         $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, Application $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
         });
-        $this->app->singleton(PublicFormSubmissionGate::class, ActiveFormSubmissionGate::class);
-        if (class_exists(SiteCapabilities::class)) {
-            $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {
-                $capabilities->enable('forms');
-            });
-        }
-        if (interface_exists(ModulePermissionContributor::class)) {
-            $this->app->singleton('forms.permission_contributor', static fn (): ModulePermissionContributor => new class implements ModulePermissionContributor
-            {
-                public function modulePermissions(): array
-                {
-                    return ['inbox'];
-                }
-            });
-            $this->app->tag('forms.permission_contributor', ModulePermissionContributor::class);
-        }
     }
 
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'forms');
-        // ReceiveSubmission verifies the session CSRF token after domain/action/version/size/rate checks.
-        // Keep the same protection in console HTTP tests, where Laravel normally skips CSRF validation.
-        Route::post('forms/contact/{permit}', static function (Request $request, string $permit) {
-            try {
-                $site = app(ResolveSite::class)->handle(SiteInput::http($request));
 
-                return app(PublicExecution::class)->run($site, Viewer::guest(), PublicAction::SubmitForm, function () use ($request, $site, $permit) {
-                    // Admission precedes bounded body access. Never materialize an unbounded request body.
-                    $bytes = (int) ($request->header('Content-Length') ?? '0');
-                    $receipt = app(ReceiveSubmission::class)->handle($site, $permit, $bytes,
-                        static fn (int $limit): string|false => stream_get_contents($request->getContent(true), $limit));
-
-                    return response()->view('forms::receipt', $receipt, 200, ['Cache-Control' => 'private, no-store']);
-                });
-            } catch (Denied $e) {
-                return response('Сообщение не принято', $e->getCode(), ['Cache-Control' => 'private, no-store']);
-            }
-        })->middleware('web')->withoutMiddleware(PreventRequestForgery::class);
+        Route::post('api/v1/forms/{handle}/submit', SubmitFormController::class)
+            ->name('forms.api.submit');
     }
 }

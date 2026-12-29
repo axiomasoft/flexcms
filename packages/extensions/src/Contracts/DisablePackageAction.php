@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Contracts;
 
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-
 /**
- * Allows the host composition root to decorate extension disabling with
- * publication fallback orchestration without Extensions importing Publication or App.
+ * Transitional marker interface allowing the host composition root to decorate
+ * extension disabling with publication fallback orchestration without coupling
+ * `packages/extensions` to `packages/publication`.
  */
-interface DisablePackageAction
-{
-    /** @param array<string, mixed> $input */
-    public function handle(SiteScope $site, Viewer $viewer, array $input): string;
-}
+interface DisablePackageAction {}

@@ -15,12 +15,19 @@ final readonly class StoredExtensionGrantRepository implements ExtensionGrantRep
         string $siteId,
         string $packageId,
     ): int {
+        $now = now();
+
         return $app->table('ext_site_grants')
             ->where('installation_id', $installationId)
             ->where('site_id', $siteId)
             ->where('package_id', $packageId)
             ->whereNull('revoked_at')
-            ->update(['revoked_at' => now()]);
+            ->update([
+                'enabled' => false,
+                'disabled_at' => $now,
+                'revoked_at' => $now,
+                'updated_at' => $now,
+            ]);
     }
 
     public function expireInFlightRequests(

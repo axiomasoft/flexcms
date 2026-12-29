@@ -31,6 +31,7 @@
             <directory>tests/Feature/Media</directory>
             <directory>tests/Feature/System</directory>
             <directory>tests/Feature/Extensions</directory>
+            <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Schema</directory>
             <file>tests/Feature/BlockResolutionTest.php</file>
@@ -74,6 +75,8 @@
             <directory>tests/Feature/Blocks</directory>
             <directory>tests/Feature/Render</directory>
             <directory>tests/Feature/Publication</directory>
+            <directory>tests/Feature/Extensions</directory>
+            <directory>tests/Feature/Forms</directory>
             <file>tests/Feature/PublishGenerationTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>

@@ -5,116 +5,116 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\ScopeDimension;
+use CoreX\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Forms\Data\FormDefinition;
+use FlexCMS\Forms\Exceptions\FormException;
+use FlexCMS\Forms\Internal\FormScope;
+use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
-use FlexCMS\Sites\ActionRequest;
-use FlexCMS\Sites\Authorize;
-use FlexCMS\Sites\Context\GuestWorkScope;
-use FlexCMS\Sites\Contracts\SiteDirectory;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
-/** The only writer of form messages and replay keys. No transport, audit payload, outbox or notification. */
+/**
+ * Browser permit-based submission adapter delegating persistence and idempotency
+ * to `SubmitFormOperation`.
+ */
 final class ReceiveSubmission
 {
+    public function __construct(
+        private readonly ?SubmitFormOperation $submit = null,
+        private readonly ?FormsRepository $forms = null,
+    ) {}
+
     /**
      * @param  Closure(int): (string|false)  $readBody
      * @return array{receipt: string}
      */
-    public function handle(SiteScope $site, string $token, int $bytes, Closure $readBody): array
+    public function handle(object $site, string $token, int $bytes, Closure $readBody): array
     {
-        app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
         if (! request()->hasSession()) {
-            throw new Denied;
+            throw new FormException('forbidden', 403);
         }
-        $permit = $this->permit($site, $token);
+        $scope = FormScope::from($site);
+        $permit = $this->permit($scope, $token);
         app(PublishedForm::class)->assertCurrent($site, $permit);
         if ($bytes < 0 || $bytes > 16384) {
-            throw new Denied('size', 413);
+            throw new FormException('size', 413);
         }
-        $limit = 'forms:'.hash_hmac('sha256', $site->installationId.':'.$site->siteId.':'.request()->ip(), config('app.key'));
+        $appKey = config('app.key');
+        $keyMaterial = is_string($appKey) ? $appKey : '';
+        $limit = 'forms:'.hash_hmac('sha256', $scope->installationId.':'.$scope->siteId.':'.(request()->ip() ?? 'unknown'), $keyMaterial);
         if (RateLimiter::tooManyAttempts($limit, 10)) {
-            throw new Denied('rate', 429);
+            throw new FormException('rate', 429);
         }
         RateLimiter::hit($limit, 60);
         $body = $readBody(16385);
         if (! is_string($body) || strlen($body) > 16384) {
-            throw new Denied('size', 413);
+            throw new FormException('size', 413);
         }
 
-        return app(GuestWorkScope::class)->run(new GuestPrincipal($site, $permit['sender']), function () use ($site, $permit, $body) {
-            try {
-                $data = app(DataScopeFactory::class)->forCurrentPrincipal(app(TenantContextResolver::class)->current());
+        parse_str($body, $input);
+        $keys = array_keys($input);
+        sort($keys);
+        if ($keys !== ['_token', 'reply', 'text'] && $keys !== ['_hp', '_token', 'reply', 'text']) {
+            throw new FormException('input', 422);
+        }
+        if (array_key_exists('_hp', $input) && (! is_string($input['_hp']) || trim($input['_hp']) !== '')) {
+            throw new FormException('input', 422);
+        }
+        if (! is_string($input['_token']) || ! hash_equals(request()->session()->token(), $input['_token'])) {
+            throw new FormException('csrf', 419);
+        }
+        if (! is_string($input['text']) || trim($input['text']) === '' || strlen($input['text']) > 4000
+            || ! mb_check_encoding($input['text'], 'UTF-8') || str_contains($input['text'], "\0")
+            || ! is_string($input['reply']) || strlen($input['reply']) > 254
+            || filter_var($input['reply'], FILTER_VALIDATE_EMAIL) === false
+            || ! $this->isAllowedReplyDomain($input['reply'])) {
+            throw new FormException('input', 422);
+        }
 
-                return DB::transaction(fn ($db) => app(WorkScopeRunner::class)->run($data, function () use ($site, $permit, $body, $data, $db): array {
-                    app(CurrentWorkScope::class)->assert($data, $db);
-                    // Same lock order as Publish. The site lock also serializes duplicate clicks and deletion.
-                    app(SiteDirectory::class)->lockSiteExclusive($site, $db);
-                    app(ReleaseRepository::class)->sharedLockHead($site);
-                    app(Authorize::class)->handle($site, app(Viewer::class), new ActionRequest('forms', 'submit', []))->enforce();
-                    app(PublishedForm::class)->assertCurrent($site, $permit);
-                    parse_str($body, $input);
-                    $keys = array_keys($input);
-                    sort($keys);
-                    if ($keys !== ['_token', 'reply', 'text'] && $keys !== ['_hp', '_token', 'reply', 'text']) {
-                        throw new Denied('input', 422);
-                    }
-                    if (array_key_exists('_hp', $input) && (! is_string($input['_hp']) || trim($input['_hp']) !== '')) {
-                        throw new Denied('input', 422);
-                    }
-                    if (! is_string($input['_token'])
-                        || ! hash_equals(request()->session()->token(), $input['_token'])) {
-                        throw new Denied('csrf', 419);
-                    }
-                    if (! is_string($input['text']) || trim($input['text']) === '' || strlen($input['text']) > 4000
-                        || ! mb_check_encoding($input['text'], 'UTF-8') || str_contains($input['text'], "\0")
-                        || ! is_string($input['reply']) || strlen($input['reply']) > 254
-                        || filter_var($input['reply'], FILTER_VALIDATE_EMAIL) === false
-                        || ! $this->isAllowedReplyDomain($input['reply'])) {
-                        throw new Denied('input', 422);
-                    }
-                    $hash = hash_hmac('sha256', json_encode([$input['text'], $input['reply']], JSON_THROW_ON_ERROR), config('app.key'));
-                    $key = $site->key()->columns() + ['page_id' => $permit['page'], 'form_id' => $permit['form'],
-                        'sender_hash' => $permit['sender'], 'operation_key' => $permit['key']];
-                    $prior = DB::table('frm_submissions')->where($key)->first();
-                    if ($prior !== null) {
-                        if (! is_string($prior->input_hash ?? null) || ! hash_equals($prior->input_hash, $hash)) {
-                            throw new Denied('replay_conflict', 409);
-                        }
-                        if ($prior->body === null) {
-                            throw new Denied('deleted', 410);
-                        }
+        if (app()->bound(ReleaseRepository::class)) {
+            DB::transaction(function () use ($site, $permit): void {
+                app(ReleaseRepository::class)->sharedLockHead($site);
+                app(PublishedForm::class)->assertCurrent($site, $permit);
+            });
+        }
 
-                        return ['receipt' => is_string($prior->receipt ?? null) ? $prior->receipt : ''];
-                    }
-                    $receipt = (string) Str::uuid();
-                    DB::table('frm_submissions')->insert($key + ['input_hash' => $hash, 'receipt' => $receipt,
-                        'body' => $input['text'], 'reply' => $input['reply'], 'created_at' => now()]);
-                    event(new Events\FormSubmissionReceived(
-                        installationId: $site->installationId,
-                        siteId: $site->siteId,
-                        receipt: $receipt,
-                        pageId: $permit['page'],
-                        formId: $permit['form'],
-                        submittedAt: gmdate(DATE_ATOM),
-                    ));
+        $repo = $this->forms ?? new FormsRepository;
+        $form = $repo->findFormByHandle($scope, $permit['form']);
+        if (! $form instanceof FormDefinition) {
+            $form = $repo->createForm($scope, $permit['form'], $permit['form'], [
+                'fields' => [
+                    'text' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
+                    'reply' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+                ],
+            ]);
+        }
 
-                    return ['receipt' => $receipt];
-                }));
-            } catch (QueryException|\PDOException) {
-                // A QueryException includes bound text/address. Never let the HTTP exception logger report it.
-                throw new Denied('storage', 503);
-            }
-        });
+        $op = $this->submit ?? new SubmitFormOperation($repo);
+        $opCtx = OperationContext::full(
+            principal: GuestPrincipal::instance(),
+            scope: new ScopeDimension($scope->tenantId, 'site', $scope->siteId),
+            locale: $scope->locale,
+            channel: 'web',
+        );
+
+        $result = $op->handle(
+            scope: $scope,
+            opCtx: $opCtx,
+            handle: $form->handle,
+            payload: [
+                'text' => $input['text'],
+                'reply' => $input['reply'],
+                ...array_key_exists('_hp', $input) ? ['_hp' => $input['_hp']] : [],
+            ],
+            idempotencyKey: $permit['key'],
+            senderHash: $permit['sender'],
+        );
+
+        return ['receipt' => $result->submissionId];
     }
 
     private function isAllowedReplyDomain(string $email): bool
@@ -137,29 +137,33 @@ final class ReceiveSubmission
     }
 
     /** @return array{generation: int, page: string, locale: string, revision: int, form: string, sender: string, key: string} */
-    private function permit(SiteScope $site, string $token): array
+    private function permit(FormScope $scope, string $token): array
     {
         if (strlen($token) > 4096) {
-            throw new Denied('hidden', 404);
+            throw new FormException('hidden', 404);
         }
         try {
             $value = base64_decode(strtr($token, '-_', '+/'), true);
             $permit = json_decode(Crypt::decryptString($value === false ? '' : $value), true, flags: JSON_THROW_ON_ERROR);
-        } catch (\Throwable) {
-            throw new Denied('hidden', 404);
+        } catch (\Throwable $e) {
+            throw new FormException('hidden', 404, previous: $e);
         }
         $sender = request()->session()->get('forms.sender');
-        if (! is_array($permit) || ($permit['installation'] ?? null) !== $site->installationId
-            || ($permit['site'] ?? null) !== $site->siteId || ($permit['epoch'] ?? null) !== $site->physical->restoreEpoch
-            || ! is_string($sender) || ($permit['sender'] ?? null) !== hash('sha256', $sender)
-            || ! is_int($permit['expires'] ?? null) || $permit['expires'] < time()
+        if (! is_array($permit)
+            || ($permit['installation'] ?? null) !== $scope->installationId
+            || ($permit['site'] ?? null) !== $scope->siteId
+            || ($permit['epoch'] ?? null) !== $scope->restoreEpoch
+            || ! is_string($sender)
+            || ($permit['sender'] ?? null) !== hash('sha256', $sender)
+            || ! is_int($permit['expires'] ?? null)
+            || $permit['expires'] < time()
             || ! is_int($permit['generation'] ?? null)
             || ! is_string($permit['page'] ?? null)
             || ! is_string($permit['locale'] ?? null)
             || ! is_int($permit['revision'] ?? null)
             || ! is_string($permit['form'] ?? null)
             || ! is_string($permit['key'] ?? null)) {
-            throw new Denied('hidden', 404);
+            throw new FormException('hidden', 404);
         }
 
         return [

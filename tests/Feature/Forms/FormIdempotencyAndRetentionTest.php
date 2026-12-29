@@ -1,0 +1,380 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Forms;
+
+use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\Data\AccountRef;
+use CoreX\Context\Data\TenantContext;
+use CoreX\Context\Enums\PrincipalType;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
+use CoreX\Data\Data\DataScope;
+use CoreX\Data\Data\JsonDocument;
+use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
+use CoreX\Notifications\Inbox\Data\CancelResult;
+use CoreX\Notifications\Inbox\Data\InboxPage;
+use CoreX\Notifications\Inbox\Data\InboxQuery;
+use CoreX\Notifications\Inbox\Data\NotificationContext;
+use CoreX\Notifications\Inbox\Data\NotificationInput;
+use CoreX\Notifications\Inbox\Data\NotificationRef;
+use CoreX\Notifications\Inbox\Data\UnreadCount;
+use CoreX\Operations\Invocation\Data\OperationContext;
+use CoreX\Scheduling\Data\WakeupDelivery;
+use CoreX\Scheduling\Data\WakeupRequest;
+use CoreX\Webhooks\Contracts\WebhookHttpTransport;
+use CoreX\Webhooks\Contracts\WebhookSigner;
+use CoreX\Webhooks\Data\ValidatedWebhookRequest;
+use CoreX\Webhooks\Data\WebhookHttpResult;
+use CoreX\Webhooks\Data\WebhookSignedHeaders;
+use CoreX\Webhooks\Internal\StandardWebhookVerifier;
+use DateTimeImmutable;
+use DateTimeZone;
+use FlexCMS\Forms\Exceptions\FormException;
+use FlexCMS\Forms\FormsRepository;
+use FlexCMS\Forms\Inbox;
+use FlexCMS\Forms\Operations\SubmitFormOperation;
+use FlexCMS\Forms\Retention\RetentionPruner;
+use Illuminate\Container\Container;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
+use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
+use Tests\Support\TestEnvironment;
+
+final class FormIdempotencyAndRetentionTest extends TestCase
+{
+    private const string INSTALL_ID = '01950000-0000-7000-8000-000000000001';
+
+    private const string TENANT_ID = '01950000-0000-7000-8000-000000000010';
+
+    private const string SITE_ID = '01950000-0000-7000-8000-000000000100';
+
+    private string $schemaName = '';
+
+    private ?Container $previousContainer = null;
+
+    private ?ConnectionInterface $connection = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->previousContainer = Container::getInstance();
+        $this->schemaName = 'p08_frm_'.bin2hex(random_bytes(4));
+
+        $app = new Application(dirname(__DIR__, 3));
+        $capsule = new Capsule($app);
+        $capsule->addConnection(TestEnvironment::pgConnectionConfig('app'));
+        $capsule->setEventDispatcher(new Dispatcher($app));
+        $capsule->setAsGlobal();
+
+        $app->instance('db', $capsule->getDatabaseManager());
+        $app->instance('db.schema', $capsule->getConnection()->getSchemaBuilder());
+        Container::setInstance($app);
+        Facade::clearResolvedInstances();
+        Facade::setFacadeApplication($app);
+
+        $this->connection = $capsule->getConnection();
+        DB::statement("CREATE SCHEMA {$this->schemaName}");
+        DB::statement("SET search_path TO {$this->schemaName}");
+
+        /** @var object $migration */
+        $migration = require dirname(__DIR__, 3).'/packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php';
+        if (method_exists($migration, 'up')) {
+            $migration->up();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->connection instanceof ConnectionInterface && $this->schemaName !== '') {
+            DB::statement('SET search_path TO public');
+            DB::statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
+        }
+        Facade::setFacadeApplication(null);
+        Facade::clearResolvedInstances();
+        Container::setInstance($this->previousContainer);
+        parent::tearDown();
+    }
+
+    public function test_idempotency_notification_hmac_webhook_and_retention_pruning(): void
+    {
+        $conn = $this->connection ?? throw new \LogicException('DB not initialized.');
+        $repo = new FormsRepository($conn);
+        $ctx = new ExecutionContext(
+            installationId: self::INSTALL_ID,
+            tenantId: self::TENANT_ID,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension(self::TENANT_ID, 'site', self::SITE_ID),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+        );
+        $opCtx = OperationContext::full(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web');
+        $senderHash = hash('sha256', 'visitor-1');
+        $secretBytes = random_bytes(32);
+        $webhookSecret = 'whsec_'.base64_encode($secretBytes);
+
+        $notifications = new class implements NotificationCenter
+        {
+            /** @var list<NotificationInput> */
+            public array $sent = [];
+
+            public function notify(NotificationContext $context, NotificationInput $input): NotificationRef
+            {
+                $this->sent[] = $input;
+
+                return new NotificationRef(
+                    id: 'notif-'.count($this->sent),
+                    recipient: $input->recipient,
+                    eventType: $input->eventType,
+                    revision: '1',
+                    readAt: null,
+                    cancelledAt: null,
+                    related: $input->related,
+                );
+            }
+
+            public function cancel(NotificationContext $context, string $notificationId): CancelResult
+            {
+                return new CancelResult(true, []);
+            }
+
+            public function markRead(NotificationContext $context, string $notificationId): void {}
+
+            public function inbox(NotificationContext $context, InboxQuery $query): InboxPage
+            {
+                return new InboxPage([], null);
+            }
+
+            public function unreadCount(NotificationContext $context): UnreadCount
+            {
+                return UnreadCount::exact(0);
+            }
+        };
+
+        $signer = new readonly class($secretBytes) implements WebhookSigner
+        {
+            public function __construct(private string $secretBytes) {}
+
+            public function sign(string $deliveryId, int $timestamp, string $rawBody, array $secretRefs): WebhookSignedHeaders
+            {
+                $sig = 'v1,'.base64_encode(hash_hmac('sha256', "{$deliveryId}.{$timestamp}.{$rawBody}", $this->secretBytes, true));
+
+                return new WebhookSignedHeaders($deliveryId, $timestamp, [$sig]);
+            }
+        };
+
+        $transport = new class implements WebhookHttpTransport
+        {
+            /** @var list<ValidatedWebhookRequest> */
+            public array $requests = [];
+
+            public function send(ValidatedWebhookRequest $request): WebhookHttpResult
+            {
+                $this->requests[] = $request;
+
+                return new WebhookHttpResult(200, null, null, 1);
+            }
+        };
+
+        $repo->createForm(
+            scope: $ctx,
+            handle: 'contact',
+            title: 'Contact us',
+            schemaJson: [
+                'fields' => [
+                    'email' => ['type' => 'email', 'required' => true, 'maxLength' => 254],
+                    'message' => ['type' => 'string', 'required' => true, 'maxLength' => 4000],
+                ],
+            ],
+            retentionDays: 30,
+            notifyConfig: [
+                'recipients' => [['kind' => 'user', 'id' => 'staff-1']],
+                'webhook' => ['url' => 'https://hooks.example.test/forms', 'secretRefs' => ['primary']],
+            ],
+            webhookEvent: 'forms.submission.received',
+        );
+
+        $op = new SubmitFormOperation(
+            forms: $repo,
+            notifications: $notifications,
+            webhookSigner: $signer,
+            webhookTransport: $transport,
+            rateLimitGuard: static fn (): bool => true,
+        );
+
+        // 1. Missing Idempotency-Key rejected (400).
+        try {
+            $op->handle($ctx, $opCtx, 'contact', ['email' => 'a@example.test', 'message' => 'hi'], null, $senderHash);
+            self::fail('Expected missing_idempotency_key.');
+        } catch (FormException $e) {
+            self::assertSame('missing_idempotency_key', $e->errorCode);
+            self::assertSame(400, $e->httpStatus);
+        }
+
+        // 2. LocalFastRead mutation forbidden.
+        try {
+            $op->handle($ctx, OperationContext::localFastRead(GuestPrincipal::instance(), $ctx->scope, 'ru', 'web'), 'contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-fast', $senderHash);
+            self::fail('Expected LocalFastRead rejection.');
+        } catch (FormException $e) {
+            self::assertSame('local_fast_read_mutation_forbidden', $e->errorCode);
+        }
+
+        // 3. Honeypot rejected (422).
+        try {
+            $op->handle($ctx, $opCtx, 'contact', ['_hp' => 'bot', 'email' => 'a@example.test', 'message' => 'hi'], 'key-hp', $senderHash);
+            self::fail('Expected honeypot rejection.');
+        } catch (FormException $e) {
+            self::assertSame('honeypot_triggered', $e->errorCode);
+        }
+
+        // 3b. Rate limit rejected (429).
+        $rateLimitedOp = new SubmitFormOperation(
+            forms: $repo,
+            rateLimitGuard: static fn (): bool => false,
+        );
+        try {
+            $rateLimitedOp->handle($ctx, $opCtx, 'contact', ['email' => 'a@example.test', 'message' => 'hi'], 'key-rl', $senderHash);
+            self::fail('Expected rate_limited rejection.');
+        } catch (FormException $e) {
+            self::assertSame('rate_limited', $e->errorCode);
+            self::assertSame(429, $e->httpStatus);
+        }
+
+        $now = new DateTimeImmutable('2026-12-30T10:00:00+00:00');
+        $payload = ['email' => 'visitor@example.test', 'message' => 'Hello FlexCMS'];
+
+        // 4. First valid submission writes 1 row, 1 notification, 1 signed HMAC webhook.
+        $first = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
+        self::assertFalse($first->replayed);
+        self::assertSame(201, $first->httpStatus);
+        self::assertTrue($first->notificationDispatched);
+        self::assertTrue($first->webhookDispatched);
+        self::assertCount(1, $notifications->sent);
+        self::assertCount(1, $transport->requests);
+
+        $req = $transport->requests[0];
+        $verifier = new StandardWebhookVerifier(300);
+        self::assertTrue($verifier->verify(
+            deliveryId: $req->signatureHeaders['webhook-id'],
+            timestamp: (int) $req->signatureHeaders['webhook-timestamp'],
+            rawBody: $req->body,
+            signatureHeader: $req->signatureHeaders['webhook-signature'],
+            secret: $webhookSecret,
+            now: $now->getTimestamp(),
+        ));
+
+        // 5. Exact replay returns same ID with Idempotent-Replayed: true and NO extra notification/webhook.
+        $replay = $op->handle($ctx, $opCtx, 'contact', $payload, 'idem-001', $senderHash, $now);
+        self::assertTrue($replay->replayed);
+        self::assertSame($first->submissionId, $replay->submissionId);
+        self::assertSame(200, $replay->httpStatus);
+        self::assertSame('true', $replay->headers['Idempotent-Replayed'] ?? null);
+        self::assertSame(1, $conn->table('frm_submissions')->count());
+        self::assertCount(1, $notifications->sent);
+        self::assertCount(1, $transport->requests);
+
+        // 6. Payload mismatch with same key -> 422 idempotency_payload_mismatch.
+        try {
+            $op->handle($ctx, $opCtx, 'contact', ['email' => 'visitor@example.test', 'message' => 'Changed'], 'idem-001', $senderHash, $now);
+            self::fail('Expected idempotency_payload_mismatch.');
+        } catch (FormException $e) {
+            self::assertSame('idempotency_payload_mismatch', $e->errorCode);
+            self::assertSame(422, $e->httpStatus);
+        }
+
+        // 7. Insert one expired submission (45 days old > 30 retention_days) and run RetentionPruner via WakeupDelivery.
+        $expired = $op->handle($ctx, $opCtx, 'contact', ['email' => 'old@example.test', 'message' => 'Old'], 'idem-old', $senderHash, $now->modify('-45 days'));
+        self::assertSame(2, $conn->table('frm_submissions')->count());
+
+        $pruner = new RetentionPruner($repo);
+        $delivery = new WakeupDelivery(
+            request: new WakeupRequest(
+                scope: new DataScope(
+                    deploymentId: 'dep-1',
+                    accountId: self::TENANT_ID,
+                    workspaceId: null,
+                    bindingId: 'bind-1',
+                    bindingGeneration: 1,
+                    accountIncarnation: 'inc-1',
+                    restoreEpoch: str_repeat('a', 64),
+                    principalKind: 'service',
+                    principalId: 'forms.retention',
+                ),
+                kind: RetentionPruner::WAKEUP_KIND,
+                handlerVersion: RetentionPruner::WAKEUP_VERSION,
+                requestKey: 'site:'.self::SITE_ID,
+                fireAt: $now,
+                window: null,
+                payload: new JsonDocument(json_encode([
+                    'installation_id' => self::INSTALL_ID,
+                    'site_id' => self::SITE_ID,
+                    'as_of' => $now->setTimezone(new DateTimeZone('UTC'))->format(DATE_ATOM),
+                ], JSON_THROW_ON_ERROR)),
+            ),
+            context: new TenantContext(new AccountRef(self::TENANT_ID, self::TENANT_ID, 'active', [], []), boxed: true),
+            generation: 1,
+            attempt: 1,
+            idempotencyKey: 'prune-1',
+        );
+        $pruner->handle($delivery);
+
+        self::assertSame(1, $conn->table('frm_submissions')->count());
+        self::assertSame([$first->submissionId], $conn->table('frm_submissions')->pluck('id')->all());
+        self::assertNotSame($expired->submissionId, $conn->table('frm_submissions')->value('id'));
+
+        // 8. Inbox enforces default-deny AccessChecker.
+        $staff = new class implements Principal
+        {
+            public function principalId(): string
+            {
+                return 'staff-1';
+            }
+
+            public function principalType(): PrincipalType
+            {
+                return PrincipalType::User;
+            }
+        };
+        $denyInbox = new Inbox($repo, new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return false;
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return false;
+            }
+        });
+        try {
+            $denyInbox->index($ctx, $staff);
+            self::fail('Expected forbidden on Inbox without submissions.read.');
+        } catch (FormException $e) {
+            self::assertSame(403, $e->httpStatus);
+        }
+
+        $allowInbox = new Inbox($repo, new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return $entityKey === 'frm.submission' && $action === 'submissions.read';
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        });
+        self::assertCount(1, $allowInbox->index($ctx, $staff));
+    }
+}

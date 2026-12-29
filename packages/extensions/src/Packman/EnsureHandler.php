@@ -6,8 +6,8 @@ namespace FlexCMS\Extensions\Packman;
 
 use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Extensions\ClaimRequest;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Denied;
+use FlexCMS\Extensions\Exceptions\ExtensionException;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Contracts\Lifecycle\ModuleLifecycle;
@@ -15,26 +15,25 @@ use Packman\Modules\Enums\Lifecycle\ModuleState;
 
 final class EnsureHandler
 {
-    public function handle(\stdClass $claim): void
+    public function handle(\stdClass $claim, ?ConnectionInterface $db = null): void
     {
-        // CoreX owns its lifecycle transaction. Serialize status/enable across that boundary.
-        $db = DB::connection();
-        $renewAt = microtime(true) + 20;
-        while (! (bool) ($db->selectOne("select pg_try_advisory_lock(hashtext('extensions.handler')) as acquired", [], false)->acquired ?? false)) {
+        $conn = $db ?? DB::connection();
+        $renewAt = microtime(true) + ClaimRequest::HEARTBEAT_INTERVAL_SECONDS;
+        while (! (bool) ($conn->selectOne("select pg_try_advisory_lock(hashtext('extensions.handler')) as acquired", [], false)->acquired ?? false)) {
             usleep(100000);
             if (microtime(true) >= $renewAt) {
-                app(ClaimRequest::class)->renew($claim);
-                $renewAt = microtime(true) + 20;
+                app(ClaimRequest::class)->renew($claim, $conn);
+                $renewAt = microtime(true) + ClaimRequest::HEARTBEAT_INTERVAL_SECONDS;
             }
         }
         try {
-            app(ClaimRequest::class)->renew($claim);
+            app(ClaimRequest::class)->renew($claim, $conn);
             if (! $this->enabled()) {
-                $user = SiteUser::fromGuard();
-                if (! $user instanceof SiteUser) {
-                    throw new Denied('handler');
+                $workerId = is_string($claim->subject_id ?? null) ? $claim->subject_id : '';
+                if ($workerId === '') {
+                    throw new ExtensionException('handler', 403);
                 }
-                app()->instance('extensions.worker', $user->principalId());
+                app()->instance('extensions.worker', $workerId);
                 try {
                     app(ModuleLifecycle::class)->enable(HandlerPolicy::MODULE, 'standard', false);
                 } finally {
@@ -42,10 +41,10 @@ final class EnsureHandler
                 }
             }
             if (! $this->enabled()) {
-                throw new Denied('handler');
+                throw new ExtensionException('handler', 403);
             }
         } finally {
-            $db->selectOne("select pg_advisory_unlock(hashtext('extensions.handler'))", [], false);
+            $conn->selectOne("select pg_advisory_unlock(hashtext('extensions.handler'))", [], false);
         }
     }
 
@@ -54,12 +53,15 @@ final class EnsureHandler
         $module = HandlerPolicy::MODULE;
         $status = app(ModuleLifecycle::class)->status($module);
         $context = app(TenantContextResolver::class)->current();
-        if ($status->name !== $module || $status->edition !== 'standard' || $status->pendingUpgrade
-            || $status->codeVersion === '' || ! in_array($status->state, [ModuleState::Available, ModuleState::Enabled, ModuleState::Disabled], true)
+        if ($status->name !== $module
+            || $status->edition !== 'standard'
+            || $status->pendingUpgrade
+            || $status->codeVersion === ''
+            || ! in_array($status->state, [ModuleState::Available, ModuleState::Enabled, ModuleState::Disabled], true)
             || ($status->state !== ModuleState::Available && $status->dbVersion !== $status->codeVersion)
             || ! app(HandlerPolicy::class)->check($context, $module, 'standard')->allowed
             || ! app(ModuleActivationGate::class)->check($context, $module, 'standard')->allowed) {
-            throw new Denied('handler');
+            throw new ExtensionException('handler', 403);
         }
 
         return $status->state === ModuleState::Enabled;

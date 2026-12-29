@@ -4,71 +4,132 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Extensions\Exceptions\ExtensionException;
+use FlexCMS\Extensions\Internal\ExtensionScope;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 final class RequestInstall
 {
     /**
-     * The signed server confirmation pins purchase, version, scope and initiating member.
+     * Records an idempotent install/enable intent guarded by `ext_requests_pending_uq`.
      *
      * @param  array<string, mixed>  $input
      */
-    public function handle(SiteScope $site, Viewer $viewer, array $input): string
-    {
+    public function handle(
+        object $scope,
+        ?object $actor,
+        array $input,
+        ?ConnectionInterface $db = null,
+    ): string {
         $operation = $input['operation'] ?? null;
-        if (! is_string($operation)) {
-            throw new Denied('invalid', 422);
+        if (! is_string($operation) || $operation === '') {
+            throw new ExtensionException('invalid', 422);
+        }
+        $action = is_string($input['action'] ?? null) ? $input['action'] : 'install';
+        if (! in_array($action, ['install', 'enable'], true)) {
+            throw new ExtensionException('invalid', 422);
         }
 
-        return Access::write($site, $viewer, 'install', function (string $release) use ($site, $input, $operation): string {
-            $row = self::intent($site, $input, 'install', $release);
-            $inserted = DB::table('ext_requests')->insertOrIgnore($row);
-            if ($inserted === 0) {
-                self::replay($row);
+        $conn = $db ?? DB::connection();
+
+        return Access::write($scope, $actor, 'install', static function (string $release) use ($scope, $actor, $input, $operation, $action, $conn): string {
+            $row = self::intent($scope, $actor, $input, $action, $release);
+            $existing = $conn->table('ext_requests')
+                ->where('installation_id', $row['installation_id'])
+                ->where('site_id', $row['site_id'])
+                ->where('action', $row['action'])
+                ->where('operation_key', $row['operation_key'])
+                ->first();
+            if ($existing !== null) {
+                self::replay($row, $conn);
 
                 return $operation;
             }
-            Catalog::confirm($site, (object) $row, $release);
+
+            try {
+                $conn->table('ext_requests')->insert($row);
+            } catch (QueryException $e) {
+                if ((string) $e->getCode() === '23505') {
+                    throw new ExtensionException('pending_request_exists', 409, 'A pending request already exists for this package.', $e);
+                }
+                throw $e;
+            }
+
+            Catalog::confirm($scope, (object) $row, $release, $conn);
 
             return $operation;
-        });
+        }, $conn);
     }
 
     /**
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    public static function intent(SiteScope $site, array $input, string $action, string $release): array
-    {
-        $user = SiteUser::fromGuard();
-        if (! $user instanceof SiteUser || ($input['identity'] ?? null) !== $user->getAuthIdentifier()
-            || ($input['action'] ?? null) !== $action || ($input['release'] ?? null) !== $release) {
-            throw new Denied('stale', 409);
+    public static function intent(
+        object $scope,
+        ?object $actor,
+        array $input,
+        string $action,
+        string $release,
+    ): array {
+        $ext = ExtensionScope::from($scope);
+        $subjectId = Access::check($ext, $actor, $action === 'disable' ? 'disable' : 'install');
+        $inputRelease = $input['release'] ?? $release;
+        if (($input['action'] ?? $action) !== $action || ($inputRelease !== $release)) {
+            throw new ExtensionException('stale', 409);
         }
 
-        return $site->key()->columns() + [
-            'operation_key' => $input['operation'], 'action' => $action,
-            'subject_id' => $user->principalId(), 'member_version' => $user->version,
-            'package_id' => $input['package'], 'grant_id' => $input['purchase'],
-            'desired_version' => $input['version'], 'digest' => $input['digest'],
-            'expected_version' => $input['expected'], 'release_id' => $release,
+        $package = $input['package'] ?? null;
+        $version = $input['version'] ?? null;
+        $digest = $input['digest'] ?? null;
+        $operation = $input['operation'] ?? null;
+        $expected = $input['expected'] ?? 0;
+        $entitlement = $input['purchase'] ?? ($input['entitlement_id'] ?? null);
+
+        if (! is_string($package) || $package === ''
+            || ! is_string($version) || $version === ''
+            || ! is_string($digest) || preg_match('/^[0-9a-f]{64}$/D', $digest) !== 1
+            || ! is_string($operation) || $operation === ''
+            || ! is_int($expected) || $expected < 0) {
+            throw new ExtensionException('invalid', 422);
+        }
+
+        return $ext->columns() + [
+            'action' => $action,
+            'operation_key' => $operation,
+            'package_id' => $package,
+            'desired_version' => $version,
+            'expected_ver' => $expected,
             'input_hash' => hash('sha256', json_encode($input, JSON_THROW_ON_ERROR)),
-            'restore_epoch' => $site->physical->restoreEpoch, 'available_at' => DB::raw('clock_timestamp()'),
+            'restore_epoch' => $ext->restoreEpoch,
+            'available_at' => DB::raw('clock_timestamp()'),
+            'subject_id' => self::isUuid($subjectId) ? $subjectId : null,
+            'entitlement_id' => is_string($entitlement) && self::isUuid($entitlement) ? $entitlement : null,
+            'digest' => $digest,
+            'release_id' => $release,
         ];
     }
 
     /** @param array<string, mixed> $row */
-    public static function replay(array $row): void
+    public static function replay(array $row, ?ConnectionInterface $db = null): void
     {
+        $conn = $db ?? DB::connection();
         $match = array_intersect_key($row, array_flip([
-            'installation_id', 'site_id', 'action', 'operation_key', 'subject_id', 'input_hash',
+            'installation_id',
+            'site_id',
+            'action',
+            'operation_key',
+            'input_hash',
         ]));
-        if (! DB::table('ext_requests')->where($match)->exists()) {
-            throw new Denied('conflict', 409);
+        if (! $conn->table('ext_requests')->where($match)->exists()) {
+            throw new ExtensionException('conflict', 409);
         }
+    }
+
+    private static function isUuid(string $value): bool
+    {
+        return preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/iD', $value) === 1;
     }
 }

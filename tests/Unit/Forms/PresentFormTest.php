@@ -4,32 +4,37 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Forms;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
+use CoreX\Modules\Compiler\ModuleCompiler;
+use CoreX\Modules\Discovery\ModuleDiscoverer;
+use CoreX\Modules\Enums\DiscoverySource;
+use FlexCMS\Forms\FormsModule;
 use FlexCMS\Forms\PresentForm;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Sites\SiteScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
+use Tenant\Enums\IsolationMode;
 
 #[CoversClass(PresentForm::class)]
 final class PresentFormTest extends TestCase
 {
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
     private ?PresentForm $presenter = null;
 
     protected function setUp(): void
     {
-        $this->scope = new SiteScope(
-            'inst-1',
-            'acc-1',
-            null,
-            'site-1',
-            'ru',
-            new PhysicalBinding('dep-1', 'bind-1', 1, 'inc-1', str_repeat('a', 64)),
-            1,
+        $this->scope = new ExecutionContext(
+            installationId: '01950000-0000-7000-8000-000000000001',
+            tenantId: '01950000-0000-7000-8000-000000000010',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', '01950000-0000-7000-8000-000000000100'),
+            locale: 'ru',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
         $this->presenter = new PresentForm;
     }
@@ -70,7 +75,23 @@ final class PresentFormTest extends TestCase
         self::assertSame([$hero, $cta], $presented);
     }
 
-    private function scope(): SiteScope
+    public function test_forms_module_compiles_offline_with_operations_routes_and_permissions(): void
+    {
+        $compiled = (new ModuleCompiler)->compile([
+            (new ModuleDiscoverer)->fromDefinition(new FormsModule, DiscoverySource::Official),
+        ]);
+
+        self::assertFalse($compiled->containsClosures);
+        self::assertSame('flexcms/forms', $compiled->permissionTable['forms.read']);
+        self::assertSame('flexcms/forms', $compiled->permissionTable['forms.manage']);
+        self::assertSame('flexcms/forms', $compiled->permissionTable['submissions.read']);
+        self::assertSame('flexcms/forms', $compiled->permissionTable['submissions.delete']);
+        self::assertSame('flexcms/forms', $compiled->operationTable['forms.submit']);
+        self::assertSame('flexcms/forms', $compiled->blockTable['forms.contact']);
+        self::assertArrayHasKey('POST /api/v1/forms/submit', $compiled->routeTable);
+    }
+
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Fixture not initialized.');
     }

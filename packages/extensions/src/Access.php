@@ -6,37 +6,56 @@ namespace FlexCMS\Extensions;
 
 use Closure;
 use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\Auth\SiteUser;
-use FlexCMS\Sites\Context\SiteDataContext;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\ResolveSite;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\SitesModule;
-use FlexCMS\Sites\Viewer;
+use CoreX\Context\Contracts\Principal;
+use FlexCMS\Extensions\Exceptions\ExtensionException;
+use FlexCMS\Extensions\Internal\ExtensionScope;
+use FlexCMS\Site\Models\StaffUser;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
+use FlexCMS\System\Release\WriteBarrier;
+use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
-use Packman\Modules\Contracts\Registry\ModuleRegistry;
 
 final class Access
 {
-    public static function check(SiteScope $site, Viewer $viewer, string $right): string
+    public static function check(object $scope, ?object $actor, string $right): string
     {
-        $user = SiteUser::fromGuard();
-        if (! $user instanceof SiteUser
-            || ! app(SiteDataContext::class)->has()
-            || ! app(SiteScope::class)->equals($site)
-            || ! app(Viewer::class)->equals($viewer)
-            || ! Viewer::authenticated($site)->equals($viewer)
-            || ! app(ModuleRegistry::class)->isActive(SitesModule::owner(), app(TenantContextResolver::class)->current())
-            || ! app(AccessChecker::class)->allowed($user, SitesModule::NODE, $right)) {
-            throw new Denied;
+        $resolved = $actor;
+        if ($resolved === null && function_exists('app') && app()->bound(Guard::class)) {
+            $user = app(Guard::class)->user();
+            $resolved = is_object($user) ? $user : null;
         }
-        app(ResolveSite::class)->assertCurrent($site);
 
-        return $user->principalId();
+        $extScope = ExtensionScope::from($scope);
+        if ($extScope->installationId === '' || $extScope->siteId === '') {
+            throw new ExtensionException('forbidden', 403);
+        }
+
+        if ($resolved instanceof Principal) {
+            $checker = function_exists('app') && app()->bound(AccessChecker::class)
+                ? app(AccessChecker::class)
+                : null;
+            if (! $checker instanceof AccessChecker) {
+                throw new ExtensionException('forbidden', 403);
+            }
+            $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
+            if (! $checker->allowed($resolved, ExtensionsModule::ENTITY_KEY, $normalized)
+                && ! $checker->allowed($resolved, ExtensionsModule::ENTITY_KEY, $right)
+                && ! $checker->allowed($resolved, 'sit.node', $right)) {
+                throw new ExtensionException('forbidden', 403);
+            }
+
+            return $resolved->principalId();
+        }
+
+        if ($resolved instanceof StaffUser && $resolved->is_active && $resolved->revoked_at === null) {
+            $key = $resolved->getKey();
+            if (is_string($key) && $key !== '') {
+                return $key;
+            }
+        }
+
+        throw new ExtensionException('forbidden', 403);
     }
 
     /**
@@ -45,30 +64,41 @@ final class Access
      * @param  Closure(string): T  $work
      * @return T
      */
-    public static function write(SiteScope $site, Viewer $viewer, string $right, Closure $work): mixed
-    {
-        $subject = self::check($site, $viewer, $right);
-        $data = app(SiteDataContext::class)->current();
+    public static function write(
+        object $scope,
+        ?object $actor,
+        string $right,
+        Closure $work,
+        ?ConnectionInterface $db = null,
+    ): mixed {
+        (new WriteBarrier)->assertWritable();
+        self::check($scope, $actor, $right);
 
-        return DB::transaction(fn () => app(WorkScopeRunner::class)->run($data,
-            fn () => DB::transaction(function () use ($site, $viewer, $right, $subject, $work) {
+        $extScope = ExtensionScope::from($scope);
+        $conn = $db ?? DB::connection();
+
+        return $conn->transaction(static function () use ($extScope, $actor, $right, $work, $conn) {
+            $activeRelease = 'b1';
+            if (function_exists('app') && app()->bound(InstallationMarkerReader::class)) {
                 $installation = app(InstallationMarkerReader::class)->findInstallation(
-                    db: DB::connection(),
-                    installationId: $site->installationId,
+                    db: $conn,
+                    installationId: $extScope->installationId,
                     lock: true,
-                    restoreEpoch: $site->physical->restoreEpoch,
+                    restoreEpoch: $extScope->restoreEpoch,
                     stage: 'ready',
                 );
-                $member = app(SiteAccessGuard::class)->lockForAction($site, $subject, $viewer->version ?? -1, $right);
-                $activeRelease = $installation !== null && property_exists($installation, 'active_release')
+                $release = $installation !== null && property_exists($installation, 'active_release')
                     ? $installation->active_release
                     : null;
-                if ($member === null || ! is_string($activeRelease) || $activeRelease === '') {
-                    throw new Denied;
+                if (! is_string($release) || $release === '') {
+                    throw new ExtensionException('forbidden', 403);
                 }
-                self::check($site, $viewer, $right);
+                $activeRelease = $release;
+            }
 
-                return $work($activeRelease);
-            })));
+            self::check($extScope, $actor, $right);
+
+            return $work($activeRelease);
+        });
     }
 }

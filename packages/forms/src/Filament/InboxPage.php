@@ -14,12 +14,11 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use FlexCMS\Forms\Inbox;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use Illuminate\Contracts\Support\Htmlable;
 use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-final class InboxPage extends Page implements HasTable, RequiresSiteRight
+final class InboxPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
@@ -67,7 +66,7 @@ final class InboxPage extends Page implements HasTable, RequiresSiteRight
                         if ($out === false) {
                             return;
                         }
-                        fputcsv($out, ['receipt', 'reply', 'body'], escape: '\\');
+                        fputcsv($out, ['id', 'status', 'payload'], escape: '\\');
                         foreach ($records as $row) {
                             fputcsv($out, [$row['receipt'], $row['reply'], $row['body']], escape: '\\');
                         }
@@ -128,14 +127,14 @@ final class InboxPage extends Page implements HasTable, RequiresSiteRight
     {
         $rows = [];
         foreach (app(Inbox::class)->index() as $message) {
-            $receipt = is_string($message->receipt ?? null) ? $message->receipt : '';
-            $body = is_string($message->body ?? null) ? $message->body : '';
-            $reply = is_string($message->reply ?? null) ? $message->reply : '—';
-            $rows[$receipt] = [
-                'receipt' => $receipt,
-                'reply' => $reply,
-                'body' => $body,
-                'preview' => $body,
+            $id = is_string($message->id ?? null) ? $message->id : '';
+            $status = is_string($message->status ?? null) ? $message->status : 'new';
+            $payload = is_string($message->payload_json ?? null) ? $message->payload_json : '';
+            $rows[$id] = [
+                'receipt' => $id,
+                'reply' => $status,
+                'body' => $payload,
+                'preview' => $payload,
             ];
         }
 

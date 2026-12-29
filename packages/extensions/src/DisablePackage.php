@@ -5,44 +5,60 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
+use FlexCMS\Extensions\Exceptions\ExtensionException;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Persists the extension disable decision inside Extensions' own transaction.
- * Publication fallback coordination lives in host `App\Publication\DisableExtensionCoordinator`.
+ * Does NOT auto-publish; publication fallback happens explicitly via PublishRelease.
  */
 final class DisablePackage implements DisablePackageAction
 {
     /** @param array<string, mixed> $input */
-    public function handle(SiteScope $site, Viewer $viewer, array $input): string
-    {
+    public function handle(
+        object $site,
+        ?object $viewer,
+        array $input,
+        ?ConnectionInterface $db = null,
+    ): string {
         $expected = $input['expected'] ?? null;
         $package = $input['package'] ?? null;
         $digest = $input['digest'] ?? null;
         $operation = $input['operation'] ?? null;
         if (! is_int($expected) || ! is_string($package) || ! is_string($digest) || ! is_string($operation)) {
-            throw new Denied('invalid', 422);
+            throw new ExtensionException('invalid', 422);
         }
-        Access::write($site, $viewer, 'disable', function (string $release) use ($site, $input, $expected, $package, $digest): void {
-            $row = RequestInstall::intent($site, $input, 'disable', $release);
-            $inserted = DB::table('ext_requests')->insertOrIgnore($row + [
-                'stage' => 'disabled', 'history' => '["disabled"]',
-                'result_refs' => json_encode(['version' => $expected + 1], JSON_THROW_ON_ERROR),
+
+        $conn = $db ?? DB::connection();
+
+        Access::write($site, $viewer, 'disable', static function (string $release) use ($site, $viewer, $input, $expected, $package, $digest, $conn): void {
+            $row = RequestInstall::intent($site, $viewer, $input, 'disable', $release);
+            $inserted = $conn->table('ext_requests')->insertOrIgnore($row + [
+                'stage' => 'disabled',
+                'history' => '["disabled"]',
+                'result_refs' => json_encode(['grant_version' => $expected + 1, 'version' => $expected + 1], JSON_THROW_ON_ERROR),
             ]);
             if ($inserted === 0) {
-                RequestInstall::replay($row);
+                RequestInstall::replay($row, $conn);
 
                 return;
             }
-            if (Catalog::grant($site, $package)->where('digest', $digest)
-                ->where('version', $expected)->whereNull('disabled_at')
-                ->update(['disabled_at' => DB::raw('clock_timestamp()'), 'version' => $expected + 1]) !== 1) {
-                throw new Denied('stale', 409);
+            $updated = Catalog::grant($site, $package, $conn)
+                ->where('digest', $digest)
+                ->where('grant_version', $expected)
+                ->where('enabled', true)
+                ->whereNull('revoked_at')
+                ->update([
+                    'enabled' => false,
+                    'disabled_at' => DB::raw('clock_timestamp()'),
+                    'grant_version' => $expected + 1,
+                    'updated_at' => DB::raw('clock_timestamp()'),
+                ]);
+            if ($updated !== 1) {
+                throw new ExtensionException('stale', 409);
             }
-        });
+        }, $conn);
 
         return $operation;
     }

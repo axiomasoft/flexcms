@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use Closure;
+use FlexCMS\Forms\Internal\FormScope;
 use FlexCMS\Publication\Contracts\PublicBlockPresenter;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PresentForm implements PublicBlockPresenter
 {
-    /** @param  Closure(): Response  $next */
+    /** @param Closure(): Response $next */
     public function respond(object $site, PageView $page, Closure $next): Response
     {
         if ($page->status === 200 && ($page->owner === null || $page->owner === 'cms.content')) {
@@ -41,12 +40,10 @@ final class PresentForm implements PublicBlockPresenter
 
     public function present(object $site, PageView $page): array
     {
-        if (! $site instanceof SiteScope) {
-            return $page->presentations;
-        }
+        $scope = FormScope::from($site);
         $result = [];
         foreach ($page->presentations as $block) {
-            if ($block->blockKey !== 'forms.contact' || ! request()->hasSession() || ! app(Viewer::class)->equals(Viewer::guest())) {
+            if ($block->blockKey !== 'forms.contact' || ! function_exists('request') || ! request()->hasSession() || auth()->guard()->check()) {
                 $result[] = $block;
 
                 continue;
@@ -55,15 +52,33 @@ final class PresentForm implements PublicBlockPresenter
             if (! $session->has('forms.sender')) {
                 $session->put('forms.sender', bin2hex(random_bytes(32)));
             }
+            $sender = $session->get('forms.sender');
+            if (! is_string($sender)) {
+                $result[] = $block;
+
+                continue;
+            }
             $permit = [
-                'installation' => $site->installationId, 'site' => $site->siteId, 'epoch' => $site->physical->restoreEpoch,
-                'page' => $page->nodeId, 'locale' => $page->locale, 'generation' => $page->generation, 'revision' => $page->revision,
-                'form' => $block->instanceId, 'sender' => hash('sha256', $session->get('forms.sender')),
-                'key' => bin2hex(random_bytes(32)), 'expires' => time() + 1800,
+                'installation' => $scope->installationId,
+                'site' => $scope->siteId,
+                'epoch' => $scope->restoreEpoch,
+                'page' => $page->nodeId,
+                'locale' => $page->locale,
+                'generation' => $page->generation,
+                'revision' => $page->revision,
+                'form' => $block->instanceId,
+                'sender' => hash('sha256', $sender),
+                'key' => bin2hex(random_bytes(32)),
+                'expires' => time() + 1800,
             ];
             $token = rtrim(strtr(base64_encode(Crypt::encryptString(json_encode($permit, JSON_THROW_ON_ERROR))), '+/', '-_'), '=');
-            $result[] = new BlockPresentation($block->instanceId, $block->blockKey, $block->variant, $block->slot,
-                (object) [...get_object_vars($block->viewData), 'action' => '/forms/contact/'.$token, 'csrf' => $session->token()]);
+            $result[] = new BlockPresentation(
+                $block->instanceId,
+                $block->blockKey,
+                $block->variant,
+                $block->slot,
+                (object) [...get_object_vars($block->viewData), 'action' => '/forms/contact/'.$token, 'csrf' => $session->token()],
+            );
         }
 
         return $result;

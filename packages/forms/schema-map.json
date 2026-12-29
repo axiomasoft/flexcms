@@ -11,20 +11,27 @@
     ],
     "requires": [],
     "prerequisiteSets": [
-        "flexcms/sites:tenant",
+        "flexcms/site:tenant",
         "flexcms/publication:tenant"
     ],
     "migrations": [
         {
-            "migration": "2026_12_18_000100_create_frm_submissions",
-            "sha256": "f9fc706da9fc4f4b6666ce924d3e0441115f5abd587a05705a07f3122686aa82",
+            "migration": "2026_12_30_000400_create_frm_tables",
+            "sha256": "a633e90eecb7507b100b61efe8a055e9099f8a1c42264e41d36d61bb78085e7e",
             "tables": [
+                "frm_forms",
                 "frm_submissions"
             ],
             "alteredTables": [],
             "hasTablesFalse": true,
             "extendsClass": "PackmanMigration",
-            "indexes": []
+            "indexes": [
+                {
+                    "name": "frm_submissions_retention_ix",
+                    "table": "frm_submissions",
+                    "owner": "flexcms/forms"
+                }
+            ]
         }
     ]
 }

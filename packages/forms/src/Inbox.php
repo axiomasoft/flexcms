@@ -5,47 +5,82 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use CoreX\Access\Contracts\AccessChecker;
-use FlexCMS\Sites\Denied;
-use FlexCMS\Sites\EditorialAccess;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\SitesModule;
-use Illuminate\Support\Facades\DB;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
+use FlexCMS\Forms\Exceptions\FormException;
+use FlexCMS\Forms\Internal\FormScope;
+use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Str;
 
-final class Inbox
+/**
+ * Authorized submission inbox backed by `core/access` (`AccessChecker`, default-deny)
+ * and `FormsRepository`.
+ */
+final readonly class Inbox
 {
-    private function allowed(): SiteScope
-    {
-        $actor = app(EditorialAccess::class)->administrator();
-        if (! app(AccessChecker::class)->allowed($actor, SitesModule::NODE, 'inbox')) {
-            throw new Denied;
-        }
-
-        return $actor->scope;
-    }
+    public function __construct(
+        private ?FormsRepository $repository = null,
+        private ?AccessChecker $accessChecker = null,
+    ) {}
 
     /** @return list<\stdClass> */
-    public function index(): array
+    public function index(?object $scope = null, ?object $actor = null): array
     {
-        $site = $this->allowed();
+        $resolvedScope = $this->resolveScope($scope);
+        $this->authorize($actor, 'submissions.read');
 
-        return array_values(DB::table('frm_submissions')->where($site->key()->columns())->whereNotNull('body')
-            ->orderByDesc('created_at')->limit(100)->get(['receipt', 'body', 'reply'])->all());
+        return $this->repo()->listSubmissions($resolvedScope);
     }
 
-    public function delete(string $receipt): void
+    public function delete(string $submissionId, ?object $scope = null, ?object $actor = null): void
     {
-        $this->allowed();
-        if (! Str::isUuid($receipt)) {
-            throw new Denied('hidden', 404);
+        $resolvedScope = $this->resolveScope($scope);
+        $this->authorize($actor, 'submissions.delete');
+        if (! Str::isUuid($submissionId)) {
+            throw new FormException('hidden', 404);
         }
-        app(EditorialAccess::class)->write(function () use ($receipt): void {
-            $site = $this->allowed();
-            $changed = DB::table('frm_submissions')->where($site->key()->columns())->where('receipt', $receipt)
-                ->update(['body' => null, 'reply' => null]);
-            if ($changed === 0) {
-                throw new Denied('hidden', 404);
-            }
-        }, upgrade: true);
+
+        if (! $this->repo()->deleteSubmission($resolvedScope, $submissionId)) {
+            throw new FormException('hidden', 404);
+        }
+    }
+
+    private function authorize(?object $actor, string $permission): void
+    {
+        $principal = $actor;
+        if ($principal === null && function_exists('app') && app()->bound(Guard::class)) {
+            $user = app(Guard::class)->user();
+            $principal = is_object($user) ? $user : null;
+        }
+        if (! $principal instanceof Principal) {
+            throw new FormException('forbidden', 403);
+        }
+
+        $checker = $this->accessChecker
+            ?? (function_exists('app') && app()->bound(AccessChecker::class) ? app(AccessChecker::class) : null);
+        if (! $checker instanceof AccessChecker) {
+            throw new FormException('forbidden', 403);
+        }
+
+        if (! $checker->allowed($principal, FormsModule::ENTITY_SUBMISSION, $permission)) {
+            throw new FormException('forbidden', 403);
+        }
+    }
+
+    private function resolveScope(?object $scope): FormScope
+    {
+        if ($scope !== null) {
+            return FormScope::from($scope);
+        }
+        if (function_exists('app') && app()->bound(ExecutionContext::class)) {
+            return FormScope::from(app(ExecutionContext::class));
+        }
+
+        throw new FormException('forbidden', 403);
+    }
+
+    private function repo(): FormsRepository
+    {
+        return $this->repository ?? new FormsRepository;
     }
 }
