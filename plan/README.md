@@ -1,5 +1,9 @@
 # FlexCMS и FlexStore · план разработки
 
+> **[Запуск 12 фаз CoreX + FlexCMS (vNext) через супервизор](platform-architecture/target/VNEXT-EXECUTION-PROMPT.md)** — аудит ([AUDIT-REPORT.md](platform-architecture/target/AUDIT-REPORT.md)), детализированные фазы `P01`–`P12` ([REBUILD-ROADMAP.md](platform-architecture/target/REBUILD-ROADMAP.md)), комплект супервизора ([supervisor-kit/README.md](supervisor-kit/README.md)).
+>
+> **[Трек: Идеальная архитектура CoreX + FlexCMS (vNext) · бриф и 12 исследований](platform-architecture/README.md)** — проектирование единой монолитно-цельной платформы без оглядки на легаси ([Мастер-бриф](platform-architecture/00-MASTER-BRIEF-AND-PLAN.md) · [12 промптов для Gemini Deep Research](platform-architecture/deep-research/INDEX.md)).
+
 **[Запуск W2 на Neon Low](product-launch/WAVE2-EXECUTION-PROMPT.md) · [Очередь T20–T46 и группы ревью](product-launch/wave2/WAVE2-ORCHESTRATOR-AND-ROSTER.md) · [Фактическая база](product-launch/wave2/WAVE2-BASELINE.md)**
 
 **[Запуск первой волны](product-launch/WAVE1-EXECUTION-PROMPT.md) · [Кому выдавать T01–T19](product-launch/wave1/WAVE1-ORCHESTRATOR-AND-ROSTER.md) · [Контроль места и раундов ревью](supervisor-kit/README.md)**

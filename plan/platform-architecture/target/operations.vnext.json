@@ -1,0 +1,906 @@
+{
+  "format": "flexcms.vnext.operations.v1",
+  "version": "1.0",
+  "repo": "flexcms",
+  "integrationBranch": "vnext/architecture-v2",
+  "worktreeRoot": "../.wt",
+  "dockerImage": "flexcms-t01:p1",
+  "composeFile": "docker-compose.test.yml",
+  "qaWrapper": "plan/supervisor-kit/vnext-run-qa.sh",
+  "serial": true,
+  "maxAttempts": 2,
+  "defaultEngine": "agy",
+  "engines": {
+    "codex": {
+      "models": ["gpt-6.3-astra", "gpt-6.1-sol"],
+      "defaultModel": "gpt-6.3-astra",
+      "defaultEffort": "high",
+      "executorSandbox": "danger-full-access",
+      "readOnlySandbox": "read-only"
+    },
+    "agy": {
+      "models": [
+        "gemini-pro-orchestrator-neon",
+        "gemini-helium-low",
+        "gemini-helium-medium",
+        "gemini-helium-high",
+        "gemini-4-neon-high",
+        "gemini-4-neon-medium",
+        "gemini-4-hydrogen-low",
+        "claude-opus-5-5-high",
+        "claude-sonnet-5-5-high"
+      ],
+      "defaultModel": "gemini-pro-orchestrator-neon",
+      "defaultEffort": "high",
+      "defaultOrchestrator": {
+        "planner": "Gemini Neon (High)",
+        "executor": "Gemini Helium (High)"
+      },
+      "executorMode": "auto",
+      "readOnlyMode": "plan"
+    }
+  },
+  "coordinator": {
+    "engine": "agy",
+    "model": "gemini-helium-low"
+  },
+  "diagnoseAgent": {
+    "engine": "agy",
+    "model": "gemini-4-neon-high",
+    "effort": "high"
+  },
+  "reviewAgent": {
+    "engine": "agy",
+    "model": "gemini-4-neon-high",
+    "effort": "high"
+  },
+  "executionOrder": ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11", "P12"],
+  "phases": {
+    "P01": {
+      "title": "Единый монорепозиторий, поглощение 16 пакетов CoreX и PHPUnit 12",
+      "wave": "W1",
+      "dependsOn": [],
+      "after": null,
+      "feeds": "P02",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "move-only",
+      "commitPrefix": "feat(vnext/P01): ",
+      "readMap": [
+        "specs/contracts/K01-monorepo-editions-and-arch-guards.md",
+        "adr/ADR-001-monorepo-topology-and-corex-boundary.md",
+        "TARGET-PACKAGE-MAP.md",
+        "COREX-INTEGRATION-MAP.md",
+        "adr/ADR-012-15-forbidden-cms-antipatterns-and-ci-guards.md"
+      ],
+      "writeSet": [
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "Makefile",
+        "extra/manifest.json",
+        "extra/vendors/packman/**",
+        "extra/vendors/azguard/**",
+        "extra/vendors/vaulter/**",
+        "extra/vendors/tenant/**",
+        "extra/vendors/chatom/**",
+        "extra/corex/**",
+        "scripts/sync-vendors.php",
+        "scripts/sync-corex.php",
+        "core/**",
+        "tests/Arch/**",
+        "tests/Unit/Core/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d extra/corex",
+        "test -d extra/vendors/packman/packages/plugins",
+        "test -d extra/vendors/themeply && test -d extra/vendors/commerz",
+        "test -d core/operations && test -d core/tools && test -d core/workflow && test -d core/scheduler && test -d core/search-meilisearch && test -d core/chat",
+        "test ! -d core/tasks && test ! -d core/tasks-workflow && test ! -d core/recurrence && test ! -d core/recurring-tasks",
+        "! grep -rn \"extra/corex\" composer.json phpunit.xml phpstan.neon rector.php composer-dependency-analyser.php scripts/"
+      ],
+      "criteria": {
+        "S": "extra/corex удалён, writeSet соблюдён, байты extra/vendors не изменены",
+        "P": "16 целевых пакетов core/* (вкл. operations, tools, workflow, scheduler, search-meilisearch) + временный core/chat",
+        "N": "VendorReadOnlyArchTest, NoPestUsageArchTest, NoEnvOutsideConfigArchTest, NoAutoMigrationsArchTest ловят нарушения",
+        "X": "packman/packages/plugins на месте, 0 упоминаний extra/corex в конфигах",
+        "B": "git revert чисто откатывает фазу (DDL не менялся)",
+        "I": "vendor-verify, qa, pg в flexcms-t01:p1 завершаются с exit 0"
+      },
+      "extraHandoffChecks": {
+        "corePackageCount": { "op": "==", "value": 16 },
+        "vendorCount": { "op": "==", "value": 7 },
+        "extraCorexRemoved": { "op": "==", "value": true }
+      }
+    },
+    "P02": {
+      "title": "Минимальный Laravel 13 скелет, compile-time Module SDK и новый core/schema",
+      "wave": "W1",
+      "dependsOn": ["P01"],
+      "after": "P01",
+      "feeds": "P03",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P02): ",
+      "readMap": [
+        "MODULE-SDK-SPEC.md",
+        "specs/contracts/K02-module-sdk-compilation-and-locks.md",
+        "specs/classes/01-sdk-and-schema-engine.md",
+        "specs/ddl/01-core-access-tenant-control.md",
+        "golden-vectors/module-manifest.json",
+        "specs/upstream-requests/UR-01-packman.md"
+      ],
+      "writeSet": [
+        "artisan",
+        "bootstrap/app.php",
+        "bootstrap/providers.php",
+        "bootstrap/cache/.gitignore",
+        "config/app.php",
+        "config/auth.php",
+        "config/cache.php",
+        "config/database.php",
+        "config/filesystems.php",
+        "config/logging.php",
+        "config/queue.php",
+        "config/session.php",
+        "core/core/**",
+        "core/schema/**",
+        "packages/delivery/src/Schema/**",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Feature/Modules/**",
+        "tests/Feature/Schema/**",
+        "tests/Unit/Schema/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test -f artisan && test -f bootstrap/app.php && test -f bootstrap/providers.php",
+        "test -d extra/vendors/packman/packages/plugins",
+        "test -d core/schema",
+        "plan/supervisor-kit/vnext-run-qa.sh exec env DB_CONNECTION=nonexistent php artisan flex:modules:compile",
+        "test -f bootstrap/cache/flex-modules.php"
+      ],
+      "criteria": {
+        "S": "extra/vendors/* не тронут, app/Bridge/Boot/app.php сохранён",
+        "P": "Laravel 13 artisan скелет, CoreX\\Modules\\*, core/schema (17-й пакет) и SchemaGroupExecutor",
+        "N": "ConflictDetectorTest, MigrationStaticAnalyzerTest и TransactionalDdlRollbackTest ловят отказы",
+        "X": "flex:modules:compile проходит без БД и содержит 0 Closure",
+        "B": "git revert безопасен, sys_lifecycle_locks аддитивна",
+        "I": "прокси packages/delivery/src/Schema/* держат сборку; vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "corePackageCount": { "op": "==", "value": 17 },
+        "offlineCompilePassed": { "op": "==", "value": true },
+        "closuresInManifest": { "op": "==", "value": 0 }
+      }
+    },
+    "P03": {
+      "title": "ExecutionContext, сжатие core/access, core/operations и MCP core/tools",
+      "wave": "W1",
+      "dependsOn": ["P02"],
+      "after": "P02",
+      "feeds": "P04",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P03): ",
+      "readMap": [
+        "specs/contracts/K03-execution-context-tenancy-and-octane.md",
+        "specs/contracts/K04-identity-azguard-and-host-security.md",
+        "specs/contracts/K05-operations-idempotency-and-mcp.md",
+        "specs/classes/02-core-context-access-ops-tools.md",
+        "specs/ddl/01-core-access-tenant-control.md",
+        "journeys/J07-operations-api-idempotency-and-mcp.md",
+        "golden-vectors/execution-context.json",
+        "golden-vectors/operation-and-mcp.json",
+        "specs/upstream-requests/UR-02-azguard.md"
+      ],
+      "writeSet": [
+        "core/core/**",
+        "core/access/**",
+        "core/operations/**",
+        "core/tools/**",
+        "core/custom-fields/**",
+        "core/intl/**",
+        "core/search/**",
+        "core/search-meilisearch/**",
+        "core/notifications/**",
+        "core/webhooks/**",
+        "core/import-export/**",
+        "core/scheduler/**",
+        "core/workflow/**",
+        "config/corex-context.php",
+        "packages/sites/**",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/Core/**",
+        "tests/Feature/Core/**",
+        "tests/Feature/Access/**",
+        "tests/Feature/Operations/**",
+        "tests/Feature/Tools/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test \"$(find core/access/src -name '*.php' | wc -l)\" -le 22",
+        "test -f config/corex-context.php",
+        "! grep -rn \"AuthenticatedOperationContext\\|isAdminBypass\\|overrideAccess\\|MatrixPanel\" core/"
+      ],
+      "criteria": {
+        "S": "extra/vendors/* не тронут, core/tenancy не грузится в single_site/multi_site",
+        "P": "ExecutionContext, сжатый core/access (<=22 ф.), core/operations, MCP core/tools",
+        "N": "IdempotencyDraft09Test, McpAiSecurityTest, AuditDualIdentityTest, OctaneContextLeakTest зелёные",
+        "X": "0 упоминаний AuthenticatedOperationContext/isAdminBypass/overrideAccess/MatrixPanel в core/",
+        "B": "git revert + пересоздание тестовой БД PG 17 чисто откатывает фазу",
+        "I": "J07, vendor-verify, qa, pg завершаются с exit 0"
+      },
+      "extraHandoffChecks": {
+        "coreAccessFileCount": { "op": "<=", "value": 22 },
+        "j07Passed": { "op": "==", "value": true }
+      }
+    },
+    "P04": {
+      "title": "packages/site, bootstrapper/, trust, setup, system и распил delivery/installer/profiles",
+      "wave": "W2",
+      "dependsOn": ["P03"],
+      "after": "P03",
+      "feeds": "P05",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P04): ",
+      "readMap": [
+        "specs/contracts/K04-identity-azguard-and-host-security.md",
+        "specs/contracts/K10-stage1-trust-recovery-and-migrate.md",
+        "specs/ddl/02-site-trust-setup-system.md",
+        "specs/classes/03-site-trust-setup-system.md",
+        "journeys/J01-stage1-install-and-editions.md",
+        "golden-vectors/recovery-and-sitebundle.json"
+      ],
+      "writeSet": [
+        "bootstrapper/**",
+        "packages/site/**",
+        "packages/trust/**",
+        "packages/setup/**",
+        "packages/system/**",
+        "packages/delivery/**",
+        "packages/sites/**",
+        "packages/content/**",
+        "packages/extensions/**",
+        "packages/studio-pickup/**",
+        "packages/storefront/**",
+        "installer/**",
+        "profiles/**",
+        "editions/**",
+        "config/platform/**",
+        "config/trustedproxy.php",
+        "extra/sources.json",
+        "app/Compat/LegacySites/**",
+        "app/Bridge/**",
+        "app/Publication/**",
+        "tools/release/**",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "Makefile",
+        "tests/Arch/**",
+        "tests/Unit/Installer/**",
+        "tests/Unit/Sites/**",
+        "tests/Unit/Trust/**",
+        "tests/Unit/Site/**",
+        "tests/Unit/Setup/**",
+        "tests/Unit/System/**",
+        "tests/Feature/Delivery/**",
+        "tests/Feature/Sites/**",
+        "tests/Feature/Site/**",
+        "tests/Feature/Trust/**",
+        "tests/Feature/Setup/**",
+        "tests/Feature/System/**",
+        "tests/Acceptance/Bootstrap/**",
+        "tests/Acceptance/Journey/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d packages/delivery && test ! -d installer && test ! -d profiles && test ! -d packages/sites",
+        "test -d bootstrapper && test -d packages/site && test -d packages/trust && test -d packages/setup && test -d packages/system && test -d editions",
+        "! grep -rn \"FlexCMS\\\\\\\\Delivery\\\\\\\\\" core/ packages/ app/",
+        "! grep -rn \"profiles/\" tools/release/ Makefile"
+      ],
+      "criteria": {
+        "S": "packages/delivery, installer, profiles, packages/sites удалены; extra/vendors не тронут",
+        "P": "bootstrapper, site, trust, setup, system, editions, config/platform и tools/release работают",
+        "N": "StageOneZeroDepArchTest, HostHeaderInjectionTest, IndependentControlClusterTest, LeftoverSetupDoctorTest зелёные",
+        "X": "0 FlexCMS\\Delivery\\ и 0 profiles/ в tools/release/ и Makefile",
+        "B": "git revert чисто откатывает фазу",
+        "I": "app/Compat/LegacySites изолирован; J01, vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "legacyDirsRemoved": { "op": ">=", "value": 4 },
+        "j01Passed": { "op": "==", "value": true }
+      }
+    },
+    "P05": {
+      "title": "Единая вертикаль Media/DAM (Vaulter -> core/media -> packages/media)",
+      "wave": "W2",
+      "dependsOn": ["P03"],
+      "after": "P04",
+      "feeds": "P06",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3000,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P05): ",
+      "readMap": [
+        "specs/contracts/K06-media-dam-delivery-and-svg-security.md",
+        "specs/ddl/03-media-dam.md",
+        "specs/classes/04-media-dam.md",
+        "journeys/J05-media-dam-isolation-svg-and-revoke.md",
+        "golden-vectors/media-asset-and-tombstone.json",
+        "specs/upstream-requests/UR-03-vaulter.md"
+      ],
+      "writeSet": [
+        "core/media/**",
+        "packages/media/**",
+        "packages/media-publication/**",
+        "packages/content/src/Editing/MediaPickerController.php",
+        "packages/publication/**",
+        "app/Providers/PublicationBindings.php",
+        "app/Publication/ActiveImageUses.php",
+        "app/Publication/PreparePageImages.php",
+        "app/Publication/media-restrictions.php",
+        "docs/deploy/nginx-media.conf",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/MediaPublication/**",
+        "tests/Unit/Media/**",
+        "tests/Feature/GrantedDerivativeTest.php",
+        "tests/Feature/Media/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d packages/media-publication",
+        "test ! -f app/Publication/ActiveImageUses.php && test ! -f app/Publication/PreparePageImages.php && test ! -f app/Publication/media-restrictions.php",
+        "test -d packages/media && test -f docs/deploy/nginx-media.conf",
+        "! grep -rn \"media-publication\\|MediaPublication\\|ReadGrantedImage\\|GrantRef\" core/ packages/ app/ composer.json"
+      ],
+      "criteria": {
+        "S": "packages/media-publication и 3 медиа-файла app/Publication удалены; vaulter не тронут",
+        "P": "core/media DAM (med_tombstones) и packages/media + nginx-media.conf готовы",
+        "N": "MediaSecurityUploadTest и MediaIsolationAndRevokeTest ловят XXE, pixel-bomb и утечки",
+        "X": "0 ссылок на media-publication/ReadGrantedImage/GrantRef",
+        "B": "git revert чисто откатывает фазу",
+        "I": "Arch-тесты обновлены; J05, vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "mediaPublicationRemoved": { "op": "==", "value": true },
+        "j05Passed": { "op": "==", "value": true }
+      }
+    },
+    "P06": {
+      "title": "packages/content, Blueprints (из studio-pickup), packages/blocks и packages/render",
+      "wave": "W2",
+      "dependsOn": ["P04", "P05"],
+      "after": "P05",
+      "feeds": "P07",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3000,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P06): ",
+      "readMap": [
+        "specs/contracts/K07-content-blueprints-publication-and-render.md",
+        "specs/ddl/04-content-blueprints-publication.md",
+        "specs/classes/05-content-blueprints-pub-render.md",
+        "journeys/J04-render-themes-studio-and-blocks.md",
+        "golden-vectors/document-and-release.json"
+      ],
+      "writeSet": [
+        "packages/content/**",
+        "packages/blocks/**",
+        "packages/render/**",
+        "packages/publication/**",
+        "packages/studio-pickup/**",
+        "examples/studio-pickup-demo/**",
+        "studio/**",
+        "tools/schema/**",
+        "tools/qa/check-blade-templates.php",
+        "app/Publication/StudioPoints.php",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/Content/**",
+        "tests/Unit/Render/**",
+        "tests/Feature/DistrictUpgradeTest.php",
+        "tests/Feature/PickupBackfillTest.php",
+        "tests/Feature/Content/**",
+        "tests/Feature/Render/**",
+        "tests/Feature/Blocks/**",
+        "tests/Feature/Templates/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d packages/studio-pickup && test ! -d tools/schema",
+        "test -d packages/blocks && test -d examples/studio-pickup-demo && test -d studio",
+        "! grep -rn \"FlexCMS\\\\\\\\SchemaTool\\|Studio\\\\\\\\Pickup\" core/ packages/ app/"
+      ],
+      "criteria": {
+        "S": "packages/studio-pickup и tools/schema удалены; extra/vendors не тронут",
+        "P": "Blueprints в packages/content, 16 блоков в packages/blocks, Render и blade:check на studio/",
+        "N": "BlueprintAstVerifierTest отклоняет eval(), устаревший baseDigest и web-DDL",
+        "X": "0 ссылок на FlexCMS\\SchemaTool и Studio\\Pickup в prod-коде",
+        "B": "git revert чисто откатывает фазу",
+        "I": "J04 (15/15, 0 JS, catalogScans=0), vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "blockCount": { "op": "==", "value": 16 },
+        "j04Passed": { "op": "==", "value": true }
+      }
+    },
+    "P07": {
+      "title": "packages/publication (Draft -> Revision -> Release, pub_routes 1536B NFC и SEO)",
+      "wave": "W2",
+      "dependsOn": ["P06"],
+      "after": "P06",
+      "feeds": "P08",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3000,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P07): ",
+      "readMap": [
+        "specs/contracts/K07-content-blueprints-publication-and-render.md",
+        "specs/ddl/04-content-blueprints-publication.md",
+        "specs/classes/05-content-blueprints-pub-render.md",
+        "journeys/J02-authoring-blueprints-and-publish.md",
+        "journeys/J03-shared-sections-visual-editor-and-octane.md",
+        "golden-vectors/document-and-release.json"
+      ],
+      "writeSet": [
+        "packages/publication/**",
+        "packages/forms/**",
+        "packages/storefront/**",
+        "app/Publication/**",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/Publication/**",
+        "tests/Feature/Publication/**",
+        "tests/Feature/PublishGenerationTest.php",
+        "tests/Feature/PublicationRaceTest.php",
+        "tests/Feature/OperationParityTest.php"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "! grep -rn \"pub_generations\\|pub_heads\\|FlexCMS\\\\\\\\Sites\\\\\\\\\" packages/publication/"
+      ],
+      "criteria": {
+        "S": "writeSet соблюдён, структура app/Publication сохранена до P09",
+        "P": "Draft -> Revision -> Release (pub_releases, pub_release_heads, pub_routes 1536B NFC)",
+        "N": "RedirectDeferredTriggerTest, RouteKeyBoundAndLocaleTest, ImpactNoHistoricalLeakTest зелёные",
+        "X": "0 pub_generations/pub_heads/FlexCMS\\Sites\\ в packages/publication/",
+        "B": "git revert чисто откатывает фазу",
+        "I": "J02, ChannelParityTest, vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "j02Passed": { "op": "==", "value": true },
+        "legacyGenerationRefsRemaining": { "op": "==", "value": 0 }
+      }
+    },
+    "P08": {
+      "title": "Модули packages/extensions и packages/forms",
+      "wave": "W3",
+      "dependsOn": ["P04", "P07"],
+      "after": "P07",
+      "feeds": "P09",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "medium",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (Medium)"
+        }
+      },
+      "timeoutSeconds": 2400,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P08): ",
+      "readMap": [
+        "specs/contracts/K02-module-sdk-compilation-and-locks.md",
+        "specs/contracts/K05-operations-idempotency-and-mcp.md",
+        "specs/ddl/05-store-extensions-forms-chat.md",
+        "specs/classes/07-store-extensions-forms-chat-migrate.md",
+        "journeys/J09-extensions-forms-and-chat.md"
+      ],
+      "writeSet": [
+        "packages/extensions/**",
+        "packages/forms/**",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/Extensions/**",
+        "tests/Unit/Forms/**",
+        "tests/Feature/Extensions/**",
+        "tests/Feature/Forms/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test -f packages/extensions/src/ExtensionsModule.php",
+        "! grep -rn \"FlexCMS\\\\\\\\Sites\\\\\\\\\\|EditorialAccess\\|PublicFormSubmissionGate\" packages/extensions/ packages/forms/"
+      ],
+      "criteria": {
+        "S": "writeSet соблюдён, app/Bridge и app/Publication не тронуты",
+        "P": "ExtensionsModule и compact packages/forms (operations + notifications + webhooks + scheduler)",
+        "N": "ExtensionLeaseCasTest, ExtensionPendingUniqueTest, ExtensionDataNoDdlTest, FormIdempotencyAndRetentionTest зелёные",
+        "X": "0 FlexCMS\\Sites\\, EditorialAccess, PublicFormSubmissionGate в extensions и forms",
+        "B": "git revert чисто откатывает фазу",
+        "I": "J09 (extensions+forms), vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "legacySitesRefsRemainingInP08": { "op": "==", "value": 0 }
+      }
+    },
+    "P09": {
+      "title": "Единый Filament 5 /admin, AzGuardPlugin::enforce(true) и ликвидация app/Bridge/",
+      "wave": "W3",
+      "dependsOn": ["P07", "P08"],
+      "after": "P08",
+      "feeds": "P10",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P09): ",
+      "readMap": [
+        "ADMIN-UX-MAP.md",
+        "specs/contracts/K04-identity-azguard-and-host-security.md",
+        "specs/contracts/K08-admin-filament5-ux-and-safety.md",
+        "specs/classes/06-admin-filament-azguard.md",
+        "journeys/J03-shared-sections-visual-editor-and-octane.md",
+        "journeys/J06-azguard-admin-rbac-and-isolation.md"
+      ],
+      "writeSet": [
+        "core/panels/**",
+        "app/Providers/Filament/AdminPanelProvider.php",
+        "app/Providers/PublicationBindings.php",
+        "app/Filament/**",
+        "app/Bridge/**",
+        "app/Publication/**",
+        "app/Compat/LegacySites/**",
+        "bootstrap/app.php",
+        "bootstrap/providers.php",
+        "packages/site/**",
+        "packages/content/**",
+        "packages/publication/**",
+        "packages/media/**",
+        "packages/forms/**",
+        "packages/extensions/**",
+        "packages/system/**",
+        "tools/qa/check-blade-templates.php",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Feature/Filament/**",
+        "tests/Feature/Templates/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d app/Bridge && test ! -d app/Publication && test ! -f app/Providers/PublicationBindings.php",
+        "! grep -rn \"AdminPanelPluginRegistry\\|CmsFilamentSurfaceGate\\|EditorsPage\\|enforce(false)\" core/ packages/ app/"
+      ],
+      "criteria": {
+        "S": "app/Bridge, app/Publication, PublicationBindings удалены; extra/vendors не тронут",
+        "P": "PackmanFilamentPlugin + AzGuardPlugin оба enforce(true) + alias packman.panel на /admin",
+        "N": "AzGuardSurfaceTraitArchTest, VisualEditorBladeGuardTest, RevocationDuringOpenTabTest, MediaPickerSecurityTest зелёные",
+        "X": "0 AdminPanelPluginRegistry/CmsFilamentSurfaceGate/EditorsPage/enforce(false)",
+        "B": "git revert чисто откатывает фазу",
+        "I": "J03, J06, vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "enforceTrueVerified": { "op": "==", "value": true },
+        "bridgeRemoved": { "op": "==", "value": true },
+        "j03Passed": { "op": "==", "value": true },
+        "j06Passed": { "op": "==", "value": true }
+      }
+    },
+    "P10": {
+      "title": "products/store/* (0 FlexCMS\\* в core) и products/chat",
+      "wave": "W3",
+      "dependsOn": ["P09"],
+      "after": "P09",
+      "feeds": "P11",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P10): ",
+      "readMap": [
+        "specs/contracts/K09-flexstore-checkout-and-signed-outbox.md",
+        "specs/ddl/05-store-extensions-forms-chat.md",
+        "specs/classes/07-store-extensions-forms-chat-migrate.md",
+        "journeys/J08-flexstore-checkout-races-and-outbox.md",
+        "journeys/J09-extensions-forms-and-chat.md",
+        "golden-vectors/store-checkout-and-outbox.json",
+        "specs/upstream-requests/UR-04-commerz.md"
+      ],
+      "writeSet": [
+        "products/store/**",
+        "products/chat/**",
+        "examples/store-demo/**",
+        "packages/storefront/**",
+        "packages/chat/**",
+        "core/chat/**",
+        "app/Compat/LegacySites/**",
+        "tools/qa/check-blade-templates.php",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Unit/Storefront/**",
+        "tests/Unit/Store/**",
+        "tests/Unit/Chat/**",
+        "tests/Acceptance/P6/**",
+        "tests/Feature/Store/**",
+        "tests/Feature/Chat/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test ! -d packages/storefront && test ! -d packages/chat && test ! -d core/chat && test ! -d app/Compat/LegacySites",
+        "test -d products/store/core && test -d products/store/cms-bridge && test -d products/chat && test -d examples/store-demo",
+        "! grep -rn \"FlexCMS\\\\\\\\Sites\\\\\\\\\\|FlexStore\\\\\\\\Storefront\\\\\\\\\" core/ packages/ products/ app/"
+      ],
+      "criteria": {
+        "S": "packages/storefront, packages/chat, core/chat, app/Compat/LegacySites удалены; extra/vendors не тронут",
+        "P": "products/store/core (0 FlexCMS\\*), cms-bridge, 4 аддона, products/chat (3 бага фикс + ChatomMigrationResolver)",
+        "N": "ConfirmedCheckoutRacesTest, TwinPointAndSilentRemapTest, OutboxSignedExchangeTest, ChatAuditFixesTest зелёные",
+        "X": "0 FlexCMS\\Sites\\ и 0 FlexStore\\Storefront\\ во всём репо",
+        "B": "git revert чисто откатывает фазу",
+        "I": "J08, J09, vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "storeCoreFlexCmsImports": { "op": "==", "value": 0 },
+        "chatBugsFixed": { "op": "==", "value": 3 },
+        "j08Passed": { "op": "==", "value": true },
+        "j09Passed": { "op": "==", "value": true }
+      }
+    },
+    "P11": {
+      "title": "packages/migrate (SiteBundle v2, WP/Bitrix/1C) и полный PITR-трек J10",
+      "wave": "W4",
+      "dependsOn": ["P07", "P10"],
+      "after": "P10",
+      "feeds": "P12",
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P11): ",
+      "readMap": [
+        "specs/contracts/K10-stage1-trust-recovery-and-migrate.md",
+        "specs/ddl/05-store-extensions-forms-chat.md",
+        "specs/ddl/02-site-trust-setup-system.md",
+        "specs/classes/07-store-extensions-forms-chat-migrate.md",
+        "journeys/J10-rollback-pitr-recovery-and-migrate.md",
+        "golden-vectors/recovery-and-sitebundle.json"
+      ],
+      "writeSet": [
+        "packages/migrate/**",
+        "composer.json",
+        "composer.lock",
+        "phpunit.xml",
+        "phpstan.neon",
+        "rector.php",
+        "pint.json",
+        "composer-dependency-analyser.php",
+        "tests/Arch/**",
+        "tests/Acceptance/Recovery/**",
+        "tests/Feature/Migrate/**"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "test -d packages/migrate",
+        "! grep -rn \"core/import-export\\|CoreX\\\\\\\\ImportExport\" packages/migrate/"
+      ],
+      "criteria": {
+        "S": "writeSet соблюдён, extra/vendors и core/import-export не тронуты",
+        "P": "packages/migrate (SiteBundle v2 + WP/Bitrix/1C) и тесты J8-A/J8-B на 2 кластерах PG 17",
+        "N": "StaleEpochAndWalGapTest и MissingIntentPhaseTest подтверждают отказ без авто-POST",
+        "X": "0 ссылок на CoreX\\ImportExport в packages/migrate/",
+        "B": "git revert чисто откатывает фазу (аддитивна)",
+        "I": "J10 (rto<=1800s, writePause<=120s), vendor-verify, qa, pg зелёные"
+      },
+      "extraHandoffChecks": {
+        "rtoSeconds": { "op": "<=", "value": 1800 },
+        "writePauseSeconds": { "op": "<=", "value": 120 },
+        "j10Passed": { "op": "==", "value": true }
+      }
+    },
+    "P12": {
+      "title": "Финальная сборка 4 editions/, нулевой allowlist и приёмка J01-J10",
+      "wave": "W4",
+      "dependsOn": ["P09", "P11"],
+      "after": "P11",
+      "feeds": null,
+      "executor": {
+        "engine": "agy",
+        "model": "gemini-pro-orchestrator-neon",
+        "effort": "high",
+        "orchestrator": {
+          "planner": "Gemini Neon (High)",
+          "executor": "Gemini Helium (High)"
+        }
+      },
+      "timeoutSeconds": 3600,
+      "stallSeconds": 900,
+      "vendorReadOnlyMode": "strict-readonly",
+      "commitPrefix": "feat(vnext/P12): ",
+      "readMap": [
+        "specs/contracts/K01-monorepo-editions-and-arch-guards.md",
+        "adr/ADR-012-15-forbidden-cms-antipatterns-and-ci-guards.md",
+        "specs/upstream-requests/README.md",
+        "journeys/README.md"
+      ],
+      "writeSet": [
+        "editions/**",
+        "config/platform/**",
+        "tools/release/**",
+        "tests/Arch/**",
+        "tests/Acceptance/**",
+        "Makefile",
+        "docs/release-checklist.md",
+        "phpunit.xml",
+        "phpstan.neon",
+        "composer-dependency-analyser.php"
+      ],
+      "qaSuites": ["vendor-verify", "qa", "pg"],
+      "acceptanceCommands": [
+        "for d in extra/corex tools/schema installer profiles packages/delivery packages/sites packages/media-publication packages/studio-pickup packages/storefront packages/chat core/chat app/Bridge app/Publication app/Compat/LegacySites; do test ! -d \"$d\" || { echo \"LEFTOVER: $d\"; exit 1; }; done",
+        "test -f docs/release-checklist.md"
+      ],
+      "criteria": {
+        "S": "все 14 legacy-каталогов удалены, extra/vendors строго read-only",
+        "P": "4 editions/ собираются детерминированно без examples/* и dev-пакетов; release-checklist готов",
+        "N": "EditionIsolationTest, ZeroLegacyDirectoriesTest, ZeroArchAllowlistTest зелёные",
+        "X": "10/10 маршрутов J01-J10 пройдены и записаны в acceptance-report.json",
+        "B": "откат ветки/тега проверен, git status чист",
+        "I": "vendor-verify, qa, pg, release-check завершаются с exit 0"
+      },
+      "extraHandoffChecks": {
+        "legacyDirsRemaining": { "op": "==", "value": 0 },
+        "editionsBuilt": { "op": "==", "value": 4 },
+        "journeysPassed": { "op": "==", "value": 10 }
+      }
+    }
+  }
+}

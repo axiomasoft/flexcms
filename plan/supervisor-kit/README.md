@@ -1,5 +1,16 @@
 # Супервизор FlexCMS
 
+**vNext (`P01`–`P12`, 12 последовательных агентов)** · [Инструкция запуска](../platform-architecture/target/VNEXT-EXECUTION-PROMPT.md) · [Аудит плана](../platform-architecture/target/AUDIT-REPORT.md) · [Очередь](../platform-architecture/target/operations.vnext.json) · [Роли vNext](roles-vnext.md)
+
+Для запуска целевой пересборки `P01`–`P12` использовать [vnext_runner.py](vnext_runner.py), [vnext.py](vnext.py), [vnext_agents.py](vnext_agents.py) (по умолчанию `agy` Orchestrator: `gemini-pro-orchestrator-neon`, planner `Gemini Neon (High)` + executor `Gemini Helium (High/Medium)`) и Docker-раннер [vnext-run-qa.sh](vnext-run-qa.sh) (`flexcms-t01:p1`, PHP 8.5.13 + PG 17). Проверка без запуска:
+
+```sh
+python3 -B plan/supervisor-kit/vnext.py check
+python3 -B plan/supervisor-kit/vnext.py preflight
+python3 -B plan/supervisor-kit/test_vnext.py -v
+python3 -B plan/supervisor-kit/vnext_runner.py --dry-run
+```
+
 **W2** · [Цель и команды Neon Low](../product-launch/WAVE2-EXECUTION-PROMPT.md) · [Очередь и 13 групп ревью](../product-launch/wave2/WAVE2-ORCHESTRATOR-AND-ROSTER.md) · [Роли](roles-w2.md)
 
 Для второй волны использовать [w2.py](w2.py) и [agents.py](agents.py). Первый хранит события и строит очередь, второй запускает роль и показывает живые процессы и результаты. Для проверки без выдачи выполнить `python3 -B plan/supervisor-kit/w2.py check` и `python3 -B plan/supervisor-kit/test_w2.py`. Ниже описана W1. Для W2 из неё нужны только пороги диска и inode.
