@@ -11,7 +11,9 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Laravel\DatabaseScopeControl;
-use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
+use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
+use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
+use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
 use FlexCMS\Content\ContentModule;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -57,8 +59,6 @@ use Packman\Schema\Contracts\Migration\ModuleMigrationBoundary;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Contracts\Migration\SchemaSets;
 use RuntimeException;
-use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 if (! class_exists(ContentModule::class)) {
     require_once dirname(__DIR__, 3).'/tools/release/LocalAutoload.php';
@@ -403,7 +403,7 @@ abstract class ContentTestCase extends TestCase
             ),
             new BlockPackageSource(
                 ModuleManifest::make('studio/pickup')->components([PickupDefinition::class]),
-                $this->repoRoot.'/packages/studio-pickup',
+                $this->repoRoot.'/examples/studio-pickup-demo',
                 'Studio\\Pickup\\Blocks\\',
             ),
         ];
@@ -422,11 +422,11 @@ abstract class ContentTestCase extends TestCase
                 $this->repoRoot.'/themes/showcase',
             ],
             projects: [
-                's1' => $this->repoRoot.'/projects/s1',
+                's1' => $this->repoRoot.'/studio/s1',
             ],
             allowedRoots: [
                 $this->repoRoot.'/packages/content',
-                $this->repoRoot.'/packages/studio-pickup',
+                $this->repoRoot.'/examples/studio-pickup-demo',
                 $this->repoRoot.'/themes',
                 $this->repoRoot.'/projects',
             ],
@@ -486,7 +486,7 @@ abstract class ContentTestCase extends TestCase
     protected function makePickupSnapshotFixture(SiteScope $scope): RecordSnapshot
     {
         $raw = json_decode(
-            (string) file_get_contents($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json'),
+            (string) file_get_contents($this->repoRoot.'/examples/studio-pickup-demo/tests/Fixtures/v1/snapshot-r7.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

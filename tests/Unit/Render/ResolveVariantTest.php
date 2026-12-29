@@ -12,20 +12,20 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ResolveVariant::class)]
 final class ResolveVariantTest extends TestCase
 {
-    public function test_follows_project_theme_parent_package_priority_order(): void
+    public function test_follows_studio_theme_parent_package_priority_order(): void
     {
         $resolver = new ResolveVariant;
         $layers = [
-            'project' => ['hero' => ['viewContract' => 2, 'assetsReady' => true, 'path' => 'project.hero']],
+            'studio' => ['hero' => ['viewContract' => 2, 'assetsReady' => true, 'path' => 'studio.hero']],
             'theme' => ['hero' => ['viewContract' => 2, 'assetsReady' => true, 'path' => 'theme.hero']],
             'parent' => ['hero' => ['viewContract' => 2, 'assetsReady' => true, 'path' => 'parent.hero']],
             'package' => ['hero' => ['viewContract' => 2, 'assetsReady' => true, 'path' => 'package.hero']],
         ];
 
         $res = $resolver->handle($layers, ['hero' => false], 2, 'hero');
-        self::assertSame(['layer' => 'project', 'variant' => 'hero', 'view' => 'project.hero', 'fallback' => false], $res);
+        self::assertSame(['layer' => 'studio', 'variant' => 'hero', 'view' => 'studio.hero', 'fallback' => false], $res);
 
-        unset($layers['project']);
+        unset($layers['studio']);
         self::assertSame('theme', $resolver->handle($layers, ['hero' => false], 2, 'hero')['layer']);
 
         unset($layers['theme']);
@@ -33,6 +33,21 @@ final class ResolveVariantTest extends TestCase
 
         unset($layers['parent']);
         self::assertSame('package', $resolver->handle($layers, ['hero' => false], 2, 'hero')['layer']);
+    }
+
+    public function test_exact_variant_in_package_beats_local_default_fallback(): void
+    {
+        $resolver = new ResolveVariant;
+        $layers = [
+            'studio' => ['default' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'studio.default']],
+            'package' => ['compact' => ['viewContract' => 1, 'assetsReady' => true, 'path' => 'pkg.compact']],
+        ];
+
+        $res = $resolver->handle($layers, ['compact' => true, 'default' => false], 1, 'compact');
+        self::assertSame('package', $res['layer']);
+        self::assertSame('compact', $res['variant']);
+        self::assertFalse($res['fallback']);
+        self::assertSame('pkg.compact', $res['view']);
     }
 
     public function test_falls_back_to_default_only_when_allowed(): void

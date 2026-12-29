@@ -58,7 +58,7 @@ final readonly class SiteBundleImporter
                     $body = match ($kind) {
                         NodeKind::Page => PageBody::fromArray($rawBody),
                         NodeKind::Menu => MenuBody::fromArray($rawBody),
-                        NodeKind::Section => SectionBody::fromArray($rawBody),
+                        NodeKind::Section, NodeKind::Global => SectionBody::fromArray($rawBody),
                     };
 
                     if (! $dryRun) {

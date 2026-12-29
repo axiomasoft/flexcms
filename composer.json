@@ -181,6 +181,7 @@
         "enshrined/svg-sanitize": "^1.1.1",
         "filament/filament": "^5.0",
         "flexcms/bootstrapper": "@dev",
+        "flexcms/blocks": "@dev",
         "flexcms/chat": "@dev",
         "flexcms/content": "@dev",
         "flexcms/extensions": "@dev",
@@ -201,7 +202,6 @@
         "packman/panels": "0.1.4",
         "packman/plugins": "0.1.4",
         "packman/schema": "0.1.4",
-        "studio/pickup": "@dev",
         "symfony/yaml": "^8.2",
         "tenant/core": "1.0.0",
         "tenant/laravel": "1.0.0",
@@ -233,7 +233,6 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
-            "FlexCMS\\SchemaTool\\": "tools/schema/",
             "FlexCMS\\Sites\\": "app/Compat/LegacySites/"
         },
         "files": [
@@ -244,9 +243,11 @@
         "psr-4": {
             "CoreX\\Intl\\": "core/intl/src/",
             "CoreX\\SearchMeilisearch\\": "core/search-meilisearch/src/",
+            "Examples\\PickupDemo\\": "examples/studio-pickup-demo/src/",
+            "Examples\\PickupDemo\\Blocks\\": "examples/studio-pickup-demo/blocks/",
+            "Examples\\PickupDemo\\LegacyV1\\": "examples/studio-pickup-demo/tests/Fixtures/v1-code/",
             "FlexCMS\\Bench\\": "bench/src/",
-            "Tests\\": "tests/",
-            "Studio\\Pickup\\LegacyV1\\": "packages/studio-pickup/tests/Fixtures/v1-code/"
+            "Tests\\": "tests/"
         },
         "files": [
             "tests/Unit/Trust/legacy_delivery_test_aliases.php"

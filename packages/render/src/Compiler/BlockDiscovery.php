@@ -187,6 +187,33 @@ final class BlockDiscovery
     }
 
     /**
+     * Returns validated studio/{site} roots in deterministic siteId order and registers their root aliases.
+     *
+     * @param  array<string, string>  $studio
+     * @return list<array{siteId: string, realRoot: string, rootAlias: string}>
+     */
+    public function discoverStudio(array $studio): array
+    {
+        $siteIds = array_keys($studio);
+        sort($siteIds, SORT_STRING);
+
+        $discovered = [];
+        foreach ($siteIds as $siteId) {
+            $studioRoot = PathGuard::assertAllowedRoot($studio[$siteId], $this->allowedRoots);
+            $rootAlias = 'studio:'.$siteId;
+            $this->rootMap[$rootAlias] = $studioRoot;
+
+            $discovered[] = [
+                'siteId' => $siteId,
+                'realRoot' => $studioRoot,
+                'rootAlias' => $rootAlias,
+            ];
+        }
+
+        return $discovered;
+    }
+
+    /**
      * Returns validated project roots in deterministic siteId order and registers their root aliases.
      *
      * @param  array<string, string>  $projects
@@ -194,23 +221,7 @@ final class BlockDiscovery
      */
     public function discoverProjects(array $projects): array
     {
-        $siteIds = array_keys($projects);
-        sort($siteIds, SORT_STRING);
-
-        $discovered = [];
-        foreach ($siteIds as $siteId) {
-            $projectRoot = PathGuard::assertAllowedRoot($projects[$siteId], $this->allowedRoots);
-            $rootAlias = 'project:'.$siteId;
-            $this->rootMap[$rootAlias] = $projectRoot;
-
-            $discovered[] = [
-                'siteId' => $siteId,
-                'realRoot' => $projectRoot,
-                'rootAlias' => $rootAlias,
-            ];
-        }
-
-        return $discovered;
+        return $this->discoverStudio($projects);
     }
 
     /**

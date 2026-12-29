@@ -44,7 +44,6 @@
             <directory>packages/storefront/tests/Feature</directory>
         </testsuite>
         <testsuite name="feature-studio">
-            <directory>packages/studio-pickup/tests/Feature</directory>
             <file>tests/Feature/DistrictUpgradeTest.php</file>
             <file>tests/Feature/PickupBackfillTest.php</file>
         </testsuite>
@@ -71,6 +70,9 @@
             <directory>tests/Feature/Setup</directory>
             <directory>tests/Feature/Media</directory>
             <directory>tests/Feature/System</directory>
+            <directory>tests/Feature/Content</directory>
+            <directory>tests/Feature/Blocks</directory>
+            <directory>tests/Feature/Render</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>

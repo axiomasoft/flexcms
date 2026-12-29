@@ -21,13 +21,13 @@ final class PackageDependencyArchTest extends TestCase
         'FlexCMS\\Setup\\' => 'setup',
         'FlexCMS\\System\\' => 'system',
         'FlexCMS\\Render\\' => 'render',
+        'FlexCMS\\Blocks\\' => 'blocks',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
         'FlexStore\\Storefront\\' => 'storefront',
-        'Studio\\Pickup\\' => 'studio-pickup',
         'FlexCMS\\Chat\\' => 'chat',
     ];
 
@@ -38,6 +38,7 @@ final class PackageDependencyArchTest extends TestCase
         'setup',
         'system',
         'render',
+        'blocks',
         'content',
         'publication',
         'media',
@@ -104,6 +105,7 @@ final class PackageDependencyArchTest extends TestCase
         $upwardAppViolations = [];
         $coreIsolationViolations = [];
         $extensionsToPublicationViolations = [];
+        $blocksIsolationViolations = [];
 
         $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
@@ -142,6 +144,14 @@ final class PackageDependencyArchTest extends TestCase
                         $extensionsToPublicationViolations[] = "{$rel}:{$line} -> {$fqcn}";
                     }
 
+                    if ($pkg === 'blocks') {
+                        foreach (['FlexCMS\\Publication\\', 'FlexCMS\\Content\\', 'FlexCMS\\Render\\', 'FlexStore\\', 'Commerz\\', 'FlexCMS\\Chat\\'] as $forbiddenBlockPrefix) {
+                            if (str_starts_with($fqcn, $forbiddenBlockPrefix)) {
+                                $blocksIsolationViolations[] = "{$rel}:{$line} -> {$fqcn}";
+                            }
+                        }
+                    }
+
                     $target = self::ownerOf($fqcn);
                     if ($target !== null && $target !== $pkg) {
                         $graph[$pkg][$target] = true;
@@ -153,6 +163,7 @@ final class PackageDependencyArchTest extends TestCase
         self::assertSame([], array_values(array_unique($upwardAppViolations)), 'Packages must not import upward App\\* classes.');
         self::assertSame([], array_values(array_unique($coreIsolationViolations)), 'CMS core packages must not import Storefront/Commerz/StudioPickup/Chat.');
         self::assertSame([], array_values(array_unique($extensionsToPublicationViolations)), 'Extensions package must not depend on Publication.');
+        self::assertSame([], array_values(array_unique($blocksIsolationViolations)), 'Blocks package must have zero dependencies on Publication, Content, Render, Storefront, Commerz, or Chat.');
 
         $cycles = self::findCycles($graph);
         self::assertSame([], $cycles, 'Package dependency graph must be acyclic: '.implode('; ', $cycles));

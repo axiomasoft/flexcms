@@ -26,7 +26,6 @@ final class TableOwnershipArchTest extends TestCase
         'frm_' => 'forms',
         'ext_' => 'extensions',
         'str_' => 'storefront',
-        'cst_' => 'studio-pickup',
         'cht_' => 'chat',
     ];
 

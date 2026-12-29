@@ -178,7 +178,7 @@ final class ConflictResolutionController
                 function () use ($page, $scope, $viewer, $authorizer, $rows, $mapper, $saveDraft, $impactPreview, $loadDraft, $bindingOf, $patch, $plan): ?DraftReceipt {
                     $this->assertConflictAccess($page, $scope, $viewer, $authorizer, $bindingOf);
                     if (($patch->operations[0]['op'] ?? null) === 'set_section_field') {
-                        DB::statement('LOCK TABLE cms_nodes, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
+                        DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts, cms_revisions IN SHARE ROW EXCLUSIVE MODE');
                     }
                     $rows->lockNode($scope, $page->nodeId);
                     $row = $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));

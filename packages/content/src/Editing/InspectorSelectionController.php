@@ -212,7 +212,7 @@ final class InspectorSelectionController
             app(SiteDataContext::class)->current(),
             function () use ($page, $scope, $viewer, $authorizer, $rows, $resolveSelection, $impactPreview, $saveDraft, $command, $activePreview): void {
                 if ($command['section'] !== null) {
-                    DB::statement('LOCK TABLE cms_nodes, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
+                    DB::statement('LOCK TABLE cms_documents, cms_document_variants, cms_drafts IN SHARE ROW EXCLUSIVE MODE');
                 }
                 $rows->lockNode($scope, $page->nodeId);
                 $rows->lockDraft($scope, new DocumentKey($scope, $page->nodeId, $page->locale));

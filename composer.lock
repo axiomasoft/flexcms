@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f69665f92ca2ef8589f2fffa7994c09d",
+    "content-hash": "c060329d190e8f9b2924f9dee03839ef",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4626,6 +4626,44 @@
             "published-time": "2026-12-18T12:04:14+00:00"
         },
         {
+            "name": "flexcms/blocks",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/blocks",
+                "reference": "8033c0d219be04cf667833ff49c63b3665850b67"
+            },
+            "require": {
+                "illuminate/support": "^13.0",
+                "packman/modules": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Blocks\\BlocksServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Blocks\\": [
+                        "src/",
+                        "blocks/"
+                    ]
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "FlexCMS 16 core content blocks (stateless, zero domain dependencies)",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/bootstrapper",
             "version": "dev-main",
             "dist": {
@@ -4713,14 +4751,14 @@
             "dist": {
                 "type": "path",
                 "url": "packages/content",
-                "reference": "b0bc7510e9c7f5164f6c8c3d6cf39bdc0360707e"
+                "reference": "8f64303cca8dbb06bea236ba376c70533ca75e2a"
             },
             "require": {
                 "corex/access": "^2.0",
                 "corex/core": "^2.0",
                 "filament/filament": "^5.0",
                 "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
+                "flexcms/site": "self.version",
                 "livewire/livewire": "^4.0",
                 "packman/core": "^0.1",
                 "packman/modules": "^0.1",
@@ -4737,8 +4775,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\Content\\": "src/",
-                    "FlexCMS\\Content\\Blocks\\": "blocks/"
+                    "FlexCMS\\Content\\": "src/"
                 }
             },
             "license": [
@@ -9417,53 +9454,6 @@
             ],
             "time": "2026-02-28T20:58:05+00:00",
             "published-time": "2026-02-28T20:59:27+00:00"
-        },
-        {
-            "name": "studio/pickup",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "packages/studio-pickup",
-                "reference": "f8d0196f8d4078bf71183774043ff505d582c605"
-            },
-            "require": {
-                "corex/core": "^2.0",
-                "flexcms/publication": "self.version",
-                "flexcms/render": "self.version",
-                "flexcms/sites": "self.version",
-                "packman/modules": "^0.1",
-                "packman/schema": "^0.1",
-                "php": ">=8.5 <8.7",
-                "symfony/yaml": "^8.2"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Studio\\Pickup\\PickupServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Studio\\Pickup\\": "src/",
-                    "Studio\\Pickup\\Blocks\\": "blocks/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Studio\\Pickup\\Tests\\": "tests/",
-                    "Studio\\Pickup\\LegacyV1\\": "tests/Fixtures/v1-code/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Studio pickup points schema, queries, and block module",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
         },
         {
             "name": "symfony/clock",
@@ -17312,6 +17302,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "flexcms/blocks": 20,
         "flexcms/bootstrapper": 20,
         "flexcms/chat": 20,
         "flexcms/content": 20,
@@ -17324,8 +17315,7 @@
         "flexcms/site": 20,
         "flexcms/system": 20,
         "flexcms/trust": 20,
-        "flexstore/storefront": 20,
-        "studio/pickup": 20
+        "flexstore/storefront": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

@@ -4,11 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Examples\PickupDemo\Commands\BackfillDistrict;
+use Examples\PickupDemo\Commands\DistrictBatch;
+use Examples\PickupDemo\Commands\MapDistrictDirectory;
+use Examples\PickupDemo\Exceptions\PickupDomainException;
+use Examples\PickupDemo\Internal\PointChange;
+use Examples\PickupDemo\Internal\PointRows;
+use Examples\PickupDemo\LegacyV1\LegacyPointV1Client;
+use Examples\PickupDemo\PickupModule;
+use Examples\PickupDemo\Queries\ListPickupPoints;
+use Examples\PickupDemo\Queries\PointSelection;
+use Examples\PickupDemo\Schema\PickupSchemaSets;
+use Examples\PickupDemo\Types\PickupPointType;
+use FlexCMS\Content\Blueprints\Compiler\CompileType;
+use FlexCMS\Content\Blueprints\Compiler\FormProposal;
+use FlexCMS\Content\Blueprints\Compiler\ProposalImporter;
+use FlexCMS\Content\Blueprints\Compiler\SchemaSnapshot;
+use FlexCMS\Content\Blueprints\Snapshots\HistoricalSnapshotLoader;
 use FlexCMS\Delivery\Schema\CompareSchema;
 use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Delivery\Schema\PlanSchema;
 use FlexCMS\Delivery\Schema\SchemaPolicy;
-use FlexCMS\SchemaTool\CompileType;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Database\Connection;
@@ -20,22 +36,6 @@ use Packman\Schema\Contracts\Migration\SchemaSets;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
 use Packman\Schema\Enums\SchemaScope;
-use Studio\Pickup\Commands\BackfillDistrict;
-use Studio\Pickup\Commands\DistrictBatch;
-use Studio\Pickup\Commands\MapDistrictDirectory;
-use Studio\Pickup\Exceptions\PickupDomainException;
-use Studio\Pickup\Internal\PointChange;
-use Studio\Pickup\Internal\PointRows;
-use Studio\Pickup\LegacyV1\LegacyPointV1Client;
-use Studio\Pickup\PickupModule;
-use Studio\Pickup\Queries\HistoricalSnapshotLoader;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PointSelection;
-use Studio\Pickup\Schema\FormProposal;
-use Studio\Pickup\Schema\PickupSchemaSets;
-use Studio\Pickup\Schema\ProposalImporter;
-use Studio\Pickup\Schema\SchemaSnapshot;
-use Studio\Pickup\Types\PickupPointType;
 use Tests\Feature\Pickup\PickupTestCase;
 
 require_once __DIR__.'/Pickup/PickupTestCase.php';
@@ -49,7 +49,7 @@ final class DistrictUpgradeTest extends PickupTestCase
     public function test_equivalent_plan(): void
     {
         $compiler = new CompileType;
-        $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/schema.lock.json');
+        $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/examples/studio-pickup-demo/tests/Fixtures/v1/schema.lock.json');
 
         $gitPlan = $compiler->handle(PickupPointType::describeV2(), $v1Lock);
         $formPlan = (new ProposalImporter($compiler))->handle(
@@ -308,7 +308,7 @@ final class DistrictUpgradeTest extends PickupTestCase
         $badDir = $this->workDir.'/bad-concurrently';
         mkdir($badDir, 0755, true);
         copy(
-            $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant/2026_12_15_810010_create_cst_pickup_tables.php',
+            $this->repoRoot.'/examples/studio-pickup-demo/database/migrations/tenant/2026_12_15_810010_create_cst_pickup_tables.php',
             $badDir.'/2026_12_15_810010_create_cst_pickup_tables.php',
         );
         file_put_contents($badDir.'/2026_12_15_810025_bad_concurrent_index.php', <<<'PHP'
@@ -413,10 +413,10 @@ PHP);
         $tamperedDir = $this->workDir.'/tampered-v2';
         mkdir($tamperedDir, 0755, true);
         copy(
-            $this->repoRoot.'/packages/studio-pickup/database/migrations/tenant/2026_12_15_810010_create_cst_pickup_tables.php',
+            $this->repoRoot.'/examples/studio-pickup-demo/database/migrations/tenant/2026_12_15_810010_create_cst_pickup_tables.php',
             $tamperedDir.'/2026_12_15_810010_create_cst_pickup_tables.php',
         );
-        $v2Content = (string) file_get_contents($this->repoRoot.'/packages/studio-pickup/database/migrations/tenant/2026_12_15_810020_add_cst_district.php');
+        $v2Content = (string) file_get_contents($this->repoRoot.'/examples/studio-pickup-demo/database/migrations/tenant/2026_12_15_810020_add_cst_district.php');
         file_put_contents($tamperedDir.'/2026_12_15_810020_add_cst_district.php', $v2Content."\n// tampered migration file\n");
 
         $tamperedApp = $this->bootIsolatedSchemaApp([
@@ -459,7 +459,7 @@ PHP);
     {
         $rows = new PointRows(app(DatabaseManager::class));
         $legacyV1 = new LegacyPointV1Client(app(DatabaseManager::class));
-        $fixturePath = $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json';
+        $fixturePath = $this->repoRoot.'/examples/studio-pickup-demo/tests/Fixtures/v1/snapshot-r7.json';
         $r7 = (new HistoricalSnapshotLoader(
             trustedSiteId: $this->siteA->siteId,
             trustedRevision: 'r7',

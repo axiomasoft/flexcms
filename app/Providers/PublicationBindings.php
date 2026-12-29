@@ -11,7 +11,6 @@ use App\Publication\ExtensionPublicationGuard;
 use App\Publication\HideExtension;
 use App\Publication\PublicationPanel;
 use App\Publication\PublishHome;
-use App\Publication\StudioPoints;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Editing\PrepareImages;
@@ -22,7 +21,6 @@ use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PublicationGuard;
-use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
@@ -33,9 +31,6 @@ use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
-use Studio\Pickup\Queries\ConfirmPointSnapshot;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PreparePointSnapshot;
 
 /**
  * Host composition root connecting CMS Publication to Media/DAM, Studio Pickup, and Extensions.
@@ -103,15 +98,6 @@ final class PublicationBindings extends ServiceProvider
                 blocks: $app->make(BlockRegistry::class),
             ));
             $this->app->tag(ExtensionPublicationGuard::class, PublicationGuard::class);
-        }
-
-        if (class_exists(PreparePointSnapshot::class) && class_exists(ConfirmPointSnapshot::class)) {
-            $this->app->scoped(StudioPoints::class, static fn (Application $app): StudioPoints => new StudioPoints(
-                preparePointSnapshot: $app->make(PreparePointSnapshot::class),
-                confirmPointSnapshot: $app->make(ConfirmPointSnapshot::class),
-                listPickupPoints: $app->make(ListPickupPoints::class),
-            ));
-            $this->app->scoped(SnapshotVerifier::class, static fn (Application $app): SnapshotVerifier => $app->make(StudioPoints::class));
         }
     }
 }

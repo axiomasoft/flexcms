@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use FlexCMS\Content\ContentModule;
+use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
@@ -13,7 +13,6 @@ use FlexCMS\Render\RenderModule;
 use FlexCMS\Render\Themes\BuildTokens;
 use FlexStore\Storefront\Blocks\OfferGrid\Definition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
-use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
 
 /**
  * Host CLI for compiling block definitions, theme layers, overrides, and Themeply CSS into a release bundle.
@@ -304,12 +303,11 @@ if (isset($opts['previous-cache']) && is_string($opts['previous-cache'])) {
     $prevAssetsDir = isset($opts['previous-assets-dir']) && is_string($opts['previous-assets-dir']) ? $opts['previous-assets-dir'] : ($outDir.'/public/assets');
     $prevSourceRoot = isset($opts['previous-source-root']) && is_string($opts['previous-source-root']) ? rtrim($opts['previous-source-root'], '/') : $sourceRoot;
     $prevRootMap = [
-        'pkg:flexcms/content' => $prevSourceRoot.'/packages/content',
+        'pkg:flexcms/blocks' => $prevSourceRoot.'/packages/blocks',
         ...($profile === 'store' ? ['pkg:flexstore/storefront' => $prevSourceRoot.'/packages/storefront'] : []),
-        'pkg:studio/pickup' => $prevSourceRoot.'/packages/studio-pickup',
         'theme:agency' => $prevSourceRoot.'/themes/agency',
         'theme:showcase' => $prevSourceRoot.'/themes/showcase',
-        'project:s1' => $prevSourceRoot.'/projects/s1',
+        'studio:s1' => $prevSourceRoot.'/studio/s1',
     ];
     try {
         $previousRegistry = BlockRegistry::fromCacheFile($prevCache, $prevRootMap, $prevBladeDir, $prevAssetsDir);
@@ -319,26 +317,19 @@ if (isset($opts['previous-cache']) && is_string($opts['previous-cache'])) {
     }
 }
 
-$textMediaDefFile = $sourceRoot.'/packages/content/blocks/TextMedia/Definition.php';
-$pickupDefFile = $sourceRoot.'/packages/studio-pickup/blocks/PickupPoints/Definition.php';
-if (! is_file($textMediaDefFile) || ! is_file($pickupDefFile)) {
+$textMediaDefFile = $sourceRoot.'/packages/blocks/blocks/TextMedia/Definition.php';
+if (! is_file($textMediaDefFile)) {
     fwrite(STDERR, "Missing host block definitions under source root {$sourceRoot}\n");
     exit(2);
 }
 require_once $textMediaDefFile;
-require_once $pickupDefFile;
 
 $renderModule = (new RenderModule)->manifest();
 $sources = [
     new BlockPackageSource(
-        (new ContentModule)->manifest(),
-        $sourceRoot.'/packages/content',
-        'FlexCMS\\Content\\Blocks\\',
-    ),
-    new BlockPackageSource(
-        ModuleManifest::make('studio/pickup')->title('Studio Pickup')->components([PickupDefinition::class]),
-        $sourceRoot.'/packages/studio-pickup',
-        'Studio\\Pickup\\Blocks\\',
+        (new BlocksModule)->manifest(),
+        $sourceRoot.'/packages/blocks',
+        'FlexCMS\\Blocks\\',
     ),
 ];
 
@@ -350,7 +341,7 @@ if ($profile === 'store') {
     );
 }
 
-$includeStudioProjects = ($profile === 'studio') && ($releaseId !== 'b1');
+$includeStudio = ($profile === 'studio') && ($releaseId !== 'b1') && is_dir($sourceRoot.'/studio/s1');
 
 $inputs = new ReleaseInputs(
     releaseId: $releaseId,
@@ -358,13 +349,12 @@ $inputs = new ReleaseInputs(
     profile: $profile,
     sources: $sources,
     themes: [$sourceRoot.'/themes/agency', $sourceRoot.'/themes/showcase'],
-    projects: $includeStudioProjects ? ['s1' => $sourceRoot.'/projects/s1'] : [],
+    projects: [],
     allowedRoots: [
-        $sourceRoot.'/packages/content',
-        $sourceRoot.'/packages/studio-pickup',
+        $sourceRoot.'/packages/blocks',
         ...($profile === 'store' ? [$sourceRoot.'/packages/storefront'] : []),
         $sourceRoot.'/themes',
-        $sourceRoot.'/projects',
+        $sourceRoot.'/studio',
     ],
     cacheFile: $cacheFile,
     bladeCacheDir: $outDir.'/storage/framework/views',
@@ -380,6 +370,7 @@ $inputs = new ReleaseInputs(
     ],
     previousRegistry: $previousRegistry,
     oldAssetsRequired: isset($opts['old-assets-required']),
+    studio: $includeStudio ? ['s1' => $sourceRoot.'/studio/s1'] : [],
 );
 
 try {

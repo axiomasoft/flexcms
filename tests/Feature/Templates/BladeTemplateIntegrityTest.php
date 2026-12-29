@@ -98,7 +98,7 @@ final class BladeTemplateIntegrityTest extends TestCase
         $patterns = [
             $root.'/packages/*/blocks/*/views/*.blade.php',
             $root.'/themes/*/blocks/*/*.blade.php',
-            $root.'/projects/*/blocks/*/*.blade.php',
+            $root.'/studio/*/blocks/*/*.blade.php',
         ];
         $templates = [];
         foreach ($patterns as $pattern) {

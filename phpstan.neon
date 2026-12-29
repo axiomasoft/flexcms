@@ -78,10 +78,11 @@ parameters:
         - core/webhooks/src/Internal/StandardWebhookVerifier.php
         - core/workflow/src/Approvals
         - bootstrapper/src
+        - packages/blocks/src
+        - packages/blocks/blocks
         - packages/chat/src
         - packages/chat/blocks
         - packages/content/src
-        - packages/content/blocks
         - packages/extensions/src
         - packages/extensions/blocks
         - packages/forms/src
@@ -93,20 +94,20 @@ parameters:
         - packages/site/src
         - packages/storefront/src
         - packages/storefront/blocks
-        - packages/studio-pickup/src
-        - packages/studio-pickup/blocks
         - packages/system/src
         - packages/trust/src
         - tools/release
-        - tools/schema
         - bench/src
         - tests/Arch
         - tests/Feature/Access
+        - tests/Feature/Blocks
+        - tests/Feature/Content
         - tests/Feature/Core
         - tests/Feature/Filament
         - tests/Feature/Media
         - tests/Feature/Modules
         - tests/Feature/Operations
+        - tests/Feature/Render
         - tests/Feature/Schema/SchemaGroupExecutorTest.php
         - tests/Feature/Schema/TransactionalDdlRollbackTest.php
         - tests/Feature/Setup
@@ -124,3 +125,4 @@ parameters:
         - '**/database/migrations/**'
         - '**/Fixtures/**'
         - '**/Generated/**'
+        - 'tests/Feature/Content/ContentTestCase.php'

@@ -12,6 +12,7 @@ final readonly class Placement
      * @param  array<string, mixed>  $overrides
      * @param  array<string, Slot>  $slots
      * @param  ?array<string, mixed>  $origin
+     * @param  ?array{kind: string, target: string}  $ref
      */
     public function __construct(
         public string $instance,
@@ -22,6 +23,7 @@ final readonly class Placement
         public array $overrides = [],
         public array $slots = [],
         public ?array $origin = null,
+        public ?array $ref = null,
     ) {
         if ($instance === '' || strlen($instance) > 96 || preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$/', $instance) !== 1) {
             throw new ContentException('invalid_instance', 422, "Invalid placement instance '{$instance}'.");
@@ -46,6 +48,7 @@ final readonly class Placement
             overrides: $overrides,
             slots: $this->slots,
             origin: $this->origin,
+            ref: $this->ref,
         );
     }
 
@@ -60,6 +63,7 @@ final readonly class Placement
             overrides: $this->overrides,
             slots: $this->slots,
             origin: $this->origin,
+            ref: $this->ref,
         );
     }
 
@@ -75,13 +79,14 @@ final readonly class Placement
             overrides: $this->overrides,
             slots: $slots,
             origin: $this->origin,
+            ref: $this->ref,
         );
     }
 
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $allowedKeys = ['instance', 'type', 'schemaVersion', 'variant', 'preset', 'overrides', 'slots', 'origin'];
+        $allowedKeys = ['instance', 'type', 'schemaVersion', 'variant', 'preset', 'overrides', 'slots', 'origin', 'ref'];
         foreach (array_keys($data) as $key) {
             if (! in_array($key, $allowedKeys, true)) {
                 throw new ContentException('unknown_field', 422, "Unknown placement property '{$key}'.");
@@ -118,6 +123,15 @@ final readonly class Placement
             $origin = StrictJsonDecoder::normalizeMap($data['origin'], 'invalid_origin', 'Placement origin must be an object or null.');
         }
 
+        $ref = null;
+        if (array_key_exists('ref', $data) && $data['ref'] !== null) {
+            $rawRef = StrictJsonDecoder::normalizeMap($data['ref'], 'invalid_ref', 'Placement ref must be an object or null.');
+            if (! is_string($rawRef['kind'] ?? null) || $rawRef['kind'] === '' || ! is_string($rawRef['target'] ?? null) || $rawRef['target'] === '') {
+                throw new ContentException('invalid_ref', 422, 'Placement ref requires non-empty string kind and target.');
+            }
+            $ref = ['kind' => $rawRef['kind'], 'target' => $rawRef['target']];
+        }
+
         return new self(
             instance: $data['instance'],
             type: $data['type'],
@@ -127,6 +141,7 @@ final readonly class Placement
             overrides: $overrides,
             slots: $slots,
             origin: $origin,
+            ref: $ref,
         );
     }
 
@@ -155,6 +170,9 @@ final readonly class Placement
         }
         if ($this->origin !== null) {
             $out['origin'] = $this->origin;
+        }
+        if ($this->ref !== null) {
+            $out['ref'] = $this->ref;
         }
 
         return $out;

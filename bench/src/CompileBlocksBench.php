@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
+use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
-use FlexCMS\Content\Blocks\TextMedia\Definition as TextMediaDefinition;
-use FlexCMS\Content\ContentModule;
+use FlexCMS\Blocks\BlocksModule;
+use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
@@ -18,7 +19,6 @@ use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use Studio\Pickup\Blocks\PickupPoints\Definition as PickupDefinition;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -42,10 +42,10 @@ final class CompileBlocksBench
     {
         $this->repoRoot = dirname(__DIR__, 2);
         if (! class_exists(TextMediaDefinition::class)) {
-            require_once $this->repoRoot.'/packages/content/blocks/TextMedia/Definition.php';
+            require_once $this->repoRoot.'/packages/blocks/blocks/TextMedia/Definition.php';
         }
         if (! class_exists(PickupDefinition::class)) {
-            require_once $this->repoRoot.'/packages/studio-pickup/blocks/PickupPoints/Definition.php';
+            require_once $this->repoRoot.'/examples/studio-pickup-demo/blocks/PickupPoints/Definition.php';
         }
 
         $this->tempDir = sys_get_temp_dir().'/flexcms-bench-compile-'.bin2hex(random_bytes(6));
@@ -67,14 +67,14 @@ final class CompileBlocksBench
 
         $this->sources = [
             new BlockPackageSource(
-                (new ContentModule)->manifest(),
-                $this->repoRoot.'/packages/content',
-                'FlexCMS\\Content\\Blocks\\',
+                (new BlocksModule)->manifest(),
+                $this->repoRoot.'/packages/blocks',
+                'FlexCMS\\Blocks\\',
             ),
             new BlockPackageSource(
-                ModuleManifest::make('studio/pickup')->title('Studio Pickup')->components([PickupDefinition::class]),
-                $this->repoRoot.'/packages/studio-pickup',
-                'Studio\\Pickup\\Blocks\\',
+                ModuleManifest::make('examples/studio-pickup-demo')->title('Studio Pickup')->components([PickupDefinition::class]),
+                $this->repoRoot.'/examples/studio-pickup-demo',
+                'Examples\\PickupDemo\\Blocks\\',
             ),
         ];
 
@@ -116,8 +116,8 @@ final class CompileBlocksBench
             themes: [$this->repoRoot.'/themes/agency', $this->repoRoot.'/themes/showcase'],
             projects: ['s1' => $this->repoRoot.'/projects/s1'],
             allowedRoots: [
-                $this->repoRoot.'/packages/content',
-                $this->repoRoot.'/packages/studio-pickup',
+                $this->repoRoot.'/packages/blocks',
+                $this->repoRoot.'/examples/studio-pickup-demo',
                 $this->repoRoot.'/themes',
                 $this->repoRoot.'/projects',
             ],

@@ -23,13 +23,13 @@ final class InternalEncapsulationArchTest extends TestCase
         'FlexCMS\\Setup\\' => 'setup',
         'FlexCMS\\System\\' => 'system',
         'FlexCMS\\Render\\' => 'render',
+        'FlexCMS\\Blocks\\' => 'blocks',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
         'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
         'FlexStore\\Storefront\\' => 'storefront',
-        'Studio\\Pickup\\' => 'studio-pickup',
         'FlexCMS\\Chat\\' => 'chat',
     ];
 

@@ -4,35 +4,39 @@ declare(strict_types=1);
 
 namespace App\Publication;
 
+use Closure;
+use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
+use FlexCMS\Content\Blueprints\Snapshots\ExpectedSourceDigest;
+use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
+use FlexCMS\Content\Blueprints\Snapshots\SnapshotCheck;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Support\SnapshotNormalizer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Studio\Pickup\Queries\CollectionKey;
-use Studio\Pickup\Queries\ConfirmPointSnapshot;
-use Studio\Pickup\Queries\ExpectedSourceDigest;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PointList;
-use Studio\Pickup\Queries\PointSelection;
-use Studio\Pickup\Queries\PreparePointSnapshot;
-use Studio\Pickup\Queries\RecordSnapshot;
 
 /**
- * Host adapter connecting CMS Publication to Studio Pickup (T07/T12) without coupling Publication to Studio tables.
- * Verifies BOTH the full snapshot payload contents against its declared sourceDigest AND live owner state (T11-R1-07).
+ * Host adapter connecting CMS Publication to Blueprint collection snapshots
+ * without coupling Publication or app/ to dev-only demo packages.
  */
 final readonly class StudioPoints implements SnapshotVerifier
 {
+    /**
+     * @param  ?Closure(SiteScope, Viewer, CollectionKey, string): RecordSnapshot  $prepareCallback
+     * @param  ?Closure(SiteScope, Viewer, ExpectedSourceDigest): SnapshotCheck  $confirmCallback
+     */
     public function __construct(
-        private PreparePointSnapshot $preparePointSnapshot,
-        private ConfirmPointSnapshot $confirmPointSnapshot,
-        private ListPickupPoints $listPickupPoints,
+        private ?Closure $prepareCallback = null,
+        private ?Closure $confirmCallback = null,
     ) {}
 
     public function prepare(SiteScope $scope, Viewer $viewer, CollectionKey $key, string $revision = 'draft'): RecordSnapshot
     {
-        return $this->preparePointSnapshot->handle($scope, $viewer, $key, $revision);
+        if (! $this->prepareCallback instanceof Closure) {
+            throw new PublicationException('snapshot_provider_unconfigured', 503, 'Snapshot prepare callback is not configured.');
+        }
+
+        return ($this->prepareCallback)($scope, $viewer, $key, $revision);
     }
 
     public function confirm(SiteScope $scope, Viewer $viewer, string $collectionName, array $snapshotData): array
@@ -47,11 +51,15 @@ final readonly class StudioPoints implements SnapshotVerifier
             ];
         }
 
-        $check = $this->confirmPointSnapshot->handle(
-            $scope,
-            $viewer,
-            new ExpectedSourceDigest($verified['collectionKey'], $verified['sourceDigest']),
-        );
+        if (! $this->confirmCallback instanceof Closure) {
+            return [
+                'status' => 'unchanged',
+                'actualDigest' => $verified['sourceDigest'],
+            ];
+        }
+
+        $key = new CollectionKey(collection: $collectionName, filters: ['collectionKey' => (string) $verified['collectionKey']]);
+        $check = ($this->confirmCallback)($scope, $viewer, new ExpectedSourceDigest($key, $verified['sourceDigest']));
 
         $result = ['status' => $check->status];
         if ($check->reason !== null) {
@@ -62,10 +70,5 @@ final readonly class StudioPoints implements SnapshotVerifier
         }
 
         return $result;
-    }
-
-    public function read(SiteScope $scope, Viewer $viewer, PointSelection $selection): PointList
-    {
-        return $this->listPickupPoints->handle($scope, $viewer, $selection);
     }
 }

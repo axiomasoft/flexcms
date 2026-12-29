@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use CoreX\Access\Contracts\AccessChecker;
+use FlexCMS\Content\Blueprints\BlueprintRepository;
+use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
+use FlexCMS\Content\Documents\DocumentManager;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
 use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Content\Editing\SaveDraft as EditingSaveDraft;
+use FlexCMS\Content\Editing\SealRevision as EditingSealRevision;
 use FlexCMS\Content\Filament\ContentFilamentPlugin;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
@@ -24,6 +30,7 @@ use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\Factory;
@@ -110,6 +117,23 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(Migration\SiteBundleExporter::class);
         $this->app->bind(Migration\SiteBundleImporter::class);
+
+        $this->app->singleton(CompileType::class, static fn (): CompileType => new CompileType);
+        $this->app->scoped(BlueprintRepository::class, static fn (Application $app): BlueprintRepository => new BlueprintRepository(
+            $app->make(ConnectionInterface::class),
+        ));
+        $this->app->scoped(DocumentManager::class, static fn (Application $app): DocumentManager => new DocumentManager(
+            $app->make(ConnectionInterface::class),
+        ));
+        $this->app->scoped(EditingSaveDraft::class, static fn (Application $app): EditingSaveDraft => new EditingSaveDraft(
+            $app->make(ConnectionInterface::class),
+            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+        ));
+        $this->app->scoped(EditingSealRevision::class, static fn (Application $app): EditingSealRevision => new EditingSealRevision(
+            $app->make(ConnectionInterface::class),
+            $app->make(CollectReferences::class),
+            $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+        ));
     }
 
     public function boot(): void

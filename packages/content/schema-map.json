@@ -15,8 +15,8 @@
             "migrationsPathRelative": "packages/content/database/migrations/tenant",
             "migrations": [
                 {
-                    "migration": "2026_12_16_000100_create_cms_content_tables",
-                    "sha256": "05e9421ad11fd4e9efcf7d5a8188ea1fd473e32f68cf37d7121ca2e3ebb10b60"
+                    "migration": "2026_12_30_000100_create_cms_content_tables",
+                    "sha256": "f77b6e29c4bd7596c708b4d235649a22857e5f2a719ff78800aa65b8649f20ea"
                 }
             ],
             "deltaDigest": "f268b9e244969cec3badde06426d48754bc14d51697cee496173924ba3d372fb",

@@ -33,10 +33,11 @@ return $config
         __DIR__.'/core/webhooks/src/Internal/WebhookCircuitBreaker.php',
         __DIR__.'/core/workflow/src/Approvals',
         __DIR__.'/bootstrapper/src',
+        __DIR__.'/packages/blocks/src',
+        __DIR__.'/packages/blocks/blocks',
         __DIR__.'/packages/chat/src',
         __DIR__.'/packages/chat/blocks',
         __DIR__.'/packages/content/src',
-        __DIR__.'/packages/content/blocks',
         __DIR__.'/packages/extensions/src',
         __DIR__.'/packages/extensions/blocks',
         __DIR__.'/packages/forms/src',
@@ -48,12 +49,9 @@ return $config
         __DIR__.'/packages/site/src',
         __DIR__.'/packages/storefront/src',
         __DIR__.'/packages/storefront/blocks',
-        __DIR__.'/packages/studio-pickup/src',
-        __DIR__.'/packages/studio-pickup/blocks',
         __DIR__.'/packages/system/src',
         __DIR__.'/packages/trust/src',
         __DIR__.'/tools/release',
-        __DIR__.'/tools/schema',
     ], isDev: false)
     ->addPathsToScan([
         __DIR__.'/bench/src',
@@ -64,6 +62,7 @@ return $config
     ->addPathRegexToExclude('#/migrations/#')
     ->addPathRegexToExclude('#/Fixtures/#')
     ->addPathRegexToExclude('#/Generated/#')
+    ->addPathRegexToExclude('#/blocks/[^/]+/tests/#')
     ->addPathRegexToExclude('#^'.preg_quote(__DIR__.'/build/', '#').'#')
     ->ignoreErrorsOnExtensions([
         'ext-pdo_pgsql',
@@ -134,5 +133,4 @@ return $config
         __DIR__.'/tools/release/compile-blocks.php',
         __DIR__.'/tools/release/module.php',
         __DIR__.'/tools/release/preflight.php',
-        __DIR__.'/tools/schema/studio/usage.php',
     ], [ErrorType::UNKNOWN_CLASS]);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Blade Template QA Validator:
- * 1. Discovers all .blade.php files in app/, packages/, themes/, projects/ (skipping vendor/).
+ * 1. Discovers all .blade.php files in app/, packages/, themes/, studio/ (skipping vendor/).
  * 2. Compiles every template with Illuminate\View\Compilers\BladeCompiler and runs `php -l`.
  * 3. Scans for unsafe single-quoted JS interpolation in wire:/x-/on* attributes ('{{ ... }}').
  * 4. Reports unescaped {!! ... !!} output outside the explicit reviewed allowlist.
@@ -67,7 +67,7 @@ const REVIEWED_RAW_OUTPUT_ALLOWLIST = [
 ];
 
 /** @var list<string> */
-$scanDirs = ['app', 'packages', 'themes', 'projects'];
+$scanDirs = ['app', 'packages', 'themes', 'studio'];
 
 /** @var list<string> */
 $templates = [];
@@ -99,7 +99,7 @@ sort($templates, SORT_STRING);
 $isPublicBlockTemplate = static function (string $relPath): bool {
     return preg_match('#^packages/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^themes/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1
-        || preg_match('#^projects/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1;
+        || preg_match('#^studio/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1;
 };
 
 $lineNumberAt = static fn (string $text, int $offset): int => substr_count(substr($text, 0, $offset), "\n") + 1;

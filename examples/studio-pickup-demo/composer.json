@@ -1,0 +1,17 @@
+{
+    "name": "examples/studio-pickup-demo",
+    "description": "Dev-only reference domain example extracted from legacy studio-pickup (excluded from prod editions/*)",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7"
+    },
+    "autoload": {
+        "psr-4": {
+            "Examples\\PickupDemo\\": "src/",
+            "Examples\\PickupDemo\\Blocks\\": "blocks/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

@@ -11,7 +11,7 @@ use FlexCMS\Render\Data\ViewLayers;
 use FlexCMS\Render\SiteContext;
 
 /**
- * Builds site- and release-bound view layers in order: project, theme, parent, package.
+ * Builds site- and release-bound view layers in order: studio, theme, parent, package.
  */
 final class BuildLayers
 {
@@ -28,13 +28,13 @@ final class BuildLayers
         $parentKey = self::resolveSingleParent($themeKey, $registry->themes);
 
         $blocks = [];
-        $projectBlocks = $registry->projects[$siteId]['blocks'] ?? [];
+        $studioBlocks = $registry->projects[$siteId]['blocks'] ?? [];
         $themeBlocks = $theme['blocks'] ?? [];
         $parentBlocks = $parentKey !== null ? ($registry->themes[$parentKey]['blocks'] ?? []) : [];
 
         foreach ($registry->blocks as $blockKey => $spec) {
             $blocks[$blockKey] = [
-                'project' => $projectBlocks[$blockKey] ?? [],
+                'studio' => $studioBlocks[$blockKey] ?? [],
                 'theme' => $themeBlocks[$blockKey] ?? [],
                 'parent' => $parentBlocks[$blockKey] ?? [],
                 'package' => $spec->variants,

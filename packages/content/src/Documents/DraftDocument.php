@@ -30,8 +30,8 @@ final readonly class DraftDocument
         if ($kind === NodeKind::Page && ! $body instanceof PageBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Page node requires PageBody.');
         }
-        if ($kind === NodeKind::Section && ! $body instanceof SectionBody) {
-            throw new ContentException('body_kind_mismatch', 422, 'Section node requires SectionBody.');
+        if (($kind === NodeKind::Section || $kind === NodeKind::Global) && ! $body instanceof SectionBody) {
+            throw new ContentException('body_kind_mismatch', 422, 'Section/Global node requires SectionBody.');
         }
         if ($kind === NodeKind::Menu && ! $body instanceof MenuBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Menu node requires MenuBody.');
@@ -87,7 +87,7 @@ final readonly class DraftDocument
 
         $body = match ($kind) {
             NodeKind::Page => PageBody::fromArray($data),
-            NodeKind::Section => SectionBody::fromArray($data),
+            NodeKind::Section, NodeKind::Global => SectionBody::fromArray($data),
             NodeKind::Menu => MenuBody::fromArray($data),
         };
 

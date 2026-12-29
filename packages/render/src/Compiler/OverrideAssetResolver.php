@@ -30,7 +30,9 @@ final class OverrideAssetResolver
         'baseRelease',
         'basePath',
         'baseHash',
+        'baseDigest',
         'viewContract',
+        'contractVersion',
         'assets',
         'assetVersion',
         'requiredSlots',
@@ -332,27 +334,27 @@ final class OverrideAssetResolver
      */
     public function compileProjects(ReleaseInputs $inputs, array $blocks): array
     {
-        $projects = [];
+        $studio = [];
 
-        foreach ($this->discovery->discoverProjects($inputs->projects) as $discovered) {
+        foreach ($this->discovery->discoverStudio($inputs->studioDirectories()) as $discovered) {
             $siteId = $discovered['siteId'];
-            $projectBlocks = $this->compileOverrideDirectory(
+            $studioBlocks = $this->compileOverrideDirectory(
                 $inputs,
                 $discovered['realRoot'],
                 $discovered['rootAlias'],
                 'studio',
-                'project',
+                'studio',
                 $blocks,
                 $siteId,
             );
 
-            $projects[$siteId] = [
+            $studio[$siteId] = [
                 'siteId' => $siteId,
-                'blocks' => $projectBlocks,
+                'blocks' => $studioBlocks,
             ];
         }
 
-        return $projects;
+        return $studio;
     }
 
     /**
@@ -501,9 +503,11 @@ final class OverrideAssetResolver
                 throw new DomainException((string) $compat->reason);
             }
 
-            $logicalPrefix = $layerName === 'project'
-                ? 'projects/'.$siteId.'/'
+            $logicalPrefix = $layerName === 'studio'
+                ? 'studio/'.$siteId.'/'
                 : 'themes/'.$expectedOwner.'/';
+
+            $viewContract = (int) ($overrideJson['contractVersion'] ?? $overrideJson['viewContract']);
 
             $result[$blockKey][$variant] = [
                 'layer' => $layerName,
@@ -512,7 +516,7 @@ final class OverrideAssetResolver
                 'relativePath' => $templateRel,
                 'path' => $logicalPrefix.$templateRel,
                 'sourceHash' => hash('sha256', $templateSource),
-                'viewContract' => (int) $overrideJson['viewContract'],
+                'viewContract' => $viewContract,
                 'assetsReady' => true,
                 'assetPolicy' => is_string($overrideJson['assets']) ? $overrideJson['assets'] : 'replace',
                 'assetKeys' => $assetKeys,
@@ -532,10 +536,18 @@ final class OverrideAssetResolver
             throw new DomainException("invalid_override_manifest:extra_keys:{$blockKey}");
         }
 
-        foreach (['block', 'variant', 'owner', 'baseRelease', 'basePath', 'baseHash', 'viewContract', 'assets'] as $req) {
+        foreach (['block', 'variant', 'owner', 'baseRelease', 'basePath', 'assets'] as $req) {
             if (! array_key_exists($req, $json)) {
                 throw new DomainException("invalid_override_manifest:missing_{$req}:{$blockKey}");
             }
+        }
+        $baseDigest = $json['baseDigest'] ?? $json['baseHash'] ?? null;
+        if ($baseDigest === null) {
+            throw new DomainException("invalid_override_manifest:missing_baseHash:{$blockKey}");
+        }
+        $contractVersion = $json['contractVersion'] ?? $json['viewContract'] ?? null;
+        if ($contractVersion === null) {
+            throw new DomainException("invalid_override_manifest:missing_viewContract:{$blockKey}");
         }
 
         if ($json['block'] !== $blockKey || $json['owner'] !== $expectedOwner) {
@@ -544,10 +556,10 @@ final class OverrideAssetResolver
         if (! is_string($json['variant']) || ! array_key_exists($json['variant'], $spec->allowFallback)) {
             throw new DomainException("unknown_variant:{$json['variant']}");
         }
-        if (! is_string($json['baseHash']) || preg_match('/^[a-f0-9]{64}$/', $json['baseHash']) !== 1) {
+        if (! is_string($baseDigest) || preg_match('/^[a-f0-9]{64}$/', $baseDigest) !== 1) {
             throw new DomainException("invalid_override_manifest:base_hash:{$blockKey}");
         }
-        if (! is_int($json['viewContract'])) {
+        if (! is_int($contractVersion)) {
             throw new DomainException("invalid_override_manifest:view_contract:{$blockKey}");
         }
     }
@@ -766,8 +778,8 @@ final class OverrideAssetResolver
             owner: $overrideJson['owner'],
             baseRelease: $baseRelease,
             basePath: $overrideJson['basePath'],
-            baseHash: $overrideJson['baseHash'],
-            viewContract: $overrideJson['viewContract'],
+            baseHash: (string) ($overrideJson['baseDigest'] ?? $overrideJson['baseHash']),
+            viewContract: (int) ($overrideJson['contractVersion'] ?? $overrideJson['viewContract']),
             assets: $overrideJson['assets'],
             overridePath: $overrideRel,
             templateSource: $templateSource,

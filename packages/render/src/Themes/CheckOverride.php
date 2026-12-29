@@ -73,6 +73,15 @@ final class CheckOverride
             $compatible = false;
             $status = 'base_hash_mismatch';
             $reason = 'base_hash_mismatch';
+        } elseif (! $originHashAvailable && $currentBaseAvailable && ! hash_equals($override->baseHash, $contract->currentBaseHash)) {
+            $compatible = false;
+            $status = 'stale_base_digest';
+            $reason = 'stale_base_digest';
+        } elseif (! $originHashAvailable && $currentBaseAvailable && hash_equals($override->baseHash, $contract->currentBaseHash)) {
+            $compatible = true;
+            $requiresReview = false;
+            $status = 'compatible';
+            $reason = null;
         } elseif (! $baseAvailable) {
             $requiresReview = true;
             $status = 'incomplete_base';

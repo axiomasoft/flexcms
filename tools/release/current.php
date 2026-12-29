@@ -6,7 +6,7 @@ namespace FlexCMS\Release;
 
 use App\Bridge\Boot\CurrentHost;
 use App\Bridge\Boot\ProfileBootPlan;
-use FlexCMS\Content\ContentModule;
+use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Extensions\Blocks\Notice\Definition as Notice;
 use FlexCMS\Forms\FormsModule;
 use FlexCMS\Render\BlockCompilePolicy;
@@ -17,8 +17,6 @@ use FlexCMS\Setup\ReleaseFiles;
 use FlexCMS\Trust\Verify\Data\TrustRoots;
 use FlexStore\Storefront\Blocks\OfferGrid\Definition as OfferGrid;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
-use Studio\Pickup\PickupModule;
-use Studio\Pickup\PickupServiceProvider;
 use Tests\Support\Publisher\PublisherKeyring;
 
 /**
@@ -46,7 +44,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         throw new \RuntimeException('missing cwd');
     }
     foreach (['app/Publication', 'bootstrapper/src', 'packages/render/src', 'packages/content/resources',
-        'packages/content/blocks', 'packages/studio-pickup/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
+        'packages/blocks/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
         $copyTree("$repo/$part", $part);
     }
@@ -67,9 +65,8 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         throw new \RuntimeException('theme lock');
     }
     $sources = [
-        new BlockPackageSource((new ContentModule)->manifest(), "$root/packages/content", 'FlexCMS\\Content\\Blocks\\'),
+        new BlockPackageSource((new BlocksModule)->manifest(), "$root/packages/blocks", 'FlexCMS\\Blocks\\'),
         new BlockPackageSource((new FormsModule)->manifest(), "$root/packages/forms", 'FlexCMS\\Forms\\Blocks\\'),
-        new BlockPackageSource((new PickupModule)->manifest(), "$root/packages/studio-pickup", 'Studio\\Pickup\\Blocks\\'),
         new BlockPackageSource(ModuleManifest::make('flexcms/extensions')->components([Notice::class]),
             "$root/packages/extensions", 'FlexCMS\\Extensions\\Blocks\\'),
     ];
@@ -170,7 +167,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         release: [
             'id' => $id,
             'providers' => CurrentHost::PROVIDERS,
-            'optionalProviders' => [PickupServiceProvider::class],
+            'optionalProviders' => [],
             'roots' => $roots,
             'schemaPlan' => asString(hash_file('sha256', 'bootstrap/schema-plan.json')),
             'blocks' => asString(hash_file('sha256', 'bootstrap/cache/flex-blocks.php')),

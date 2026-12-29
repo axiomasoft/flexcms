@@ -147,6 +147,21 @@ final class CheckOverrideTest extends TestCase
         self::assertTrue($incomplete->compatible);
         self::assertTrue($incomplete->requiresReview);
         self::assertSame('incomplete_base', $incomplete->status);
+
+        $staleDigest = $checker->handle(
+            $this->override(str_repeat('0', 64), $baseSource),
+            new ViewContract(
+                block: 'hero',
+                variant: 'default',
+                version: 1,
+                requiredSlots: ['title'],
+                currentBaseHash: $baseHash,
+                currentBaseSource: $baseSource,
+            ),
+        );
+        self::assertFalse($staleDigest->compatible);
+        self::assertSame('stale_base_digest', $staleDigest->status);
+        self::assertSame('stale_base_digest', $staleDigest->reason);
     }
 
     private function override(

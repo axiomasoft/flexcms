@@ -29,6 +29,7 @@ final readonly class RevisionKey
             NodeKind::Page => 'r',
             NodeKind::Section => 'w',
             NodeKind::Menu => 'm',
+            NodeKind::Global => 'g',
         };
 
         return $prefix.$this->revision;

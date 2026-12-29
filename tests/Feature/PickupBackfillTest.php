@@ -4,9 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Examples\PickupDemo\Commands\BackfillDistrict;
+use Examples\PickupDemo\Commands\DistrictBatch;
+use Examples\PickupDemo\Commands\MapDistrictDirectory;
+use Examples\PickupDemo\Contracts\LinkedPointAdapter;
+use Examples\PickupDemo\Contracts\LinkedPointAvailability;
+use Examples\PickupDemo\Exceptions\PickupDomainException;
+use Examples\PickupDemo\Internal\PointChange;
+use Examples\PickupDemo\Internal\PointPhotoInput;
+use Examples\PickupDemo\Internal\PointRows;
+use Examples\PickupDemo\LegacyV1\LegacyPointV1Client;
+use Examples\PickupDemo\PickupModule;
+use Examples\PickupDemo\Queries\ListPickupPoints;
+use Examples\PickupDemo\Queries\PointSelection;
+use Examples\PickupDemo\Schema\PickupSchemaSets;
+use Examples\PickupDemo\Types\PickupPointType;
+use FlexCMS\Content\Blueprints\Compiler\CompileType;
+use FlexCMS\Content\Blueprints\Compiler\FormProposal;
+use FlexCMS\Content\Blueprints\Compiler\ProposalImporter;
+use FlexCMS\Content\Blueprints\Compiler\SchemaSnapshot;
+use FlexCMS\Content\Blueprints\Snapshots\HistoricalSnapshotLoader;
 use FlexCMS\Delivery\Schema\CompareSchema;
 use FlexCMS\Delivery\Schema\Exceptions\UnsafeDatabaseResetException;
-use FlexCMS\SchemaTool\CompileType;
 use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
@@ -16,25 +35,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use RuntimeException;
-use Studio\Pickup\Commands\BackfillDistrict;
-use Studio\Pickup\Commands\DistrictBatch;
-use Studio\Pickup\Commands\MapDistrictDirectory;
-use Studio\Pickup\Contracts\LinkedPointAdapter;
-use Studio\Pickup\Contracts\LinkedPointAvailability;
-use Studio\Pickup\Exceptions\PickupDomainException;
-use Studio\Pickup\Internal\PointChange;
-use Studio\Pickup\Internal\PointPhotoInput;
-use Studio\Pickup\Internal\PointRows;
-use Studio\Pickup\LegacyV1\LegacyPointV1Client;
-use Studio\Pickup\PickupModule;
-use Studio\Pickup\Queries\HistoricalSnapshotLoader;
-use Studio\Pickup\Queries\ListPickupPoints;
-use Studio\Pickup\Queries\PointSelection;
-use Studio\Pickup\Schema\FormProposal;
-use Studio\Pickup\Schema\PickupSchemaSets;
-use Studio\Pickup\Schema\ProposalImporter;
-use Studio\Pickup\Schema\SchemaSnapshot;
-use Studio\Pickup\Types\PickupPointType;
 use Tests\Feature\Pickup\PickupTestCase;
 
 require_once __DIR__.'/Pickup/PickupTestCase.php';
@@ -79,7 +79,7 @@ final class PickupBackfillTest extends PickupTestCase
 
         // 1) Prove Git PHP and Filament FormProposal yield identical lock, diff, migration, SQL, rules & views
         $compiler = new CompileType;
-        $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/schema.lock.json');
+        $v1Lock = SchemaSnapshot::fromFile($this->repoRoot.'/examples/studio-pickup-demo/tests/Fixtures/v1/schema.lock.json');
         $fromGit = $compiler->handle(PickupPointType::describeV2(), $v1Lock);
         $fromForm = (new ProposalImporter($compiler))->handle(
             new FormProposal(
@@ -553,7 +553,7 @@ final class PickupBackfillTest extends PickupTestCase
             trustedGeneration: 'g41',
             authority: 'flexcms/historical-archive',
             expectedSha256: '095337c0f948f917f21ced2c4b5084fd1db0ad3276f4d89c9c726bb23d18173f',
-        ))->loadFile($this->siteA, $this->repoRoot.'/packages/studio-pickup/tests/Fixtures/v1/snapshot-r7.json');
+        ))->loadFile($this->siteA, $this->repoRoot.'/examples/studio-pickup-demo/tests/Fixtures/v1/snapshot-r7.json');
 
         $cstSqlCount = 0;
         DB::listen(static function (QueryExecuted $e) use (&$cstSqlCount): void {

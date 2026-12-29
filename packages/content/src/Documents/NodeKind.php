@@ -9,4 +9,5 @@ enum NodeKind: string
     case Page = 'page';
     case Section = 'section';
     case Menu = 'menu';
+    case Global = 'global';
 }

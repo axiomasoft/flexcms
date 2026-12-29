@@ -1,0 +1,28 @@
+{
+    "name": "flexcms/blocks",
+    "description": "FlexCMS 16 core content blocks (stateless, zero domain dependencies)",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "illuminate/support": "^13.0",
+        "packman/modules": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Blocks\\": [
+                "src/",
+                "blocks/"
+            ]
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Blocks\\BlocksServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

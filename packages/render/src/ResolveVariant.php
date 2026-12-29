@@ -34,7 +34,7 @@ final class ResolveVariant
         }
 
         foreach ($names as $variant) {
-            foreach (['project', 'theme', 'parent', 'package'] as $layer) {
+            foreach (['studio', 'project', 'theme', 'parent', 'package'] as $layer) {
                 if (! array_key_exists($variant, $layers[$layer] ?? [])) {
                     continue;
                 }

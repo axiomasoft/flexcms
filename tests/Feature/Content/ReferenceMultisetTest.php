@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Content;
+
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\Enums\PrincipalType;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
+use FlexCMS\Content\Documents\CollectReferences;
+use FlexCMS\Content\Documents\DocumentManager;
+use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Content\Documents\ReferenceSet;
+use FlexCMS\Content\Editing\DocumentDraftPatch;
+use FlexCMS\Content\Editing\RevisionRequest;
+use FlexCMS\Content\Editing\SaveDraft;
+use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Content\Exceptions\ContentException;
+use Illuminate\Container\Container;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Facade;
+use Packman\Schema\Laravel\PackmanMigration;
+use PHPUnit\Framework\TestCase;
+use Tenant\Enums\IsolationMode;
+use Tests\Support\TestEnvironment;
+
+final class ReferenceMultisetTest extends TestCase
+{
+    private string $schemaName = '';
+
+    private ?Container $previousContainer = null;
+
+    private ?ConnectionInterface $connection = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->previousContainer = Container::getInstance();
+        $this->schemaName = 'p06_refs_'.bin2hex(random_bytes(4));
+
+        $app = new Application(dirname(__DIR__, 3));
+        $capsule = new Capsule($app);
+        $capsule->addConnection(TestEnvironment::pgConnectionConfig('app'));
+        $capsule->setEventDispatcher(new Dispatcher($app));
+        $capsule->setAsGlobal();
+
+        $app->instance('db', $capsule->getDatabaseManager());
+        Container::setInstance($app);
+        Facade::clearResolvedInstances();
+        Facade::setFacadeApplication($app);
+
+        $this->connection = $capsule->getConnection();
+        DB::statement("CREATE SCHEMA {$this->schemaName}");
+        DB::statement("SET search_path TO {$this->schemaName}");
+
+        $migration = require dirname(__DIR__, 3).'/packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php';
+        if ($migration instanceof PackmanMigration && method_exists($migration, 'up')) {
+            $migration->up();
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->schemaName !== '') {
+            DB::statement('SET search_path TO public');
+            DB::statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
+        }
+        DB::disconnect();
+        Facade::setFacadeApplication(null);
+        Facade::clearResolvedInstances();
+        Container::setInstance($this->previousContainer);
+        parent::tearDown();
+    }
+
+    public function test_persisted_references_match_multiset_and_cte_isolates_revisions(): void
+    {
+        $conn = $this->connection ?? throw new \LogicException('No DB connection.');
+        $install = '01950000-0000-7000-8000-000000000001';
+        $site = '01950000-0000-7000-8000-000000000100';
+        $docId = '01950000-0000-7000-8000-000000001001';
+        $ctx = $this->makeContext($install, $site);
+        $principal = $this->makePrincipal('01950000-0000-7000-8000-000000000099');
+
+        $manager = new DocumentManager($conn);
+        $manager->create($ctx, 'delivery', NodeKind::Page, 'ru', 'delivery', 'Доставка', documentId: $docId);
+
+        $saver = new SaveDraft($conn);
+        $collector = new CollectReferences;
+        $sealer = new SealRevision($conn, $collector);
+
+        // Revision 1: duplicate section refs + nested image & ref
+        $docV1 = [
+            'format' => 1,
+            'schemaVersion' => 1,
+            'slots' => [
+                'main' => [
+                    [
+                        'instance' => 'weekly-a',
+                        'type' => 'core.section-ref',
+                        'schemaVersion' => 1,
+                        'ref' => ['kind' => 'section', 'target' => 'weekly'],
+                    ],
+                    [
+                        'instance' => 'weekly-b',
+                        'type' => 'core.section-ref',
+                        'schemaVersion' => 1,
+                        'ref' => ['kind' => 'section', 'target' => 'weekly'],
+                        'overrides' => [
+                            'image' => ['fileRef' => '01950000-0000-7000-8000-000000005001', 'alt' => 'Banner'],
+                        ],
+                        'slots' => [
+                            'inner' => [
+                                [
+                                    'instance' => 'nested-ref',
+                                    'type' => 'core.section-ref',
+                                    'schemaVersion' => 1,
+                                    'ref' => ['kind' => 'section', 'target' => 'weekly'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $d1 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', 0, 'op-r1', $docV1), $principal);
+        $rev1 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d1->version, 'draft'), null, $principal);
+        self::assertSame(1, $rev1['revision']);
+        self::assertSame(4, $rev1['referenceCount'], 'Expected 3 weekly refs + 1 file ref.');
+
+        $expected1 = $collector->collectDocumentArray($docV1, "{$docId}/r1");
+        $persisted1 = $sealer->readReferences($ctx, $docId, 'ru', 1);
+        self::assertTrue($expected1->equalsMultiset($persisted1));
+
+        // Fault injection: dropping a duplicate reference must roll back revision + references!
+        try {
+            $sealer->handle(
+                $ctx,
+                new RevisionRequest($docId, 'ru', $d1->version, 'fault-test'),
+                static fn (ReferenceSet $refs): ReferenceSet => new ReferenceSet(array_slice($refs->entries, 0, -1)),
+                $principal,
+            );
+            self::fail('Expected reference_multiset_mismatch.');
+        } catch (ContentException $e) {
+            self::assertSame('reference_multiset_mismatch', $e->errorCode);
+        }
+        self::assertSame(1, $conn->table('cms_revisions')->count(), 'Failed revision must roll back cleanly.');
+
+        // Revision 2: remove `weekly` references completely; incomingReferences CTE must isolate r1 vs r2!
+        $d2 = $saver->handle($ctx, new DocumentDraftPatch($docId, 'ru', $d1->version, 'op-r2', [
+            'slots' => [
+                'main' => [
+                    [
+                        'instance' => 'only-file',
+                        'type' => 'core.text-media',
+                        'schemaVersion' => 1,
+                        'overrides' => [
+                            'image' => ['fileRef' => '01950000-0000-7000-8000-000000005002', 'alt' => 'New'],
+                        ],
+                    ],
+                ],
+            ],
+        ]), $principal);
+        $rev2 = $sealer->handle($ctx, new RevisionRequest($docId, 'ru', $d2->version, 'draft'), null, $principal);
+        self::assertSame(2, $rev2['revision'], 'Revision numbers must be strictly monotonic.');
+        self::assertSame(1, $rev2['referenceCount']);
+
+        // CTE query for r1 sees all 3 occurrences of `weekly`
+        $r1Hits = $sealer->incomingReferences($ctx, 'section', 'weekly', [
+            ['document_id' => $docId, 'locale' => 'ru', 'revision' => 1],
+        ]);
+        self::assertCount(3, $r1Hits);
+
+        // CTE query for r2 sees 0 occurrences of `weekly` (no leakage from r1!)
+        $r2Hits = $sealer->incomingReferences($ctx, 'section', 'weekly', [
+            ['document_id' => $docId, 'locale' => 'ru', 'revision' => 2],
+        ]);
+        self::assertCount(0, $r2Hits);
+    }
+
+    private function makeContext(string $installationId, string $siteId): ExecutionContext
+    {
+        $tenantId = '01950000-0000-7000-8000-000000000010';
+
+        return new ExecutionContext(
+            installationId: $installationId,
+            tenantId: $tenantId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($tenantId, 'site', $siteId),
+            locale: 'ru',
+            channel: 'admin',
+            restoreEpoch: '0000000000000000000000000000000000000000000000000000000000000001',
+        );
+    }
+
+    private function makePrincipal(string $userId): Principal
+    {
+        return new class($userId) implements Principal
+        {
+            public function __construct(private readonly string $id) {}
+
+            public function principalType(): PrincipalType
+            {
+                return PrincipalType::User;
+            }
+
+            public function principalId(): string
+            {
+                return $this->id;
+            }
+        };
+    }
+}

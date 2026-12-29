@@ -1,8 +1,0 @@
-{{-- {{BLOCK_KEY}} --}}
-<ul>
-    @foreach ($view->items as $point)
-    <li>
-{{FIELDS}}
-    </li>
-    @endforeach
-</ul>
