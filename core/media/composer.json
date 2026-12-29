@@ -6,6 +6,7 @@
     "require": {
         "php": ">=8.5 <8.7",
         "corex/core": "^2.0",
+        "enshrined/svg-sanitize": "^1.1.1",
         "laravel/framework": "^13.0",
         "psr/clock": "^1.0",
         "packman/core": "^0.1",
@@ -58,13 +59,21 @@
             "error-prefix": "media",
             "owns": [
                 "Attachments",
+                "Console",
                 "Contracts",
                 "Conversions",
+                "Dam",
                 "Data",
+                "Enums",
+                "Events",
                 "Exceptions",
                 "Files",
+                "Gc",
                 "Internal",
-                "Laravel"
+                "Laravel",
+                "Processing",
+                "Revocation",
+                "Security"
             ]
         }
     },

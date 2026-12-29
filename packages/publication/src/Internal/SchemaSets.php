@@ -38,7 +38,7 @@ final readonly class SchemaSets implements SchemaSetProvider
                     'packman/modules:tenant',
                     'flexcms/sites:tenant',
                     'flexcms/content:tenant',
-                    'flexcms/media-publication:tenant',
+                    'flexcms/media:tenant',
                 ],
             ),
         ];

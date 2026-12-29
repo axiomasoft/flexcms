@@ -13,7 +13,7 @@
   "releasePlugins": {
     "content": "FlexCMS\\Content\\Filament\\ContentFilamentPlugin",
     "publication": "FlexCMS\\Publication\\Filament\\PublicationFilamentPlugin",
-    "media": "FlexCMS\\MediaPublication\\Filament\\MediaFilamentPlugin",
+    "media": "FlexCMS\\Media\\Filament\\MediaFilamentPlugin",
     "forms": "FlexCMS\\Forms\\Filament\\FormsFilamentPlugin",
     "extensions": "FlexCMS\\Extensions\\Filament\\ExtensionsFilamentPlugin"
   },

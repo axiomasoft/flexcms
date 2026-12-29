@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
-use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\Publication\Contracts\GenerationRepository;
+use FlexCMS\Media\Publication\PlacementVisibilityService;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Sites\SiteScope;
 
@@ -17,10 +15,6 @@ use FlexCMS\Sites\SiteScope;
  */
 final readonly class MediaGrantVisibilityFilter
 {
-    public function __construct(
-        private GenerationRepository $generations,
-    ) {}
-
     /**
      * Indexes manifest grants by "{locale}|{nodeId}|{locationHash}" for O(1) lookup.
      *
@@ -114,17 +108,15 @@ final readonly class MediaGrantVisibilityFilter
             return false;
         }
 
-        if (! app()->bound(RestrictionJournal::class) || ! app()->bound(MediaGrantRepository::class)) {
+        if (! app()->bound(PlacementVisibilityService::class)) {
             return false;
         }
 
-        return app(MediaGrantRepository::class)->isPublishedGrantActive(
+        return app(PlacementVisibilityService::class)->isPublishedPlacementActive(
             scope: $scope,
-            grantId: $grantId,
+            placementId: $grantId,
             version: $version,
-            fileRef: $fileRef,
-            useId: $useId,
-            connection: $this->generations->db(),
+            fileId: $fileRef,
         );
     }
 }

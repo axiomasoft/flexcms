@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "948c11ee3d0c2184320edcd56aed1089",
+    "content-hash": "f69665f92ca2ef8589f2fffa7994c09d",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2759,10 +2759,11 @@
             "dist": {
                 "type": "path",
                 "url": "core/media",
-                "reference": "8a858b454c0deff0f0d9977f0cc632259650b58d"
+                "reference": "e54532a1a9067bf147ccb0be5d8edecb2d0d0de6"
             },
             "require": {
                 "corex/core": "^2.0",
+                "enshrined/svg-sanitize": "^1.1.1",
                 "laravel/framework": "^13.0",
                 "packman/core": "^0.1",
                 "packman/modules": "^0.1.1",
@@ -2807,13 +2808,21 @@
                     "error-prefix": "media",
                     "owns": [
                         "Attachments",
+                        "Console",
                         "Contracts",
                         "Conversions",
+                        "Dam",
                         "Data",
+                        "Enums",
+                        "Events",
                         "Exceptions",
                         "Files",
+                        "Gc",
                         "Internal",
-                        "Laravel"
+                        "Laravel",
+                        "Processing",
+                        "Revocation",
+                        "Security"
                     ]
                 }
             },
@@ -4067,6 +4076,52 @@
             "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
+            "name": "enshrined/svg-sanitize",
+            "version": "1.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/darylldoyle/svg-sanitizer.git",
+                "reference": "1976ff93c8d8a234cdd3ff99626bd43ecf11bf49"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/darylldoyle/svg-sanitizer/zipball/1976ff93c8d8a234cdd3ff99626bd43ecf11bf49",
+                "reference": "1976ff93c8d8a234cdd3ff99626bd43ecf11bf49",
+                "shasum": ""
+            },
+            "require": {
+                "ext-dom": "*",
+                "ext-libxml": "*",
+                "php": "^7.1 || ^8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^6.5 || ^8.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "enshrined\\svgSanitize\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Daryll Doyle",
+                    "email": "daryll@enshrined.co.uk"
+                }
+            ],
+            "description": "An SVG sanitizer for PHP",
+            "support": {
+                "issues": "https://github.com/darylldoyle/svg-sanitizer/issues",
+                "source": "https://github.com/darylldoyle/svg-sanitizer/tree/1.1.1"
+            },
+            "time": "2026-10-20T09:45:10+00:00",
+            "published-time": "2026-10-20T09:46:58+00:00"
+        },
+        {
             "name": "filament/actions",
             "version": "v5.12.7",
             "source": {
@@ -4779,41 +4834,43 @@
             }
         },
         {
-            "name": "flexcms/media-publication",
+            "name": "flexcms/media",
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "packages/media-publication",
-                "reference": "e7af190cbf2ee5daa29f5271fcdddb8bd2ab6b2e"
+                "url": "packages/media",
+                "reference": "99e57c31aa3f5e6e908b6e8bae60e55b269a1295"
             },
             "require": {
+                "corex/access": "^2.0",
                 "corex/core": "^2.0",
                 "corex/media": "^2.0",
                 "filament/filament": "^5.0",
-                "flexcms/sites": "self.version",
+                "flexcms/site": "@dev",
+                "laravel/framework": "^13.0",
+                "packman/core": "^0.1",
                 "packman/modules": "^0.1",
                 "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7",
-                "vaulter/core": "^1.0",
                 "vaulter/media": "^1.0"
             },
             "type": "library",
             "extra": {
                 "laravel": {
                     "providers": [
-                        "FlexCMS\\MediaPublication\\MediaPublicationServiceProvider"
+                        "FlexCMS\\Media\\MediaServiceProvider"
                     ]
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "FlexCMS\\MediaPublication\\": "src/"
+                    "FlexCMS\\Media\\": "src/"
                 }
             },
             "license": [
                 "proprietary"
             ],
-            "description": "FlexCMS media publication and derivative access module",
+            "description": "FlexCMS Media/DAM web delivery, presets, placements, signed URLs, and Filament library",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -17260,7 +17317,7 @@
         "flexcms/content": 20,
         "flexcms/extensions": 20,
         "flexcms/forms": 20,
-        "flexcms/media-publication": 20,
+        "flexcms/media": 20,
         "flexcms/publication": 20,
         "flexcms/render": 20,
         "flexcms/setup": 20,
@@ -17276,6 +17333,7 @@
         "php": ">=8.5 <8.7",
         "ext-bcmath": "*",
         "ext-curl": "*",
+        "ext-fileinfo": "*",
         "ext-gd": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",

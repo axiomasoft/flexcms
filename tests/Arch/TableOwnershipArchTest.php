@@ -19,9 +19,10 @@ final class TableOwnershipArchTest extends TestCase
         'trs_' => 'trust',
         'stp_' => 'setup',
         'sys_' => 'system',
+        'cms_med_' => 'media',
         'cms_' => 'content',
         'pub_' => 'publication',
-        'mga_' => 'media-publication',
+        'med_' => 'core/media',
         'frm_' => 'forms',
         'ext_' => 'extensions',
         'str_' => 'storefront',
@@ -89,7 +90,7 @@ final class TableOwnershipArchTest extends TestCase
                         continue;
                     }
                     $table = (string) preg_replace('/\s+as\s+.*/i', '', trim($call->args[0]->value->value));
-                    $owner = self::TABLE_OWNER[$table] ?? self::PREFIX_OWNER[substr($table, 0, 5)] ?? self::PREFIX_OWNER[substr($table, 0, 4)] ?? 'corex/other';
+                    $owner = self::ownerOfTable($table);
 
                     if ($owner === $pkg) {
                         continue;
@@ -105,6 +106,22 @@ final class TableOwnershipArchTest extends TestCase
         }
 
         self::assertSame([], array_values(array_unique($violations)), 'Cross-owner direct SQL is forbidden.');
+    }
+
+    private static function ownerOfTable(string $table): string
+    {
+        if (isset(self::TABLE_OWNER[$table])) {
+            return self::TABLE_OWNER[$table];
+        }
+        $prefixes = self::PREFIX_OWNER;
+        uksort($prefixes, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        foreach ($prefixes as $prefix => $owner) {
+            if (str_starts_with($table, $prefix)) {
+                return $owner;
+            }
+        }
+
+        return 'corex/other';
     }
 
     /** @return list<string> */

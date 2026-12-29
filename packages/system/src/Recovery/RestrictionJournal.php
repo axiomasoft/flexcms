@@ -28,7 +28,7 @@ final class RestrictionJournal
     public const array INSTALLATION_LEVEL_OWNERS = ['delivery'];
 
     /** @var list<string> */
-    public const array SITE_LEVEL_OWNERS = ['media-publication', 'extensions', 'sites'];
+    public const array SITE_LEVEL_OWNERS = ['media', 'extensions', 'sites'];
 
     public function __construct(
         private readonly string $storageDir,

@@ -12,7 +12,7 @@
         "packman/modules:tenant",
         "flexcms/sites:tenant",
         "flexcms/content:tenant",
-        "flexcms/media-publication:tenant"
+        "flexcms/media:tenant"
     ],
     "migrations": [
         {

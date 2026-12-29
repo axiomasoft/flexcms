@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Performance;
 
 use CoreX\Context\Data\PhysicalBinding;
-use FlexCMS\MediaPublication\ReadGrantedImage;
+use CoreX\Media\Processing\GdDriver;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Cache\ArrayStore;
@@ -114,10 +114,10 @@ final class QueryBudgetTest extends TestCase
         $key = LaravelPageCache::buildKey($scope, 1, '/catalog', 'ru');
         $cache->put($key, ['html' => '<main>Cached</main>', 'etag' => 'W/"v1"']);
 
-        $beforeGd = ReadGrantedImage::$gdDecodeCount;
+        $beforeGd = GdDriver::$decodeCount;
         $hit = $this->assertQueryCountAtMost(0, static fn (): ?array => $cache->get($key));
 
         self::assertSame(['html' => '<main>Cached</main>', 'etag' => 'W/"v1"'], $hit);
-        self::assertSame($beforeGd, ReadGrantedImage::$gdDecodeCount);
+        self::assertSame($beforeGd, GdDriver::$decodeCount);
     }
 }

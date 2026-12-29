@@ -59,7 +59,7 @@ final class ResolvePage
         private readonly ?FieldPolicy $fieldPolicy = null,
         private readonly ?BlockSnapshotRegistry $snapshotRegistry = null,
     ) {
-        $this->mediaFilter = new MediaGrantVisibilityFilter($this->generations);
+        $this->mediaFilter = new MediaGrantVisibilityFilter;
         $this->hydrator = new PageBlockHydrator(
             documentRows: $this->documentRows,
             resolveField: $this->resolveField,

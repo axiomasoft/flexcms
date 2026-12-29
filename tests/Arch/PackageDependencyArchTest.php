@@ -23,7 +23,7 @@ final class PackageDependencyArchTest extends TestCase
         'FlexCMS\\Render\\' => 'render',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
-        'FlexCMS\\MediaPublication\\' => 'media-publication',
+        'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
         'FlexStore\\Storefront\\' => 'storefront',
@@ -40,7 +40,7 @@ final class PackageDependencyArchTest extends TestCase
         'render',
         'content',
         'publication',
-        'media-publication',
+        'media',
         'forms',
         'extensions',
     ];

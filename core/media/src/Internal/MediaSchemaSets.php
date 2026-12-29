@@ -19,7 +19,7 @@ final readonly class MediaSchemaSets implements SchemaSetProvider
         $root = dirname(__DIR__, 2).'/database/migrations';
 
         return [
-            new SchemaSet(package: 'corex/media', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 3, drivers: ['pgsql', 'sqlite'], lifecycle: SchemaLifecycle::Module),
+            new SchemaSet(package: 'corex/media', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 4, drivers: ['pgsql', 'sqlite'], lifecycle: SchemaLifecycle::Module),
         ];
     }
 }

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Bridge\Boot\CapturedApplication;
 use App\Bridge\Boot\ProfileBootPlan;
-use App\Publication\ActiveImageUses;
 use App\Publication\StudioPoints;
 use Commerz\Sales\Checkout\Contracts\Checkout;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
+use CoreX\Media\Contracts\AssetUsageProvider;
 use Filament\Contracts\Plugin;
-use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
+use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
@@ -106,7 +106,7 @@ try {
             || $store !== interface_exists(Checkout::class)
             || $store !== class_exists(ListOffers::class)
             || ! $app->make(SnapshotVerifier::class) instanceof StudioPoints
-            || ! $app->make(ActiveGrantUses::class) instanceof ActiveImageUses) {
+            || ! $app->make(AssetUsageProvider::class) instanceof CmsPlacementUsageProvider) {
             throw new RuntimeException('release bindings');
         }
         $app->make(PreparePublication::class);

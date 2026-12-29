@@ -4,14 +4,31 @@ declare(strict_types=1);
 
 namespace CoreX\Media;
 
+use CoreX\Audit\Contracts\AuditLogger;
 use CoreX\Context\Laravel\WorkQueueHandlers;
+use CoreX\Media\Console\ReplayTombstonesCommand;
+use CoreX\Media\Contracts\AssetManager;
+use CoreX\Media\Contracts\AssetUsageProvider;
+use CoreX\Media\Contracts\DeletionBlocker;
+use CoreX\Media\Contracts\ImageProcessor;
+use CoreX\Media\Dam\SqlAssetManager;
+use CoreX\Media\Gc\CompositeDeletionBlocker;
+use CoreX\Media\Gc\FiveStageGarbageCollector;
 use CoreX\Media\Internal\Commands\SweepMediaOperations;
 use CoreX\Media\Internal\Jobs\ConvertMedia;
 use CoreX\Media\Internal\Jobs\PurgeMedia;
 use CoreX\Media\Internal\Support\MediaConfigSection;
 use CoreX\Media\Laravel\MediaBindingsRegistrar;
+use CoreX\Media\Processing\GdDriver;
+use CoreX\Media\Revocation\RevokeAsset;
+use CoreX\Media\Revocation\TombstoneReplayer;
+use CoreX\Media\Security\SvgSanitizer;
+use CoreX\Media\Security\UploadSecurityInspector;
 use Illuminate\Console\Events\ArtisanStarting;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;
@@ -19,6 +36,14 @@ use Packman\Attributes\SpiKind;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;
 use Packman\Foundation\Contracts\PackageRegistrar;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
+use Psr\Clock\ClockInterface;
+use Vaulter\Database\VaulterDatabase;
+use Vaulter\Media\Cas\BlobGarbageCollector;
+use Vaulter\Media\Cas\BlobReconciler;
+use Vaulter\Media\Content\ClamAvContentScanner;
+use Vaulter\Media\Contracts\Cas\BlobPins;
+use Vaulter\Media\Contracts\Cas\BlobStore;
+use Vaulter\Media\Contracts\Cas\ContentScanner;
 use Vaulter\Media\VaulterMediaServiceProvider;
 use Vaulter\VaulterServiceProvider;
 
@@ -42,12 +67,43 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/corex-media.php', 'corex-media');
 
+        // UR-03 explicit fallback bind: bypasses broken 'vaulter-drive.scan.scanner' key in read-only Vaulter MediaModule.
+        $this->app->singleton(ContentScanner::class, static function (Application $app): ContentScanner {
+            $raw = $app->make(Repository::class)->get('corex-media.scanner', []);
+            $scannerConfig = is_array($raw) ? $raw : [];
+            $driver = is_string($scannerConfig['driver'] ?? null) ? $scannerConfig['driver'] : 'clamav';
+
+            if ($driver !== 'clamav' && class_exists($driver)) {
+                $custom = $app->make($driver);
+                if ($custom instanceof ContentScanner) {
+                    return $custom;
+                }
+            }
+
+            $endpoint = is_string($scannerConfig['endpoint'] ?? null)
+                ? $scannerConfig['endpoint']
+                : 'unix:///run/clamav/clamd.ctl';
+            $timeout = isset($scannerConfig['timeout_seconds']) && is_int($scannerConfig['timeout_seconds'])
+                ? $scannerConfig['timeout_seconds']
+                : 60;
+
+            return new ClamAvContentScanner(endpoint: $endpoint, timeoutSeconds: $timeout);
+        });
+
+        $this->registerDamServices();
+
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->register($this->app);
         }
 
         if ($this->app->runningInConsole()) {
-            $this->app->make(Dispatcher::class)->listen(ArtisanStarting::class, static fn (ArtisanStarting $event) => $event->artisan->resolveCommands([SweepMediaOperations::class]));
+            $this->app->make(Dispatcher::class)->listen(
+                ArtisanStarting::class,
+                static fn (ArtisanStarting $event) => $event->artisan->resolveCommands([
+                    SweepMediaOperations::class,
+                    ReplayTombstonesCommand::class,
+                ]),
+            );
         }
     }
 
@@ -56,5 +112,78 @@ final class MediaServiceProvider extends ServiceProvider
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->boot($this->app);
         }
+    }
+
+    private function registerDamServices(): void
+    {
+        $this->app->singleton(SvgSanitizer::class);
+        $this->app->singleton(UploadSecurityInspector::class);
+
+        $this->app->singleton(GdDriver::class, static function (Application $app): GdDriver {
+            $config = $app->make(Repository::class);
+            $maxMp = $config->get('corex-media.max_megapixels', 50);
+            $maxDim = $config->get('corex-media.max_dimension', 12_000);
+            $maxCh = $config->get('corex-media.max_channels', 5);
+
+            return new GdDriver(
+                inspector: $app->make(UploadSecurityInspector::class),
+                maxMegapixels: is_int($maxMp) ? $maxMp : 50,
+                maxDimension: is_int($maxDim) ? $maxDim : 12_000,
+                maxChannels: is_int($maxCh) ? $maxCh : 5,
+            );
+        });
+        $this->app->bind(ImageProcessor::class, GdDriver::class);
+
+        $this->app->scoped(AssetManager::class, static function (Application $app): SqlAssetManager {
+            $config = $app->make(Repository::class);
+            $scanOnUpload = (bool) $config->get('corex-media.scanner.enabled_on_upload', false);
+            $maxBytes = $config->get('corex-media.max_upload_bytes', 10_485_760);
+
+            return new SqlAssetManager(
+                connection: $app->make(DatabaseManager::class)->connection(),
+                vaulterDatabase: $app->make(VaulterDatabase::class),
+                blobStore: $app->make(BlobStore::class),
+                blobPins: $app->make(BlobPins::class),
+                inspector: $app->make(UploadSecurityInspector::class),
+                svgSanitizer: $app->make(SvgSanitizer::class),
+                imageProcessor: $app->make(ImageProcessor::class),
+                clock: $app->make(ClockInterface::class),
+                contentScanner: $scanOnUpload ? $app->make(ContentScanner::class) : null,
+                scanOnUpload: $scanOnUpload,
+                maxUploadBytes: is_int($maxBytes) ? $maxBytes : 10_485_760,
+            );
+        });
+
+        $this->app->scoped(RevokeAsset::class, static fn (Application $app): RevokeAsset => new RevokeAsset(
+            connection: $app->make(DatabaseManager::class)->connection(),
+            clock: $app->make(ClockInterface::class),
+            events: $app->bound(Dispatcher::class) ? $app->make(Dispatcher::class) : null,
+        ));
+
+        $this->app->scoped(TombstoneReplayer::class, static fn (Application $app): TombstoneReplayer => new TombstoneReplayer(
+            connection: $app->make(DatabaseManager::class)->connection(),
+            clock: $app->make(ClockInterface::class),
+        ));
+
+        $this->app->scoped(CompositeDeletionBlocker::class, static function (Application $app): CompositeDeletionBlocker {
+            /** @var iterable<AssetUsageProvider> $providers */
+            $providers = $app->tagged(AssetUsageProvider::class);
+            /** @var iterable<DeletionBlocker> $blockers */
+            $blockers = $app->tagged(DeletionBlocker::class);
+
+            return new CompositeDeletionBlocker($providers, $blockers);
+        });
+        $this->app->bind(DeletionBlocker::class, CompositeDeletionBlocker::class);
+
+        $this->app->scoped(FiveStageGarbageCollector::class, static fn (Application $app): FiveStageGarbageCollector => new FiveStageGarbageCollector(
+            connection: $app->make(DatabaseManager::class)->connection(),
+            vaulterDatabase: $app->make(VaulterDatabase::class),
+            blobPins: $app->make(BlobPins::class),
+            blobGc: $app->make(BlobGarbageCollector::class),
+            deletionBlocker: $app->make(CompositeDeletionBlocker::class),
+            clock: $app->make(ClockInterface::class),
+            reconciler: $app->bound(BlobReconciler::class) ? $app->make(BlobReconciler::class) : null,
+            auditLogger: $app->bound(AuditLogger::class) ? $app->make(AuditLogger::class) : null,
+        ));
     }
 }

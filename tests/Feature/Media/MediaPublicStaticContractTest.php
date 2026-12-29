@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Media;
+
+use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\Enums\PrincipalType;
+use CoreX\Context\ExecutionContext;
+use CoreX\Media\Data\AssetUpload;
+use CoreX\Media\Enums\AssetVisibility;
+use CoreX\Media\Security\SvgSanitizer;
+use FlexCMS\Media\Delivery\MediaController;
+use FlexCMS\Media\Delivery\MediaSiteContextResolver;
+use FlexCMS\Media\Delivery\MediaUrlBuilder;
+use Illuminate\Http\Request;
+
+require_once __DIR__.'/MediaTestCase.php';
+
+/**
+ * J05 step 4:
+ * - /media/p/ accessible without auth, immutable, 0 SHA-256 in URL, 404 (0 bytes) for foreign site
+ * - /media/s/ (protected) and /media/x/ (private) deny guests (403, 0 bytes) and emit X-Accel-Redirect
+ *   (0 PHP body bytes, private, no-store) for authorized StaffUser
+ * - Missing Vaulter blob returns 503
+ */
+final class MediaPublicStaticContractTest extends MediaTestCase
+{
+    public function test_three_delivery_modes_and_svg_csp_sandbox(): void
+    {
+        $ctxA = $this->ctx($this->siteAId);
+        $ctxB = $this->ctx($this->siteBId);
+        $assets = $this->assetManager();
+        $urls = new MediaUrlBuilder;
+
+        $publicAsset = $assets->upload($ctxA, new AssetUpload(
+            requestKey: 'pub-1',
+            originalName: 'logo.svg',
+            bytes: '<svg xmlns="http://www.w3.org/2000/svg"><circle cx="10" cy="10" r="8"/></svg>',
+            declaredMimeType: 'image/svg+xml',
+            visibility: AssetVisibility::Public,
+            hasSvgPermission: true,
+        ));
+        $protectedAsset = $assets->upload($ctxA, new AssetUpload(
+            requestKey: 'prot-1',
+            originalName: 'contract-preview.jpg',
+            bytes: $this->makeJpeg(200, 150),
+            visibility: AssetVisibility::Protected,
+        ));
+        $privateAsset = $assets->upload($ctxA, new AssetUpload(
+            requestKey: 'priv-1',
+            originalName: 'invoice.pdf',
+            bytes: "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
+            declaredMimeType: 'application/pdf',
+            visibility: AssetVisibility::Private,
+        ));
+
+        $resolver = new class($ctxA, $ctxB) implements MediaSiteContextResolver
+        {
+            public function __construct(
+                private readonly ExecutionContext $a,
+                private readonly ExecutionContext $b,
+            ) {}
+
+            public function resolveByHandle(string $siteHandle): ?ExecutionContext
+            {
+                return match ($siteHandle) {
+                    's1' => $this->a,
+                    's2' => $this->b,
+                    default => null,
+                };
+            }
+        };
+
+        $allowRead = new class implements AccessChecker
+        {
+            public function allowed(Principal $p, string $entityKey, string $action): bool
+            {
+                return $entityKey === 'media.asset' && $action === 'read';
+            }
+
+            public function canOnRecord(Principal $p, string $action, object $record): bool
+            {
+                return true;
+            }
+        };
+
+        $staffPrincipal = new class implements Principal
+        {
+            public function principalType(): PrincipalType
+            {
+                return PrincipalType::User;
+            }
+
+            public function principalId(): string
+            {
+                return 'staff-001';
+            }
+        };
+
+        $controller = new MediaController($assets, $resolver, $allowRead);
+        $specHash = $urls->specHash(400, null, 'scale', 82, 'svg', 0.5, 0.5);
+
+        // 1. Public SVG: 200 without auth, immutable, CSP sandbox, 0 SHA-256 in URL.
+        $pubResp = $controller->servePublic(Request::create('/media/p/s1/'.$publicAsset->shortId.'/v1-'.$specHash.'/logo-400w.svg'), 's1', $publicAsset->shortId, '1', $specHash, 'logo-400w.svg');
+        self::assertSame(200, $pubResp->getStatusCode());
+        $pubCc = (string) $pubResp->headers->get('Cache-Control');
+        self::assertStringContainsString('public', $pubCc);
+        self::assertStringContainsString('max-age=31536000', $pubCc);
+        self::assertStringContainsString('immutable', $pubCc);
+        self::assertSame(SvgSanitizer::CSP_HEADER, $pubResp->headers->get('Content-Security-Policy'));
+        self::assertSame('nosniff', $pubResp->headers->get('X-Content-Type-Options'));
+
+        // Foreign site B cannot read site A's public asset -> 404, 0 bytes.
+        $foreignResp = $controller->servePublic(Request::create('/media/p/s2/'.$publicAsset->shortId.'/v1-'.$specHash.'/logo-400w.svg'), 's2', $publicAsset->shortId, '1', $specHash, 'logo-400w.svg');
+        self::assertSame(404, $foreignResp->getStatusCode());
+        self::assertSame('', $foreignResp->getContent());
+
+        // 2. Protected & Private: guest gets 403 with 0 bytes.
+        $protGuest = $controller->serveProtected(Request::create('/media/s/s1/'.$protectedAsset->shortId.'/v1-'.$specHash.'/contract-200w.jpg'), 's1', $protectedAsset->shortId, '1', $specHash, 'contract-200w.jpg');
+        self::assertSame(403, $protGuest->getStatusCode());
+        self::assertSame('', $protGuest->getContent());
+
+        $privGuest = $controller->servePrivate(Request::create('/media/x/s1/'.$privateAsset->shortId.'/invoice.pdf'), 's1', $privateAsset->shortId, 'invoice.pdf');
+        self::assertSame(403, $privGuest->getStatusCode());
+        self::assertSame('', $privGuest->getContent());
+
+        // 3. Protected & Private: authorized StaffUser gets 200 + X-Accel-Redirect + 0 PHP body bytes + private, no-store.
+        $protReq = Request::create('/media/s/s1/'.$protectedAsset->shortId.'/v1-'.$specHash.'/contract-200w.jpg');
+        $protReq->attributes->set(Principal::class, $staffPrincipal);
+        $protAuth = $controller->serveProtected($protReq, 's1', $protectedAsset->shortId, '1', $specHash, 'contract-200w.jpg');
+        self::assertSame(200, $protAuth->getStatusCode());
+        self::assertSame('', $protAuth->getContent());
+        self::assertStringStartsWith('/_internal_media/', (string) $protAuth->headers->get('X-Accel-Redirect'));
+        self::assertStringContainsString('private', (string) $protAuth->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-store', (string) $protAuth->headers->get('Cache-Control'));
+
+        $privReq = Request::create('/media/x/s1/'.$privateAsset->shortId.'/invoice.pdf');
+        $privReq->attributes->set(Principal::class, $staffPrincipal);
+        $privAuth = $controller->servePrivate($privReq, 's1', $privateAsset->shortId, 'invoice.pdf');
+        self::assertSame(200, $privAuth->getStatusCode());
+        self::assertSame('', $privAuth->getContent());
+        self::assertStringStartsWith('/_internal_media/', (string) $privAuth->headers->get('X-Accel-Redirect'));
+        self::assertStringContainsString('private', (string) $privAuth->headers->get('Cache-Control'));
+        self::assertStringContainsString('no-store', (string) $privAuth->headers->get('Cache-Control'));
+
+        // 4. Missing Vaulter blob returns 503.
+        $this->conn()->table('v_blobs')->where('id', $privateAsset->blobId)->update(['status' => 'deleted']);
+        $missingBlobResp = $controller->servePrivate($privReq, 's1', $privateAsset->shortId, 'invoice.pdf');
+        self::assertSame(503, $missingBlobResp->getStatusCode());
+        self::assertSame('', $missingBlobResp->getContent());
+    }
+}

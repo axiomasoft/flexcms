@@ -25,7 +25,7 @@ final class InternalEncapsulationArchTest extends TestCase
         'FlexCMS\\Render\\' => 'render',
         'FlexCMS\\Content\\' => 'content',
         'FlexCMS\\Publication\\' => 'publication',
-        'FlexCMS\\MediaPublication\\' => 'media-publication',
+        'FlexCMS\\Media\\' => 'media',
         'FlexCMS\\Forms\\' => 'forms',
         'FlexCMS\\Extensions\\' => 'extensions',
         'FlexStore\\Storefront\\' => 'storefront',
@@ -45,7 +45,6 @@ final class InternalEncapsulationArchTest extends TestCase
         'app/Providers/PublicationBindings.php' => [PublicationAuthorizer::class],
         'app/Publication/HideExtension.php' => [PublicationAuthorizer::class],
         'app/Publication/PanelChanges.php' => [EffectiveValuesResolver::class],
-        'app/Publication/PreparePageImages.php' => [ContentAuthorizer::class],
         'app/Publication/PublicationPanel.php' => [PublicationAuthorizer::class],
     ];
 

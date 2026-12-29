@@ -1,0 +1,33 @@
+{
+    "name": "flexcms/media",
+    "description": "FlexCMS Media/DAM web delivery, presets, placements, signed URLs, and Filament library",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "corex/access": "^2.0",
+        "corex/core": "^2.0",
+        "corex/media": "^2.0",
+        "filament/filament": "^5.0",
+        "flexcms/site": "@dev",
+        "laravel/framework": "^13.0",
+        "packman/core": "^0.1",
+        "packman/modules": "^0.1",
+        "packman/schema": "^0.1",
+        "vaulter/media": "^1.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Media\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Media\\MediaServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

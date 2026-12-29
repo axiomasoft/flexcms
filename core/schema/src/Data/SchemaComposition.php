@@ -13,7 +13,7 @@ final class SchemaComposition
         'flexcms/content' => 1,
         'flexcms/extensions' => 1,
         'flexcms/forms' => 1,
-        'flexcms/media-publication' => 1,
+        'flexcms/media' => 1,
         'flexcms/publication' => 1,
         'studio/pickup' => 2,
     ];
@@ -23,7 +23,7 @@ final class SchemaComposition
         'flexcms/content' => 'FlexCMS\\'.'Content\\Internal\\SchemaSets',
         'flexcms/extensions' => 'FlexCMS\\'.'Extensions\\SchemaSets',
         'flexcms/forms' => 'FlexCMS\\'.'Forms\\SchemaSets',
-        'flexcms/media-publication' => 'FlexCMS\\'.'MediaPublication\\Internal\\SchemaSets',
+        'flexcms/media' => 'FlexCMS\\'.'Media\\MediaSchemaSets',
         'flexcms/publication' => 'FlexCMS\\'.'Publication\\Internal\\SchemaSets',
     ];
 
@@ -32,7 +32,7 @@ final class SchemaComposition
         'flexcms/content' => 'packages/content',
         'flexcms/extensions' => 'packages/extensions',
         'flexcms/forms' => 'packages/forms',
-        'flexcms/media-publication' => 'packages/media-publication',
+        'flexcms/media' => 'packages/media',
         'flexcms/publication' => 'packages/publication',
         'studio/pickup' => 'packages/studio-pickup',
     ];

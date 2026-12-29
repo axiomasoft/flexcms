@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
+use CoreX\Media\Revocation\RevokeAsset;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\ImageUse;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
-use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\RevokeGrant;
-use FlexCMS\MediaPublication\SourceLibrary;
-use FlexCMS\MediaPublication\SourceUpload;
-use FlexCMS\MediaPublication\StoreSource;
+use FlexCMS\Media\Filament\MediaPicker;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Http\UploadedFile;
 
 /**
- * Coordinates image picker, upload, source pagination, use review, and revocation flows for EditPage.
+ * Coordinates image picker, upload, asset pagination, use review, and revocation flows for EditPage.
  */
 final class MediaPickerController
 {
@@ -38,7 +35,7 @@ final class MediaPickerController
     /** @return array{items: list<array{fileId: string, version: int, thumbnail: ?string}>, next: ?string} */
     public function imageSourcePage(EditPage $page, SiteScope $scope, Viewer $viewer): array
     {
-        return app(SourceLibrary::class)->page($scope, $viewer, $page->imageAfter);
+        return app(MediaPicker::class)->page($scope, $page->imageAfter)->toLegacyArray();
     }
 
     /** @return list<object> */
@@ -55,8 +52,11 @@ final class MediaPickerController
     {
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
-        $source = app(SourceLibrary::class)->source($scope, $viewer, $fileId);
-        $image = new ImageUse($source->fileId, $page->imageDecorative ? '' : $page->imageAlt, $page->imageDecorative);
+        $asset = app(MediaPicker::class)->find($scope, $fileId);
+        if ($asset === null) {
+            throw new ContentException('image_target', 404, 'Image asset not found.');
+        }
+        $image = new ImageUse($asset->id, $page->imageDecorative ? '' : $page->imageAlt, $page->imageDecorative);
         $page->setLocalField($instance, $fieldId, $image->toArray());
         $page->imageTarget = null;
     }
@@ -66,53 +66,54 @@ final class MediaPickerController
         [$instance, $fieldId] = $page->imageTarget ?? throw new ContentException('image_target', 422, 'Open an image field.');
         $this->imageField($page, $instance, $fieldId);
         $file = $page->mediaFile;
-        if (! $file instanceof UploadedFile || ! $file->isValid() || $file->getSize() > 5242880) {
-            throw new ContentException('upload', 422, 'Choose a JPEG or PNG up to 5 MiB.');
+        if (! $file instanceof UploadedFile || ! $file->isValid() || $file->getSize() > 10_485_760) {
+            throw new ContentException('upload', 422, 'Choose a valid image up to 10 MiB.');
         }
         $bytes = $file->get();
         if (! is_string($bytes)) {
             throw new ContentException('upload', 422, 'Unable to read uploaded file.');
         }
-        $source = app(StoreSource::class)->handle(
+        $asset = app(MediaPicker::class)->upload(
             $scope,
-            $viewer,
-            new SourceUpload('panel-'.hash('sha256', $bytes), 'attachment', $file->getClientOriginalName(), $bytes),
+            'panel-'.hash('sha256', $bytes),
+            $file->getClientOriginalName(),
+            $bytes,
         );
-        $page->uploadedImage = $source->fileId;
+        $page->uploadedImage = $asset->id;
         $page->mediaFile = null;
     }
 
     public function reviewImageUses(EditPage $page, SiteScope $scope, Viewer $viewer, string $fileId): void
     {
-        app(SourceLibrary::class)->uses($scope, $viewer, $fileId);
+        app(MediaPicker::class)->uses($scope, $fileId);
         $page->reviewedImage = $fileId;
     }
 
-    /** @return list<array{grant: array{id: string, version: int}, locations: list<array{nodeId: string, locale: string, instance: string, slot: string}>, revoked: bool}> */
+    /** @return list<array{placement: array{id: string, version: int}, locations: list<array{nodeId: string, locale: string, instance: string, slot: string}>, revoked: bool}> */
     public function reviewedImageUses(EditPage $page, SiteScope $scope, Viewer $viewer): array
     {
         if ($page->reviewedImage === null) {
             return [];
         }
 
-        return app(SourceLibrary::class)->uses($scope, $viewer, $page->reviewedImage);
+        return app(MediaPicker::class)->uses($scope, $page->reviewedImage);
     }
 
-    public function revokeImageUse(EditPage $page, SiteScope $scope, Viewer $viewer, string $grantId, bool $sourceWide = false): void
+    public function revokeImageUse(EditPage $page, SiteScope $scope, Viewer $viewer, string $placementId, bool $sourceWide = false): void
     {
+        if ($page->reviewedImage === null) {
+            throw new ContentException('image_use', 404, 'Review current uses before revoking.');
+        }
+        $picker = app(MediaPicker::class);
         $uses = $this->reviewedImageUses($page, $scope, $viewer);
         foreach ($uses as $use) {
-            $grant = $use['grant'];
-            if ($grant['id'] !== $grantId) {
+            if ($use['placement']['id'] !== $placementId) {
                 continue;
             }
-            $version = $grant['version'];
-            app(RevokeGrant::class)->handle(
-                $scope,
-                $viewer,
-                new GrantRef($grantId, $version),
-                'panel-revoke-'.hash('sha256', ($sourceWide ? 'source:'.$page->reviewedImage : 'use:'.$grantId)),
-                $sourceWide,
+            app(RevokeAsset::class)->revoke(
+                $picker->contextFor($scope),
+                $page->reviewedImage,
+                $sourceWide ? 'panel_revoke_asset' : 'panel_revoke_use',
             );
 
             return;

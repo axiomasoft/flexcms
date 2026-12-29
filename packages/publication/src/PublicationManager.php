@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
-use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Media\Publication\PreparedPlacement;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\GenerationRef;
@@ -95,7 +95,7 @@ final readonly class PublicationManager
      * Rolls back the active head to a previous generation while preserving grants
      * referenced by the target manifest.
      *
-     * @param  list<PreparedGrant>  $grants
+     * @param  list<PreparedPlacement>  $grants
      */
     public function rollbackTo(
         SiteScope $scope,

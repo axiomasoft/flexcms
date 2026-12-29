@@ -127,12 +127,12 @@ final readonly class ReplayRestrictions
     }
 
     /**
-     * Built-in owner handler for `media-publication`: revokes ONLY the targeted `use:<id>` or `source:<id>`,
+     * Built-in owner handler for `media`: revokes ONLY the targeted `use:<id>` or `source:<id>`,
      * never revoking other uses of the same image.
      *
      * @return callable(ConnectionInterface, RecordedRestriction): int
      */
-    public static function mediaPublicationHandler(): callable
+    public static function mediaHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
             $repo = app('flexcms.recovery.media_grants');

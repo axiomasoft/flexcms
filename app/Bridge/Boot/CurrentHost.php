@@ -8,7 +8,7 @@ use App\Providers\PublicationBindings;
 use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Forms\FormsServiceProvider;
-use FlexCMS\MediaPublication\MediaPublicationServiceProvider;
+use FlexCMS\Media\MediaServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderServiceProvider;
@@ -19,7 +19,7 @@ final class CurrentHost
 {
     // Sites binds the principal first. Media decorates it. SitePanel owns Extensions registration.
     public const array PROVIDERS = [
-        RenderServiceProvider::class, MediaPublicationServiceProvider::class, ContentServiceProvider::class,
+        RenderServiceProvider::class, MediaServiceProvider::class, ContentServiceProvider::class,
         PublicationServiceProvider::class, PublicationBindings::class,
         FormsServiceProvider::class,
     ];

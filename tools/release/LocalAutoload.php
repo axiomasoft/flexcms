@@ -25,7 +25,7 @@ final class LocalAutoload
         'FlexCMS\\Chat\\' => 'packages/chat/src/',
         'FlexCMS\\Content\\Blocks\\' => 'packages/content/blocks/',
         'FlexCMS\\Content\\' => 'packages/content/src/',
-        'FlexCMS\\MediaPublication\\' => 'packages/media-publication/src/',
+        'FlexCMS\\Media\\' => 'packages/media/src/',
         'FlexCMS\\Publication\\' => 'packages/publication/src/',
         'FlexCMS\\Forms\\Blocks\\' => 'packages/forms/blocks/',
         'FlexCMS\\Forms\\' => 'packages/forms/src/',

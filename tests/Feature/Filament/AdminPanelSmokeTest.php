@@ -13,7 +13,7 @@ use FlexCMS\Chat\Filament\ChatFilamentPlugin;
 use FlexCMS\Content\Filament\ContentFilamentPlugin;
 use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
 use FlexCMS\Forms\Filament\FormsFilamentPlugin;
-use FlexCMS\MediaPublication\Filament\MediaFilamentPlugin;
+use FlexCMS\Media\Filament\MediaFilamentPlugin;
 use FlexCMS\Publication\Filament\PublicationFilamentPlugin;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Admin\SitesFilamentPlugin;

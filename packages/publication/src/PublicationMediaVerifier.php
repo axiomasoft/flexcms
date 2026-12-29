@@ -7,10 +7,9 @@ namespace FlexCMS\Publication;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\Slot;
-use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Media\Publication\PlacementRef;
+use FlexCMS\Media\Publication\PlacementVisibilityService;
+use FlexCMS\Media\Publication\PreparedPlacement;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Sites\Contracts\PageConsumers;
@@ -28,7 +27,7 @@ final class PublicationMediaVerifier
 {
     /**
      * @param  array<string, array<string, Revision>>  $afterRevs
-     * @param  list<PreparedGrant>  $selectedGrants
+     * @param  list<PreparedPlacement>  $selectedGrants
      * @return list<array<string, mixed>>
      */
     public function verify(
@@ -73,14 +72,14 @@ final class PublicationMediaVerifier
             return [];
         }
 
-        if (! app()->bound(RestrictionJournal::class)) {
+        if (! app()->bound(PlacementVisibilityService::class)) {
             throw new PublicationException(
                 'journal_unavailable',
                 503,
-                'RestrictionJournal is required to verify media publication grants.',
+                'PlacementVisibilityService is required to verify media placements.',
             );
         }
-        $grantsRepo = app(MediaGrantRepository::class);
+        $grantsRepo = app(PlacementVisibilityService::class);
 
         /** @var array<string, array<string, mixed>> $matchedByNodeLoc */
         $matchedByNodeLoc = [];
@@ -126,13 +125,13 @@ final class PublicationMediaVerifier
      */
     private function verifySelectedGrant(
         SiteScope $scope,
-        MediaGrantRepository $grantsRepo,
-        PreparedGrant $prepared,
+        PlacementVisibilityService $grantsRepo,
+        PreparedPlacement $prepared,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
     ): array {
         try {
-            [$source, $row] = $grantsRepo->pair($scope, $prepared->ref, null);
+            [$source, $row] = $grantsRepo->pair($scope, $prepared->ref);
             $grantsRepo->allowed($scope, $source, $row);
         } catch (Denied $e) {
             throw new PublicationException(
@@ -147,7 +146,7 @@ final class PublicationMediaVerifier
         if (! $row instanceof stdClass) {
             throw new PublicationException('grant_changed', 409, "Media grant '{$prepared->ref->id}' row invalid.", ['grantId' => $prepared->ref->id]);
         }
-        $currentGrant = PreparedGrant::fromRow($row);
+        $currentGrant = PreparedPlacement::fromRow($row);
         if (! $prepared->equals($currentGrant) || ! hash_equals($currentGrant->sha256, $prepared->sha256)) {
             throw new PublicationException(
                 'grant_changed',
@@ -228,7 +227,7 @@ final class PublicationMediaVerifier
      */
     private function verifyRetainedGrant(
         SiteScope $scope,
-        MediaGrantRepository $grantsRepo,
+        PlacementVisibilityService $grantsRepo,
         array $existing,
         array $usagesByConsumerLoc,
         array $matchedByNodeLoc,
@@ -255,7 +254,7 @@ final class PublicationMediaVerifier
         }
 
         try {
-            [$source, $row] = $grantsRepo->pair($scope, new GrantRef($grantId, $version), null);
+            [$source, $row] = $grantsRepo->pair($scope, new PlacementRef($grantId, $version));
             $grantsRepo->allowed($scope, $source, $row);
         } catch (Denied $e) {
             throw new PublicationException(

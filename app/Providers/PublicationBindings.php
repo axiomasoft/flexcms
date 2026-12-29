@@ -4,26 +4,21 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Publication\ActiveImageUses;
 use App\Publication\DisableExtensionCoordinator;
 use App\Publication\ExtensionDisplay;
 use App\Publication\ExtensionGateAdapter;
 use App\Publication\ExtensionPublicationGuard;
 use App\Publication\HideExtension;
-use App\Publication\PreparePageImages;
 use App\Publication\PublicationPanel;
 use App\Publication\PublishHome;
 use App\Publication\StudioPoints;
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Editing\PrepareImages;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\PublicationHeadReader;
 use FlexCMS\Extensions\DisablePackage;
 use FlexCMS\Extensions\ReadGrant;
-use FlexCMS\MediaPublication\Contracts\ActiveGrantUses;
-use FlexCMS\MediaPublication\Contracts\ActiveImageLocations;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\MediaPublication\Contracts\Retention;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PublicationGuard;
@@ -31,25 +26,19 @@ use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\PrepareExtensionFallback;
 use FlexCMS\Publication\Publish;
-use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Setup\Contracts\HomePublisher;
-use FlexCMS\Sites\Denied;
 use FlexCMS\Sites\SiteScope;
-use FlexCMS\System\Recovery\MediaRestrictionJournalAdapter;
-use FlexCMS\System\Recovery\ReadInstallationMarker;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Studio\Pickup\Queries\ConfirmPointSnapshot;
 use Studio\Pickup\Queries\ListPickupPoints;
 use Studio\Pickup\Queries\PreparePointSnapshot;
 
 /**
- * Host composition root connecting CMS Publication to Media Publication, Studio Pickup, and Extensions (classes.md).
+ * Host composition root connecting CMS Publication to Media/DAM, Studio Pickup, and Extensions.
  * Never imports Storefront or Commerz in pure CMS.
  */
 final class PublicationBindings extends ServiceProvider
@@ -63,51 +52,15 @@ final class PublicationBindings extends ServiceProvider
 
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../Publication/media-restrictions.php', 'media_restrictions');
-        $this->app->scoped(RestrictionJournal::class, static function (Application $app): MediaRestrictionJournalAdapter {
-            $config = $app->make(ConfigRepository::class)->get('media_restrictions', []);
-            $id = is_array($config) ? ($config['installation_id'] ?? null) : null;
-            $directory = is_array($config) ? ($config['directory'] ?? null) : null;
-            $secret = is_array($config) ? ($config['secret'] ?? null) : null;
-            $path = is_string($directory) ? realpath($directory) : false;
-            $roots = array_unique([$app->basePath(), dirname(__DIR__, 2)]);
-            if (! is_string($id) || ! Str::isUuid($id)
-                || ! is_string($secret) || strlen($secret) < 16
-                || $path === false || $path === '/' || $path !== $directory || ! is_dir($path)) {
-                throw new Denied('restriction_journal_unavailable', 503);
-            }
-            foreach ($roots as $root) {
-                if ($path === $root || str_starts_with($path.'/', rtrim($root, '/').'/')) {
-                    throw new Denied('restriction_journal_unavailable', 503);
-                }
-            }
-            try {
-                $marker = $app->make(ReadInstallationMarker::class)
-                    ->on(DB::connection());
-                if ($marker->installationId !== $id) {
-                    throw new Denied('restriction_journal_unavailable', 503);
-                }
-                $journal = new \FlexCMS\System\Recovery\RestrictionJournal($path, $secret);
-                $journal->assertAvailable($id);
-                if ($journal->checkpoint($id)->restoreEpoch !== $marker->restoreEpoch) {
-                    throw new Denied('restriction_journal_unavailable', 503);
-                }
-
-                return new MediaRestrictionJournalAdapter($journal, $id);
-            } catch (\RuntimeException|\ErrorException) {
-                throw new Denied('restriction_journal_unavailable', 503);
+        $this->app->bind(PrepareImages::class, static fn (Application $app): PrepareImages => new class implements PrepareImages
+        {
+            /** @return list<object> */
+            public function handle(SiteScope $site, Viewer $viewer, RevisionKey $key): array
+            {
+                return [];
             }
         });
-        $this->app->bind(PrepareImages::class, PreparePageImages::class);
         $this->app->bind(HomePublisher::class, PublishHome::class);
-        $this->app->scoped(ActiveImageUses::class, static fn (Application $app): ActiveImageUses => new ActiveImageUses(
-            containsGrant: $app->make(ContainsGrant::class),
-            generations: $app->make(GenerationRepository::class),
-        ));
-        $this->app->scoped(ActiveGrantUses::class, static fn (Application $app): ActiveGrantUses => $app->make(ActiveImageUses::class));
-        $this->app->scoped(Retention::class, static fn (Application $app): Retention => $app->make(ActiveImageUses::class));
-        $this->app->scoped(ActiveImageLocations::class,
-            static fn (Application $app): ActiveImageLocations => $app->make(ActiveImageUses::class));
 
         $this->app->singleton(ExtensionDisplay::class);
         $this->app->singleton(ExtensionGate::class, static fn (Application $app): ExtensionGate => $app->make(ExtensionDisplay::class));

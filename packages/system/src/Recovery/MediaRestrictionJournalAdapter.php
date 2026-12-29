@@ -6,17 +6,15 @@ namespace FlexCMS\System\Recovery;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal as MediaJournalContract;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\System\Recovery\Data\RestrictionIntent;
 use FlexCMS\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Bridges MediaPublication's C10 contract (`FlexCMS\MediaPublication\Contracts\RestrictionJournal`)
- * directly to the external operator-owned `RestrictionJournal`.
+ * Bridges media restriction checks directly to the external operator-owned `RestrictionJournal`.
  */
-final class MediaRestrictionJournalAdapter implements MediaJournalContract
+final class MediaRestrictionJournalAdapter
 {
     public bool $failConfirmOnce = false;
 
@@ -27,10 +25,10 @@ final class MediaRestrictionJournalAdapter implements MediaJournalContract
 
     public function permits(SiteScope $site, string $fileId, ?string $useId): bool
     {
-        if (! $this->journal->permits($this->installationId, $site->siteId, 'media-publication', 'source:'.$fileId)) {
+        if (! $this->journal->permits($this->installationId, $site->siteId, 'media', 'source:'.$fileId)) {
             return false;
         }
-        if ($useId !== null && ! $this->journal->permits($this->installationId, $site->siteId, 'media-publication', 'use:'.$useId)) {
+        if ($useId !== null && ! $this->journal->permits($this->installationId, $site->siteId, 'media', 'use:'.$useId)) {
             return false;
         }
 
@@ -45,7 +43,7 @@ final class MediaRestrictionJournalAdapter implements MediaJournalContract
             restoreEpoch: $epoch,
             changeId: $changeId,
             siteId: $site->siteId,
-            owner: 'media-publication',
+            owner: 'media',
             objectRef: $target,
             action: 'revoke',
             recordedAt: (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
@@ -67,7 +65,7 @@ final class MediaRestrictionJournalAdapter implements MediaJournalContract
             if ($rec->stage === 'confirmed'
                 && $rec->changeId === $changeId
                 && $rec->siteId === $site->siteId
-                && $rec->owner === 'media-publication'
+                && $rec->owner === 'media'
                 && $rec->objectRef === $target
                 && $rec->position >= $position) {
                 return true;
@@ -90,7 +88,7 @@ final class MediaRestrictionJournalAdapter implements MediaJournalContract
             restoreEpoch: $epoch,
             changeId: $changeId,
             siteId: $site->siteId,
-            owner: 'media-publication',
+            owner: 'media',
             objectRef: $target,
             action: 'revoke',
             appliedPosition: $position,

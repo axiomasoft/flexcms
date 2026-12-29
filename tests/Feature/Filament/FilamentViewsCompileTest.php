@@ -24,12 +24,12 @@ final class FilamentViewsCompileTest extends TestCase
         $root = dirname(__DIR__, 3);
         $views = [
             'app/Filament/views/filament/pages/dashboard.blade.php',
-            'packages/sites/resources/views/filament/editors-page.blade.php',
+            'app/Compat/LegacySites/resources/views/filament/editors-page.blade.php',
             'packages/content/resources/views/filament/pages-page.blade.php',
             'packages/content/resources/views/filament/page-editor-page.blade.php',
             'packages/publication/resources/views/filament/publication-page.blade.php',
-            'packages/media-publication/resources/views/filament/media-library-page.blade.php',
-            'packages/media-publication/resources/views/filament/media-uses-modal.blade.php',
+            'packages/media/resources/views/filament/media-library-page.blade.php',
+            'packages/media/resources/views/filament/media-uses-modal.blade.php',
             'packages/forms/resources/views/filament/inbox-page.blade.php',
             'packages/forms/resources/views/filament/submission-modal.blade.php',
             'packages/extensions/src/Filament/filament/extensions-page.blade.php',

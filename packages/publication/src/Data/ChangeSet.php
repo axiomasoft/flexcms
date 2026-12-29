@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Data;
 
-use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Media\Publication\PlacementRef;
+use FlexCMS\Media\Publication\PreparedPlacement;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Exceptions\PublicationException;
 
@@ -14,7 +14,7 @@ final readonly class ChangeSet
     /**
      * @param  array<string, array<string, int>>  $revisions  nodeId => locale => revision
      * @param  array<string, array<string, mixed>>  $snapshots  collectionKey => serialized RecordSnapshot array
-     * @param  list<PreparedGrant>  $grants  selected prepared grants for confirmation
+     * @param  list<PreparedPlacement>  $grants  selected prepared placements for confirmation
      * @param  array<string, array<string, mixed>>  $lockedValuesByInstance  instance => field => value
      * @param  array<string, array<string, mixed>>  $themeDefaultsByBlock  blockType => field => value
      * @param  list<array<string, mixed>>  $activeExtensions
@@ -92,7 +92,7 @@ final readonly class ChangeSet
             'baseGeneration' => $this->baseGeneration,
             'revisions' => $this->normalizedRevisions(),
             'snapshots' => $this->snapshots,
-            'grants' => array_map(static fn (PreparedGrant $g): array => [
+            'grants' => array_map(static fn (PreparedPlacement $g): array => [
                 'grantId' => $g->ref->id,
                 'version' => $g->ref->version,
                 'consumer' => $g->consumer,
@@ -143,8 +143,8 @@ final readonly class ChangeSet
             if (! is_array($g)) {
                 continue;
             }
-            $grants[] = new PreparedGrant(
-                ref: new GrantRef((string) $g['grantId'], (int) $g['version']),
+            $grants[] = new PreparedPlacement(
+                ref: new PlacementRef((string) $g['grantId'], (int) $g['version']),
                 consumer: (string) $g['consumer'],
                 useId: (string) $g['useId'],
                 profile: (string) $g['profile'],

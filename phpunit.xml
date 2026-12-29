@@ -28,14 +28,15 @@
             <directory>tests/Feature/Site</directory>
             <directory>tests/Feature/Trust</directory>
             <directory>tests/Feature/Setup</directory>
+            <directory>tests/Feature/Media</directory>
             <directory>tests/Feature/System</directory>
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Schema</directory>
+            <directory>tests/Feature/Media</directory>
             <file>tests/Feature/BlockResolutionTest.php</file>
             <file>tests/Feature/DraftRoundTripTest.php</file>
             <file>tests/Feature/EditTargetTest.php</file>
-            <file>tests/Feature/GrantedDerivativeTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/PublishGenerationTest.php</file>
@@ -69,6 +70,7 @@
             <directory>tests/Feature/Site</directory>
             <directory>tests/Feature/Trust</directory>
             <directory>tests/Feature/Setup</directory>
+            <directory>tests/Feature/Media</directory>
             <directory>tests/Feature/System</directory>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>

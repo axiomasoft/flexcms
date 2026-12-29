@@ -14,8 +14,8 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Editing\PrepareImages;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
-use FlexCMS\MediaPublication\GrantRef;
-use FlexCMS\MediaPublication\PreparedGrant;
+use FlexCMS\Media\Publication\PlacementRef;
+use FlexCMS\Media\Publication\PreparedPlacement;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\ChangeSet;
@@ -114,7 +114,7 @@ final readonly class PanelChanges
 
         $defaults = EffectiveValuesResolver::resolveThemeDefaults($this->registry, $theme);
         $revisions = [];
-        /** @var list<PreparedGrant> $grants */
+        /** @var list<PreparedPlacement> $grants */
         $grants = [];
         /** @var array<string, array<string, mixed>> $snapshots */
         $snapshots = [];
@@ -131,7 +131,7 @@ final readonly class PanelChanges
             $references = $this->rows->readReferences($site, $key);
             if (in_array('file', array_column($references->entries, 'kind'), true)) {
                 foreach ($this->images->handle($site, $viewer, $key) as $grant) {
-                    if ($grant instanceof PreparedGrant) {
+                    if ($grant instanceof PreparedPlacement) {
                         $grants[] = $grant;
                     }
                 }
@@ -193,8 +193,8 @@ final readonly class PanelChanges
             }
         }
         // Recheck the exact historical grants through Publication. Never mint a replacement for a revoked use.
-        $grants = array_map(static fn (array $g): PreparedGrant => new PreparedGrant(
-            new GrantRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
+        $grants = array_map(static fn (array $g): PreparedPlacement => new PreparedPlacement(
+            new PlacementRef($g['grantId'], $g['version']), $g['consumer'], $g['useId'], $g['profile'],
             $g['sha256'], $g['mimeType'], $g['sizeBytes'], $g['width'], $g['height'],
         ), $source->grants);
 

@@ -33,6 +33,33 @@ parameters:
         - core/import-export/src/Data/FieldVisibilityProfile.php
         - core/intl/src/Locale/LocaleContext.php
         - core/intl/src/IntlDeferredServiceProvider.php
+        - core/media/src/Console
+        - core/media/src/Contracts/AssetManager.php
+        - core/media/src/Contracts/AssetUsageProvider.php
+        - core/media/src/Contracts/DeletionBlocker.php
+        - core/media/src/Contracts/ImageProcessor.php
+        - core/media/src/Dam
+        - core/media/src/Data/AssetPage.php
+        - core/media/src/Data/AssetRecord.php
+        - core/media/src/Data/AssetUpload.php
+        - core/media/src/Data/AssetUsage.php
+        - core/media/src/Data/GcReport.php
+        - core/media/src/Data/ImageProbeResult.php
+        - core/media/src/Data/ReplayReport.php
+        - core/media/src/Data/TombstoneReceipt.php
+        - core/media/src/Data/TransformSpec.php
+        - core/media/src/Data/TransformedAsset.php
+        - core/media/src/Enums
+        - core/media/src/Events
+        - core/media/src/Exceptions/MediaNotFoundException.php
+        - core/media/src/Exceptions/MediaProcessingException.php
+        - core/media/src/Exceptions/MediaRevokedException.php
+        - core/media/src/Exceptions/MediaSecurityException.php
+        - core/media/src/Gc
+        - core/media/src/MediaServiceProvider.php
+        - core/media/src/Processing
+        - core/media/src/Revocation
+        - core/media/src/Security
         - core/operations/src/Definition/Enums/OperationAudience.php
         - core/operations/src/Invocation/Data/OperationContext.php
         - core/operations/src/Invocation/Enums/ExecutionMode.php
@@ -59,7 +86,7 @@ parameters:
         - packages/extensions/blocks
         - packages/forms/src
         - packages/forms/blocks
-        - packages/media-publication/src
+        - packages/media/src
         - packages/publication/src
         - packages/render/src
         - packages/setup/src
@@ -77,6 +104,7 @@ parameters:
         - tests/Feature/Access
         - tests/Feature/Core
         - tests/Feature/Filament
+        - tests/Feature/Media
         - tests/Feature/Modules
         - tests/Feature/Operations
         - tests/Feature/Schema/SchemaGroupExecutorTest.php

@@ -20,10 +20,9 @@ use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
-use FlexCMS\MediaPublication\ConfirmGrantUses;
-use FlexCMS\MediaPublication\Contracts\MediaGrantRepository;
-use FlexCMS\MediaPublication\Contracts\RestrictionJournal;
-use FlexCMS\MediaPublication\GrantRef;
+use FlexCMS\Media\Publication\ConfirmPlacements;
+use FlexCMS\Media\Publication\PlacementRef;
+use FlexCMS\Media\Publication\PlacementVisibilityService;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
@@ -60,7 +59,7 @@ final class Publish
         private readonly CompareImpact $compareImpact,
         private readonly CandidateStore $candidates,
         private readonly Outbox $outbox,
-        private readonly ?ConfirmGrantUses $confirmGrantUses = null,
+        private readonly ?ConfirmPlacements $confirmGrantUses = null,
         private readonly ?SnapshotVerifier $snapshotVerifier = null,
         private readonly PublicationAuthorizer $authorizer = new PublicationAuthorizer,
         private readonly ?PreparePublication $preparer = null,
@@ -269,25 +268,25 @@ final class Publish
                 );
             }
 
-            // 9. Re-verify ALL manifest media grants (newly selected AND carried-forward) against mga_sources/mga_grants/C10 (T11-R1-01/02)!
+            // 9. Re-verify ALL manifest media placements (newly selected AND carried-forward) against med_tombstones / cms_med_placements!
             $hasAnyMedia = $candidate->manifest->grants !== [] || $candidate->changeSet->grants !== [];
             if ($hasAnyMedia) {
-                if (! app()->bound(RestrictionJournal::class)) {
+                if (! app()->bound(PlacementVisibilityService::class)) {
                     throw new PublicationException(
                         'journal_unavailable',
                         503,
-                        'RestrictionJournal is required to verify media grants before commit.',
+                        'PlacementVisibilityService is required to verify media placements before commit.',
                     );
                 }
                 $this->reverifyManifestGrants($scope, $candidate->manifest);
                 if ($candidate->changeSet->grants !== []) {
                     $confirmer = $this->confirmGrantUses
-                        ?? (class_exists(ConfirmGrantUses::class) ? app()->make(ConfirmGrantUses::class) : null);
+                        ?? (class_exists(ConfirmPlacements::class) ? app()->make(ConfirmPlacements::class) : null);
                     if ($confirmer === null) {
                         throw new PublicationException(
                             'grant_confirmer_unavailable',
                             503,
-                            'ConfirmGrantUses is required to confirm selected media grants.',
+                            'ConfirmPlacements is required to confirm selected media placements.',
                         );
                     }
                     try {
@@ -548,7 +547,7 @@ final class Publish
         if ($manifest->grants === []) {
             return;
         }
-        $grantsRepo = app(MediaGrantRepository::class);
+        $grantsRepo = app(PlacementVisibilityService::class);
         foreach ($manifest->grants as $g) {
             $grantId = (string) ($g['grantId'] ?? '');
             $version = (int) ($g['version'] ?? 1);
@@ -562,7 +561,7 @@ final class Publish
                 throw new PublicationException('grant_use_mismatch', 409, 'Manifest grant entry is missing placement identity.');
             }
             try {
-                [$source, $row] = $grantsRepo->pair($scope, new GrantRef($grantId, $version), true);
+                [$source, $row] = $grantsRepo->pair($scope, new PlacementRef($grantId, $version));
                 $grantsRepo->allowed($scope, $source, $row);
             } catch (Denied $e) {
                 throw new PublicationException(
