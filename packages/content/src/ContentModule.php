@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
+use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Content\Internal\SchemaSets;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
+use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class ContentModule extends ModuleDefinition implements WithSchema
+final class ContentModule extends ModuleDefinition implements WithPanels, WithSchema
 {
     use OwnsSchema;
 
@@ -40,5 +42,11 @@ final class ContentModule extends ModuleDefinition implements WithSchema
     public function schemaSetProviders(): array
     {
         return [SchemaSets::class];
+    }
+
+    /** @return list<class-string> */
+    public function panelProviders(): array
+    {
+        return [ContentPanelContribution::class];
     }
 }

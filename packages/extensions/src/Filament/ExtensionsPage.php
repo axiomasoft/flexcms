@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use CoreX\Context\ExecutionContext;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -22,14 +24,18 @@ use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\RequestInstall;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
 final class ExtensionsPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
-    protected static ?string $slug = 'extensions';
+    protected static ?string $slug = 'extensions-manage';
+
+    protected static ?string $azguardKey = 'extensions-manage';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
@@ -37,14 +43,9 @@ final class ExtensionsPage extends Page implements HasTable
 
     protected string $view = 'extensions::filament.extensions-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'panel';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::trans('admin.nav.extensions');
+        return AdminNavGroup::System;
     }
 
     public static function getNavigationLabel(): string

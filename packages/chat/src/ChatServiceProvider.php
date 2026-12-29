@@ -7,8 +7,8 @@ namespace FlexCMS\Chat;
 use Chatom\Channels\Contracts\Channels;
 use Chatom\Spaces\Contracts\Spaces;
 use CoreX\Chat\Contracts\ChatGateway;
-use FlexCMS\Chat\Filament\ChatFilamentPlugin;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Chat\Filament\ChatPanelContribution;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\SiteScope;
@@ -22,9 +22,10 @@ final class ChatServiceProvider extends ServiceProvider
     {
         SchemaExtensions::registerProviders($this->app, SchemaSets::class);
 
-        if (class_exists(AdminPanelPluginRegistry::class)) {
-            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-                $registry->register('admin', ChatFilamentPlugin::make());
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->enableFeature('chat');
+                $registry->register(ChatPanelContribution::contribution());
             });
         }
 

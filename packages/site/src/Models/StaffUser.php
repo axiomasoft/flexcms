@@ -73,9 +73,11 @@ final class StaffUser extends Authenticatable implements AzGuardSubject, Filamen
 
     public function canAccessPanel(Panel $panel): bool
     {
+        $attributes = $this->getAttributes();
+
         return $panel->getId() === 'admin'
-            && $this->is_active
-            && $this->revoked_at === null;
+            && ($attributes['is_active'] ?? false) === true
+            && ($attributes['revoked_at'] ?? null) === null;
     }
 
     public function azguardDefaultPanel(): string

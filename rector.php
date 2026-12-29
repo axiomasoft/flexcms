@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Packman\DevTools\Rector\PackmanRectorSet;
-use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
 use Rector\Config\RectorConfig;
 
 return static function (RectorConfig $rectorConfig): void {
@@ -58,6 +57,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/core/operations/src/Invocation/Laravel/OperationContextResolver.php',
         __DIR__.'/core/operations/src/Invocation/LocalOperationExecutor.php',
         __DIR__.'/core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php',
+        __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
         __DIR__.'/core/search/src/Data/ScopedSearchDocument.php',
         __DIR__.'/core/search-meilisearch/src/Security/TenantTokenSigner.php',
@@ -136,15 +136,6 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/packages/*/src/Generated/*',
         __DIR__.'/build/*',
         __DIR__.'/vendor/*',
-    ]);
-
-    // Pre-existing P07 (4c1e202) named-arg ordering drift; clean up in P09.
-    $rectorConfig->skip([
-        SortCallLikeNamedArgsRector::class => [
-            __DIR__.'/packages/publication/src/Routes/CompileRoutes.php',
-            __DIR__.'/packages/publication/src/PrepareExtensionFallback.php',
-            __DIR__.'/tests/Unit/Publication/CompileRoutesTest.php',
-        ],
     ]);
 
     $rectorConfig->parallel();

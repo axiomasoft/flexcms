@@ -42,7 +42,7 @@ inventory = {k: [] for k in ('migrations', 'Models', 'Jobs', 'Events')}
 paths = ['config','bootstrap','vendor','public','packages','config/platform','artisan','composer.json','composer.lock']
 current = bool(plan.get('release'))
 if current:
-    paths.extend(['bootstrapper/src', 'app/Providers/PublicationBindings.php', 'app/Publication',
+    paths.extend(['bootstrapper/src',
                   'themes/agency', 'themes/showcase', 'database/migrations', 'pnpm-lock.yaml'])
 for name in paths:
     path = root / name

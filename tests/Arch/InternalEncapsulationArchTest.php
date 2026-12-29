@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Arch;
 
-use FlexCMS\Content\Internal\ContentAuthorizer;
-use FlexCMS\Publication\Internal\EffectiveValuesResolver;
-use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
@@ -39,14 +36,7 @@ final class InternalEncapsulationArchTest extends TestCase
      *
      * @var array<string, list<string>>
      */
-    private const array APP_ALLOWLIST = [
-        // Host publication panel/authorizer wiring inside app/ (non-package composition root).
-        'app/Bridge/Admin/SitePanel.php' => [ContentAuthorizer::class],
-        'app/Providers/PublicationBindings.php' => [PublicationAuthorizer::class],
-        'app/Publication/HideExtension.php' => [PublicationAuthorizer::class],
-        'app/Publication/PanelChanges.php' => [EffectiveValuesResolver::class],
-        'app/Publication/PublicationPanel.php' => [PublicationAuthorizer::class],
-    ];
+    private const array APP_ALLOWLIST = [];
 
     public function test_zero_cross_package_and_vendor_internal_imports(): void
     {
@@ -99,7 +89,9 @@ final class InternalEncapsulationArchTest extends TestCase
                     if (! str_contains($fqcn, '\\Internal\\')) {
                         continue;
                     }
-                    $allowed = self::APP_ALLOWLIST[$rel] ?? [];
+                    /** @var array<string, list<string>> $allowlist */
+                    $allowlist = self::APP_ALLOWLIST;
+                    $allowed = $allowlist[$rel] ?? [];
                     if (! in_array($fqcn, $allowed, true)) {
                         $violations[] = "{$rel}:{$nameNode->getStartLine()} [app] -> {$fqcn}";
                     }

@@ -124,12 +124,12 @@ final class PrepareExtensionFallback
             static fn (RouteEntry $r): RouteEntry => new RouteEntry(
                 siteId: $r->siteId,
                 locale: $r->locale,
-                releaseNo: $nextReleaseNo,
                 normalizedPath: $r->normalizedPath,
                 owner: $r->owner,
                 target: $r->target,
                 kind: $r->kind,
                 indexable: $r->indexable,
+                releaseNo: $nextReleaseNo,
             ),
             $active->routes,
         );

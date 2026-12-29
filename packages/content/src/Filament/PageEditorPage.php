@@ -4,20 +4,23 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use Livewire\Attributes\Locked;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class PageEditorPage extends Page implements RequiresSiteRight
+final class PageEditorPage extends Page
 {
     use AuthorizesPage;
 
-    protected static ?string $slug = 'pages/{nodeId}';
+    protected static ?string $slug = 'pages/{nodeId}/visual';
+
+    protected static ?string $azguardKey = 'page-visual-editor';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
 
@@ -31,14 +34,9 @@ final class PageEditorPage extends Page implements RequiresSiteRight
     #[Locked]
     public string $locale = 'ru';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'preview';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::t('admin.nav.content');
+        return AdminNavGroup::Content;
     }
 
     public function getTitle(): string

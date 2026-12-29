@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
 use Composer\InstalledVersions;
 use FilesystemIterator;
+use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Sites\SitesModule;
 use FlexStore\Storefront\StorefrontServiceProvider;
 use RecursiveDirectoryIterator;
@@ -14,7 +14,7 @@ use RecursiveIteratorIterator;
 use ZipArchive;
 
 require_once __DIR__.'/ReadWorkspace.php';
-require_once __DIR__.'/../../app/Bridge/Boot/ProfileBootPlan.php';
+require_once __DIR__.'/Support/ProfileBootPlan.php';
 
 final readonly class ProfileInput
 {

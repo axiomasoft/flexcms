@@ -67,7 +67,7 @@ const REVIEWED_RAW_OUTPUT_ALLOWLIST = [
 ];
 
 /** @var list<string> */
-$scanDirs = ['app', 'packages', 'themes', 'studio'];
+$scanDirs = ['app', 'core/panels', 'packages', 'themes', 'studio'];
 
 /** @var list<string> */
 $templates = [];
@@ -143,6 +143,7 @@ $resolver->register('blade', static fn (): CompilerEngine => new CompilerEngine(
 $resolver->register('php', static fn (): PhpEngine => new PhpEngine($filesystem));
 $finder = new FileViewFinder($filesystem, []);
 $finder->addNamespace('filament-panels', $repoRoot.'/vendor/filament/filament/resources/views');
+$finder->addNamespace('filament-widgets', $repoRoot.'/vendor/filament/widgets/resources/views');
 $finder->addNamespace('filament', $repoRoot.'/vendor/filament/support/resources/views');
 $viewFactory = new Factory($resolver, $finder, new Dispatcher($app));
 $viewFactory->setContainer($app);
@@ -150,6 +151,7 @@ $app->instance('view', $viewFactory);
 $app->instance(ViewFactoryContract::class, $viewFactory);
 $app->instance('blade.compiler', $compiler);
 $compiler->anonymousComponentPath($repoRoot.'/vendor/filament/filament/resources/views/components', 'filament-panels');
+$compiler->anonymousComponentPath($repoRoot.'/vendor/filament/widgets/resources/views/components', 'filament-widgets');
 $compiler->anonymousComponentPath($repoRoot.'/vendor/filament/support/resources/views/components', 'filament');
 
 $summary = [

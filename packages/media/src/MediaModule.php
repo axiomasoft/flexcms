@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media;
 
-use FlexCMS\Media\Filament\MediaFilamentPlugin;
+use FlexCMS\Media\Filament\MediaPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
@@ -43,6 +43,6 @@ final class MediaModule extends ModuleDefinition implements WithPanels, WithSche
     /** @return list<class-string> */
     public function panelProviders(): array
     {
-        return [MediaFilamentPlugin::class];
+        return [MediaPanelContribution::class];
     }
 }

@@ -54,7 +54,8 @@ final class SiteAccessBoundaryTest extends TestCase
                 $checked[] = $pathname;
             }
         }
-        self::assertContains($root.'/app/Bridge/Admin/EditNode.php', $checked);
+        self::assertContains($root.'/packages/content/src/Filament/PageResource.php', $checked);
+        self::assertContains($root.'/app/Providers/Filament/AdminPanelProvider.php', $checked);
         self::assertContains($root.'/packages/site/src/SiteModule.php', $checked);
     }
 

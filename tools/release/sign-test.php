@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Trust\Verify\CanonicalJson;
 use FlexCMS\Trust\Verify\Data\ReleaseExpectation;
 use FlexCMS\Trust\Verify\Data\VerificationPurpose;

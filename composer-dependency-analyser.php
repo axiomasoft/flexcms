@@ -26,6 +26,7 @@ return $config
         __DIR__.'/core/media/src/Revocation',
         __DIR__.'/core/media/src/Security',
         __DIR__.'/core/operations/src/Invocation',
+        __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
         __DIR__.'/core/tools/src/Attributes',
         __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
@@ -87,6 +88,7 @@ return $config
         'filament/actions',
         'filament/forms',
         'filament/notifications',
+        'filament/schemas',
         'filament/support',
         'filament/tables',
         'filament/widgets',
@@ -95,17 +97,16 @@ return $config
         'ramsey/uuid',
         'symfony/console',
         'symfony/http-foundation',
+        'symfony/http-kernel',
         'symfony/process',
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Runtime-only embedded suite packages provided for full Chatom/CoreX/AzGuard/Tenant integration.
     ->ignoreErrorsOnPackages([
-        'azguard/audit',
         'chatom/attachments',
         'chatom/forum',
         'chatom/poll',
         'chatom/voice-message',
         'chatom/webhooks',
-        'corex/panels',
         'tenant/laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
     // Newly absorbed Tier-1 packages verified by tests/ before P04-P09 host wiring.
@@ -130,4 +131,11 @@ return $config
         __DIR__.'/tools/release/compile-blocks.php',
         __DIR__.'/tools/release/module.php',
         __DIR__.'/tools/release/preflight.php',
+        __DIR__.'/tools/release/CompileProfile.php',
+        __DIR__.'/tools/release/InspectBoot.php',
+        __DIR__.'/tools/release/current.php',
+        __DIR__.'/tools/release/prepare.php',
+        __DIR__.'/tools/release/probe.php',
+        __DIR__.'/tools/release/sign-test.php',
+        __DIR__.'/tools/release/verify.php',
     ], [ErrorType::UNKNOWN_CLASS]);

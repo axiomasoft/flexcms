@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -16,17 +18,18 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use FlexCMS\Content\CreateMenu;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class MenusPage extends Page implements HasTable, RequiresSiteRight
+final class MenusPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
     protected static ?string $slug = 'menus';
+
+    protected static ?string $azguardKey = 'menus';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBars3;
 
@@ -34,14 +37,9 @@ final class MenusPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'content::filament.menus-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'write';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return 'Content';
+        return AdminNavGroup::Content;
     }
 
     public static function getNavigationLabel(): string

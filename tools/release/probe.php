@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Bridge\Boot\CapturedApplication;
-use App\Bridge\Boot\ProfileBootPlan;
-use App\Publication\StudioPoints;
 use Commerz\Sales\Checkout\Contracts\Checkout;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
 use CoreX\Media\Contracts\AssetUsageProvider;
 use Filament\Contracts\Plugin;
 use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
+use FlexCMS\Publication\Adapters\StudioPoints;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\PreparePublication;
 use FlexCMS\Publication\Publish;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
+use FlexCMS\Release\Support\CapturedApplication;
+use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexStore\Storefront\Queries\ListOffers;
 use Illuminate\Contracts\Config\Repository;

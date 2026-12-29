@@ -9,7 +9,7 @@ use CoreX\Modules\Contracts\WithEvents;
 use CoreX\Modules\Contracts\WithOperations;
 use CoreX\Modules\Contracts\WithPermissions;
 use CoreX\Modules\Contracts\WithRoutes;
-use FlexCMS\Forms\Filament\FormsFilamentPlugin;
+use FlexCMS\Forms\Filament\FormsPanelContribution;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
@@ -112,7 +112,7 @@ final class FormsModule extends ModuleDefinition implements WithBlocks, WithEven
     public function panelProviders(): array
     {
         return [
-            FormsFilamentPlugin::class,
+            FormsPanelContribution::class,
         ];
     }
 }

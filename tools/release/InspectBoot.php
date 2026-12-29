@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
-use App\Bridge\Boot\ProfileServiceProvider;
+use CoreX\Panels\PanelsServiceProvider;
 use FlexCMS\Extensions\ExtensionsServiceProvider;
+use FlexCMS\Release\Support\ProfileBootPlan;
 
 require_once __DIR__.'/CompileProfile.php';
 
@@ -49,7 +49,7 @@ final class InspectBoot
             sort($schema, SORT_STRING);
             // Check the additional registrations separately and keep the pinned framework trace intact.
             $extra = array_filter($registrations, static fn (array $row): bool => in_array($row[1], $host, true));
-            if (array_values($extra) !== array_map(static fn (mixed $class): array => [ProfileServiceProvider::class, $class, false], $host)) {
+            if (array_values($extra) !== array_map(static fn (mixed $class): array => [PanelsServiceProvider::class, $class, false], $host)) {
                 $errors[] = 'host registration trace drift';
             }
             $registrations = array_values(array_diff_key($registrations, $extra));

@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use App\Providers\Filament\AdminPanelProvider;
-use Filament\Contracts\Plugin;
+use AzGuard\Filament\AzGuardPlugin;
+use CoreX\Panels\Data\PanelContribution;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\FilamentManager;
 use Filament\Panel;
 use Filament\PanelRegistry;
-use FlexCMS\Chat\Filament\ChatFilamentPlugin;
-use FlexCMS\Content\Filament\ContentFilamentPlugin;
-use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
-use FlexCMS\Forms\Filament\FormsFilamentPlugin;
-use FlexCMS\Media\Filament\MediaFilamentPlugin;
-use FlexCMS\Publication\Filament\PublicationFilamentPlugin;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
-use FlexCMS\Sites\Admin\SitesFilamentPlugin;
-use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
+use FlexCMS\Chat\Filament\ChatPanelContribution;
+use FlexCMS\Content\Filament\ContentPanelContribution;
+use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
+use FlexCMS\Forms\Filament\FormsPanelContribution;
+use FlexCMS\Media\Filament\MediaPanelContribution;
+use FlexCMS\Publication\Filament\PublicationPanelContribution;
+use FlexCMS\Site\Filament\SitePanelContribution;
+use FlexCMS\System\Filament\SystemPanelContribution;
+use FlexStore\Storefront\Filament\StorefrontPanelContribution;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\Registrar;
@@ -37,26 +39,31 @@ final class AdminPanelSmokeTest extends TestCase
 {
     public function test_cms_and_full_panels_register_all_expected_filament_admin_routes(): void
     {
-        $coreRoutes = $this->collectPanelRouteUris([
-            SitesFilamentPlugin::make(),
-            ContentFilamentPlugin::make(),
-            PublicationFilamentPlugin::make(),
-            MediaFilamentPlugin::make(),
-            FormsFilamentPlugin::make(),
-            ExtensionsFilamentPlugin::make(),
-        ]);
+        $coreContributions = [
+            SitePanelContribution::contribution(),
+            ContentPanelContribution::contribution(),
+            PublicationPanelContribution::contribution(),
+            MediaPanelContribution::contribution(),
+            ExtensionsPanelContribution::contribution(),
+            SystemPanelContribution::contribution(),
+        ];
+
+        $coreRoutes = $this->collectPanelRouteUris($coreContributions, []);
 
         foreach ([
             'admin/login',
             'admin/logout',
             'admin',
             'admin/pages',
-            'admin/pages/{nodeId}',
-            'admin/publication',
             'admin/media',
-            'admin/editors',
-            'admin/inbox',
             'admin/extensions',
+            'admin/settings/overview',
+            'admin/developer/doctor',
+            'admin/developer/blueprints',
+            'admin/developer/updates',
+            'admin/developer/recovery',
+            'admin/publication/releases',
+            'admin/publication/redirects',
         ] as $expected) {
             self::assertContains($expected, $coreRoutes, "Missing CMS Filament route: {$expected}");
         }
@@ -64,29 +71,19 @@ final class AdminPanelSmokeTest extends TestCase
         self::assertNotContains('admin/catalog', $coreRoutes);
         self::assertNotContains('admin/orders', $coreRoutes);
         self::assertNotContains('admin/chat-spaces', $coreRoutes);
+        self::assertNotContains('admin/forms', $coreRoutes);
+        self::assertNotContains('admin/submissions', $coreRoutes);
 
         $fullRoutes = $this->collectPanelRouteUris([
-            SitesFilamentPlugin::make(),
-            ContentFilamentPlugin::make(),
-            PublicationFilamentPlugin::make(),
-            MediaFilamentPlugin::make(),
-            FormsFilamentPlugin::make(),
-            ExtensionsFilamentPlugin::make(),
-            StorefrontFilamentPlugin::make(),
-            ChatFilamentPlugin::make(),
-        ]);
+            ...$coreContributions,
+            FormsPanelContribution::contribution(),
+            StorefrontPanelContribution::contribution(),
+            ChatPanelContribution::contribution(),
+        ], ['forms', 'store', 'chat']);
 
         foreach ([
-            'admin/login',
-            'admin/logout',
-            'admin',
-            'admin/pages',
-            'admin/pages/{nodeId}',
-            'admin/publication',
-            'admin/media',
-            'admin/editors',
-            'admin/inbox',
-            'admin/extensions',
+            'admin/forms',
+            'admin/submissions',
             'admin/catalog',
             'admin/orders',
             'admin/chat-spaces',
@@ -96,10 +93,11 @@ final class AdminPanelSmokeTest extends TestCase
     }
 
     /**
-     * @param  list<Plugin>  $plugins
+     * @param  list<PanelContribution>  $contributions
+     * @param  list<string>  $features
      * @return list<string>
      */
-    private function collectPanelRouteUris(array $plugins): array
+    private function collectPanelRouteUris(array $contributions, array $features): array
     {
         $root = dirname(__DIR__, 3);
         $app = new Application($root);
@@ -116,6 +114,7 @@ final class AdminPanelSmokeTest extends TestCase
                 ],
                 'flexcms' => ['brand_name' => 'FlexCMS'],
                 'packman-filament' => [],
+                'azguard-filament' => [],
                 'livewire' => [
                     'class_namespace' => 'App\\Livewire',
                     'view_path' => $root.'/resources/views/livewire',
@@ -165,12 +164,14 @@ final class AdminPanelSmokeTest extends TestCase
 
                 return new PackmanFilamentPlugin($options);
             });
+            $app->singleton(AzGuardPlugin::class, static fn (): AzGuardPlugin => new AzGuardPlugin($app['config']));
 
-            $registry = new AdminPanelPluginRegistry;
-            foreach ($plugins as $plugin) {
-                $registry->register('admin', $plugin);
+            $registry = new PanelContributionRegistry;
+            $registry->setEnabledFeatures($features);
+            foreach ($contributions as $contribution) {
+                $registry->register($contribution);
             }
-            $app->instance(AdminPanelPluginRegistry::class, $registry);
+            $app->instance(PanelContributionRegistry::class, $registry);
 
             $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
 
@@ -188,7 +189,7 @@ final class AdminPanelSmokeTest extends TestCase
             }
 
             if ($uris === []) {
-                self::fail('Filament registered zero routes (panels: '.implode(',', array_keys($filament->getPanels())).')');
+                self::fail('Filament registered zero routes.');
             }
 
             return array_values(array_unique($uris));

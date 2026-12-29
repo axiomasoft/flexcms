@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -14,18 +16,19 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\ManageCatalog;
 use Illuminate\Support\Str;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
+final class StoreCatalogPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
     protected static ?string $slug = 'catalog';
+
+    protected static ?string $azguardKey = 'catalog';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingBag;
 
@@ -33,14 +36,9 @@ final class StoreCatalogPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'storefront::filament.catalog-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'catalog';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::trans('admin.nav.commerce');
+        return AdminNavGroup::Store;
     }
 
     public static function getNavigationLabel(): string

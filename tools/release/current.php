@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\CurrentHost;
-use App\Bridge\Boot\ProfileBootPlan;
 use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Extensions\Blocks\Notice\Definition as Notice;
 use FlexCMS\Forms\FormsModule;
+use FlexCMS\Release\Support\CurrentHost;
+use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
@@ -43,14 +43,12 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
     if ($root === false) {
         throw new \RuntimeException('missing cwd');
     }
-    foreach (['app/Publication', 'bootstrapper/src', 'packages/render/src', 'packages/content/resources',
+    foreach (['bootstrapper/src', 'packages/render/src', 'packages/content/resources',
         'packages/blocks/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
         $copyTree("$repo/$part", $part);
     }
-    mkdir('app/Providers');
-    check(copy("$repo/app/Providers/PublicationBindings.php", 'app/Providers/PublicationBindings.php'), 'copy app/Providers/PublicationBindings.php');
-    check(copy("$repo/app/Bridge/Boot/CurrentHost.php", 'bootstrap/CurrentHost.php'), 'copy CurrentHost');
+    check(copy(__DIR__.'/Support/CurrentHost.php', 'bootstrap/CurrentHost.php'), 'copy CurrentHost');
     foreach (['health.php', 'HEALTH.md'] as $file) {
         check(copy(__DIR__."/$file", "bootstrap/$file"), "copy $file");
     }

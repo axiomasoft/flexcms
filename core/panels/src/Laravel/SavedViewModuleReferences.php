@@ -50,9 +50,9 @@ final readonly class SavedViewModuleReferences implements ModuleReferences, Refe
         $host = $this->inventory();
         $directory = $host->scopes($scope);
         $revision = hash('sha256', json_encode([$scope, $module, $directory], JSON_THROW_ON_ERROR));
-        $index = $after === null ? 0 : filter_var($after->position, FILTER_VALIDATE_INT);
+        $index = $after instanceof ReferenceCursor ? filter_var($after->position, FILTER_VALIDATE_INT) : 0;
 
-        if ($index === false || $index < 0 || ($after !== null && ($after->revision !== $revision || ! isset($directory[$index])))) {
+        if ($index === false || $index < 0 || ($after instanceof ReferenceCursor && ($after->revision !== $revision || ! isset($directory[$index])))) {
             throw new LifecycleBlocked('Saved view directory changed.');
         }
         $blockers = [];

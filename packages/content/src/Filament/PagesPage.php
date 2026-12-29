@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -17,18 +19,21 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\PageWorkspace;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 use Illuminate\Support\Str;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class PagesPage extends Page implements HasTable, RequiresSiteRight
+final class PagesPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
-    protected static ?string $slug = 'pages';
+    protected static ?string $slug = 'pages-list';
+
+    protected static ?string $azguardKey = 'pages-list';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
@@ -36,14 +41,9 @@ final class PagesPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'content::filament.pages-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'read';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::t('admin.nav.content');
+        return AdminNavGroup::Content;
     }
 
     public static function getNavigationLabel(): string

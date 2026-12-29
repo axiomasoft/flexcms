@@ -9,9 +9,6 @@ use CoreX\Context\Contracts\ControlStoreIsolation;
 use CoreX\Context\Contracts\PhysicalBindingVerifier;
 use CoreX\Context\Contracts\WorkPrincipalAuthority;
 use FlexCMS\Sites\Access\SiteAccessGuard;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
-use FlexCMS\Sites\Admin\CmsFilamentSurfaceGate;
-use FlexCMS\Sites\Admin\SitesFilamentPlugin;
 use FlexCMS\Sites\Context\BoxedTenantContext;
 use FlexCMS\Sites\Context\GuestWorkScope;
 use FlexCMS\Sites\Context\IndependentControlStore;
@@ -23,7 +20,6 @@ use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
-use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Schema\Laravel\SchemaExtensions;
@@ -34,13 +30,6 @@ final class SitesServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Capabilities\SiteCapabilities::class);
         $this->app->singleton(SiteAccessGuard::class);
-        $this->app->singletonIf(AdminPanelPluginRegistry::class);
-        $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-            $registry->register('admin', SitesFilamentPlugin::make());
-        });
-        if (interface_exists(FilamentSurfaceGate::class)) {
-            $this->app->scoped(FilamentSurfaceGate::class, CmsFilamentSurfaceGate::class);
-        }
         $this->app->scoped(SiteDataContext::class);
         $this->app->scoped(GuestWorkScope::class);
         $this->app->bind(Contracts\SiteDirectory::class, Internal\StoredSiteDirectory::class);

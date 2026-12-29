@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace CoreX\Panels;
 
 use CoreX\Foundation\Contracts\ModuleReferences;
+use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
 use CoreX\Panels\Laravel\FencedSavedViewRepository;
 use CoreX\Panels\Laravel\SavedViewModuleReferences;
+use CoreX\Panels\Registry\PanelContributionRegistry;
+use CoreX\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Foundation\Application;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -26,6 +31,15 @@ final class PanelsServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
+        if ($this->app->bound('config')) {
+            $config = $this->app->make('config');
+            $compiled = $config->get('view.compiled');
+            if (! is_string($compiled) || $compiled === '' || ! is_dir($compiled)) {
+                $config->set('view.compiled', sys_get_temp_dir());
+            }
+        }
+
+        $this->app->singleton(PanelContributionRegistry::class);
         $this->app->register(PackmanPanelsServiceProvider::class);
         $this->app->tag(SavedViewModuleReferences::class, ModuleReferences::class);
 
@@ -41,6 +55,27 @@ final class PanelsServiceProvider extends ServiceProvider
         }
 
         $this->app->extend(SavedViewRepository::class, $this->decorate(...));
+    }
+
+    public function boot(): void
+    {
+        if (! Str::hasMacro('sanitizeCssColor')) {
+            Str::macro(
+                'sanitizeCssColor',
+                fn (?string $color): ?string => $color === null ? null : ThemeColorSanitizer::sanitize($color),
+            );
+        }
+
+        if ($this->app->bound('view')) {
+            $this->loadViewsFrom(__DIR__.'/../resources/views', 'corex-panels');
+        }
+
+        if ($this->app->bound('router')) {
+            $router = $this->app->make(Router::class);
+            if (! array_key_exists(EnterPackmanPanel::ALIAS, $router->getMiddleware())) {
+                $router->aliasMiddleware(EnterPackmanPanel::ALIAS, EnterPackmanPanel::class);
+            }
+        }
     }
 
     private function prepareRepository(string $binding, Application $app): void

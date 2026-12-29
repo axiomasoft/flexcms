@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Content\Filament;
+
+use AzGuard\Filament\Concerns\AuthorizesPage;
+use BackedEnum;
+use CoreX\Panels\Clusters\DeveloperCluster;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use FlexCMS\Content\Blueprints\Compiler\FormProposal;
+
+final class BlueprintsPage extends Page
+{
+    use AuthorizesPage;
+
+    protected static ?string $cluster = DeveloperCluster::class;
+
+    protected static ?string $slug = 'blueprints';
+
+    protected static ?string $azguardKey = 'developer.blueprints';
+
+    protected static bool $isLazy = false;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCubeTransparent;
+
+    protected static ?int $navigationSort = 20;
+
+    protected string $view = 'content::filament.blueprints-page';
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Blueprints';
+    }
+
+    public function getTitle(): string
+    {
+        return 'Blueprints';
+    }
+
+    /**
+     * Generates a non-executing FormProposal DTO (0 runtime DDL).
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function proposeChange(string $baseDigest, string $operation, string $fieldId, array $payload = []): FormProposal
+    {
+        return new FormProposal(
+            baseDigest: $baseDigest,
+            operation: $operation,
+            fieldId: $fieldId,
+            payload: $payload,
+            channel: 'studio_cli',
+            executeDirectDdl: false,
+        );
+    }
+}

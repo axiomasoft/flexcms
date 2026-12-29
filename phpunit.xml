@@ -76,6 +76,7 @@
             <directory>tests/Feature/Render</directory>
             <directory>tests/Feature/Publication</directory>
             <directory>tests/Feature/Extensions</directory>
+            <directory>tests/Feature/Filament</directory>
             <directory>tests/Feature/Forms</directory>
             <file>tests/Feature/PublishGenerationTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>

@@ -6,11 +6,15 @@ namespace FlexCMS\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
+use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use FlexCMS\Forms\Filament\Resources\Submissions\ListSubmissions;
 use FlexCMS\Forms\Models\Submission;
+use UnitEnum;
 
 final class SubmissionResource extends Resource
 {
@@ -20,15 +24,15 @@ final class SubmissionResource extends Resource
 
     protected static ?string $slug = 'submissions';
 
+    protected static ?string $azguardKey = 'submissions';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
 
     protected static ?int $navigationSort = 12;
 
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        $label = __('admin.nav.communication');
-
-        return is_string($label) ? $label : 'Communication';
+        return AdminNavGroup::Communications;
     }
 
     public static function table(Table $table): Table
@@ -38,5 +42,13 @@ final class SubmissionResource extends Resource
             TextColumn::make('status')->badge(),
             TextColumn::make('created_at')->dateTime(),
         ]);
+    }
+
+    /** @return array<string, PageRegistration> */
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListSubmissions::route('/'),
+        ];
     }
 }

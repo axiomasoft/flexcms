@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
+use FlexCMS\Release\Support\ProfileBootPlan;
 
 require __DIR__.'/InspectBoot.php';
 $plan = ProfileBootPlan::fromVerifiedFile('bootstrap/plan.json');

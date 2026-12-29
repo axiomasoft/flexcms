@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentManager;
+use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
 use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
+use FlexCMS\Content\Editing\PrepareImages;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Editing\SaveDraft as EditingSaveDraft;
 use FlexCMS\Content\Editing\SealRevision as EditingSealRevision;
-use FlexCMS\Content\Filament\ContentFilamentPlugin;
+use FlexCMS\Content\Filament\BlockInspector;
+use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
 use FlexCMS\Content\Internal\ContentAuthorizer;
@@ -28,7 +32,8 @@ use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Render\Data\BlockRegistry;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
+use FlexCMS\Sites\SiteScope;
+use FlexCMS\Sites\Viewer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Routing\Router;
@@ -48,11 +53,20 @@ final class ContentServiceProvider extends ServiceProvider
     {
         SchemaExtensions::registerProviders($this->app, ...(new ContentModule)->schemaSetProviders());
 
-        if (class_exists(AdminPanelPluginRegistry::class)) {
-            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-                $registry->register('admin', ContentFilamentPlugin::make());
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->register(ContentPanelContribution::contribution());
             });
         }
+
+        $this->app->bindIf(PrepareImages::class, static fn (): PrepareImages => new class implements PrepareImages
+        {
+            /** @return list<object> */
+            public function handle(SiteScope $site, Viewer $viewer, RevisionKey $key): array
+            {
+                return [];
+            }
+        });
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
@@ -145,6 +159,7 @@ final class ContentServiceProvider extends ServiceProvider
         }
         if (class_exists(Livewire::class) && $this->app->bound('livewire')) {
             Livewire::component('content.edit-page', EditPage::class);
+            Livewire::component(BlockInspector::ALIAS, BlockInspector::class);
         }
         if ($this->app->bound('router')) {
             /** @var Router $router */

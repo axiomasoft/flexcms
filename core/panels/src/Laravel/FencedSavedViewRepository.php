@@ -36,7 +36,7 @@ final readonly class FencedSavedViewRepository implements SavedViewRepository
 
     public function save(ViewContext $context, SaveViewInput $input): SavedViewRef
     {
-        return $this->write(context: $context, operation: 'save', id: $input->id, input: $input, write: fn () => $this->inner->save($context, $input));
+        return $this->write(context: $context, operation: 'save', id: $input->id, input: $input, write: fn (): SavedViewRef => $this->inner->save($context, $input));
     }
 
     public function delete(ViewContext $context, string $viewId): void
@@ -46,7 +46,7 @@ final readonly class FencedSavedViewRepository implements SavedViewRepository
 
     public function setDefault(ViewContext $context, string $viewId): SavedViewRef
     {
-        return $this->write(context: $context, operation: 'set-default', id: $viewId, input: null, write: fn () => $this->inner->setDefault($context, $viewId));
+        return $this->write(context: $context, operation: 'set-default', id: $viewId, input: null, write: fn (): SavedViewRef => $this->inner->setDefault($context, $viewId));
     }
 
     /** @template T
@@ -62,7 +62,7 @@ final readonly class FencedSavedViewRepository implements SavedViewRepository
         };
 
         if ($context->tenant->id() !== $scope->accountId || $context->actorKind !== $viewActorKind || $context->actorId !== $scope->principalId
-            || ($input !== null && $input->scope->workspaceId !== $scope->workspaceId)) {
+            || ($input instanceof SaveViewInput && $input->scope->workspaceId !== $scope->workspaceId)) {
             throw new LifecycleBlocked('View write belongs to another current principal or scope.');
         }
 

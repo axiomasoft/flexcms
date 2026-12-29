@@ -82,7 +82,7 @@ final class CompileRoutesTest extends TestCase
             'team' => ['ru' => $this->pageRevision('team', 'ru', 'about', 'team')],
         ];
 
-        $map = $compiler->handle($this->ctx(), $nodes, new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'));
+        $map = $compiler->handle($this->ctx(), $nodes, new RouteContributions(canonicalDomain: 'example.com', releaseNo: 1));
         $paths = array_map(static fn (RouteEntry $e): string => $e->normalizedPath, $map->entries);
         self::assertSame(['/', '/about', '/about/team'], $paths);
         self::assertCount(3, $map->sitemap);
@@ -92,12 +92,12 @@ final class CompileRoutesTest extends TestCase
             $this->ctx(),
             [],
             new RouteContributions(
-                releaseNo: 1,
                 canonicalDomain: 'example.com',
                 entries: [
                     new RouteContribution('ru', '/about', 'cms.page', 'doc-ru', kind: 'canonical'),
                     new RouteContribution('en', '/about', 'cms.page', 'doc-en', kind: 'canonical'),
                 ],
+                releaseNo: 1,
             ),
         ));
 
@@ -105,7 +105,7 @@ final class CompileRoutesTest extends TestCase
         $this->assertThrowsCode('reserved_prefix_conflict', fn (): RouteMap => $compiler->handle(
             $this->ctx(),
             ['bad' => ['ru' => $this->pageRevision('bad', 'ru', null, 'admin')]],
-            new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'),
+            new RouteContributions(canonicalDomain: 'example.com', releaseNo: 1),
         ));
 
         // Duplicate route collision
@@ -115,7 +115,7 @@ final class CompileRoutesTest extends TestCase
                 'p1' => ['ru' => $this->pageRevision('p1', 'ru', null, 'dup')],
                 'p2' => ['ru' => $this->pageRevision('p2', 'ru', null, 'dup')],
             ],
-            new RouteContributions(releaseNo: 1, canonicalDomain: 'example.com'),
+            new RouteContributions(canonicalDomain: 'example.com', releaseNo: 1),
         ));
 
         // Redirect cycle
@@ -123,12 +123,12 @@ final class CompileRoutesTest extends TestCase
             $this->ctx(),
             [],
             new RouteContributions(
-                releaseNo: 1,
                 canonicalDomain: 'example.com',
                 entries: [
                     new RouteContribution('ru', '/a', 'ext', 't1', kind: 'redirect', redirectToPath: '/b'),
                     new RouteContribution('ru', '/b', 'ext', 't2', kind: 'redirect', redirectToPath: '/a'),
                 ],
+                releaseNo: 1,
             ),
         ));
 
@@ -137,9 +137,9 @@ final class CompileRoutesTest extends TestCase
             $this->ctx(),
             [],
             new RouteContributions(
-                releaseNo: 1,
                 canonicalDomain: 'example.com',
                 goneEntries: [['path' => '/retired', 'locale' => 'ru', 'owner' => 'cms.page', 'target' => 'old-doc']],
+                releaseNo: 1,
             ),
         );
         self::assertCount(1, $goneMap->entries);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Storefront\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Commerz\Sales\Checkout\Contracts\ConfirmedCheckout;
 use Commerz\Sales\Checkout\Data\AcceptedOffer;
@@ -11,6 +12,7 @@ use Commerz\Sales\Facades\Sales;
 use Commerz\Sales\Orders\Data\ListOrders;
 use Commerz\Sales\Orders\Data\OrderId;
 use Commerz\Sales\Orders\Data\OrderView;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -18,18 +20,19 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use FlexStore\Storefront\Commerz\StoreBinding;
 use Illuminate\Contracts\Support\Htmlable;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
+final class StoreOrdersPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
     protected static ?string $slug = 'orders';
+
+    protected static ?string $azguardKey = 'orders';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShoppingCart;
 
@@ -37,14 +40,9 @@ final class StoreOrdersPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'storefront::filament.orders-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'orders';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::trans('admin.nav.commerce');
+        return AdminNavGroup::Store;
     }
 
     public static function getNavigationLabel(): string

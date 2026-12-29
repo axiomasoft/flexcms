@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\ExtensionGrantRepository;
+use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Extensions\Internal\CompositeModuleDiscovery;
 use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
@@ -25,6 +27,12 @@ final class ExtensionsServiceProvider extends ServiceProvider
         $this->app->bindIf(DisablePackageAction::class, DisablePackage::class);
         $this->app->extend(ModuleDiscovery::class, static fn (ModuleDiscovery $modules): ModuleDiscovery => new CompositeModuleDiscovery($modules));
         $this->app->tag(HandlerPolicy::class, ModuleActivationGate::class);
+
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->register(ExtensionsPanelContribution::contribution());
+            });
+        }
     }
 
     public function boot(): void

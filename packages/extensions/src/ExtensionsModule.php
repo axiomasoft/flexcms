@@ -8,7 +8,7 @@ use CoreX\Modules\Contracts\WithBlocks;
 use CoreX\Modules\Contracts\WithPermissions;
 use FlexCMS\Extensions\Blocks\Notice\Definition as NoticeDefinition;
 use FlexCMS\Extensions\Diagnostics\ExtensionsHealthCheck;
-use FlexCMS\Extensions\Filament\ExtensionsFilamentPlugin;
+use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
@@ -63,7 +63,7 @@ final class ExtensionsModule extends ModuleDefinition implements WithBlocks, Wit
     public function panelProviders(): array
     {
         return [
-            ExtensionsFilamentPlugin::class,
+            ExtensionsPanelContribution::class,
         ];
     }
 

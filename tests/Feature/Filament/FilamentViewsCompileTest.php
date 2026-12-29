@@ -23,16 +23,23 @@ final class FilamentViewsCompileTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $views = [
-            'app/Filament/views/filament/pages/dashboard.blade.php',
-            'app/Compat/LegacySites/resources/views/filament/editors-page.blade.php',
+            'app/Filament/views/filament/widgets/site-overview-widget.blade.php',
+            'core/panels/resources/views/pages/flex-dashboard.blade.php',
+            'core/panels/resources/views/pages/settings-overview.blade.php',
+            'core/panels/resources/views/widgets/safe-widget-boundary.blade.php',
             'packages/content/resources/views/filament/pages-page.blade.php',
             'packages/content/resources/views/filament/page-editor-page.blade.php',
+            'packages/content/resources/views/filament/block-inspector.blade.php',
+            'packages/content/resources/views/filament/sections-page.blade.php',
+            'packages/content/resources/views/filament/blueprints-page.blade.php',
             'packages/publication/resources/views/filament/publication-page.blade.php',
             'packages/media/resources/views/filament/media-library-page.blade.php',
+            'packages/media/resources/views/filament/media-picker-field.blade.php',
             'packages/media/resources/views/filament/media-uses-modal.blade.php',
-            'packages/forms/resources/views/filament/inbox-page.blade.php',
-            'packages/forms/resources/views/filament/submission-modal.blade.php',
             'packages/extensions/src/Filament/filament/extensions-page.blade.php',
+            'packages/system/resources/views/filament/doctor-page.blade.php',
+            'packages/system/resources/views/filament/updates-page.blade.php',
+            'packages/system/resources/views/filament/recovery-page.blade.php',
             'packages/storefront/views/filament/catalog-page.blade.php',
             'packages/storefront/views/filament/orders-page.blade.php',
             'packages/storefront/views/filament/order-modal.blade.php',
@@ -55,6 +62,7 @@ final class FilamentViewsCompileTest extends TestCase
             $resolver->register('php', static fn (): PhpEngine => new PhpEngine($fs));
             $finder = new FileViewFinder($fs, []);
             $finder->addNamespace('filament-panels', $root.'/vendor/filament/filament/resources/views');
+            $finder->addNamespace('filament-widgets', $root.'/vendor/filament/widgets/resources/views');
             $finder->addNamespace('filament', $root.'/vendor/filament/support/resources/views');
             $factory = new Factory($resolver, $finder, new Dispatcher($app));
             $factory->setContainer($app);
@@ -62,6 +70,7 @@ final class FilamentViewsCompileTest extends TestCase
             $app->instance(\Illuminate\Contracts\View\Factory::class, $factory);
             $app->instance('blade.compiler', $compiler);
             $compiler->anonymousComponentPath($root.'/vendor/filament/filament/resources/views/components', 'filament-panels');
+            $compiler->anonymousComponentPath($root.'/vendor/filament/widgets/resources/views/components', 'filament-widgets');
             $compiler->anonymousComponentPath($root.'/vendor/filament/support/resources/views/components', 'filament');
 
             foreach ($views as $relative) {

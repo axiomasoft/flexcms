@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use CoreX\Media\Revocation\RevokeAsset;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
@@ -15,20 +17,21 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
+final class MediaLibraryPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
     protected static ?string $slug = 'media';
+
+    protected static ?string $azguardKey = 'media';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPhoto;
 
@@ -36,14 +39,23 @@ final class MediaLibraryPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'flexcms-media::filament.media-library-page';
 
-    public static function siteRight(): string
+    public string $activeFolder = 'all';
+
+    public ?string $selectedFileId = null;
+
+    public float $focalX = 0.5;
+
+    public float $focalY = 0.5;
+
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'read';
+        return AdminNavGroup::Content;
     }
 
-    public static function getNavigationGroup(): string
+    public function setFocalPoint(float $x, float $y): void
     {
-        return self::trans('admin.nav.content');
+        $this->focalX = max(0.0, min(1.0, $x));
+        $this->focalY = max(0.0, min(1.0, $y));
     }
 
     public static function getNavigationLabel(): string

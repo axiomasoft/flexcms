@@ -8,6 +8,7 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Contracts\AssetUsageProvider;
 use CoreX\Media\Events\AssetRevoked;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Media\Delivery\CdnPurgeAdapter;
 use FlexCMS\Media\Delivery\HostSignedUrlSigner;
 use FlexCMS\Media\Delivery\MediaController;
@@ -16,7 +17,7 @@ use FlexCMS\Media\Delivery\MediaUrlBuilder;
 use FlexCMS\Media\Delivery\NullCdnPurgeAdapter;
 use FlexCMS\Media\Delivery\PurgeCdnOnAssetRevoked;
 use FlexCMS\Media\Delivery\SiteDirectoryContextResolver;
-use FlexCMS\Media\Filament\MediaFilamentPlugin;
+use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Media\Filament\MediaPicker;
 use FlexCMS\Media\Publication\ConfirmPlacements;
 use FlexCMS\Media\Publication\PlacementVisibilityService;
@@ -25,7 +26,6 @@ use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Media\View\ImageComponent;
 use FlexCMS\Site\Contracts\SiteDirectory;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -106,9 +106,9 @@ final class MediaServiceProvider extends ServiceProvider
             urls: $app->make(MediaUrlBuilder::class),
         ));
 
-        if (class_exists(AdminPanelPluginRegistry::class)) {
-            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-                $registry->register('admin', MediaFilamentPlugin::make());
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->register(MediaPanelContribution::contribution());
             });
         }
     }

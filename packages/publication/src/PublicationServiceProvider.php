@@ -10,11 +10,22 @@ use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
 use CoreX\Messaging\Data\MessageContract;
 use CoreX\Operations\Invocation\LocalOperationExecutor;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ResolveField;
+use FlexCMS\Extensions\Contracts\DisablePackageAction;
+use FlexCMS\Extensions\Contracts\PublicationHeadReader;
+use FlexCMS\Extensions\DisablePackage;
+use FlexCMS\Extensions\ReadGrant;
 use FlexCMS\Media\Usage\PlacementRepository;
+use FlexCMS\Publication\Adapters\DisableExtensionCoordinator;
+use FlexCMS\Publication\Adapters\ExtensionDisplay;
+use FlexCMS\Publication\Adapters\ExtensionGateAdapter;
+use FlexCMS\Publication\Adapters\ExtensionPublicationGuard;
+use FlexCMS\Publication\Adapters\HideExtension;
+use FlexCMS\Publication\Adapters\PublishHome;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use FlexCMS\Publication\Cache\PersistentReleaseStore;
 use FlexCMS\Publication\Contracts\ExtensionGate;
@@ -26,6 +37,7 @@ use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationReleased;
 use FlexCMS\Publication\Events\WarmPublishedPage;
+use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Http\V1\ReadPage;
@@ -42,6 +54,8 @@ use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
+use FlexCMS\Setup\Contracts\HomePublisher;
+use FlexCMS\Sites\SiteScope;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -294,6 +308,59 @@ final class PublicationServiceProvider extends ServiceProvider
             reader: $app->make(ReadPublishedPage::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
         ));
+
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->register(PublicationPanelContribution::contribution());
+            });
+        }
+
+        if (interface_exists(HomePublisher::class)) {
+            $this->app->bindIf(HomePublisher::class, PublishHome::class);
+        }
+
+        $this->app->singletonIf(ExtensionDisplay::class);
+        $this->app->singletonIf(ExtensionGate::class, static fn (Application $app): ExtensionGate => $app->make(ExtensionDisplay::class));
+
+        $this->app->bindIf(HideExtension::class, static fn (Application $app): HideExtension => new HideExtension(
+            prepareFallback: $app->make(PrepareExtensionFallback::class),
+            publish: $app->make(Publish::class),
+            generations: $app->make(GenerationRepository::class),
+            authorizer: $app->make(PublicationAuthorizer::class),
+        ));
+
+        if (class_exists(ReadGrant::class)) {
+            $this->app->extend(ExtensionGate::class, static fn (ExtensionGate $prior, Application $app): ExtensionGate => new ExtensionGateAdapter(
+                $app->make(ReadGrant::class),
+                $prior,
+            ));
+            $this->app->bind(
+                DisablePackageAction::class,
+                static fn (Application $app): DisablePackageAction => new DisableExtensionCoordinator(
+                    disablePackage: $app->make(DisablePackage::class),
+                    hideExtension: $app->make(HideExtension::class),
+                ),
+            );
+            $this->app->bind(
+                PublicationHeadReader::class,
+                static fn (Application $app): PublicationHeadReader => new class($app->make(GenerationRepository::class)) implements PublicationHeadReader
+                {
+                    public function __construct(private readonly GenerationRepository $generations) {}
+
+                    public function currentGeneration(SiteScope $site): ?int
+                    {
+                        return $this->generations->head($site)->generation;
+                    }
+                },
+            );
+            $this->app->singleton(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
+                generations: $app->make(GenerationRepository::class),
+                documents: $app->make(DocumentRepository::class),
+                grants: $app->make(ReadGrant::class),
+                blocks: $app->make(BlockRegistry::class),
+            ));
+            $this->app->tag(ExtensionPublicationGuard::class, PublicationGuard::class);
+        }
     }
 
     public function boot(): void

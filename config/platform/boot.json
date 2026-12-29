@@ -3,24 +3,29 @@
   "lifecycle": "CoreX\\Foundation\\Internal\\GuardedModuleLifecycle",
   "plugins": {
     "packman": "Packman\\Filament\\PackmanFilamentPlugin",
-    "sites": "FlexCMS\\Sites\\Admin\\SitesFilamentPlugin"
+    "azguard": "AzGuard\\Filament\\AzGuardPlugin",
+    "site": "FlexCMS\\Site\\Filament\\SitePanelContribution"
   },
   "storePlugins": {
     "packman": "Packman\\Filament\\PackmanFilamentPlugin",
-    "sites": "FlexCMS\\Sites\\Admin\\SitesFilamentPlugin",
-    "storefront": "FlexStore\\Storefront\\Filament\\StorefrontFilamentPlugin"
+    "azguard": "AzGuard\\Filament\\AzGuardPlugin",
+    "site": "FlexCMS\\Site\\Filament\\SitePanelContribution",
+    "storefront": "FlexStore\\Storefront\\Filament\\StorefrontPanelContribution"
   },
   "releasePlugins": {
-    "content": "FlexCMS\\Content\\Filament\\ContentFilamentPlugin",
-    "publication": "FlexCMS\\Publication\\Filament\\PublicationFilamentPlugin",
-    "media": "FlexCMS\\Media\\Filament\\MediaFilamentPlugin",
-    "forms": "FlexCMS\\Forms\\Filament\\FormsFilamentPlugin",
-    "extensions": "FlexCMS\\Extensions\\Filament\\ExtensionsFilamentPlugin"
+    "content": "FlexCMS\\Content\\Filament\\ContentPanelContribution",
+    "publication": "FlexCMS\\Publication\\Filament\\PublicationPanelContribution",
+    "media": "FlexCMS\\Media\\Filament\\MediaPanelContribution",
+    "forms": "FlexCMS\\Forms\\Filament\\FormsPanelContribution",
+    "extensions": "FlexCMS\\Extensions\\Filament\\ExtensionsPanelContribution",
+    "system": "FlexCMS\\System\\Filament\\SystemPanelContribution"
   },
   "framework": [
-    "App\\Bridge\\Boot\\ProfileServiceProvider",
+    "CoreX\\Panels\\PanelsServiceProvider",
+    "App\\Providers\\Filament\\AdminPanelProvider",
     "FlexCMS\\Setup\\SetupServiceProvider",
     "FlexCMS\\Site\\SiteServiceProvider",
+    "FlexCMS\\Site\\AzGuard\\AdminAzGuardPanelProvider",
     "FlexCMS\\Sites\\SitesServiceProvider",
     "FlexCMS\\System\\SystemServiceProvider",
     "FlexCMS\\Trust\\TrustServiceProvider",

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use CoreX\Scheduling\Data\WakeupHandlerDefinition;
 use CoreX\Webhooks\Contracts\WebhookHttpTransport;
 use CoreX\Webhooks\Contracts\WebhookSigner;
+use FlexCMS\Forms\Filament\FormsPanelContribution;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Forms\Retention\RetentionPruner;
@@ -50,6 +52,12 @@ final class FormsServiceProvider extends ServiceProvider
         $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, Application $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
         });
+
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->register(FormsPanelContribution::contribution());
+            });
+        }
     }
 
     public function boot(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use CoreX\Context\ExecutionContext;
 use Filament\Actions\Action;
@@ -18,31 +19,27 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 use FlexCMS\Publication\Redirects\RedirectManager;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 
 final class RedirectsPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
-    protected static ?string $slug = 'redirects';
+    protected static ?string $cluster = PublicationCluster::class;
+
+    protected static ?string $slug = 'redirects-legacy';
+
+    protected static ?string $azguardKey = 'publication.redirects-legacy';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
     protected static ?int $navigationSort = 15;
 
     protected string $view = 'publication-admin::filament.redirects-page';
-
-    public static function siteRight(): string
-    {
-        return 'publish';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return 'Site';
-    }
 
     public static function getNavigationLabel(): string
     {

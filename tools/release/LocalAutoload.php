@@ -33,9 +33,7 @@ final class LocalAutoload
         'FlexCMS\\Extensions\\' => 'packages/extensions/src/',
         'FlexStore\\Storefront\\Blocks\\' => 'packages/storefront/blocks/',
         'FlexStore\\Storefront\\' => 'packages/storefront/src/',
-        'App\\Bridge\\Admin\\' => 'bootstrap/Admin/',
         'App\\Filament\\' => 'app/Filament/',
-        'App\\Publication\\' => 'app/Publication/',
         'App\\Providers\\' => 'app/Providers/',
     ];
 

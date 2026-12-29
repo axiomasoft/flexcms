@@ -6,12 +6,16 @@ namespace FlexCMS\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use CoreX\Panels\Enums\AdminNavGroup;
+use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use FlexCMS\Forms\Filament\Resources\Forms\ListForms;
 use FlexCMS\Forms\Models\Form;
+use UnitEnum;
 
 final class FormResource extends Resource
 {
@@ -21,15 +25,15 @@ final class FormResource extends Resource
 
     protected static ?string $slug = 'forms';
 
+    protected static ?string $azguardKey = 'forms';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static ?int $navigationSort = 11;
 
-    public static function getNavigationGroup(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        $label = __('admin.nav.communication');
-
-        return is_string($label) ? $label : 'Communication';
+        return AdminNavGroup::Communications;
     }
 
     public static function table(Table $table): Table
@@ -40,5 +44,13 @@ final class FormResource extends Resource
             TextColumn::make('retention_days')->numeric(),
             IconColumn::make('is_active')->boolean(),
         ]);
+    }
+
+    /** @return array<string, PageRegistration> */
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListForms::route('/'),
+        ];
     }
 }

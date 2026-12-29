@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
+use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Publication\Internal\SchemaSets;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
+use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 
-final class PublicationModule extends ModuleDefinition implements WithSchema
+final class PublicationModule extends ModuleDefinition implements WithPanels, WithSchema
 {
     use OwnsSchema;
 
@@ -37,5 +39,11 @@ final class PublicationModule extends ModuleDefinition implements WithSchema
     public function schemaSetProviders(): array
     {
         return [SchemaSets::class];
+    }
+
+    /** @return list<class-string> */
+    public function panelProviders(): array
+    {
+        return [PublicationPanelContribution::class];
     }
 }

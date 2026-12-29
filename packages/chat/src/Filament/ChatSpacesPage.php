@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Chat\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use Chatom\Actors\Data\ActorRef;
+use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -19,16 +21,17 @@ use Filament\Tables\Table;
 use FlexCMS\Chat\ChatManager;
 use FlexCMS\Chat\SiteChatChannelService;
 use FlexCMS\Chat\SiteChatContext;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
+use UnitEnum;
 
-final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
+final class ChatSpacesPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
     protected static ?string $slug = 'chat-spaces';
+
+    protected static ?string $azguardKey = 'chat-spaces';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
@@ -36,14 +39,9 @@ final class ChatSpacesPage extends Page implements HasTable, RequiresSiteRight
 
     protected string $view = 'chat-admin::filament.chat-spaces-page';
 
-    public static function siteRight(): string
+    public static function getNavigationGroup(): UnitEnum
     {
-        return 'chat.read';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::trans('admin.nav.communication');
+        return AdminNavGroup::Communications;
     }
 
     public static function getNavigationLabel(): string

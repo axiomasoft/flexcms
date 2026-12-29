@@ -6,8 +6,12 @@ namespace FlexCMS\Site;
 
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
+use CoreX\Panels\Contracts\PanelRequestGuard;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Site\Capabilities\SiteCapabilities;
+use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\Site\Http\ResolveSite;
+use FlexCMS\Site\Http\StaffPanelRequestGuard;
 use FlexCMS\Site\Http\TrustProxiesConfig;
 use FlexCMS\Site\Models\Customer;
 use FlexCMS\Site\Models\Site;
@@ -16,6 +20,7 @@ use FlexCMS\Site\Scopes\SiteMembership;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -23,6 +28,11 @@ final class SiteServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        Relation::morphMap([
+            'staff_user' => StaffUser::class,
+            'site' => Site::class,
+        ]);
+
         $this->app->singleton(SiteCapabilities::class);
         $this->app->singleton(SiteMembership::class);
         $this->app->bind(AssignmentScopeMembership::class, SiteMembership::class);
@@ -38,8 +48,21 @@ final class SiteServiceProvider extends ServiceProvider
             TrustProxiesConfig::class,
             static fn (Application $app): TrustProxiesConfig => new TrustProxiesConfig($app->make(ConfigRepository::class)),
         );
+        $this->app->singleton(PanelRequestGuard::class, StaffPanelRequestGuard::class);
+
+        $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+            $registry->register(SitePanelContribution::contribution());
+        });
 
         $config = $this->app->make(ConfigRepository::class);
+        $defaultConnection = $config->get('database.default');
+        if (
+            $config->get('azguard.storages.default.connection') === null
+            && (! is_string($defaultConnection) || ! $config->has('database.connections.'.$defaultConnection))
+            && $config->has('database.connections.pgsql')
+        ) {
+            $config->set('azguard.storages.default.connection', 'pgsql');
+        }
         if (! $config->has('auth.guards.'.StaffUser::AUTH_GUARD)) {
             $config->set('auth.guards.'.StaffUser::AUTH_GUARD, [
                 'driver' => 'session',

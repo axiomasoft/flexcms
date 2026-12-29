@@ -4,89 +4,72 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
-use Filament\Support\Icons\Heroicon;
-use Filament\Widgets\StatsOverviewWidget;
-use Filament\Widgets\StatsOverviewWidget\Stat;
+use CoreX\Context\ExecutionContext;
+use CoreX\Panels\Registry\PanelContributionRegistry;
+use CoreX\Panels\Widgets\SafeWidgetBoundary;
 use FlexCMS\Content\Contracts\DocumentRepository;
-use FlexCMS\Publication\Contracts\GenerationRepository;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
-use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Sites\SiteScope;
-use Packman\Filament\Concerns\Authorization\AuthorizesWidget;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\View as ViewFacade;
 use Throwable;
 
-final class SiteOverviewWidget extends StatsOverviewWidget implements RequiresSiteRight
+final class SiteOverviewWidget extends SafeWidgetBoundary
 {
-    use AuthorizesWidget;
-
-    public static function siteRight(): string
+    public function render(): View
     {
-        return 'panel';
-    }
+        return $this->renderSafe(function (): View {
+            $ctx = $this->resolveContext();
+            $siteLabel = $ctx instanceof ExecutionContext ? $ctx->scope->scopeId : '—';
+            $localeLabel = $ctx instanceof ExecutionContext ? $ctx->locale : '—';
+            $releaseLabel = '—';
+            $pagesCount = 0;
 
-    /** @return list<Stat> */
-    protected function getStats(): array
-    {
-        $scope = $this->resolveScope();
-        $generation = '—';
-        $pagesCount = 0;
-
-        if ($scope instanceof SiteScope && app()->bound(GenerationRepository::class)) {
-            try {
-                $head = app(GenerationRepository::class)->head($scope);
-                if ($head->generation !== null) {
-                    $generation = 'g'.$head->generation;
-                    $manifest = app(GenerationRepository::class)->load($scope, $head);
-                    $pagesCount = count($manifest->nodes ?? []);
+            if ($ctx instanceof ExecutionContext && app()->bound(ReleaseRepository::class)) {
+                try {
+                    $head = app(ReleaseRepository::class)->head($ctx);
+                    if ($head->releaseNo !== null) {
+                        $releaseLabel = 'r'.$head->releaseNo;
+                        $manifest = app(ReleaseRepository::class)->load($ctx, $head);
+                        $pagesCount = count($manifest->documents ?? []);
+                    }
+                } catch (Throwable) {
+                    $releaseLabel = '—';
                 }
-            } catch (Throwable) {
-                $generation = '—';
             }
-        }
 
-        if ($pagesCount === 0 && $scope instanceof SiteScope && app()->bound(DocumentRepository::class)) {
-            try {
-                $pagesCount = count(app(DocumentRepository::class)->pageKeys($scope));
-            } catch (Throwable) {
-                $pagesCount = 0;
+            if ($pagesCount === 0 && app()->bound(SiteScope::class) && app()->bound(DocumentRepository::class)) {
+                try {
+                    $pagesCount = count(app(DocumentRepository::class)->pageKeys(app(SiteScope::class)));
+                } catch (Throwable) {
+                    $pagesCount = 0;
+                }
             }
-        }
 
-        $modulesCount = app()->bound(AdminPanelPluginRegistry::class)
-            ? count(app(AdminPanelPluginRegistry::class)->pluginIds('admin'))
-            : 0;
+            $modulesCount = app()->bound(PanelContributionRegistry::class)
+                ? count(app(PanelContributionRegistry::class)->activeContributions())
+                : 0;
 
-        return [
-            Stat::make(self::trans('admin.nav.site'), $scope instanceof SiteScope ? $scope->siteId : '—')
-                ->description($scope instanceof SiteScope ? self::trans('admin.common.labels.locale').': '.$scope->locale : null)
-                ->icon(Heroicon::OutlinedGlobeAlt),
-            Stat::make(self::trans('admin.publication.generation'), $generation)
-                ->description(self::trans('admin.publication.current'))
-                ->icon(Heroicon::OutlinedRocketLaunch),
-            Stat::make(self::trans('admin.dashboard.stats.published_pages'), (string) $pagesCount)
-                ->icon(Heroicon::OutlinedDocumentText),
-            Stat::make(self::trans('admin.extensions.plural_label'), (string) $modulesCount)
-                ->icon(Heroicon::OutlinedPuzzlePiece),
-        ];
+            return ViewFacade::file(__DIR__.'/../views/filament/widgets/site-overview-widget.blade.php', [
+                'siteLabel' => $siteLabel,
+                'localeLabel' => $localeLabel,
+                'releaseLabel' => $releaseLabel,
+                'pagesCount' => $pagesCount,
+                'modulesCount' => $modulesCount,
+            ]);
+        });
     }
 
-    private function resolveScope(): ?SiteScope
+    private function resolveContext(): ?ExecutionContext
     {
-        if (! app()->bound(SiteScope::class)) {
+        if (! app()->bound(ExecutionContext::class)) {
             return null;
         }
 
         try {
-            return app(SiteScope::class);
+            return app(ExecutionContext::class);
         } catch (Throwable) {
             return null;
         }
-    }
-
-    private static function trans(string $key): string
-    {
-        $value = __($key);
-
-        return is_string($value) ? $value : $key;
     }
 }

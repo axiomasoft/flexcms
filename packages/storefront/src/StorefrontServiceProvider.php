@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexStore\Storefront;
 
 use Commerz\CommerzServiceProvider;
+use CoreX\Panels\Registry\PanelContributionRegistry;
 use CoreX\Schema\Contracts\VendorMigrationResolver;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
@@ -15,7 +16,6 @@ use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Contracts\ReservedSubtreeContributor;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Setup\Contracts\SetupStepContributor;
-use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
 use FlexCMS\Sites\Contracts\ModulePermissionContributor;
 use FlexCMS\Sites\Contracts\SiteChannelValidator;
@@ -31,7 +31,7 @@ use FlexStore\Storefront\Events\ExchangeTransport;
 use FlexStore\Storefront\Events\OrderPlacedConsumer;
 use FlexStore\Storefront\Events\OutboxDispatcher;
 use FlexStore\Storefront\Events\SignedExchange;
-use FlexStore\Storefront\Filament\StorefrontFilamentPlugin;
+use FlexStore\Storefront\Filament\StorefrontPanelContribution;
 use FlexStore\Storefront\Health\ReceiverLagHealthProbe;
 use FlexStore\Storefront\Installation\StorefrontInstallStep;
 use FlexStore\Storefront\Plugins\StorefrontPlugin;
@@ -72,9 +72,10 @@ class StorefrontServiceProvider extends ServiceProvider
         $this->app->singleton(OrderPlacedConsumer::class);
         $this->app->singleton(OutboxDispatcher::class);
 
-        if (class_exists(AdminPanelPluginRegistry::class)) {
-            $this->app->afterResolving(AdminPanelPluginRegistry::class, static function (AdminPanelPluginRegistry $registry): void {
-                $registry->register('admin', StorefrontFilamentPlugin::make());
+        if (class_exists(PanelContributionRegistry::class)) {
+            $this->app->afterResolving(PanelContributionRegistry::class, static function (PanelContributionRegistry $registry): void {
+                $registry->enableFeature('store');
+                $registry->register(StorefrontPanelContribution::contribution());
             });
         }
 

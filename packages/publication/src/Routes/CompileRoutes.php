@@ -132,12 +132,12 @@ final class CompileRoutes
             $this->registerRouteEntry(new RouteEntry(
                 siteId: $ctx->siteId,
                 locale: $contrib->locale,
-                releaseNo: $releaseNo,
                 normalizedPath: $path,
                 owner: $contrib->owner,
                 target: $contrib->target,
                 kind: $contrib->kind,
                 indexable: $contrib->kind === 'canonical' && $contrib->indexable,
+                releaseNo: $releaseNo,
             ), $byExternalPath, $canonicalByTarget);
         }
 
@@ -166,12 +166,12 @@ final class CompileRoutes
                 $this->registerRouteEntry(new RouteEntry(
                     siteId: $ctx->siteId,
                     locale: $locale,
-                    releaseNo: $releaseNo,
                     normalizedPath: $path,
                     owner: 'cms.content',
                     target: $docId,
                     kind: 'canonical',
                     indexable: ! array_key_exists('index', $seo) || (bool) $seo['index'],
+                    releaseNo: $releaseNo,
                 ), $byExternalPath, $canonicalByTarget);
             }
         }
@@ -285,12 +285,12 @@ final class CompileRoutes
             $this->registerRouteEntry(new RouteEntry(
                 siteId: $ctx->siteId,
                 locale: $prev->locale,
-                releaseNo: $releaseNo,
                 normalizedPath: $prev->normalizedPath,
                 owner: $prev->owner,
                 target: $prev->target,
                 kind: $prev->kind,
                 indexable: $prev->kind === 'canonical' && $prev->indexable,
+                releaseNo: $releaseNo,
             ), $byExternalPath, $canonicalByTarget);
         }
 
@@ -329,12 +329,12 @@ final class CompileRoutes
             $this->registerRouteEntry(new RouteEntry(
                 siteId: $ctx->siteId,
                 locale: $contrib->locale,
-                releaseNo: $releaseNo,
                 normalizedPath: $item['path'],
                 owner: $contrib->owner,
                 target: $contrib->target,
                 kind: $contrib->kind,
                 indexable: $contrib->kind === 'canonical' && $contrib->indexable,
+                releaseNo: $releaseNo,
             ), $byExternalPath, $canonicalByTarget);
         }
 
@@ -351,12 +351,12 @@ final class CompileRoutes
                     $this->registerRouteEntry(new RouteEntry(
                         siteId: $ctx->siteId,
                         locale: $c->locale,
-                        releaseNo: $releaseNo,
                         normalizedPath: $item['path'],
                         owner: $c->owner,
                         target: $verifiedTarget,
                         kind: $c->kind,
                         indexable: $c->kind === 'canonical' && $c->indexable,
+                        releaseNo: $releaseNo,
                     ), $byExternalPath, $canonicalByTarget);
                 }
             }
@@ -386,12 +386,12 @@ final class CompileRoutes
                 $this->registerRouteEntry(new RouteEntry(
                     siteId: $ctx->siteId,
                     locale: $locale,
-                    releaseNo: $releaseNo,
                     normalizedPath: $path,
                     owner: 'cms.content',
                     target: $nodeId,
                     kind: 'canonical',
                     indexable: ! array_key_exists('index', $body->seo) || (bool) $body->seo['index'],
+                    releaseNo: $releaseNo,
                 ), $byExternalPath, $canonicalByTarget);
             }
         }

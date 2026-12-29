@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use App\Bridge\Boot\ProfileBootPlan;
 use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
+use FlexCMS\Release\Support\ProfileBootPlan;
 use FlexStore\Storefront\SchemaSets;
 
 require __DIR__.'/CompileProfile.php';
@@ -27,9 +27,9 @@ foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache
 foreach (['corex' => 'corex/core', 'corex-access' => 'corex/access', 'packman' => 'packman/core', 'modules' => 'packman/modules'] as $key => $package) {
     copy("vendor/$package/config/$key.php", "config/$key.php");
 }
-copy(__DIR__.'/../../app/Bridge/Boot/app.php', 'bootstrap/app.php');
-foreach (['ProfileBootPlan', 'ProfileRuntimeContextAdapter', 'ProfileServiceProvider', 'CapturedApplication'] as $class) {
-    copy(__DIR__."/../../app/Bridge/Boot/$class.php", "bootstrap/$class.php");
+copy(__DIR__.'/../../bootstrap/app.php', 'bootstrap/app.php');
+foreach (['ProfileBootPlan', 'CapturedApplication'] as $class) {
+    copy(__DIR__."/Support/$class.php", "bootstrap/$class.php");
 }
 $copyTree = static function (string $source, string $dest) use (&$copyTree): void {
     check(! is_link($source), "symlink $source");
@@ -56,7 +56,6 @@ if ($plan->profile === 'store') {
         $copyTree(__DIR__."/../../packages/storefront/$part", "packages/storefront/$part");
     }
 }
-$copyTree(__DIR__.'/../../app/Bridge/Admin', 'bootstrap/Admin');
 foreach (['app/Providers/Filament', 'app/Filament', 'lang'] as $dir) {
     $source = __DIR__.'/../../'.$dir;
     if (is_dir($source)) {

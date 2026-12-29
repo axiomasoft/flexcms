@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Filament;
 
+use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use CoreX\Context\ExecutionContext;
 use Filament\Actions\Action;
@@ -20,36 +21,30 @@ use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Data\ReleaseRef;
+use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 use FlexCMS\Publication\Internal\ContentBridge;
 use FlexCMS\Publication\Internal\ScopeContext;
 use FlexCMS\Publication\PublicationManager;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Facades\Session;
-use Packman\Filament\Concerns\Authorization\AuthorizesPage;
 
 final class PublicationPage extends Page implements HasTable
 {
     use AuthorizesPage;
     use InteractsWithTable;
 
-    protected static ?string $slug = 'publication';
+    protected static ?string $cluster = PublicationCluster::class;
+
+    protected static ?string $slug = 'releases';
+
+    protected static ?string $azguardKey = 'publication.releases';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
 
     protected static ?int $navigationSort = 10;
 
     protected string $view = 'publication-admin::filament.publication-page';
-
-    public static function siteRight(): string
-    {
-        return 'publish';
-    }
-
-    public static function getNavigationGroup(): string
-    {
-        return self::trans('admin.nav.site');
-    }
 
     public static function getNavigationLabel(): string
     {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
 use FlexCMS\Content\Console\SiteExportCommand;
 use FlexCMS\Content\Console\SiteImportCommand;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withProviders($providers)
     ->withCommands([SiteExportCommand::class, SiteImportCommand::class])
     ->withRouting()
-    ->withMiddleware(static function (Middleware $middleware): void {})
+    ->withMiddleware(static function (Middleware $middleware): void {
+        $middleware->alias([
+            EnterPackmanPanel::ALIAS => EnterPackmanPanel::class,
+        ]);
+    })
     ->withExceptions(static function (Exceptions $exceptions): void {})
     ->create();

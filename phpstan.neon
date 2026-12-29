@@ -66,6 +66,7 @@ parameters:
         - core/operations/src/Invocation/Laravel/OperationContextResolver.php
         - core/operations/src/Invocation/LocalOperationExecutor.php
         - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
+        - core/panels/src
         - core/schema/src
         - core/search/src/Data/ScopedSearchDocument.php
         - core/search-meilisearch/src/Security/TenantTokenSigner.php
