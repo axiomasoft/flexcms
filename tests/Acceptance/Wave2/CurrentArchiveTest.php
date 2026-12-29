@@ -92,7 +92,7 @@ final class CurrentArchiveTest extends TestCase
         SchemaComposition::verifyFiles($modules, $root);
         self::assertSame(SchemaComposition::CURRENT, array_map(static fn ($module) => $module['version'], $modules));
         self::assertSame($store, is_dir("$root/packages/storefront"));
-        self::assertSame($store, is_dir("$root/vendor/axiomasoft/commerz"));
+        self::assertSame($store, is_dir("$root/vendor/commerz/core"));
         self::assertFileDoesNotExist("$root/vendor/bin/phpunit");
         self::assertFileDoesNotExist("$root/bootstrap/cache/config.php");
         foreach (array_keys($active->fileDigests) as $file) {
@@ -171,7 +171,7 @@ final class CurrentArchiveTest extends TestCase
             self::assertContains('admin/content/editor/{nodeId}', $facts['routes']);
             self::assertContains('api/media/sources', $facts['routes']);
             self::assertContains('admin/extensions', $facts['routes']);
-            self::assertSame($store, in_array('flexcms/storefront:tenant', $facts['schema'], true));
+            self::assertSame($store, in_array('flexstore/storefront:tenant', $facts['schema'], true));
 
             // Listing route URIs does not exercise the name lookup used by Livewire's _startUpload.
             $upload = new Process([...self::PHP, '-r', <<<'PHP'

@@ -9,7 +9,7 @@
     "drivers": ["pgsql"],
     "requires": [],
     "prerequisiteSets": [
-        "axiomasoft/packman-modules:tenant",
+        "packman/modules:tenant",
         "flexcms/sites:tenant",
         "flexcms/content:tenant",
         "flexcms/media-publication:tenant"

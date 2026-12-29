@@ -87,8 +87,8 @@ final class SiteAuthoringTest extends TestCase
             $schema = json_decode($zip->getFromName('profiles/schema-map.json'), true, flags: JSON_THROW_ON_ERROR)['profiles'][$profile];
             $composition = $this->json('/t43/composition.json')[$profile];
             foreach ($composition['deltaDigest'] as $module => $digest) {
-                self::assertSame($digest, $module === 'flexcms/storefront'
-                    ? $schema['sets']['flexcms/storefront:tenant']['deltaDigest']
+                self::assertSame($digest, $module === 'flexstore/storefront'
+                    ? $schema['sets']['flexstore/storefront:tenant']['deltaDigest']
                     : $schema['schemaModules'][$module]['deltaDigest'], $module);
             }
             // Follow the UI entry to the existing owners; do not add another writer for the journey.

@@ -532,7 +532,7 @@ final class SiteSubmissionTest extends PublicationTestCase
             'connection' => 'app',
             'drivers' => ['pgsql'],
             'requires' => [],
-            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant'],
+            'prerequisiteSets' => ['packman/modules:tenant'],
             'migrations' => array_values($pickupV2),
         ];
 
@@ -553,14 +553,14 @@ final class SiteSubmissionTest extends PublicationTestCase
 
         $vendor = $this->app->basePath('vendor');
         $trustedRoots = [
-            'axiomasoft/azguard' => $vendor.'/axiomasoft/azguard',
-            'axiomasoft/vaulter-core' => $vendor.'/axiomasoft/vaulter-core',
-            'axiomasoft/vaulter-media' => $vendor.'/axiomasoft/vaulter-media',
-            'axiomasoft/packman-modules' => $vendor.'/axiomasoft/packman-modules',
-            'axiomasoft/packman-panels' => $vendor.'/axiomasoft/packman-panels',
-            'axiomasoft/corex' => $vendor.'/axiomasoft/corex',
-            'axiomasoft/corex-access' => $vendor.'/axiomasoft/corex-access',
-            'axiomasoft/corex-media' => $vendor.'/axiomasoft/corex-media',
+            'azguard/core' => $vendor.'/azguard/core',
+            'vaulter/core' => $vendor.'/vaulter/core',
+            'vaulter/media' => $vendor.'/vaulter/media',
+            'packman/modules' => $vendor.'/packman/modules',
+            'packman/panels' => $vendor.'/packman/panels',
+            'corex/core' => $vendor.'/corex/core',
+            'corex/access' => $vendor.'/corex/access',
+            'corex/media' => $vendor.'/corex/media',
             'flexcms/delivery' => $this->app->basePath('packages/delivery'),
             'flexcms/sites' => $this->app->basePath('packages/sites'),
             ContentModule::PACKAGE => $this->repoRoot.'/packages/content',
@@ -640,7 +640,7 @@ final class SiteSubmissionTest extends PublicationTestCase
         if ($this->profile === 'store') {
             require_once $this->repoRoot.'/packages/storefront/blocks/OfferGrid/Definition.php';
             $sources[] = new BlockPackageSource(
-                ModuleManifest::make('flexcms/storefront')->components([Definition::class]),
+                ModuleManifest::make('flexstore/storefront')->components([Definition::class]),
                 $this->repoRoot.'/packages/storefront', 'FlexStore\\Storefront\\Blocks\\',
             );
         }

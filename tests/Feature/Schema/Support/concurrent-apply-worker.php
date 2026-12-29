@@ -54,7 +54,7 @@ $basePath = $app->basePath();
 $trustedRoots = ['flexcms/delivery' => $basePath.'/packages/delivery'];
 foreach ($profileSpec['sets'] as $setSpec) {
     $pkg = (string) $setSpec['package'];
-    if (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
+    if (in_array($pkg, ['flexcms/sites', 'flexstore/storefront'], true)) {
         $trustedRoots[$pkg] = $basePath.'/packages/'.basename($pkg);
     } elseif ($pkg !== 'flexcms/delivery') {
         $trustedRoots[$pkg] = $basePath.'/vendor/'.$pkg;

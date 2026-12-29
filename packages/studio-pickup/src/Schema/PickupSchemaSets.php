@@ -34,7 +34,7 @@ final readonly class PickupSchemaSets implements SchemaSetProvider
                 version: $this->version,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                prerequisiteSets: ['packman/modules:tenant'],
             ),
         ];
     }

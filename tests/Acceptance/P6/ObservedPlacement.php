@@ -51,7 +51,7 @@ final class ObservedPlacement
         if (is_file($lock)) {
             $data = json_decode((string) file_get_contents($lock), true);
             foreach ($data['packages'] ?? [] as $pkg) {
-                if (($pkg['name'] ?? null) === 'axiomasoft/commerz-full') {
+                if (($pkg['name'] ?? null) === 'commerz/full') {
                     return 'full';
                 }
             }
@@ -81,7 +81,7 @@ final class ObservedPlacement
             $installed = json_decode((string) file_get_contents($installedPath), true);
             foreach ($installed['packages'] ?? [] as $pkg) {
                 $name = (string) ($pkg['name'] ?? '');
-                if (str_starts_with($name, 'axiomasoft/commerz')) {
+                if (str_starts_with($name, 'commerz/core')) {
                     $commerzPackages[$name] = [
                         'version' => $pkg['version'] ?? null,
                         'reference' => $pkg['dist']['reference'] ?? null,

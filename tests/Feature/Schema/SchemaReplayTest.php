@@ -221,7 +221,7 @@ final class SchemaReplayTest extends TestCase
         $roots = ['flexcms/delivery' => $basePath.'/packages/delivery'];
         foreach ($this->expectedSets() as $setSpec) {
             $pkg = (string) $setSpec['package'];
-            if (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
+            if (in_array($pkg, ['flexcms/sites', 'flexstore/storefront'], true)) {
                 $roots[$pkg] = $basePath.'/packages/'.basename($pkg);
             } elseif ($pkg !== 'flexcms/delivery') {
                 $roots[$pkg] = $basePath.'/vendor/'.$pkg;
@@ -490,24 +490,24 @@ final class SchemaReplayTest extends TestCase
         self::assertCount(1, $medFiles);
         self::assertTrue($medFiles[0]['hasTablesFalse']);
         self::assertSame(['med_files'], $medFiles[0]['tables']);
-        self::assertSame('axiomasoft/corex-media', $medFiles[0]['owner']);
+        self::assertSame('corex/media', $medFiles[0]['owner']);
 
         // T02v2-R1-02: Verify all 3 add_lookup_indexes migrations expose all 9 physical indexes in both PlanSchema and schema-map.json
         $expectedLookupIndexes = [
             '2026_10_01_010995_add_lookup_indexes' => [
-                ['name' => 'sys_department_user_user_id_ix', 'table' => 'sys_department_user', 'owner' => 'axiomasoft/corex'],
-                ['name' => 'sys_departments_parent_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
-                ['name' => 'sys_departments_head_user_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
-                ['name' => 'sys_departments_workspace_id_ix', 'table' => 'sys_departments', 'owner' => 'axiomasoft/corex'],
+                ['name' => 'sys_department_user_user_id_ix', 'table' => 'sys_department_user', 'owner' => 'corex/core'],
+                ['name' => 'sys_departments_parent_id_ix', 'table' => 'sys_departments', 'owner' => 'corex/core'],
+                ['name' => 'sys_departments_head_user_id_ix', 'table' => 'sys_departments', 'owner' => 'corex/core'],
+                ['name' => 'sys_departments_workspace_id_ix', 'table' => 'sys_departments', 'owner' => 'corex/core'],
             ],
             '2026_10_01_030995_add_lookup_indexes' => [
-                ['name' => 'aut_role_assignments_granted_by_ix', 'table' => 'aut_role_assignments', 'owner' => 'axiomasoft/corex-access'],
-                ['name' => 'aut_role_assignments_workspace_id_ix', 'table' => 'aut_role_assignments', 'owner' => 'axiomasoft/corex-access'],
-                ['name' => 'aut_roles_cloned_from_id_ix', 'table' => 'aut_roles', 'owner' => 'axiomasoft/corex-access'],
+                ['name' => 'aut_role_assignments_granted_by_ix', 'table' => 'aut_role_assignments', 'owner' => 'corex/access'],
+                ['name' => 'aut_role_assignments_workspace_id_ix', 'table' => 'aut_role_assignments', 'owner' => 'corex/access'],
+                ['name' => 'aut_roles_cloned_from_id_ix', 'table' => 'aut_roles', 'owner' => 'corex/access'],
             ],
             '2026_10_01_100995_add_lookup_indexes' => [
-                ['name' => 'med_conversions_file_ix', 'table' => 'med_conversions', 'owner' => 'axiomasoft/corex-media'],
-                ['name' => 'med_operations_file_kind_ix', 'table' => 'med_operations', 'owner' => 'axiomasoft/corex-media'],
+                ['name' => 'med_conversions_file_ix', 'table' => 'med_conversions', 'owner' => 'corex/media'],
+                ['name' => 'med_operations_file_kind_ix', 'table' => 'med_operations', 'owner' => 'corex/media'],
             ],
         ];
         $planMigsByName = [];
@@ -535,15 +535,15 @@ final class SchemaReplayTest extends TestCase
 
         // Verify profile isolation: CMS has zero commerz sets; neither profile has tenant-cloud
         $setIdsInPlan = array_values(array_unique(array_column($plan1->migrations, 'setId')));
-        self::assertNotContains('axiomasoft/corex-access:tenant-cloud', $setIdsInPlan);
+        self::assertNotContains('corex/access:tenant-cloud', $setIdsInPlan);
         if ($this->profile !== 'store') {
             foreach ($setIdsInPlan as $sid) {
                 self::assertStringNotContainsString('commerz', $sid);
             }
         } else {
-            self::assertContains('axiomasoft/commerz-sales:commerz-sales', $setIdsInPlan);
+            self::assertContains('commerz/sales:commerz-sales', $setIdsInPlan);
             foreach (['str_cart_access', 'str_catalog_links', 'str_catalog_requests'] as $table) {
-                self::assertSame('flexcms/storefront:tenant', $plan1->tableOwners[$table]);
+                self::assertSame('flexstore/storefront:tenant', $plan1->tableOwners[$table]);
             }
         }
 
@@ -588,7 +588,7 @@ final class SchemaReplayTest extends TestCase
             'prefix_conflict',
         );
 
-        // 3. Foreign prefix: studio/rogue creating `med_hijack` owned by axiomasoft/corex-media
+        // 3. Foreign prefix: studio/rogue creating `med_hijack` owned by corex/media
         $foreignPfxSets = new TaggedSchemaSets([
             $this->providerOf([
                 new SchemaSet('studio/rogue', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/negative/foreign-prefix', 1),
@@ -598,7 +598,7 @@ final class SchemaReplayTest extends TestCase
             $foreignPfxSets,
             $app,
             new SchemaPolicy('neg-fpfx', $this->profile, $appADb, ['studio/rogue:tenant'], ownerPrefixes: [
-                'axiomasoft/corex-media' => 'med',
+                'corex/media' => 'med',
                 'studio/rogue' => 'rgx',
             ]),
             ['studio/rogue:tenant'],
@@ -610,7 +610,7 @@ final class SchemaReplayTest extends TestCase
             $app->make(SchemaSets::class),
             $app,
             new SchemaPolicy('neg-disallowed', $this->profile, $appADb, ['flexcms/delivery:tenant']),
-            ['axiomasoft/corex-access:tenant-cloud'],
+            ['corex/access:tenant-cloud'],
             'disallowed_set',
         );
 
@@ -726,8 +726,8 @@ final class SchemaReplayTest extends TestCase
         $this->assertPlanFails(
             $app->make(SchemaSets::class),
             $app,
-            new SchemaPolicy('neg-boundary', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant', 'axiomasoft/corex-media:tenant']),
-            ['axiomasoft/corex-media:tenant'],
+            new SchemaPolicy('neg-boundary', $this->profile, $appADb, ['packman/modules:tenant', 'corex/media:tenant']),
+            ['corex/media:tenant'],
             'boundary_order_error',
             moduleBoundaryAvailable: false,
         );
@@ -811,7 +811,7 @@ final class SchemaReplayTest extends TestCase
         // Verify mod_records ownership for corex-media module tables
         $mediaClaims = array_values(array_filter(
             $appReport->diff->snapshot->moduleRecords,
-            static fn (array $r): bool => $r['module_name'] === 'axiomasoft/corex-media' && $r['record_type'] === 'table',
+            static fn (array $r): bool => $r['module_name'] === 'corex/media' && $r['record_type'] === 'table',
         ));
         self::assertContains('med_files', array_column($mediaClaims, 'reference'));
 
@@ -1141,16 +1141,16 @@ final class SchemaReplayTest extends TestCase
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                prerequisiteSets: ['packman/modules:tenant'],
             ),
         ]);
 
         // Capture clean expected snapshots for test-only subsets so CompareSchema never bypasses baseline checks.
         $platBaseline = $this->captureCleanFixtureBaseline([], [['flexcms/delivery:tenant']]);
-        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['packman/modules:tenant']]);
         $modBaseline = $this->captureCleanFixtureBaseline(
             [$studioV1Provider],
-            [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]],
+            [['packman/modules:tenant'], [self::STUDIO_SET_ID]],
         );
 
         $app = $this->bootFreshApp([$studioV1Provider]);
@@ -1197,7 +1197,7 @@ final class SchemaReplayTest extends TestCase
         self::assertSame([], $snapAfterPreCommitDrift->appliedMigrationNames(), 'Pre-commit drift must roll back journal');
 
         // --- CRASH 1D (T02v2-R1-01): Intermediate group drift injected in beforeCommit aborts BEFORE COMMIT against intermediateCatalogs ---
-        $modSetsPre = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $modSetsPre = ['packman/modules:tenant', self::STUDIO_SET_ID];
         $modPlanPre = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('precommit-inter', $this->profile, $appADb, $modSetsPre, expectedCatalog: $modBaseline, intermediateCatalogs: [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline])))
             ->handle($modSetsPre, 'app_a');
         $interDriftHooks = new SchemaExecutionHooks(
@@ -1218,11 +1218,11 @@ final class SchemaReplayTest extends TestCase
         self::assertSame([], $snapAfterInterDrift->appliedMigrationNames(), 'Intermediate pre-commit drift must roll back group 0 journal');
 
         // --- CRASH 1B: Failure AFTER DDL BEFORE journal mark on MODULE set ---
-        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'], expectedCatalog: $prereqBaseline)))
-            ->handle(['axiomasoft/packman-modules:tenant'], 'app_a');
+        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('prereq', $this->profile, $appADb, ['packman/modules:tenant'], expectedCatalog: $prereqBaseline)))
+            ->handle(['packman/modules:tenant'], 'app_a');
         (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($prereqPlan);
 
-        $modSets = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $modSets = ['packman/modules:tenant', self::STUDIO_SET_ID];
         $modPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('crash-mod', $this->profile, $appADb, $modSets, expectedCatalog: $modBaseline, intermediateCatalogs: [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline])))
             ->handle($modSets, 'app_a');
         try {
@@ -1317,10 +1317,10 @@ final class SchemaReplayTest extends TestCase
      */
     public function test_r2_split_connection_blocked_before_sql_with_both_dbs_and_mod_records_unchanged(): void
     {
-        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['packman/modules:tenant']]);
         $app = $this->bootFreshApp([
             $this->providerOf([
-                new SchemaSet('test/split', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/negative/split-connection', 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                new SchemaSet('test/split', 'tenant', SchemaScope::Tenant, $this->fixturesDir.'/negative/split-connection', 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['packman/modules:tenant']),
             ]),
         ]);
         $this->resetDisposable($app, 'app_a');
@@ -1330,8 +1330,8 @@ final class SchemaReplayTest extends TestCase
         $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
 
         // Seed mod_records prerequisite on app_a to verify mod_records remains untouched on split_connection abort.
-        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-prereq', $this->profile, $appADb, ['axiomasoft/packman-modules:tenant'], expectedCatalog: $prereqBaseline)))
-            ->handle(['axiomasoft/packman-modules:tenant'], 'app_a');
+        $prereqPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-prereq', $this->profile, $appADb, ['packman/modules:tenant'], expectedCatalog: $prereqBaseline)))
+            ->handle(['packman/modules:tenant'], 'app_a');
         (new ApplySchema($app->make('db'), $app->make(SchemaMigrator::class), $compare))->handle($prereqPlan);
 
         $beforeA = $compare->captureSnapshot('app_a');
@@ -1339,7 +1339,7 @@ final class SchemaReplayTest extends TestCase
 
         // Case 1: app_b is NOT yet open (ConnectionEstablished blocks pre-SQL)
         $app->make('db')->purge('app_b');
-        $splitSets1 = ['axiomasoft/packman-modules:tenant', 'test/split:tenant'];
+        $splitSets1 = ['packman/modules:tenant', 'test/split:tenant'];
         $splitExpected1 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak']);
         $splitPlan = (new PlanSchema($app->make(SchemaSets::class), $app['config'], $app->make('migrator'), new SchemaPolicy('split-1', $this->profile, $appADb, $splitSets1, expectedCatalog: $splitExpected1, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
             ->handle($splitSets1, 'app_a');
@@ -1398,13 +1398,13 @@ PHP);
         try {
             $app2 = $this->bootFreshApp([
                 $this->providerOf([
-                    new SchemaSet('test/split-local', 'tenant', SchemaScope::Tenant, $tmpSplitDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                    new SchemaSet('test/split-local', 'tenant', SchemaScope::Tenant, $tmpSplitDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['packman/modules:tenant']),
                 ]),
             ]);
             // Pre-open app_b connection so ConnectionEstablished does NOT fire — beforeExecuting MUST block before SQL!
             $app2->make('db')->connection('app_b')->selectOne('SELECT 1');
             $compare2 = new CompareSchema($app2->make('db'), $app2->make(SchemaMigrator::class));
-            $splitSets2 = ['axiomasoft/packman-modules:tenant', 'test/split-local:tenant'];
+            $splitSets2 = ['packman/modules:tenant', 'test/split-local:tenant'];
             $splitExpected2 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak', 'cst_local_after_split']);
             $splitPlan2 = (new PlanSchema($app2->make(SchemaSets::class), $app2['config'], $app2->make('migrator'), new SchemaPolicy('split-2', $this->profile, $appADb, $splitSets2, expectedCatalog: $splitExpected2, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
                 ->handle($splitSets2, 'app_a');
@@ -1425,12 +1425,12 @@ PHP);
             // Execute Case 3 on live PG 17: retry on previously unopened app_b inside same up() MUST block BEFORE SQL!
             $app3 = $this->bootFreshApp([
                 $this->providerOf([
-                    new SchemaSet('test/split-retry', 'tenant', SchemaScope::Tenant, $tmpRetryDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                    new SchemaSet('test/split-retry', 'tenant', SchemaScope::Tenant, $tmpRetryDir, 1, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['packman/modules:tenant']),
                 ]),
             ]);
             $app3->make('db')->purge('app_b');
             $compare3 = new CompareSchema($app3->make('db'), $app3->make(SchemaMigrator::class));
-            $splitSets3 = ['axiomasoft/packman-modules:tenant', 'test/split-retry:tenant'];
+            $splitSets3 = ['packman/modules:tenant', 'test/split-retry:tenant'];
             $splitExpected3 = $this->cloneSnapshotWithExtraRelations($beforeA, ['cst_split_leak']);
             $splitPlan3 = (new PlanSchema($app3->make(SchemaSets::class), $app3['config'], $app3->make('migrator'), new SchemaPolicy('split-3', $this->profile, $appADb, $splitSets3, expectedCatalog: $splitExpected3, previousCatalog: $beforeA, intermediateCatalogs: [$this->prefixKeyOf($beforeA) => $beforeA])))
                 ->handle($splitSets3, 'app_a');
@@ -1548,7 +1548,7 @@ PHP);
             self::assertFalse($cmpAppJson['matches']);
             self::assertSame(SchemaDiff::STATE_STRUCTURE_MISMATCH, $cmpAppJson['state']);
             self::assertSame('med_files.r1_extra', $cmpAppJson['firstDifference']['name']);
-            self::assertSame('axiomasoft/corex-media:tenant', $cmpAppJson['firstDifference']['setId']);
+            self::assertSame('corex/media:tenant', $cmpAppJson['firstDifference']['setId']);
             self::assertArrayHasKey('snapshot', $cmpAppJson);
             self::assertArrayHasKey('relations', $cmpAppJson['snapshot']);
 
@@ -1581,11 +1581,11 @@ PHP);
         $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
 
         // 5a. Unapproved subset (no verified catalog baseline) MUST fail BEFORE any transaction/DDL (0 tables committed)!
-        $badSubPlan = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--sets=axiomasoft/vaulter-core:core', '--json']);
+        $badSubPlan = $this->runArtisanSchema(['--mode=plan', '--connection=pgsql', '--database='.$appADb, '--sets=vaulter/core:core', '--json']);
         self::assertNotSame(0, $badSubPlan->getExitCode());
         self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, json_decode($badSubPlan->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
 
-        $badSubApply = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--sets=axiomasoft/vaulter-core:core', '--json']);
+        $badSubApply = $this->runArtisanSchema(['--mode=apply', '--connection=pgsql', '--database='.$appADb, '--sets=vaulter/core:core', '--json']);
         self::assertNotSame(0, $badSubApply->getExitCode());
         self::assertSame(SchemaDiff::STATE_BASELINE_MISSING, json_decode($badSubApply->getOutput(), true, flags: JSON_THROW_ON_ERROR)['error']);
         self::assertSame([], $compare->captureSnapshot('app_a')->schemaTables(), 'No DDL may commit when baseline is missing!');
@@ -2098,17 +2098,17 @@ PHP);
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                prerequisiteSets: ['packman/modules:tenant'],
             ),
         ]);
-        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
-        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['packman/modules:tenant']]);
+        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['packman/modules:tenant'], [self::STUDIO_SET_ID]]);
 
         $app = $this->bootFreshApp([$studioV1Provider]);
         $app['config']->set('database.default', 'app_v1v2');
         $this->resetDisposable($app, 'app_v1v2');
 
-        $setsV1 = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $setsV1 = ['packman/modules:tenant', self::STUDIO_SET_ID];
         $compare = new CompareSchema($app->make('db'), $app->make(SchemaMigrator::class));
         $planV1 = (new PlanSchema(
             $app->make(SchemaSets::class),
@@ -2161,8 +2161,8 @@ PHP);
 
                 $badSets = new TaggedSchemaSets([
                     $this->providerOf([
-                        $app->make(SchemaSets::class)->get('axiomasoft/packman-modules:tenant'),
-                        new SchemaSet(self::STUDIO_PACKAGE, 'tenant', SchemaScope::Tenant, $caseDir, 2, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['axiomasoft/packman-modules:tenant']),
+                        $app->make(SchemaSets::class)->get('packman/modules:tenant'),
+                        new SchemaSet(self::STUDIO_PACKAGE, 'tenant', SchemaScope::Tenant, $caseDir, 2, ['pgsql'], SchemaLifecycle::Module, prerequisiteSets: ['packman/modules:tenant']),
                     ]),
                 ]);
                 $planner = new PlanSchema(
@@ -2232,7 +2232,7 @@ PHP);
                 version: 1,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                prerequisiteSets: ['packman/modules:tenant'],
             ),
         ]);
         $studioV2Provider = $this->providerOf([
@@ -2244,21 +2244,21 @@ PHP);
                 version: 2,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                prerequisiteSets: ['packman/modules:tenant'],
             ),
         ]);
 
-        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['axiomasoft/packman-modules:tenant']]);
+        $prereqBaseline = $this->captureCleanFixtureBaseline([], [['packman/modules:tenant']]);
         $prereqInter = [$this->prefixKeyOf($prereqBaseline) => $prereqBaseline];
-        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
-        $v2Baseline = $this->captureCleanFixtureBaseline([$studioV2Provider], [['axiomasoft/packman-modules:tenant'], [self::STUDIO_SET_ID]]);
+        $v1Baseline = $this->captureCleanFixtureBaseline([$studioV1Provider], [['packman/modules:tenant'], [self::STUDIO_SET_ID]]);
+        $v2Baseline = $this->captureCleanFixtureBaseline([$studioV2Provider], [['packman/modules:tenant'], [self::STUDIO_SET_ID]]);
 
         // 1. Install Studio Pickup v1 on t02_app_v1v2 and insert old v1 records
         $appV1 = $this->bootFreshApp([$studioV1Provider]);
         $appV1['config']->set('database.default', 'app_v1v2');
         $this->resetDisposable($appV1, 'app_v1v2');
 
-        $setsV1V2 = ['axiomasoft/packman-modules:tenant', self::STUDIO_SET_ID];
+        $setsV1V2 = ['packman/modules:tenant', self::STUDIO_SET_ID];
         $compareV1 = new CompareSchema($appV1->make('db'), $appV1->make(SchemaMigrator::class));
         $planV1 = (new PlanSchema(
             $appV1->make(SchemaSets::class),

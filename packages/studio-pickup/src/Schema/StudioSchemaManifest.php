@@ -109,7 +109,7 @@ final readonly class StudioSchemaManifest
             'connection' => 'app',
             'drivers' => ['pgsql'],
             'requires' => [],
-            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant'],
+            'prerequisiteSets' => ['packman/modules:tenant'],
             'migrations' => array_values($release['migrations']),
         ];
 

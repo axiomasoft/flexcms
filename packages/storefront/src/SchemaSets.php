@@ -38,21 +38,21 @@ final class SchemaSets implements SchemaSetProvider
             || ! is_array($map['profiles']['store']['connections'] ?? null)
             || ! is_array($map['profiles']['store']['connections']['app'] ?? null)
             || ! is_array($map['profiles']['store']['sets'] ?? null)
-            || ! is_array($map['profiles']['store']['sets']['flexcms/storefront:tenant'] ?? null)) {
+            || ! is_array($map['profiles']['store']['sets']['flexstore/storefront:tenant'] ?? null)) {
             throw new SchemaPlanException('set_metadata_mismatch', 'Invalid Storefront expansion.');
         }
         $app = &$map['profiles']['store']['connections']['app'];
-        $set = &$map['profiles']['store']['sets']['flexcms/storefront:tenant'];
+        $set = &$map['profiles']['store']['sets']['flexstore/storefront:tenant'];
         $migrationHashes = is_array($app['migrationHashes'] ?? null) ? $app['migrationHashes'] : [];
         $migrations = is_array($set['migrations'] ?? null) ? $set['migrations'] : [];
-        if (($set['version'] ?? null) !== 1 || ($set['package'] ?? null) !== 'flexcms/storefront'
+        if (($set['version'] ?? null) !== 1 || ($set['package'] ?? null) !== 'flexstore/storefront'
             || $delta->schemaTables() !== ['str_catalog_links', 'str_catalog_requests']
             || ($migration['migration'] ?? null) !== $name || ($migration['tables'] ?? null) !== $delta->schemaTables()
             || isset($migrationHashes[$name]) || ! is_string($migration['sha256'] ?? null)
             || ! is_string($fileHash) || ! hash_equals($migration['sha256'], $fileHash)) {
             throw new SchemaPlanException('set_metadata_mismatch', 'Invalid Storefront expansion.');
         }
-        $merged = $catalog->compose(['flexcms/storefront' => $delta]);
+        $merged = $catalog->compose(['flexstore/storefront' => $delta]);
         $set['version'] = self::VERSION;
         $set['deltaDigest'] = $delta->catalogDigest;
         $migrations[] = $migration;
@@ -69,7 +69,7 @@ final class SchemaSets implements SchemaSetProvider
 
     public function sets(): array
     {
-        return [new SchemaSet('flexcms/storefront', 'tenant', SchemaScope::Tenant,
+        return [new SchemaSet('flexstore/storefront', 'tenant', SchemaScope::Tenant,
             __DIR__.'/../database/migrations', self::VERSION, ['pgsql'], SchemaLifecycle::Module)];
     }
 }

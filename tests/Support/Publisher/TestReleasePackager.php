@@ -128,7 +128,7 @@ PHP;
             'flexcms/delivery' => ['version' => '0.1.0', 'sha256' => hash('sha256', "pkg:flexcms/delivery:{$profile}:0.1.0")],
         ];
         if ($profile === 'store') {
-            $pinnedPackages['flexcms/storefront'] = ['version' => '0.1.0', 'sha256' => hash('sha256', 'pkg:flexcms/storefront:store:0.1.0')];
+            $pinnedPackages['flexstore/storefront'] = ['version' => '0.1.0', 'sha256' => hash('sha256', 'pkg:flexstore/storefront:store:0.1.0')];
         }
 
         $composerPackages = $pinnedPackages;

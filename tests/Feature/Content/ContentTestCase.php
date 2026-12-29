@@ -224,14 +224,14 @@ abstract class ContentTestCase extends TestCase
 
         $vendor = $this->app->basePath('vendor');
         $trustedRoots = [
-            'axiomasoft/azguard' => $vendor.'/axiomasoft/azguard',
-            'axiomasoft/vaulter-core' => $vendor.'/axiomasoft/vaulter-core',
-            'axiomasoft/vaulter-media' => $vendor.'/axiomasoft/vaulter-media',
-            'axiomasoft/packman-modules' => $vendor.'/axiomasoft/packman-modules',
-            'axiomasoft/packman-panels' => $vendor.'/axiomasoft/packman-panels',
-            'axiomasoft/corex' => $vendor.'/axiomasoft/corex',
-            'axiomasoft/corex-access' => $vendor.'/axiomasoft/corex-access',
-            'axiomasoft/corex-media' => $vendor.'/axiomasoft/corex-media',
+            'azguard/core' => $vendor.'/azguard/core',
+            'vaulter/core' => $vendor.'/vaulter/core',
+            'vaulter/media' => $vendor.'/vaulter/media',
+            'packman/modules' => $vendor.'/packman/modules',
+            'packman/panels' => $vendor.'/packman/panels',
+            'corex/core' => $vendor.'/corex/core',
+            'corex/access' => $vendor.'/corex/access',
+            'corex/media' => $vendor.'/corex/media',
             'flexcms/delivery' => $this->app->basePath('packages/delivery'),
             'flexcms/sites' => $this->app->basePath('packages/sites'),
             ContentModule::PACKAGE => $manifest->trustedRoot(),
@@ -240,7 +240,7 @@ abstract class ContentTestCase extends TestCase
             foreach (['commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing', 'commerz-sales', 'commerz-shipping'] as $pkg) {
                 $trustedRoots['axiomasoft/'.$pkg] = $vendor.'/axiomasoft/'.$pkg;
             }
-            $trustedRoots['flexcms/storefront'] = $this->app->basePath('packages/storefront');
+            $trustedRoots['flexstore/storefront'] = $this->app->basePath('packages/storefront');
         }
 
         $ownerPrefixes = $profileSpec['ownerPrefixes'];

@@ -123,7 +123,7 @@ final class GrantedDerivativeTest extends SiteCase
         $id = $package.':tenant';
         $roots = [$package => $root.'/packages/media-publication', 'flexcms/sites' => base_path('packages/sites')];
         foreach (['corex-media', 'packman-modules', 'corex', 'azguard', 'vaulter-core', 'vaulter-media'] as $name) {
-            $roots['axiomasoft/'.$name] = base_path('vendor/axiomasoft/'.$name);
+            $roots['axiomasoft/'.$name] = base_path('vendor/'.$name);
         }
         $policy = new SchemaPolicy('media-v1', $profile, getenv('DB_DATABASE'),
             [...$map['connections']['app']['allowedSetIds'], $id], $roots,

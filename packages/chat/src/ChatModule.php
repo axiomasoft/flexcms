@@ -28,7 +28,7 @@ final class ChatModule extends ModuleDefinition implements SchemaSetProvider, Wi
     {
         return ModuleManifest::make(self::NAME)
             ->title('Chat')
-            ->description('Optional site-scoped chat module backed by axiomasoft/chatom.')
+            ->description('Optional site-scoped chat module backed by chatom/core.')
             ->tablePrefix($this->tablePrefix())
             ->components([Blocks\ChatWidget\Definition::class])
             ->extends([

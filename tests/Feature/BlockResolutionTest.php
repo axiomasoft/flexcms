@@ -1788,8 +1788,8 @@ final class BlockResolutionTest extends TestCase
         $wsCfg = json_decode((string) file_get_contents($this->repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         file_put_contents($t01Fake.'/bootstrap/plan.json', json_encode([
             'profile' => 'studio',
-            'modules' => ['axiomasoft/corex-media' => 'CoreX\\Media\\MediaModule'],
-            'writers' => ['media' => 'axiomasoft/corex-media', 'access' => 'axiomasoft/corex-access'],
+            'modules' => ['corex/media' => 'CoreX\\Media\\MediaModule'],
+            'writers' => ['media' => 'corex/media', 'access' => 'corex/access'],
             'lock' => str_repeat('0', 64),
         ], JSON_THROW_ON_ERROR));
         $entryCss = ":root{--accent:{$themeCfg['variants']['studio']}}\n";
@@ -1828,8 +1828,8 @@ final class BlockResolutionTest extends TestCase
         copy($t01Fake.'/assets.json', $t01Incomplete.'/assets.json');
         file_put_contents($t01Incomplete.'/bootstrap/plan.json', json_encode([
             'profile' => 'studio',
-            'modules' => ['axiomasoft/corex-media' => 'CoreX\\Media\\MediaModule'],
-            'writers' => ['media' => 'axiomasoft/corex-media', 'access' => 'axiomasoft/corex-access'],
+            'modules' => ['corex/media' => 'CoreX\\Media\\MediaModule'],
+            'writers' => ['media' => 'corex/media', 'access' => 'corex/access'],
             'lock' => $locks['studio'],
         ], JSON_THROW_ON_ERROR));
 

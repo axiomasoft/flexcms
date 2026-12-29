@@ -45,8 +45,8 @@ final class CommerzProvenanceTest extends TestCase
     private const VERSION = '0.1.20261217';
 
     private const PACKAGES = [
-        'axiomasoft/commerz', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz-inventory',
-        'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
+        'commerz/core', 'commerz/catalog', 'commerz/inventory',
+        'commerz/pricing', 'commerz/sales', 'commerz/shipping',
     ];
 
     private function profile(): string
@@ -87,7 +87,7 @@ final class CommerzProvenanceTest extends TestCase
         $lock = array_column(readJson('composer.lock')['packages'], null, 'name');
         $installed = array_column(readJson('vendor/composer/installed.json')['packages'], null, 'name');
         $commerce = static fn (array $packages): array => array_values(array_filter(
-            array_keys($packages), static fn (string $name): bool => str_starts_with($name, 'axiomasoft/commerz'),
+            array_keys($packages), static fn (string $name): bool => str_starts_with($name, 'commerz/core'),
         ));
         $expected = $profile === 'store' ? self::PACKAGES : [];
         self::assertSame($expected, $commerce($lock));

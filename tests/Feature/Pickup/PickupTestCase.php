@@ -519,14 +519,14 @@ abstract class PickupTestCase extends TestCase
     {
         $vendor = $app->basePath('vendor');
         $roots = [
-            'axiomasoft/azguard' => $vendor.'/axiomasoft/azguard',
-            'axiomasoft/vaulter-core' => $vendor.'/axiomasoft/vaulter-core',
-            'axiomasoft/vaulter-media' => $vendor.'/axiomasoft/vaulter-media',
-            'axiomasoft/packman-modules' => $vendor.'/axiomasoft/packman-modules',
-            'axiomasoft/packman-panels' => $vendor.'/axiomasoft/packman-panels',
-            'axiomasoft/corex' => $vendor.'/axiomasoft/corex',
-            'axiomasoft/corex-access' => $vendor.'/axiomasoft/corex-access',
-            'axiomasoft/corex-media' => $vendor.'/axiomasoft/corex-media',
+            'azguard/core' => $vendor.'/azguard/core',
+            'vaulter/core' => $vendor.'/vaulter/core',
+            'vaulter/media' => $vendor.'/vaulter/media',
+            'packman/modules' => $vendor.'/packman/modules',
+            'packman/panels' => $vendor.'/packman/panels',
+            'corex/core' => $vendor.'/corex/core',
+            'corex/access' => $vendor.'/corex/access',
+            'corex/media' => $vendor.'/corex/media',
             'flexcms/delivery' => $app->basePath('packages/delivery'),
             'flexcms/sites' => $app->basePath('packages/sites'),
             PickupModule::PACKAGE => $studioRoot,
@@ -535,7 +535,7 @@ abstract class PickupTestCase extends TestCase
             foreach (['commerz', 'commerz-catalog', 'commerz-inventory', 'commerz-pricing', 'commerz-sales', 'commerz-shipping'] as $pkg) {
                 $roots['axiomasoft/'.$pkg] = $vendor.'/axiomasoft/'.$pkg;
             }
-            $roots['flexcms/storefront'] = $app->basePath('packages/storefront');
+            $roots['flexstore/storefront'] = $app->basePath('packages/storefront');
         }
 
         return $roots;

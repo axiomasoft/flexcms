@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a9616141751af07a7e31673c61abb37b",
+    "content-hash": "975075bfc1be19124aadf745ca01faf5",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -73,19 +73,15 @@
             "published-time": "2026-12-11T07:41:57+00:00"
         },
         {
-            "name": "axiomasoft/azguard",
-            "version": "2.0.20261226",
+            "name": "azguard/core",
+            "version": "2.0.0",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/e07e2d055dc072596595fc41cf0290db64fa4c923c11cdbec260f644c12c22ac.zip",
+                "url": "file:///dist/a9e05d8e5d95b555dddd7686a41449e7e8a7e2785c1c59f0872df0d056283976.zip",
                 "reference": "785bed48b516af5516cc31b2e8c006d3566c593b",
-                "shasum": "fb697ff24e06ab7f748ad205d82247788e353b10"
+                "shasum": "4795a7fefa15dbd45ceae7080857539b81aaba72"
             },
             "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-panels": "^0.1",
-                "axiomasoft/packman-plugins": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/contracts": "^13.0",
@@ -96,6 +92,10 @@
                 "illuminate/queue": "^13.0",
                 "illuminate/routing": "^13.0",
                 "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/panels": "^0.1",
+                "packman/plugins": "^0.1.1",
+                "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7"
             },
             "suggest": {
@@ -103,9 +103,6 @@
             },
             "type": "library",
             "extra": {
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
                 "laravel": {
                     "providers": [
                         "AzGuard\\AzGuardServiceProvider"
@@ -164,7 +161,6 @@
                 }
             ],
             "description": "Panel-based authorization for Laravel: permission sources, explicit policy authority, scoped assignments",
-            "homepage": "https://github.com/axiomasoft/azguard",
             "keywords": [
                 "access-control",
                 "authorization",
@@ -173,36 +169,27 @@
                 "permissions",
                 "rbac",
                 "roles"
-            ],
-            "support": {
-                "email": "dv.vostrikov@gmail.com",
-                "issues": "https://github.com/axiomasoft/azguard/issues",
-                "security": "https://github.com/axiomasoft/azguard-private/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/azguard"
-            }
+            ]
         },
         {
-            "name": "axiomasoft/azguard-filament",
-            "version": "2.0.20261226",
+            "name": "azguard/filament",
+            "version": "2.0.0",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/2d2d0310ff919bd712edfb2da1cbacd2bd8f5455889462cc436e86f80a100eb3.zip",
+                "url": "file:///dist/073ba77313054fd00495af1e7251678d65ce6642675631714f4fe9f0ac8ab02c.zip",
                 "reference": "785bed48b516af5516cc31b2e8c006d3566c593b",
-                "shasum": "b744206012797a0303704a7ec6b3d9916e3ccb77"
+                "shasum": "5022278b89860ed3d91d7774e91c5b33668e93fe"
             },
             "require": {
-                "axiomasoft/azguard": "^2.0",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-filament": "^0.1",
-                "axiomasoft/packman-plugins": "^0.1.1",
+                "azguard/core": "^2.0",
                 "filament/filament": "^5.8.4",
+                "packman/core": "^0.1",
+                "packman/filament": "^0.1",
+                "packman/plugins": "^0.1.1",
                 "php": ">=8.5 <8.7"
             },
             "type": "library",
             "extra": {
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
                 "laravel": {
                     "providers": [
                         "AzGuard\\Filament\\AzGuardFilamentServiceProvider"
@@ -237,7 +224,6 @@
                 }
             ],
             "description": "Filament 5 editors and authorization enforcement for AzGuard panels, built on Packman Filament",
-            "homepage": "https://github.com/axiomasoft/azguard",
             "keywords": [
                 "admin",
                 "authorization",
@@ -245,1016 +231,7 @@
                 "laravel",
                 "permissions",
                 "roles"
-            ],
-            "support": {
-                "email": "dv.vostrikov@gmail.com",
-                "issues": "https://github.com/axiomasoft/azguard/issues",
-                "security": "https://github.com/axiomasoft/azguard-private/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/azguard"
-            }
-        },
-        {
-            "name": "axiomasoft/corex",
-            "version": "2.0.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/afaf6d57092837ab2e8ce0b26a1635e63bd8d95f24a88f9a8cae7ffdd119d137.zip",
-                "reference": "84374d24600ddf9b76261a249f479024417a67a2",
-                "shasum": "65eeb2f0cd2eb256ef770006aed4f2f2a2444417"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "ext-ctype": "*",
-                "ext-filter": "*",
-                "illuminate/auth": "^13.0",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/events": "^13.0",
-                "illuminate/queue": "^13.0",
-                "illuminate/support": "^13.0",
-                "laravel/framework": "^13.0",
-                "php": "^8.4",
-                "psr/clock": "^1.0"
-            },
-            "provide": {
-                "psr/clock-implementation": "1.0"
-            },
-            "require-dev": {
-                "ext-pdo": "*",
-                "ext-posix": "*",
-                "larastan/larastan": "^3.12",
-                "laravel/octane": "2.21.0",
-                "mockery/mockery": "^1.6",
-                "monolog/monolog": "^3.10",
-                "nikic/php-parser": "^5.4",
-                "open-telemetry/api": "^1.4",
-                "open-telemetry/sdk": "^1.4",
-                "orchestra/testbench": "^11.3",
-                "orchestra/testbench-core": "^11.5",
-                "phpstan/phpdoc-parser": "^2.3",
-                "phpstan/phpstan": "^2.2.16",
-                "phpunit/phpunit": "^12.0",
-                "psr/log": "^3.0",
-                "symfony/console": "^7.2|^8.0",
-                "symfony/filesystem": "^7.2|^8.0",
-                "symfony/process": "^7.2|^8.0"
-            },
-            "suggest": {
-                "nikic/php-parser": "Development tooling for source API and error registry scans.",
-                "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
-                "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
-                "phpstan/phpstan": "Development tooling for shipped static analysis rules.",
-                "psr/log": "Optional PSR-3 projection of operation lifecycle events."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
-                "corex": {
-                    "package-type": "foundation",
-                    "schema-version": 1,
-                    "stability": "stable"
-                },
-                "laravel": {
-                    "providers": [
-                        "CoreX\\CoreServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "core",
-                    "owns": [
-                        "Audit",
-                        "Config",
-                        "Context",
-                        "Data",
-                        "Database",
-                        "Departments",
-                        "Errors",
-                        "Features",
-                        "Foundation",
-                        "Invocation",
-                        "Messaging",
-                        "Observability",
-                        "Scheduling",
-                        "Settings",
-                        "Storage",
-                        "Time"
-                    ],
-                    "package-type": "kernel",
-                    "profile": "laravel-package",
-                    "schema-version": 1,
-                    "stability": "stable"
-                },
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "CoreX\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "classmap": [
-                    "tests/Fixtures",
-                    "tests/Release/octane-consumer/LifecycleServiceProvider.php"
-                ],
-                "psr-4": {
-                    "CoreX\\Testing\\": "tests/Support/"
-                }
-            },
-            "scripts": {
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/core/phpstan.neon --memory-limit=2G --no-progress"
-                ],
-                "lint:check": [
-                    "../../vendor/bin/pint --test"
-                ],
-                "test": [
-                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg"
-                ],
-                "test:coverage": [
-                    "XDEBUG_MODE=coverage ../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg --coverage --min=80"
-                ],
-                "test:pg": [
-                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --group=pg"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "CoreX application foundation — tenant context, settings, audit and messaging on Packman modules and schema.",
-            "keywords": [
-                "audit",
-                "entity-registry",
-                "kernel",
-                "laravel",
-                "multi-tenancy",
-                "settings",
-                "uuid"
             ]
-        },
-        {
-            "name": "axiomasoft/corex-access",
-            "version": "2.0.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/0b80e0c7ce8abe581bea320ad36dc43fa2262b375cd372873e0d4c112f31648a.zip",
-                "reference": "84374d24600ddf9b76261a249f479024417a67a2",
-                "shasum": "5202de6a1585b5d47f2a50ae67e21a4be751e76d"
-            },
-            "require": {
-                "axiomasoft/azguard": "^2.0@dev",
-                "axiomasoft/corex": "^2.0@dev",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1.1",
-                "ext-mbstring": "*",
-                "illuminate/auth": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/support": "^13.0",
-                "php": "^8.4",
-                "psr/clock": "^1.0"
-            },
-            "require-dev": {
-                "larastan/larastan": "^3.12",
-                "laravel/pint": "^1.32",
-                "mockery/mockery": "^1.6",
-                "orchestra/testbench": "^11.3",
-                "orchestra/testbench-core": "^11.5",
-                "pestphp/pest": "^5.2",
-                "phpunit/phpunit": "^13.3",
-                "symfony/process": "^7.2|^8.0"
-            },
-            "suggest": {
-                "axiomasoft/corex-tenancy": "Optional workspace scope; the configured class is loaded only when installed."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
-                "corex": {
-                    "package-type": "capability",
-                    "schema-version": 1,
-                    "stability": "stable"
-                },
-                "laravel": {
-                    "providers": [
-                        "CoreX\\Access\\AccessServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "access",
-                    "owns": [
-                        "Access",
-                        "Contracts",
-                        "Data",
-                        "Enums",
-                        "Errors",
-                        "Exceptions",
-                        "Extend",
-                        "Identity",
-                        "Internal",
-                        "Laravel",
-                        "Matrix",
-                        "Roles"
-                    ],
-                    "package-type": "capability",
-                    "profile": "laravel-package",
-                    "schema-version": 1,
-                    "stability": "stable"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "CoreX\\Access\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "CoreX\\Access\\Database\\Seeders\\": "database/seeders/",
-                    "CoreX\\Access\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/access/phpstan.neon --memory-limit=2G --no-progress"
-                ],
-                "lint": [
-                    "pint"
-                ],
-                "lint:check": [
-                    "pint --test"
-                ],
-                "test": [
-                    "pest --exclude-group=pg"
-                ],
-                "test:pg": [
-                    "pest --group=pg"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
-            "keywords": [
-                "authorization",
-                "laravel",
-                "multi-tenancy",
-                "rbac"
-            ]
-        },
-        {
-            "name": "axiomasoft/corex-media",
-            "version": "2.0.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/585e6632f2a9b8bb397d55a785830666678d728d8ca03fc0b2c585ce506d057b.zip",
-                "reference": "84374d24600ddf9b76261a249f479024417a67a2",
-                "shasum": "9cd030963df2741ab6a46701fc690d70d16960be"
-            },
-            "require": {
-                "axiomasoft/corex": "^2.0@dev",
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-modules": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "axiomasoft/vaulter-core": "^1.0@dev",
-                "axiomasoft/vaulter-media": "^1.0@dev",
-                "laravel/framework": "^13.0",
-                "php": "^8.4",
-                "psr/clock": "^1.0"
-            },
-            "require-dev": {
-                "ext-pdo": "*",
-                "larastan/larastan": "^3.12",
-                "laravel/pint": "^1.32",
-                "mockery/mockery": "^1.6",
-                "orchestra/testbench": "^11.3",
-                "orchestra/testbench-core": "^11.5",
-                "pestphp/pest": "^5.2"
-            },
-            "suggest": {
-                "ext-gd": "Enables the optional bounded PNG/JPEG thumbnail driver."
-            },
-            "type": "packman-module",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "2.0.x-dev"
-                },
-                "corex": {
-                    "package-type": "capability",
-                    "schema-version": 1,
-                    "stability": "stable"
-                },
-                "laravel": {
-                    "providers": [
-                        "CoreX\\Media\\MediaServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "media",
-                    "module": "CoreX\\Media\\MediaModule",
-                    "owns": [
-                        "Attachments",
-                        "Contracts",
-                        "Conversions",
-                        "Data",
-                        "Exceptions",
-                        "Files",
-                        "Internal",
-                        "Laravel"
-                    ],
-                    "package-type": "capability",
-                    "profile": "modular-platform",
-                    "schema-version": 1,
-                    "stability": "stable"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "CoreX\\Media\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "CoreX\\Media\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "analyse": [
-                    "cd ../.. && vendor/bin/phpstan analyse -c packages/media/phpstan.neon --memory-limit=2G --no-progress"
-                ],
-                "lint:check": [
-                    "pint --test"
-                ],
-                "test": [
-                    "pest --exclude-group=pg"
-                ],
-                "test:coverage": [
-                    "pest --exclude-group=pg --coverage --min=80"
-                ],
-                "test:pg": [
-                    "pest --group=pg"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Tenant-scoped private media lifecycle primitives for CoreX."
-        },
-        {
-            "name": "axiomasoft/packman",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/3fde44f4d538db0a12698ca6dd7e1e5d95f374553d358485012a011ff3d55e9a.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "3f784b0976f706955deaaec11b57cdd266d13c29"
-            },
-            "require": {
-                "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0"
-            },
-            "suggest": {
-                "illuminate/console": "Optional Laravel Artisan console commands (`packman:doctor`, `packman:config:validate`).",
-                "illuminate/contracts": "Optional Laravel container, event dispatcher, config, and validation bindings.",
-                "illuminate/database": "Optional schema status checks in Laravel applications.",
-                "illuminate/support": "Optional PackmanServiceProvider auto-discovery and Laravel adapters."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\PackmanServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "packman",
-                    "owns": [
-                        "Attributes",
-                        "Config",
-                        "Context",
-                        "Data",
-                        "Doctor",
-                        "Errors",
-                        "Events",
-                        "Features",
-                        "Foundation",
-                        "Settings"
-                    ],
-                    "package-type": "kernel",
-                    "schema-version": 1,
-                    "stability": "stable"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Core\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Packman unified ecosystem kernel — attributes, foundation registrars, context contracts, JsonDocument, configuration options/compiler/cache, RFC 9457 error registry, doctor diagnostics, domain events, features, and settings contracts.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "keywords": [
-                "attributes",
-                "config",
-                "doctor",
-                "errors",
-                "kernel",
-                "laravel",
-                "packman",
-                "php"
-            ],
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/packman-filament",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/1bed67033a38faeb9eb21d3b32bc2a106c2ab886a3be93170b8b1d9d10614198.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "e0c3c8111fb05bad013e25d0371ce92959dac565"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-panels": "^0.1",
-                "filament/filament": "^5.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/database": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "livewire/livewire": "^4.0",
-                "php": ">=8.5 <8.7"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\Filament\\PackmanFilamentServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "filament"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\Filament\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Filament\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Universal Packman Filament 5 plugin wiring, Livewire/Filament security hooks, and stateless encrypted BindingEditor helpers.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/packman-modules",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/9f59863cda7a57d2cbbdeea8ab1eacdad4c7ac544a545ba431f6ed89008ca31d.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "3184e8233f927e2c2e91671a422a38ed1cdd6cdc"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "illuminate/console": "^12.0|^13.0",
-                "illuminate/container": "^12.0|^13.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/database": "^12.0|^13.0",
-                "illuminate/events": "^12.0|^13.0",
-                "illuminate/queue": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\Modules\\ModulesServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "modules"
-                },
-                "phpstan": {
-                    "includes": [
-                        "extension.neon"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\Modules\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Modules\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Universal Packman Composer-discovered DB-backed platform module and plugin compiler, lifecycle FSM, schema ownership claims, and PHPStan boundary rules.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/packman-panels",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/fa4b2a8ee6e0392db09ae924e5805f586a6e89837ea69a84ca20b58d20e50658.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "a66165b357146b32a50993b869d5cc8ce470f369"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/database": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0"
-            },
-            "suggest": {
-                "axiomasoft/packman-modules": "Optional module and entity registry integration for ModulePanelCatalogue and EntityViewSchemaProvider.",
-                "axiomasoft/packman-plugins": "Optional extension plugin integration for WithPanels providers."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\Panels\\Laravel\\PanelsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "panels"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\Panels\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Panels\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Universal Packman headless panel descriptors, two-phase PanelRegistry/PanelRecipe builder, slot/form data projection, admission evaluation, and SQL saved views.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/packman-plugins",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/3de3637a975e00034d4eb3e81eb7dced99bcd5b847aa46de9cfec2ffc40b8fb1.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "40dc3b4f823638468ab2a0e063a7b7c31f0a7a2c"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1.1",
-                "illuminate/console": "^12.0|^13.0",
-                "illuminate/container": "^12.0|^13.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": ">=8.5 <8.7"
-            },
-            "conflict": {
-                "axiomasoft/packman-schema": "<0.1.1"
-            },
-            "suggest": {
-                "axiomasoft/packman-schema": "Optional schema ownership integration for plugins declaring owned schema nouns."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\Plugins\\Laravel\\PluginsServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "plugins"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\Plugins\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Plugins\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Universal Packman intra-package plugin graph compiler, capabilities, typed slots, and immutable contribution registry.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/packman-schema",
-            "version": "0.1.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/bf8d5a99f59f56e57b50edb8eb8d7a68865b864545cf8495886ae67d58a2194b.zip",
-                "reference": "909b7472e57af20eb65e85bbc7434a2c912655bb",
-                "shasum": "7e8fed9bfca31249109a81100d6b19ea188330aa"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "illuminate/console": "^12.0|^13.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/database": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "php": ">=8.5 <8.7",
-                "psr/clock": "^1.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "0.1.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Packman\\Schema\\Laravel\\SchemaServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "schema"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Packman\\Schema\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Packman\\Schema\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Universal Packman schema governance, schema sets, table ownership, prefix fingerprinting, PostgreSQL constraint naming, and step compiler.",
-            "homepage": "https://github.com/axiomasoft/packman",
-            "support": {
-                "issues": "https://github.com/axiomasoft/packman/issues",
-                "security": "https://github.com/axiomasoft/packman/blob/main/SECURITY.md",
-                "source": "https://github.com/axiomasoft/packman"
-            }
-        },
-        {
-            "name": "axiomasoft/vaulter-core",
-            "version": "1.0.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/151de92758c7c2325e29f516c64c64fa3f964ce9157486d97f9b12e934f9210f.zip",
-                "reference": "ea998de6fdc3702ca3bfe3358866e33068857843",
-                "shasum": "1d18a8826b2d0e4f5de1ab6816889d0b19f5f598"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-plugins": "^0.1.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "illuminate/console": "^13.0",
-                "illuminate/contracts": "^13.0",
-                "illuminate/database": "^13.0",
-                "illuminate/http": "^13.0",
-                "illuminate/routing": "^13.0",
-                "illuminate/support": "^13.0",
-                "illuminate/validation": "^13.0",
-                "php": ">=8.5 <8.7",
-                "psr/http-message": "^1.1|^2.0",
-                "psr/log": "^3.0",
-                "staudenmeir/laravel-cte": "^1.12"
-            },
-            "require-dev": {
-                "axiomasoft/packman-testkit": "^0.1",
-                "opis/json-schema": "^2.4",
-                "orchestra/testbench": "^11.3",
-                "pestphp/pest": "^5.2"
-            },
-            "suggest": {
-                "axiomasoft/packman-testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
-                "axiomasoft/vaulter-documents": "Document-node behaviour: document types and codecs, revisions, comments and export. Required for Vaulter::registerHandler()/registerExporter() and the document REST surface.",
-                "axiomasoft/vaulter-drive": "File/folder tree behaviour + resumable uploads: StorageManager, the DriveHandle factory, PurgeTrash/SweepUploads. Required for Vaulter::for()/forStorage() and the Drive REST surface.",
-                "axiomasoft/vaulter-filament": "Filament admin UI for documents, folders and permissions.",
-                "axiomasoft/vaulter-media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning.",
-                "opis/json-schema": "Testing kit: the OpenAPI contract check (VAULTER_OPENAPI_VALIDATE=1).",
-                "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
-                "symfony/yaml": "Testing kit: reads openapi/vaulter-v1.yaml for the contract check."
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "1.0.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Vaulter\\VaulterServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "vaulter",
-                    "owns": [
-                        "Attributes",
-                        "Configuration",
-                        "Console",
-                        "Contracts",
-                        "Data",
-                        "Database",
-                        "Doctor",
-                        "Errors",
-                        "Events",
-                        "Exceptions",
-                        "Http",
-                        "Idempotency",
-                        "Internal",
-                        "Laravel",
-                        "Models",
-                        "Modules",
-                        "Observability",
-                        "Operations",
-                        "Providers",
-                        "Schema",
-                        "Security",
-                        "Support",
-                        "Tenancy",
-                        "Testing",
-                        "ValueObjects"
-                    ],
-                    "package-type": "foundation",
-                    "schema-version": 1,
-                    "stability": "stable"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Vaulter\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Vaulter\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics. Install axiomasoft/vaulter for the full product.",
-            "homepage": "https://github.com/axiomasoft/vaulter",
-            "keywords": [
-                "idempotency",
-                "kernel",
-                "laravel",
-                "modules",
-                "outbox",
-                "tenancy"
-            ],
-            "support": {
-                "issues": "https://github.com/axiomasoft/vaulter/issues",
-                "source": "https://github.com/axiomasoft/vaulter"
-            }
-        },
-        {
-            "name": "axiomasoft/vaulter-media",
-            "version": "1.0.20261226",
-            "dist": {
-                "type": "zip",
-                "url": "file:///dist/aeff99c4d8284bef64a264f774afeabd5900b692ef28799d69b54b5a4d8ded8a.zip",
-                "reference": "ea998de6fdc3702ca3bfe3358866e33068857843",
-                "shasum": "6015eb31dfdaafc2f12120f27da56d93e1334bed"
-            },
-            "require": {
-                "axiomasoft/packman": "^0.1",
-                "axiomasoft/packman-plugins": "^0.1",
-                "axiomasoft/packman-schema": "^0.1",
-                "axiomasoft/vaulter-core": "self.version",
-                "php": ">=8.5 <8.7"
-            },
-            "require-dev": {
-                "aws/aws-sdk-php": "^3.0",
-                "axiomasoft/packman-testkit": "^0.1",
-                "larastan/larastan": "^3.15.0",
-                "laravel/pint": "^1.32",
-                "orchestra/testbench": "^11.3",
-                "pestphp/pest": "^5.2",
-                "pestphp/pest-plugin-type-coverage": "^5.1",
-                "phpstan/phpstan": "^2.3"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-main": "1.0.x-dev"
-                },
-                "laravel": {
-                    "providers": [
-                        "Vaulter\\Media\\VaulterMediaServiceProvider"
-                    ]
-                },
-                "packman": {
-                    "error-prefix": "media",
-                    "owns": [
-                        "Cas",
-                        "Configuration",
-                        "Console",
-                        "Content",
-                        "Contracts",
-                        "Data",
-                        "Doctor",
-                        "Encryption",
-                        "Enums",
-                        "Errors",
-                        "Exceptions",
-                        "Http",
-                        "Models",
-                        "Providers",
-                        "Repositories",
-                        "Schema",
-                        "Support",
-                        "Testing",
-                        "ValueObjects"
-                    ],
-                    "package-type": "capability",
-                    "schema-version": 1,
-                    "stability": "stable"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Vaulter\\Media\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Vaulter\\Media\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "analyse": [
-                    "vendor/bin/phpstan analyse --memory-limit=512M"
-                ],
-                "lint": [
-                    "vendor/bin/pint"
-                ],
-                "lint:check": [
-                    "vendor/bin/pint --test"
-                ],
-                "test": [
-                    "../../scripts/t sqlite -p media"
-                ],
-                "test:types": [
-                    "vendor/bin/pest --type-coverage --min=100"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "email": "dv.vostrikov@gmail.com",
-                    "name": "Dmitry Vostrikov"
-                }
-            ],
-            "description": "Content-addressed file/blob layer (CAS) for Vaulter — sha256 dedup, race-free commit, two-phase GC over Flysystem.",
-            "homepage": "https://github.com/axiomasoft/vaulter",
-            "keywords": [
-                "blob",
-                "cas",
-                "content-addressed",
-                "dedup",
-                "laravel",
-                "storage",
-                "vaulter"
-            ],
-            "support": {
-                "issues": "https://github.com/axiomasoft/vaulter/issues",
-                "source": "https://github.com/axiomasoft/vaulter"
-            }
         },
         {
             "name": "blade-ui-kit/blade-heroicons",
@@ -1856,6 +833,375 @@
             "published-time": "2026-06-11T12:12:37+00:00"
         },
         {
+            "name": "corex/access",
+            "version": "2.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/7177c965349fc94a0e4b7c45ca6a42bdc811adf538c1de9759fe5a96dfd62ad4.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "3bec2ae2074dd2fbe415af77c889025454115f4b"
+            },
+            "require": {
+                "azguard/core": "^2.0",
+                "corex/core": "^2.0",
+                "ext-mbstring": "*",
+                "illuminate/auth": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "require-dev": {
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "pestphp/pest": "^5.2",
+                "phpunit/phpunit": "^13.3",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "corex/tenancy": "Optional workspace scope; the configured class is loaded only when installed."
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "corex": {
+                    "package-type": "capability",
+                    "schema-version": 1,
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Access\\AccessServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "access",
+                    "owns": [
+                        "Access",
+                        "Contracts",
+                        "Data",
+                        "Enums",
+                        "Errors",
+                        "Exceptions",
+                        "Extend",
+                        "Identity",
+                        "Internal",
+                        "Laravel",
+                        "Matrix",
+                        "Roles"
+                    ],
+                    "package-type": "capability",
+                    "profile": "laravel-package",
+                    "schema-version": 1,
+                    "stability": "stable"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Access\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Access\\Database\\Seeders\\": "database/seeders/",
+                    "CoreX\\Access\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "analyse": [
+                    "cd ../.. && vendor/bin/phpstan analyse -c packages/access/phpstan.neon --memory-limit=2G --no-progress"
+                ],
+                "lint": [
+                    "pint"
+                ],
+                "lint:check": [
+                    "pint --test"
+                ],
+                "test": [
+                    "pest --exclude-group=pg"
+                ],
+                "test:pg": [
+                    "pest --group=pg"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
+            "keywords": [
+                "authorization",
+                "laravel",
+                "multi-tenancy",
+                "rbac"
+            ]
+        },
+        {
+            "name": "corex/core",
+            "version": "2.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/66b76e6c977420005b4b1d8ea03816350259fb0acf5d4f383f7456641590404a.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "c48238e2b3732444e7ce9b36fe54e36a6f29f0b0"
+            },
+            "require": {
+                "ext-ctype": "*",
+                "ext-filter": "*",
+                "illuminate/auth": "^13.0",
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/events": "^13.0",
+                "illuminate/queue": "^13.0",
+                "illuminate/support": "^13.0",
+                "laravel/framework": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "provide": {
+                "psr/clock-implementation": "1.0"
+            },
+            "require-dev": {
+                "ext-pdo": "*",
+                "ext-posix": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/octane": "2.21.0",
+                "mockery/mockery": "^1.6",
+                "monolog/monolog": "^3.10",
+                "nikic/php-parser": "^5.4",
+                "open-telemetry/api": "^1.4",
+                "open-telemetry/sdk": "^1.4",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "phpstan/phpdoc-parser": "^2.3",
+                "phpstan/phpstan": "^2.2.16",
+                "phpunit/phpunit": "^12.0",
+                "psr/log": "^3.0",
+                "symfony/console": "^7.2|^8.0",
+                "symfony/filesystem": "^7.2|^8.0",
+                "symfony/process": "^7.2|^8.0"
+            },
+            "suggest": {
+                "nikic/php-parser": "Development tooling for source API and error registry scans.",
+                "open-telemetry/api": "Optional operation and messaging traces. CoreX boots without it.",
+                "phpstan/phpdoc-parser": "Development tooling for source API PHPDoc parsing.",
+                "phpstan/phpstan": "Development tooling for shipped static analysis rules.",
+                "psr/log": "Optional PSR-3 projection of operation lifecycle events."
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "corex": {
+                    "package-type": "foundation",
+                    "schema-version": 1,
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\CoreServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "core",
+                    "owns": [
+                        "Audit",
+                        "Config",
+                        "Context",
+                        "Data",
+                        "Database",
+                        "Departments",
+                        "Errors",
+                        "Features",
+                        "Foundation",
+                        "Invocation",
+                        "Messaging",
+                        "Observability",
+                        "Scheduling",
+                        "Settings",
+                        "Storage",
+                        "Time"
+                    ],
+                    "package-type": "kernel",
+                    "profile": "laravel-package",
+                    "schema-version": 1,
+                    "stability": "stable"
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "classmap": [
+                    "tests/Fixtures",
+                    "tests/Release/octane-consumer/LifecycleServiceProvider.php"
+                ],
+                "psr-4": {
+                    "CoreX\\Testing\\": "tests/Support/"
+                }
+            },
+            "scripts": {
+                "analyse": [
+                    "cd ../.. && vendor/bin/phpstan analyse -c packages/core/phpstan.neon --memory-limit=2G --no-progress"
+                ],
+                "lint:check": [
+                    "../../vendor/bin/pint --test"
+                ],
+                "test": [
+                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg"
+                ],
+                "test:coverage": [
+                    "XDEBUG_MODE=coverage ../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --exclude-group=pg --coverage --min=80"
+                ],
+                "test:pg": [
+                    "../../vendor/bin/pest --configuration=../../phpunit.xml --bootstrap=../../vendor/autoload.php --testsuite=CorePackage,ModulesPackage --group=pg"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "CoreX application foundation — tenant context, settings, audit and messaging on Packman modules and schema.",
+            "keywords": [
+                "audit",
+                "entity-registry",
+                "kernel",
+                "laravel",
+                "multi-tenancy",
+                "settings",
+                "uuid"
+            ]
+        },
+        {
+            "name": "corex/media",
+            "version": "2.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/b860e0b235faee721c4d2fbec422b655dc90de74527bb4dd4cf3ba1d5bab56b8.zip",
+                "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+                "shasum": "356d5a84f89d12190a57ac7de5cd433f73b58dfb"
+            },
+            "require": {
+                "corex/core": "^2.0",
+                "laravel/framework": "^13.0",
+                "packman/core": "^0.1",
+                "packman/modules": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0",
+                "vaulter/core": "^1.0",
+                "vaulter/media": "^1.0"
+            },
+            "require-dev": {
+                "ext-pdo": "*",
+                "larastan/larastan": "^3.12",
+                "laravel/pint": "^1.32",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^11.3",
+                "orchestra/testbench-core": "^11.5",
+                "pestphp/pest": "^5.2"
+            },
+            "suggest": {
+                "ext-gd": "Enables the optional bounded PNG/JPEG thumbnail driver."
+            },
+            "type": "packman-module",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                },
+                "corex": {
+                    "package-type": "capability",
+                    "schema-version": 1,
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Media\\MediaServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "media",
+                    "module": "CoreX\\Media\\MediaModule",
+                    "owns": [
+                        "Attachments",
+                        "Contracts",
+                        "Conversions",
+                        "Data",
+                        "Exceptions",
+                        "Files",
+                        "Internal",
+                        "Laravel"
+                    ],
+                    "package-type": "capability",
+                    "profile": "modular-platform",
+                    "schema-version": 1,
+                    "stability": "stable"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Media\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "CoreX\\Media\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "analyse": [
+                    "cd ../.. && vendor/bin/phpstan analyse -c packages/media/phpstan.neon --memory-limit=2G --no-progress"
+                ],
+                "lint:check": [
+                    "pint --test"
+                ],
+                "test": [
+                    "pest --exclude-group=pg"
+                ],
+                "test:coverage": [
+                    "pest --exclude-group=pg --coverage --min=80"
+                ],
+                "test:pg": [
+                    "pest --group=pg"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Tenant-scoped private media lifecycle primitives for CoreX."
+        },
+        {
             "name": "danharrin/date-format-converter",
             "version": "v0.3.1",
             "source": {
@@ -2272,16 +1618,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -2327,7 +1673,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -2335,8 +1681,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00",
-            "published-time": "2026-11-22T22:05:57+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "filament/actions",
@@ -2979,16 +2325,16 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "8.9.0",
+            "version": "8.9.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "108aa4e7104661942e09edac90fa4de1127880e8"
+                "reference": "69dc6662a952afe802faaf64798b6c3da5697fda"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/108aa4e7104661942e09edac90fa4de1127880e8",
-                "reference": "108aa4e7104661942e09edac90fa4de1127880e8",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/69dc6662a952afe802faaf64798b6c3da5697fda",
+                "reference": "69dc6662a952afe802faaf64798b6c3da5697fda",
                 "shasum": ""
             },
             "require": {
@@ -3086,7 +2432,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/8.9.0"
+                "source": "https://github.com/guzzle/guzzle/tree/8.9.1"
             },
             "funding": [
                 {
@@ -3102,8 +2448,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-26T16:20:09+00:00",
-            "published-time": "2026-12-26T16:20:34+00:00"
+            "time": "2026-12-26T19:51:20+00:00",
+            "published-time": "2026-12-26T19:51:47+00:00"
         },
         {
             "name": "guzzlehttp/promises",
@@ -3820,16 +3166,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.5",
+            "version": "2.12.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809"
+                "reference": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
-                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9",
+                "reference": "1cefa9bbe9a6776f00e7bfdd850ebbac6c8b6ab9",
                 "shasum": ""
             },
             "require": {
@@ -3866,7 +3212,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -3919,8 +3265,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-25T14:33:09+00:00",
-            "published-time": "2026-12-25T14:39:09+00:00"
+            "time": "2026-12-29T05:16:52+00:00",
+            "published-time": "2026-12-29T05:23:37+00:00"
         },
         {
             "name": "league/config",
@@ -4565,16 +3911,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v4.4.13",
+            "version": "v4.4.14",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "d51410aeccd61d16cf00ec584ca474ceb87195a9"
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/d51410aeccd61d16cf00ec584ca474ceb87195a9",
-                "reference": "d51410aeccd61d16cf00ec584ca474ceb87195a9",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/bc405ddd36eea5f08a60113ea79d3030ba3b9911",
+                "reference": "bc405ddd36eea5f08a60113ea79d3030ba3b9911",
                 "shasum": ""
             },
             "require": {
@@ -4629,7 +3975,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v4.4.13"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.14"
             },
             "funding": [
                 {
@@ -4637,8 +3983,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-14T16:10:01+00:00",
-            "published-time": "2026-12-14T16:12:11+00:00"
+            "time": "2026-12-29T02:38:59+00:00",
+            "published-time": "2026-12-29T02:40:10+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -4851,19 +4197,20 @@
         },
         {
             "name": "nette/php-generator",
-            "version": "v4.2.5",
+            "version": "v4.2.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/php-generator.git",
-                "reference": "b12e0c7a10124c8695dc5bb5d5714403df62567b"
+                "reference": "0af52e45f94ed9513fef5dae030e306bfbe4a713"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/php-generator/zipball/b12e0c7a10124c8695dc5bb5d5714403df62567b",
-                "reference": "b12e0c7a10124c8695dc5bb5d5714403df62567b",
+                "url": "https://api.github.com/repos/nette/php-generator/zipball/0af52e45f94ed9513fef5dae030e306bfbe4a713",
+                "reference": "0af52e45f94ed9513fef5dae030e306bfbe4a713",
                 "shasum": ""
             },
             "require": {
+                "ext-tokenizer": "*",
                 "nette/utils": "^4.0.6",
                 "php": "8.1 - 8.6"
             },
@@ -4916,10 +4263,10 @@
             ],
             "support": {
                 "issues": "https://github.com/nette/php-generator/issues",
-                "source": "https://github.com/nette/php-generator/tree/v4.2.5"
+                "source": "https://github.com/nette/php-generator/tree/v4.2.7"
             },
-            "time": "2026-12-16T17:34:06+00:00",
-            "published-time": "2026-12-16T17:35:22+00:00"
+            "time": "2026-12-29T10:25:57+00:00",
+            "published-time": "2026-12-29T10:28:15+00:00"
         },
         {
             "name": "nette/schema",
@@ -4991,16 +4338,16 @@
         },
         {
             "name": "nette/utils",
-            "version": "v4.1.6",
+            "version": "v4.1.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/utils.git",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01"
+                "reference": "08d394957db169a7295fcd455f63af200721610d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/utils/zipball/6bf24518accf32cf845bca305e0b92078700fd01",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01",
+                "url": "https://api.github.com/repos/nette/utils/zipball/08d394957db169a7295fcd455f63af200721610d",
+                "reference": "08d394957db169a7295fcd455f63af200721610d",
                 "shasum": ""
             },
             "require": {
@@ -5050,36 +4397,29 @@
                 {
                     "name": "David Grudl",
                     "homepage": "https://davidgrudl.com"
-                },
-                {
-                    "name": "Nette Community",
-                    "homepage": "https://nette.org/contributors"
                 }
             ],
-            "description": "🛠  Nette Utils: lightweight utilities for string & array manipulation, image handling, safe JSON encoding/decoding, validation, slug or strong password generating etc.",
-            "homepage": "https://nette.org",
+            "description": "🛠 Nette Utils: small, well-tested helpers you would otherwise write yourself. Strings and arrays with UTF-8 in mind, safe JSON, images, validators, the file system and more.",
+            "homepage": "https://doc.nette.org/utils",
             "keywords": [
-                "array",
-                "core",
-                "datetime",
+                "arrays",
+                "filesystem",
+                "helpers",
                 "images",
                 "json",
                 "nette",
-                "paginator",
-                "password",
-                "slugify",
-                "string",
-                "unicode",
+                "slug",
+                "strings",
                 "utf-8",
-                "utility",
+                "utilities",
                 "validation"
             ],
             "support": {
                 "issues": "https://github.com/nette/utils/issues",
-                "source": "https://github.com/nette/utils/tree/v4.1.6"
+                "source": "https://github.com/nette/utils/tree/v4.1.7"
             },
-            "time": "2026-10-20T17:07:56+00:00",
-            "published-time": "2026-10-20T17:48:30+00:00"
+            "time": "2026-12-26T19:58:23+00:00",
+            "published-time": "2026-12-26T20:01:47+00:00"
         },
         {
             "name": "nunomaduro/termwind",
@@ -5262,6 +4602,352 @@
             ],
             "time": "2026-12-24T14:04:42+00:00",
             "published-time": "2026-12-24T14:40:19+00:00"
+        },
+        {
+            "name": "packman/core",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/d571028652d4f65f074bc0bbb3645a2e01c1d47d30406750e2ef77fc1a523d6d.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "97247c3310bfc9c22af5e916c375feb830d0b09d"
+            },
+            "require": {
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "suggest": {
+                "illuminate/console": "Optional Laravel Artisan console commands (`packman:doctor`, `packman:config:validate`).",
+                "illuminate/contracts": "Optional Laravel container, event dispatcher, config, and validation bindings.",
+                "illuminate/database": "Optional schema status checks in Laravel applications.",
+                "illuminate/support": "Optional PackmanServiceProvider auto-discovery and Laravel adapters."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\PackmanServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "packman",
+                    "owns": [
+                        "Attributes",
+                        "Config",
+                        "Context",
+                        "Data",
+                        "Doctor",
+                        "Errors",
+                        "Events",
+                        "Extensions",
+                        "Features",
+                        "Foundation",
+                        "Settings"
+                    ],
+                    "package-type": "kernel",
+                    "schema-version": 1,
+                    "stability": "stable"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Core\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Packman unified ecosystem kernel — attributes, foundation registrars, context contracts, JsonDocument, configuration options/compiler/cache, RFC 9457 error registry, doctor diagnostics, domain events, features, and settings contracts.",
+            "keywords": [
+                "attributes",
+                "config",
+                "doctor",
+                "errors",
+                "kernel",
+                "laravel",
+                "packman",
+                "php"
+            ]
+        },
+        {
+            "name": "packman/filament",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/dff1dab3d30b529b371954f910f891a419092b37600cf3b8ab58260520f66ca2.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "aeaeabede7bfc7a89276ab3fd8b705b5dee1af0a"
+            },
+            "require": {
+                "filament/filament": "^5.0",
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "livewire/livewire": "^4.0",
+                "packman/core": "^0.1",
+                "packman/panels": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\Filament\\PackmanFilamentServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "filament"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\Filament\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Filament\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Universal Packman Filament 5 plugin wiring, Livewire/Filament security hooks, and stateless encrypted BindingEditor helpers."
+        },
+        {
+            "name": "packman/modules",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/482ed06baeefab9d03724285a438593f2a9db0403c4bbe44024b270ab9981f25.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "35f65dea432cbfda77857a3dec65a19a1bc9924a"
+            },
+            "require": {
+                "illuminate/console": "^12.0|^13.0",
+                "illuminate/container": "^12.0|^13.0",
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/events": "^12.0|^13.0",
+                "illuminate/queue": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "packman/core": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\Modules\\ModulesServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "modules"
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\Modules\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Modules\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Universal Packman Composer-discovered DB-backed platform module and plugin compiler, lifecycle FSM, schema ownership claims, and PHPStan boundary rules."
+        },
+        {
+            "name": "packman/panels",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/37efcf3b321e29cb76476df8ad5945793e85facfad673756745f057d921a4e7b.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "dec2b0796c91160e0b34270941683c6854142576"
+            },
+            "require": {
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "packman/core": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "suggest": {
+                "packman/modules": "Optional module and entity registry integration for ModulePanelCatalogue and EntityViewSchemaProvider.",
+                "packman/plugins": "Optional extension plugin integration for WithPanels providers."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\Panels\\Laravel\\PanelsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "panels"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\Panels\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Panels\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Universal Packman headless panel descriptors, two-phase PanelRegistry/PanelRecipe builder, slot/form data projection, admission evaluation, and SQL saved views."
+        },
+        {
+            "name": "packman/plugins",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/9f85e0ede8641f112a5b2c165195e521d4281bdb8e871713e591a621e5af9bb3.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "f5a471b234324665999cce188544b756ade56226"
+            },
+            "require": {
+                "illuminate/console": "^12.0|^13.0",
+                "illuminate/container": "^12.0|^13.0",
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "packman/core": "^0.1.1",
+                "php": ">=8.5 <8.7"
+            },
+            "conflict": {
+                "packman/schema": "<0.1.1"
+            },
+            "suggest": {
+                "packman/schema": "Optional schema ownership integration for plugins declaring owned schema nouns."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\Plugins\\Laravel\\PluginsServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "plugins"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\Plugins\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Plugins\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Universal Packman intra-package plugin graph compiler, capabilities, typed slots, and immutable contribution registry."
+        },
+        {
+            "name": "packman/schema",
+            "version": "0.1.4",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/5cab0ba4b222a8812e656da88643c4d83e41797b3a78d3d0a7672adb0b6b295a.zip",
+                "reference": "22c62dbbd6155af390f79e336a3594fdf91254af",
+                "shasum": "61b81e134377f2b7f302c639a280fe6cc13cd87a"
+            },
+            "require": {
+                "illuminate/console": "^12.0|^13.0",
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/database": "^12.0|^13.0",
+                "illuminate/support": "^12.0|^13.0",
+                "packman/core": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/clock": "^1.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Packman\\Schema\\Laravel\\SchemaServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "schema"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Packman\\Schema\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Packman\\Schema\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Universal Packman schema governance, schema sets, table ownership, prefix fingerprinting, PostgreSQL constraint naming, and step compiler."
         },
         {
             "name": "paragonie/constant_time_encoding",
@@ -9562,6 +9248,189 @@
             "published-time": "2026-10-19T11:01:15+00:00"
         },
         {
+            "name": "vaulter/core",
+            "version": "1.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/1b5d70fd418b04942ad77fe49c7ec5744c0a84be9b559681dc278d2c29d46151.zip",
+                "reference": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+                "shasum": "922006fb2d67d230f82acbc4ecdb719880d88999"
+            },
+            "require": {
+                "illuminate/console": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
+                "illuminate/routing": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/validation": "^13.0",
+                "packman/core": "^0.1",
+                "packman/plugins": "^0.1.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "psr/http-message": "^1.1|^2.0",
+                "psr/log": "^3.0",
+                "staudenmeir/laravel-cte": "^1.12"
+            },
+            "suggest": {
+                "opis/json-schema": "Testing kit: the OpenAPI contract check (VAULTER_OPENAPI_VALIDATE=1).",
+                "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
+                "packman/testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
+                "symfony/yaml": "Testing kit: reads openapi/vaulter-v1.yaml for the contract check.",
+                "vaulter/media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning."
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Vaulter\\VaulterServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "vaulter",
+                    "owns": [
+                        "Attributes",
+                        "Configuration",
+                        "Console",
+                        "Contracts",
+                        "Data",
+                        "Database",
+                        "Doctor",
+                        "Errors",
+                        "Events",
+                        "Exceptions",
+                        "Http",
+                        "Idempotency",
+                        "Internal",
+                        "Laravel",
+                        "Models",
+                        "Modules",
+                        "Observability",
+                        "Operations",
+                        "Providers",
+                        "Schema",
+                        "Security",
+                        "Support",
+                        "Tenancy",
+                        "Testing",
+                        "ValueObjects"
+                    ],
+                    "package-type": "foundation",
+                    "schema-version": 1,
+                    "stability": "stable"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Vaulter\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Vaulter\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics.",
+            "keywords": [
+                "idempotency",
+                "kernel",
+                "laravel",
+                "modules",
+                "outbox",
+                "tenancy"
+            ]
+        },
+        {
+            "name": "vaulter/media",
+            "version": "1.0.0",
+            "dist": {
+                "type": "zip",
+                "url": "file:///dist/501153d18f219c6fb5edd25c55eb3a90eb9c42188684c88c412929b5b5d6dff0.zip",
+                "reference": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+                "shasum": "52350344f44af44060b2f6d1c490b5310f093e24"
+            },
+            "require": {
+                "packman/core": "^0.1",
+                "packman/plugins": "^0.1",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7",
+                "vaulter/core": "self.version"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Vaulter\\Media\\VaulterMediaServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "error-prefix": "media",
+                    "owns": [
+                        "Cas",
+                        "Configuration",
+                        "Console",
+                        "Content",
+                        "Contracts",
+                        "Data",
+                        "Doctor",
+                        "Encryption",
+                        "Enums",
+                        "Errors",
+                        "Exceptions",
+                        "Http",
+                        "Models",
+                        "Providers",
+                        "Repositories",
+                        "Schema",
+                        "Support",
+                        "Testing",
+                        "ValueObjects"
+                    ],
+                    "package-type": "capability",
+                    "schema-version": 1,
+                    "stability": "stable"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Vaulter\\Media\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Vaulter\\Media\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "email": "dv.vostrikov@gmail.com",
+                    "name": "Dmitry Vostrikov"
+                }
+            ],
+            "description": "Content-addressed file/blob layer (CAS) for Vaulter — sha256 dedup, race-free commit, two-phase GC over Flysystem.",
+            "keywords": [
+                "blob",
+                "cas",
+                "content-addressed",
+                "dedup",
+                "laravel",
+                "storage",
+                "vaulter"
+            ]
+        },
+        {
             "name": "vlucas/phpdotenv",
             "version": "v5.8.1",
             "source": {
@@ -9648,16 +9517,16 @@
         },
         {
             "name": "voku/portable-ascii",
-            "version": "2.1.1",
+            "version": "2.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f"
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/8e1051fe39379367aecf014f41744ce7539a856f",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/50c513ec5ab7a47b81b6fce04a61eba791f37f55",
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55",
                 "shasum": ""
             },
             "require": {
@@ -9694,7 +9563,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/2.1.1"
+                "source": "https://github.com/voku/portable-ascii/tree/2.1.2"
             },
             "funding": [
                 {
@@ -9718,8 +9587,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-26T05:33:54+00:00",
-            "published-time": "2026-04-26T05:43:38+00:00"
+            "time": "2026-12-27T14:30:30+00:00",
+            "published-time": "2026-12-27T15:45:28+00:00"
         }
     ],
     "packages-dev": [
@@ -9903,16 +9772,16 @@
         },
         {
             "name": "phpunit/php-code-coverage",
-            "version": "12.5.11",
+            "version": "12.5.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/php-code-coverage.git",
-                "reference": "b83888e09c19a07c454d8f704e065b5e86c36d4c"
+                "reference": "ec02922e836bf1a7245455bd9aa3b65e80f1ede9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/b83888e09c19a07c454d8f704e065b5e86c36d4c",
-                "reference": "b83888e09c19a07c454d8f704e065b5e86c36d4c",
+                "url": "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/ec02922e836bf1a7245455bd9aa3b65e80f1ede9",
+                "reference": "ec02922e836bf1a7245455bd9aa3b65e80f1ede9",
                 "shasum": ""
             },
             "require": {
@@ -9929,7 +9798,7 @@
                 "theseer/tokenizer": "^2.0.1"
             },
             "require-dev": {
-                "phpunit/phpunit": "^12.5.50"
+                "phpunit/phpunit": "^12.5.51"
             },
             "suggest": {
                 "ext-pcov": "PHP extension that provides line coverage",
@@ -9967,7 +9836,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/php-code-coverage/issues",
                 "security": "https://github.com/sebastianbergmann/php-code-coverage/security/policy",
-                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/12.5.11"
+                "source": "https://github.com/sebastianbergmann/php-code-coverage/tree/12.5.12"
             },
             "funding": [
                 {
@@ -9983,8 +9852,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-25T08:18:06+00:00",
-            "published-time": "2026-12-25T08:19:48+00:00"
+            "time": "2026-12-29T05:15:00+00:00",
+            "published-time": "2026-12-29T05:20:35+00:00"
         },
         {
             "name": "phpunit/php-file-iterator",
@@ -10261,16 +10130,16 @@
         },
         {
             "name": "phpunit/phpunit",
-            "version": "12.5.51",
+            "version": "12.5.52",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "3f21adba3b275ccacd54111ec1e6137d73b7761d"
+                "reference": "01efeed9d1975fdc87d3c66ed67b59342c3c1609"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/3f21adba3b275ccacd54111ec1e6137d73b7761d",
-                "reference": "3f21adba3b275ccacd54111ec1e6137d73b7761d",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/01efeed9d1975fdc87d3c66ed67b59342c3c1609",
+                "reference": "01efeed9d1975fdc87d3c66ed67b59342c3c1609",
                 "shasum": ""
             },
             "require": {
@@ -10283,7 +10152,7 @@
                 "phar-io/manifest": "^2.0.4",
                 "phar-io/version": "^3.2.1",
                 "php": ">=8.3",
-                "phpunit/php-code-coverage": "^12.5.11",
+                "phpunit/php-code-coverage": "^12.5.12",
                 "phpunit/php-file-iterator": "^6.0.2",
                 "phpunit/php-invoker": "^6.0.0",
                 "phpunit/php-text-template": "^5.0.1",
@@ -10298,7 +10167,7 @@
                 "sebastian/recursion-context": "^7.0.1",
                 "sebastian/type": "^6.0.4",
                 "sebastian/version": "^6.0.2",
-                "staabm/side-effects-detector": "^1.0.5"
+                "staabm/side-effects-detector": "^1.0.6"
             },
             "bin": [
                 "phpunit"
@@ -10338,7 +10207,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpunit/issues",
                 "security": "https://github.com/sebastianbergmann/phpunit/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.51"
+                "source": "https://github.com/sebastianbergmann/phpunit/tree/12.5.52"
             },
             "funding": [
                 {
@@ -10346,8 +10215,8 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-12-25T13:18:43+00:00",
-            "published-time": "2026-12-25T13:20:56+00:00"
+            "time": "2026-12-29T06:16:55+00:00",
+            "published-time": "2026-12-29T06:19:36+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -11401,11 +11270,11 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.5 <8.7",
         "ext-gd": "*",
         "ext-mbstring": "*",
         "ext-pdo_pgsql": "*",
-        "ext-sodium": "*"
+        "ext-sodium": "*",
+        "php": ">=8.5 <8.7"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

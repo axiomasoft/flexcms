@@ -77,9 +77,9 @@ final class ReleasePairTest extends TestCase
         $workspace = (new ReadWorkspace)->read('/repo/profiles/workspace.json');
         $plan = (new CompileProfile)->handle(new ProfileInput($this->profile, getcwd(), $workspace));
         $lock = array_column(readJson('composer.lock')['packages'], null, 'name');
-        $commerce = array_values(preg_grep('~^axiomasoft/commerz~', array_keys($lock)));
-        $expected = ['axiomasoft/commerz', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz-inventory',
-            'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping'];
+        $commerce = array_values(preg_grep('~^commerz/core~', array_keys($lock)));
+        $expected = ['commerz/core', 'commerz/catalog', 'commerz/inventory',
+            'commerz/pricing', 'commerz/sales', 'commerz/shipping'];
         self::assertSame($this->profile === 'store' ? $expected : [], $commerce);
         foreach ($commerce as $name) {
             $pin = $workspace->origins[$name];
@@ -217,12 +217,12 @@ final class ReleasePairTest extends TestCase
             self::assertSame($hash, $tree->fileDigests[$path], $path);
         }
         $store = $this->profile === 'store';
-        self::assertSame($store, isset($spec['sets']['flexcms/storefront:tenant']));
+        self::assertSame($store, isset($spec['sets']['flexstore/storefront:tenant']));
         if ($store) {
             self::assertSame(readJson('/repo/packages/storefront/schema-delta.json')['deltaDigest'],
-                $spec['sets']['flexcms/storefront:tenant']['deltaDigest']);
+                $spec['sets']['flexstore/storefront:tenant']['deltaDigest']);
         } else {
-            self::assertSame([], preg_grep('~^(vendor/axiomasoft/commerz|packages/storefront/|bootstrap/Storefront)|/(flex-?crm|test-studio)/~i',
+            self::assertSame([], preg_grep('~^(vendor/commerz/core|packages/storefront/|bootstrap/Storefront)|/(flex-?crm|test-studio)/~i',
                 array_keys($tree->fileDigests)));
             self::assertSame([], preg_grep('~commerz|storefront~i', array_keys($spec['sets'])));
         }

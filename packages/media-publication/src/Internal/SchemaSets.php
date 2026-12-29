@@ -16,6 +16,6 @@ final class SchemaSets implements SchemaSetProvider
     {
         return [new SchemaSet(MediaPublicationModule::PACKAGE, 'tenant', SchemaScope::Tenant,
             dirname(__DIR__, 2).'/database/migrations', 1, ['pgsql'], SchemaLifecycle::Module,
-            prerequisiteSets: ['flexcms/sites:tenant', 'axiomasoft/corex-media:tenant'])];
+            prerequisiteSets: ['flexcms/sites:tenant', 'corex/media:tenant'])];
     }
 }

@@ -35,7 +35,7 @@ final readonly class SchemaSets implements SchemaSetProvider
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
                 prerequisiteSets: [
-                    'axiomasoft/packman-modules:tenant',
+                    'packman/modules:tenant',
                     'flexcms/sites:tenant',
                     'flexcms/content:tenant',
                     'flexcms/media-publication:tenant',

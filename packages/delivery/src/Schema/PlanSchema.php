@@ -26,7 +26,7 @@ final readonly class PlanSchema
         private SchemaPolicy $policy,
         private MigrationStaticAnalyzer $analyzer = new MigrationStaticAnalyzer,
         private bool $moduleBoundaryAvailable = true,
-        private ?string $modulePrerequisiteSetId = 'axiomasoft/packman-modules:tenant',
+        private ?string $modulePrerequisiteSetId = 'packman/modules:tenant',
     ) {}
 
     /**

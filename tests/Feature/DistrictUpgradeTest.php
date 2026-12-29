@@ -337,7 +337,7 @@ PHP);
                     version: 2,
                     drivers: ['pgsql'],
                     lifecycle: SchemaLifecycle::Module,
-                    prerequisiteSets: ['axiomasoft/packman-modules:tenant'],
+                    prerequisiteSets: ['packman/modules:tenant'],
                 )];
             }
         };

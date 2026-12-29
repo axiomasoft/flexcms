@@ -99,7 +99,7 @@ final readonly class ContentSchemaManifest
             'connection' => 'app',
             'drivers' => ['pgsql'],
             'requires' => [],
-            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant', 'flexcms/sites:tenant'],
+            'prerequisiteSets' => ['packman/modules:tenant', 'flexcms/sites:tenant'],
             'migrations' => array_values($release['migrations']),
         ];
 

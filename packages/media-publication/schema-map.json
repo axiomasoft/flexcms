@@ -8,7 +8,7 @@
     "connection": "app",
     "drivers": ["pgsql"],
     "requires": [],
-    "prerequisiteSets": ["flexcms/sites:tenant", "axiomasoft/corex-media:tenant"],
+    "prerequisiteSets": ["flexcms/sites:tenant", "corex/media:tenant"],
     "migrations": [
         {
             "migration": "2026_12_16_000200_create_media_publication",
