@@ -16,6 +16,7 @@ use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockPresentation;
+use FlexCMS\Render\Formatting\SafeRichTextRenderer;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\Viewer;
 
@@ -64,8 +65,8 @@ final readonly class PageResponseAssembler
             $variant = $placement->variant;
 
             if ($entry['kind'] === 'fallback') {
-                $fallbackHeading = 'Раздел временно недоступен';
-                $fallbackText = 'Содержимое дополнения временно скрыто.';
+                $fallbackHeading = self::trans('public.fallback_heading', 'Раздел временно недоступен');
+                $fallbackText = self::trans('public.fallback_text', 'Содержимое дополнения временно скрыто.');
                 $viewObj = (object) [
                     'heading' => $fallbackHeading,
                     'text' => $fallbackText,
@@ -170,9 +171,11 @@ final readonly class PageResponseAssembler
                     $items,
                 );
 
+                $defaultLabel = self::trans('public.collection_default_label', 'Items');
+                $defaultEmpty = self::trans('public.collection_default_empty', 'No items found');
                 $viewObj = (object) [
-                    'label' => (string) ($entry['label'] ?? 'Пункты выдачи'),
-                    'emptyText' => (string) ($entry['emptyText'] ?? 'Пункты выдачи не найдены'),
+                    'label' => is_string($entry['label'] ?? null) && $entry['label'] !== '' ? $entry['label'] : $defaultLabel,
+                    'emptyText' => is_string($entry['emptyText'] ?? null) && $entry['emptyText'] !== '' ? $entry['emptyText'] : $defaultEmpty,
                     'limit' => $effectiveLimit,
                     'collection' => $collection,
                     'items' => $viewItems,
@@ -236,6 +239,9 @@ final readonly class PageResponseAssembler
                 throw new PublicationException('retry_later', 503, "Required unknown block '{$placement->instance}' unavailable.");
             }
             $data = $entry['resolvedData'] ?? ($entry['formData'] ?? $placement->overrides);
+            if ($placement->type === 'core.rich-text' && is_array($data) && is_string($data['markdown'] ?? null)) {
+                $data['nodes'] = SafeRichTextRenderer::parse($data['markdown']);
+            }
             $resolvedBlocks[] = [
                 'instance' => $placement->instance,
                 'type' => $placement->type,
@@ -263,7 +269,7 @@ final readonly class PageResponseAssembler
     }
 
     /**
-     * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>
+     * @return list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>
      */
     public function buildPinnedMenus(SiteScope $scope, Manifest $manifest, string $locale): array
     {
@@ -303,15 +309,55 @@ final readonly class PageResponseAssembler
                 if ($href === null || $href === '') {
                     continue;
                 }
-                $links[] = [
+                $entry = [
                     'menuId' => $nodeId,
                     'label' => $item->label,
                     'href' => $href,
                     'targetNodeId' => $item->targetNodeId,
                 ];
+                if ($item->openInNewTab) {
+                    $entry['openInNewTab'] = true;
+                }
+                if ($item->children !== []) {
+                    $children = [];
+                    foreach ($item->children as $child) {
+                        if ($child->href !== null && ! InternalLink::isSafeHref($child->href)) {
+                            continue;
+                        }
+                        $childHref = $child->targetNodeId !== null
+                            ? ($canonicalPathByNode[$child->targetNodeId] ?? null)
+                            : $child->href;
+                        if ($childHref === null || $childHref === '') {
+                            continue;
+                        }
+                        $childEntry = [
+                            'label' => $child->label,
+                            'href' => $childHref,
+                            'targetNodeId' => $child->targetNodeId,
+                        ];
+                        if ($child->openInNewTab) {
+                            $childEntry['openInNewTab'] = true;
+                        }
+                        $children[] = $childEntry;
+                    }
+                    if ($children !== []) {
+                        $entry['children'] = $children;
+                    }
+                }
+                $links[] = $entry;
             }
         }
 
         return $links;
+    }
+
+    private static function trans(string $key, string $fallback): string
+    {
+        if (! function_exists('__')) {
+            return $fallback;
+        }
+        $translated = __($key);
+
+        return is_string($translated) && $translated !== $key ? $translated : $fallback;
     }
 }

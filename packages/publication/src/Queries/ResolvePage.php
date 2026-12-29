@@ -22,6 +22,7 @@ use FlexCMS\Publication\Internal\EffectiveValuesResolver;
 use FlexCMS\Publication\Internal\InMemoryPageCache;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
+use FlexCMS\Publication\Redirects\RedirectManager;
 use FlexCMS\Publication\Routes\CompileRoutes;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Sites\Contracts\SiteDirectory;
@@ -115,6 +116,39 @@ final class ResolvePage
         }
 
         if ($route === null) {
+            try {
+                if (function_exists('app') && app()->bound(RedirectManager::class)) {
+                    $manual = app(RedirectManager::class)->match($scope, $normalizedPath);
+                    if ($manual !== null) {
+                        if ($manual['statusCode'] === 410) {
+                            return new PageView(
+                                status: 410,
+                                code: 'gone',
+                                headers: $baseHeaders,
+                                generation: $pinnedGen,
+                                generationLabel: 'g'.$pinnedGen,
+                            );
+                        }
+                        if (is_string($manual['targetUrl']) && $manual['targetUrl'] !== '') {
+                            $target = str_starts_with($manual['targetUrl'], '/')
+                                ? 'https://'.strtolower($canonicalDomain).$manual['targetUrl']
+                                : $manual['targetUrl'];
+
+                            return new PageView(
+                                status: $manual['statusCode'],
+                                code: 'manual_redirect',
+                                headers: $baseHeaders + ['Location' => $target],
+                                generation: $pinnedGen,
+                                generationLabel: 'g'.$pinnedGen,
+                                location: $target,
+                            );
+                        }
+                    }
+                }
+            } catch (QueryException|PDOException) {
+                // Fall through to 404 if pub_redirects table is not yet migrated.
+            }
+
             return new PageView(
                 status: 404,
                 code: 'not_found',
@@ -238,7 +272,45 @@ final class ResolvePage
             contractVersion: 1,
         );
         $cachedEntry = $this->cache->get($cacheKey);
-        $cacheHit = $cachedEntry !== null && ($cachedEntry['generation'] ?? null) === $pinnedGen;
+        if (
+            $cachedEntry !== null
+            && ($cachedEntry['generation'] ?? null) === $pinnedGen
+            && ($cachedEntry['manifestHash'] ?? null) === $manifest->manifestHash
+            && ($cachedEntry['pageView'] ?? null) instanceof PageView
+        ) {
+            $cachedView = $cachedEntry['pageView'];
+
+            return new PageView(
+                status: $cachedView->status,
+                code: $cachedView->code,
+                headers: $baseHeaders,
+                generation: $cachedView->generation,
+                generationLabel: $cachedView->generationLabel,
+                manifestHash: $cachedView->manifestHash,
+                nodeId: $cachedView->nodeId,
+                locale: $cachedView->locale,
+                revision: $cachedView->revision,
+                revisionLabel: $cachedView->revisionLabel,
+                owner: $cachedView->owner,
+                target: $cachedView->target,
+                location: $cachedView->location,
+                canonical: $cachedView->canonical,
+                canonicalPath: $cachedView->canonicalPath,
+                seo: $cachedView->seo,
+                menu: $cachedView->menu,
+                release: $cachedView->release,
+                theme: $cachedView->theme,
+                blocks: $cachedView->blocks,
+                entities: $cachedView->entities,
+                presentations: $cachedView->presentations,
+                pinnedRegistry: $pinnedRegistry,
+                cacheKey: $cacheKey,
+                cacheHit: true,
+                closedFields: $cachedView->closedFields,
+                pinnedManifestAssets: $cachedView->pinnedManifestAssets,
+            );
+        }
+        $cacheHit = false;
 
         $pageRev = $this->documentRows->read($scope, new RevisionKey(new DocumentKey($scope, $nodeId, $locale), $pageRevNum));
         if (! $pageRev->body instanceof PageBody) {
@@ -295,20 +367,7 @@ final class ResolvePage
 
         $menuLinks = $this->assembler->buildPinnedMenus($scope, $manifest, $locale);
 
-        if (! $cacheHit) {
-            $this->cache->put($cacheKey, [
-                'generation' => $pinnedGen,
-                'manifestHash' => $manifest->manifestHash,
-                'nodeId' => $nodeId,
-                'locale' => $locale,
-                'revision' => $pageRevNum,
-                'normalizedPath' => $normalizedPath,
-                'theme' => $manifest->theme,
-                'release' => $manifest->release,
-            ]);
-        }
-
-        return new PageView(
+        $pageView = new PageView(
             status: 200,
             code: 'ok',
             headers: $baseHeaders,
@@ -334,6 +393,59 @@ final class ResolvePage
             closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
         );
+
+        if ($this->isSafeToCacheView($pageView, $grantsByPlacement, $nodeId, $locale)) {
+            $this->cache->put($cacheKey, [
+                'generation' => $pinnedGen,
+                'manifestHash' => $manifest->manifestHash,
+                'nodeId' => $nodeId,
+                'locale' => $locale,
+                'revision' => $pageRevNum,
+                'normalizedPath' => $normalizedPath,
+                'theme' => $manifest->theme,
+                'release' => $manifest->release,
+                'pageView' => $pageView,
+            ]);
+        }
+
+        return $pageView;
+    }
+
+    /**
+     * Checks whether a resolved PageView contains only strictly static, non-personal,
+     * non-revocable data safe to short-circuit from generation-keyed PageCache.
+     *
+     * @param  array<string, array<string, mixed>>  $grantsByPlacement
+     */
+    private function isSafeToCacheView(PageView $view, array $grantsByPlacement, string $nodeId, string $locale): bool
+    {
+        if ($view->closedFields !== []) {
+            return false;
+        }
+        foreach ($grantsByPlacement as $key => $_) {
+            if (str_starts_with($key, "{$nodeId}|{$locale}|")) {
+                return false;
+            }
+        }
+        foreach ($view->blocks as $block) {
+            if (
+                ($block['status'] ?? 'ok') !== 'ok'
+                || ($block['fallbackActive'] ?? false) === true
+                || ($block['dynamic'] ?? false) === true
+                || ($block['revocable'] ?? false) === true
+                || ($block['cacheable'] ?? true) === false
+            ) {
+                return false;
+            }
+            $type = strtolower((string) ($block['type'] ?? ''));
+            foreach (['forms.', 'store.', 'shop.', 'commerce.', 'cart.', 'checkout.', 'chat.', 'pickup.'] as $prefix) {
+                if (str_starts_with($type, $prefix)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private function resolveRelease(string $releaseId): ?BlockRegistry

@@ -15,6 +15,13 @@ return [
     'published_on' => 'Опубликовано',
     'updated_on' => 'Обновлено',
     'page_not_found' => 'Страница не найдена',
+    'page_gone' => 'Страница удалена',
+    'service_unavailable' => 'Сервис временно недоступен',
+    'footer_navigation' => 'Навигация в подвале',
     'footer_copyright' => '© :year :site. Все права защищены.',
     'powered_by' => 'Работает на FlexCMS',
+    'fallback_heading' => 'Раздел временно недоступен',
+    'fallback_text' => 'Содержимое дополнения временно скрыто.',
+    'collection_default_label' => 'Элементы',
+    'collection_default_empty' => 'Элементы не найдены',
 ];

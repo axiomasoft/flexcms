@@ -58,14 +58,8 @@ final readonly class ContentRoutes
 
     public function register(Router $router): void
     {
-        $router->post('admin/content/pages', fn (Request $request): Response => $this->createPageEndpoint($request))->middleware('web');
-        $router->post('admin/content/pages/{nodeId}/resume', fn (Request $request, string $nodeId): Response => $this->resumePageEndpoint($request, $nodeId))->middleware('web');
-        $router->patch('admin/content/drafts/{nodeId}', fn (Request $request, string $nodeId): Response => $this->saveDraftEndpoint($request, $nodeId))->middleware('web');
-        $router->post('admin/content/preview/select', fn (Request $request): Response => $this->resolveSelectionEndpoint($request))->middleware('web');
-        $router->post('admin/content/preview/{nodeId}', fn (Request $request, string $nodeId): Response => $this->issuePreviewEndpoint($request, $nodeId))->middleware('web');
-        $router->get('preview/{ticket}', fn (Request $request, string $ticket): Response => $this->renderPreviewEndpoint($request, $ticket))->middleware('web');
-        $router->post('admin/content/publish/{nodeId}', fn (Request $request, string $nodeId): Response => $this->publishGateEndpoint($request, $nodeId))->middleware('web');
-        $router->get('admin/content/editor/{nodeId}', fn (Request $request, string $nodeId): Response => $this->editorPageEndpoint($request, $nodeId))->middleware('web');
+        $self = $this;
+        self::registerRoutes($router, static fn (): self => $self);
     }
 
     /**
@@ -74,14 +68,22 @@ final readonly class ContentRoutes
      */
     public static function registerLazy(Router $router): void
     {
-        $router->post('admin/content/pages', static fn (Request $request): Response => app(self::class)->createPageEndpoint($request))->middleware('web');
-        $router->post('admin/content/pages/{nodeId}/resume', static fn (Request $request, string $nodeId): Response => app(self::class)->resumePageEndpoint($request, $nodeId))->middleware('web');
-        $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->saveDraftEndpoint($request, $nodeId))->middleware('web');
-        $router->post('admin/content/preview/select', static fn (Request $request): Response => app(self::class)->resolveSelectionEndpoint($request))->middleware('web');
-        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->issuePreviewEndpoint($request, $nodeId))->middleware('web');
-        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => app(self::class)->renderPreviewEndpoint($request, $ticket))->middleware('web');
-        $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->publishGateEndpoint($request, $nodeId))->middleware('web');
-        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => app(self::class)->editorPageEndpoint($request, $nodeId))->middleware('web');
+        self::registerRoutes($router, static fn (): self => app(self::class));
+    }
+
+    /**
+     * @param  callable(): self  $resolve
+     */
+    private static function registerRoutes(Router $router, callable $resolve): void
+    {
+        $router->post('admin/content/pages', static fn (Request $request): Response => $resolve()->createPageEndpoint($request))->middleware('web');
+        $router->post('admin/content/pages/{nodeId}/resume', static fn (Request $request, string $nodeId): Response => $resolve()->resumePageEndpoint($request, $nodeId))->middleware('web');
+        $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->saveDraftEndpoint($request, $nodeId))->middleware('web');
+        $router->post('admin/content/preview/select', static fn (Request $request): Response => $resolve()->resolveSelectionEndpoint($request))->middleware('web');
+        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->issuePreviewEndpoint($request, $nodeId))->middleware('web');
+        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => $resolve()->renderPreviewEndpoint($request, $ticket))->middleware('web');
+        $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->publishGateEndpoint($request, $nodeId))->middleware('web');
+        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->editorPageEndpoint($request, $nodeId))->middleware('web');
     }
 
     private function createPageEndpoint(Request $request): Response

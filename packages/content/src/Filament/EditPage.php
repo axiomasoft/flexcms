@@ -41,6 +41,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -169,7 +170,8 @@ final class EditPage extends Component
     /** @var list<array<string, mixed>> */
     private array $pendingLocalEdits = [];
 
-    private ?object $pickupSnapshot = null;
+    /** @var array<string, object> */
+    private array $collectionSnapshots = [];
 
     /** @var ?array<string, mixed> */
     private ?array $impactBeforeValues = null;
@@ -219,7 +221,9 @@ final class EditPage extends Component
         $this->sharedSections = $sharedSections;
         $this->lockedValuesByInstance = $lockedValuesByInstance;
         $this->themeDefaultsByBlock = $themeDefaultsByBlock;
-        $this->pickupSnapshot = $pickupSnapshot;
+        if ($pickupSnapshot !== null) {
+            $this->collectionSnapshots['default'] = $pickupSnapshot;
+        }
     }
 
     public function mount(string $nodeId, string $locale = 'ru', string $theme = '', ?string $siteAlias = null): void
@@ -245,7 +249,7 @@ final class EditPage extends Component
             }
             $draft = $this->loadServerDraft($scope);
             $this->sharedSections = array_replace($this->sharedSections, app(SharedSections::class)->all($scope, $viewer, $this->locale));
-            $form = $this->mapper()->toForm($scope, $viewer, $draft, sharedSectionsOverride: $this->sharedSections, lockedOverride: $this->lockedValuesByInstance, pickupSnapshot: $this->pickupSnapshot);
+            $form = $this->mapper()->toForm($scope, $viewer, $draft, sharedSectionsOverride: $this->sharedSections, lockedOverride: $this->lockedValuesByInstance, pickupSnapshot: $this->collectionSnapshots['default'] ?? null);
             $this->form = $form;
             $this->draftBase = Crypt::encryptString($draft->canonicalJson());
             $this->status = 'loaded';
@@ -583,6 +587,24 @@ final class EditPage extends Component
         });
     }
 
+    #[On('content-editor-save')]
+    public function handleExternalSave(string $nodeId = '', string $locale = ''): void
+    {
+        if (($nodeId !== '' && $nodeId !== $this->nodeId) || ($locale !== '' && $locale !== $this->locale)) {
+            return;
+        }
+        $this->save();
+    }
+
+    #[On('content-editor-preview')]
+    public function handleExternalPreview(string $nodeId = '', string $locale = ''): void
+    {
+        if (($nodeId !== '' && $nodeId !== $this->nodeId) || ($locale !== '' && $locale !== $this->locale)) {
+            return;
+        }
+        $this->preview();
+    }
+
     /** Saves a sparse DraftPatch, retaining the exact in-flight command for network retries. */
     public function save(?string $operationKey = null): void
     {
@@ -595,7 +617,7 @@ final class EditPage extends Component
             $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
             $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),
             $this->originalDraft(...), $this->binding(...), $operationKey, $this->inFlightPatch,
-            $this->pendingLocalEdits, $this->pickupSnapshot, $prevInst, $prevField, $prevCtrl,
+            $this->pendingLocalEdits, $this->collectionSnapshots['default'] ?? null, $prevInst, $prevField, $prevCtrl,
         ));
     }
 
@@ -629,7 +651,7 @@ final class EditPage extends Component
         if (! $this->form instanceof FormState) {
             throw new ContentException('not_mounted', 422, 'EditPage must be mounted before preview.');
         }
-        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->preview($this, $s, $v, $this->loadServerDraft($s), $this->issuePreview(), $this->resolveSelection(), $this->pickupSnapshot));
+        $this->withSite(fn (SiteScope $s, Viewer $v) => $this->inspector()->preview($this, $s, $v, $this->loadServerDraft($s), $this->issuePreview(), $this->resolveSelection(), $this->collectionSnapshots['default'] ?? null));
     }
 
     public function selectField(string $ref, ?string $origin = null): void

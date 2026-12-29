@@ -26,7 +26,7 @@ final class DisablePackage implements DisablePackageAction
         if (! is_int($expected) || ! is_string($package) || ! is_string($digest) || ! is_string($operation)) {
             throw new Denied('invalid', 422);
         }
-        Access::write($site, $viewer, 'extensions_disable', function (string $release) use ($site, $input, $expected, $package, $digest): void {
+        Access::write($site, $viewer, 'disable', function (string $release) use ($site, $input, $expected, $package, $digest): void {
             $row = RequestInstall::intent($site, $input, 'disable', $release);
             $inserted = DB::table('ext_requests')->insertOrIgnore($row + [
                 'stage' => 'disabled', 'history' => '["disabled"]',

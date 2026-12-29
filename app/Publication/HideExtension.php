@@ -31,7 +31,7 @@ final readonly class HideExtension
 
     public function handle(SiteScope $scope, Viewer $viewer, FallbackRequest $request): PublicationReceipt
     {
-        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'extensions_disable');
+        $principal = $this->authorizer->assertAllowed($scope, $viewer, 'disable');
 
         // T11-R1-14: Recognize an already-accepted idempotent attempt BEFORE PrepareExtensionFallback checks baseGeneration!
         $generations = $this->generations ?? app(GenerationRepository::class);

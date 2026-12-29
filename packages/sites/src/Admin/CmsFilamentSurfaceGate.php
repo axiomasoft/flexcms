@@ -12,6 +12,7 @@ use Filament\Widgets\Widget;
 use FlexCMS\Sites\Access\SiteAccessGuard;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\Auth\SiteUser;
+use FlexCMS\Sites\Contracts\SiteScopedModel;
 use FlexCMS\Sites\SiteScope;
 use FlexCMS\Sites\SitesModule;
 use Illuminate\Auth\Access\Response;
@@ -112,10 +113,21 @@ final readonly class CmsFilamentSurfaceGate implements FilamentSurfaceGate
         }
 
         $model = $query->getModel();
-        $fillable = $model->getFillable();
-        if (in_array('site_id', $fillable, true)) {
-            $query->where($model->qualifyColumn('site_id'), '=', $scope->siteId);
+        if ($model instanceof SiteScopedModel) {
+            $query->where($model->qualifyColumn($model->siteIdColumn()), '=', $scope->siteId);
+
+            return $query;
         }
+
+        if (in_array('site_id', $model->getFillable(), true)
+            || $model->getConnection()->getSchemaBuilder()->hasColumn($model->getTable(), 'site_id')) {
+            $query->where($model->qualifyColumn('site_id'), '=', $scope->siteId);
+
+            return $query;
+        }
+
+        // Fail closed when a resource model has no verified site_id scoping column.
+        $query->getQuery()->whereRaw('1 = 0');
 
         return $query;
     }

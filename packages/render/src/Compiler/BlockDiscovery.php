@@ -275,8 +275,8 @@ final class BlockDiscovery
     {
         try {
             $decoded = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new DomainException("{$errorCode}:{$path}");
+        } catch (JsonException $e) {
+            throw new DomainException("{$errorCode}:{$path}", previous: $e);
         }
 
         if (! is_array($decoded)) {

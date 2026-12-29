@@ -146,12 +146,6 @@ final class ReadPublishedPage
             }
 
             $data = is_array($block['data'] ?? null) ? $block['data'] : [];
-            if (array_key_exists('image', $data) && $data['image'] !== null) {
-                return false;
-            }
-            if (is_string($data['src'] ?? null) && str_contains($data['src'], '/media/')) {
-                return false;
-            }
             if (is_array($data['items'] ?? null) && $data['items'] !== [] && $type !== '') {
                 foreach ($data['items'] as $item) {
                     if (is_array($item) && (isset($item['price']) || isset($item['sku']) || isset($item['status']))) {
@@ -162,8 +156,7 @@ final class ReadPublishedPage
         }
 
         if (
-            str_contains($fragmentsHtml, '/media/')
-            || str_contains($fragmentsHtml, 'name="_token"')
+            str_contains($fragmentsHtml, 'name="_token"')
             || str_contains($fragmentsHtml, 'csrf-token')
             || str_contains($fragmentsHtml, 'data-dynamic')
             || str_contains($fragmentsHtml, 'data-csrf')
@@ -210,12 +203,49 @@ final class ReadPublishedPage
         }
 
         if ($view->status !== 200) {
+            $errorTitle = match ($view->status) {
+                410 => 'Page Gone',
+                503 => 'Service Temporarily Unavailable',
+                default => 'Page Not Found',
+            };
+            $errorMessage = match ($view->status) {
+                410 => 'This page has been permanently removed.',
+                503 => 'The site is temporarily unavailable. Please try again shortly.',
+                default => 'The requested page could not be found.',
+            };
+            $safeCode = htmlspecialchars($view->code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeTitle = htmlspecialchars($errorTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $safeMsg = htmlspecialchars($errorMessage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $fragment = '<section class="fcms-error" data-status="'.$view->status.'" data-code="'.$safeCode.'">'
+                .'<h1>'.$view->status.' — '.$safeTitle.'</h1>'
+                .'<p>'.$safeMsg.'</p>'
+                .'<p><a href="/">Back to home</a></p>'
+                .'</section>';
+            $html = $this->renderSiteLayout(
+                locale: $scope->locale,
+                canonicalUrl: '',
+                seo: ['title' => $errorTitle, 'index' => false],
+                styles: [],
+                scripts: [],
+                menuLinks: [],
+                mainFragmentsHtml: $fragment,
+                theme: $view->theme !== '' ? $view->theme : 'agency',
+                generation: $view->generation,
+                blocks: [],
+                siteId: $scope->siteId,
+                tokens: [],
+            );
             $out = [
                 'status' => $view->status,
                 'code' => $view->code,
-                'headers' => $view->headers,
+                'headers' => $view->headers + [
+                    'X-Content-Type-Options' => 'nosniff',
+                    'Referrer-Policy' => 'strict-origin-when-cross-origin',
+                    'X-Frame-Options' => 'SAMEORIGIN',
+                    'X-Robots-Tag' => 'noindex, nofollow',
+                ],
                 'generation' => $view->generation,
-                'html' => '',
+                'html' => $html,
             ];
             if ($view->generationLabel !== null) {
                 $out['generationLabel'] = $view->generationLabel;
@@ -250,6 +280,15 @@ final class ReadPublishedPage
             RenderMode::Public,
         );
 
+        $rawTokens = is_array($view->pinnedManifestAssets['tokens'] ?? null) ? $view->pinnedManifestAssets['tokens'] : [];
+        /** @var array<string, scalar> $tokens */
+        $tokens = [];
+        foreach ($rawTokens as $tk => $tv) {
+            if (is_string($tk) && is_scalar($tv)) {
+                $tokens[$tk] = $tv;
+            }
+        }
+
         $fullHtml = $this->renderSiteLayout(
             locale: (string) $view->locale,
             canonicalUrl: $view->canonical,
@@ -261,11 +300,17 @@ final class ReadPublishedPage
             theme: $view->theme,
             generation: $view->generation,
             blocks: $view->blocks,
+            siteId: $scope->siteId,
+            tokens: $tokens,
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $cacheable = ! $this->publicBlocks instanceof PublicBlockPresenter && self::isPubliclyCacheable($view, $rendered->html);
-        $headers = $view->headers;
+        $cacheable = self::isPubliclyCacheable($view, $rendered->html);
+        $headers = $view->headers + [
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'X-Frame-Options' => 'SAMEORIGIN',
+        ];
         if ($cacheable) {
             $headers['Cache-Control'] = self::PUBLIC_CACHE_CONTROL;
             $headers['ETag'] = $etag;
@@ -314,8 +359,9 @@ final class ReadPublishedPage
      * @param  array<string, mixed>  $seo
      * @param  list<array<string, mixed>|string>  $styles
      * @param  list<array<string, mixed>|string>  $scripts
-     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menuLinks
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>  $menuLinks
      * @param  list<array<string, mixed>>  $blocks
+     * @param  array<string, scalar>  $tokens
      */
     private function renderSiteLayout(
         string $locale,
@@ -328,22 +374,80 @@ final class ReadPublishedPage
         string $theme,
         ?int $generation,
         array $blocks,
+        string $siteId = '',
+        array $tokens = [],
     ): string {
         $title = is_string($seo['title'] ?? null) ? $seo['title'] : '';
         $description = is_string($seo['description'] ?? null) ? $seo['description'] : null;
         $indexable = ! array_key_exists('index', $seo) || (bool) $seo['index'];
         $robots = $indexable ? 'index, follow' : 'noindex, nofollow';
+        $canonical = is_string($seo['canonical'] ?? null) && $seo['canonical'] !== '' ? $seo['canonical'] : $canonicalUrl;
+        $layout = is_string($seo['layout'] ?? null) && $seo['layout'] !== '' ? $seo['layout'] : 'default';
+
+        $og = array_filter([
+            'title' => is_string($seo['ogTitle'] ?? null) && $seo['ogTitle'] !== '' ? $seo['ogTitle'] : $title,
+            'description' => is_string($seo['ogDescription'] ?? null) && $seo['ogDescription'] !== '' ? $seo['ogDescription'] : ($description ?? ''),
+            'type' => is_string($seo['ogType'] ?? null) && $seo['ogType'] !== '' ? $seo['ogType'] : 'website',
+            'url' => $canonical,
+            'image' => is_string($seo['ogImage'] ?? null) ? $seo['ogImage'] : '',
+        ], static fn (string $v): bool => $v !== '');
+
+        $twitter = array_filter([
+            'card' => is_string($seo['twitterCard'] ?? null) && $seo['twitterCard'] !== '' ? $seo['twitterCard'] : (isset($og['image']) ? 'summary_large_image' : 'summary'),
+            'title' => $og['title'] ?? '',
+            'description' => $og['description'] ?? '',
+        ], static fn (string $v): bool => $v !== '');
+
+        $navigation = [];
+        $footerNavigation = [];
+        foreach ($menuLinks as $item) {
+            $entry = [
+                'menuId' => $item['menuId'],
+                'label' => $item['label'],
+                'href' => $item['href'],
+                'targetNodeId' => $item['targetNodeId'],
+                'current' => $item['href'] === parse_url($canonical, PHP_URL_PATH),
+                'openInNewTab' => $item['openInNewTab'] ?? false,
+                'children' => $item['children'] ?? [],
+            ];
+            if ($item['menuId'] === 'footer') {
+                $footerNavigation[] = $entry;
+            } else {
+                $navigation[] = $entry;
+            }
+        }
+
+        $jsonLd = null;
+        if (isset($seo['jsonLd']) && is_array($seo['jsonLd'])) {
+            $encoded = json_encode($seo['jsonLd'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            if (is_string($encoded)) {
+                $jsonLd = $encoded;
+            }
+        }
+
+        $hreflangs = is_array($seo['hreflangs'] ?? null) ? $seo['hreflangs'] : [];
 
         $viewData = [
             'locale' => $locale,
-            'canonicalUrl' => $canonicalUrl,
+            'siteId' => $siteId,
+            'canonical' => $canonical,
+            'canonicalUrl' => $canonical,
+            'hreflangs' => $hreflangs,
+            'jsonLd' => $jsonLd,
             'seo' => $seo,
             'title' => $title,
             'description' => $description,
             'indexable' => $indexable,
             'robots' => $robots,
+            'og' => $og,
+            'twitter' => $twitter,
+            'layout' => $layout,
+            'stylesheets' => $styles,
             'styles' => $styles,
             'scripts' => $scripts,
+            'tokens' => $tokens,
+            'navigation' => $navigation,
+            'footerNavigation' => $footerNavigation,
             'menuLinks' => $menuLinks,
             'mainFragmentsHtml' => $mainFragmentsHtml,
             'content' => $mainFragmentsHtml,
@@ -389,7 +493,7 @@ final class ReadPublishedPage
      * Minimal escaped HTML5 shell used ONLY when `publication::layouts.site` is not registered yet.
      *
      * @param  list<array<string, mixed>|string>  $styles
-     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menuLinks
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>  $menuLinks
      */
     private function renderFallbackDocument(
         string $locale,

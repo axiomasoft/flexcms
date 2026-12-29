@@ -100,8 +100,8 @@ final class PublicationPanel
                     // Only the authenticated command travels with the form. Publish owns candidate TTL and replay.
                     try {
                         $sealed = json_decode(Crypt::decryptString($data['confirm']), true, flags: JSON_THROW_ON_ERROR);
-                    } catch (DecryptException|\JsonException) {
-                        throw new PublicationException('invalid_confirmation', 409);
+                    } catch (DecryptException|\JsonException $e) {
+                        throw new PublicationException('invalid_confirmation', 409, previous: $e);
                     }
                     if (($sealed['binding'] ?? null) !== $binding || ! is_array($sealed['command'] ?? null)) {
                         throw new PublicationException('invalid_confirmation', 409);

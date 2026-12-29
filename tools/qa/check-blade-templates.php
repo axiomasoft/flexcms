@@ -62,8 +62,8 @@ use Illuminate\View\FileViewFinder;
 const REVIEWED_RAW_OUTPUT_ALLOWLIST = [
     // Trusted server-rendered Livewire editor shell fragment.
     'packages/content/resources/views/filament/editor-shell.blade.php' => ['{!! $editor !!}'],
-    // Trusted pre-rendered public block HTML compiled through TemplateGuard.
-    'packages/publication/resources/views/layouts/site.blade.php' => ["{!! \$content ?? '' !!}"],
+    // Trusted pre-rendered public block HTML compiled through TemplateGuard + JSON-LD escaped with JSON_HEX_*.
+    'packages/publication/resources/views/layouts/site.blade.php' => ["{!! \$content ?? '' !!}", '{!! $jsonLd !!}'],
 ];
 
 /** @var list<string> */

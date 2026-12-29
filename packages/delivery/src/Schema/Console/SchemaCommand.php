@@ -168,7 +168,7 @@ final class SchemaCommand extends Command
                 $pkg = $setSpec['package'];
                 if (isset($bootPlan->schemaModules()[$pkg])) {
                     $trustedRoots[$pkg] = $basePath.'/'.SchemaComposition::directory($pkg);
-                } elseif (in_array($pkg, ['flexcms/sites', 'flexcms/storefront'], true)) {
+                } elseif (in_array($pkg, ['flexcms/sites', 'flexstore/storefront'], true)) {
                     $trustedRoots[$pkg] = $basePath.'/packages/'.basename($pkg);
                 } elseif ($pkg !== 'flexcms/delivery') {
                     $trustedRoots[$pkg] = $basePath.'/vendor/'.$pkg;
@@ -359,7 +359,7 @@ final class SchemaCommand extends Command
                     ['profile' => $profile, 'connection' => $connection, 'selectedSets' => $selectedSetIds],
                 );
             }
-            $asJson = $this->option('json');
+            $asJson = $this->option('json') === true;
             if ($asJson) {
                 $this->laravel->make('migrator')->setOutput(new NullOutput);
             }
@@ -415,7 +415,7 @@ final class SchemaCommand extends Command
             }
             $deps = is_array($spec['prerequisiteSets'] ?? null) ? $spec['prerequisiteSets'] : [];
             if (($spec['scope'] ?? null) === 'tenant' && ($spec['lifecycle'] ?? null) === 'module') {
-                $deps[] = 'axiomasoft/packman-modules:tenant';
+                $deps[] = 'packman/modules:tenant';
             }
             foreach ($deps as $depId) {
                 if (is_string($depId) && ! isset($seen[$depId])) {
@@ -431,7 +431,7 @@ final class SchemaCommand extends Command
     private function emitError(string $errorCode, string $message, array $context = []): int
     {
         $payload = ['error' => $errorCode, 'message' => $message, 'context' => $context];
-        if ($this->option('json')) {
+        if ($this->option('json') === true) {
             $this->output->writeln(
                 json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 OutputInterface::OUTPUT_RAW,

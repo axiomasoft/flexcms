@@ -27,6 +27,16 @@ final class CompileRoutes
     /** @var list<string> */
     public const array SYSTEM_PREFIXES = RouteNormalizer::SYSTEM_PREFIXES;
 
+    /** @var list<string> */
+    public const array DEFAULT_ENTITY_VERIFIED_OWNERS = ['store.catalog'];
+
+    /**
+     * @param  list<string>  $entityVerifiedOwners
+     */
+    public function __construct(
+        private readonly array $entityVerifiedOwners = self::DEFAULT_ENTITY_VERIFIED_OWNERS,
+    ) {}
+
     /**
      * @param  list<string>  $extraPrefixes
      * @return list<string>
@@ -150,12 +160,12 @@ final class CompileRoutes
                 $explicitRedirectGraph[$path] = RouteNormalizer::normalizeRequestPath($contrib->redirectToPath)['normalized'];
             }
 
-            if ($contrib->owner === 'store.catalog' && ($contrib->entityId !== null || $contrib->entityType !== null)) {
+            if (in_array($contrib->owner, $this->entityVerifiedOwners, true) && ($contrib->entityId !== null || $contrib->entityType !== null)) {
                 if ($contrib->entityId === null || $contrib->entityId === '' || $contrib->entityType === null || $contrib->entityType === '') {
-                    throw new PublicationException('catalog_entity_missing', 422, "Catalog route '{$path}' requires explicit entityType and entityId.");
+                    throw new PublicationException('catalog_entity_missing', 422, "Entity-verified route '{$path}' requires explicit entityType and entityId.");
                 }
                 if ($contrib->target !== $contrib->entityId) {
-                    throw new PublicationException('catalog_target_mismatch', 409, "Catalog route '{$path}' target '{$contrib->target}' does not match entityId '{$contrib->entityId}'.", ['path' => $path, 'target' => $contrib->target, 'entityId' => $contrib->entityId]);
+                    throw new PublicationException('catalog_target_mismatch', 409, "Entity-verified route '{$path}' target '{$contrib->target}' does not match entityId '{$contrib->entityId}'.", ['path' => $path, 'target' => $contrib->target, 'entityId' => $contrib->entityId]);
                 }
                 $catalogEntriesByEntity["{$contrib->locale}|{$contrib->entityType}|{$contrib->entityId}"][] = ['path' => $path, 'contrib' => $contrib];
             } else {

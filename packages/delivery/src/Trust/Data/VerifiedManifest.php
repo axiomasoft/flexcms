@@ -39,6 +39,6 @@ final readonly class VerifiedManifest
         public DateTimeImmutable $expiresAt,
         public string $envelopeDigest,
         public bool $isStudio,
-        public ?VerifiedManifest $baseManifest = null,
+        public ?self $baseManifest = null,
     ) {}
 }

@@ -6,6 +6,7 @@ namespace FlexCMS\Chat;
 
 use Chatom\Channels\Contracts\Channels;
 use Chatom\Spaces\Contracts\Spaces;
+use CoreX\Chat\Contracts\ChatGateway;
 use FlexCMS\Chat\Filament\ChatFilamentPlugin;
 use FlexCMS\Sites\Admin\AdminPanelPluginRegistry;
 use FlexCMS\Sites\Capabilities\SiteCapabilities;
@@ -41,6 +42,11 @@ final class ChatServiceProvider extends ServiceProvider
                 channels: $app->make(Channels::class),
             );
         });
+        $this->app->singleton(SiteSpaceRepository::class);
+        $this->app->bind(ChatManager::class, static fn (Application $app): ChatManager => new ChatManager(
+            gateway: $app->make(ChatGateway::class),
+            spaces: $app->make(SiteSpaceRepository::class),
+        ));
 
         if (class_exists(SiteCapabilities::class)) {
             $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {

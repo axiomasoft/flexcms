@@ -83,9 +83,10 @@ final class MediaRoutes
 
     public function store(Request $request): Response
     {
-        $site = null;
+        $resolvedSiteId = null;
         try {
             $site = app(ResolveSite::class)->handle(SiteInput::http($request));
+            $resolvedSiteId = $site->siteId;
             if (Auth::guest()) {
                 throw new Denied('guest', 401);
             }
@@ -114,7 +115,7 @@ final class MediaRoutes
                 return response()->json($source, 201, ['Cache-Control' => 'private, no-store']);
             });
         } catch (Denied $failure) {
-            logger()->notice('media.store.denied', ['site' => $site->siteId, 'reason' => $failure->getMessage()]);
+            logger()->notice('media.store.denied', ['site' => $resolvedSiteId, 'reason' => $failure->getMessage()]);
 
             return response()->json(['error' => $failure->getMessage()], $failure->getCode(), ['Cache-Control' => 'private, no-store']);
         }
@@ -140,6 +141,20 @@ final class MediaRoutes
                         throw new Denied('unverified', 503);
                     }
                     $opened = app(ReadGrantedImage::class)->stream($site, $viewer, $ref);
+                    $ifNoneMatch = trim((string) $request->headers->get('If-None-Match', ''));
+                    if ($ifNoneMatch !== '' && hash_equals(trim($opened['etag']), $ifNoneMatch)) {
+                        fclose($opened['stream']);
+
+                        return new StreamedResponse(
+                            static function (): void {},
+                            304,
+                            [
+                                'ETag' => $opened['etag'],
+                                'Cache-Control' => 'private, no-store',
+                                'X-Content-Type-Options' => 'nosniff',
+                            ],
+                        );
+                    }
                     $stream = $opened['stream'];
 
                     return new StreamedResponse(

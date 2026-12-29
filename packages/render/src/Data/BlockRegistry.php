@@ -282,8 +282,8 @@ final readonly class BlockRegistry
 
         try {
             $diskManifest = json_decode((string) file_get_contents($manifestFile), true, flags: JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new DomainException("release_manifest_invalid:{$this->releaseId}");
+        } catch (JsonException $e2) {
+            throw new DomainException("release_manifest_invalid:{$this->releaseId}", previous: $e2);
         }
 
         if ($diskManifest !== $this->assets->manifest) {
@@ -337,8 +337,8 @@ final readonly class BlockRegistry
             foreach ($this->compiledViews[$mode->value] ?? [] as $logicalKey => $meta) {
                 try {
                     $resolved = PathGuard::resolveTrustedRelativeFile($this->bladeCacheDir, $meta['path']);
-                } catch (DomainException) {
-                    throw new DomainException("compiled_view_mismatch:{$logicalKey}");
+                } catch (DomainException $e) {
+                    throw new DomainException("compiled_view_mismatch:{$logicalKey}", previous: $e);
                 }
                 $actualBytes = filesize($resolved);
                 $actualSha = hash_file('sha256', $resolved);

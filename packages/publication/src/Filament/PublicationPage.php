@@ -14,13 +14,12 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\GenerationRef;
 use FlexCMS\Publication\Data\Manifest;
-use FlexCMS\Publication\Data\PublishInput;
-use FlexCMS\Publication\PreparePublication;
-use FlexCMS\Publication\Publish;
+use FlexCMS\Publication\PublicationManager;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
 use FlexCMS\Sites\Admin\Contracts\RequiresSiteRight;
 use FlexCMS\Sites\SiteScope;
@@ -102,8 +101,21 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                     $viewer = app(Viewer::class);
                     $rows = app(GenerationRepository::class);
                     $base = $rows->load($scope, $rows->head($scope));
+                    $rawTheme = $data['theme'] ?? null;
+                    $theme = trim(is_string($rawTheme) ? $rawTheme : ($base instanceof Manifest ? $base->theme : 'agency'));
 
-                    if (! $base instanceof Manifest) {
+                    $revisions = $base instanceof Manifest ? $base->nodes : [];
+                    if ($base === null) {
+                        $documents = app(DocumentRepository::class);
+                        foreach ($documents->pageKeys($scope) as $pageKey) {
+                            $latest = $documents->latestRevisionNumber($scope, $pageKey);
+                            if ($latest > 0) {
+                                $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
+                            }
+                        }
+                    }
+
+                    if ($revisions === []) {
                         Notification::make()
                             ->warning()
                             ->title(self::trans('admin.publication.messages.no_changes'))
@@ -112,24 +124,20 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                         return;
                     }
 
-                    $rawTheme = $data['theme'] ?? null;
-                    $theme = trim(is_string($rawTheme) ? $rawTheme : $base->theme);
-
                     $reserved = app()->bound(ReservedSubtreeRegistry::class)
                         ? app(ReservedSubtreeRegistry::class)->all()
                         : [];
                     $changes = new ChangeSet(
-                        baseGeneration: $base->generation,
-                        revisions: $base->nodes,
-                        snapshots: $base->snapshots,
+                        baseGeneration: $base instanceof Manifest ? $base->generation : null,
+                        revisions: $revisions,
+                        snapshots: $base instanceof Manifest ? $base->snapshots : [],
                         grants: [],
                         theme: $theme,
-                        release: $base->release,
+                        release: $base instanceof Manifest ? $base->release : 'b1',
                         reservedSubtrees: $reserved,
-                        supportedLocales: $base->supportedLocales,
+                        supportedLocales: $base instanceof Manifest ? $base->supportedLocales : [$scope->locale],
                     );
-                    $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, Session::getId());
-                    app(Publish::class)->handle($scope, $viewer, PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))));
+                    app(PublicationManager::class)->publishChanges($scope, $viewer, $changes, Session::getId());
 
                     Notification::make()
                         ->success()
@@ -181,7 +189,7 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
                             return;
                         }
 
-                        $this->rollbackTo($scope, $viewer, $base, $source);
+                        $this->rollbackTo($scope, $viewer, $source);
 
                         Notification::make()
                             ->success()
@@ -192,31 +200,14 @@ final class PublicationPage extends Page implements HasTable, RequiresSiteRight
             ->emptyStateHeading(self::trans('admin.publication.history'));
     }
 
-    private function rollbackTo(SiteScope $scope, Viewer $viewer, Manifest $base, Manifest $source): void
+    private function rollbackTo(SiteScope $scope, Viewer $viewer, Manifest $source): void
     {
-        $removed = [];
-        foreach ($base->nodes as $id => $locales) {
-            foreach (array_diff_key($locales, $source->nodes[$id] ?? []) as $locale => $revision) {
-                $removed[$id][$locale] = $revision;
-            }
-        }
-        $reserved = app()->bound(ReservedSubtreeRegistry::class)
-            ? app(ReservedSubtreeRegistry::class)->all()
-            : [];
-        $changes = new ChangeSet(
-            baseGeneration: $base->generation,
-            revisions: $source->nodes,
-            snapshots: $source->snapshots,
-            grants: [],
-            theme: $source->theme,
-            release: $source->release,
-            purpose: 'rollback',
-            reservedSubtrees: $reserved,
-            supportedLocales: $base->supportedLocales,
-            withdrawals: $removed,
+        app(PublicationManager::class)->rollbackTo(
+            scope: $scope,
+            viewer: $viewer,
+            targetGeneration: $source->generation,
+            sessionId: Session::getId(),
         );
-        $candidate = app(PreparePublication::class)->handle($scope, $viewer, $changes, Session::getId());
-        app(Publish::class)->handle($scope, $viewer, PublishInput::fromCandidate($candidate, bin2hex(random_bytes(24))));
     }
 
     /** @return array<string, array{generationNumber: int, generation: string, release_id: string, status: string, pages_count: int, published_at: string}> */

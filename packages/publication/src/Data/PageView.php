@@ -16,7 +16,7 @@ final readonly class PageView
     /**
      * @param  array<string, string>  $headers
      * @param  array<string, mixed>  $seo
-     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string}>  $menu
+     * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>  $menu
      * @param  list<array<string, mixed>>  $blocks
      * @param  array<string, array<string, mixed>>  $entities
      * @param  list<BlockPresentation>  $presentations

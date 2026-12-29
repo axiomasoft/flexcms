@@ -35,6 +35,7 @@ final class FormsServiceProvider extends ServiceProvider
             });
         }
         $this->app->singleton(PresentForm::class);
+        $this->app->bind(FormManager::class);
         $this->app->afterResolving(PublicBlockPresenterRegistry::class, static function (PublicBlockPresenterRegistry $registry, Application $app): void {
             $registry->registerForType('forms.contact', $app->make(PresentForm::class));
         });

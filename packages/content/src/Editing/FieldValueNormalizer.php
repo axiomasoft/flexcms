@@ -81,8 +81,8 @@ final class FieldValueNormalizer
         if (in_array($type, ['link', 'image-use', 'list'], true)) {
             try {
                 return json_decode($value, true, 32, JSON_THROW_ON_ERROR);
-            } catch (\JsonException) {
-                throw new ContentException('invalid_field', 422, 'Invalid structured field.');
+            } catch (\JsonException $e) {
+                throw new ContentException('invalid_field', 422, 'Invalid structured field.', previous: $e);
             }
         }
 

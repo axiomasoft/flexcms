@@ -45,6 +45,12 @@ final class SitesServiceProvider extends ServiceProvider
         $this->app->scoped(GuestWorkScope::class);
         $this->app->bind(Contracts\SiteDirectory::class, Internal\StoredSiteDirectory::class);
         $this->app->bind(Contracts\PageConsumers::class, Internal\StoredPageConsumers::class);
+        $this->app->singleton(SiteSettingsRepository::class);
+        $this->app->bind(SiteManager::class, static fn (Application $app): SiteManager => new SiteManager(
+            resolver: $app->make(ResolveSite::class),
+            directory: $app->make(Contracts\SiteDirectory::class),
+            settings: $app->make(SiteSettingsRepository::class),
+        ));
         if ($this->app->resolved(CoreOptions::class)) {
             throw new \LogicException('sites.early_options');
         }
