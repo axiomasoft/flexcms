@@ -63,7 +63,7 @@ final readonly class ProfileBootPlan
 
     public function assertProfile(string $profile): void
     {
-        if ($profile !== $this->profile || ! in_array($profile, ['cms', 'store', 'studio'], true)) {
+        if ($profile !== $this->profile || ! in_array($profile, ['cms', 'store', 'store-enterprise', 'agency', 'studio'], true)) {
             throw new RuntimeException("unexpected profile $profile");
         }
     }

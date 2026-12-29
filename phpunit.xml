@@ -24,28 +24,33 @@
             <directory>tests/Feature/Filament</directory>
         </testsuite>
         <testsuite name="feature-cms">
+            <directory>tests/Feature/Core</directory>
+            <directory>tests/Feature/Access</directory>
+            <directory>tests/Feature/Operations</directory>
+            <directory>tests/Feature/Tools</directory>
             <directory>tests/Feature/Site</directory>
             <directory>tests/Feature/Trust</directory>
             <directory>tests/Feature/Setup</directory>
             <directory>tests/Feature/Media</directory>
             <directory>tests/Feature/System</directory>
+            <directory>tests/Feature/Content</directory>
+            <directory>tests/Feature/Publication</directory>
             <directory>tests/Feature/Extensions</directory>
             <directory>tests/Feature/Forms</directory>
             <directory>tests/Feature/Modules</directory>
-            <directory>tests/Feature/Schema</directory>
-            <file>tests/Feature/BlockResolutionTest.php</file>
-            <file>tests/Feature/DraftRoundTripTest.php</file>
-            <file>tests/Feature/EditTargetTest.php</file>
+            <directory>tests/Feature/Migrate</directory>
+            <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
+            <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/PublishGenerationTest.php</file>
         </testsuite>
+        <testsuite name="feature-studio">
+            <directory>tests/Feature/Blocks</directory>
+            <directory>tests/Feature/Render</directory>
+        </testsuite>
         <testsuite name="feature-store">
             <directory>tests/Feature/Store</directory>
-        </testsuite>
-        <testsuite name="feature-studio">
-            <file>tests/Feature/DistrictUpgradeTest.php</file>
-            <file>tests/Feature/PickupBackfillTest.php</file>
         </testsuite>
         <testsuite name="feature-chat">
             <directory>tests/Feature/Chat</directory>
@@ -55,6 +60,18 @@
         </testsuite>
         <testsuite name="acceptance-recovery">
             <directory>tests/Acceptance/Recovery</directory>
+        </testsuite>
+        <testsuite name="acceptance-journeys">
+            <directory>tests/Acceptance/Recovery</directory>
+            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
+            <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
+            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
+        </testsuite>
+        <testsuite name="acceptance-p6">
+            <directory>tests/Acceptance/Recovery</directory>
+            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
+            <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
+            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
         </testsuite>
         <testsuite name="performance">
             <directory>tests/Feature/Performance</directory>
@@ -93,9 +110,8 @@
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
-        </testsuite>
-        <testsuite name="acceptance-p6">
-            <directory>tests/Acceptance/P6</directory>
+            <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
+            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
         </testsuite>
         <testsuite name="acceptance-wave2">
             <directory>tests/Acceptance/Wave2</directory>

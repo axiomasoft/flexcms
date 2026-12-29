@@ -59,16 +59,15 @@ test-pg: ## Boot isolated PG17 topology and run database-backed test suites
 bench: ## Run PHPBench performance suite
 	$(PHPBENCH) run --report=default
 
-release-check: ## Verify deterministic pair release build and checks
+release-check: ## Verify deterministic pair release build across all 4 editions (100% offline, pure PHP)
 	@set -eu; \
 	TMP_A=$$(mktemp -d /tmp/flexcms-rel-a.XXXXXX); \
 	TMP_B=$$(mktemp -d /tmp/flexcms-rel-b.XXXXXX); \
 	rmdir "$$TMP_A" "$$TMP_B"; \
 	trap 'rm -rf "$$TMP_A" "$$TMP_B"' EXIT; \
-	sh tools/release/build.sh "$$TMP_A"; \
-	sh tools/release/build.sh "$$TMP_B"; \
-	$(PYTHON) tools/release/compare.py "$$TMP_A/profiles" "$$TMP_B/profiles"; \
-	sh tools/release/check.sh "$$TMP_A"
+	$(PHP) tools/release/build-editions.php "$$TMP_A"; \
+	$(PHP) tools/release/build-editions.php "$$TMP_B"; \
+	$(PHP) tools/release/compare-editions.php "$$TMP_A/editions" "$$TMP_B/editions"
 
 ci-pins: ## Verify SHA-pinned GitHub Actions workflows and security rules
 	$(PYTHON) scripts/check-workflow-pins.py

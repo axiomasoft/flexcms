@@ -49,9 +49,6 @@ final class TableOwnershipArchTest extends TestCase
         'packages/setup/src/PlanInstall.php' => ['corex_scope_routes'],
         // System control-plane scope routing & ticket recovery verification.
         'packages/system/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
-        // Logical table alias resolved dynamically by Store Core TableNames::table('outbox_messages').
-        'products/store/core/src/Events/OutboxDispatcher.php' => ['outbox_messages'],
-        'products/store/core/src/Health/ReceiverLagHealthProbe.php' => ['outbox_messages'],
     ];
 
     public function test_package_sources_only_query_owned_tables(): void
@@ -91,6 +88,13 @@ final class TableOwnershipArchTest extends TestCase
                     if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {
                         continue;
                     }
+                    // Skip Commerz\Schema\TableNames::table() logical alias resolution ($this->tables->table('...')).
+                    if ($call instanceof Node\Expr\MethodCall
+                        && $call->var instanceof Node\Expr\PropertyFetch
+                        && $call->var->name instanceof Node\Identifier
+                        && $call->var->name->toString() === 'tables') {
+                        continue;
+                    }
                     if (count($call->args) < 1 || ! $call->args[0] instanceof Node\Arg) {
                         continue;
                     }
@@ -114,6 +118,40 @@ final class TableOwnershipArchTest extends TestCase
         }
 
         self::assertSame([], array_values(array_unique($violations)), 'Cross-owner direct SQL is forbidden.');
+    }
+
+    public function test_detects_cross_owner_db_and_connection_table_calls(): void
+    {
+        $parser = (new ParserFactory)->createForNewestSupportedVersion();
+        $finder = new NodeFinder;
+
+        $samples = [
+            "<?php\nuse Illuminate\\Support\\Facades\\DB;\nDB::table('cmz_orders')->get();\n",
+            "<?php\n\$conn->table('med_files')->count();\n",
+        ];
+
+        foreach ($samples as $idx => $source) {
+            $ast = $parser->parse($source);
+            self::assertNotNull($ast);
+            $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
+            $found = [];
+            foreach ($finder->findInstanceOf($nodes, Node\Expr\CallLike::class) as $call) {
+                if (! $call instanceof Node\Expr\StaticCall && ! $call instanceof Node\Expr\MethodCall) {
+                    continue;
+                }
+                if (! $call->name instanceof Node\Identifier || $call->name->toString() !== 'table') {
+                    continue;
+                }
+                if (count($call->args) < 1 || ! $call->args[0] instanceof Node\Arg || ! $call->args[0]->value instanceof Node\Scalar\String_) {
+                    continue;
+                }
+                $table = $call->args[0]->value->value;
+                if (self::ownerOfTable($table) !== 'content') {
+                    $found[] = $table;
+                }
+            }
+            self::assertNotEmpty($found, "Expected cross-owner SQL sample #{$idx} to be flagged.");
+        }
     }
 
     private static function ownerOfTable(string $table): string

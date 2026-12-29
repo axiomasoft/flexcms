@@ -25,6 +25,7 @@ final class LocalAutoload
         'FlexCMS\\Blocks\\' => 'packages/blocks/blocks/',
         'FlexCMS\\Content\\' => 'packages/content/src/',
         'FlexCMS\\Media\\' => 'packages/media/src/',
+        'FlexCMS\\Migrate\\' => 'packages/migrate/src/',
         'FlexCMS\\Publication\\' => 'packages/publication/src/',
         'FlexCMS\\Forms\\Blocks\\' => 'packages/forms/blocks/',
         'FlexCMS\\Forms\\' => 'packages/forms/src/',

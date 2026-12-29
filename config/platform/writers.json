@@ -1,7 +1,7 @@
 [
-    ["media", "corex/media", ["cms", "store", "studio"]],
-    ["access", "corex/access", ["cms", "store", "studio"]],
-    ["price", "commerz/pricing", ["store"]],
-    ["stock", "commerz/inventory", ["store"]],
-    ["checkout", "commerz/sales", ["store"]]
+    ["media", "corex/media", ["cms", "store", "store-enterprise", "agency"]],
+    ["access", "corex/access", ["cms", "store", "store-enterprise", "agency"]],
+    ["price", "commerz/pricing", ["store", "store-enterprise"]],
+    ["stock", "commerz/inventory", ["store", "store-enterprise"]],
+    ["checkout", "commerz/sales", ["store", "store-enterprise"]]
 ]

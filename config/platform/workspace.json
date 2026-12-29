@@ -20,17 +20,23 @@
     "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
     "ecosystem": "composer",
     "packages": {
-      "core": "corex/core",
       "access": "corex/access",
+      "core": "corex/core",
       "custom-fields": "corex/custom-fields",
       "import-export": "corex/import-export",
       "intl": "corex/intl",
       "media": "corex/media",
       "notifications": "corex/notifications",
+      "operations": "corex/operations",
       "panels": "corex/panels",
+      "scheduler": "corex/scheduler",
+      "schema": "corex/schema",
       "search": "corex/search",
+      "search-meilisearch": "corex/search-meilisearch",
       "tenancy": "corex/tenancy",
-      "webhooks": "corex/webhooks"
+      "tools": "corex/tools",
+      "webhooks": "corex/webhooks",
+      "workflow": "corex/workflow"
     },
     "version": "2.0.0"
   },

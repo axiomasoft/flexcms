@@ -1,4 +1,4 @@
-"""Recreate the local Composer dist repository 100% offline from embedded extra/ packages."""
+"""Recreate the local Composer dist repository 100% offline from core/* and extra/vendors/*."""
 import hashlib
 import io
 import json
@@ -12,6 +12,7 @@ manifest = json.loads(Path('extra/manifest.json').read_text(encoding='utf-8'))
 
 packages = {}
 facts = {}
+FIXED_DT = (1980, 1, 1, 0, 0, 0)
 
 
 def publish(path: Path, data: bytes) -> None:
@@ -42,9 +43,9 @@ def pack_dir(pkg_dir: Path, canonical_name: str, version: str, origin_url: str, 
         files[rel] = f.read_bytes()
 
     stream = io.BytesIO()
-    with zipfile.ZipFile(stream, 'w') as z:
+    with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_DEFLATED) as z:
         for rel_file, content in sorted(files.items()):
-            entry = zipfile.ZipInfo('package/' + rel_file)
+            entry = zipfile.ZipInfo('package/' + rel_file, date_time=FIXED_DT)
             entry.external_attr = (0o100755 if rel_file.startswith('bin/') else 0o100644) << 16
             z.writestr(entry, content)
     data = stream.getvalue()
@@ -66,45 +67,27 @@ def pack_dir(pkg_dir: Path, canonical_name: str, version: str, origin_url: str, 
     )
 
 
-# 1. CoreX packages
-corex = manifest['corex']
-for dir_name, name in sorted(corex['packages'].items()):
-    pack_dir(
-        Path('extra/corex/packages') / dir_name,
-        name,
-        corex['version'],
-        corex['url'],
-        corex['commit'],
-        f'extra/corex/packages/{dir_name}',
-    )
+# 1. All 17 Tier-1 CoreX packages under core/*
+corex = manifest['sources']['corex']
+for pkg_dir in sorted(Path('core').iterdir()):
+    if not pkg_dir.is_dir():
+        continue
+    cj = json.loads((pkg_dir / 'composer.json').read_text(encoding='utf-8'))
+    pack_dir(pkg_dir, cj['name'], '2.0.0', corex['url'], corex['commit'], f'core/{pkg_dir.name}')
 
-# 2. CoreX vendored upstream packages (packman, azguard, chatom, vaulter base, tenant PHP)
-corex_vendor_manifest = json.loads(Path('extra/corex/extra/vendors/manifest.json').read_text(encoding='utf-8'))
-for vrepo, vspec in sorted(corex['vendors'].items()):
-    vurl = corex_vendor_manifest['vendors'][vrepo]['url']
+# 2. All 6 read-only PHP vendors under extra/vendors/*
+for vendor_key in ('packman', 'azguard', 'vaulter', 'tenant', 'commerz', 'chatom'):
+    vspec = manifest['vendors'][vendor_key]
     for dir_name, name in sorted(vspec['packages'].items()):
         sub = f"{vspec['subdir']}/{dir_name}"
         pack_dir(
-            Path('extra/corex/extra/vendors') / vrepo / sub,
+            Path('extra/vendors') / vendor_key / sub,
             name,
             vspec['version'],
-            vurl,
+            vspec['url'],
             vspec['commit'],
-            f'extra/corex/extra/vendors/{vrepo}/{sub}',
+            f'extra/vendors/{vendor_key}/{sub}',
         )
-
-# 3. Commerz packages
-cmz = manifest['vendors']['commerz']
-for dir_name, name in sorted(cmz['packages'].items()):
-    sub = f"{cmz['subdir']}/{dir_name}"
-    pack_dir(
-        Path('extra/vendors/commerz') / sub,
-        name,
-        cmz['version'],
-        cmz['url'],
-        cmz['commit'],
-        f'extra/vendors/commerz/{sub}',
-    )
 
 for filename, body in [('origins.json', facts), ('packages.json', dict(packages=packages))]:
     publish(out / filename, (json.dumps(body, indent=2, sort_keys=True) + '\n').encode('utf-8'))

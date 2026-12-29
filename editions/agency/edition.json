@@ -1,12 +1,39 @@
 {
-  "edition": "agency",
-  "commerce": false,
-  "b2b": false,
-  "tenancy": false,
-  "packages": [
-    "flexcms/site",
-    "flexcms/trust",
-    "flexcms/setup",
-    "flexcms/system"
-  ]
+    "edition": "agency",
+    "commerce": false,
+    "b2b": false,
+    "tenancy": false,
+    "chat": false,
+    "optionalCapabilities": [
+        "tenancy",
+        "commerce",
+        "chat"
+    ],
+    "packages": [
+        "flexcms/site",
+        "flexcms/trust",
+        "flexcms/setup",
+        "flexcms/system",
+        "flexcms/render",
+        "flexcms/blocks",
+        "flexcms/content",
+        "flexcms/publication",
+        "flexcms/media",
+        "flexcms/forms",
+        "flexcms/extensions",
+        "flexcms/migrate"
+    ],
+    "schemaSets": [
+        "flexcms/trust:tenant",
+        "flexcms/setup:tenant",
+        "flexcms/system:scope-control",
+        "flexcms/system:tenant",
+        "flexcms/site:tenant",
+        "flexcms/content:tenant",
+        "flexcms/media:tenant",
+        "flexcms/publication:tenant",
+        "flexcms/forms:tenant",
+        "flexcms/extensions:tenant",
+        "flexcms/migrate:tenant"
+    ]
 }

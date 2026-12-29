@@ -12,17 +12,27 @@
                 "azguard/*",
                 "vaulter/*",
                 "chatom/*",
-                "commerz/*"
+                "commerz/*",
+                "tenant/*"
             ]
         }
     ],
     "require": {
+        "azguard/audit": "2.0.0",
         "azguard/core": "2.0.0",
         "azguard/filament": "2.0.0",
+        "azguard/scopes": "2.0.0",
         "corex/access": "2.0.0",
         "corex/core": "2.0.0",
         "corex/media": "2.0.0",
+        "corex/operations": "2.0.0",
+        "corex/panels": "2.0.0",
+        "corex/schema": "2.0.0",
+        "corex/tools": "2.0.0",
+        "enshrined/svg-sanitize": "^1.1.1",
+        "ext-bcmath": "*",
         "ext-gd": "*",
+        "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-pdo_pgsql": "*",
         "ext-sodium": "*",
@@ -36,6 +46,7 @@
         "packman/plugins": "0.1.4",
         "packman/schema": "0.1.4",
         "php": ">=8.5 <8.7",
+        "tenant/core": "1.0.0",
         "vaulter/core": "1.0.0",
         "vaulter/media": "1.0.0"
     },

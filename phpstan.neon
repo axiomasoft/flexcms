@@ -132,6 +132,9 @@ parameters:
         - tests/Feature/Templates
         - tests/Feature/Tools
         - tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php
+        - tests/Acceptance/Journey/FullCatalogEquivalenceTest.php
+        - tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php
+        - tests/Acceptance/Journey/catalog_race_worker.php
         - tests/Acceptance/Recovery
         - tests/Unit
         - tools/qa

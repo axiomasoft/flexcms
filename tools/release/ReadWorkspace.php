@@ -85,11 +85,10 @@ final class ReadWorkspace
                 $expectedVersion = $pin['version'] ?? ($unitArr['version'] ?? null);
                 $factPath = is_string($fact['path'] ?? null) ? $fact['path'] : '';
                 $validPath = in_array($factPath, [
+                    "core/$dir",
                     "packages/$dir",
-                    "extra/corex/packages/$dir",
-                    "extra/corex/extra/vendors/$repoName/packages/$dir",
-                    "extra/corex/extra/vendors/$repoName/php/$dir",
                     "extra/vendors/$repoName/packages/$dir",
+                    "extra/vendors/$repoName/php/$dir",
                 ], true);
                 check(! isset($seen[$pkgName]) && is_array($fact) && $validPath
                     && ! str_starts_with($pkgName, 'axiomasoft/') && ! str_starts_with($pkgName, 'axioma-studio/')
@@ -107,18 +106,18 @@ final class ReadWorkspace
         $withdrawn = is_file('/dist/withdrawn.json') ? readJson('/dist/withdrawn.json') : [];
         $roots = [];
         $baseline = [];
-        foreach (['cms', 'store', 'studio'] as $profile) {
-            $root = readJson("$base/../../editions/".($profile === 'studio' ? 'agency' : $profile).'/composer.json');
+        foreach (['cms', 'store', 'store-enterprise', 'agency'] as $profile) {
+            $root = readJson("$base/../../editions/$profile/composer.json");
             $extra = is_array($root['extra'] ?? null) ? $root['extra'] : [];
             $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
             $config = is_array($root['config'] ?? null) ? $root['config'] : [];
-            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['corex/*', 'packman/*', 'azguard/*', 'vaulter/*', 'chatom/*', 'commerz/*']]]
+            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['corex/*', 'packman/*', 'azguard/*', 'vaulter/*', 'chatom/*', 'commerz/*', 'tenant/*']]]
                 && ($laravel['dont-discover'] ?? null) === ['*']
                 && ! isset($root['scripts']) && ($config['allow-plugins'] ?? null) === false, "root $profile");
             /** @var array<string, string> $require */
             $require = asArray($root['require'] ?? null, "require $profile");
             foreach ($require as $name => $constraint) {
-                if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
+                if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
                     check(isset($origins[$name]) && $constraint === ($origins[$name]['version'] ?? null), "constraint $name");
                     $digest = asString($origins[$name]['sha256'] ?? null, "dist $name");
                     check(! in_array($digest, $withdrawn, true), "withdrawn $name");
@@ -127,7 +126,7 @@ final class ReadWorkspace
                 }
             }
             $roots[$profile] = $require;
-            $lock = "$base/../../editions/".($profile === 'studio' ? 'agency' : $profile).'/composer.lock';
+            $lock = "$base/../../editions/$profile/composer.lock";
             check(is_file($lock) && hash_file('sha256', $lock) === ($locks[$profile] ?? null), "unknown lock $profile");
             $data = readJson($lock);
             $dataPackages = asArray($data['packages'] ?? null, "lock packages $profile");
@@ -137,17 +136,25 @@ final class ReadWorkspace
             if ($profile === 'cms') {
                 $baseline = $resolved;
             } else {
-                $extraPkgs = $profile === 'studio' ? ['symfony/yaml'] : [
-                    'commerz/catalog', 'commerz/core', 'commerz/inventory',
-                    'commerz/pricing', 'commerz/sales', 'commerz/shipping',
-                ];
+                $extraPkgs = match ($profile) {
+                    'agency' => ['symfony/yaml'],
+                    'store' => [
+                        'commerz/catalog', 'commerz/core', 'commerz/inventory',
+                        'commerz/pricing', 'commerz/sales', 'commerz/shipping',
+                    ],
+                    'store-enterprise' => [
+                        'commerz/b2b', 'commerz/catalog', 'commerz/core', 'commerz/inventory',
+                        'commerz/pricing', 'commerz/promotions', 'commerz/sales', 'commerz/shipping',
+                        'commerz/stored-value', 'commerz/subscriptions',
+                    ],
+                };
                 check(array_keys(array_diff_key($resolved, $baseline)) === $extraPkgs, "delta $profile");
                 foreach ($baseline as $name => $package) {
                     check(($resolved[$name] ?? null) === $package, "shared package $name");
                 }
             }
         }
-        foreach (['store', 'studio'] as $derived) {
+        foreach (['store', 'store-enterprise', 'agency'] as $derived) {
             check(array_diff_assoc($roots['cms'], $roots[$derived]) === [], "shared constraints $derived");
         }
 
@@ -173,17 +180,21 @@ final class ReadWorkspace
                 && ($source['type'] ?? null) !== 'path'
                 && ! in_array($type, ['composer-plugin', 'composer-installer'], true)
                 && preg_match('/^v?0\.0\.0(?:$|[-+])|dev/i', $version) !== 1, "invalid package $name");
-            check(preg_match('~flex-?crm|^products/|^tenant/|^billium/|^tariffler/~i', $name) !== 1, "excluded $name");
+            check(preg_match('~flex-?crm|^products/|^corex/tenancy$|^tenant/(?:laravel|panels|postgres)$|^billium/|^tariffler/~i', $name) !== 1, "excluded $name");
             check(! str_starts_with($name, 'chatom/') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
-            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
+            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
                 $fact = $origins[$name] ?? null;
                 $factSha = is_array($fact) ? ($fact['sha256'] ?? null) : null;
                 check(is_array($fact) && isset($requirements[$name]) && $version === ($fact['version'] ?? null)
                     && isset($fact['sha1']) && ($dist['shasum'] ?? null) === $fact['sha1']
                     && ($dist['reference'] ?? null) === ($fact['commit'] ?? null)
                     && is_string($factSha) && ($dist['url'] ?? null) === "file:///dist/{$factSha}.zip", "origin $name");
-                check(! str_contains($name, 'commerz') || ($profile === 'store'
-                    && preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales)$~D', $name) === 1), "commerce $name");
+                $allowedCommerz = match ($profile) {
+                    'store' => preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales)$~D', $name) === 1,
+                    'store-enterprise' => preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales|b2b|promotions|stored-value|subscriptions)$~D', $name) === 1,
+                    default => false,
+                };
+                check(! str_contains($name, 'commerz') || $allowedCommerz, "commerce $name");
             } else {
                 $distUrl = is_string($dist['url'] ?? null) ? $dist['url'] : '';
                 check(str_starts_with($distUrl, 'https://'), "invalid dist $name");

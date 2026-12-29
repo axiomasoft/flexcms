@@ -56,7 +56,7 @@ final class CompileProfile
             foreach (['version', 'dist', 'extra', 'autoload', 'require', 'type'] as $key) {
                 check(($entry[$key] ?? null) === ($pkg[$key] ?? null), "installed $key $name");
             }
-            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz)/~', $name) === 1) {
+            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
                 $digest = $input->workspace->origins[$name]['sha256'] ?? null;
                 check(is_string($digest), "unknown origin $name");
                 self::checkFiles("$root/vendor/$name", $name, $digest);
@@ -87,7 +87,7 @@ final class CompileProfile
             }
         }
         $providers = array_values(array_intersect_key($map, $providers));
-        if ($profile === 'store') {
+        if ($profile === 'store' || $profile === 'store-enterprise') {
             $providers[] = StoreCoreServiceProvider::class;
         }
         if (! class_exists(InstalledVersions::class)) {
