@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bbf88ff75efe2bf8e1fcdbb8d0592854",
+    "content-hash": "f3c9df2be9b18f14a90dc0a5a5367649",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -2132,7 +2132,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "a8edda9f25f68be4eb2e80448e113b5220385792"
+                "reference": "fc6d3bc362d72011c2e2b6a56ff06e2795dbfb6f"
             },
             "require": {
                 "azguard/core": "^2.0",
@@ -2243,7 +2243,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/chat",
-                "reference": "dc99bb8acc10bc63f0d888d58bde40e41a84b53b"
+                "reference": "02921b7dfb8ad306ca858a626acfaa770d083026"
             },
             "require": {
                 "chatom/attachments": "^1.0",
@@ -2324,7 +2324,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/core",
-                "reference": "3ad00e7ac50bfdfc8bc25bd2466474aaff0551a2"
+                "reference": "906a73872b7d29c94527d45330868dd45683af3d"
             },
             "require": {
                 "ext-ctype": "*",
@@ -2339,6 +2339,7 @@
                 "laravel/framework": "^13.0",
                 "packman/core": "^0.1",
                 "packman/modules": "^0.1.1",
+                "packman/plugins": "^0.1",
                 "packman/schema": "^0.1",
                 "php": ">=8.5 <8.7",
                 "psr/clock": "^1.0"
@@ -2411,6 +2412,7 @@
                         "Foundation",
                         "Invocation",
                         "Messaging",
+                        "Modules",
                         "Observability",
                         "Scheduling",
                         "Settings",
@@ -2463,7 +2465,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/media",
-                "reference": "1bd7ab66b6dd9b619c5446df3fa2ff62d682fbc8"
+                "reference": "8a858b454c0deff0f0d9977f0cc632259650b58d"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2551,7 +2553,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "e25efd88c7082568e39975fe69b9a7d1cff0e1f0"
+                "reference": "595697950a5063a35def183c66dceb5ab97d122a"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2657,7 +2659,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "107794cf90d9ef76eaa4e059416b531aeab08a36"
+                "reference": "8c6d5fdf7f89a21316a3e83e19a70bb37217553c"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2734,7 +2736,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "318cbe5e2ab53ace42ea55b89ab48cb22e2809ea"
+                "reference": "bd5e54a6617b146bf993e9853a0d89f777836515"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2802,12 +2804,59 @@
             }
         },
         {
+            "name": "corex/schema",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/schema",
+                "reference": "41c20c486aff59a712d97ab05ed4525883f0ee3f"
+            },
+            "require": {
+                "illuminate/container": "^13.0",
+                "illuminate/contracts": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/events": "^13.0",
+                "illuminate/support": "^13.0",
+                "packman/schema": "^0.1",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "corex": {
+                    "schema-version": 1,
+                    "package-type": "foundation",
+                    "stability": "stable"
+                },
+                "laravel": {
+                    "providers": [
+                        "CoreX\\Schema\\SchemaServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "2.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "CoreX\\Schema\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "corex/search",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "96a363d7494da334268b168b36c5006b2b8004c6"
+                "reference": "20b5a12394ef67bfac877b4166330c6cacdc854d"
             },
             "require": {
                 "corex/core": "^2.0",
@@ -2892,7 +2941,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "1775e070ef1d0c0cf62f19a71dd4b3f450cf1b62"
+                "reference": "e87be14806e026e572da305fbff9b5f8d4394297"
             },
             "require": {
                 "composer-runtime-api": "^2.1",
@@ -2992,7 +3041,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "d62bcc75fa687ef73b4d25348bd8d5a16457d824"
+                "reference": "4197a7e1a70a76e5828ed8266be83aca7fc60f1a"
             },
             "require": {
                 "corex/core": "^2.0",

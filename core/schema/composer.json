@@ -1,0 +1,37 @@
+{
+    "name": "corex/schema",
+    "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "illuminate/container": "^13.0",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/events": "^13.0",
+        "illuminate/support": "^13.0",
+        "packman/schema": "^0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "CoreX\\Schema\\": "src/"
+        }
+    },
+    "extra": {
+        "corex": {
+            "schema-version": 1,
+            "package-type": "foundation",
+            "stability": "stable"
+        },
+        "laravel": {
+            "providers": [
+                "CoreX\\Schema\\SchemaServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

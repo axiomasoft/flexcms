@@ -7,6 +7,8 @@ includes:
 parameters:
     level: 8
     tmpDir: build/phpstan
+    bootstrapFiles:
+        - packages/delivery/src/Schema/aliases.php
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
@@ -14,6 +16,8 @@ parameters:
     treatPhpDocTypesAsCertain: true
     paths:
         - app
+        - core/core/src/Modules
+        - core/schema/src
         - installer/src
         - packages/chat/src
         - packages/chat/blocks
@@ -37,6 +41,7 @@ parameters:
         - bench/src
         - tests/Arch
         - tests/Feature/Filament
+        - tests/Feature/Modules
         - tests/Feature/Performance
         - tests/Feature/Templates
         - tests/Unit

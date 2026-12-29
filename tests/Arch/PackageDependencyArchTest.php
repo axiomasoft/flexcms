@@ -75,6 +75,7 @@ final class PackageDependencyArchTest extends TestCase
         'tenancy',
         'panels',
         'operations',
+        'schema',
         'tools',
         'chat',
     ];
@@ -211,7 +212,7 @@ final class PackageDependencyArchTest extends TestCase
         sort($scanned);
         $expected = self::EXPECTED_TIER1_CORE_PACKAGES;
         sort($expected);
-        self::assertSame($expected, $scanned, 'core/* must contain exactly the 16 target CoreX packages plus temporary chat.');
+        self::assertSame($expected, $scanned, 'core/* must contain exactly the 17 target CoreX packages plus temporary chat.');
         self::assertSame([], array_values(array_unique($violations)), 'core/* packages must not import FlexCMS\\*, FlexStore\\*, FlexChat\\*, App\\*, or Studio\\*.');
     }
 

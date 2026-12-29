@@ -4,18 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema\Exceptions;
 
-use RuntimeException;
-use Throwable;
+use CoreX\Schema\Exceptions\SchemaException as CoreSchemaException;
 
-abstract class SchemaException extends RuntimeException
-{
-    /** @param array<string, mixed> $context */
-    public function __construct(
-        public readonly string $errorCode,
-        string $message,
-        public readonly array $context = [],
-        ?Throwable $previous = null,
-    ) {
-        parent::__construct("[{$errorCode}] {$message}", 0, $previous);
-    }
-}
+/**
+ * @deprecated Use \CoreX\Schema\Exceptions\SchemaException instead. Kept as a compatibility proxy until P04 removes packages/delivery.
+ */
+class_alias(CoreSchemaException::class, SchemaException::class);

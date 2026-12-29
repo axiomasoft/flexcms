@@ -27,6 +27,7 @@
         <testsuite name="feature-cms">
             <directory>tests/Feature/Delivery</directory>
             <directory>tests/Feature/Extensions</directory>
+            <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Schema</directory>
             <directory>tests/Feature/Sites</directory>
             <file>tests/Feature/BlockResolutionTest.php</file>

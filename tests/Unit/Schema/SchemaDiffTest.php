@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use FlexCMS\Delivery\Schema\Exceptions\SchemaPlanException;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
-use FlexCMS\Delivery\Schema\SchemaDiff;
+use CoreX\Schema\Data\SchemaCatalogSnapshot;
+use CoreX\Schema\Data\SchemaDiff;
+use CoreX\Schema\Exceptions\SchemaPlanException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

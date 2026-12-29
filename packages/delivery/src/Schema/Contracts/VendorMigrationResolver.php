@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Delivery\Schema\Contracts;
 
-use Illuminate\Contracts\Config\Repository;
+use CoreX\Schema\Contracts\VendorMigrationResolver as CoreVendorMigrationResolver;
 
 /**
- * Allows optional vendor modules (e.g. commerce packages) to resolve physical
- * table prefixes for their migration base class without PlanSchema hardcoding them.
+ * @deprecated Use \CoreX\Schema\Contracts\VendorMigrationResolver instead. Kept as a compatibility proxy until P04 removes packages/delivery.
  */
-interface VendorMigrationResolver
-{
-    public function supports(string $extendsClass): bool;
-
-    public function resolveTableName(string $logical, Repository $config, bool $hasTablesFalse): string;
-}
+class_alias(CoreVendorMigrationResolver::class, VendorMigrationResolver::class);

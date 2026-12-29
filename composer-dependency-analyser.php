@@ -10,6 +10,8 @@ $config = new Configuration;
 return $config
     ->addPathsToScan([
         __DIR__.'/app',
+        __DIR__.'/core/core/src/Modules',
+        __DIR__.'/core/schema/src',
         __DIR__.'/installer/src',
         __DIR__.'/packages/chat/src',
         __DIR__.'/packages/chat/blocks',
@@ -55,6 +57,8 @@ return $config
         'ext-posix',
         'ext-simplexml',
         'ext-tokenizer',
+        'ext-uri',
+        'ext-zend-opcache',
     ], [ErrorType::SHADOW_DEPENDENCY])
     // Sub-packages bundled by meta-packages filament/filament and laravel/framework.
     ->ignoreErrorsOnPackages([

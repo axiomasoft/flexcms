@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use FlexCMS\Delivery\Schema\MigrationStaticAnalyzer;
+use CoreX\Schema\Analysis\MigrationStaticAnalyzer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -152,6 +152,36 @@ final class MigrationStaticAnalyzerTest extends TestCase
 
         self::assertSame(['cst_alpha', 'cst_beta'], $report['createdTables']);
         self::assertContains('recursive_helper:loop', $report['unrecognizedEffects']);
+    }
+
+    public function test_detects_schema_rename_blueprint_rename_column_and_heavy_locks(): void
+    {
+        $src = <<<'PHP'
+        <?php
+        use Illuminate\Database\Migrations\Migration;
+        use Illuminate\Database\Schema\Blueprint;
+        use Illuminate\Support\Facades\DB;
+        use Illuminate\Support\Facades\Schema;
+
+        return new class extends Migration {
+            public function up(): void {
+                Schema::rename('cst_old', 'cst_new');
+                Schema::table('cst_items', function (Blueprint $table): void {
+                    $table->renameColumn('old_name', 'new_name');
+                    $table->dropColumn('legacy');
+                });
+                DB::statement('TRUNCATE TABLE cst_items');
+                DB::statement('VACUUM FULL cst_items');
+            }
+        };
+        PHP;
+
+        $report = $this->analyzer()->analyzeSource($src);
+        $codes = array_column($report['issues'], 'code');
+
+        self::assertContains('incompatible_rename', $codes);
+        self::assertContains('incompatible_drop', $codes);
+        self::assertContains('heavy_table_lock_forbidden', $codes);
     }
 
     private function analyzer(): MigrationStaticAnalyzer

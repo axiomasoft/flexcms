@@ -9,6 +9,7 @@ use FlexCMS\Delivery\Internal\StoredInstallationMarkerReader;
 use FlexCMS\Delivery\Release\WriteBarrier;
 use FlexCMS\Delivery\Release\WriteBarrierMiddleware;
 use FlexCMS\Delivery\Schema\Console\SchemaCommand;
+use FlexCMS\Delivery\Schema\Contracts\VendorMigrationResolver;
 use FlexCMS\Sites\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Console\Events\CommandStarting;
@@ -47,6 +48,15 @@ final class DeliverySchemaServiceProvider extends ServiceProvider
         }
 
         $this->app->bind(InstallationMarkerReader::class, StoredInstallationMarkerReader::class);
+        $legacyTags = $config->get('corex-schema.legacy_resolver_tags', []);
+        if (! is_array($legacyTags)) {
+            $legacyTags = [];
+        }
+        $legacyTag = VendorMigrationResolver::class;
+        if (! in_array($legacyTag, $legacyTags, true)) {
+            $legacyTags[] = $legacyTag;
+            $config->set('corex-schema.legacy_resolver_tags', $legacyTags);
+        }
         SchemaExtensions::registerProviders($this->app, DeliverySchemaSets::class);
         if ($this->app->bound(ProfileRuntimeContext::class)) {
             $basePath = $this->app->basePath();

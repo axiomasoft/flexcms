@@ -8,6 +8,8 @@ use Rector\Config\RectorConfig;
 return static function (RectorConfig $rectorConfig): void {
     $rectorConfig->paths([
         __DIR__.'/app',
+        __DIR__.'/core/core/src/Modules',
+        __DIR__.'/core/schema/src',
         __DIR__.'/installer/src',
         __DIR__.'/packages/chat/src',
         __DIR__.'/packages/chat/blocks',
@@ -31,6 +33,7 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/bench/src',
         __DIR__.'/tests/Arch',
         __DIR__.'/tests/Feature/Filament',
+        __DIR__.'/tests/Feature/Modules',
         __DIR__.'/tests/Feature/Performance',
         __DIR__.'/tests/Feature/Templates',
         __DIR__.'/tests/Unit',

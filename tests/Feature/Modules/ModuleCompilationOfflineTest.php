@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules;
+
+use Closure;
+use CoreX\Modules\Compiler\CompiledRegistryStore;
+use CoreX\Modules\Compiler\ModuleCompiler;
+use CoreX\Modules\Data\CompiledModules;
+use CoreX\Modules\Data\ModuleDescriptor;
+use CoreX\Modules\Enums\DiscoverySource;
+use Illuminate\Container\Container;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Packman\Context\Contracts\ContextScopeInterface;
+use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
+use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;
+use Packman\Modules\Internal\Gate\TaggedModuleActivationGate;
+use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use Symfony\Component\Process\Process;
+
+final class ModuleCompilationOfflineTest extends TestCase
+{
+    public function test_artisan_compiles_offline_with_zero_closures_and_matches_golden_vector(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $manifestPath = $root.'/bootstrap/cache/flex-modules.php';
+
+        $process = new Process(
+            [PHP_BINARY, $root.'/artisan', 'flex:modules:compile'],
+            $root,
+            ['DB_CONNECTION' => 'nonexistent'],
+        );
+        $process->run();
+
+        self::assertTrue(
+            $process->isSuccessful(),
+            'Offline flex:modules:compile failed: '.$process->getOutput().$process->getErrorOutput(),
+        );
+        self::assertFileExists($manifestPath);
+
+        $raw = require $manifestPath;
+        self::assertIsArray($raw);
+        self::assertSame(2, $raw['schemaVersion']);
+        self::assertFalse($raw['containsClosures']);
+        self::assertSame(['core', 'official', 'studio', 'marketplace'], $raw['discoveryOrder']);
+        self::assertSame(0, $this->countClosures($raw));
+
+        $loaded = (new CompiledRegistryStore($manifestPath))->load();
+        self::assertSame(CompiledModules::SCHEMA_VERSION, $loaded->schemaVersion);
+        self::assertFalse($loaded->containsClosures);
+    }
+
+    public function test_golden_vector_module_compiles_and_persists_without_closures(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $vector = json_decode(
+            (string) file_get_contents($root.'/plan/platform-architecture/target/golden-vectors/module-manifest.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+        self::assertIsArray($vector);
+        $expected = $vector['compiledRegistry'];
+        self::assertIsArray($expected);
+
+        $descriptor = ModuleDescriptor::fromArray($expected['modules'][0]);
+        $compiled = (new ModuleCompiler)->compile([
+            new ModuleDescriptor(name: 'corex/core', class: 'CoreX\\CoreModule', source: DiscoverySource::Core, version: '2.0.0'),
+            new ModuleDescriptor(name: 'corex/operations', class: 'CoreX\\Operations\\OperationsModule', source: DiscoverySource::Core, version: '2.0.0'),
+            new ModuleDescriptor(name: 'flexcms/site', class: 'Fake\\Sites\\SitesModule', source: DiscoverySource::Official, version: '2.0.0'),
+            $descriptor,
+        ]);
+
+        $tmpFile = sys_get_temp_dir().'/flex-modules-'.bin2hex(random_bytes(6)).'.php';
+        try {
+            $store = new CompiledRegistryStore($tmpFile);
+            $store->write($compiled);
+
+            $loaded = $store->load();
+            self::assertSame(2, $loaded->schemaVersion);
+            self::assertFalse($loaded->containsClosures);
+            self::assertSame($expected['discoveryOrder'], $loaded->discoveryOrder);
+            self::assertSame(0, $this->countClosures($loaded->toArray()));
+            self::assertSame('flexcms/forms', $loaded->blockTable['core.contact-form']);
+            self::assertSame('flexcms/forms', $loaded->permissionTable['forms.manage']);
+        } finally {
+            if (is_file($tmpFile)) {
+                unlink($tmpFile);
+            }
+        }
+    }
+
+    public function test_module_activation_gate_is_fail_closed_and_accepts_no_user_parameter(): void
+    {
+        $method = new ReflectionMethod(ModuleActivationGate::class, 'check');
+        $params = $method->getParameters();
+        self::assertCount(3, $params);
+        self::assertSame('ctx', $params[0]->getName());
+        self::assertSame('module', $params[1]->getName());
+        self::assertSame('edition', $params[2]->getName());
+
+        $scope = new class implements ContextScopeInterface
+        {
+            public function id(): string
+            {
+                return 'acc-1';
+            }
+        };
+
+        $previous = Container::getInstance();
+        $app = new Application(dirname(__DIR__, 3));
+        try {
+            $gate = new TaggedModuleActivationGate($app);
+            $unconfigured = $gate->check($scope, 'flexcms/forms', 'standard');
+            self::assertFalse($unconfigured->allowed);
+            self::assertSame('activation_gate_unconfigured', $unconfigured->reason);
+
+            $allowGate = new class implements ModuleActivationGate
+            {
+                public function check(ContextScopeInterface $ctx, string $module, string $edition): ModuleActivationDecision
+                {
+                    return ModuleActivationDecision::allow();
+                }
+            };
+            $denyGate = new class implements ModuleActivationGate
+            {
+                public function check(ContextScopeInterface $ctx, string $module, string $edition): ModuleActivationDecision
+                {
+                    return ModuleActivationDecision::deny('plan_limit_exceeded');
+                }
+            };
+            $app->instance('gate.allow', $allowGate);
+            $app->instance('gate.deny', $denyGate);
+            $app->tag(['gate.allow', 'gate.deny'], ModuleActivationGate::class);
+
+            $decision = $gate->check($scope, 'flexcms/forms', 'pro');
+            self::assertFalse($decision->allowed);
+            self::assertSame('plan_limit_exceeded', $decision->reason);
+        } finally {
+            Container::setInstance($previous);
+        }
+    }
+
+    private function countClosures(mixed $value): int
+    {
+        if ($value instanceof Closure) {
+            return 1;
+        }
+        if (! is_array($value)) {
+            return 0;
+        }
+        $count = 0;
+        foreach ($value as $item) {
+            $count += $this->countClosures($item);
+        }
+
+        return $count;
+    }
+
+    public function test_config_and_route_cache_succeed_without_database(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $env = ['DB_CONNECTION' => 'nonexistent'];
+
+        foreach ([
+            ['config:cache'],
+            ['route:cache'],
+            ['config:clear'],
+            ['route:clear'],
+        ] as $args) {
+            $process = new Process([PHP_BINARY, $root.'/artisan', ...$args], $root, $env);
+            $process->run();
+            self::assertTrue(
+                $process->isSuccessful(),
+                sprintf('artisan %s failed: %s%s', implode(' ', $args), $process->getOutput(), $process->getErrorOutput()),
+            );
+        }
+
+        self::assertTrue(interface_exists(Kernel::class));
+    }
+}
