@@ -47,7 +47,7 @@ final class SchemaGroupExecutorTest extends TestCase
         $calls = [];
 
         $migrator = $this->makeRecordingMigrator($sets, $calls);
-        $db = $this->createStub(DatabaseManager::class);
+        $db = self::createStub(DatabaseManager::class);
         $executor = new SchemaGroupExecutor(
             db: $db,
             migrator: $migrator,
@@ -66,6 +66,7 @@ final class SchemaGroupExecutorTest extends TestCase
         self::assertSame(['ids' => ['packman/modules:tenant'], 'connection' => 'pgsql'], $calls[1]);
         self::assertSame(['mig:azguard/core:central', 'mig:packman/modules:tenant'], $applied);
 
+        /** @var list<array{ids: list<string>, connection: ?string}> $calls */
         $calls = [];
         $appliedAll = $executor->executeSetsByScope(
             $sets,
@@ -104,11 +105,10 @@ final class SchemaGroupExecutorTest extends TestCase
         /** @var list<array{ids: list<string>, connection: ?string}> $calls */
         $calls = [];
 
-        $migrator = new class($sets, $calls) implements SchemaMigrator
+        $migrator = new class($calls) implements SchemaMigrator
         {
             /** @param list<array{ids: list<string>, connection: ?string}> $calls */
             public function __construct(
-                private readonly SchemaSets $sets,
                 private array &$calls,
             ) {}
 
@@ -133,7 +133,7 @@ final class SchemaGroupExecutorTest extends TestCase
             }
         };
 
-        $db = $this->createStub(DatabaseManager::class);
+        $db = self::createStub(DatabaseManager::class);
         $executor = new SchemaGroupExecutor(
             db: $db,
             migrator: $migrator,

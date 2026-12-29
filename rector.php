@@ -34,6 +34,8 @@ return static function (RectorConfig $rectorConfig): void {
         __DIR__.'/tests/Arch',
         __DIR__.'/tests/Feature/Filament',
         __DIR__.'/tests/Feature/Modules',
+        __DIR__.'/tests/Feature/Schema/SchemaGroupExecutorTest.php',
+        __DIR__.'/tests/Feature/Schema/TransactionalDdlRollbackTest.php',
         __DIR__.'/tests/Feature/Performance',
         __DIR__.'/tests/Feature/Templates',
         __DIR__.'/tests/Unit',

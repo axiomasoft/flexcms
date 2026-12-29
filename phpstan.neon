@@ -42,6 +42,8 @@ parameters:
         - tests/Arch
         - tests/Feature/Filament
         - tests/Feature/Modules
+        - tests/Feature/Schema/SchemaGroupExecutorTest.php
+        - tests/Feature/Schema/TransactionalDdlRollbackTest.php
         - tests/Feature/Performance
         - tests/Feature/Templates
         - tests/Unit

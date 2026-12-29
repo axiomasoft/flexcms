@@ -79,7 +79,7 @@ final class TransactionalDdlRollbackTest extends TestCase
         try {
             $manager->enableWithMigration(
                 module: 'flexcms/demo',
-                migrationRunner: static function (Connection $c): void {
+                migrationRunner: static function (Connection $c): never {
                     $c->statement('CREATE TABLE demo_partial_table (id bigint PRIMARY KEY)');
                     throw new RuntimeException('Simulated migration failure mid-DDL');
                 },
