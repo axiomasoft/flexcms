@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Http\Middleware;
+namespace FlexCMS\Panels\Http\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;

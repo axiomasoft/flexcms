@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate\SiteBundle;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Enums\AssetVisibility;
-use CoreX\Settings\CascadeSettingsStore;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
@@ -24,7 +18,13 @@ use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\RevisionRequest;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Enums\AssetVisibility;
 use FlexCMS\Forms\FormsRepository;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Settings\CascadeSettingsStore;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;

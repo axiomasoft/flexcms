@@ -12,7 +12,7 @@ use Packman\Errors\Data\ProblemDefinition;
 use Packman\Errors\Enums\ErrorCategory;
 
 /**
- * Registers RFC 9457 problem definitions for all `vaulter/core` error codes.
+ * Registers RFC 9457 problem definitions for all `axiomasoft/vaulter-core` error codes.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class VaulterProblemDefinitions implements ProblemDefinitionProvider

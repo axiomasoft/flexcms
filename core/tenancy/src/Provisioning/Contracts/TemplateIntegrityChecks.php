@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Contracts;
+namespace FlexCMS\Tenancy\Provisioning\Contracts;
 
-use CoreX\Tenancy\Provisioning\Data\TemplateAccountView;
+use FlexCMS\Tenancy\Provisioning\Data\TemplateAccountView;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

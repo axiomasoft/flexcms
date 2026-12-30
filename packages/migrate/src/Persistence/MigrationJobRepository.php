@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate\Persistence;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Data\MigrationJob;
 use FlexCMS\Migrate\Exceptions\MigrateException;

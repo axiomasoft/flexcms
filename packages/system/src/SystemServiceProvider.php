@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\System;
 
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Setup\Contracts\InstallationStore;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use FlexCMS\System\Control\IndependentControlStore;

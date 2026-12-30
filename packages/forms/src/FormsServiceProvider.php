@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
-use CoreX\Webhooks\Contracts\WebhookHttpTransport;
-use CoreX\Webhooks\Contracts\WebhookSigner;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
 use FlexCMS\Forms\Http\ContactFormController;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Forms\Retention\RetentionPruner;
+use FlexCMS\Foundation\Messaging\Contracts\Outbox;
+use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\PublicBlockPresenterRegistry;
+use FlexCMS\Webhooks\Contracts\WebhookHttpTransport;
+use FlexCMS\Webhooks\Contracts\WebhookSigner;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;

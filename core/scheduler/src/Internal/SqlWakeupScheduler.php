@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler\Internal;
+namespace FlexCMS\Scheduler\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Scheduling\Contracts\WakeupScheduleHint;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\CancelResult;
-use CoreX\Scheduling\Data\ScheduleResult;
-use CoreX\Scheduling\Data\WakeupIdentity;
-use CoreX\Scheduling\Data\WakeupRequest;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduleHint;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
+use FlexCMS\Foundation\Scheduling\Data\CancelResult;
+use FlexCMS\Foundation\Scheduling\Data\ScheduleResult;
+use FlexCMS\Foundation\Scheduling\Data\WakeupIdentity;
+use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
@@ -54,7 +54,7 @@ final readonly class SqlWakeupScheduler implements WakeupScheduler
     private function store(Connection $db, TenantContext $context, WakeupRequest $request): ScheduleResult
     {
         $definition = $this->handlers->definition($request->kind);
-        ReferenceWrites::enlist(connection: $db, scope: $request->scope, producer: 'corex/scheduler', kind: 'wakeup', witness: ['handler' => $request->kind, 'version' => $request->handlerVersion]);
+        ReferenceWrites::enlist(connection: $db, scope: $request->scope, producer: 'flexcms/scheduler', kind: 'wakeup', witness: ['handler' => $request->kind, 'version' => $request->handlerVersion]);
         $data = WakeupInput::payload($request->payload);
         $digest = $this->input->digest(request: $request, data: $data);
         $identity = WakeupInput::identity(db: $db, scope: $request->scope, kind: $request->kind, key: $request->requestKey);

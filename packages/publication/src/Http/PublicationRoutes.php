@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Http\V1\ReadPage;

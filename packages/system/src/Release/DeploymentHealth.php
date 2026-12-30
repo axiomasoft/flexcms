@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Release;
 
-use CoreX\Context\Contracts\PhysicalBindingVerifier;
-use CoreX\Context\Contracts\ScopeAuthority;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Schema\Data\SchemaComposition;
-use CoreX\Schema\Data\SchemaDiff;
+use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use FlexCMS\Foundation\Context\Contracts\ScopeAuthority;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Schema\Data\SchemaComposition;
+use FlexCMS\Schema\Data\SchemaDiff;
 use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
 use FlexCMS\Setup\Fpm;
 use FlexCMS\Setup\InstallIntent;

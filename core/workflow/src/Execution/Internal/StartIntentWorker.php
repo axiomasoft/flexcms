@@ -2,38 +2,38 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace FlexCMS\Workflow\Execution\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Data\StoredWorkProof;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Workflow\Contracts\EngineAdapter;
-use CoreX\Workflow\Data\EngineEffectRef;
-use CoreX\Workflow\Data\EngineProvider;
-use CoreX\Workflow\Data\StartResult;
-use CoreX\Workflow\Data\TriggerRequest;
-use CoreX\Workflow\Enums\StartOutcome;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
+use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Context\Data\AdmissionTicket;
+use FlexCMS\Foundation\Context\Data\AttemptEvidence;
+use FlexCMS\Foundation\Context\Data\ProviderAttempt;
+use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
+use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
+use FlexCMS\Foundation\Context\Data\ProviderObservation;
+use FlexCMS\Foundation\Context\Data\StoredWorkProof;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Workflow\Contracts\EngineAdapter;
+use FlexCMS\Workflow\Data\EngineEffectRef;
+use FlexCMS\Workflow\Data\EngineProvider;
+use FlexCMS\Workflow\Data\StartResult;
+use FlexCMS\Workflow\Data\TriggerRequest;
+use FlexCMS\Workflow\Enums\StartOutcome;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
@@ -130,7 +130,7 @@ final readonly class StartIntentWorker
                     effect: $effect, ownerRef: $id, claimToken: Value::text(Value::field(row: $row, name: 'claim_token')), attempt: Value::integer(Value::field(row: $row, name: 'attempt')),
                     deadline: new DateTimeImmutable(Value::text(Value::field(row: $row, name: 'lease_until')), new DateTimeZone('UTC')), digest: $digest,
                     singleInstanceReference: true,
-                ), producer: 'corex/workflow', ledger: $this->effects);
+                ), producer: 'flexcms/workflow', ledger: $this->effects);
 
                 if (! $this->intents->compareAndSet(db: $db, scope: $scope, row: $row, expectedState: 'claimed', changes: ['state' => 'sending', 'provider_ticket' => $ticket->id])) {
                     return;

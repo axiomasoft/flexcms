@@ -12,7 +12,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/subscriptions`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-subscriptions`.
  */
 #[Api(since: '0.1')]
 final readonly class SubscriptionsOptions implements OptionsFactory

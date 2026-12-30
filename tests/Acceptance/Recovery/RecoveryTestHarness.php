@@ -54,24 +54,24 @@ use Commerz\Shipping\Zones\Data\ZoneMember;
 use Commerz\Stores\Data\ChannelId;
 use Commerz\Stores\Data\CreateChannel;
 use Commerz\Stores\Data\CreateStore;
-use CoreX\Context\Contracts\ControlStoreIsolation;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\Laravel\DatabaseScopeControl;
-use CoreX\Context\Laravel\ScopeControlSchema;
-use CoreX\Context\Laravel\ScopeOptions;
-use CoreX\Context\ScopeDimension;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Media\Dam\SqlAssetManager;
-use CoreX\Media\Processing\GdDriver;
-use CoreX\Media\Revocation\RevokeAsset;
-use CoreX\Media\Revocation\TombstoneReplayer;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Media\Security\UploadSecurityInspector;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Dam\Dam\SqlAssetManager;
+use FlexCMS\Dam\Processing\GdDriver;
+use FlexCMS\Dam\Revocation\RevokeAsset;
+use FlexCMS\Dam\Revocation\TombstoneReplayer;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Dam\Security\UploadSecurityInspector;
+use FlexCMS\Foundation\Context\Contracts\ControlStoreIsolation;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\PhysicalBinding;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
+use FlexCMS\Foundation\Context\Laravel\ScopeControlSchema;
+use FlexCMS\Foundation\Context\Laravel\ScopeOptions;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Recovery\RestrictionJournal;
 use FlexCMS\Trust\Verify\CanonicalJson;
@@ -371,7 +371,7 @@ abstract class RecoveryTestHarness extends TestCase
             $root.'/packages/system/database/migrations/tenant',
             $root.'/packages/site/database/migrations',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations',
-            $root.'/core/media/database/migrations/tenant',
+            $root.'/core/dam/database/migrations/tenant',
             $root.'/packages/media/database/migrations',
             $root.'/extra/vendors/commerz/packages/core/database/migrations',
             $root.'/extra/vendors/commerz/packages/catalog/database/migrations',

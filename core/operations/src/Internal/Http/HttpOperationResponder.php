@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Internal\Http;
+namespace FlexCMS\Operations\Internal\Http;
 
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Data\AcceptedOperation;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Invocation\Data\AcceptedOperation;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Internal;
 

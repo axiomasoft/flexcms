@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Contracts;
+namespace FlexCMS\Search\Integration\Intl\Contracts;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Translation\Data\LocalizedText;
-use CoreX\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
-use CoreX\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Translation\Data\LocalizedText;
+use FlexCMS\Search\Integration\Intl\Projection\Data\LocalizedFieldBinding;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Schema;
 
-use CoreX\Schema\Analysis\SqlTokenLexer;
+use FlexCMS\Schema\Analysis\SqlTokenLexer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 

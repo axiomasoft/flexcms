@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Contracts;
+namespace FlexCMS\Tools\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

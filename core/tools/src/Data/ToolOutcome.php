@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Data;
+namespace FlexCMS\Tools\Data;
 
 use Packman\Attributes\Api;
 

@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Documents\CollectReferences;
@@ -19,6 +17,8 @@ use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Facades\DB;
 
 /**

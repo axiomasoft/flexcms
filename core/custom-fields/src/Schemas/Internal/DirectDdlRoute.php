@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace FlexCMS\CustomFields\Schemas\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\AccountConnectionResolver;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Data\DatabaseConnectionConfig;
-use CoreX\Data\Data\DataScope;
+use FlexCMS\Foundation\Context\Contracts\AccountConnectionResolver;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Data\DatabaseConnectionConfig;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use PDO;
@@ -26,10 +26,10 @@ final readonly class DirectDdlRoute
         $context = $this->current->assert(scope: $scope, connection: $db);
         $route = $this->routes?->resolve($context->account);
 
-        if (! $this->enabled || $db->getDriverName() !== 'pgsql' || $route === null || ($route->options['corex_fields_ddl_transport'] ?? '') !== 'direct-v1') {
+        if (! $this->enabled || $db->getDriverName() !== 'pgsql' || $route === null || ($route->options['flex_fields_ddl_transport'] ?? '') !== 'direct-v1') {
             throw new SchemaConflict('direct-ddl-route-unavailable');
         }
-        $namespace = $route->options['corex_fields_ddl_namespace'] ?? null;
+        $namespace = $route->options['flex_fields_ddl_namespace'] ?? null;
 
         if (! is_string($namespace) || preg_match('/\A[a-z_][a-z0-9_]{0,62}\z/D', $namespace) !== 1) {
             throw new SchemaConflict('direct-ddl-namespace-unavailable');

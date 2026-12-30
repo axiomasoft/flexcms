@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 final readonly class PageWorkspace
 {

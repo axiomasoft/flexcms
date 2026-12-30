@@ -10,7 +10,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/catalog`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-catalog`.
  */
 #[Api(since: '0.1')]
 final readonly class CatalogOptions implements OptionsFactory

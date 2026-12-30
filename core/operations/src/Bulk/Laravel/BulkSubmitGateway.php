@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace FlexCMS\Operations\Bulk\Laravel;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Bulk\Contracts\BulkTargetResolver;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Enums\OperationMode;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Internal\OperationInput;
-use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Bulk\Contracts\BulkTargetResolver;
+use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Definition\Enums\OperationMode;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Invocation\Contracts\ClientRequestContext;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Invocation\Internal\OperationInput;
+use FlexCMS\Operations\Invocation\Laravel\OperationContextResolver;
 use Illuminate\Contracts\Container\Container;
 use Packman\Attributes\Internal;
 

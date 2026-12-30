@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/import-export",
+    "package": "flexcms/import-export",
     "symbols": {
-        "CoreX\\ImportExport\\Contracts\\CancellationSignal": {
+        "FlexCMS\\ImportExport\\Contracts\\CancellationSignal": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -31,7 +31,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\ExportPublications": {
+        "FlexCMS\\ImportExport\\Contracts\\ExportPublications": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -52,7 +52,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -61,7 +61,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -70,7 +70,7 @@
                         },
                         {
                             "name": "manifest",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -88,7 +88,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\ImportExport\\Contracts\\ExportRunner": {
+        "FlexCMS\\ImportExport\\Contracts\\ExportRunner": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -109,7 +109,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -118,7 +118,7 @@
                         },
                         {
                             "name": "manifest",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -127,7 +127,7 @@
                         },
                         {
                             "name": "cursor",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -147,7 +147,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -165,7 +165,7 @@
                         },
                         {
                             "name": "draft",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -174,7 +174,7 @@
                         },
                         {
                             "name": "after",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -182,7 +182,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                    "return": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                     "doc": []
                 }
             },
@@ -192,7 +192,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\ExportSchemaWitness": {
+        "FlexCMS\\ImportExport\\Contracts\\ExportSchemaWitness": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -213,7 +213,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -231,7 +231,7 @@
                         },
                         {
                             "name": "roster",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -249,7 +249,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\ExportSource": {
+        "FlexCMS\\ImportExport\\Contracts\\ExportSource": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -270,7 +270,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -279,7 +279,7 @@
                         },
                         {
                             "name": "manifest",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -288,7 +288,7 @@
                         },
                         {
                             "name": "after",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -297,7 +297,7 @@
                         },
                         {
                             "name": "limits",
-                            "type": "CoreX\\ImportExport\\Data\\TransferLimits",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferLimits",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -305,7 +305,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\Export\\ExportPage",
+                    "return": "FlexCMS\\ImportExport\\Data\\Export\\ExportPage",
                     "doc": []
                 }
             },
@@ -315,7 +315,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\ImportExportFactory": {
+        "FlexCMS\\ImportExport\\Contracts\\ImportExportFactory": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -336,7 +336,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -345,7 +345,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -354,7 +354,7 @@
                         },
                         {
                             "name": "source",
-                            "type": "CoreX\\ImportExport\\Contracts\\ExportSource",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\ExportSource",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -363,7 +363,7 @@
                         },
                         {
                             "name": "manifest",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -372,7 +372,7 @@
                         },
                         {
                             "name": "cursor",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -381,7 +381,7 @@
                         },
                         {
                             "name": "cancellation",
-                            "type": "?CoreX\\ImportExport\\Contracts\\CancellationSignal",
+                            "type": "?FlexCMS\\ImportExport\\Contracts\\CancellationSignal",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -390,7 +390,7 @@
                         },
                         {
                             "name": "limits",
-                            "type": "?CoreX\\ImportExport\\Data\\TransferLimits",
+                            "type": "?FlexCMS\\ImportExport\\Data\\TransferLimits",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -398,7 +398,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\ExportSession",
+                    "return": "FlexCMS\\ImportExport\\Data\\ExportSession",
                     "doc": []
                 },
                 "openImport": {
@@ -410,7 +410,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -419,7 +419,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -428,7 +428,7 @@
                         },
                         {
                             "name": "source",
-                            "type": "CoreX\\ImportExport\\Contracts\\TransferSource",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\TransferSource",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -437,7 +437,7 @@
                         },
                         {
                             "name": "mapper",
-                            "type": "CoreX\\ImportExport\\Contracts\\RecordMapper",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\RecordMapper",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -446,7 +446,7 @@
                         },
                         {
                             "name": "target",
-                            "type": "CoreX\\ImportExport\\Contracts\\TransferSink",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\TransferSink",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -455,7 +455,7 @@
                         },
                         {
                             "name": "mapping",
-                            "type": "CoreX\\ImportExport\\Data\\MappingSnapshot",
+                            "type": "FlexCMS\\ImportExport\\Data\\MappingSnapshot",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -464,7 +464,7 @@
                         },
                         {
                             "name": "conflicts",
-                            "type": "CoreX\\ImportExport\\Data\\ConflictRule",
+                            "type": "FlexCMS\\ImportExport\\Data\\ConflictRule",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -482,7 +482,7 @@
                         },
                         {
                             "name": "cancellation",
-                            "type": "?CoreX\\ImportExport\\Contracts\\CancellationSignal",
+                            "type": "?FlexCMS\\ImportExport\\Contracts\\CancellationSignal",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -491,7 +491,7 @@
                         },
                         {
                             "name": "limits",
-                            "type": "?CoreX\\ImportExport\\Data\\TransferLimits",
+                            "type": "?FlexCMS\\ImportExport\\Data\\TransferLimits",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -499,7 +499,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\ImportSession",
+                    "return": "FlexCMS\\ImportExport\\Data\\ImportSession",
                     "doc": []
                 }
             },
@@ -509,7 +509,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\ImportExport\\Contracts\\RecordMapper": {
+        "FlexCMS\\ImportExport\\Contracts\\RecordMapper": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -530,7 +530,7 @@
                     "parameters": [
                         {
                             "name": "row",
-                            "type": "CoreX\\ImportExport\\Data\\SourceRow",
+                            "type": "FlexCMS\\ImportExport\\Data\\SourceRow",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -539,7 +539,7 @@
                         },
                         {
                             "name": "mapping",
-                            "type": "CoreX\\ImportExport\\Data\\MappingSnapshot",
+                            "type": "FlexCMS\\ImportExport\\Data\\MappingSnapshot",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -547,7 +547,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\MappingResult",
+                    "return": "FlexCMS\\ImportExport\\Data\\MappingResult",
                     "doc": []
                 }
             },
@@ -557,7 +557,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\TransferResultReader": {
+        "FlexCMS\\ImportExport\\Contracts\\TransferResultReader": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -578,7 +578,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -587,7 +587,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -625,7 +625,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -634,7 +634,7 @@
                         },
                         {
                             "name": "ref",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -652,7 +652,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\TransferRunner": {
+        "FlexCMS\\ImportExport\\Contracts\\TransferRunner": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -673,7 +673,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -682,7 +682,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -691,7 +691,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\ImportExport\\Data\\StepToken",
+                            "type": "FlexCMS\\ImportExport\\Data\\StepToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -699,7 +699,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\TransferReceipt",
+                    "return": "FlexCMS\\ImportExport\\Data\\TransferReceipt",
                     "doc": []
                 }
             },
@@ -709,7 +709,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\TransferSink": {
+        "FlexCMS\\ImportExport\\Contracts\\TransferSink": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -730,7 +730,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -739,7 +739,7 @@
                         },
                         {
                             "name": "record",
-                            "type": "CoreX\\ImportExport\\Data\\CanonicalRecord",
+                            "type": "FlexCMS\\ImportExport\\Data\\CanonicalRecord",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -748,7 +748,7 @@
                         },
                         {
                             "name": "rule",
-                            "type": "CoreX\\ImportExport\\Data\\ConflictRule",
+                            "type": "FlexCMS\\ImportExport\\Data\\ConflictRule",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -757,7 +757,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\Data\\Data\\WriteToken",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\WriteToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -765,7 +765,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\TargetResult",
+                    "return": "FlexCMS\\ImportExport\\Data\\TargetResult",
                     "doc": []
                 },
                 "lookup": {
@@ -777,7 +777,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -786,7 +786,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\Data\\Data\\WriteToken",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\WriteToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -794,7 +794,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\TargetResult",
+                    "return": "FlexCMS\\ImportExport\\Data\\TargetResult",
                     "doc": []
                 },
                 "preview": {
@@ -806,7 +806,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -815,7 +815,7 @@
                         },
                         {
                             "name": "record",
-                            "type": "CoreX\\ImportExport\\Data\\CanonicalRecord",
+                            "type": "FlexCMS\\ImportExport\\Data\\CanonicalRecord",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -824,7 +824,7 @@
                         },
                         {
                             "name": "rule",
-                            "type": "CoreX\\ImportExport\\Data\\ConflictRule",
+                            "type": "FlexCMS\\ImportExport\\Data\\ConflictRule",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -832,7 +832,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\ImportDecision",
+                    "return": "FlexCMS\\ImportExport\\Data\\ImportDecision",
                     "doc": []
                 }
             },
@@ -842,7 +842,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Contracts\\TransferSource": {
+        "FlexCMS\\ImportExport\\Contracts\\TransferSource": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -863,7 +863,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -871,7 +871,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\SourceManifest",
+                    "return": "FlexCMS\\ImportExport\\Data\\SourceManifest",
                     "doc": []
                 },
                 "read": {
@@ -883,7 +883,7 @@
                     "parameters": [
                         {
                             "name": "source",
-                            "type": "CoreX\\ImportExport\\Data\\SourceManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\SourceManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -892,7 +892,7 @@
                         },
                         {
                             "name": "after",
-                            "type": "CoreX\\ImportExport\\Data\\SourceCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\SourceCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -901,7 +901,7 @@
                         },
                         {
                             "name": "limits",
-                            "type": "CoreX\\ImportExport\\Data\\TransferLimits",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferLimits",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -909,7 +909,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\ImportExport\\Data\\RowBatch",
+                    "return": "FlexCMS\\ImportExport\\Data\\RowBatch",
                     "doc": []
                 }
             },
@@ -919,7 +919,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\ImportExport\\Data\\CanonicalRecord": {
+        "FlexCMS\\ImportExport\\Data\\CanonicalRecord": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1011,7 +1011,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\ConflictRule": {
+        "FlexCMS\\ImportExport\\Data\\ConflictRule": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1049,7 +1049,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\ExportSession": {
+        "FlexCMS\\ImportExport\\Data\\ExportSession": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1070,7 +1070,7 @@
                     "parameters": [
                         {
                             "name": "runner",
-                            "type": "CoreX\\ImportExport\\Contracts\\ExportRunner",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\ExportRunner",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1079,7 +1079,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1088,7 +1088,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\ImportExport\\Data\\StepToken",
+                            "type": "FlexCMS\\ImportExport\\Data\\StepToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1097,7 +1097,7 @@
                         },
                         {
                             "name": "results",
-                            "type": "CoreX\\ImportExport\\Contracts\\TransferResultReader",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\TransferResultReader",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1106,7 +1106,7 @@
                         },
                         {
                             "name": "cancellation",
-                            "type": "CoreX\\ImportExport\\Contracts\\CancellationSignal",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\CancellationSignal",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1115,7 +1115,7 @@
                         },
                         {
                             "name": "manifest",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportManifest",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1124,7 +1124,7 @@
                         },
                         {
                             "name": "cursor",
-                            "type": "CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1141,7 +1141,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\Export\\ExportCursor": {
+        "FlexCMS\\ImportExport\\Data\\Export\\ExportCursor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1197,7 +1197,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\Export\\ExportManifest": {
+        "FlexCMS\\ImportExport\\Data\\Export\\ExportManifest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1254,7 +1254,7 @@
                         },
                         {
                             "name": "roster",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1280,7 +1280,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\Export\\ExportPage": {
+        "FlexCMS\\ImportExport\\Data\\Export\\ExportPage": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1310,7 +1310,7 @@
                         },
                         {
                             "name": "next",
-                            "type": "?CoreX\\ImportExport\\Data\\Export\\ExportCursor",
+                            "type": "?FlexCMS\\ImportExport\\Data\\Export\\ExportCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1336,7 +1336,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\Export\\ExportPart": {
+        "FlexCMS\\ImportExport\\Data\\Export\\ExportPart": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1410,7 +1410,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\ImportDecision": {
+        "FlexCMS\\ImportExport\\Data\\ImportDecision": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1457,7 +1457,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\ImportSession": {
+        "FlexCMS\\ImportExport\\Data\\ImportSession": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1478,7 +1478,7 @@
                     "parameters": [
                         {
                             "name": "runner",
-                            "type": "CoreX\\ImportExport\\Contracts\\TransferRunner",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\TransferRunner",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1487,7 +1487,7 @@
                         },
                         {
                             "name": "transfer",
-                            "type": "CoreX\\ImportExport\\Data\\TransferRef",
+                            "type": "FlexCMS\\ImportExport\\Data\\TransferRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1496,7 +1496,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\ImportExport\\Data\\StepToken",
+                            "type": "FlexCMS\\ImportExport\\Data\\StepToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1505,7 +1505,7 @@
                         },
                         {
                             "name": "results",
-                            "type": "CoreX\\ImportExport\\Contracts\\TransferResultReader",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\TransferResultReader",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1514,7 +1514,7 @@
                         },
                         {
                             "name": "cancellation",
-                            "type": "CoreX\\ImportExport\\Contracts\\CancellationSignal",
+                            "type": "FlexCMS\\ImportExport\\Contracts\\CancellationSignal",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1531,7 +1531,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\MappingResult": {
+        "FlexCMS\\ImportExport\\Data\\MappingResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1561,7 +1561,7 @@
                         },
                         {
                             "name": "record",
-                            "type": "?CoreX\\ImportExport\\Data\\CanonicalRecord",
+                            "type": "?FlexCMS\\ImportExport\\Data\\CanonicalRecord",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1596,7 +1596,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\MappingSnapshot": {
+        "FlexCMS\\ImportExport\\Data\\MappingSnapshot": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1661,7 +1661,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\RowBatch": {
+        "FlexCMS\\ImportExport\\Data\\RowBatch": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1691,7 +1691,7 @@
                         },
                         {
                             "name": "next",
-                            "type": "CoreX\\ImportExport\\Data\\SourceCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\SourceCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1717,7 +1717,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\SourceCursor": {
+        "FlexCMS\\ImportExport\\Data\\SourceCursor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1773,7 +1773,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\SourceManifest": {
+        "FlexCMS\\ImportExport\\Data\\SourceManifest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1892,7 +1892,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\SourceRow": {
+        "FlexCMS\\ImportExport\\Data\\SourceRow": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1948,7 +1948,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\StepToken": {
+        "FlexCMS\\ImportExport\\Data\\StepToken": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2040,7 +2040,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\TargetResult": {
+        "FlexCMS\\ImportExport\\Data\\TargetResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2070,7 +2070,7 @@
                         },
                         {
                             "name": "target",
-                            "type": "?CoreX\\Data\\Data\\RecordRef",
+                            "type": "?FlexCMS\\Foundation\\Data\\Data\\RecordRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2114,7 +2114,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\TransferLimits": {
+        "FlexCMS\\ImportExport\\Data\\TransferLimits": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2215,7 +2215,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\TransferReceipt": {
+        "FlexCMS\\ImportExport\\Data\\TransferReceipt": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2245,7 +2245,7 @@
                         },
                         {
                             "name": "cursor",
-                            "type": "CoreX\\ImportExport\\Data\\SourceCursor",
+                            "type": "FlexCMS\\ImportExport\\Data\\SourceCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2298,7 +2298,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\TransferRef": {
+        "FlexCMS\\ImportExport\\Data\\TransferRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2336,7 +2336,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Data\\Validation": {
+        "FlexCMS\\ImportExport\\Data\\Validation": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2509,7 +2509,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\ImportExport\\Exceptions\\ExportUnavailable": {
+        "FlexCMS\\ImportExport\\Exceptions\\ExportUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2528,7 +2528,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Exceptions\\ImportUnavailable": {
+        "FlexCMS\\ImportExport\\Exceptions\\ImportUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2547,7 +2547,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\Exceptions\\SessionUnavailable": {
+        "FlexCMS\\ImportExport\\Exceptions\\SessionUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2566,7 +2566,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\ImportExport\\ImportExportServiceProvider": {
+        "FlexCMS\\ImportExport\\ImportExportServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

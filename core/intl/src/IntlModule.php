@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl;
+namespace FlexCMS\Intl;
 
-use CoreX\Intl\Internal\IntlSchemaSets;
+use FlexCMS\Intl\Internal\IntlSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -21,7 +21,7 @@ final class IntlModule extends ModuleDefinition implements WithSchema
     #[Override]
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make('corex/intl')
+        return ModuleManifest::make('flexcms/intl')
             ->title('Internationalization')
             ->description('Typed locale, money/rate snapshots, and offline geography reference utilities.')
             ->tablePrefix($this->tablePrefix());

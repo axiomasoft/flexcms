@@ -6,8 +6,6 @@ namespace Tests\Feature\Filament;
 
 use App\Providers\Filament\AdminPanelProvider;
 use AzGuard\Filament\AzGuardPlugin;
-use CoreX\Panels\Data\PanelContribution;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\FilamentManager;
 use Filament\Panel;
 use Filament\PanelRegistry;
@@ -16,6 +14,8 @@ use FlexCMS\Content\Filament\ContentPanelContribution;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
 use FlexCMS\Media\Filament\MediaPanelContribution;
+use FlexCMS\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\System\Filament\SystemPanelContribution;

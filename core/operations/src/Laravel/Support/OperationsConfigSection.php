@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel\Support;
+namespace FlexCMS\Operations\Laravel\Support;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\ConfigReportSectionInterface;

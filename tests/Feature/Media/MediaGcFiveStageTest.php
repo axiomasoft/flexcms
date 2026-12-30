@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Gc\CompositeDeletionBlocker;
-use CoreX\Media\Gc\FiveStageGarbageCollector;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Gc\CompositeDeletionBlocker;
+use FlexCMS\Dam\Gc\FiveStageGarbageCollector;
 use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
 use FlexCMS\Media\Usage\PlacementRepository;
 use Psr\Clock\ClockInterface;

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup\Schema;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaComposition;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Exceptions\SchemaException;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Execution\PlanSchema;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaComposition;
+use FlexCMS\Schema\Data\SchemaPolicy;
+use FlexCMS\Schema\Exceptions\SchemaException;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Schema\Execution\ApplySchema;
+use FlexCMS\Schema\Execution\CompareSchema;
+use FlexCMS\Schema\Execution\PlanSchema;
 use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
@@ -422,7 +422,7 @@ final class SetupSchemaCommand extends Command
             }
             $deps = is_array($spec['prerequisiteSets'] ?? null) ? $spec['prerequisiteSets'] : [];
             if (($spec['scope'] ?? null) === 'tenant' && ($spec['lifecycle'] ?? null) === 'module') {
-                $deps[] = 'packman/modules:tenant';
+                $deps[] = 'axiomasoft/packman-modules:tenant';
             }
             foreach ($deps as $depId) {
                 if (is_string($depId) && ! isset($seen[$depId])) {

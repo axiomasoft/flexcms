@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Exceptions\PickupDomainException;
 use Examples\PickupDemo\Internal\PointRows;
+use FlexCMS\Access\GuestPrincipal;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

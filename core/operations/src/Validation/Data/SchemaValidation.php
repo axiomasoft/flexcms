@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Validation\Data;
+namespace FlexCMS\Operations\Validation\Data;
 
 use Packman\Attributes\Api;
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Search;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Search\Data\ScopedSearchDocument;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Search\Data\ScopedSearchDocument;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;

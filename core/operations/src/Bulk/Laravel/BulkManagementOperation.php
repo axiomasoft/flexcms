@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace FlexCMS\Operations\Bulk\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use CoreX\Operations\Bulk\Enums\BulkOperationStatus;
-use CoreX\Operations\Bulk\Internal\BulkFailureLimit;
-use CoreX\Operations\Bulk\Internal\BulkOperations;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Data\StoredOperationOutcome;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Contracts\OperationAcceptance;
-use CoreX\Operations\Invocation\Data\AcceptedOperation;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use FlexCMS\Operations\Bulk\Enums\BulkOperationStatus;
+use FlexCMS\Operations\Bulk\Internal\BulkFailureLimit;
+use FlexCMS\Operations\Bulk\Internal\BulkOperations;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
+use FlexCMS\Operations\Invocation\Contracts\ClientRequestContext;
+use FlexCMS\Operations\Invocation\Contracts\OperationAcceptance;
+use FlexCMS\Operations\Invocation\Data\AcceptedOperation;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Internal;

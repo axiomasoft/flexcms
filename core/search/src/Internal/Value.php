@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal;
+namespace FlexCMS\Search\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

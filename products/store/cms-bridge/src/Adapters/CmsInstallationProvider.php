@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge\Adapters;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use FlexCMS\Trust\Verify\CanonicalJson;
 use FlexStore\Core\Contracts\StoreInstallationProvider;

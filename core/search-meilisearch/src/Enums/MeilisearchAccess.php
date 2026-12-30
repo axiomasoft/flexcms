@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Enums;
+namespace FlexCMS\SearchMeilisearch\Enums;
 
 use Packman\Attributes\Api;
 

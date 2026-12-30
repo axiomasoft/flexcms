@@ -40,7 +40,7 @@ final readonly class B2bPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.b2b.commerce',
-            owningModule: 'commerz/b2b',
+            owningModule: 'axiomasoft/commerz-b2b',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'B2B Commerce',

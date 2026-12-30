@@ -10,7 +10,7 @@ Every table prefix has exactly **one** writer package (enforced by `tests/Arch/T
 
 | Prefix | Owner Package | Scope |
 |---|---|---|
-| `mod_`, `sys_`, `corex_scope_` | `core/core` (`packman/modules`, `system` control) | Dedicated(`control`) / Central / Tenant |
+| `mod_`, `sys_`, `scp_` | `core/core` (`axiomasoft/packman-modules`, `system` control) | Dedicated(`control`) / Central / Tenant |
 | `azg_` | `extra/vendors/azguard` | Central / Tenant |
 | `tenant_pg_` | `extra/vendors/tenant` | Central |
 | `v_` | `extra/vendors/vaulter` | Tenant |
@@ -29,7 +29,7 @@ Every table prefix has exactly **one** writer package (enforced by `tests/Arch/T
 | `cht_`, `chatom_` | `products/chat` / `extra/vendors/chatom` | Tenant |
 
 ### `SchemaGroupExecutor` Scope Ordering
-Migrations are never loaded via `loadMigrationsFrom()` and never executed in web requests. `CoreX\Schema\Execution\SchemaGroupExecutor` applies schema sets strictly in order:
+Migrations are never loaded via `loadMigrationsFrom()` and never executed in web requests. `FlexCMS\Schema\Execution\SchemaGroupExecutor` applies schema sets strictly in order:
 1. `Dedicated('control')`
 2. `Central`
 3. `Tenant`
@@ -108,7 +108,7 @@ All API, Operations, and MCP errors serialize as `application/problem+json` with
 
 | Vendor | Tracking Item | Host Fallback / Status |
 |---|---|---|
-| `packman` | Universal compile-time discovery facets, PG schema engine promotion, `AiContextContributor` SPI | Active host implementation in `core/core/src/Modules` & `core/schema` |
+| `packman` | Universal compile-time discovery facets, PG schema engine promotion, `AiContextContributor` SPI | Active host implementation in `core/foundation/src/Modules` & `core/schema` |
 | `azguard` | Configurable `azguard.schema.scope` (`central \| tenant`) on `AzGuardSchemaSets` / `AuditSchemaSets` | Active host fallback in `SchemaGroupExecutor` (separate scope runs) |
-| `vaulter` | Align `MediaModule` scan config key (`vaulter-media.scan.scanner` instead of `vaulter-drive.scan.scanner`) | Active explicit DI bridge in `core/media/src/MediaServiceProvider.php` |
+| `vaulter` | Align `MediaModule` scan config key (`vaulter-media.scan.scanner` instead of `vaulter-drive.scan.scanner`) | Active explicit DI bridge in `core/dam/src/MediaServiceProvider.php` |
 | `commerz` | `cmz_checkout_offers` composite FK, prune index, immutability trigger | **Synced & active** in `extra/vendors/commerz` |

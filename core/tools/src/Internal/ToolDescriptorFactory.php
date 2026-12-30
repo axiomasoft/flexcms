@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Validation\Laravel\JsonObjectFactory;
-use CoreX\Tools\Data\ToolDescriptor;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Operations\Validation\Laravel\JsonObjectFactory;
+use FlexCMS\Tools\Data\ToolDescriptor;
 use LogicException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;

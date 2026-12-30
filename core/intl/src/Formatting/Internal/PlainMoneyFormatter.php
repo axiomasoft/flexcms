@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Formatting\Internal;
+namespace FlexCMS\Intl\Formatting\Internal;
 
 use Brick\Money\Money;
-use CoreX\Intl\Formatting\Contracts\MoneyFormatter;
-use CoreX\Intl\Formatting\Data\FormatPolicy;
-use CoreX\Intl\Formatting\Data\FormattedMoney;
-use CoreX\Intl\Formatting\Exceptions\UnsupportedFormattingException;
-use CoreX\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Formatting\Contracts\MoneyFormatter;
+use FlexCMS\Intl\Formatting\Data\FormatPolicy;
+use FlexCMS\Intl\Formatting\Data\FormattedMoney;
+use FlexCMS\Intl\Formatting\Exceptions\UnsupportedFormattingException;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
 use Locale;
 use NumberFormatter;
 use Override;

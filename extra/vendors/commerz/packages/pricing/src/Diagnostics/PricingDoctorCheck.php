@@ -20,7 +20,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/pricing` configuration, tax calculator contribution, and `tax` quote stage.
+ * Verifies `axiomasoft/commerz-pricing` configuration, tax calculator contribution, and `tax` quote stage.
  */
 #[Api(since: '0.1')]
 final readonly class PricingDoctorCheck implements DoctorCheck

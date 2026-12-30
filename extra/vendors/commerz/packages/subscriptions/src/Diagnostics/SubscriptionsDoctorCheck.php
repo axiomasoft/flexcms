@@ -16,7 +16,7 @@ use Packman\Doctor\Data\DoctorFinding;
 use Throwable;
 
 /**
- * Verifies `commerz/subscriptions` configuration health.
+ * Verifies `axiomasoft/commerz-subscriptions` configuration health.
  */
 #[Api(since: '0.1')]
 final readonly class SubscriptionsDoctorCheck implements DoctorCheck

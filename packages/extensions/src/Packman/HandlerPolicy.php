@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Packman;
 
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\ScopePrincipal;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Data\ModuleRef;
 use FlexCMS\Extensions\Exceptions\ExtensionException;
 use FlexCMS\Extensions\ExtensionsModule;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Data\ScopePrincipal;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Data\WorkspaceRef;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
 use Packman\Context\Contracts\ContextScopeInterface;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;
 use Packman\Modules\Data\Lifecycle\ModuleActivationDecision;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal\Commands;
+namespace FlexCMS\Operations\Bulk\Internal\Commands;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Exceptions\CentralContextException;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Operations\Bulk\Internal\BulkWorker;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Context\Exceptions\CentralContextException;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Operations\Bulk\Internal\BulkWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

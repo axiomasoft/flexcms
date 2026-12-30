@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler\Internal;
+namespace FlexCMS\Scheduler\Internal;
 
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;

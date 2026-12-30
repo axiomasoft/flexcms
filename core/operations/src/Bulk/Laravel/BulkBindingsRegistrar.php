@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace FlexCMS\Operations\Bulk\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Operations\Bulk\Contracts\BulkExecutor;
-use CoreX\Operations\Bulk\Contracts\BulkOperationStore;
-use CoreX\Operations\Bulk\Contracts\BulkOwner;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Bulk\Data\BulkOptions;
-use CoreX\Operations\Bulk\Internal\BulkFailureReader;
-use CoreX\Operations\Bulk\Internal\BulkOperations;
-use CoreX\Operations\Bulk\Internal\BulkResultReader;
-use CoreX\Operations\Bulk\Internal\BulkRetention;
-use CoreX\Operations\Bulk\Internal\BulkWorker;
-use CoreX\Operations\Bulk\Internal\SqlBulkOperationStore;
-use CoreX\Operations\Bulk\Internal\TransferCapabilityUnavailable;
-use CoreX\Operations\Internal\OperationsModuleReferences;
-use CoreX\Operations\Laravel\ApiSchemaConnections;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Operations\Bulk\Contracts\BulkExecutor;
+use FlexCMS\Operations\Bulk\Contracts\BulkOperationStore;
+use FlexCMS\Operations\Bulk\Contracts\BulkOwner;
+use FlexCMS\Operations\Bulk\Data\BulkOperationDefinition;
+use FlexCMS\Operations\Bulk\Data\BulkOptions;
+use FlexCMS\Operations\Bulk\Internal\BulkFailureReader;
+use FlexCMS\Operations\Bulk\Internal\BulkOperations;
+use FlexCMS\Operations\Bulk\Internal\BulkResultReader;
+use FlexCMS\Operations\Bulk\Internal\BulkRetention;
+use FlexCMS\Operations\Bulk\Internal\BulkWorker;
+use FlexCMS\Operations\Bulk\Internal\SqlBulkOperationStore;
+use FlexCMS\Operations\Bulk\Internal\TransferCapabilityUnavailable;
+use FlexCMS\Operations\Internal\OperationsModuleReferences;
+use FlexCMS\Operations\Laravel\ApiSchemaConnections;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

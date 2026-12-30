@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "commerz/shipping configuration",
+    "title": "axiomasoft/commerz-shipping configuration",
     "type": "object",
     "properties": {
         "commerz-shipping": {

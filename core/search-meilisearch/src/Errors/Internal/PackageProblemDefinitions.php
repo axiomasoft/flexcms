@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Errors\Internal;
+namespace FlexCMS\SearchMeilisearch\Errors\Internal;
 
-use CoreX\SearchMeilisearch\Errors\Enums\SearchMeilisearchErrorCode;
+use FlexCMS\SearchMeilisearch\Errors\Enums\SearchMeilisearchErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

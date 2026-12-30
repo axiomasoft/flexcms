@@ -12,7 +12,7 @@ use Packman\Errors\Data\ProblemDefinition;
 use Packman\Errors\Enums\ErrorCategory;
 
 /**
- * Registers RFC 9457 Problem Details definitions for all `commerz/promotions` error codes.
+ * Registers RFC 9457 Problem Details definitions for all `axiomasoft/commerz-promotions` error codes.
  */
 #[Api(since: '0.1')]
 final readonly class PromotionsProblemDefinitions implements ProblemDefinitionProvider

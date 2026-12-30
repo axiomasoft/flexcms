@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Data;
+namespace FlexCMS\Operations\Definition\Data;
 
-use CoreX\Operations\Definition\Enums\ResourceIdFormat;
+use FlexCMS\Operations\Definition\Enums\ResourceIdFormat;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 use Stringable;

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Editing;
 
 use Closure;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ReferenceEntry;
 use FlexCMS\Content\Documents\ReferenceSet;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 

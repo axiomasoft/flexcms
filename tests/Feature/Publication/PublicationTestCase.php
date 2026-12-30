@@ -4,14 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use CoreX\Audit\Contracts\AuditLogger;
-use CoreX\Audit\Data\AuditEntry;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Data\MessageEnvelope;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
@@ -25,6 +17,14 @@ use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\RevisionRequest;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
+use FlexCMS\Foundation\Audit\Data\AuditEntry;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Messaging\Contracts\Outbox;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Publication\CompareImpact;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
@@ -119,8 +119,8 @@ abstract class PublicationTestCase extends TestCase
         DB::statement("SET search_path TO {$this->schemaName}");
 
         $root = dirname(__DIR__, 3);
-        $this->runMigration($root.'/core/core/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php');
-        $this->runMigration($root.'/core/core/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_messages.php');
+        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010050_create_sys_audit_log.php');
+        $this->runMigration($root.'/core/foundation/database/migrations/tenant/2026_10_01_010120_create_sys_outbox_messages.php');
         $this->runMigration($root.'/packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php');
         $this->runMigration($root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php');
         $this->runMigration($root.'/packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php');

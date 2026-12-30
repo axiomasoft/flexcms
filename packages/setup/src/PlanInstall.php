@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup;
 
-use CoreX\Schema\Data\SchemaDiff;
+use FlexCMS\Schema\Data\SchemaDiff;
 use FlexCMS\Setup\Contracts\InstallationStore;
 use FlexCMS\Setup\InstallFailure as Guard;
 use FlexCMS\Trust\Clients\PrivateState;
@@ -53,7 +53,7 @@ final class PlanInstall
             app(RunStep::class)->history($plan);
         }
         if ($schemas['control']['state'] === SchemaDiff::STATE_APPLIED_CLEAN) {
-            $routes = DB::connection('control')->table('corex_scope_routes');
+            $routes = DB::connection('control')->table('scp_routes');
             if ($routes->exists()) {
                 Guard::check($schemas['pgsql']['state'] === SchemaDiff::STATE_APPLIED_CLEAN && app(InstallationStore::class)->exists(), 'foreign_route');
                 app(ProvisionRoute::class)->verify($plan);

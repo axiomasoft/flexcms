@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Enums;
+namespace FlexCMS\Operations\Bulk\Enums;
 
 use Packman\Attributes\Api;
 

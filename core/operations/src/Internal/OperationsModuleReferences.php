@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Internal;
+namespace FlexCMS\Operations\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
-use CoreX\Operations\Laravel\ApiSchemaConnections;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use FlexCMS\Operations\Laravel\ApiSchemaConnections;
 use Packman\Attributes\Internal;
 
 #[Internal]
@@ -21,7 +21,7 @@ final readonly class OperationsModuleReferences implements ModuleReferences
 
     public function owner(): string
     {
-        return 'corex/operations';
+        return 'flexcms/operations';
     }
 
     public function scan(ModuleRef $module, DataScope $scope, ?ReferenceCursor $after): ReferencePage

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Contracts;
+namespace FlexCMS\Intl\Currency\Contracts;
 
 use Brick\Money\Money;
-use CoreX\Intl\Currency\Data\RateSnapshot;
-use CoreX\Intl\Currency\Laravel\ConversionPolicy;
-use CoreX\Intl\Currency\Laravel\ConversionReceipt;
+use FlexCMS\Intl\Currency\Data\RateSnapshot;
+use FlexCMS\Intl\Currency\Laravel\ConversionPolicy;
+use FlexCMS\Intl\Currency\Laravel\ConversionReceipt;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -13,7 +13,7 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 
 /**
- * Declares the PostgreSQL schema set owned by `commerz/stored-value`.
+ * Declares the PostgreSQL schema set owned by `axiomasoft/commerz-stored-value`.
  */
 #[Spi(kind: SpiKind::Call, since: '0.1')]
 final readonly class StoredValueSchemaSets implements SchemaSetProvider
@@ -29,7 +29,7 @@ final readonly class StoredValueSchemaSets implements SchemaSetProvider
         return [
             CommerzSchemaSets::forPackage(
                 config: $this->config,
-                package: 'commerz/stored-value',
+                package: 'axiomasoft/commerz-stored-value',
                 name: 'commerz-stored-value',
                 path: dirname(__DIR__, 2).'/database/migrations',
             ),

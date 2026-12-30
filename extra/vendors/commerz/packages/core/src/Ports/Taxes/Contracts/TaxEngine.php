@@ -11,7 +11,7 @@ use Packman\Attributes\Api;
 
 /**
  * Read-only port evaluating taxes, exemptions, and B2B VAT reverse charge for taxable lines and delivery.
- * Implemented by `commerz/pricing`; defaults to `NullTaxEngine` when pricing is not installed.
+ * Implemented by `axiomasoft/commerz-pricing`; defaults to `NullTaxEngine` when pricing is not installed.
  */
 #[Api(since: '0.1')]
 interface TaxEngine

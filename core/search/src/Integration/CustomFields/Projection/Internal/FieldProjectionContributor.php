@@ -2,26 +2,26 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\CustomFields\Projection\Internal;
+namespace FlexCMS\Search\Integration\CustomFields\Projection\Internal;
 
-use CoreX\CustomFields\Query\Contracts\FieldFilter;
-use CoreX\CustomFields\Schemas\Contracts\FieldCatalogue;
-use CoreX\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\CustomFields\Values\Contracts\FieldValues;
-use CoreX\CustomFields\Values\Data\RecordSelection;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionField;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Data\ProjectionSelection;
-use CoreX\Search\Projection\Enums\FieldType;
+use FlexCMS\CustomFields\Query\Contracts\FieldFilter;
+use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
+use FlexCMS\CustomFields\Schemas\Contracts\FieldProjectionCatalogue;
+use FlexCMS\CustomFields\Types\Enums\FieldOperator;
+use FlexCMS\CustomFields\Values\Contracts\FieldValues;
+use FlexCMS\CustomFields\Values\Data\RecordSelection;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
+use FlexCMS\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
+use FlexCMS\Search\Projection\Data\ProjectedValues;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Search\Projection\Data\ProjectionField;
+use FlexCMS\Search\Projection\Data\ProjectionFields;
+use FlexCMS\Search\Projection\Data\ProjectionSelection;
+use FlexCMS\Search\Projection\Enums\FieldType;
 use Packman\Attributes\Internal;
 
 #[Internal]

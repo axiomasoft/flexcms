@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Internal;
+namespace FlexCMS\Operations\Pagination\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 
 /** Immutable field, direction and type projection. The last key is the unique tie-breaker. */
 #[Internal]
-final readonly class OrderingRegistry implements \CoreX\Operations\Pagination\Contracts\OrderingRegistry
+final readonly class OrderingRegistry implements \FlexCMS\Operations\Pagination\Contracts\OrderingRegistry
 {
     /**
      * @param  array<string, array{direction: string, fields: list<string>, types: list<string>}>  $orderings

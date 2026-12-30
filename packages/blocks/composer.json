@@ -6,7 +6,7 @@
     "require": {
         "php": ">=8.5 <8.7",
         "illuminate/support": "^13.0",
-        "packman/modules": "^0.1"
+        "axiomasoft/packman-modules": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -24,6 +24,9 @@
         },
         "packman": {
             "module": "FlexCMS\\Blocks\\BlocksModule"
+        },
+        "flexcms": {
+            "layer": "cms"
         }
     },
     "minimum-stability": "dev",

@@ -32,7 +32,7 @@ final readonly class StockLocationsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.inventory.stock_locations',
-            owningModule: 'commerz/inventory',
+            owningModule: 'axiomasoft/commerz-inventory',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Stock Locations',

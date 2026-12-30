@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Digest\Data;
+namespace FlexCMS\Notifications\Digest\Data;
 
-use CoreX\Notifications\Delivery\Data\RecipientReference;
+use FlexCMS\Notifications\Delivery\Data\RecipientReference;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

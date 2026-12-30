@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Refresh;
+namespace FlexCMS\Tenancy\Membership\Internal\Refresh;
 
 use Closure;
-use CoreX\Tenancy\Membership\Internal\Inbox\DurableInbox;
+use FlexCMS\Tenancy\Membership\Internal\Inbox\DurableInbox;
 use Packman\Attributes\Internal;
 use Throwable;
 

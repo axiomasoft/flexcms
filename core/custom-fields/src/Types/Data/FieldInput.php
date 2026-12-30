@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Data;
+namespace FlexCMS\CustomFields\Types\Data;
 
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 /**

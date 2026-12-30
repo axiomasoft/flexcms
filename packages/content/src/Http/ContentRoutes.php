@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Http;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
@@ -21,6 +19,8 @@ use FlexCMS\Content\Preview\PreviewSelection;
 use FlexCMS\Content\Preview\PreviewSession;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Site\Http\ResolveSite;
 use Illuminate\Http\Request;

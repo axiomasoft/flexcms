@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Contracts;
+namespace FlexCMS\Workflow\Contracts;
 
-use CoreX\Workflow\Data\CaptureResult;
-use CoreX\Workflow\Data\SignalRequest;
-use CoreX\Workflow\Data\SignalResult;
-use CoreX\Workflow\Data\TransitionRequest;
-use CoreX\Workflow\Data\TransitionResult;
-use CoreX\Workflow\Data\TriggerRequest;
+use FlexCMS\Workflow\Data\CaptureResult;
+use FlexCMS\Workflow\Data\SignalRequest;
+use FlexCMS\Workflow\Data\SignalResult;
+use FlexCMS\Workflow\Data\TransitionRequest;
+use FlexCMS\Workflow\Data\TransitionResult;
+use FlexCMS\Workflow\Data\TriggerRequest;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

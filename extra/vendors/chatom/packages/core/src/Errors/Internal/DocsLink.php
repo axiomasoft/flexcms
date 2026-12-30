@@ -10,7 +10,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class DocsLink
 {
-    public const string BASE = 'https://github.com/chatom/core/blob/main/docs/';
+    public const string BASE = 'https://github.com/axiomasoft/chatom/blob/main/docs/';
 
     public static function to(string $page, string $anchor): string
     {

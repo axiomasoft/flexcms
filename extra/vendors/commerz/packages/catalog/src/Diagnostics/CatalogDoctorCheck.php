@@ -20,7 +20,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/catalog` configuration and required plugin contributions.
+ * Verifies `axiomasoft/commerz-catalog` configuration and required plugin contributions.
  */
 #[Api(since: '0.1')]
 final readonly class CatalogDoctorCheck implements DoctorCheck

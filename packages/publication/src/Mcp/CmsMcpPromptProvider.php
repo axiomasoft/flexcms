@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Mcp;
 
-use CoreX\Tools\Contracts\McpPromptProvider;
+use FlexCMS\Tools\Contracts\McpPromptProvider;
 
 /**
  * Provides reusable MCP Prompts guiding AI agents through schema-safe page authoring

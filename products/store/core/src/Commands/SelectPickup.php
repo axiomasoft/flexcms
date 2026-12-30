@@ -9,8 +9,8 @@ use Commerz\Ports\Delivery\Enums\DeliveryMode;
 use Commerz\Sales\Carts\Data\CartId;
 use Commerz\Sales\Carts\Data\ChangePickup;
 use Commerz\Sales\Facades\Sales;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Data\DemoRefs;
 use InvalidArgumentException;
 

@@ -6,8 +6,8 @@ namespace FlexStore\Core\Commands;
 
 use Commerz\Sales\Carts\Data\CreateCart as Create;
 use Commerz\Sales\Facades\Sales;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Data\DemoRefs;
 
 final readonly class CreateCart extends CartCommand

@@ -40,7 +40,7 @@ final readonly class StoredValuePanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.stored_value.accounts',
-            owningModule: 'commerz/stored-value',
+            owningModule: 'axiomasoft/commerz-stored-value',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Stored Value',

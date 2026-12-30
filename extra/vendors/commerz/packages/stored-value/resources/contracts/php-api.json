@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/stored-value",
+    "package": "axiomasoft/commerz-stored-value",
     "symbols": {
         "Commerz\\StoredValue\\Configuration\\StoredValueOptions": {
             "kind": "class",

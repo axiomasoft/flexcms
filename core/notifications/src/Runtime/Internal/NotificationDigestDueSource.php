@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Context\Data\StoredWorkProof;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Scheduling\Contracts\DueWakeupSource;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\SweepResult;
-use CoreX\Scheduling\Data\WakeupRequest;
-use CoreX\Scheduling\Data\WakeupWindow;
 use DateException;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
+use FlexCMS\Foundation\Context\Data\StoredWorkProof;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSource;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
+use FlexCMS\Foundation\Scheduling\Data\SweepResult;
+use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
+use FlexCMS\Foundation\Scheduling\Data\WakeupWindow;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

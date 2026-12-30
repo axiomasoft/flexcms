@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Data;
+namespace FlexCMS\Intl\Currency\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

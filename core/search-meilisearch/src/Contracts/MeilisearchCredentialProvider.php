@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Contracts;
+namespace FlexCMS\SearchMeilisearch\Contracts;
 
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Data\SecretRef;

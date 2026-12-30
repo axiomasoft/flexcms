@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\ProviderEffectRecovery;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Data\DataScope;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Contracts\WebhookDeliveryStore;
-use CoreX\Webhooks\Data\WebhookDelivery;
-use CoreX\Webhooks\Data\WebhookHttpResult;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectRecovery;
+use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Contracts\WebhookDeliveryStore;
+use FlexCMS\Webhooks\Data\WebhookDelivery;
+use FlexCMS\Webhooks\Data\WebhookHttpResult;
+use FlexCMS\Webhooks\Enums\WebhookFailureReason;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;

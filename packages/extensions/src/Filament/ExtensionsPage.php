@@ -6,8 +6,6 @@ namespace FlexCMS\Extensions\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -22,6 +20,8 @@ use FlexCMS\Extensions\Contracts\PublicationHeadReader;
 use FlexCMS\Extensions\DisablePackage;
 use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\RequestInstall;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
 use UnitEnum;

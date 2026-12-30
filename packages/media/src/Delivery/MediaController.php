@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Delivery;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetConversionResolver;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetConversionRecord;
-use CoreX\Media\Data\AssetRecord;
-use CoreX\Media\Enums\AssetVisibility;
-use CoreX\Media\Security\SvgSanitizer;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Dam\Contracts\AssetConversionResolver;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetConversionRecord;
+use FlexCMS\Dam\Data\AssetRecord;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 

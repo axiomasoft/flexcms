@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Enums;
+namespace FlexCMS\Webhooks\Enums;
 
 use Packman\Attributes\Api;
 

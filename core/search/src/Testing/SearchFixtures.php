@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Testing;
+namespace FlexCMS\Search\Testing;
 
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\SourceRecord;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Search\Projection\Data\ProjectedValues;
+use FlexCMS\Search\Projection\Data\SourceRecord;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

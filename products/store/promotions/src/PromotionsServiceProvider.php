@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlexStore\Promotions;
 
 use Commerz\Promotions\PromotionsServiceProvider as CommerzPromotionsServiceProvider;
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Support\ServiceProvider;
 
 final class PromotionsServiceProvider extends ServiceProvider

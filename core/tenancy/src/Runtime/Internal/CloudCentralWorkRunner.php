@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Internal;
+namespace FlexCMS\Tenancy\Runtime\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CentralWorkRunner;
-use CoreX\Context\Laravel\WorkAuthentication;
+use FlexCMS\Foundation\Context\Contracts\CentralWorkRunner;
+use FlexCMS\Foundation\Context\Laravel\WorkAuthentication;
 use Illuminate\Container\Container;
 use Packman\Attributes\Internal;
 use Tenant\Contracts\Runtime\TenantRuntime;

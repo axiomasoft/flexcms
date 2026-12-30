@@ -6,8 +6,6 @@ namespace FlexCMS\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -15,6 +13,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use FlexCMS\Forms\Filament\Resources\Submissions\ListSubmissions;
 use FlexCMS\Forms\Models\Submission;
+use FlexCMS\Panels\Concerns\ScopesToActiveSite;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use UnitEnum;
 
 final class SubmissionResource extends Resource

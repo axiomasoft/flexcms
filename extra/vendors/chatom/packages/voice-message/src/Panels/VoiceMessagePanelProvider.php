@@ -50,7 +50,7 @@ final class VoiceMessagePanelProvider extends BuilderPanelProvider implements Pa
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'chatom.voice-message',
-            owningModule: 'chatom/voice-message',
+            owningModule: 'axiomasoft/chatom-voice-message',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Chatom Voice Messages',

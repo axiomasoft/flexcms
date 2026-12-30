@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Extensions;
 
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Modules\Compiler\ModuleCompiler;
-use CoreX\Modules\Discovery\ModuleDiscoverer;
-use CoreX\Modules\Enums\DiscoverySource;
 use FlexCMS\Extensions\Exceptions\ExtensionException;
 use FlexCMS\Extensions\ExtensionsModule;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Data\WorkspaceRef;
+use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
+use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
+use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;

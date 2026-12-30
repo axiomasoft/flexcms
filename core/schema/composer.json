@@ -1,5 +1,5 @@
 {
-    "name": "corex/schema",
+    "name": "flexcms/schema",
     "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
     "type": "library",
     "license": "MIT",
@@ -10,26 +10,24 @@
         "illuminate/database": "^13.0",
         "illuminate/events": "^13.0",
         "illuminate/support": "^13.0",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman-schema": "^0.1"
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Schema\\": "src/"
+            "FlexCMS\\Schema\\": "src/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "foundation",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Schema\\SchemaServiceProvider"
+                "FlexCMS\\Schema\\SchemaServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
+        },
+        "flexcms": {
+            "layer": "foundation"
         }
     },
     "minimum-stability": "stable",

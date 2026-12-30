@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Enums;
+namespace FlexCMS\Panels\Enums;
 
 enum SettingsCategory: string
 {

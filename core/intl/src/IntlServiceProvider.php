@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl;
+namespace FlexCMS\Intl;
 
-use CoreX\Intl\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Intl\Internal\IntlConfigSection;
-use CoreX\Intl\Laravel\IntlBindingsRegistrar;
-use CoreX\Intl\Locale\LocaleContext;
-use CoreX\Intl\Money\Laravel\MoneyCast;
+use FlexCMS\Intl\Errors\Internal\PackageProblemDefinitions;
+use FlexCMS\Intl\Internal\IntlConfigSection;
+use FlexCMS\Intl\Laravel\IntlBindingsRegistrar;
+use FlexCMS\Intl\Locale\LocaleContext;
+use FlexCMS\Intl\Money\Laravel\MoneyCast;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

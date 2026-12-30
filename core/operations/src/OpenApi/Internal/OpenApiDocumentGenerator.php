@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\OpenApi\Internal;
+namespace FlexCMS\Operations\OpenApi\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Contracts\SchemaContributor;
-use CoreX\Operations\Definition\Enums\OperationAudience;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\OpenApi\Contracts\OpenApiDocuments;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
+use FlexCMS\Operations\Definition\Contracts\SchemaContributor;
+use FlexCMS\Operations\Definition\Enums\OperationAudience;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\OpenApi\Contracts\OpenApiDocuments;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

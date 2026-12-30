@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Publication;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Documents\DocumentManager;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\RevisionRequest;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Media\Usage\PlacementRepository;
+use FlexCMS\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Operations\Invocation\LocalOperationExecutor;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\RouteContribution;
 use FlexCMS\Publication\Exceptions\PublicationException;

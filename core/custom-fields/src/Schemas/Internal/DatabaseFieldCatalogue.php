@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace FlexCMS\CustomFields\Schemas\Internal;
 
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Schemas\Contracts\FieldCatalogue;
-use CoreX\CustomFields\Schemas\Data\FieldSchemaSnapshot;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
+use FlexCMS\CustomFields\Schemas\Contracts\FieldCatalogue;
+use FlexCMS\CustomFields\Schemas\Data\FieldSchemaSnapshot;
+use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\FieldUseRequest;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 

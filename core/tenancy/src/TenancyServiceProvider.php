@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy;
+namespace FlexCMS\Tenancy;
 
-use CoreX\Tenancy\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Tenancy\Internal\TenancySchemaSets;
-use CoreX\Tenancy\Laravel\RegistrarFactory;
-use CoreX\Tenancy\Laravel\Support\TenancyConfigSection;
-use CoreX\Tenancy\Laravel\TenancyPortBindings;
+use FlexCMS\Tenancy\Errors\Internal\PackageProblemDefinitions;
+use FlexCMS\Tenancy\Internal\TenancySchemaSets;
+use FlexCMS\Tenancy\Laravel\RegistrarFactory;
+use FlexCMS\Tenancy\Laravel\Support\TenancyConfigSection;
+use FlexCMS\Tenancy\Laravel\TenancyPortBindings;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

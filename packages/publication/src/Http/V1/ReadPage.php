@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Http\V1;
 
 use Closure;
-use CoreX\Access\Data\AccessDecision;
-use CoreX\Context\ExecutionContext;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
+use FlexCMS\Access\Data\AccessDecision;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Operations\Invocation\LocalOperationExecutor;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Publication\Queries\ResolvePage;

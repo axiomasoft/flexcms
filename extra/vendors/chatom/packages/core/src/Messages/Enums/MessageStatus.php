@@ -14,7 +14,7 @@ use Packman\Attributes\Api;
  *
  * The default a newly persisted message takes is Sent (see PersistMessage); the
  * Pending and Hidden cases are MODERATION-gate values, additive and inert until a
- * moderation flow (e.g. chatom/forum) sets them — Pending holds a message out of
+ * moderation flow (e.g. axiomasoft/chatom-forum) sets them — Pending holds a message out of
  * the visible stream awaiting review, Hidden withdraws an already-visible one. No
  * existing case is renamed or removed, and send behaviour is unchanged: nothing
  * in core assigns Pending/Hidden, so the visible/sent default stands until an

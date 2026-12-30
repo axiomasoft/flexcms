@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace FlexCMS\Forms;
 
 use Closure;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\ScopeDimension;
-use CoreX\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Access\GuestPrincipal;
 use FlexCMS\Forms\Data\FormDefinition;
 use FlexCMS\Forms\Exceptions\FormException;
 use FlexCMS\Forms\Internal\FormScope;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Operations\Invocation\Data\OperationContext;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;

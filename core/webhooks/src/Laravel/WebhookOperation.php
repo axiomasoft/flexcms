@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Laravel;
+namespace FlexCMS\Webhooks\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Data\StoredOperationOutcome;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Webhooks\Contracts\WebhookSubscriptionStore;
-use CoreX\Webhooks\Data\WebhookSubscription;
-use CoreX\Webhooks\Data\WebhookTopic;
-use CoreX\Webhooks\Internal\WebhookManagement;
-use CoreX\Webhooks\Internal\WebhookReplay;
-use CoreX\Webhooks\Internal\WebhookTopicCatalogue;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
+use FlexCMS\Operations\Invocation\Contracts\ClientRequestContext;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Webhooks\Contracts\WebhookSubscriptionStore;
+use FlexCMS\Webhooks\Data\WebhookSubscription;
+use FlexCMS\Webhooks\Data\WebhookTopic;
+use FlexCMS\Webhooks\Internal\WebhookManagement;
+use FlexCMS\Webhooks\Internal\WebhookReplay;
+use FlexCMS\Webhooks\Internal\WebhookTopicCatalogue;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels;
+namespace FlexCMS\Panels;
 
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
-use CoreX\Panels\Laravel\FencedSavedViewRepository;
-use CoreX\Panels\Laravel\SavedViewModuleReferences;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Panels\Support\ThemeColorSanitizer;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
+use FlexCMS\Panels\Laravel\FencedSavedViewRepository;
+use FlexCMS\Panels\Laravel\SavedViewModuleReferences;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Support\ThemeColorSanitizer;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Blueprints\Snapshots;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 /**
  * Immutable editorial snapshot of a generic Blueprint collection captured at a point in time.

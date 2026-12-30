@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access;
+namespace FlexCMS\Access;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Context\Contracts\Principal as PrincipalContract;
-use CoreX\Context\Enums\PrincipalType;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Foundation\Context\Contracts\Principal as PrincipalContract;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
 use InvalidArgumentException;
 use Override;
 

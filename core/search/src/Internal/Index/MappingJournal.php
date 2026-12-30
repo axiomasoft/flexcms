@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
 use Closure;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Search\Internal\Value;
-use CoreX\Search\Lane\Contracts\SearchMappingInvalidations;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Search\Internal\Value;
+use FlexCMS\Search\Lane\Contracts\SearchMappingInvalidations;
+use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use LogicException;
@@ -34,7 +34,7 @@ final readonly class MappingJournal implements SearchMappingInvalidations
         }
 
         $lane = $this->store->lane(db: $writer, scope: $event->scope, entity: $entity, create: true);
-        $requests = $writer->table('corex_search_rebuilds')->where('lane_key', $lane->lane_key);
+        $requests = $writer->table('srch_rebuilds')->where('lane_key', $lane->lane_key);
         $key = 'schema-event/'.hash('sha256', json_encode([$event->source, $event->messageId], JSON_THROW_ON_ERROR));
 
         if ((clone $requests)->where('operation_key', $key)->exists()) {
@@ -53,7 +53,7 @@ final readonly class MappingJournal implements SearchMappingInvalidations
             $pending->where('mapping_digest', $mapping)->exists() => 'coalesced',
             default => 'requested',
         };
-        $writer->table('corex_search_rebuilds')->insert([
+        $writer->table('srch_rebuilds')->insert([
             'rebuild_id' => (string) Str::uuid7(), 'lane_key' => $lane->lane_key, 'operation_key' => $key,
             'state' => $state, 'from_generation' => $lane->active_generation,
             'mapping_digest' => $mapping, 'policy_digest' => self::UNPLANNED_POLICY,

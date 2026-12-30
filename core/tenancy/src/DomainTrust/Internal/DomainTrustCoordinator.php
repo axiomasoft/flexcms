@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Internal;
+namespace FlexCMS\Tenancy\DomainTrust\Internal;
 
-use CoreX\Tenancy\Contracts\DomainChallengeStore;
-use CoreX\Tenancy\Contracts\DomainOwnershipProofVerifier;
-use CoreX\Tenancy\Contracts\DomainTrustAuthorizer;
-use CoreX\Tenancy\Contracts\DomainTrustPolicy;
-use CoreX\Tenancy\DomainTrust\Data\DomainChallengeDraft;
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustActor;
-use CoreX\Tenancy\DomainTrust\Data\DomainTrustTransition;
-use CoreX\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
-use CoreX\Tenancy\DomainTrust\Enums\DomainTrustOperation;
-use CoreX\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
 use DateInterval;
+use FlexCMS\Tenancy\Contracts\DomainChallengeStore;
+use FlexCMS\Tenancy\Contracts\DomainOwnershipProofVerifier;
+use FlexCMS\Tenancy\Contracts\DomainTrustAuthorizer;
+use FlexCMS\Tenancy\Contracts\DomainTrustPolicy;
+use FlexCMS\Tenancy\DomainTrust\Data\DomainChallengeDraft;
+use FlexCMS\Tenancy\DomainTrust\Data\DomainTrustActor;
+use FlexCMS\Tenancy\DomainTrust\Data\DomainTrustTransition;
+use FlexCMS\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
+use FlexCMS\Tenancy\DomainTrust\Enums\DomainTrustOperation;
+use FlexCMS\Tenancy\DomainTrust\Exceptions\DomainTrustDenied;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
 

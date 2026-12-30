@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Internal;
+namespace FlexCMS\Tenancy\Impersonation\Internal;
 
 use Closure;
-use CoreX\Audit\Laravel\AuditWriteExemption;
-use CoreX\Context\Contracts\ImpersonationService;
-use CoreX\Context\Exceptions\ImpersonationRestrictedException;
-use CoreX\Tenancy\Impersonation\Internal\Models\ImpersonationGrant;
+use FlexCMS\Foundation\Audit\Laravel\AuditWriteExemption;
+use FlexCMS\Foundation\Context\Contracts\ImpersonationService;
+use FlexCMS\Foundation\Context\Exceptions\ImpersonationRestrictedException;
+use FlexCMS\Tenancy\Impersonation\Internal\Models\ImpersonationGrant;
 use Illuminate\Database\Eloquent\Model;
 use Packman\Attributes\Internal;
 

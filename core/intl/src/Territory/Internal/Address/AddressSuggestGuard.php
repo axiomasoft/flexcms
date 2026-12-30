@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Address;
+namespace FlexCMS\Intl\Territory\Internal\Address;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Intl\Locale\Contracts\LocaleValidation as Bcp47Validator;
-use CoreX\Intl\Locale\Exceptions\InvalidLocaleException;
-use CoreX\Intl\Territory\Data\AddressQuery;
-use CoreX\Intl\Territory\Data\SuggestionLimits;
-use CoreX\Intl\Territory\Data\SuggestionResult;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Intl\Locale\Contracts\LocaleValidation as Bcp47Validator;
+use FlexCMS\Intl\Locale\Exceptions\InvalidLocaleException;
+use FlexCMS\Intl\Territory\Data\AddressQuery;
+use FlexCMS\Intl\Territory\Data\SuggestionLimits;
+use FlexCMS\Intl\Territory\Data\SuggestionResult;
 use Packman\Attributes\Internal;
 
 #[Internal]

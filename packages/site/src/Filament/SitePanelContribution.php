@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Site\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
-use CoreX\Panels\Data\SettingsContribution;
-use CoreX\Panels\Enums\SettingsCategory;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Data\SettingsContribution;
+use FlexCMS\Panels\Enums\SettingsCategory;
 use FlexCMS\Site\Models\StaffUser;
 
 final class SitePanelContribution implements ContributesToPanel

@@ -1,0 +1,9 @@
+services:
+    -
+        class: FlexCMS\Foundation\Messaging\PHPStan\Rules\DurablePayloadRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: FlexCMS\Foundation\Messaging\PHPStan\Rules\DurablePayloadPromotedPropertyRule
+        tags:
+            - phpstan.rules.rule

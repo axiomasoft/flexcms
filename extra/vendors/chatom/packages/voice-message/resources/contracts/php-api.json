@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/voice-message",
+    "package": "axiomasoft/chatom-voice-message",
     "symbols": {
         "Chatom\\VoiceMessage\\Configuration\\VoiceMessageOptions": {
             "kind": "class",

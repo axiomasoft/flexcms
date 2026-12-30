@@ -1,5 +1,5 @@
 {
-    "name": "chatom/poll",
+    "name": "axiomasoft/chatom-poll",
     "description": "Poll bounded context for Chatom.",
     "type": "library",
     "license": "MIT",
@@ -17,11 +17,11 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "chatom/core": "^1.0",
-        "packman/core": "^0.1.2",
-        "packman/panels": "^0.1.2",
-        "packman/plugins": "^0.1.2",
-        "packman/schema": "^0.1.2",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/packman-panels": "^0.1.2",
+        "axiomasoft/packman-plugins": "^0.1.2",
+        "axiomasoft/packman-schema": "^0.1.2",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
@@ -72,7 +72,7 @@
                 "routes": [],
                 "event-types": [],
                 "npm-exports": [
-                    "@chatom/poll"
+                    "@axiomasoft/chatom-poll"
                 ],
                 "plugin-ids": [
                     "chatom.poll"

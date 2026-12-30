@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace FlexCMS\Schema\Execution;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaDiff;
-use CoreX\Schema\Data\SchemaExecutionHooks;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Exceptions\SchemaDriftException;
-use CoreX\Schema\Exceptions\SchemaLockTimeoutException;
-use CoreX\Schema\Exceptions\SchemaPlanException;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaDiff;
+use FlexCMS\Schema\Data\SchemaExecutionHooks;
+use FlexCMS\Schema\Data\SchemaPlan;
+use FlexCMS\Schema\Exceptions\SchemaDriftException;
+use FlexCMS\Schema\Exceptions\SchemaLockTimeoutException;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Schema\Exceptions\SchemaSplitConnectionException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Events\ConnectionEstablished;

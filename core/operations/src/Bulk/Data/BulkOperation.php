@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Data;
+namespace FlexCMS\Operations\Bulk\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Operations\Bulk\Enums\BulkOperationStatus;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Operations\Bulk\Enums\BulkOperationStatus;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

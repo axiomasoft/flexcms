@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Contracts;
+namespace FlexCMS\ImportExport\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\WriteToken;
-use CoreX\ImportExport\Data\CanonicalRecord;
-use CoreX\ImportExport\Data\ConflictRule;
-use CoreX\ImportExport\Data\ImportDecision;
-use CoreX\ImportExport\Data\TargetResult;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\WriteToken;
+use FlexCMS\ImportExport\Data\CanonicalRecord;
+use FlexCMS\ImportExport\Data\ConflictRule;
+use FlexCMS\ImportExport\Data\ImportDecision;
+use FlexCMS\ImportExport\Data\TargetResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

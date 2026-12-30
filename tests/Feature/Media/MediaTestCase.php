@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Dam\SqlAssetManager;
-use CoreX\Media\Processing\GdDriver;
-use CoreX\Media\Revocation\RevokeAsset;
-use CoreX\Media\Revocation\TombstoneReplayer;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Media\Security\UploadSecurityInspector;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Dam\Dam\SqlAssetManager;
+use FlexCMS\Dam\Processing\GdDriver;
+use FlexCMS\Dam\Revocation\RevokeAsset;
+use FlexCMS\Dam\Revocation\TombstoneReplayer;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Dam\Security\UploadSecurityInspector;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Filesystem\Factory;
@@ -202,12 +202,12 @@ abstract class MediaTestCase extends TestCase
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000103_add_wrapped_dek_to_v_blobs_table.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
-            $root.'/core/media/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
+            $root.'/core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
             $root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php',
         ]);
     }

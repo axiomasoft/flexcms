@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Internal;
+namespace FlexCMS\CustomFields\Internal;
 
-use CoreX\CustomFields\Schemas\Contracts\SchemaFacts;
-use CoreX\CustomFields\Schemas\Events\FieldSchemaChanged;
-use CoreX\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Messaging\Contracts\Outbox;
+use FlexCMS\CustomFields\Schemas\Contracts\SchemaFacts;
+use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChanged;
+use FlexCMS\CustomFields\Schemas\Events\FieldSchemaChangeRequested;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use Illuminate\Database\ConnectionInterface;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

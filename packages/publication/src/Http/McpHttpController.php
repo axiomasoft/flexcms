@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Context\Contracts\Principal;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

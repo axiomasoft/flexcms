@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Contracts;
+namespace FlexCMS\Webhooks\Contracts;
 
-use CoreX\Messaging\Contracts\CloudEventCodec;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Webhooks\Data\WebhookTopic;
+use FlexCMS\Foundation\Messaging\Contracts\CloudEventCodec;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Webhooks\Data\WebhookTopic;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

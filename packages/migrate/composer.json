@@ -7,17 +7,17 @@
         "php": ">=8.5 <8.7",
         "ext-simplexml": "*",
         "ext-zip": "*",
-        "corex/access": "^2.0",
-        "corex/core": "^2.0",
-        "corex/media": "^2.0",
+        "flexcms/access": "^2.0",
+        "flexcms/foundation": "^2.0",
+        "flexcms/dam": "^2.0",
         "flexcms/content": "self.version",
         "flexcms/forms": "self.version",
         "flexcms/media": "self.version",
         "flexcms/publication": "self.version",
         "flexcms/site": "self.version",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -32,6 +32,9 @@
         },
         "packman": {
             "module": "FlexCMS\\Migrate\\MigrateModule"
+        },
+        "flexcms": {
+            "layer": "cms"
         }
     },
     "minimum-stability": "dev",

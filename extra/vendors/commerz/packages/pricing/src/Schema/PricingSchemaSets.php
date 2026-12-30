@@ -13,7 +13,7 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 
 /**
- * Declares the PostgreSQL schema set owned by `commerz/pricing`.
+ * Declares the PostgreSQL schema set owned by `axiomasoft/commerz-pricing`.
  */
 #[Spi(kind: SpiKind::Call, since: '0.1')]
 final readonly class PricingSchemaSets implements SchemaSetProvider
@@ -29,7 +29,7 @@ final readonly class PricingSchemaSets implements SchemaSetProvider
         return [
             CommerzSchemaSets::forPackage(
                 config: $this->config,
-                package: 'commerz/pricing',
+                package: 'axiomasoft/commerz-pricing',
                 name: 'commerz-pricing',
                 path: dirname(__DIR__, 2).'/database/migrations',
                 version: 2,

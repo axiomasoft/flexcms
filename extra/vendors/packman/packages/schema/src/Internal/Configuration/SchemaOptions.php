@@ -10,11 +10,11 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Data\TablePrefix;
 use Packman\Config\Laravel\ConfigurationValidator;
 
-/** Compiled configuration options for `packman/schema`. */
+/** Compiled configuration options for `axiomasoft/packman-schema`. */
 #[Internal]
 final readonly class SchemaOptions implements OptionsFactory
 {
-    public const string DEFAULT_PREREQUISITE_SET = 'packman/modules:tenant';
+    public const string DEFAULT_PREREQUISITE_SET = 'axiomasoft/packman-modules:tenant';
 
     public const string DEFAULT_PREREQUISITE_TABLE = 'mod_records';
 

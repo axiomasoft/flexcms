@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
-use CoreX\Panels\Http\Middleware\UsePanelSessionCookie;
+use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
+use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
 use FlexCMS\Site\Http\TrustHostsMiddleware;
 use FlexCMS\System\Release\WriteBarrierMiddleware;
 use Illuminate\Foundation\Application;

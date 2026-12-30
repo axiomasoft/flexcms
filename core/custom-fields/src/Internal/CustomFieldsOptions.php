@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Internal;
+namespace FlexCMS\CustomFields\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;

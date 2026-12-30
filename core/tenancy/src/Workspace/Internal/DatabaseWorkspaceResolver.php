@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Workspace\Internal;
+namespace FlexCMS\Tenancy\Workspace\Internal;
 
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Tenancy\Contracts\PrincipalWorkspaceResolver;
-use CoreX\Tenancy\Workspace\Contracts\WorkspaceResolver;
-use CoreX\Tenancy\Workspace\Exceptions\NoDefaultWorkspaceException;
-use CoreX\Tenancy\Workspace\Internal\Models\Workspace;
+use FlexCMS\Foundation\Context\Data\WorkspaceRef;
+use FlexCMS\Tenancy\Contracts\PrincipalWorkspaceResolver;
+use FlexCMS\Tenancy\Workspace\Contracts\WorkspaceResolver;
+use FlexCMS\Tenancy\Workspace\Exceptions\NoDefaultWorkspaceException;
+use FlexCMS\Tenancy\Workspace\Internal\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Database\Query\Builder;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Internal;
+namespace FlexCMS\Tenancy\Account\Internal;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\ProvisionParams;
-use CoreX\Tenancy\Account\Internal\Models\Account;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use CoreX\Tenancy\Provisioning\Data\TemplateAccountView;
 use DateTimeInterface;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\ProvisionParams;
+use FlexCMS\Tenancy\Account\Internal\Models\Account;
+use FlexCMS\Tenancy\Provisioning\Contracts\AccountResources;
+use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use FlexCMS\Tenancy\Provisioning\Data\TemplateAccountView;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;

@@ -23,7 +23,7 @@ use Packman\Schema\Exceptions\SchemaSetException;
 use ReflectionObject;
 
 /**
- * Declares the central PostgreSQL schema set owned by `commerz/core` and governs Laravel migration execution
+ * Declares the central PostgreSQL schema set owned by `axiomasoft/commerz` and governs Laravel migration execution
  * across all registered Commerz `SchemaSet` declarations.
  */
 #[Spi(kind: SpiKind::Call, since: '0.1')]
@@ -40,7 +40,7 @@ final readonly class CommerzSchemaSets implements SchemaSetProvider
         return [
             self::forPackage(
                 config: $this->config,
-                package: 'commerz/core',
+                package: 'axiomasoft/commerz',
                 name: 'commerz',
                 path: dirname(__DIR__, 2).'/database/migrations',
                 version: 3,
@@ -199,7 +199,7 @@ final readonly class CommerzSchemaSets implements SchemaSetProvider
 
         return array_values(array_filter(
             $app->make(SchemaSets::class)->all(),
-            static fn (SchemaSet $set): bool => str_starts_with($set->package, 'commerz/'),
+            static fn (SchemaSet $set): bool => str_starts_with($set->package, 'axiomasoft/commerz'),
         ));
     }
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexStore\Core\Queries;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Contracts\OfferSource;
 use FlexStore\Core\Data\OfferSelection;
 

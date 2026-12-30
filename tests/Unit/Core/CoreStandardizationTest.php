@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use CoreX\CustomFields\Enums\FieldVisibility;
-use CoreX\CustomFields\Schemas\JsonSchemaExporter;
-use CoreX\ImportExport\Data\FieldVisibilityProfile;
-use CoreX\Intl\IntlDeferredServiceProvider;
-use CoreX\Intl\Locale\LocaleContext;
-use CoreX\Search\Data\ScopedSearchDocument;
-use CoreX\SearchMeilisearch\Security\TenantTokenSigner;
-use CoreX\Webhooks\Internal\StandardWebhookVerifier;
+use FlexCMS\CustomFields\Enums\FieldVisibility;
+use FlexCMS\CustomFields\Schemas\JsonSchemaExporter;
+use FlexCMS\ImportExport\Data\FieldVisibilityProfile;
+use FlexCMS\Intl\IntlDeferredServiceProvider;
+use FlexCMS\Intl\Locale\LocaleContext;
+use FlexCMS\Search\Data\ScopedSearchDocument;
+use FlexCMS\SearchMeilisearch\Security\TenantTokenSigner;
+use FlexCMS\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use PHPUnit\Framework\TestCase;
 

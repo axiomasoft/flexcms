@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "vaulter/core",
+    "package": "axiomasoft/vaulter-core",
     "symbols": {
         "Vaulter\\Attributes\\EventSpec": {
             "kind": "class",

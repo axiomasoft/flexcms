@@ -27,7 +27,7 @@ return [
 
     'lock_key' => 'modules:lifecycle-graph',
 
-    'compiler_package' => 'packman/modules',
+    'compiler_package' => 'axiomasoft/packman-modules',
 
     'tables' => [
         'modules' => 'mod_modules',

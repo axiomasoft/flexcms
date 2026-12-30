@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Events;
+namespace FlexCMS\CustomFields\Values\Events;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Messaging\Data\MessagePayload;
-use CoreX\Messaging\Enums\PiiClass;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Foundation\Messaging\Data\MessagePayload;
+use FlexCMS\Foundation\Messaging\Enums\PiiClass;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

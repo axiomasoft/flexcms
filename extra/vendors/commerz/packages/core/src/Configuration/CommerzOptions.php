@@ -14,7 +14,7 @@ use Packman\Plugins\Data\Plugin\PluginManifest;
 use Packman\Schema\Enums\SchemaScope;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/core`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz`.
  */
 #[Api(since: '0.1')]
 final readonly class CommerzOptions implements OptionsFactory

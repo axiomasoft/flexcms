@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge;
 
-use CoreX\Modules\Contracts\WithBlocks;
+use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
 use FlexStore\CmsBridge\Blocks\OfferGrid\Definition as OfferGridDefinition;
 use Packman\Modules\Contracts\Definition\ModuleDefinition;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;

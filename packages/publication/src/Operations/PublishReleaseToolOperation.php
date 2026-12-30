@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Operations;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\PublicationManager;
 use FlexCMS\Publication\ReservedSubtreeRegistry;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
 
 /**
  * Direct release publication operation.

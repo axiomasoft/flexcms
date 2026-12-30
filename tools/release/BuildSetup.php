@@ -127,7 +127,7 @@ final readonly class BuildSetup
         'Filament\\',
         'Livewire\\',
         'Commerz\\',
-        'CoreX\\',
+        'FlexCMS\\Foundation\\',
         'Packman\\',
         'AzGuard\\',
         'Vaulter\\',

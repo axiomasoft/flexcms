@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Laravel;
+namespace FlexCMS\Tenancy\Provisioning\Laravel;
 
-use CoreX\Tenancy\Provisioning\Internal\Models\MigrationBatch;
+use FlexCMS\Tenancy\Provisioning\Internal\Models\MigrationBatch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Packman\Attributes\Spi;

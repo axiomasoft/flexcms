@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Contracts;
+namespace FlexCMS\Tenancy\Runtime\Contracts;
 
-use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Data\PhysicalBinding;
+use FlexCMS\Foundation\Context\Data\TenantContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Tenant\Data\Verification\VerifiedBinding;

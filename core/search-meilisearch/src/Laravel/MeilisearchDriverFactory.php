@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Laravel;
+namespace FlexCMS\SearchMeilisearch\Laravel;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Contracts\IndexLookupAccess;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
-use CoreX\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
-use CoreX\SearchMeilisearch\Internal\MeilisearchCandidateDriver;
-use CoreX\SearchMeilisearch\Internal\MeilisearchIndexAdapter;
-use CoreX\SearchMeilisearch\Internal\MeilisearchOptions;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Contracts\IndexLookupAccess;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
+use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
+use FlexCMS\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
+use FlexCMS\SearchMeilisearch\Internal\MeilisearchCandidateDriver;
+use FlexCMS\SearchMeilisearch\Internal\MeilisearchIndexAdapter;
+use FlexCMS\SearchMeilisearch\Internal\MeilisearchOptions;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Meilisearch\Client;

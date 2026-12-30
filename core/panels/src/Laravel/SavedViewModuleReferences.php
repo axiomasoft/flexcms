@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Laravel;
+namespace FlexCMS\Panels\Laravel;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceExclusion;
-use CoreX\Foundation\Data\LifecycleBlocker;
-use CoreX\Foundation\Data\LifecyclePlanRef;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\OwnerLease;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Exceptions\LifecycleBlocked;
-use CoreX\Panels\Contracts\SavedViewInventory;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceExclusion;
+use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
+use FlexCMS\Foundation\Foundation\Data\LifecyclePlanRef;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\OwnerLease;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use FlexCMS\Panels\Contracts\SavedViewInventory;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Internal;
 use Packman\Panels\SavedViews\Contracts\SavedViewRepository;
@@ -27,7 +27,7 @@ final readonly class SavedViewModuleReferences implements ModuleReferences, Refe
 
     public function owner(): string
     {
-        return 'packman/panels';
+        return 'axiomasoft/packman-panels';
     }
 
     public function hold(DataScope $scope, ModuleRef $module, LifecyclePlanRef $plan, ?OwnerLease $previous): OwnerLease

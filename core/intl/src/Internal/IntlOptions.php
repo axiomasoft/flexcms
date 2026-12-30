@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Internal;
+namespace FlexCMS\Intl\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Data\SecretRef;

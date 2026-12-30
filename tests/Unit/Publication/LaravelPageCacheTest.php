@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;

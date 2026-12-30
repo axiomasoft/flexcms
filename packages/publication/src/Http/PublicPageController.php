@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

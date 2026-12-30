@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace FlexCMS\Schema\Data;
 
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
 
 /** Compiles package-owned pins into the existing, self-contained Delivery release map. */
 final class SchemaComposition
@@ -119,8 +119,8 @@ final class SchemaComposition
                 $deltaData = is_array($rawDelta) ? $rawDelta : [];
                 $delta = SchemaCatalogSnapshot::pinned($deltaData, $release['deltaDigest'] ?? null);
                 $prereqs = $owner === 'flexcms/content'
-                    ? ['packman/modules:tenant', 'flexcms/sites:tenant']
-                    : ['packman/modules:tenant'];
+                    ? ['axiomasoft/packman-modules:tenant', 'flexcms/sites:tenant']
+                    : ['axiomasoft/packman-modules:tenant'];
                 $set = [
                     'id' => is_string($rawSet['setId'] ?? null) ? $rawSet['setId'] : ($owner.':tenant'),
                     'package' => is_string($rawSet['package'] ?? null) ? $rawSet['package'] : $owner,

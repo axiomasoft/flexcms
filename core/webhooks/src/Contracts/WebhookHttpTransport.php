@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Contracts;
+namespace FlexCMS\Webhooks\Contracts;
 
-use CoreX\Webhooks\Data\ValidatedWebhookRequest;
-use CoreX\Webhooks\Data\WebhookHttpResult;
+use FlexCMS\Webhooks\Data\ValidatedWebhookRequest;
+use FlexCMS\Webhooks\Data\WebhookHttpResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

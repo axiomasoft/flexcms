@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Contracts;
+namespace FlexCMS\Intl\Locale\Contracts;
 
-use CoreX\Intl\Locale\Data\LocaleInputs;
-use CoreX\Intl\Locale\Data\LocalePolicy;
-use CoreX\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Locale\Data\LocaleInputs;
+use FlexCMS\Intl\Locale\Data\LocalePolicy;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

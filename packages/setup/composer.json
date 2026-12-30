@@ -5,13 +5,13 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
-        "corex/schema": "^2.0",
+        "flexcms/foundation": "^2.0",
+        "flexcms/schema": "^2.0",
         "flexcms/bootstrapper": "self.version",
         "flexcms/site": "self.version",
         "flexcms/trust": "self.version",
-        "packman/modules": "^0.1",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman-modules": "^0.1",
+        "axiomasoft/packman-schema": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -26,6 +26,9 @@
         },
         "packman": {
             "module": "FlexCMS\\Setup\\SetupModule"
+        },
+        "flexcms": {
+            "layer": "cms"
         }
     },
     "minimum-stability": "dev",

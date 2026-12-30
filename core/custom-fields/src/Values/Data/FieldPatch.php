@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Data;
+namespace FlexCMS\CustomFields\Values\Data;
 
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\CustomFields\Types\Data\FieldJson;
-use CoreX\CustomFields\Types\Data\FieldList;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
+use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
+use FlexCMS\CustomFields\Types\Data\FieldJson;
+use FlexCMS\CustomFields\Types\Data\FieldList;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Data\WriteToken;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

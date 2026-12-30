@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace FlexCMS\Workflow\Execution\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

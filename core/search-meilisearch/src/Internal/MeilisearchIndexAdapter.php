@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Internal;
+namespace FlexCMS\SearchMeilisearch\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Contracts\IndexLookupAccess;
-use CoreX\Search\Index\Contracts\IndexRemovalEvidence;
-use CoreX\Search\Index\Data\IndexBatch;
-use CoreX\Search\Index\Data\IndexReceipt;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Index\Enums\IndexAction;
-use CoreX\Search\Index\Enums\IndexOutcome;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
 use Exception;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Contracts\IndexLookupAccess;
+use FlexCMS\Search\Index\Contracts\IndexRemovalEvidence;
+use FlexCMS\Search\Index\Data\IndexBatch;
+use FlexCMS\Search\Index\Data\IndexReceipt;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Index\Enums\IndexAction;
+use FlexCMS\Search\Index\Enums\IndexOutcome;
+use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
 use Meilisearch\Client;
 use Meilisearch\Exceptions\ApiException;
 use Packman\Attributes\Internal;

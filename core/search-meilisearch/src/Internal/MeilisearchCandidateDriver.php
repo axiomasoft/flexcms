@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Internal;
+namespace FlexCMS\SearchMeilisearch\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Data\FieldWitnesses;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Data\Candidate;
-use CoreX\Search\Query\Data\CandidatePage;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Projection\Data\FieldWitnesses;
+use FlexCMS\Search\Projection\Data\ProjectedValues;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\Search\Query\Data\Candidate;
+use FlexCMS\Search\Query\Data\CandidatePage;
+use FlexCMS\Search\Query\Data\CandidateRequest;
+use FlexCMS\Search\Query\Data\DriverCapabilities;
+use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
 use Meilisearch\Client;
 use Packman\Attributes\Internal;
 

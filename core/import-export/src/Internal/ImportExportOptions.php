@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace FlexCMS\ImportExport\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Laravel\ConfigurationValidator;

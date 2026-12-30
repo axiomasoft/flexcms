@@ -14,21 +14,21 @@ return new class extends PackmanMigration
 
     public function up(): void
     {
-        $this->schema()->table('corex_search_rebuilds', static function (Blueprint $table): void {
+        $this->schema()->table('srch_rebuilds', static function (Blueprint $table): void {
             $table->char('source_revision', 64)->nullable();
             $table->char('source_mapping_digest', 64)->nullable();
         });
-        $this->db()->statement("create unique index corex_search_rebuilds_pending_request_uq on corex_search_rebuilds(lane_key) where state = 'requested'");
+        $this->db()->statement("create unique index srch_rebuilds_pending_request_uq on srch_rebuilds(lane_key) where state = 'requested'");
     }
 
     public function down(): void
     {
-        if (! $this->schema()->hasColumn('corex_search_rebuilds', 'source_revision')) {
+        if (! $this->schema()->hasColumn('srch_rebuilds', 'source_revision')) {
             return;
         }
-        $this->db()->statement('drop index if exists corex_search_rebuilds_pending_request_uq');
-        $this->db()->table('corex_search_rebuilds')->whereNotNull('source_revision')->delete();
-        $this->schema()->table('corex_search_rebuilds', static function (Blueprint $table): void {
+        $this->db()->statement('drop index if exists srch_rebuilds_pending_request_uq');
+        $this->db()->table('srch_rebuilds')->whereNotNull('source_revision')->delete();
+        $this->schema()->table('srch_rebuilds', static function (Blueprint $table): void {
             $table->dropColumn(['source_revision', 'source_mapping_digest']);
         });
     }

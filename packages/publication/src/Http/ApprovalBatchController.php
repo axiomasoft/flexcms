@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Http;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
-use CoreX\Workflow\Approvals\ApprovalBatch;
-use CoreX\Workflow\Approvals\ApprovalBatchRepository;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use FlexCMS\Workflow\Approvals\ApprovalBatch;
+use FlexCMS\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

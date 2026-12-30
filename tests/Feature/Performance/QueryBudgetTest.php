@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Performance;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Processing\GdDriver;
+use FlexCMS\Dam\Processing\GdDriver;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;

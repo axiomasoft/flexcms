@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
@@ -17,6 +15,8 @@ use FlexCMS\Content\Documents\GlobalBody;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Enums\ContentKind;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;
 

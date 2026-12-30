@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Publication;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Usage\PlacementRepository;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;

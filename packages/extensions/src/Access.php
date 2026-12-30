@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace FlexCMS\Extensions;
 
 use Closure;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\Contracts\Principal;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Access\Principal as AccessPrincipal;
 use FlexCMS\Extensions\Exceptions\ExtensionException;
 use FlexCMS\Extensions\Internal\ExtensionScope;
+use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Site\Models\StaffUser;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use FlexCMS\System\Release\WriteBarrier;

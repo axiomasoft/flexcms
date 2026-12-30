@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "commerz/b2b configuration",
+    "title": "axiomasoft/commerz-b2b configuration",
     "type": "object",
     "properties": {
         "commerz-b2b": {

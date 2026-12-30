@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms\Retention;
 
-use CoreX\Scheduling\Contracts\DueWakeupHandler;
-use CoreX\Scheduling\Data\WakeupDelivery;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Forms\FormsRepository;
+use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use FlexCMS\Foundation\Scheduling\Data\WakeupDelivery;
+use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use Psr\Clock\ClockInterface;
 
 /**

@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "packman/plugins",
+    "package": "axiomasoft/packman-plugins",
     "codes": [
         {
-            "package": "packman/plugins",
+            "package": "axiomasoft/packman-plugins",
             "enum": "Packman\\Plugins\\Enums\\PluginErrorCode",
             "case": "InvalidGraph",
             "code": "plugins.invalid_graph",
@@ -14,7 +14,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/plugins",
+            "package": "axiomasoft/packman-plugins",
             "enum": "Packman\\Plugins\\Enums\\PluginErrorCode",
             "case": "MissingExtension",
             "code": "plugins.missing_extension",
@@ -25,7 +25,7 @@
             "category": "unsupported"
         },
         {
-            "package": "packman/plugins",
+            "package": "axiomasoft/packman-plugins",
             "enum": "Packman\\Plugins\\Enums\\PluginErrorCode",
             "case": "RegistryFrozen",
             "code": "plugins.registry_frozen",
@@ -36,7 +36,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/plugins",
+            "package": "axiomasoft/packman-plugins",
             "enum": "Packman\\Plugins\\Enums\\PluginErrorCode",
             "case": "UnsupportedContribution",
             "code": "plugins.unsupported_contribution",

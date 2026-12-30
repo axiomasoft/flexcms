@@ -6,9 +6,9 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use UnitEnum;
 
 final class SectionsPage extends Page

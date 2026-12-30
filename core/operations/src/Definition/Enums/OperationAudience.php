@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Enums;
+namespace FlexCMS\Operations\Definition\Enums;
 
 enum OperationAudience: string
 {

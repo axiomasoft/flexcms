@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Migrate\Importers;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Field;
@@ -17,6 +15,8 @@ use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\RevisionRequest;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Migrate\Data\ImportReport;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;

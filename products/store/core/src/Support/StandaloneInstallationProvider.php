@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Core\Support;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Contracts\StoreInstallationProvider;
 use Illuminate\Database\ConnectionInterface;
 

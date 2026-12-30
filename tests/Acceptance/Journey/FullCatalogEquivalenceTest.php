@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Journey;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaPlan;
+use FlexCMS\Schema\Execution\ApplySchema;
+use FlexCMS\Schema\Execution\CompareSchema;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Filesystem\Factory;
@@ -25,7 +25,7 @@ use Symfony\Component\Process\Process;
 use Tests\Support\TestEnvironment;
 
 /**
- * 4-way PostgreSQL 17 catalog equivalence verification via CoreX\Schema\Execution\CompareSchema:
+ * 4-way PostgreSQL 17 catalog equivalence verification via FlexCMS\Schema\Execution\CompareSchema:
  *   1. Clean apply (N) on pg-app
  *   2. Independent replay + idempotent repeat (N) on pg-app
  *   3. 2-CLI concurrent race under advisory lock (N) on pg-app
@@ -39,16 +39,16 @@ final class FullCatalogEquivalenceTest extends TestCase
 
     /** @var list<string> */
     private const array APP_MIGRATIONS = [
-        'core/core/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
+        'core/foundation/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',
         'extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000103_add_wrapped_dek_to_v_blobs_table.php',
-        'core/media/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
-        'core/media/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
-        'core/media/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
-        'core/media/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
-        'core/media/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
-        'core/media/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
+        'core/dam/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
+        'core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
         'packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
         'packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
         'packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
@@ -63,7 +63,7 @@ final class FullCatalogEquivalenceTest extends TestCase
 
     /** @var list<string> */
     private const array CONTROL_MIGRATIONS = [
-        'packages/system/database/migrations/control/2026_12_15_000010_install_corex_scope_control.php',
+        'packages/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
     ];
 
     private ?DatabaseManager $dbManager = null;

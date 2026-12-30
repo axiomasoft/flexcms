@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Internal;
+namespace FlexCMS\Search\Integration\Intl\Internal;
 
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Translation\Contracts\TranslationReader;
-use CoreX\Intl\Translation\Data\LocalizedText;
-use CoreX\Intl\Translation\Data\TranslationResult;
-use CoreX\Search\Integration\Intl\Contracts\SavedViewLabelReader;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Translation\Contracts\TranslationReader;
+use FlexCMS\Intl\Translation\Data\LocalizedText;
+use FlexCMS\Intl\Translation\Data\TranslationResult;
+use FlexCMS\Search\Integration\Intl\Contracts\SavedViewLabelReader;
 use Override;
 use Packman\Attributes\Internal;
 

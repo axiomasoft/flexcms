@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Contracts\WebhookEgressPolicy;
-use CoreX\Webhooks\Contracts\WebhookSubscriptionStore;
-use CoreX\Webhooks\Data\WebhookDestination;
-use CoreX\Webhooks\Data\WebhookSubscription;
-use CoreX\Webhooks\Errors\Enums\WebhooksErrorCode;
 use DateTimeImmutable;
 use DateTimeInterface;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Contracts\WebhookEgressPolicy;
+use FlexCMS\Webhooks\Contracts\WebhookSubscriptionStore;
+use FlexCMS\Webhooks\Data\WebhookDestination;
+use FlexCMS\Webhooks\Data\WebhookSubscription;
+use FlexCMS\Webhooks\Errors\Enums\WebhooksErrorCode;
 use Illuminate\Database\Connection;
 use InvalidArgumentException;
 use Override;
@@ -59,7 +59,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         $this->assertEgress(scope: $scope, url: $subscription->endpointUrl);
 
         return $this->connection->transaction(function () use ($scope, $subscription): WebhookSubscription {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/webhooks', kind: 'subscription', witness: ['declaration' => $subscription]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'subscription', witness: ['declaration' => $subscription]);
             $this->assertScope($scope);
 
             if ($this->connection->table(self::Table)->count() >= self::CAP) {
@@ -117,7 +117,7 @@ final readonly class SqlWebhookSubscriptionStore implements WebhookSubscriptionS
         $this->assertEgress(scope: $scope, url: $replacement->endpointUrl);
 
         return $this->connection->transaction(function () use ($scope, $id, $expectedRevision, $replacement): WebhookSubscription {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/webhooks', kind: 'subscription-update', witness: ['id' => $id, 'replacement' => $replacement]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'subscription-update', witness: ['id' => $id, 'replacement' => $replacement]);
             $this->assertScope($scope);
             $updated = $this->connection->table(self::Table)
                 ->where('id', $id)

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Store;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexStore\Core\Support\StoreChannel;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;

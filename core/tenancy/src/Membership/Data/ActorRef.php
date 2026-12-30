@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Data;
+namespace FlexCMS\Tenancy\Membership\Data;
 
-use CoreX\Tenancy\Membership\Enums\ActorType;
-use CoreX\Tenancy\Membership\Internal\Transport\CentralValue;
+use FlexCMS\Tenancy\Membership\Enums\ActorType;
+use FlexCMS\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

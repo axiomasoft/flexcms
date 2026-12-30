@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Exceptions;
+namespace FlexCMS\ImportExport\Exceptions;
 
 use Packman\Attributes\Api;
 use RuntimeException;

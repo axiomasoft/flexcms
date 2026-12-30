@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Compiler\FormProposal;
@@ -15,6 +13,8 @@ use FlexCMS\Content\Blueprints\Exceptions\SchemaCompileException;
 use FlexCMS\Content\Blueprints\Field;
 use FlexCMS\Content\Blueprints\FieldNamePolicy;
 use FlexCMS\Content\Blueprints\TypeDefinition;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;

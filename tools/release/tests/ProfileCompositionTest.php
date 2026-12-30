@@ -59,7 +59,7 @@ final class ProfileCompositionTest extends TestCase
         $plan = (new CompileProfile)->handle($input);
         $actual = $this->probe();
         self::assertSame([], (new InspectBoot)->handle($plan, new BootCapture($actual))->errors);
-        self::assertSame(['corex/media', 'flexcms/'.$input->profile], $actual['modules']);
+        self::assertSame(['flexcms/dam', 'flexcms/'.$input->profile], $actual['modules']);
         self::assertSame($input->profile === 'store', isset($plan->writers['price']));
         self::assertSame($input->profile === 'studio', class_exists(Yaml::class));
         self::assertSame($input->profile === 'store', interface_exists(Checkout::class));
@@ -158,10 +158,10 @@ final class ProfileCompositionTest extends TestCase
      */
     public static function extraFiles(): iterable
     {
-        yield 'extra PHP' => ['file', 'unexpected file corex/core/src/Extra.php'];
+        yield 'extra PHP' => ['file', 'unexpected file flexcms/foundation/src/Extra.php'];
         yield 'unlisted package' => ['directory', 'unexpected package other/extra'];
-        yield 'symlink' => ['link', 'symlink corex/core/src/link'];
-        yield 'missing file' => ['missing', 'missing file corex/core/LICENSE'];
+        yield 'symlink' => ['link', 'symlink flexcms/foundation/src/link'];
+        yield 'missing file' => ['missing', 'missing file flexcms/foundation/LICENSE'];
     }
 
     #[DataProvider('extraFiles')]
@@ -194,7 +194,7 @@ final class ProfileCompositionTest extends TestCase
             $input = new ProfileInput($this->input()->profile, $root, $this->input()->workspace);
             $compiler = new CompileProfile;
             $compiler->handle($input);
-            $package = "$root/vendor/corex/core";
+            $package = "$root/vendor/flexcms/foundation";
             match ($case) {
                 'file' => file_put_contents("$package/src/Extra.php", '<?php'),
                 'directory' => mkdir("$root/vendor/other/extra", 0755, true),
@@ -216,12 +216,12 @@ final class ProfileCompositionTest extends TestCase
      */
     public static function corruptions(): iterable
     {
-        yield 'same version different SHA' => ['sha', 'origin packman/core'];
+        yield 'same version different SHA' => ['sha', 'origin axiomasoft/packman'];
         yield 'path' => ['path', 'invalid package'];
         yield 'path source and local dist' => ['both', 'invalid package psr/log'];
         yield 'path source only' => ['source', 'invalid package psr/log'];
         yield 'local dist only' => ['local', 'invalid dist psr/log'];
-        yield 'forged dist shasum' => ['shasum', 'origin packman/core'];
+        yield 'forged dist shasum' => ['shasum', 'origin axiomasoft/packman'];
         yield 'undefined version' => ['zero', 'invalid package'];
         yield 'cycle' => ['cycle', 'cycle'];
         yield 'CRM' => ['crm', 'excluded'];
@@ -235,7 +235,7 @@ final class ProfileCompositionTest extends TestCase
         /** @var array<string, array<string, mixed>> $packages */
         $packages = array_column(asArray($lockData['packages'] ?? null), null, 'name');
         $root = $this->input()->workspace->roots['cms'];
-        $pack = &$packages['packman/core'];
+        $pack = &$packages['axiomasoft/packman'];
         switch ($case) {
             case 'sha':
                 $dist = asArray($pack['dist'] ?? []);
@@ -269,7 +269,7 @@ final class ProfileCompositionTest extends TestCase
                 break;
             case 'cycle':
                 $require = asArray($pack['require'] ?? []);
-                $require['corex/core'] = '^2';
+                $require['flexcms/foundation'] = '^2';
                 $pack['require'] = $require;
                 break;
             case 'crm':
@@ -278,9 +278,9 @@ final class ProfileCompositionTest extends TestCase
             case 'store':
                 $storeLock = readJson('/repo/editions/store/composer.lock');
                 $store = array_column(asArray($storeLock['packages'] ?? null), null, 'name');
-                $commerz = asArray($store['commerz/core'] ?? null);
-                $packages['commerz/core'] = $commerz;
-                $root['commerz/core'] = asString($commerz['version'] ?? null);
+                $commerz = asArray($store['axiomasoft/commerz'] ?? null);
+                $packages['axiomasoft/commerz'] = $commerz;
+                $root['axiomasoft/commerz'] = asString($commerz['version'] ?? null);
         }
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage($reason);

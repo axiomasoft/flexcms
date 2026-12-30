@@ -21,7 +21,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/shipping` configuration, rate/carrier contributions, and delivery quote stage.
+ * Verifies `axiomasoft/commerz-shipping` configuration, rate/carrier contributions, and delivery quote stage.
  */
 #[Api(since: '0.1')]
 final readonly class ShippingDoctorCheck implements DoctorCheck

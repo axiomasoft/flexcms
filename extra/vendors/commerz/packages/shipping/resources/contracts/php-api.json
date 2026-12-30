@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/shipping",
+    "package": "axiomasoft/commerz-shipping",
     "symbols": {
         "Commerz\\Shipping\\Bookings\\Contracts\\Bookings": {
             "kind": "interface",

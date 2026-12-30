@@ -10,28 +10,28 @@ final class EditionIsolationTest extends TestCase
 {
     /** @var list<string> */
     private const array BASE_COMMERZ = [
-        'commerz/catalog',
-        'commerz/core',
-        'commerz/inventory',
-        'commerz/pricing',
-        'commerz/sales',
-        'commerz/shipping',
+        'axiomasoft/commerz-catalog',
+        'axiomasoft/commerz',
+        'axiomasoft/commerz-inventory',
+        'axiomasoft/commerz-pricing',
+        'axiomasoft/commerz-sales',
+        'axiomasoft/commerz-shipping',
     ];
 
     /** @var list<string> */
     private const array ENTERPRISE_COMMERZ = [
-        'commerz/b2b',
-        'commerz/promotions',
-        'commerz/stored-value',
-        'commerz/subscriptions',
+        'axiomasoft/commerz-b2b',
+        'axiomasoft/commerz-promotions',
+        'axiomasoft/commerz-stored-value',
+        'axiomasoft/commerz-subscriptions',
     ];
 
     /** @var list<string> */
     private const array FORBIDDEN_SAAS_TENANCY = [
-        'corex/tenancy',
-        'tenant/laravel',
-        'tenant/panels',
-        'tenant/postgres',
+        'flexcms/tenancy',
+        'axiomasoft/tenant-laravel',
+        'axiomasoft/tenant-panels',
+        'axiomasoft/tenant-postgres',
         'firebase/php-jwt',
     ];
 
@@ -43,8 +43,8 @@ final class EditionIsolationTest extends TestCase
         'larastan/larastan',
         'rector/rector',
         'laravel/pint',
-        'packman/devtools',
-        'packman/testkit',
+        'axiomasoft/packman-devtools',
+        'axiomasoft/packman-testkit',
         'brianium/paratest',
         'phpbench/phpbench',
         'shipmonk/composer-dependency-analyser',
@@ -73,14 +73,22 @@ final class EditionIsolationTest extends TestCase
             self::assertSame([], $violations, "Edition isolation violations in {$edition}: ".implode('; ', $violations));
         }
 
-        // Verify products/store/core has zero FlexCMS/FlexChat requirements.
+        // Verify products/store/core has zero CMS-layer FlexCMS or FlexChat requirements.
+        $cmsPackages = [];
+        $cmsFiles = glob($root.'/packages/*/composer.json');
+        foreach ($cmsFiles !== false ? $cmsFiles : [] as $cmsComposer) {
+            $cmsData = self::readJson($cmsComposer);
+            if (is_string($cmsData['name'] ?? null)) {
+                $cmsPackages[$cmsData['name']] = true;
+            }
+        }
         $storeCoreComposer = self::readJson($root.'/products/store/core/composer.json');
         $storeCoreReq = is_array($storeCoreComposer['require'] ?? null) ? array_keys($storeCoreComposer['require']) : [];
         foreach ($storeCoreReq as $pkg) {
             if (! is_string($pkg)) {
                 continue;
             }
-            self::assertStringStartsNotWith('flexcms/', $pkg);
+            self::assertArrayNotHasKey($pkg, $cmsPackages, "products/store/core must not require CMS package {$pkg}.");
             self::assertStringStartsNotWith('flexchat/', $pkg);
         }
     }
@@ -89,18 +97,18 @@ final class EditionIsolationTest extends TestCase
     {
         $baseComposer = [
             'name' => 'flexcms/cms',
-            'require' => ['php' => '>=8.5 <8.7', 'tenant/core' => '1.0.0'],
+            'require' => ['php' => '>=8.5 <8.7', 'axiomasoft/tenant' => '1.0.0'],
         ];
-        $baseLock = ['packages' => [['name' => 'tenant/core']]];
+        $baseLock = ['packages' => [['name' => 'axiomasoft/tenant']]];
         $baseMeta = ['edition' => 'cms', 'commerce' => false, 'tenancy' => false, 'packages' => ['flexcms/site']];
 
-        // 1. commerz/core in cms
+        // 1. axiomasoft/commerz in cms
         $c1 = $baseComposer;
-        $c1['require']['commerz/core'] = '0.1.20261226';
+        $c1['require']['axiomasoft/commerz'] = '0.1.20261226';
         self::assertNotEmpty(self::validateEdition('cms', $c1, $baseLock, $baseMeta));
 
-        // 2. corex/tenancy in cms
-        $l2 = ['packages' => [['name' => 'corex/tenancy']]];
+        // 2. flexcms/tenancy in cms
+        $l2 = ['packages' => [['name' => 'flexcms/tenancy']]];
         self::assertNotEmpty(self::validateEdition('cms', $baseComposer, $l2, $baseMeta));
 
         // 3. examples/* in edition.json
@@ -112,8 +120,8 @@ final class EditionIsolationTest extends TestCase
         $l4 = ['packages' => [['name' => 'phpunit/phpunit']]];
         self::assertNotEmpty(self::validateEdition('cms', $baseComposer, $l4, $baseMeta));
 
-        // 5. tenant/postgres in cms
-        $l5 = ['packages' => [['name' => 'tenant/postgres']]];
+        // 5. axiomasoft/tenant-postgres in cms
+        $l5 = ['packages' => [['name' => 'axiomasoft/tenant-postgres']]];
         self::assertNotEmpty(self::validateEdition('cms', $baseComposer, $l5, $baseMeta));
     }
 
@@ -164,7 +172,7 @@ final class EditionIsolationTest extends TestCase
 
         if ($edition === 'cms' || $edition === 'agency') {
             foreach ($all as $name) {
-                if (str_starts_with($name, 'commerz/') || str_starts_with($name, 'flexstore/') || str_starts_with($name, 'chatom/') || str_starts_with($name, 'flexchat/')) {
+                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'flexstore/') || str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexchat/')) {
                     $violations[] = "unexpected package in {$edition}: {$name}";
                 }
             }
@@ -185,7 +193,7 @@ final class EditionIsolationTest extends TestCase
                 }
             }
             foreach ($all as $name) {
-                if (str_starts_with($name, 'chatom/') || str_starts_with($name, 'flexchat/')) {
+                if (str_starts_with($name, 'axiomasoft/chatom') || str_starts_with($name, 'flexchat/')) {
                     $violations[] = "store contains chat package {$name}";
                 }
             }

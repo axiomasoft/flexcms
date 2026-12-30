@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge\Adapters;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Access\GuestPrincipal;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Site\Exceptions\MisdirectedHostException;
 use FlexCMS\Site\Http\ResolveSite;
 use FlexStore\Core\Contracts\StoreContextResolver;

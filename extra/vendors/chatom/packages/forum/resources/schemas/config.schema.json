@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "chatom/forum configuration",
+    "title": "axiomasoft/chatom-forum configuration",
     "type": "object",
     "properties": {
         "chatom-forum": {

@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/plugins",
+    "package": "axiomasoft/packman-plugins",
     "symbols": {
         "Packman\\Plugins\\Concerns\\RegistersNothing": {
             "kind": "trait",

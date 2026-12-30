@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/catalog",
+    "package": "axiomasoft/commerz-catalog",
     "symbols": {
         "Commerz\\Catalog\\Attributes\\Contracts\\AttributeType": {
             "kind": "interface",

@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "chatom/attachments",
+    "package": "axiomasoft/chatom-attachments",
     "codes": [
         {
-            "package": "chatom/attachments",
+            "package": "axiomasoft/chatom-attachments",
             "enum": "Chatom\\Attachments\\Enums\\AttachmentsErrorCode",
             "case": "Disabled",
             "code": "attachments.disabled",
@@ -14,7 +14,7 @@
             "category": "validation"
         },
         {
-            "package": "chatom/attachments",
+            "package": "axiomasoft/chatom-attachments",
             "enum": "Chatom\\Attachments\\Enums\\AttachmentsErrorCode",
             "case": "TooLarge",
             "code": "attachments.too_large",

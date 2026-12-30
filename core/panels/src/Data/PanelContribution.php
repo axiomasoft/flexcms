@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Data;
+namespace FlexCMS\Panels\Data;
 
 final readonly class PanelContribution
 {

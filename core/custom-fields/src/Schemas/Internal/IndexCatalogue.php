@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace FlexCMS\CustomFields\Schemas\Internal;
 
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\Data\Data\DataScope;
+use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use stdClass;

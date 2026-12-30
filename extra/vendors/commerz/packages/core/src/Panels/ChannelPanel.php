@@ -31,7 +31,7 @@ final readonly class ChannelPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.channels',
-            owningModule: 'commerz/core',
+            owningModule: 'axiomasoft/commerz',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Channels',

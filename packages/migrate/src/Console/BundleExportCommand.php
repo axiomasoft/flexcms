@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate\Console;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Migrate\SiteBundle\SiteBundleExporter;
 use Illuminate\Console\Command;
 

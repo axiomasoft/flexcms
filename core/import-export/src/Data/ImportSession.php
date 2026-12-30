@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data;
+namespace FlexCMS\ImportExport\Data;
 
-use CoreX\ImportExport\Contracts\CancellationSignal;
-use CoreX\ImportExport\Contracts\TransferResultReader;
-use CoreX\ImportExport\Contracts\TransferRunner;
+use FlexCMS\ImportExport\Contracts\CancellationSignal;
+use FlexCMS\ImportExport\Contracts\TransferResultReader;
+use FlexCMS\ImportExport\Contracts\TransferRunner;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

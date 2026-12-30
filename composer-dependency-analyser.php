@@ -11,20 +11,20 @@ return $config
     ->addPathsToScan([
         __DIR__.'/app',
         __DIR__.'/core/access/src',
-        __DIR__.'/core/core/src/Context/ExecutionContext.php',
-        __DIR__.'/core/core/src/Context/TenantDatabaseProfile.php',
-        __DIR__.'/core/core/src/Modules',
-        __DIR__.'/core/core/src/Settings/CascadeSettingsStore.php',
+        __DIR__.'/core/foundation/src/Context/ExecutionContext.php',
+        __DIR__.'/core/foundation/src/Context/TenantDatabaseProfile.php',
+        __DIR__.'/core/foundation/src/Modules',
+        __DIR__.'/core/foundation/src/Settings/CascadeSettingsStore.php',
         __DIR__.'/core/custom-fields/src/Schemas/JsonSchemaExporter.php',
         __DIR__.'/core/import-export/src/Data/FieldVisibilityProfile.php',
-        __DIR__.'/core/media/src/Console',
-        __DIR__.'/core/media/src/Contracts/AssetManager.php',
-        __DIR__.'/core/media/src/Dam',
-        __DIR__.'/core/media/src/Gc',
-        __DIR__.'/core/media/src/MediaServiceProvider.php',
-        __DIR__.'/core/media/src/Processing',
-        __DIR__.'/core/media/src/Revocation',
-        __DIR__.'/core/media/src/Security',
+        __DIR__.'/core/dam/src/Console',
+        __DIR__.'/core/dam/src/Contracts/AssetManager.php',
+        __DIR__.'/core/dam/src/Dam',
+        __DIR__.'/core/dam/src/Gc',
+        __DIR__.'/core/dam/src/MediaServiceProvider.php',
+        __DIR__.'/core/dam/src/Processing',
+        __DIR__.'/core/dam/src/Revocation',
+        __DIR__.'/core/dam/src/Security',
         __DIR__.'/core/operations/src/Invocation',
         __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
@@ -114,12 +114,12 @@ return $config
         'flexstore/store-promotions',
         'flexstore/store-stored-value',
         'flexstore/store-subscriptions',
-        'tenant/laravel',
+        'axiomasoft/tenant-laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
     // Core packages awaiting host wiring.
     ->ignoreErrorsOnPackages([
-        'corex/import-export',
-        'corex/scheduler',
+        'flexcms/import-export',
+        'flexcms/scheduler',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([

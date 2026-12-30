@@ -39,7 +39,7 @@ final readonly class SubscriptionsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.subscriptions.contracts',
-            owningModule: 'commerz/subscriptions',
+            owningModule: 'axiomasoft/commerz-subscriptions',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Subscriptions',

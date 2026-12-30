@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use CoreX\Modules\Contracts\WithBlocks;
-use CoreX\Modules\Contracts\WithPermissions;
 use FlexCMS\Extensions\Blocks\Notice\Definition as NoticeDefinition;
 use FlexCMS\Extensions\Diagnostics\ExtensionsHealthCheck;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
+use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
+use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

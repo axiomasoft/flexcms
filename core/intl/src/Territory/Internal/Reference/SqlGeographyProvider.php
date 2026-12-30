@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace FlexCMS\Intl\Territory\Internal\Reference;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Intl\Currency\Exceptions\SnapshotExpiredException;
-use CoreX\Intl\Territory\Contracts\GeographyProvider;
-use CoreX\Intl\Territory\Data\DatasetManifest;
-use CoreX\Intl\Territory\Data\GeographyQuery;
-use CoreX\Intl\Territory\Data\ReferenceCursor;
-use CoreX\Intl\Territory\Data\ReferencePage;
-use CoreX\Intl\Territory\Internal\Value;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Intl\Currency\Exceptions\SnapshotExpiredException;
+use FlexCMS\Intl\Territory\Contracts\GeographyProvider;
+use FlexCMS\Intl\Territory\Data\DatasetManifest;
+use FlexCMS\Intl\Territory\Data\GeographyQuery;
+use FlexCMS\Intl\Territory\Data\ReferenceCursor;
+use FlexCMS\Intl\Territory\Data\ReferencePage;
+use FlexCMS\Intl\Territory\Internal\Value;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -35,7 +35,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
     public function describe(DataScope $scope): DatasetManifest
     {
         $datasetKey = $this->datasetKey;
-        $current = $this->connection->table('corex_reference_current')
+        $current = $this->connection->table('intl_reference_current')
             ->where('dataset_key', $datasetKey)
             ->first();
 
@@ -43,7 +43,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             throw new SnapshotExpiredException('No published reference dataset is available.');
         }
 
-        $dataset = $this->connection->table('corex_reference_datasets')
+        $dataset = $this->connection->table('intl_reference_datasets')
             ->where('snapshot_id', $current->snapshot_id)
             ->where('state', 'published')
             ->first();
@@ -62,7 +62,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
         $snapshotId = $query->snapshotId;
 
         if ($snapshotId === null) {
-            $current = $this->connection->table('corex_reference_current')
+            $current = $this->connection->table('intl_reference_current')
                 ->where('dataset_key', $datasetKey)
                 ->first();
             $snapshotId = $current?->snapshot_id;
@@ -72,7 +72,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             return new ReferencePage(status: 'snapshotExpired', records: JsonDocuments::capture([]), next: null, snapshotId: null, provenance: JsonDocuments::capture([]));
         }
 
-        $exists = $this->connection->table('corex_reference_datasets')
+        $exists = $this->connection->table('intl_reference_datasets')
             ->where('snapshot_id', $snapshotId)
             ->where('state', 'published')
             ->exists();
@@ -87,7 +87,7 @@ final readonly class SqlGeographyProvider implements GeographyProvider
             $this->cursors->decode(cursor: $after, query: $query, snapshotId: Value::text($snapshotId), queryHash: $queryHash);
         }
 
-        $builder = $this->connection->table('corex_reference_records')
+        $builder = $this->connection->table('intl_reference_records')
             ->where('snapshot_id', $snapshotId)
             ->where('kind', $query->kind);
 

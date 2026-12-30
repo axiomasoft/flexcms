@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace FlexCMS\Tenancy\Laravel;
 
-use CoreX\Tenancy\Laravel\Commands\IdentitiesReconcileCommand;
-use CoreX\Tenancy\Laravel\Commands\PendingClearCommand;
-use CoreX\Tenancy\Laravel\Commands\PendingCreateCommand;
-use CoreX\Tenancy\Laravel\Commands\TenantsMigrateCommand;
+use FlexCMS\Tenancy\Laravel\Commands\IdentitiesReconcileCommand;
+use FlexCMS\Tenancy\Laravel\Commands\PendingClearCommand;
+use FlexCMS\Tenancy\Laravel\Commands\PendingCreateCommand;
+use FlexCMS\Tenancy\Laravel\Commands\TenantsMigrateCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;

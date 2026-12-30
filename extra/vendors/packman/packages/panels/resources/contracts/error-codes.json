@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "packman/panels",
+    "package": "axiomasoft/packman-panels",
     "codes": [
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "DefaultPanelConflict",
             "code": "panels.default_panel_conflict",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "DefinitionError",
             "code": "panels.definition_error",
@@ -25,7 +25,7 @@
             "category": "validation"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "DuplicatePanel",
             "code": "panels.duplicate_panel",
@@ -36,7 +36,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "DuplicatePermission",
             "code": "panels.duplicate_permission",
@@ -47,7 +47,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "DuplicateRole",
             "code": "panels.duplicate_role",
@@ -58,7 +58,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "InvalidConfiguration",
             "code": "panels.invalid_configuration",
@@ -69,7 +69,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "InvalidPanelId",
             "code": "panels.invalid_panel_id",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "InvalidPermissionKey",
             "code": "panels.invalid_permission_key",
@@ -91,7 +91,7 @@
             "category": "validation"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "InvalidSavedView",
             "code": "panels.invalid_saved_view",
@@ -102,7 +102,7 @@
             "category": "validation"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "PluginConflict",
             "code": "panels.plugin_conflict",
@@ -113,7 +113,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "PolicyConflict",
             "code": "panels.policy_conflict",
@@ -124,7 +124,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "PrefixConflict",
             "code": "panels.prefix_conflict",
@@ -135,7 +135,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "RegistryFrozen",
             "code": "panels.registry_frozen",
@@ -146,7 +146,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "SavedViewAccessDenied",
             "code": "panels.saved_view_access_denied",
@@ -157,7 +157,7 @@
             "category": "authorization"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "SavedViewConflict",
             "code": "panels.saved_view_conflict",
@@ -168,7 +168,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "SavedViewNotFound",
             "code": "panels.saved_view_not_found",
@@ -179,7 +179,7 @@
             "category": "not_found"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "SubjectResolutionFailed",
             "code": "panels.subject_resolution_failed",
@@ -190,7 +190,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "UnknownPanel",
             "code": "panels.unknown_panel",
@@ -201,7 +201,7 @@
             "category": "not_found"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "UnknownPermission",
             "code": "panels.unknown_permission",
@@ -212,7 +212,7 @@
             "category": "not_found"
         },
         {
-            "package": "packman/panels",
+            "package": "axiomasoft/packman-panels",
             "enum": "Packman\\Panels\\Enums\\PanelErrorCode",
             "case": "UnknownSlot",
             "code": "panels.unknown_slot",

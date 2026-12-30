@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Http\Middleware;
+namespace FlexCMS\Tenancy\Laravel\Http\Middleware;
 
 use Closure;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Runtime\Exceptions\TenantCouldNotBeIdentifiedByHostException;
-use CoreX\Tenancy\Runtime\Internal\HostAccountResolver;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Tenancy\Account\Contracts\AccountRead;
+use FlexCMS\Tenancy\Runtime\Exceptions\TenantCouldNotBeIdentifiedByHostException;
+use FlexCMS\Tenancy\Runtime\Internal\HostAccountResolver;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Container\Container;

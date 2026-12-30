@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetRecord;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Usage\PlacementRepository;
 
 /**

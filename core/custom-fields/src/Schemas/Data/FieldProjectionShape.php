@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Data;
+namespace FlexCMS\CustomFields\Schemas\Data;
 
-use CoreX\CustomFields\Types\Data\FieldOperatorSet;
-use CoreX\CustomFields\Types\Data\FieldTypeId;
-use CoreX\Data\Enums\FieldUse;
+use FlexCMS\CustomFields\Types\Data\FieldOperatorSet;
+use FlexCMS\CustomFields\Types\Data\FieldTypeId;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

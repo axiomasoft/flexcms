@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Introspection;
+namespace FlexCMS\Schema\Introspection;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaDiff;
-use CoreX\Schema\Data\SchemaPlan;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaDiff;
+use FlexCMS\Schema\Data\SchemaPlan;
 
 /**
  * Pure snapshot comparator and 5-row state matrix classifier for PostgreSQL catalog snapshots.

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Registry;
+namespace FlexCMS\Panels\Registry;
 
-use CoreX\Modules\Data\CompiledModules;
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
-use CoreX\Panels\Data\SavedViewPreset;
-use CoreX\Panels\Data\SettingsContribution;
-use CoreX\Panels\Data\SlotContribution;
-use CoreX\Panels\Enums\AdminNavGroup;
-use CoreX\Panels\Enums\SettingsCategory;
 use Filament\Panel;
 use Filament\Widgets\Widget;
+use FlexCMS\Foundation\Modules\Data\CompiledModules;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Data\SavedViewPreset;
+use FlexCMS\Panels\Data\SettingsContribution;
+use FlexCMS\Panels\Data\SlotContribution;
+use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Enums\SettingsCategory;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 
 final class PanelContributionRegistry

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Contracts;
+namespace FlexCMS\Operations\Pagination\Contracts;
 
-use CoreX\Operations\Pagination\Data\CursorPosition;
+use FlexCMS\Operations\Pagination\Data\CursorPosition;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

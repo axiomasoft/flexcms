@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Usage;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Enums\AssetVisibility;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use stdClass;

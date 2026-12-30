@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
-use CoreX\Operations\OperationsServiceProvider;
-use CoreX\Scheduler\SchedulerModule;
-use CoreX\Scheduler\SchedulerServiceProvider;
-use CoreX\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
-use CoreX\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
-use CoreX\Search\Integration\CustomFields\SearchCustomFieldsServiceProvider;
-use CoreX\Search\Integration\Intl\Contracts\LocalizedSearchValues;
-use CoreX\Search\Integration\Intl\Contracts\SavedViewLabelReader;
-use CoreX\Search\Integration\Intl\Internal\SearchIntlOptions;
-use CoreX\Search\Integration\Intl\SearchIntlServiceProvider;
-use CoreX\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
-use CoreX\SearchMeilisearch\Enums\MeilisearchAccess;
-use CoreX\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
-use CoreX\SearchMeilisearch\SearchMeilisearchServiceProvider;
-use CoreX\Tools\Contracts\ToolCatalogue;
-use CoreX\Tools\Contracts\ToolInvoker;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\ToolsServiceProvider;
-use CoreX\Workflow\Contracts\WorkflowBinding;
-use CoreX\Workflow\Enums\CaptureStatus;
-use CoreX\Workflow\Enums\StartOutcome;
-use CoreX\Workflow\WorkflowModule;
-use CoreX\Workflow\WorkflowServiceProvider;
+use FlexCMS\Operations\OperationsServiceProvider;
+use FlexCMS\Scheduler\SchedulerModule;
+use FlexCMS\Scheduler\SchedulerServiceProvider;
+use FlexCMS\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
+use FlexCMS\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
+use FlexCMS\Search\Integration\CustomFields\SearchCustomFieldsServiceProvider;
+use FlexCMS\Search\Integration\Intl\Contracts\LocalizedSearchValues;
+use FlexCMS\Search\Integration\Intl\Contracts\SavedViewLabelReader;
+use FlexCMS\Search\Integration\Intl\Internal\SearchIntlOptions;
+use FlexCMS\Search\Integration\Intl\SearchIntlServiceProvider;
+use FlexCMS\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
+use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
+use FlexCMS\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
+use FlexCMS\SearchMeilisearch\SearchMeilisearchServiceProvider;
+use FlexCMS\Tools\Contracts\ToolCatalogue;
+use FlexCMS\Tools\Contracts\ToolInvoker;
+use FlexCMS\Tools\Data\ToolCall;
+use FlexCMS\Tools\ToolsServiceProvider;
+use FlexCMS\Workflow\Contracts\WorkflowBinding;
+use FlexCMS\Workflow\Enums\CaptureStatus;
+use FlexCMS\Workflow\Enums\StartOutcome;
+use FlexCMS\Workflow\WorkflowModule;
+use FlexCMS\Workflow\WorkflowServiceProvider;
 use Illuminate\Support\ServiceProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -34,9 +34,9 @@ final class CorePackagesSmokeTest extends TestCase
 {
     /** @var list<string> */
     private const array TARGET_CORE_PACKAGES = [
-        'core',
+        'foundation',
         'access',
-        'media',
+        'dam',
         'custom-fields',
         'intl',
         'search',
@@ -45,6 +45,7 @@ final class CorePackagesSmokeTest extends TestCase
         'webhooks',
         'import-export',
         'scheduler',
+        'schema',
         'workflow',
         'tenancy',
         'panels',

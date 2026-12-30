@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Contracts;
+namespace FlexCMS\Search\Index\Contracts;
 
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceExclusion;
-use CoreX\Foundation\Data\OwnerLease;
-use CoreX\Search\Index\Data\IndexTarget;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceExclusion;
+use FlexCMS\Foundation\Foundation\Data\OwnerLease;
+use FlexCMS\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

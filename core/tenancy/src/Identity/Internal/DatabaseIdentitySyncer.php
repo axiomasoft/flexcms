@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Internal;
+namespace FlexCMS\Tenancy\Identity\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\IdentityPasswordRehasher;
-use CoreX\Context\Contracts\NamedWorkPrincipal;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Data\Data\DataScope;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Identity\Contracts\IdentitySyncer;
-use CoreX\Tenancy\Identity\Events\UserSynced;
-use CoreX\Tenancy\Identity\Internal\Jobs\SyncIdentityToAccount;
-use CoreX\Tenancy\Identity\Internal\Models\User;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\IdentityPasswordRehasher;
+use FlexCMS\Foundation\Context\Contracts\NamedWorkPrincipal;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Tenancy\Account\Contracts\AccountRead;
+use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
+use FlexCMS\Tenancy\Identity\Events\UserSynced;
+use FlexCMS\Tenancy\Identity\Internal\Jobs\SyncIdentityToAccount;
+use FlexCMS\Tenancy\Identity\Internal\Models\User;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Connection;

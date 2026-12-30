@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Schema;
 
-use CoreX\Modules\Exceptions\LifecycleLockException;
-use CoreX\Modules\Lifecycle\InMemoryModuleStateStore;
-use CoreX\Modules\Lifecycle\LifecycleLockStrategy;
-use CoreX\Modules\Lifecycle\TransactionalModuleManager;
+use FlexCMS\Foundation\Modules\Exceptions\LifecycleLockException;
+use FlexCMS\Foundation\Modules\Lifecycle\InMemoryModuleStateStore;
+use FlexCMS\Foundation\Modules\Lifecycle\LifecycleLockStrategy;
+use FlexCMS\Foundation\Modules\Lifecycle\TransactionalModuleManager;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;

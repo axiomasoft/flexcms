@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Data;
+namespace FlexCMS\Notifications\Delivery\Data;
 
-use CoreX\Notifications\Delivery\Enums\DeliveryOutcomeKind;
+use FlexCMS\Notifications\Delivery\Enums\DeliveryOutcomeKind;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

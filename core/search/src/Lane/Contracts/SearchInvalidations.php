@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Lane\Contracts;
+namespace FlexCMS\Search\Lane\Contracts;
 
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageEnvelope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

@@ -32,7 +32,7 @@ final readonly class CategoriesPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.catalog.categories',
-            owningModule: 'commerz/catalog',
+            owningModule: 'axiomasoft/commerz-catalog',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Categories',

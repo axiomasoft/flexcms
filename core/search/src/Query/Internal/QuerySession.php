@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace FlexCMS\Search\Query\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Search\Errors\Exceptions\GenerationChanged;
-use CoreX\Search\Errors\Exceptions\IndexNotReady;
-use CoreX\Search\Errors\Exceptions\InvalidSearchCursor;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchWitnessChanged;
-use CoreX\Search\Index\Contracts\ActiveGenerations;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\ExactCandidateDriver;
-use CoreX\Search\Query\Contracts\LiveCandidateDriver;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\SearchCount;
-use CoreX\Search\Query\Data\SearchFacets;
-use CoreX\Search\Query\Data\SearchFilter;
-use CoreX\Search\Query\Data\SearchPage;
-use CoreX\Search\Query\Data\SearchQuery;
-use CoreX\Search\Query\Data\SearchSort;
-use CoreX\Search\Query\Data\SearchStatistics;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
+use FlexCMS\Search\Errors\Exceptions\GenerationChanged;
+use FlexCMS\Search\Errors\Exceptions\IndexNotReady;
+use FlexCMS\Search\Errors\Exceptions\InvalidSearchCursor;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Errors\Exceptions\SearchWitnessChanged;
+use FlexCMS\Search\Index\Contracts\ActiveGenerations;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Projection\Contracts\ProjectionSnapshotCapabilities;
+use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\Search\Query\Contracts\ExactCandidateDriver;
+use FlexCMS\Search\Query\Contracts\LiveCandidateDriver;
+use FlexCMS\Search\Query\Data\CandidateRequest;
+use FlexCMS\Search\Query\Data\SearchCount;
+use FlexCMS\Search\Query\Data\SearchFacets;
+use FlexCMS\Search\Query\Data\SearchFilter;
+use FlexCMS\Search\Query\Data\SearchPage;
+use FlexCMS\Search\Query\Data\SearchQuery;
+use FlexCMS\Search\Query\Data\SearchSort;
+use FlexCMS\Search\Query\Data\SearchStatistics;
 use Packman\Attributes\Internal;
 
 /** One verified caller and one query. No mutable state is retained across calls. */

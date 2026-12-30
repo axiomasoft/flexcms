@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Operations;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.page.save_draft',

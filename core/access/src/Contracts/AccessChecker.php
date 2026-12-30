@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Contracts;
+namespace FlexCMS\Access\Contracts;
 
-use CoreX\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Contracts\Principal;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

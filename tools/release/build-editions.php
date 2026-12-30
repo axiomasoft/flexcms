@@ -44,28 +44,28 @@ final class BuildEditions
 
     /** @var list<string> */
     private const array BASE_COMMERZ = [
-        'commerz/catalog',
-        'commerz/core',
-        'commerz/inventory',
-        'commerz/pricing',
-        'commerz/sales',
-        'commerz/shipping',
+        'axiomasoft/commerz-catalog',
+        'axiomasoft/commerz',
+        'axiomasoft/commerz-inventory',
+        'axiomasoft/commerz-pricing',
+        'axiomasoft/commerz-sales',
+        'axiomasoft/commerz-shipping',
     ];
 
     /** @var list<string> */
     private const array ENTERPRISE_COMMERZ = [
-        'commerz/b2b',
-        'commerz/promotions',
-        'commerz/stored-value',
-        'commerz/subscriptions',
+        'axiomasoft/commerz-b2b',
+        'axiomasoft/commerz-promotions',
+        'axiomasoft/commerz-stored-value',
+        'axiomasoft/commerz-subscriptions',
     ];
 
     /** @var list<string> */
     private const array FORBIDDEN_SAAS_TENANCY = [
-        'corex/tenancy',
-        'tenant/laravel',
-        'tenant/panels',
-        'tenant/postgres',
+        'flexcms/tenancy',
+        'axiomasoft/tenant-laravel',
+        'axiomasoft/tenant-panels',
+        'axiomasoft/tenant-postgres',
         'firebase/php-jwt',
     ];
 
@@ -77,8 +77,8 @@ final class BuildEditions
         'larastan/larastan',
         'rector/rector',
         'laravel/pint',
-        'packman/devtools',
-        'packman/testkit',
+        'axiomasoft/packman-devtools',
+        'axiomasoft/packman-testkit',
         'brianium/paratest',
         'phpbench/phpbench',
         'shipmonk/composer-dependency-analyser',
@@ -233,7 +233,7 @@ final class BuildEditions
             if (in_array($name, self::FORBIDDEN_DEV_PACKAGES, true)) {
                 throw new RuntimeException("Dev package leaked into {$edition}: {$name}");
             }
-            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
+            if (preg_match('~^(?:flexcms|axiomasoft)/~', $name) === 1) {
                 $sha = $distOrigins[$name]['sha256'] ?? null;
                 if (! is_string($sha)) {
                     throw new RuntimeException("Unknown local origin for {$name} in {$edition}");
@@ -469,7 +469,7 @@ final class BuildEditions
         }
         if ($edition === 'cms' || $edition === 'agency') {
             foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'commerz/') || str_starts_with($name, 'chatom/')) {
+                if (str_starts_with($name, 'axiomasoft/commerz') || str_starts_with($name, 'axiomasoft/chatom')) {
                     throw new RuntimeException("Unexpected package '{$name}' in {$edition}");
                 }
             }
@@ -489,7 +489,7 @@ final class BuildEditions
                 }
             }
             foreach ($installedNames as $name) {
-                if (str_starts_with($name, 'chatom/')) {
+                if (str_starts_with($name, 'axiomasoft/chatom')) {
                     throw new RuntimeException("Chat package '{$name}' leaked into store edition.");
                 }
             }
@@ -526,13 +526,13 @@ final class BuildEditions
                 throw new RuntimeException("Forbidden file in {$edition} artifact: {$rel}");
             }
             if ($edition === 'cms' || $edition === 'agency') {
-                if (str_starts_with($rel, 'vendor/commerz/') || str_starts_with($rel, 'products/store/') || str_starts_with($rel, 'vendor/chatom/') || str_starts_with($rel, 'products/chat/')) {
+                if (str_starts_with($rel, 'vendor/axiomasoft/commerz') || str_starts_with($rel, 'products/store/') || str_starts_with($rel, 'vendor/axiomasoft/chatom') || str_starts_with($rel, 'products/chat/')) {
                     throw new RuntimeException("Cross-edition leakage in {$edition}: {$rel}");
                 }
             }
             if ($edition === 'store') {
                 foreach (['promotions', 'b2b', 'subscriptions', 'stored-value'] as $addon) {
-                    if (str_starts_with($rel, "vendor/commerz/{$addon}/") || str_starts_with($rel, "products/store/{$addon}/")) {
+                    if (str_starts_with($rel, "vendor/axiomasoft/commerz-{$addon}/") || str_starts_with($rel, "products/store/{$addon}/")) {
                         throw new RuntimeException("Enterprise addon leaked into base store: {$rel}");
                     }
                 }

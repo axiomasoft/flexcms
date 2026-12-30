@@ -19,7 +19,7 @@ final readonly class WebhooksSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'chatom/webhooks',
+                package: 'axiomasoft/chatom-webhooks',
                 name: 'webhooks',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

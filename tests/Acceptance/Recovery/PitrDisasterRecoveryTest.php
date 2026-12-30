@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Acceptance\Recovery;
 
-use CoreX\Media\Console\ReplayTombstonesCommand;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Revocation\TombstoneReplayer;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Dam\Console\ReplayTombstonesCommand;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Revocation\TombstoneReplayer;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Recovery\Data\OperatorApproval;
 use FlexCMS\System\Recovery\Data\RecordedRestriction;

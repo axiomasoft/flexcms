@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/subscriptions`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz-subscriptions`.
  */
 #[Api(since: '0.1')]
 enum SubscriptionsErrorCode: string implements ErrorCode

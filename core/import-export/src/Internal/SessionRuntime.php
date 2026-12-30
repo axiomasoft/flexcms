@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace FlexCMS\ImportExport\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Data\Data\DataScope;
-use CoreX\ImportExport\Exceptions\SessionUnavailable;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\ImportExport\Exceptions\SessionUnavailable;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

@@ -34,8 +34,8 @@ final readonly class MediaSchemaSets implements SchemaSetProvider
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
                 prerequisiteSets: [
-                    'packman/modules:tenant',
-                    'corex/media:tenant',
+                    'axiomasoft/packman-modules:tenant',
+                    'flexcms/dam:tenant',
                 ],
             ),
         ];

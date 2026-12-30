@@ -32,7 +32,7 @@ final readonly class CouponsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.promotions.coupons',
-            owningModule: 'commerz/promotions',
+            owningModule: 'axiomasoft/commerz-promotions',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Coupons',

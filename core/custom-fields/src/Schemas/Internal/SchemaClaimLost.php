@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Internal;
+namespace FlexCMS\CustomFields\Schemas\Internal;
 
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;

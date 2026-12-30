@@ -1,5 +1,5 @@
 {
-    "name": "azguard/core",
+    "name": "axiomasoft/azguard",
     "description": "Panel-based authorization for Laravel: permission sources, explicit policy authority, scoped assignments",
     "type": "library",
     "license": "MIT",
@@ -20,10 +20,10 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
-        "packman/panels": "^0.1",
-        "packman/plugins": "^0.1.1",
-        "packman/schema": "^0.1",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-panels": "^0.1",
+        "axiomasoft/packman-plugins": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/auth": "^13.0",
         "illuminate/console": "^13.0",
         "illuminate/contracts": "^13.0",

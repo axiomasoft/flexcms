@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Switcher;
+namespace FlexCMS\Tenancy\Membership\Internal\Switcher;
 
 use Closure;
-use CoreX\Tenancy\Membership\Contracts\AccountMenuCache;
-use CoreX\Tenancy\Membership\Data\AccountListEntry;
-use CoreX\Tenancy\Membership\Data\AccountsQuery;
-use CoreX\Tenancy\Membership\Data\AvailableAccounts;
-use CoreX\Tenancy\Membership\Exceptions\CentralProtocolViolation;
-use CoreX\Tenancy\Membership\Exceptions\CentralUnavailable;
-use CoreX\Tenancy\Membership\Internal\Transport\StrictJson;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Tenancy\Membership\Contracts\AccountMenuCache;
+use FlexCMS\Tenancy\Membership\Data\AccountListEntry;
+use FlexCMS\Tenancy\Membership\Data\AccountsQuery;
+use FlexCMS\Tenancy\Membership\Data\AvailableAccounts;
+use FlexCMS\Tenancy\Membership\Exceptions\CentralProtocolViolation;
+use FlexCMS\Tenancy\Membership\Exceptions\CentralUnavailable;
+use FlexCMS\Tenancy\Membership\Internal\Transport\StrictJson;
 use Illuminate\Contracts\Cache\Repository;
 use Packman\Attributes\Internal;
 use Throwable;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Contracts;
+namespace FlexCMS\Operations\Invocation\Contracts;
 
-use CoreX\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

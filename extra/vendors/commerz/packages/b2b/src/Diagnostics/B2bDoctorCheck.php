@@ -16,7 +16,7 @@ use Packman\Doctor\Data\DoctorFinding;
 use Throwable;
 
 /**
- * Verifies `commerz/b2b` configuration health.
+ * Verifies `axiomasoft/commerz-b2b` configuration health.
  */
 #[Api(since: '0.1')]
 final readonly class B2bDoctorCheck implements DoctorCheck

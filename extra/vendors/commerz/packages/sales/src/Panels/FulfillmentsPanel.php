@@ -32,7 +32,7 @@ final readonly class FulfillmentsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.sales.fulfillments',
-            owningModule: 'commerz/sales',
+            owningModule: 'axiomasoft/commerz-sales',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Fulfillments',

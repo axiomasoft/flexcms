@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace FlexCMS\Operations\Bulk\Internal;
 
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;

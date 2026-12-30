@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas;
+namespace FlexCMS\CustomFields\Schemas;
 
-use CoreX\CustomFields\Enums\FieldVisibility;
+use FlexCMS\CustomFields\Enums\FieldVisibility;
 
 /**
  * Generates JSON Schema 2020-12 documents from custom field definitions with visibility filtering.

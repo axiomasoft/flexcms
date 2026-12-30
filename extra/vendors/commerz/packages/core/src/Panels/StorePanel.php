@@ -31,7 +31,7 @@ final readonly class StorePanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.stores',
-            owningModule: 'commerz/core',
+            owningModule: 'axiomasoft/commerz',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Stores',

@@ -12,7 +12,7 @@ use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;
 
 /**
- * Base exception for structured domain errors emitted by `commerz/b2b`.
+ * Base exception for structured domain errors emitted by `axiomasoft/commerz-b2b`.
  */
 #[Api(since: '0.1')]
 abstract class B2bDomainException extends CommerzException

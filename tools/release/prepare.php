@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Extensions\Packman\DeclarativeBlockModule;
 use FlexCMS\Release\Support\ProfileBootPlan;
+use FlexCMS\Schema\Data\SchemaComposition;
 use FlexStore\Core\SchemaSets;
 
 require __DIR__.'/CompileProfile.php';
@@ -24,7 +24,7 @@ foreach (['bootstrap/cache', 'storage/framework/views', 'storage/framework/cache
         mkdir($dir, 0755, true);
     }
 }
-foreach (['corex' => 'corex/core', 'corex-access' => 'corex/access', 'packman' => 'packman/core', 'modules' => 'packman/modules'] as $key => $package) {
+foreach (['corex' => 'flexcms/foundation', 'corex-access' => 'flexcms/access', 'packman' => 'axiomasoft/packman', 'modules' => 'axiomasoft/packman-modules'] as $key => $package) {
     copy("vendor/$package/config/$key.php", "config/$key.php");
 }
 copy(__DIR__.'/../../bootstrap/app.php', 'bootstrap/app.php');

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Internal;
+namespace FlexCMS\Tenancy\Account\Internal;
 
-use CoreX\Context\Contracts\TenantDatabaseProvisioner;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\ProvisionParams;
-use CoreX\Tenancy\Account\Internal\Jobs\CreateDatabaseFromTemplate;
-use CoreX\Tenancy\Account\Internal\Models\Account;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use FlexCMS\Foundation\Context\Contracts\TenantDatabaseProvisioner;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\ProvisionParams;
+use FlexCMS\Tenancy\Account\Internal\Jobs\CreateDatabaseFromTemplate;
+use FlexCMS\Tenancy\Account\Internal\Models\Account;
+use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
 use Packman\Attributes\Internal;
 
 /**

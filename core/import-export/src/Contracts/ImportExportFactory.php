@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Contracts;
+namespace FlexCMS\ImportExport\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\ImportExport\Data\ConflictRule;
-use CoreX\ImportExport\Data\Export\ExportCursor;
-use CoreX\ImportExport\Data\Export\ExportManifest;
-use CoreX\ImportExport\Data\ExportSession;
-use CoreX\ImportExport\Data\ImportSession;
-use CoreX\ImportExport\Data\MappingSnapshot;
-use CoreX\ImportExport\Data\TransferLimits;
-use CoreX\ImportExport\Data\TransferRef;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\ImportExport\Data\ConflictRule;
+use FlexCMS\ImportExport\Data\Export\ExportCursor;
+use FlexCMS\ImportExport\Data\Export\ExportManifest;
+use FlexCMS\ImportExport\Data\ExportSession;
+use FlexCMS\ImportExport\Data\ImportSession;
+use FlexCMS\ImportExport\Data\MappingSnapshot;
+use FlexCMS\ImportExport\Data\TransferLimits;
+use FlexCMS\ImportExport\Data\TransferRef;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

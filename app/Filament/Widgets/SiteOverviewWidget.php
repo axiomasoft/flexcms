@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Panels\Widgets\SafeWidgetBoundary;
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Widgets\SafeWidgetBoundary;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\View as ViewFacade;

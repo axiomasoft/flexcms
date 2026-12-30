@@ -18,7 +18,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/inventory` configuration and configured allocation strategy contribution.
+ * Verifies `axiomasoft/commerz-inventory` configuration and configured allocation strategy contribution.
  */
 #[Api(since: '0.1')]
 final readonly class InventoryDoctorCheck implements DoctorCheck

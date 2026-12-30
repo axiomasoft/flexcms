@@ -10,7 +10,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/shipping`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-shipping`.
  */
 #[Api(since: '0.1')]
 final readonly class ShippingOptions implements OptionsFactory

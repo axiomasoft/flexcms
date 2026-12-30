@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Integration\Internal\Wakeup;
+namespace FlexCMS\Tenancy\Integration\Internal\Wakeup;
 
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;

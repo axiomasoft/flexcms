@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Internal;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Documents\Revision;
+use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use Illuminate\Contracts\Auth\Guard;
 

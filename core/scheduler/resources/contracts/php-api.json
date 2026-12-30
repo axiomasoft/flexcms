@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/scheduler",
+    "package": "flexcms/scheduler",
     "symbols": {
-        "CoreX\\Scheduler\\Laravel\\WakeupBindingsRegistrar": {
+        "FlexCMS\\Scheduler\\Laravel\\WakeupBindingsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -63,7 +63,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Scheduler\\SchedulerModule": {
+        "FlexCMS\\Scheduler\\SchedulerModule": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -118,7 +118,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Scheduler\\SchedulerServiceProvider": {
+        "FlexCMS\\Scheduler\\SchedulerServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -159,7 +159,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Scheduler\\Testing\\WakeupFixtures": {
+        "FlexCMS\\Scheduler\\Testing\\WakeupFixtures": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

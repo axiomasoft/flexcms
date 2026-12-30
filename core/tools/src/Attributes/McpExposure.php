@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Attributes;
+namespace FlexCMS\Tools\Attributes;
 
 use Attribute;
 use InvalidArgumentException;

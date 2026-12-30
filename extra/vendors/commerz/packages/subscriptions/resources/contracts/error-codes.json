@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/subscriptions",
+    "package": "axiomasoft/commerz-subscriptions",
     "codes": [
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "ContractCanceled",
             "code": "subscriptions.contract_canceled",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "ContractNotFound",
             "code": "subscriptions.contract_not_found",
@@ -25,7 +25,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "CurrencyMismatch",
             "code": "subscriptions.currency_mismatch",
@@ -36,7 +36,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "CycleAlreadyProcessed",
             "code": "subscriptions.cycle_already_processed",
@@ -47,7 +47,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "CycleNotFound",
             "code": "subscriptions.cycle_not_found",
@@ -58,7 +58,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "IdempotencyConflict",
             "code": "subscriptions.idempotency_conflict",
@@ -69,7 +69,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "InvalidCommand",
             "code": "subscriptions.invalid_command",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "InvalidRetryPolicy",
             "code": "subscriptions.invalid_retry_policy",
@@ -91,7 +91,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "InvalidSellingPlan",
             "code": "subscriptions.invalid_selling_plan",
@@ -102,7 +102,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "InvalidStatusTransition",
             "code": "subscriptions.invalid_status_transition",
@@ -113,7 +113,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "MissingPaymentMethod",
             "code": "subscriptions.missing_payment_method",
@@ -124,7 +124,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "RenewalOrderNotFound",
             "code": "subscriptions.renewal_order_not_found",
@@ -135,7 +135,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/subscriptions",
+            "package": "axiomasoft/commerz-subscriptions",
             "enum": "Commerz\\Subscriptions\\Errors\\Enums\\SubscriptionsErrorCode",
             "case": "RenewalPaymentFailed",
             "code": "subscriptions.renewal_payment_failed",

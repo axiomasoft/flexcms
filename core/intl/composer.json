@@ -1,5 +1,5 @@
 {
-    "name": "corex/intl",
+    "name": "flexcms/intl",
     "description": "Typed locale, money/rate snapshots, and offline geography reference utilities for CoreX.",
     "type": "packman-module",
     "license": "MIT",
@@ -7,16 +7,16 @@
         "ext-intl": "*",
         "ext-mbstring": "*",
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
+        "flexcms/foundation": "^2.0",
         "brick/math": "^0.14|^0.15",
         "brick/money": "^0.9 || ^0.10",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
         "psr/clock": "^1.0",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1.1",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1"
     },
     "require-dev": {
         "larastan/larastan": "^3.12",
@@ -26,30 +26,25 @@
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Intl\\": "src/"
+            "FlexCMS\\Intl\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Intl\\Tests\\": "tests/"
+            "FlexCMS\\Intl\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Intl\\IntlServiceProvider"
+                "FlexCMS\\Intl\\IntlServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "CoreX\\Intl\\IntlModule",
+            "module": "FlexCMS\\Intl\\IntlModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",
@@ -66,15 +61,18 @@
                 "Territory",
                 "Translation"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }

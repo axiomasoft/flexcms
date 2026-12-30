@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Introspection\CatalogSnapshotDiffer;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaPlan;
+use FlexCMS\Schema\Execution\CompareSchema;
+use FlexCMS\Schema\Introspection\CatalogSnapshotDiffer;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;

@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Pages;
+namespace FlexCMS\Panels\Pages;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Clusters\SettingsCluster;
-use CoreX\Panels\Data\SettingsContribution;
-use CoreX\Panels\Enums\SettingsCategory;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Settings\CascadeSettingsStore;
 use DomainException;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Settings\CascadeSettingsStore;
+use FlexCMS\Panels\Clusters\SettingsCluster;
+use FlexCMS\Panels\Data\SettingsContribution;
+use FlexCMS\Panels\Enums\SettingsCategory;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 
 final class SettingsOverviewPage extends Page
 {

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Forms;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Modules\Compiler\ModuleCompiler;
-use CoreX\Modules\Discovery\ModuleDiscoverer;
-use CoreX\Modules\Enums\DiscoverySource;
 use FlexCMS\Forms\FormsModule;
 use FlexCMS\Forms\PresentForm;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
+use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
+use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
 use FlexCMS\Publication\Data\PageView;
 use FlexCMS\Render\Data\BlockPresentation;
 use PHPUnit\Framework\Attributes\CoversClass;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
 |--------------------------------------------------------------------------
-| chatom/forum configuration
+| axiomasoft/chatom-forum configuration
 |--------------------------------------------------------------------------
 | Tunables for the forum extension. The `forum_topic` channel-type definition
 | itself is NOT declared here — ForumServiceProvider pushes it onto

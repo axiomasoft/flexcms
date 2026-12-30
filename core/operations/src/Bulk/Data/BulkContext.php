@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Data;
+namespace FlexCMS\Operations\Bulk\Data;
 
-use CoreX\Context\Data\OperationKey;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Context\Data\OperationKey;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

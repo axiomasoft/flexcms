@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/shipping`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz-shipping`.
  */
 #[Api(since: '0.1')]
 enum ShippingErrorCode: string implements ErrorCode

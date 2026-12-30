@@ -1,14 +1,14 @@
 {
     "name": "flexstore/store-stored-value",
-    "description": "Optional stored-value addon wrapping commerz/stored-value for store-enterprise",
+    "description": "Optional stored-value addon wrapping axiomasoft/commerz-stored-value for store-enterprise",
     "type": "library",
     "license": "proprietary",
     "require": {
         "php": ">=8.5 <8.7",
-        "commerz/stored-value": "^0.1",
-        "corex/panels": "^2.0",
+        "axiomasoft/commerz-stored-value": "^0.1",
+        "flexcms/panels": "^2.0",
         "flexstore/store-core": "self.version",
-        "packman/modules": "^0.1"
+        "axiomasoft/packman-modules": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -23,6 +23,9 @@
         },
         "packman": {
             "module": "FlexStore\\StoredValue\\StoredValueModule"
+        },
+        "flexcms": {
+            "layer": "product"
         }
     },
     "minimum-stability": "dev",

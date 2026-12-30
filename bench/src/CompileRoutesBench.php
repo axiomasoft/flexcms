@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Publication\Data\RouteContributions;
 use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Routes\CompileRoutes;

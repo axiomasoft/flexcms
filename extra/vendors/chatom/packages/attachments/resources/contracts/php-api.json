@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/attachments",
+    "package": "axiomasoft/chatom-attachments",
     "symbols": {
         "Chatom\\Attachments\\AttachmentsPlugin": {
             "kind": "class",

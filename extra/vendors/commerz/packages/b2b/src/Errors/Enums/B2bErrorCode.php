@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/b2b`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz-b2b`.
  */
 #[Api(since: '0.1')]
 enum B2bErrorCode: string implements ErrorCode

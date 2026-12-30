@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Laravel;
+namespace FlexCMS\Webhooks\Laravel;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

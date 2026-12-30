@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/tenancy",
+    "package": "flexcms/tenancy",
     "symbols": {
-        "CoreX\\Tenancy\\Account\\Contracts\\AccountRead": {
+        "FlexCMS\\Tenancy\\Account\\Contracts\\AccountRead": {
             "kind": "interface",
             "layer": "api",
             "since": "1.0",
@@ -40,7 +40,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?CoreX\\Context\\Data\\AccountRef",
+                    "return": "?FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                     "doc": []
                 },
                 "ownerIdentityId": {
@@ -78,7 +78,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Account\\Events\\AccountPurged": {
+        "FlexCMS\\Tenancy\\Account\\Events\\AccountPurged": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -86,7 +86,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -101,7 +101,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -140,7 +140,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Events\\AccountSuspended": {
+        "FlexCMS\\Tenancy\\Account\\Events\\AccountSuspended": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -148,7 +148,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -163,7 +163,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -211,7 +211,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Events\\ExportReady": {
+        "FlexCMS\\Tenancy\\Account\\Events\\ExportReady": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -219,7 +219,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -234,7 +234,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -282,7 +282,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Events\\GraceStarted": {
+        "FlexCMS\\Tenancy\\Account\\Events\\GraceStarted": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -290,7 +290,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -305,7 +305,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -353,7 +353,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Events\\TrialStarted": {
+        "FlexCMS\\Tenancy\\Account\\Events\\TrialStarted": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -361,7 +361,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -376,7 +376,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -424,7 +424,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Laravel\\AccountRelations": {
+        "FlexCMS\\Tenancy\\Account\\Laravel\\AccountRelations": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -490,7 +490,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Laravel\\AccountTemplateSnapshot": {
+        "FlexCMS\\Tenancy\\Account\\Laravel\\AccountTemplateSnapshot": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -511,7 +511,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -528,7 +528,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Provisioning\\Data\\TemplateAccountView",
+                    "return": "FlexCMS\\Tenancy\\Provisioning\\Data\\TemplateAccountView",
                     "doc": []
                 }
             },
@@ -538,7 +538,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Account\\Laravel\\MigrationWaveOrchestrator": {
+        "FlexCMS\\Tenancy\\Account\\Laravel\\MigrationWaveOrchestrator": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -568,7 +568,7 @@
                         },
                         {
                             "name": "tenancy",
-                            "type": "CoreX\\Context\\Contracts\\TenancyManager",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\TenancyManager",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -577,7 +577,7 @@
                         },
                         {
                             "name": "templateIntegrityVerifier",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Contracts\\TemplateIntegrityChecks",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Contracts\\TemplateIntegrityChecks",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -642,7 +642,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Authentication\\Exceptions\\OidcAuthenticationException": {
+        "FlexCMS\\Tenancy\\Authentication\\Exceptions\\OidcAuthenticationException": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -813,7 +813,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Contracts\\CentralApiClient": {
+        "FlexCMS\\Tenancy\\Contracts\\CentralApiClient": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -834,7 +834,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\MembershipQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\MembershipQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -842,7 +842,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Membership\\Data\\MembershipSnapshot",
+                    "return": "FlexCMS\\Tenancy\\Membership\\Data\\MembershipSnapshot",
                     "doc": []
                 },
                 "revokeMembership": {
@@ -854,7 +854,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\RevokeMembershipRequest",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\RevokeMembershipRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -862,7 +862,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt",
+                    "return": "FlexCMS\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt",
                     "doc": []
                 }
             },
@@ -872,7 +872,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\DomainChallengeStore": {
+        "FlexCMS\\Tenancy\\Contracts\\DomainChallengeStore": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -893,7 +893,7 @@
                     "parameters": [
                         {
                             "name": "binding",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallengeBinding",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallengeBinding",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -902,7 +902,7 @@
                         },
                         {
                             "name": "proof",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -910,7 +910,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\DomainTrust\\Data\\ChallengeConsumption",
+                    "return": "FlexCMS\\Tenancy\\DomainTrust\\Data\\ChallengeConsumption",
                     "doc": []
                 },
                 "issue": {
@@ -922,7 +922,7 @@
                     "parameters": [
                         {
                             "name": "draft",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallengeDraft",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallengeDraft",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -930,7 +930,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\DomainTrust\\Data\\IssuedDomainChallenge",
+                    "return": "FlexCMS\\Tenancy\\DomainTrust\\Data\\IssuedDomainChallenge",
                     "doc": []
                 }
             },
@@ -940,7 +940,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\DomainOwnershipProofVerifier": {
+        "FlexCMS\\Tenancy\\Contracts\\DomainOwnershipProofVerifier": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -961,7 +961,7 @@
                     "parameters": [
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -969,7 +969,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
+                    "return": "FlexCMS\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
                     "doc": []
                 }
             },
@@ -979,7 +979,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\DomainTrustAuthorizer": {
+        "FlexCMS\\Tenancy\\Contracts\\DomainTrustAuthorizer": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1000,7 +1000,7 @@
                     "parameters": [
                         {
                             "name": "actor",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\DomainTrustActor",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainTrustActor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1009,7 +1009,7 @@
                         },
                         {
                             "name": "operation",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Enums\\DomainTrustOperation",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Enums\\DomainTrustOperation",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1027,7 +1027,7 @@
                         },
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1045,7 +1045,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\DomainTrustPolicy": {
+        "FlexCMS\\Tenancy\\Contracts\\DomainTrustPolicy": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1066,7 +1066,7 @@
                     "parameters": [
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1075,7 +1075,7 @@
                         },
                         {
                             "name": "proof",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1103,7 +1103,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                    "return": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                     "doc": []
                 }
             },
@@ -1113,7 +1113,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\PrincipalWorkspaceResolver": {
+        "FlexCMS\\Tenancy\\Contracts\\PrincipalWorkspaceResolver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1151,7 +1151,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Context\\Data\\WorkspaceRef",
+                    "return": "FlexCMS\\Foundation\\Context\\Data\\WorkspaceRef",
                     "doc": []
                 }
             },
@@ -1161,7 +1161,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\ProvisioningClaim": {
+        "FlexCMS\\Tenancy\\Contracts\\ProvisioningClaim": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1182,7 +1182,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Data\\ClaimRequest",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Data\\ClaimRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1190,7 +1190,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Provisioning\\Data\\ClaimResult",
+                    "return": "FlexCMS\\Tenancy\\Provisioning\\Data\\ClaimResult",
                     "doc": []
                 }
             },
@@ -1200,7 +1200,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Contracts\\TemplateIntegrityVerifier": {
+        "FlexCMS\\Tenancy\\Contracts\\TemplateIntegrityVerifier": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1221,7 +1221,7 @@
                     "parameters": [
                         {
                             "name": "request",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Data\\ClaimRequest",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Data\\ClaimRequest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1229,7 +1229,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Provisioning\\Data\\QualifiedTemplate",
+                    "return": "FlexCMS\\Tenancy\\Provisioning\\Data\\QualifiedTemplate",
                     "doc": []
                 }
             },
@@ -1239,7 +1239,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\ChallengeConsumption": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\ChallengeConsumption": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1277,7 +1277,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallenge": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallenge": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1307,7 +1307,7 @@
                         },
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1342,7 +1342,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallengeBinding": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallengeBinding": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1372,7 +1372,7 @@
                         },
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1398,7 +1398,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallengeDraft": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallengeDraft": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1428,7 +1428,7 @@
                         },
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1463,7 +1463,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\DomainTrustActor": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainTrustActor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1501,7 +1501,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\DomainTrustTransition": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainTrustTransition": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1531,7 +1531,7 @@
                         },
                         {
                             "name": "host",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1558,7 +1558,7 @@
                         },
                         {
                             "name": "reason",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Enums\\DomainTrustChangeReason",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Enums\\DomainTrustChangeReason",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1584,7 +1584,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\IssuedDomainChallenge": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\IssuedDomainChallenge": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1605,7 +1605,7 @@
                     "parameters": [
                         {
                             "name": "challenge",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\DomainChallenge",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainChallenge",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1631,7 +1631,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\NormalizedHost": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\NormalizedHost": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1692,7 +1692,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Data\\ObservedDomainProof": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1739,7 +1739,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Enums\\DomainTrustChangeReason": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Enums\\DomainTrustChangeReason": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1769,7 +1769,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\DomainTrust\\Enums\\DomainTrustOperation": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Enums\\DomainTrustOperation": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -1803,7 +1803,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\DomainTrust\\Events\\DomainTrustChanged": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Events\\DomainTrustChanged": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1824,7 +1824,7 @@
                     "parameters": [
                         {
                             "name": "transition",
-                            "type": "CoreX\\Tenancy\\DomainTrust\\Data\\DomainTrustTransition",
+                            "type": "FlexCMS\\Tenancy\\DomainTrust\\Data\\DomainTrustTransition",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1842,7 +1842,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\DomainTrust\\Exceptions\\DomainTrustDenied": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Exceptions\\DomainTrustDenied": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1872,7 +1872,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Exceptions\\DomainTrustDisabled": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Exceptions\\DomainTrustDisabled": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1902,7 +1902,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\DomainTrust\\Laravel\\DomainRelations": {
+        "FlexCMS\\Tenancy\\DomainTrust\\Laravel\\DomainRelations": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1959,7 +1959,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Errors\\Enums\\TenancyErrorCode": {
+        "FlexCMS\\Tenancy\\Errors\\Enums\\TenancyErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -2062,7 +2062,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Identity\\Contracts\\IdentitySyncer": {
+        "FlexCMS\\Tenancy\\Identity\\Contracts\\IdentitySyncer": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2130,7 +2130,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Identity\\Contracts\\MembershipProjection": {
+        "FlexCMS\\Tenancy\\Identity\\Contracts\\MembershipProjection": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2196,7 +2196,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Identity\\Events\\UserSynced": {
+        "FlexCMS\\Tenancy\\Identity\\Events\\UserSynced": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2204,7 +2204,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -2256,7 +2256,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Identity\\Laravel\\UserRelations": {
+        "FlexCMS\\Tenancy\\Identity\\Laravel\\UserRelations": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2322,7 +2322,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Impersonation\\Contracts\\ImpersonationAuditSink": {
+        "FlexCMS\\Tenancy\\Impersonation\\Contracts\\ImpersonationAuditSink": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2343,7 +2343,7 @@
                     "parameters": [
                         {
                             "name": "event",
-                            "type": "CoreX\\Tenancy\\Impersonation\\Data\\ImpersonationAuditEvent",
+                            "type": "FlexCMS\\Tenancy\\Impersonation\\Data\\ImpersonationAuditEvent",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2361,7 +2361,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Impersonation\\Contracts\\ImpersonationGrantStore": {
+        "FlexCMS\\Tenancy\\Impersonation\\Contracts\\ImpersonationGrantStore": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2382,7 +2382,7 @@
                     "parameters": [
                         {
                             "name": "claim",
-                            "type": "CoreX\\Tenancy\\Impersonation\\Data\\GrantClaim",
+                            "type": "FlexCMS\\Tenancy\\Impersonation\\Data\\GrantClaim",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2390,7 +2390,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?CoreX\\Tenancy\\Impersonation\\Data\\ClaimedGrant",
+                    "return": "?FlexCMS\\Tenancy\\Impersonation\\Data\\ClaimedGrant",
                     "doc": []
                 },
                 "claimedReason": {
@@ -2420,7 +2420,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Impersonation\\Data\\ClaimedGrant": {
+        "FlexCMS\\Tenancy\\Impersonation\\Data\\ClaimedGrant": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2485,7 +2485,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Impersonation\\Data\\GrantClaim": {
+        "FlexCMS\\Tenancy\\Impersonation\\Data\\GrantClaim": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2533,7 +2533,7 @@
                         },
                         {
                             "name": "profile",
-                            "type": "CoreX\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
+                            "type": "FlexCMS\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2559,7 +2559,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Impersonation\\Data\\ImpersonationAuditEvent": {
+        "FlexCMS\\Tenancy\\Impersonation\\Data\\ImpersonationAuditEvent": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2634,7 +2634,7 @@
                         },
                         {
                             "name": "profile",
-                            "type": "CoreX\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
+                            "type": "FlexCMS\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2669,7 +2669,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile": {
+        "FlexCMS\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -2730,7 +2730,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Impersonation\\Events\\ImpersonationEnded": {
+        "FlexCMS\\Tenancy\\Impersonation\\Events\\ImpersonationEnded": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2738,7 +2738,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -2808,7 +2808,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Impersonation\\Events\\ImpersonationStarted": {
+        "FlexCMS\\Tenancy\\Impersonation\\Events\\ImpersonationStarted": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2816,7 +2816,7 @@
             "readonly": true,
             "abstract": false,
             "extends": [
-                "CoreX\\Messaging\\Events\\DomainEvent"
+                "FlexCMS\\Foundation\\Messaging\\Events\\DomainEvent"
             ],
             "implements": [],
             "uses": [],
@@ -2886,7 +2886,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\AuthenticationRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\AuthenticationRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2929,7 +2929,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Commands\\IdentitiesReconcileCommand": {
+        "FlexCMS\\Tenancy\\Laravel\\Commands\\IdentitiesReconcileCommand": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -2952,7 +2952,7 @@
                     "parameters": [
                         {
                             "name": "syncer",
-                            "type": "CoreX\\Tenancy\\Identity\\Contracts\\IdentitySyncer",
+                            "type": "FlexCMS\\Tenancy\\Identity\\Contracts\\IdentitySyncer",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2961,7 +2961,7 @@
                         },
                         {
                             "name": "options",
-                            "type": "?CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "?FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -3000,7 +3000,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Commands\\TenantsMigrateCommand": {
+        "FlexCMS\\Tenancy\\Laravel\\Commands\\TenantsMigrateCommand": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3023,7 +3023,7 @@
                     "parameters": [
                         {
                             "name": "orchestrator",
-                            "type": "CoreX\\Tenancy\\Account\\Laravel\\MigrationWaveOrchestrator",
+                            "type": "FlexCMS\\Tenancy\\Account\\Laravel\\MigrationWaveOrchestrator",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3062,7 +3062,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\ConsoleRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\ConsoleRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3123,7 +3123,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\DomainTrustRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\DomainTrustRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3166,7 +3166,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\EventsRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\EventsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3227,7 +3227,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\HttpRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\HttpRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3288,7 +3288,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\AccountStatusGate": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\AccountStatusGate": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3309,7 +3309,7 @@
                     "parameters": [
                         {
                             "name": "statusGate",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3318,7 +3318,7 @@
                         },
                         {
                             "name": "contexts",
-                            "type": "CoreX\\Context\\Contracts\\TenantContextResolver",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\TenantContextResolver",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3327,7 +3327,7 @@
                         },
                         {
                             "name": "accounts",
-                            "type": "CoreX\\Tenancy\\Account\\Contracts\\AccountRead",
+                            "type": "FlexCMS\\Tenancy\\Account\\Contracts\\AccountRead",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3392,7 +3392,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\AllowImpersonatedWrites": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\AllowImpersonatedWrites": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3440,7 +3440,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\DenyImpersonatedWrites": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\DenyImpersonatedWrites": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3461,7 +3461,7 @@
                     "parameters": [
                         {
                             "name": "impersonation",
-                            "type": "CoreX\\Context\\Contracts\\ImpersonationService",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\ImpersonationService",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3470,7 +3470,7 @@
                         },
                         {
                             "name": "statusGate",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3517,7 +3517,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\EnforceSessionLifetime": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\EnforceSessionLifetime": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3538,7 +3538,7 @@
                     "parameters": [
                         {
                             "name": "options",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3585,7 +3585,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\ImpersonationSessionGuard": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\ImpersonationSessionGuard": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3606,7 +3606,7 @@
                     "parameters": [
                         {
                             "name": "impersonation",
-                            "type": "CoreX\\Context\\Contracts\\ImpersonationService",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\ImpersonationService",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3615,7 +3615,7 @@
                         },
                         {
                             "name": "options",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3662,7 +3662,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\RequireActiveMembership": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\RequireActiveMembership": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3683,7 +3683,7 @@
                     "parameters": [
                         {
                             "name": "options",
-                            "type": "?CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "?FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -3730,7 +3730,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\ResolveWorkspace": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\ResolveWorkspace": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3751,7 +3751,7 @@
                     "parameters": [
                         {
                             "name": "manager",
-                            "type": "CoreX\\Context\\Contracts\\TenancyManager",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\TenancyManager",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3760,7 +3760,7 @@
                         },
                         {
                             "name": "resolver",
-                            "type": "CoreX\\Tenancy\\Workspace\\Contracts\\WorkspaceResolver",
+                            "type": "FlexCMS\\Tenancy\\Workspace\\Contracts\\WorkspaceResolver",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3769,7 +3769,7 @@
                         },
                         {
                             "name": "options",
-                            "type": "?CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "?FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -3816,7 +3816,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Http\\Middleware\\ScopeSessionToTenant": {
+        "FlexCMS\\Tenancy\\Laravel\\Http\\Middleware\\ScopeSessionToTenant": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3837,7 +3837,7 @@
                     "parameters": [
                         {
                             "name": "manager",
-                            "type": "CoreX\\Context\\Contracts\\TenancyManager",
+                            "type": "FlexCMS\\Foundation\\Context\\Contracts\\TenancyManager",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3884,7 +3884,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\IdentityRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\IdentityRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3927,7 +3927,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\ProvisioningRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\ProvisioningRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -3970,7 +3970,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\RuntimeRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\RuntimeRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4031,7 +4031,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Scopes\\WorkspaceScope": {
+        "FlexCMS\\Tenancy\\Laravel\\Scopes\\WorkspaceScope": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4081,7 +4081,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\AccountLifecyclePolicy": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\AccountLifecyclePolicy": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4138,7 +4138,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\HostResolverCacheInvalidator": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\HostResolverCacheInvalidator": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4177,7 +4177,7 @@
                         },
                         {
                             "name": "options",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4255,7 +4255,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\ImpersonationPolicy": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\ImpersonationPolicy": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4285,7 +4285,7 @@
                         },
                         {
                             "name": "profile",
-                            "type": "CoreX\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
+                            "type": "FlexCMS\\Tenancy\\Impersonation\\Enums\\ImpersonationProfile",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4303,7 +4303,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\ResolvesTenancyOptions": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\ResolvesTenancyOptions": {
             "kind": "trait",
             "layer": "spi",
             "since": "1.0",
@@ -4322,7 +4322,7 @@
                     "abstract": false,
                     "by_reference": false,
                     "parameters": [],
-                    "return": "CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions",
+                    "return": "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions",
                     "doc": []
                 }
             },
@@ -4332,7 +4332,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\StatusGatePolicy": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\StatusGatePolicy": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4409,7 +4409,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\TenancyConfigSection": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyConfigSection": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4490,7 +4490,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\Support\\TenancyOptions": {
+        "FlexCMS\\Tenancy\\Laravel\\Support\\TenancyOptions": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4601,7 +4601,7 @@
                         },
                         {
                             "name": "statusGate",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\StatusGatePolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4727,7 +4727,7 @@
                         },
                         {
                             "name": "impersonation",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\ImpersonationPolicy",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\ImpersonationPolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4754,7 +4754,7 @@
                         },
                         {
                             "name": "lifecycle",
-                            "type": "CoreX\\Tenancy\\Laravel\\Support\\AccountLifecyclePolicy",
+                            "type": "FlexCMS\\Tenancy\\Laravel\\Support\\AccountLifecyclePolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -4828,7 +4828,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\TenancyPortBindings": {
+        "FlexCMS\\Tenancy\\Laravel\\TenancyPortBindings": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4867,7 +4867,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\WakeupRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\WakeupRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4928,7 +4928,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Laravel\\WorkspaceRegistrar": {
+        "FlexCMS\\Tenancy\\Laravel\\WorkspaceRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -4971,7 +4971,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Membership\\Contracts\\AccountClickAuthorizer": {
+        "FlexCMS\\Tenancy\\Membership\\Contracts\\AccountClickAuthorizer": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -4992,7 +4992,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5019,7 +5019,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Membership\\Contracts\\AccountMenuCache": {
+        "FlexCMS\\Tenancy\\Membership\\Contracts\\AccountMenuCache": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -5040,7 +5040,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5049,7 +5049,7 @@
                         },
                         {
                             "name": "result",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AvailableAccounts",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AvailableAccounts",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5078,7 +5078,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5095,7 +5095,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?CoreX\\Tenancy\\Membership\\Data\\AvailableAccounts",
+                    "return": "?FlexCMS\\Tenancy\\Membership\\Data\\AvailableAccounts",
                     "doc": []
                 },
                 "versionFor": {
@@ -5107,7 +5107,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5125,7 +5125,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Membership\\Contracts\\AccountsReadTransport": {
+        "FlexCMS\\Tenancy\\Membership\\Contracts\\AccountsReadTransport": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -5146,7 +5146,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5154,7 +5154,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Membership\\Data\\AvailableAccounts",
+                    "return": "FlexCMS\\Tenancy\\Membership\\Data\\AvailableAccounts",
                     "doc": []
                 }
             },
@@ -5164,7 +5164,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Membership\\Data\\AccountListEntry": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\AccountListEntry": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5238,7 +5238,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5285,7 +5285,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\ActorRef": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\ActorRef": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5306,7 +5306,7 @@
                     "parameters": [
                         {
                             "name": "type",
-                            "type": "CoreX\\Tenancy\\Membership\\Enums\\ActorType",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Enums\\ActorType",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5343,7 +5343,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\AvailableAccounts": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\AvailableAccounts": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5420,7 +5420,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\AccountsQuery",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\AccountsQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5437,7 +5437,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\ClockReading": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\ClockReading": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5511,7 +5511,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\MembershipQuery": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\MembershipQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5647,7 +5647,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\MembershipSnapshot": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\MembershipSnapshot": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5722,7 +5722,7 @@
                         },
                         {
                             "name": "state",
-                            "type": "CoreX\\Tenancy\\Membership\\Enums\\MembershipState",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipState",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -5856,7 +5856,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\PairKey": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\PairKey": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -5903,7 +5903,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\PairState": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\PairState": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6022,7 +6022,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\PairWitness": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\PairWitness": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6096,7 +6096,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6277,7 +6277,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Data\\RevokeMembershipRequest": {
+        "FlexCMS\\Tenancy\\Membership\\Data\\RevokeMembershipRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6334,7 +6334,7 @@
                         },
                         {
                             "name": "reason",
-                            "type": "CoreX\\Tenancy\\Membership\\Enums\\MembershipReason",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipReason",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -6421,7 +6421,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Enums\\ActorType": {
+        "FlexCMS\\Tenancy\\Membership\\Enums\\ActorType": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -6451,7 +6451,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Membership\\Enums\\MembershipEventKind": {
+        "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipEventKind": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -6477,7 +6477,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Membership\\Enums\\MembershipReason": {
+        "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipReason": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -6507,7 +6507,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Membership\\Enums\\MembershipState": {
+        "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipState": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -6553,7 +6553,7 @@
                 }
             ]
         },
-        "CoreX\\Tenancy\\Membership\\Events\\MembershipGranted": {
+        "FlexCMS\\Tenancy\\Membership\\Events\\MembershipGranted": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -6601,7 +6601,7 @@
                         },
                         {
                             "name": "actor",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\ActorRef",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\ActorRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -6659,7 +6659,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Membership\\Events\\MembershipRevoked": {
+        "FlexCMS\\Tenancy\\Membership\\Events\\MembershipRevoked": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -6707,7 +6707,7 @@
                         },
                         {
                             "name": "reason",
-                            "type": "CoreX\\Tenancy\\Membership\\Enums\\MembershipReason",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Enums\\MembershipReason",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -6716,7 +6716,7 @@
                         },
                         {
                             "name": "actor",
-                            "type": "CoreX\\Tenancy\\Membership\\Data\\ActorRef",
+                            "type": "FlexCMS\\Tenancy\\Membership\\Data\\ActorRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -6774,7 +6774,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\CentralProtocolViolation": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\CentralProtocolViolation": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6804,7 +6804,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\CentralUnauthorized": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\CentralUnauthorized": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6836,7 +6836,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\CentralUnavailable": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\CentralUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6866,7 +6866,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\CredentialIssuanceDenied": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\CredentialIssuanceDenied": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6896,7 +6896,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\InboxConflict": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\InboxConflict": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6926,7 +6926,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\PairStoreViolation": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\PairStoreViolation": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6958,7 +6958,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\ProjectionDenied": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\ProjectionDenied": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -6988,7 +6988,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Exceptions\\RevokeUncertain": {
+        "FlexCMS\\Tenancy\\Membership\\Exceptions\\RevokeUncertain": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7038,7 +7038,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Membership\\Laravel\\MembershipSnapshotFactory": {
+        "FlexCMS\\Tenancy\\Membership\\Laravel\\MembershipSnapshotFactory": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -7067,7 +7067,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Membership\\Data\\MembershipSnapshot",
+                    "return": "FlexCMS\\Tenancy\\Membership\\Data\\MembershipSnapshot",
                     "doc": []
                 }
             },
@@ -7077,7 +7077,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Membership\\Laravel\\RevokeMembershipReceiptFactory": {
+        "FlexCMS\\Tenancy\\Membership\\Laravel\\RevokeMembershipReceiptFactory": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -7106,7 +7106,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt",
+                    "return": "FlexCMS\\Tenancy\\Membership\\Data\\RevokeMembershipReceipt",
                     "doc": []
                 }
             },
@@ -7116,7 +7116,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Provisioning\\Contracts\\AccountResources": {
+        "FlexCMS\\Tenancy\\Provisioning\\Contracts\\AccountResources": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -7137,7 +7137,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7157,7 +7157,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7166,7 +7166,7 @@
                         },
                         {
                             "name": "archive",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Data\\AccountArchive",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Data\\AccountArchive",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7186,7 +7186,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7206,7 +7206,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7232,7 +7232,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Tenancy\\Provisioning\\Data\\AccountArchive",
+                    "return": "FlexCMS\\Tenancy\\Provisioning\\Data\\AccountArchive",
                     "doc": []
                 },
                 "provision": {
@@ -7244,7 +7244,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7253,7 +7253,7 @@
                         },
                         {
                             "name": "params",
-                            "type": "CoreX\\Context\\Data\\ProvisionParams",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\ProvisionParams",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7273,7 +7273,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7282,7 +7282,7 @@
                         },
                         {
                             "name": "archive",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Data\\AccountArchive",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Data\\AccountArchive",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7300,7 +7300,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Provisioning\\Contracts\\TemplateIntegrityChecks": {
+        "FlexCMS\\Tenancy\\Provisioning\\Contracts\\TemplateIntegrityChecks": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -7321,7 +7321,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Tenancy\\Provisioning\\Data\\TemplateAccountView",
+                            "type": "FlexCMS\\Tenancy\\Provisioning\\Data\\TemplateAccountView",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7368,7 +7368,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Provisioning\\Data\\AccountArchive": {
+        "FlexCMS\\Tenancy\\Provisioning\\Data\\AccountArchive": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7424,7 +7424,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Data\\ClaimRequest": {
+        "FlexCMS\\Tenancy\\Provisioning\\Data\\ClaimRequest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7489,7 +7489,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Data\\ClaimResult": {
+        "FlexCMS\\Tenancy\\Provisioning\\Data\\ClaimResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7536,7 +7536,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Data\\QualifiedTemplate": {
+        "FlexCMS\\Tenancy\\Provisioning\\Data\\QualifiedTemplate": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7601,7 +7601,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Data\\TemplateAccountView": {
+        "FlexCMS\\Tenancy\\Provisioning\\Data\\TemplateAccountView": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7657,7 +7657,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Exceptions\\ClaimConflict": {
+        "FlexCMS\\Tenancy\\Provisioning\\Exceptions\\ClaimConflict": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7687,7 +7687,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Exceptions\\ClaimUnavailable": {
+        "FlexCMS\\Tenancy\\Provisioning\\Exceptions\\ClaimUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7717,7 +7717,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Exceptions\\TemplateIntegrityException": {
+        "FlexCMS\\Tenancy\\Provisioning\\Exceptions\\TemplateIntegrityException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7747,7 +7747,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Provisioning\\Laravel\\MigrationBatchRelations": {
+        "FlexCMS\\Tenancy\\Provisioning\\Laravel\\MigrationBatchRelations": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -7813,7 +7813,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Runtime\\Contracts\\AccountIsolationMapper": {
+        "FlexCMS\\Tenancy\\Runtime\\Contracts\\AccountIsolationMapper": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -7842,7 +7842,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "?CoreX\\Context\\Data\\TenantContext",
+                    "return": "?FlexCMS\\Foundation\\Context\\Data\\TenantContext",
                     "doc": []
                 },
                 "selection": {
@@ -7854,7 +7854,7 @@
                     "parameters": [
                         {
                             "name": "account",
-                            "type": "CoreX\\Context\\Data\\AccountRef",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\AccountRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7863,7 +7863,7 @@
                         },
                         {
                             "name": "workspace",
-                            "type": "?CoreX\\Context\\Data\\WorkspaceRef",
+                            "type": "?FlexCMS\\Foundation\\Context\\Data\\WorkspaceRef",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -7881,7 +7881,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Runtime\\Contracts\\TenantBindingAuthority": {
+        "FlexCMS\\Tenancy\\Runtime\\Contracts\\TenantBindingAuthority": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -7902,7 +7902,7 @@
                     "parameters": [
                         {
                             "name": "binding",
-                            "type": "CoreX\\Context\\Data\\PhysicalBinding",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\PhysicalBinding",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7911,7 +7911,7 @@
                         },
                         {
                             "name": "context",
-                            "type": "CoreX\\Context\\Data\\TenantContext",
+                            "type": "FlexCMS\\Foundation\\Context\\Data\\TenantContext",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -7929,7 +7929,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Runtime\\Events\\TenantContextEnded": {
+        "FlexCMS\\Tenancy\\Runtime\\Events\\TenantContextEnded": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -7967,7 +7967,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Runtime\\Events\\TenantContextInitialized": {
+        "FlexCMS\\Tenancy\\Runtime\\Events\\TenantContextInitialized": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -8005,7 +8005,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Runtime\\Exceptions\\TenantContextUnavailable": {
+        "FlexCMS\\Tenancy\\Runtime\\Exceptions\\TenantContextUnavailable": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -8097,7 +8097,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Runtime\\Exceptions\\TenantCouldNotBeIdentifiedByHostException": {
+        "FlexCMS\\Tenancy\\Runtime\\Exceptions\\TenantCouldNotBeIdentifiedByHostException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -8169,7 +8169,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\TenancyServiceProvider": {
+        "FlexCMS\\Tenancy\\TenancyServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -8210,7 +8210,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Tenancy\\Workspace\\Contracts\\WorkspaceResolver": {
+        "FlexCMS\\Tenancy\\Workspace\\Contracts\\WorkspaceResolver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -8239,7 +8239,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Context\\Data\\WorkspaceRef",
+                    "return": "FlexCMS\\Foundation\\Context\\Data\\WorkspaceRef",
                     "doc": []
                 }
             },
@@ -8249,7 +8249,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Tenancy\\Workspace\\Exceptions\\InvitationNotAcceptableException": {
+        "FlexCMS\\Tenancy\\Workspace\\Exceptions\\InvitationNotAcceptableException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -8279,7 +8279,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Tenancy\\Workspace\\Exceptions\\NoDefaultWorkspaceException": {
+        "FlexCMS\\Tenancy\\Workspace\\Exceptions\\NoDefaultWorkspaceException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",

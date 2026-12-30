@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Internal;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Access\GuestPrincipal;
+use FlexCMS\Access\Principal as AccessPrincipal;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Support\Facades\Auth;
 
 /**

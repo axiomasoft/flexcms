@@ -32,7 +32,7 @@ final readonly class VariantsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.catalog.variants',
-            owningModule: 'commerz/catalog',
+            owningModule: 'axiomasoft/commerz-catalog',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Variants',

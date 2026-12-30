@@ -13,8 +13,8 @@
         "tablePrefix": "frm",
         "schemaSets": ["flexcms/forms:tenant"],
         "requires": {
-          "corex/core": "^2.0",
-          "corex/operations": "^2.0",
+          "flexcms/foundation": "^2.0",
+          "flexcms/operations": "^2.0",
           "flexcms/site": "^2.0"
         },
         "permissions": ["forms.read", "forms.manage", "submissions.read", "submissions.delete"],

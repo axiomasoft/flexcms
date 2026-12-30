@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/webhooks",
+    "package": "axiomasoft/chatom-webhooks",
     "symbols": {
         "Chatom\\Webhooks\\Configuration\\WebhooksOptions": {
             "kind": "class",

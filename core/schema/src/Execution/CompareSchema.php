@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Execution;
+namespace FlexCMS\Schema\Execution;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaDiff;
-use CoreX\Schema\Data\SchemaPlan;
-use CoreX\Schema\Exceptions\SchemaSplitConnectionException;
-use CoreX\Schema\Introspection\CatalogSnapshotDiffer;
-use CoreX\Schema\Introspection\PgCatalogIntrospector;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaDiff;
+use FlexCMS\Schema\Data\SchemaPlan;
+use FlexCMS\Schema\Exceptions\SchemaSplitConnectionException;
+use FlexCMS\Schema\Introspection\CatalogSnapshotDiffer;
+use FlexCMS\Schema\Introspection\PgCatalogIntrospector;
 use Illuminate\Database\DatabaseManager;
 use Packman\Schema\Contracts\Migration\SchemaMigrator;
 use Packman\Schema\Enums\SchemaScope;

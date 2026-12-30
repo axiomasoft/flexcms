@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate\Console;
 
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\Principal as AccessPrincipal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Migrate\SiteBundle\SiteBundleImporter;
 use Illuminate\Console\Command;
 

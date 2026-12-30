@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace FlexCMS\Site\Http;
 
 use Closure;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Site\Data\BindingMatch;
 use FlexCMS\Site\Data\SiteRef;
 use FlexCMS\Site\Exceptions\InvalidHostException;

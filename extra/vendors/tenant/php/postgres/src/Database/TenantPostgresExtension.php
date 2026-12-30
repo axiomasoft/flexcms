@@ -14,7 +14,7 @@ use Tenant\Errors\TenantProblemDefinitions;
 use Tenant\Postgres\PostgresSchema;
 
 /**
- * Declarative Packman extension facet descriptor for `tenant/postgres`.
+ * Declarative Packman extension facet descriptor for `axiomasoft/tenant-postgres`.
  */
 #[Api(since: '1.0')]
 final class TenantPostgresExtension implements WithDiagnostics, WithSchema

@@ -44,7 +44,7 @@ final class AuditServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->make(PluginInspector::class)->facetsOf('azguard.audit') === null) {
+        if ($this->app->make(PluginInspector::class)->facetsOf('axiomasoft.azguard-audit') === null) {
             return;
         }
 

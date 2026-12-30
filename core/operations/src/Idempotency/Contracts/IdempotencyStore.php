@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Idempotency\Contracts;
+namespace FlexCMS\Operations\Idempotency\Contracts;
 
-use CoreX\Operations\Idempotency\Data\IdempotencyAttempt;
-use CoreX\Operations\Idempotency\Data\IdempotencyScope;
+use FlexCMS\Operations\Idempotency\Data\IdempotencyAttempt;
+use FlexCMS\Operations\Idempotency\Data\IdempotencyScope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

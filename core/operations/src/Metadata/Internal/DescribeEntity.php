@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Metadata\Internal;
+namespace FlexCMS\Operations\Metadata\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Metadata\Contracts\EntityMetadata;
-use CoreX\Operations\Metadata\Contracts\MetadataOperation;
-use CoreX\Operations\Metadata\Data\MetadataView;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Metadata\Contracts\EntityMetadata;
+use FlexCMS\Operations\Metadata\Contracts\MetadataOperation;
+use FlexCMS\Operations\Metadata\Data\MetadataView;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

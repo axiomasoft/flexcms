@@ -5,7 +5,7 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
+        "flexcms/foundation": "^2.0",
         "flexcms/content": "self.version",
         "flexcms/migrate": "self.version",
         "flexcms/publication": "self.version",
@@ -14,7 +14,7 @@
         "flexcms/system": "self.version",
         "flexcms/trust": "self.version",
         "flexstore/store-core": "self.version",
-        "packman/modules": "^0.1"
+        "axiomasoft/packman-modules": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -30,6 +30,9 @@
         },
         "packman": {
             "module": "FlexStore\\CmsBridge\\StoreCmsBridgeModule"
+        },
+        "flexcms": {
+            "layer": "product"
         }
     },
     "minimum-stability": "dev",

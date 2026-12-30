@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Support;
+namespace FlexCMS\Search\Internal\Support;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;

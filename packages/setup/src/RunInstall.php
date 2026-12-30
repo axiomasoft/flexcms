@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup;
 
-use CoreX\Access\Principal;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use Filament\Facades\Filament;
+use FlexCMS\Access\Principal;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Setup\Contracts\HomePublisher;
 use FlexCMS\Setup\Contracts\ProfileRuntimeContext;
 use FlexCMS\Setup\Contracts\SetupStepContributor;

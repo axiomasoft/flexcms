@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data\Export;
+namespace FlexCMS\ImportExport\Data\Export;
 
-use CoreX\ImportExport\Data\CanonicalRecord;
+use FlexCMS\ImportExport\Data\CanonicalRecord;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup;
 
-use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
 use FlexCMS\Bootstrapper\BootstrapException;
+use FlexCMS\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
 use Illuminate\Console\Command;
 
 final class InstallCommand extends Command

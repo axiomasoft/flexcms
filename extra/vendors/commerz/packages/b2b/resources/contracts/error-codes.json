@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/b2b",
+    "package": "axiomasoft/commerz-b2b",
     "codes": [
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "ApprovalFlowClosed",
             "code": "b2b.approval_flow_closed",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "ApprovalFlowNotFound",
             "code": "b2b.approval_flow_not_found",
@@ -25,7 +25,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "ApprovalNotGranted",
             "code": "b2b.approval_not_granted",
@@ -36,7 +36,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "ApprovalRequired",
             "code": "b2b.approval_required",
@@ -47,7 +47,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "AssociateNotFound",
             "code": "b2b.associate_not_found",
@@ -58,7 +58,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "AssociateUnauthorized",
             "code": "b2b.associate_unauthorized",
@@ -69,7 +69,7 @@
             "category": "authorization"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "BusinessUnitInactive",
             "code": "b2b.business_unit_inactive",
@@ -80,7 +80,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "BusinessUnitNotFound",
             "code": "b2b.business_unit_not_found",
@@ -91,7 +91,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "CreditAccountFrozen",
             "code": "b2b.credit_account_frozen",
@@ -102,7 +102,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "CreditAccountNotFound",
             "code": "b2b.credit_account_not_found",
@@ -113,7 +113,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "CreditHoldNotFound",
             "code": "b2b.credit_hold_not_found",
@@ -124,7 +124,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "CreditLimitExceeded",
             "code": "b2b.credit_limit_exceeded",
@@ -135,7 +135,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "CurrencyMismatch",
             "code": "b2b.currency_mismatch",
@@ -146,7 +146,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "DuplicateBusinessUnitCode",
             "code": "b2b.duplicate_business_unit_code",
@@ -157,7 +157,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "HierarchyDepthExceeded",
             "code": "b2b.hierarchy_depth_exceeded",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "InvalidPaymentTerms",
             "code": "b2b.invalid_payment_terms",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "InvalidQuoteState",
             "code": "b2b.invalid_quote_state",
@@ -190,7 +190,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "InvalidQuoteValidity",
             "code": "b2b.invalid_quote_validity",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "PaymentTermsNotFound",
             "code": "b2b.payment_terms_not_found",
@@ -212,7 +212,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "QuoteAlreadyConverted",
             "code": "b2b.quote_already_converted",
@@ -223,7 +223,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "QuoteExpired",
             "code": "b2b.quote_expired",
@@ -234,7 +234,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "QuoteNotFound",
             "code": "b2b.quote_not_found",
@@ -245,7 +245,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/b2b",
+            "package": "axiomasoft/commerz-b2b",
             "enum": "Commerz\\B2b\\Errors\\Enums\\B2bErrorCode",
             "case": "RecurringSellingPlanForbidden",
             "code": "b2b.recurring_selling_plan_forbidden",

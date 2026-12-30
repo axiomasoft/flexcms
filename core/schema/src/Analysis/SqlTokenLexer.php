@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Analysis;
+namespace FlexCMS\Schema\Analysis;
 
 /**
  * Deterministic SQL lexer producing word, quoted-identifier, string, and symbol tokens

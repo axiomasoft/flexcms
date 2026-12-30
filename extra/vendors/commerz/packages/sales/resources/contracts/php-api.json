@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/sales",
+    "package": "axiomasoft/commerz-sales",
     "symbols": {
         "Commerz\\Sales\\Carts\\Contracts\\Carts": {
             "kind": "interface",

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Contracts;
+namespace FlexCMS\Tenancy\Impersonation\Contracts;
 
-use CoreX\Tenancy\Impersonation\Data\ClaimedGrant;
-use CoreX\Tenancy\Impersonation\Data\GrantClaim;
+use FlexCMS\Tenancy\Impersonation\Data\ClaimedGrant;
+use FlexCMS\Tenancy\Impersonation\Data\GrantClaim;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

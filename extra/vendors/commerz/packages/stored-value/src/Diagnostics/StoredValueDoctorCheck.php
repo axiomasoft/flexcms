@@ -16,7 +16,7 @@ use Packman\Doctor\Data\DoctorFinding;
 use Throwable;
 
 /**
- * Verifies `commerz/stored-value` configuration health.
+ * Verifies `axiomasoft/commerz-stored-value` configuration health.
  */
 #[Api(since: '0.1')]
 final readonly class StoredValueDoctorCheck implements DoctorCheck

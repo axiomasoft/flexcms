@@ -1,6 +1,6 @@
 includes:
     - tools/qa/phpstan-env.neon
-    - vendor/packman/devtools/config/phpstan-base.neon
+    - vendor/axiomasoft/packman-devtools/config/phpstan-base.neon
     - vendor/larastan/larastan/extension.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
 
@@ -15,50 +15,50 @@ parameters:
     paths:
         - app
         - core/access/src
-        - core/core/src/Context/ScopeDimension.php
-        - core/core/src/Context/ExecutionContext.php
-        - core/core/src/Context/ContextCacheKey.php
-        - core/core/src/Context/UnboundContext.php
-        - core/core/src/Context/Exceptions/StaleEpochJobException.php
-        - core/core/src/Context/ContextStateHolder.php
-        - core/core/src/Context/ExecutionContextRunner.php
-        - core/core/src/Context/TenantDatabaseProfile.php
-        - core/core/src/Modules
-        - core/core/src/Settings/CascadeSettingsStore.php
+        - core/foundation/src/Context/ScopeDimension.php
+        - core/foundation/src/Context/ExecutionContext.php
+        - core/foundation/src/Context/ContextCacheKey.php
+        - core/foundation/src/Context/UnboundContext.php
+        - core/foundation/src/Context/Exceptions/StaleEpochJobException.php
+        - core/foundation/src/Context/ContextStateHolder.php
+        - core/foundation/src/Context/ExecutionContextRunner.php
+        - core/foundation/src/Context/TenantDatabaseProfile.php
+        - core/foundation/src/Modules
+        - core/foundation/src/Settings/CascadeSettingsStore.php
         - core/custom-fields/src/Enums/FieldVisibility.php
         - core/custom-fields/src/Schemas/JsonSchemaExporter.php
         - core/import-export/src/Data/FieldVisibilityProfile.php
         - core/intl/src/Locale/LocaleContext.php
         - core/intl/src/IntlDeferredServiceProvider.php
-        - core/media/src/Console
-        - core/media/src/Contracts/AssetConversionResolver.php
-        - core/media/src/Contracts/AssetManager.php
-        - core/media/src/Contracts/AssetUsageProvider.php
-        - core/media/src/Contracts/DeletionBlocker.php
-        - core/media/src/Contracts/ImageProcessor.php
-        - core/media/src/Dam
-        - core/media/src/Data/AssetConversionRecord.php
-        - core/media/src/Data/AssetPage.php
-        - core/media/src/Data/AssetRecord.php
-        - core/media/src/Data/AssetUpload.php
-        - core/media/src/Data/AssetUsage.php
-        - core/media/src/Data/GcReport.php
-        - core/media/src/Data/ImageProbeResult.php
-        - core/media/src/Data/ReplayReport.php
-        - core/media/src/Data/TombstoneReceipt.php
-        - core/media/src/Data/TransformSpec.php
-        - core/media/src/Data/TransformedAsset.php
-        - core/media/src/Enums
-        - core/media/src/Events
-        - core/media/src/Exceptions/MediaNotFoundException.php
-        - core/media/src/Exceptions/MediaProcessingException.php
-        - core/media/src/Exceptions/MediaRevokedException.php
-        - core/media/src/Exceptions/MediaSecurityException.php
-        - core/media/src/Gc
-        - core/media/src/MediaServiceProvider.php
-        - core/media/src/Processing
-        - core/media/src/Revocation
-        - core/media/src/Security
+        - core/dam/src/Console
+        - core/dam/src/Contracts/AssetConversionResolver.php
+        - core/dam/src/Contracts/AssetManager.php
+        - core/dam/src/Contracts/AssetUsageProvider.php
+        - core/dam/src/Contracts/DeletionBlocker.php
+        - core/dam/src/Contracts/ImageProcessor.php
+        - core/dam/src/Dam
+        - core/dam/src/Data/AssetConversionRecord.php
+        - core/dam/src/Data/AssetPage.php
+        - core/dam/src/Data/AssetRecord.php
+        - core/dam/src/Data/AssetUpload.php
+        - core/dam/src/Data/AssetUsage.php
+        - core/dam/src/Data/GcReport.php
+        - core/dam/src/Data/ImageProbeResult.php
+        - core/dam/src/Data/ReplayReport.php
+        - core/dam/src/Data/TombstoneReceipt.php
+        - core/dam/src/Data/TransformSpec.php
+        - core/dam/src/Data/TransformedAsset.php
+        - core/dam/src/Enums
+        - core/dam/src/Events
+        - core/dam/src/Exceptions/MediaNotFoundException.php
+        - core/dam/src/Exceptions/MediaProcessingException.php
+        - core/dam/src/Exceptions/MediaRevokedException.php
+        - core/dam/src/Exceptions/MediaSecurityException.php
+        - core/dam/src/Gc
+        - core/dam/src/MediaServiceProvider.php
+        - core/dam/src/Processing
+        - core/dam/src/Revocation
+        - core/dam/src/Security
         - core/operations/src/Definition/Enums/OperationAudience.php
         - core/operations/src/Invocation/Data/OperationContext.php
         - core/operations/src/Invocation/Enums/ExecutionMode.php

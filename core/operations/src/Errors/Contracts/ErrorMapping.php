@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Contracts;
+namespace FlexCMS\Operations\Errors\Contracts;
 
-use CoreX\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Throwable;

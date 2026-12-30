@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Internal;
+namespace FlexCMS\Tenancy\Account\Internal;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Account\Internal\Models\Account;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Tenancy\Account\Contracts\AccountRead;
+use FlexCMS\Tenancy\Account\Internal\Models\Account;
 use Packman\Attributes\Internal;
 
 #[Internal]

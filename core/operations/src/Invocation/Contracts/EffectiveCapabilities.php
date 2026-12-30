@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Contracts;
+namespace FlexCMS\Operations\Invocation\Contracts;
 
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;

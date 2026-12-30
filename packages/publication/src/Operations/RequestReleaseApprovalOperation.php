@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Operations;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
-use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
+use FlexCMS\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 
 #[McpExposure(
     toolName: 'cms.release.request_approval',

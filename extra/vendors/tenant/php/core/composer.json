@@ -1,12 +1,12 @@
 {
-    "name": "tenant/core",
+    "name": "axiomasoft/tenant",
     "description": "Portable isolation context and scoped execution contracts.",
     "license": "MIT",
     "type": "library",
     "require": {
         "php": ">=8.5 <8.7",
         "ext-intl": "*",
-        "packman/core": "^0.1.2"
+        "axiomasoft/packman": "^0.1.2"
     },
     "autoload": {
         "psr-4": {

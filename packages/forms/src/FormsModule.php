@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
-use CoreX\Modules\Contracts\WithBlocks;
-use CoreX\Modules\Contracts\WithEvents;
-use CoreX\Modules\Contracts\WithOperations;
-use CoreX\Modules\Contracts\WithPermissions;
-use CoreX\Modules\Contracts\WithRoutes;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
+use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
+use FlexCMS\Foundation\Modules\Contracts\WithEvents;
+use FlexCMS\Foundation\Modules\Contracts\WithOperations;
+use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
+use FlexCMS\Foundation\Modules\Contracts\WithRoutes;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

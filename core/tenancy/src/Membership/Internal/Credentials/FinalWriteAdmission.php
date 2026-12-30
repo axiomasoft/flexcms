@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Credentials;
+namespace FlexCMS\Tenancy\Membership\Internal\Credentials;
 
 use Closure;
-use CoreX\Tenancy\Membership\Data\ClockReading;
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Data\PairState;
-use CoreX\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
-use CoreX\Tenancy\Membership\Internal\Persistence\PairStore;
-use CoreX\Tenancy\Membership\Internal\Timing\Elapsed;
-use CoreX\Tenancy\Membership\Internal\Timing\Lease;
-use CoreX\Tenancy\Membership\Internal\Transport\Value;
+use FlexCMS\Tenancy\Membership\Data\ClockReading;
+use FlexCMS\Tenancy\Membership\Data\PairKey;
+use FlexCMS\Tenancy\Membership\Data\PairState;
+use FlexCMS\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
+use FlexCMS\Tenancy\Membership\Internal\Persistence\PairStore;
+use FlexCMS\Tenancy\Membership\Internal\Timing\Elapsed;
+use FlexCMS\Tenancy\Membership\Internal\Timing\Lease;
+use FlexCMS\Tenancy\Membership\Internal\Transport\Value;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 use Throwable;

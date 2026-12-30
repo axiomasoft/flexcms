@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Support;
+namespace FlexCMS\Tenancy\Laravel\Support;
 
 use Illuminate\Container\Container;
 use Packman\Attributes\Spi;

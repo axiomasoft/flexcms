@@ -32,7 +32,7 @@ final readonly class PaymentsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.sales.payments',
-            owningModule: 'commerz/sales',
+            owningModule: 'axiomasoft/commerz-sales',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Payments',

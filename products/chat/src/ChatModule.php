@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexChat;
 
-use CoreX\Modules\Contracts\WithBlocks;
-use CoreX\Modules\Contracts\WithPermissions;
 use FlexChat\Blocks\ChatWidget\Definition as ChatWidgetDefinition;
 use FlexChat\Filament\ChatPanelContribution;
+use FlexCMS\Foundation\Modules\Contracts\WithBlocks;
+use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Persistence\WithSchema;

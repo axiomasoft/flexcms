@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\ProviderReceiptProjector;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Notifications\Delivery\Data\DeliveryInput;
-use CoreX\Notifications\Delivery\Data\DeliveryOutcome;
-use CoreX\Notifications\Delivery\Data\DeliveryTarget;
-use CoreX\Notifications\Delivery\Enums\DeliveryOutcomeKind;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Foundation\Context\Contracts\ProviderReceiptProjector;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
+use FlexCMS\Foundation\Context\Data\ProviderObservation;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Notifications\Delivery\Data\DeliveryInput;
+use FlexCMS\Notifications\Delivery\Data\DeliveryOutcome;
+use FlexCMS\Notifications\Delivery\Data\DeliveryTarget;
+use FlexCMS\Notifications\Delivery\Enums\DeliveryOutcomeKind;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
 use Packman\Attributes\Internal;
 
 #[Internal]

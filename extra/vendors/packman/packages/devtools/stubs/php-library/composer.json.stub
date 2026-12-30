@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "packman/core": "^0.1"
+        "axiomasoft/packman": "^0.1"
     },
     "autoload": {
         "psr-4": {

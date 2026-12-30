@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Laravel;
+namespace FlexCMS\Operations\Pagination\Laravel;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Pagination\Contracts\CursorCodec;
-use CoreX\Operations\Pagination\Contracts\OrderingRegistry;
-use CoreX\Operations\Pagination\Data\CursorPage;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Operations\Pagination\Contracts\CursorCodec;
+use FlexCMS\Operations\Pagination\Contracts\OrderingRegistry;
+use FlexCMS\Operations\Pagination\Data\CursorPage;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

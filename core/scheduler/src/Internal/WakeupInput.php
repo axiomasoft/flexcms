@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler\Internal;
+namespace FlexCMS\Scheduler\Internal;
 
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Scheduling\Data\WakeupRequest;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

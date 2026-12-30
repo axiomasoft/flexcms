@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Exceptions;
+namespace FlexCMS\Tenancy\Runtime\Exceptions;
 
-use CoreX\Tenancy\Errors\Enums\TenancyErrorCode;
+use FlexCMS\Tenancy\Errors\Enums\TenancyErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\DescribesError;
 use Packman\Errors\Data\ErrorDescriptor;

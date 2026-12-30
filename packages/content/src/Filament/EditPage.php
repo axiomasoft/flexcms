@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -32,6 +30,8 @@ use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicket;
 use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;

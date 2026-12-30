@@ -37,8 +37,8 @@ final readonly class TableWriteOwnershipGate implements QualityGate
 
     /** @var list<string> */
     private const array SYSTEM_OWNER_PACKAGES = [
-        'packman/schema',
-        'packman/modules',
+        'axiomasoft/packman-schema',
+        'axiomasoft/packman-modules',
     ];
 
     /** @var list<string> */

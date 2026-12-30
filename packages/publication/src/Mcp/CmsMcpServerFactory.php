@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Mcp;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Mcp\McpServer;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Access\Principal as AccessPrincipal;
 use FlexCMS\Content\Operations\CreatePageDraftOperation;
 use FlexCMS\Content\Operations\GetPageOperation;
 use FlexCMS\Content\Operations\InspectBlueprintsOperation;
 use FlexCMS\Content\Operations\ListPagesOperation;
 use FlexCMS\Content\Operations\SavePageDraftOperation;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Operations\AuditSeoOperation;
 use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
 use FlexCMS\Publication\Operations\InspectReleaseImpactOperation;
@@ -20,6 +19,7 @@ use FlexCMS\Publication\Operations\InspectSiteOperation;
 use FlexCMS\Publication\Operations\PublishReleaseToolOperation;
 use FlexCMS\Publication\Operations\RequestReleaseApprovalOperation;
 use FlexCMS\Publication\Operations\UpsertRedirectOperation;
+use FlexCMS\Tools\Mcp\McpServer;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Str;

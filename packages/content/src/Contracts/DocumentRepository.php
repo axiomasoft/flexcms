@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Contracts;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\ReferenceSet;
 use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 /**
  * Public read contract over Content-owned document/revision storage, preventing

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -19,6 +17,8 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Tenant\Enums\IsolationMode;

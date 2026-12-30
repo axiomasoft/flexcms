@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/core",
+    "package": "axiomasoft/commerz",
     "codes": [
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "AmountOverflow",
             "code": "commerz.amount_overflow",
@@ -14,7 +14,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "ChannelArchived",
             "code": "commerz.channel_archived",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "ChannelNotFound",
             "code": "commerz.channel_not_found",
@@ -36,7 +36,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "CurrencyMismatch",
             "code": "commerz.currency_mismatch",
@@ -47,7 +47,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "CurrencyNotAllowed",
             "code": "commerz.currency_not_allowed",
@@ -58,7 +58,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "DuplicateCode",
             "code": "commerz.duplicate_code",
@@ -69,7 +69,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "DuplicateWebhookSubscription",
             "code": "commerz.duplicate_webhook_subscription",
@@ -80,7 +80,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "IdempotencyConflict",
             "code": "commerz.idempotency_conflict",
@@ -91,7 +91,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InsufficientStock",
             "code": "commerz.insufficient_stock",
@@ -102,7 +102,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InsufficientStoredValue",
             "code": "commerz.insufficient_stored_value",
@@ -113,7 +113,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidAmount",
             "code": "commerz.invalid_amount",
@@ -124,7 +124,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidCommand",
             "code": "commerz.invalid_command",
@@ -135,7 +135,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidConfiguration",
             "code": "commerz.invalid_configuration",
@@ -146,7 +146,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidCurrencies",
             "code": "commerz.invalid_currencies",
@@ -157,7 +157,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidCurrency",
             "code": "commerz.invalid_currency",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidId",
             "code": "commerz.invalid_id",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidIdempotencyKey",
             "code": "commerz.invalid_idempotency_key",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidLocale",
             "code": "commerz.invalid_locale",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidOutboxEvent",
             "code": "commerz.invalid_outbox_event",
@@ -212,7 +212,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidPageSize",
             "code": "commerz.invalid_page_size",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidRate",
             "code": "commerz.invalid_rate",
@@ -234,7 +234,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidRef",
             "code": "commerz.invalid_ref",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidWebhookSignature",
             "code": "commerz.invalid_webhook_signature",
@@ -256,7 +256,7 @@
             "category": "authentication"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "InvalidWeights",
             "code": "commerz.invalid_weights",
@@ -267,7 +267,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "NotFound",
             "code": "commerz.not_found",
@@ -278,7 +278,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "PriceNotFound",
             "code": "commerz.price_not_found",
@@ -289,7 +289,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "QuoteCurrencyMismatch",
             "code": "commerz.quote_currency_mismatch",
@@ -300,7 +300,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "QuoteFailed",
             "code": "commerz.quote_failed",
@@ -311,7 +311,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "ReservationNotFound",
             "code": "commerz.reservation_not_found",
@@ -322,7 +322,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "SellableUnavailable",
             "code": "commerz.sellable_unavailable",
@@ -333,7 +333,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "StoreNotFound",
             "code": "commerz.store_not_found",
@@ -344,7 +344,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "StoredValueNotFound",
             "code": "commerz.stored_value_not_found",
@@ -355,7 +355,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "StoredValueUnavailable",
             "code": "commerz.stored_value_unavailable",
@@ -366,7 +366,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "UnsupportedContribution",
             "code": "commerz.unsupported_contribution",
@@ -377,7 +377,7 @@
             "category": "unsupported"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "UsageLimitReached",
             "code": "commerz.usage_limit_reached",
@@ -388,7 +388,7 @@
             "category": "rate_limit"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "WebhookDeliveryNotFound",
             "code": "commerz.webhook_delivery_not_found",
@@ -399,7 +399,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "WebhookSubscriptionNotFound",
             "code": "commerz.webhook_subscription_not_found",
@@ -410,7 +410,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/core",
+            "package": "axiomasoft/commerz",
             "enum": "Commerz\\Errors\\Enums\\CommerzErrorCode",
             "case": "WebhookTransportFailed",
             "code": "commerz.webhook_transport_failed",

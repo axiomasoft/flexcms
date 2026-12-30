@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace FlexCMS\Media\Filament\Components;
 
 use Closure;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
-use CoreX\Media\Enums\AssetVisibility;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Support\Icons\Heroicon;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetRecord;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Validation\ValidationException;
 
 final class MediaPickerField extends Field

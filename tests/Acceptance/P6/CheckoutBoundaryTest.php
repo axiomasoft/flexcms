@@ -934,10 +934,10 @@ final class CheckoutBoundaryTest extends TestCase
         self::assertSame($placed->eventId, $replayedAfterPrune->eventId);
         self::assertNotNull(Sales::confirmedCheckout()->acceptedForOrder($placed->orderId));
 
-        // Confirm zero open corex_scope_tickets if table exists in database.
-        $hasTickets = DB::selectOne("SELECT to_regclass('public.corex_scope_tickets') AS rel");
+        // Confirm zero open scp_tickets if table exists in database.
+        $hasTickets = DB::selectOne("SELECT to_regclass('public.scp_tickets') AS rel");
         if (is_object($hasTickets) && ($hasTickets->rel ?? null) !== null) {
-            self::assertSame(0, (int) DB::table('corex_scope_tickets')->whereNull('closed_at')->count());
+            self::assertSame(0, (int) DB::table('scp_tickets')->whereNull('closed_at')->count());
         }
     }
 

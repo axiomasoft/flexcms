@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Data;
+namespace FlexCMS\Workflow\Data;
 
-use CoreX\Context\Data\TenantContext;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Internal;
+namespace FlexCMS\Intl\Locale\Internal;
 
-use CoreX\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
 use Packman\Attributes\Internal;
 
 #[Internal]

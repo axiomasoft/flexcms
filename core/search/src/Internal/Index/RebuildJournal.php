@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
 use Closure;
-use CoreX\Context\Data\OperationKey;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Internal\Value;
-use CoreX\Search\Rebuild\Contracts\RebuildWorker;
-use CoreX\Search\Rebuild\Contracts\SearchRebuilds;
-use CoreX\Search\Rebuild\Data\GenerationRef;
-use CoreX\Search\Rebuild\Data\RebuildInput;
-use CoreX\Search\Rebuild\Data\RebuildPlan;
-use CoreX\Search\Rebuild\Data\RebuildPlanRef;
-use CoreX\Search\Rebuild\Data\RebuildRef;
-use CoreX\Search\Rebuild\Data\RebuildStatus;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Data\OperationKey;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Internal\Value;
+use FlexCMS\Search\Rebuild\Contracts\RebuildWorker;
+use FlexCMS\Search\Rebuild\Contracts\SearchRebuilds;
+use FlexCMS\Search\Rebuild\Data\GenerationRef;
+use FlexCMS\Search\Rebuild\Data\RebuildInput;
+use FlexCMS\Search\Rebuild\Data\RebuildPlan;
+use FlexCMS\Search\Rebuild\Data\RebuildPlanRef;
+use FlexCMS\Search\Rebuild\Data\RebuildRef;
+use FlexCMS\Search\Rebuild\Data\RebuildStatus;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
@@ -46,7 +46,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             $lane = $this->store->lane(db: $db, scope: $scope, entity: $input->entity, create: true);
             [$mapping, $policy] = ($this->projection)()->witnesses($scope, $input->entity);
             $id = (string) Str::uuid7();
-            $db->table('corex_search_rebuilds')->insert(['rebuild_id' => $id, 'lane_key' => $lane->lane_key, 'state' => 'planned',
+            $db->table('srch_rebuilds')->insert(['rebuild_id' => $id, 'lane_key' => $lane->lane_key, 'state' => 'planned',
                 'mapping_digest' => $mapping, 'policy_digest' => $policy, 'from_generation' => $lane->active_generation]);
 
             return new RebuildPlan(ref: new RebuildPlanRef($id), mappingDigest: $mapping, expectedGeneration: self::nullableInt($lane->active_generation));
@@ -75,11 +75,11 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             $dest = Value::integer($lane->last_generation) + 1;
             $allocation = (string) Str::uuid7();
             $uid = IndexTarget::uidFor(scope: $scope, entity: $entity, backend: $this->store->backend, cluster: $this->store->cluster, generation: $dest, allocationId: $allocation);
-            $db->table('corex_search_generations')->insert(['lane_key' => $lane->lane_key, 'generation' => $dest, 'cluster' => $this->store->cluster,
+            $db->table('srch_generations')->insert(['lane_key' => $lane->lane_key, 'generation' => $dest, 'cluster' => $this->store->cluster,
                 'uid' => $uid, 'allocation_id' => $allocation, 'mapping_digest' => $run->mapping_digest, 'policy_digest' => $run->policy_digest, 'state' => 'allocated']);
             LaneStore::one(self::run(db: $db, lane: $lane, id: $ref->id)->where('state', 'planned')->update(['operation_key' => $key->id,
                 'state' => 'scanning', 'to_generation' => $dest, 'start_seq' => $lane->last_allocated_seq]));
-            LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->whereNull('rebuild_id')
+            LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->whereNull('rebuild_id')
                 ->where('last_generation', $lane->last_generation)->update(['rebuild_id' => $ref->id, 'last_generation' => $dest]));
 
             return $ref;
@@ -114,7 +114,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             $this->enlist(db: $db, scope: $scope, lane: $lane);
             $this->checkWitnesses(scope: $scope, entity: new EntityHandle(Value::text($lane->entity)), run: $run);
             LaneStore::one(self::run(db: $db, lane: $lane, id: $ref->id)->where('state', 'catching-up')->update(['state' => 'barrier', 'barrier_seq' => $lane->last_allocated_seq]));
-            LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
+            LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
                 ->whereNull('freeze_seq')->update(['freeze_seq' => $lane->last_allocated_seq]));
 
             return $this->status(self::run(db: $db, lane: $lane, id: $ref->id)->firstOrFail());
@@ -181,12 +181,12 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             }
             LaneStore::one($dest->where('state', 'catching-up')->where('confirmed_seq', $run->barrier_seq)->where('uid', $gen->uid)
                 ->where('mapping_digest', $run->mapping_digest)->where('claim_epoch', $gen->claim_epoch)->update(['state' => 'active', 'retain_until' => null]));
-            LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
+            LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $ref->id)
                 ->where('active_generation', $run->from_generation)->where('freeze_seq', $run->barrier_seq)->update([
                     'active_generation' => $status->destination, 'writer_generation' => $status->destination,
                     'next_seq' => Value::integer($run->barrier_seq) + 1, 'rebuild_id' => null, 'freeze_seq' => null]));
             LaneStore::one(self::run(db: $db, lane: $lane, id: $ref->id)->where('state', 'barrier')->update(['state' => 'published']));
-            $requests = $db->table('corex_search_rebuilds')->where('lane_key', $lane->lane_key)->where('state', 'requested');
+            $requests = $db->table('srch_rebuilds')->where('lane_key', $lane->lane_key)->where('state', 'requested');
             (clone $requests)->where('mapping_digest', $run->mapping_digest)->update(['state' => 'satisfied']);
             $requests->where('mapping_digest', '<>', $run->mapping_digest)->update(['state' => 'superseded']);
 
@@ -225,7 +225,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
             $old = LaneStore::generation(db: $db, lane: $lane, number: Value::integer($lane->active_generation))->firstOrFail();
             $next = Value::integer($old->confirmed_seq) + 1;
         }
-        LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $id)
+        LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('rebuild_id', $id)
             ->update(['rebuild_id' => null, 'freeze_seq' => null, 'next_seq' => $next]));
         LaneStore::one(self::run(db: $db, lane: $lane, id: $id)->whereIn('state', ['scanning', 'catching-up', 'barrier'])->update(['state' => $state]));
     }
@@ -258,11 +258,11 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
                 throw new LogicException('Search rollback requires a new full rebuild.');
             }
             $id = (string) Str::uuid7();
-            $db->table('corex_search_rebuilds')->insert(['rebuild_id' => $id, 'operation_key' => $key, 'rollback_of' => $ref->id, 'lane_key' => $lane->lane_key,
+            $db->table('srch_rebuilds')->insert(['rebuild_id' => $id, 'operation_key' => $key, 'rollback_of' => $ref->id, 'lane_key' => $lane->lane_key,
                 'from_generation' => $lane->active_generation, 'to_generation' => $dest->generation, 'mapping_digest' => $mapping, 'policy_digest' => $policy,
                 'state' => 'catching-up', 'start_seq' => $lane->last_allocated_seq]);
             LaneStore::one(LaneStore::generation(db: $db, lane: $lane, number: Value::integer($dest->generation))->where('state', 'retained')->update(['state' => 'catching-up']));
-            LaneStore::one($db->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->whereNull('rebuild_id')->update(['rebuild_id' => $id]));
+            LaneStore::one($db->table('srch_lanes')->where('lane_key', $lane->lane_key)->whereNull('rebuild_id')->update(['rebuild_id' => $id]));
 
             return new RebuildRef($id);
         });
@@ -270,7 +270,7 @@ final readonly class RebuildJournal implements RebuildWorker, SearchRebuilds
 
     private function enlist(ConnectionInterface $db, DataScope $scope, stdClass $lane): void
     {
-        ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/search', kind: 'search-lane', witness: [
+        ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/search', kind: 'search-lane', witness: [
             'entity' => Value::text($lane->entity), 'backend' => $this->store->backend,
         ]);
     }

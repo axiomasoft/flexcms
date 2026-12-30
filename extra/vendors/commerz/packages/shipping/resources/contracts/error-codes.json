@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/shipping",
+    "package": "axiomasoft/commerz-shipping",
     "codes": [
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "BookingInProgress",
             "code": "shipping.booking_in_progress",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "BookingInsideTransaction",
             "code": "shipping.booking_inside_transaction",
@@ -25,7 +25,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "BookingNotFound",
             "code": "shipping.booking_not_found",
@@ -36,7 +36,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "BookingOutcomeUnknown",
             "code": "shipping.booking_outcome_unknown",
@@ -47,7 +47,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "CarrierMismatch",
             "code": "shipping.carrier_mismatch",
@@ -58,7 +58,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "CarrierRejected",
             "code": "shipping.carrier_rejected",
@@ -69,7 +69,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "CurrencyMismatch",
             "code": "shipping.currency_mismatch",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "DeliveryUnavailable",
             "code": "shipping.delivery_unavailable",
@@ -91,7 +91,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "DuplicateCode",
             "code": "shipping.duplicate_code",
@@ -102,7 +102,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "DuplicateRate",
             "code": "shipping.duplicate_rate",
@@ -113,7 +113,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "DuplicateZoneMember",
             "code": "shipping.duplicate_zone_member",
@@ -124,7 +124,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidBooking",
             "code": "shipping.invalid_booking",
@@ -135,7 +135,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidCarrierResult",
             "code": "shipping.invalid_carrier_result",
@@ -146,7 +146,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidChannels",
             "code": "shipping.invalid_channels",
@@ -157,7 +157,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidCode",
             "code": "shipping.invalid_code",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidEta",
             "code": "shipping.invalid_eta",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidFreeAbove",
             "code": "shipping.invalid_free_above",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidName",
             "code": "shipping.invalid_name",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidPacking",
             "code": "shipping.invalid_packing",
@@ -212,7 +212,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidPickupPoint",
             "code": "shipping.invalid_pickup_point",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidPosition",
             "code": "shipping.invalid_position",
@@ -234,7 +234,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidRate",
             "code": "shipping.invalid_rate",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidRateConfig",
             "code": "shipping.invalid_rate_config",
@@ -256,7 +256,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidRatePrice",
             "code": "shipping.invalid_rate_price",
@@ -267,7 +267,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidRateResult",
             "code": "shipping.invalid_rate_result",
@@ -278,7 +278,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidStatus",
             "code": "shipping.invalid_status",
@@ -289,7 +289,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "InvalidZoneMember",
             "code": "shipping.invalid_zone_member",
@@ -300,7 +300,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "MethodArchived",
             "code": "shipping.method_archived",
@@ -311,7 +311,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "MethodNotFound",
             "code": "shipping.method_not_found",
@@ -322,7 +322,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "PickupPointNotFound",
             "code": "shipping.pickup_point_not_found",
@@ -333,7 +333,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "PickupPointOversized",
             "code": "shipping.pickup_point_oversized",
@@ -344,7 +344,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "TooManyRates",
             "code": "shipping.too_many_rates",
@@ -355,7 +355,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "TooManyZoneMembers",
             "code": "shipping.too_many_zone_members",
@@ -366,7 +366,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "UnknownCarrier",
             "code": "shipping.unknown_carrier",
@@ -377,7 +377,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "UnknownRate",
             "code": "shipping.unknown_rate",
@@ -388,7 +388,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "UnpackableItem",
             "code": "shipping.unpackable_item",
@@ -399,7 +399,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "ZoneArchived",
             "code": "shipping.zone_archived",
@@ -410,7 +410,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/shipping",
+            "package": "axiomasoft/commerz-shipping",
             "enum": "Commerz\\Shipping\\Errors\\Enums\\ShippingErrorCode",
             "case": "ZoneNotFound",
             "code": "shipping.zone_not_found",

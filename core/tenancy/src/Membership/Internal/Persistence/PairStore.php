@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Persistence;
+namespace FlexCMS\Tenancy\Membership\Internal\Persistence;
 
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Data\PairState;
-use CoreX\Tenancy\Membership\Data\PairWitness;
-use CoreX\Tenancy\Membership\Exceptions\PairStoreViolation;
-use CoreX\Tenancy\Membership\Internal\DatabaseValue;
-use CoreX\Tenancy\Membership\Internal\Transport\Value;
+use FlexCMS\Tenancy\Membership\Data\PairKey;
+use FlexCMS\Tenancy\Membership\Data\PairState;
+use FlexCMS\Tenancy\Membership\Data\PairWitness;
+use FlexCMS\Tenancy\Membership\Exceptions\PairStoreViolation;
+use FlexCMS\Tenancy\Membership\Internal\DatabaseValue;
+use FlexCMS\Tenancy\Membership\Internal\Transport\Value;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

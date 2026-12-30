@@ -6,8 +6,8 @@ namespace FlexChat;
 
 use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\TenantKey;
-use CoreX\Context\ExecutionContext;
 use DomainException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use InvalidArgumentException;
 
 final readonly class SiteChatContext

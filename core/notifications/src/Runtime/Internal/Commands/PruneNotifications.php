@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal\Commands;
+namespace FlexCMS\Notifications\Runtime\Internal\Commands;
 
-use CoreX\Notifications\Runtime\Internal\NotificationRetention;
 use DateInterval;
+use FlexCMS\Notifications\Runtime\Internal\NotificationRetention;
 use Illuminate\Console\Command;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;

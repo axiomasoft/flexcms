@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tools;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
-use CoreX\Tools\Exceptions\AiActionForbiddenException;
-use CoreX\Tools\Internal\AiAgentPolicyGuard;
-use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
-use CoreX\Workflow\Approvals\ApprovalBatchRepository;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
+use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
+use FlexCMS\Tools\Internal\AiAgentPolicyGuard;
+use FlexCMS\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use FlexCMS\Workflow\Approvals\ApprovalBatchRepository;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
 use Illuminate\Events\Dispatcher;

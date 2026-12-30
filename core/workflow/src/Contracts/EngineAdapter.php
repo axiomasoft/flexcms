@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Contracts;
+namespace FlexCMS\Workflow\Contracts;
 
-use CoreX\Workflow\Data\DefinitionRequest;
-use CoreX\Workflow\Data\EngineEffectRef;
-use CoreX\Workflow\Data\EngineProvider;
-use CoreX\Workflow\Data\SignalRequest;
-use CoreX\Workflow\Data\SignalResult;
-use CoreX\Workflow\Data\StartResult;
-use CoreX\Workflow\Data\TransitionRequest;
-use CoreX\Workflow\Data\TransitionResult;
-use CoreX\Workflow\Data\TriggerRequest;
+use FlexCMS\Workflow\Data\DefinitionRequest;
+use FlexCMS\Workflow\Data\EngineEffectRef;
+use FlexCMS\Workflow\Data\EngineProvider;
+use FlexCMS\Workflow\Data\SignalRequest;
+use FlexCMS\Workflow\Data\SignalResult;
+use FlexCMS\Workflow\Data\StartResult;
+use FlexCMS\Workflow\Data\TransitionRequest;
+use FlexCMS\Workflow\Data\TransitionResult;
+use FlexCMS\Workflow\Data\TriggerRequest;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow;
+namespace FlexCMS\Workflow;
 
-use CoreX\Context\Contracts\ProviderReceiptProjector;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Workflow\Contracts\EngineAdapter;
-use CoreX\Workflow\Contracts\WorkflowBinding;
-use CoreX\Workflow\Execution\Internal\SqlWorkflowBinding;
-use CoreX\Workflow\Execution\Internal\UnavailableEngineAdapter;
-use CoreX\Workflow\Execution\Internal\WorkflowModuleReferences;
-use CoreX\Workflow\Execution\Internal\WorkflowReceiptProjector;
-use CoreX\Workflow\Execution\Laravel\Commands\SweepWorkflowIntents;
-use CoreX\Workflow\Internal\DangerousModesCheck;
-use CoreX\Workflow\Internal\WorkflowOptions;
-use CoreX\Workflow\Laravel\WorkflowBindingFactory;
+use FlexCMS\Foundation\Context\Contracts\ProviderReceiptProjector;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Workflow\Contracts\EngineAdapter;
+use FlexCMS\Workflow\Contracts\WorkflowBinding;
+use FlexCMS\Workflow\Execution\Internal\SqlWorkflowBinding;
+use FlexCMS\Workflow\Execution\Internal\UnavailableEngineAdapter;
+use FlexCMS\Workflow\Execution\Internal\WorkflowModuleReferences;
+use FlexCMS\Workflow\Execution\Internal\WorkflowReceiptProjector;
+use FlexCMS\Workflow\Execution\Laravel\Commands\SweepWorkflowIntents;
+use FlexCMS\Workflow\Internal\DangerousModesCheck;
+use FlexCMS\Workflow\Internal\WorkflowOptions;
+use FlexCMS\Workflow\Laravel\WorkflowBindingFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace FlexCMS\Operations\Invocation\Internal;
 
 use Closure;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
-use CoreX\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
-use CoreX\Operations\Cost\Data\BudgetAttempt;
-use CoreX\Operations\Cost\Data\BudgetInvocationResult;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\OperationAcceptance;
-use CoreX\Operations\Invocation\Contracts\OperationInvoker;
-use CoreX\Operations\Invocation\Contracts\TransactionalOperationInvoker;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Data\OperationResult;
-use CoreX\Operations\Metadata\Contracts\MetadataOperation;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use FlexCMS\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use FlexCMS\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
+use FlexCMS\Operations\Cost\Data\BudgetAttempt;
+use FlexCMS\Operations\Cost\Data\BudgetInvocationResult;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Invocation\Contracts\OperationAcceptance;
+use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
+use FlexCMS\Operations\Invocation\Contracts\TransactionalOperationInvoker;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Invocation\Data\OperationResult;
+use FlexCMS\Operations\Metadata\Contracts\MetadataOperation;
 use Illuminate\Contracts\Container\Container;
 use LogicException;
 use Packman\Attributes\Internal;

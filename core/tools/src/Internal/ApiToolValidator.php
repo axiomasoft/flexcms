@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Operations\Definition\Contracts\OperationDefinitionValidator;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Operations\Definition\Contracts\OperationDefinitionValidator;
 use JsonException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Extenders\Api;

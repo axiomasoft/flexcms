@@ -2,35 +2,35 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace FlexCMS\Search\Query\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Contracts\FieldUseSnapshot;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Search\Errors\Exceptions\IndexNotReady;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Errors\Exceptions\SearchMetadataDenied;
-use CoreX\Search\Index\Contracts\ActiveGenerations;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\LiveCandidateDriver;
-use CoreX\Search\Query\Contracts\SearchMetadata;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\Search\Query\Data\SearchDescription;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
+use FlexCMS\Foundation\Data\Contracts\FieldUseSnapshot;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\FieldUsePlan;
+use FlexCMS\Foundation\Data\Data\FieldUseRequest;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Search\Errors\Exceptions\IndexNotReady;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Errors\Exceptions\SearchMetadataDenied;
+use FlexCMS\Search\Index\Contracts\ActiveGenerations;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Search\Projection\Data\ProjectionFields;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\Search\Query\Contracts\LiveCandidateDriver;
+use FlexCMS\Search\Query\Contracts\SearchMetadata;
+use FlexCMS\Search\Query\Data\DriverCapabilities;
+use FlexCMS\Search\Query\Data\SearchDescription;
 use Packman\Attributes\Internal;
 
 #[Internal]

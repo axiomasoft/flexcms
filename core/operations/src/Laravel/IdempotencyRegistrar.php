@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel;
+namespace FlexCMS\Operations\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use CoreX\Operations\Authorization\Contracts\ReplayAuthorizer;
-use CoreX\Operations\Bulk\Laravel\BulkSubmitGateway;
-use CoreX\Operations\Bulk\Laravel\SubmitBulkOperation;
-use CoreX\Operations\Cost\Contracts\BudgetExecution;
-use CoreX\Operations\Errors\Internal\ErrorMapper;
-use CoreX\Operations\Idempotency\Contracts\IdempotencyStore;
-use CoreX\Operations\Idempotency\Internal\IdempotentOperationInvoker;
-use CoreX\Operations\Invocation\Contracts\OperationInvoker;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Internal\OperationInput;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\ReplayAuthorizer;
+use FlexCMS\Operations\Bulk\Laravel\BulkSubmitGateway;
+use FlexCMS\Operations\Bulk\Laravel\SubmitBulkOperation;
+use FlexCMS\Operations\Cost\Contracts\BudgetExecution;
+use FlexCMS\Operations\Errors\Internal\ErrorMapper;
+use FlexCMS\Operations\Idempotency\Contracts\IdempotencyStore;
+use FlexCMS\Operations\Idempotency\Internal\IdempotentOperationInvoker;
+use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Invocation\Internal\OperationInput;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use LogicException;

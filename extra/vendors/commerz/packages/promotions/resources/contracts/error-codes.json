@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/promotions",
+    "package": "axiomasoft/commerz-promotions",
     "codes": [
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CampaignArchived",
             "code": "promotions.campaign_archived",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CampaignBudgetExceeded",
             "code": "promotions.campaign_budget_exceeded",
@@ -25,7 +25,7 @@
             "category": "rate_limit"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CampaignNotFound",
             "code": "promotions.campaign_not_found",
@@ -36,7 +36,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CodeSpaceExhausted",
             "code": "promotions.code_space_exhausted",
@@ -47,7 +47,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CouponHoldDisabled",
             "code": "promotions.coupon_hold_disabled",
@@ -58,7 +58,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CouponHoldNotFound",
             "code": "promotions.coupon_hold_not_found",
@@ -69,7 +69,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CouponHoldUnavailable",
             "code": "promotions.coupon_hold_unavailable",
@@ -80,7 +80,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CouponNotFound",
             "code": "promotions.coupon_not_found",
@@ -91,7 +91,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "CurrencyMismatch",
             "code": "promotions.currency_mismatch",
@@ -102,7 +102,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "DuplicateCode",
             "code": "promotions.duplicate_code",
@@ -113,7 +113,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidActivation",
             "code": "promotions.invalid_activation",
@@ -124,7 +124,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidBudget",
             "code": "promotions.invalid_budget",
@@ -135,7 +135,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidChannels",
             "code": "promotions.invalid_channels",
@@ -146,7 +146,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidCode",
             "code": "promotions.invalid_code",
@@ -157,7 +157,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidConditionOutcome",
             "code": "promotions.invalid_condition_outcome",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidCount",
             "code": "promotions.invalid_count",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidCouponCode",
             "code": "promotions.invalid_coupon_code",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidDiscount",
             "code": "promotions.invalid_discount",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidGroup",
             "code": "promotions.invalid_group",
@@ -212,7 +212,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidLimits",
             "code": "promotions.invalid_limits",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidName",
             "code": "promotions.invalid_name",
@@ -234,7 +234,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidPattern",
             "code": "promotions.invalid_pattern",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidPriority",
             "code": "promotions.invalid_priority",
@@ -256,7 +256,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidRule",
             "code": "promotions.invalid_rule",
@@ -267,7 +267,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidRuleConfig",
             "code": "promotions.invalid_rule_config",
@@ -278,7 +278,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidRuleResult",
             "code": "promotions.invalid_rule_result",
@@ -289,7 +289,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidRules",
             "code": "promotions.invalid_rules",
@@ -300,7 +300,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidStatus",
             "code": "promotions.invalid_status",
@@ -311,7 +311,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidUnitPool",
             "code": "promotions.invalid_unit_pool",
@@ -322,7 +322,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidUpdate",
             "code": "promotions.invalid_update",
@@ -333,7 +333,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidUsage",
             "code": "promotions.invalid_usage",
@@ -344,7 +344,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidVerdict",
             "code": "promotions.invalid_verdict",
@@ -355,7 +355,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "InvalidWindow",
             "code": "promotions.invalid_window",
@@ -366,7 +366,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "NoChannels",
             "code": "promotions.no_channels",
@@ -377,7 +377,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "NotACouponPromotion",
             "code": "promotions.not_a_coupon_promotion",
@@ -388,7 +388,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "PatternTooSmall",
             "code": "promotions.pattern_too_small",
@@ -399,7 +399,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "PromotionArchived",
             "code": "promotions.promotion_archived",
@@ -410,7 +410,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "PromotionNotFound",
             "code": "promotions.promotion_not_found",
@@ -421,7 +421,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "PromotionUnavailable",
             "code": "promotions.promotion_unavailable",
@@ -432,7 +432,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "RuleNotAllowedInStage",
             "code": "promotions.rule_not_allowed_in_stage",
@@ -443,7 +443,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "UnknownActivator",
             "code": "promotions.unknown_activator",
@@ -454,7 +454,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/promotions",
+            "package": "axiomasoft/commerz-promotions",
             "enum": "Commerz\\Promotions\\Errors\\Enums\\PromotionsErrorCode",
             "case": "UnknownRule",
             "code": "promotions.unknown_rule",

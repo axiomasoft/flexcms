@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Security;
+namespace FlexCMS\SearchMeilisearch\Security;
 
 use InvalidArgumentException;
 

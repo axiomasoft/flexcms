@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate\SiteBundle;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Dam\Contracts\AssetManager;
 use FlexCMS\Forms\FormsRepository;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Migrate\Exceptions\MigrateException;
 use FlexCMS\Migrate\Persistence\MigrationJobRepository;

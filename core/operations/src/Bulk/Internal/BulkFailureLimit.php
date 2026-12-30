@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace FlexCMS\Operations\Bulk\Internal;
 
 use Packman\Attributes\Internal;
 

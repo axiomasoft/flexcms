@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Laravel;
+namespace FlexCMS\Webhooks\Laravel;
 
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Data\WebhookOptions;
-use CoreX\Webhooks\Data\WebhookTopic;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Data\WebhookOptions;
+use FlexCMS\Webhooks\Data\WebhookTopic;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

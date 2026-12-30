@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Rebuild\Contracts;
+namespace FlexCMS\Search\Rebuild\Contracts;
 
-use CoreX\Context\Data\OperationKey;
-use CoreX\Data\Data\DataScope;
-use CoreX\Search\Rebuild\Data\GenerationRef;
-use CoreX\Search\Rebuild\Data\RebuildInput;
-use CoreX\Search\Rebuild\Data\RebuildPlan;
-use CoreX\Search\Rebuild\Data\RebuildPlanRef;
-use CoreX\Search\Rebuild\Data\RebuildRef;
-use CoreX\Search\Rebuild\Data\RebuildStatus;
+use FlexCMS\Foundation\Context\Data\OperationKey;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Search\Rebuild\Data\GenerationRef;
+use FlexCMS\Search\Rebuild\Data\RebuildInput;
+use FlexCMS\Search\Rebuild\Data\RebuildPlan;
+use FlexCMS\Search\Rebuild\Data\RebuildPlanRef;
+use FlexCMS\Search\Rebuild\Data\RebuildRef;
+use FlexCMS\Search\Rebuild\Data\RebuildStatus;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

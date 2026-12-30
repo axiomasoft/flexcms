@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Pages;
+namespace FlexCMS\Panels\Pages;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;

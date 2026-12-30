@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace FlexCMS\ImportExport\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 
@@ -21,7 +21,7 @@ final readonly class TransferModuleReferences implements ModuleReferences
 
     public function owner(): string
     {
-        return 'corex/import-export';
+        return 'flexcms/import-export';
     }
 
     public function scan(ModuleRef $module, DataScope $scope, ?ReferenceCursor $after): ReferencePage
@@ -30,13 +30,13 @@ final readonly class TransferModuleReferences implements ModuleReferences
         $this->current->assert(scope: $scope, connection: $tenant);
 
         return SqlReferenceInventory::scan(owner: $this->owner(), tables: [
-            'corex_transfer_jobs' => [$tenant, ['source_hash', 'mapping_hash', 'state']],
-            'corex_transfer_rows' => [$tenant, ['job_id']],
-            'corex_transfer_refs' => [$tenant, ['entity', 'job_id', 'state']],
-            'corex_transfer_outbox' => [$tenant, ['job_id', 'state']],
-            'corex_export_manifests' => [$tenant, ['job_id', 'state']],
-            'corex_export_parts' => [$tenant, ['state']],
-            'corex_transfer_steps' => [$tenant, ['job_id']],
+            'xfer_jobs' => [$tenant, ['source_hash', 'mapping_hash', 'state']],
+            'xfer_rows' => [$tenant, ['job_id']],
+            'xfer_refs' => [$tenant, ['entity', 'job_id', 'state']],
+            'xfer_outbox' => [$tenant, ['job_id', 'state']],
+            'xfer_export_manifests' => [$tenant, ['job_id', 'state']],
+            'xfer_export_parts' => [$tenant, ['state']],
+            'xfer_steps' => [$tenant, ['job_id']],
         ], module: $module, scope: $scope, after: $after);
     }
 }

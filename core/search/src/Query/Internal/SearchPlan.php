@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Internal;
+namespace FlexCMS\Search\Query\Internal;
 
-use CoreX\Data\Contracts\FieldUsePolicy;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\FieldUsePlan;
-use CoreX\Data\Data\FieldUseRequest;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Enums\FieldUsePlanKind;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Projection\Data\ProjectionContext;
-use CoreX\Search\Projection\Data\ProjectionField;
-use CoreX\Search\Projection\Data\ProjectionFields;
-use CoreX\Search\Projection\Enums\FieldType;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\Search\Query\Data\SearchFilter;
-use CoreX\Search\Query\Data\SearchQuery;
+use FlexCMS\Foundation\Data\Contracts\FieldUsePolicy;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\FieldUsePlan;
+use FlexCMS\Foundation\Data\Data\FieldUseRequest;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Data\Enums\FieldUsePlanKind;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Projection\Data\ProjectionContext;
+use FlexCMS\Search\Projection\Data\ProjectionField;
+use FlexCMS\Search\Projection\Data\ProjectionFields;
+use FlexCMS\Search\Projection\Enums\FieldType;
+use FlexCMS\Search\Query\Data\DriverCapabilities;
+use FlexCMS\Search\Query\Data\SearchFilter;
+use FlexCMS\Search\Query\Data\SearchQuery;
 use Packman\Attributes\Internal;
 
 #[Internal]

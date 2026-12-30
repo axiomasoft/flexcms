@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Exceptions;
+namespace FlexCMS\Operations\Cost\Exceptions;
 
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Data\ErrorDescriptor;

@@ -1,15 +1,15 @@
 {
-    "name": "corex/tools",
+    "name": "flexcms/tools",
     "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
         "ext-filter": "*",
-        "corex/core": "^2.0",
-        "corex/operations": "^2.0",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1.1",
+        "flexcms/foundation": "^2.0",
+        "flexcms/operations": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
         "composer-runtime-api": "^2.1",
         "illuminate/auth": "^13.0",
         "illuminate/console": "^13.0",
@@ -21,7 +21,7 @@
         "symfony/http-kernel": "^7.2|^8.0"
     },
     "suggest": {
-        "corex/import-export": "Optional bounded import/export adapter for durable bulk operations",
+        "flexcms/import-export": "Optional bounded import/export adapter for durable bulk operations",
         "opis/json-schema": "2.4.1 — bounded offline tool-schema/1 validation adapter",
         "ext-curl": "Optional webhook transport; missing curl returns capability_unavailable."
     },
@@ -31,7 +31,7 @@
         "ext-pcntl": "*",
         "ext-pdo": "*",
         "phpunit/phpunit": "^12.0|^13.0",
-        "corex/import-export": "^2.0",
+        "flexcms/import-export": "^2.0",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
         "opis/json-schema": "^2.4.1",
@@ -39,25 +39,25 @@
         "orchestra/testbench-core": "^11.5",
         "psr/clock": "^1.0",
         "symfony/process": "^7.2|^8.0",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman-schema": "^0.1"
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Tools\\": "src/"
+            "FlexCMS\\Tools\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Tools\\Tests\\": "tests/"
+            "FlexCMS\\Tools\\Tests\\": "tests/"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -67,7 +67,7 @@
             "url": "../operations",
             "options": {
                 "versions": {
-                    "corex/operations": "2.0.x-dev"
+                    "flexcms/operations": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -77,7 +77,7 @@
             "url": "../import-export",
             "options": {
                 "versions": {
-                    "corex/import-export": "2.0.x-dev"
+                    "flexcms/import-export": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -89,17 +89,12 @@
         "lint:check": "pint --test"
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "laravel": {
             "providers": [
-                "CoreX\\Tools\\ToolsServiceProvider"
+                "FlexCMS\\Tools\\ToolsServiceProvider"
             ]
         },
         "packman": {
@@ -115,6 +110,9 @@
                 "Internal",
                 "Mcp"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     }
 }

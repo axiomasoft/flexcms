@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Data;
+namespace FlexCMS\Search\Index\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

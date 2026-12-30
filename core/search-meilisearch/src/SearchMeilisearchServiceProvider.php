@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch;
+namespace FlexCMS\SearchMeilisearch;
 
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\SearchDriverRegistry;
-use CoreX\Search\SearchServiceProvider;
-use CoreX\SearchMeilisearch\Errors\Internal\PackageProblemDefinitions;
-use CoreX\SearchMeilisearch\Internal\MeilisearchConfigSection;
-use CoreX\SearchMeilisearch\Internal\MeilisearchOptions;
-use CoreX\SearchMeilisearch\Laravel\MeilisearchDriverFactory;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\Search\Query\Contracts\SearchDriverRegistry;
+use FlexCMS\Search\SearchServiceProvider;
+use FlexCMS\SearchMeilisearch\Errors\Internal\PackageProblemDefinitions;
+use FlexCMS\SearchMeilisearch\Internal\MeilisearchConfigSection;
+use FlexCMS\SearchMeilisearch\Internal\MeilisearchOptions;
+use FlexCMS\SearchMeilisearch\Laravel\MeilisearchDriverFactory;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

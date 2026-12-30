@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace FlexCMS\Operations\Invocation\Internal;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\RequestContextProvider;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Invocation\Contracts\RequestContextProvider;
 use Illuminate\Contracts\Container\Container;
 use Override;
 use Packman\Attributes\Internal;

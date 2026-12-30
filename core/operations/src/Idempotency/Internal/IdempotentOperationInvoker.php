@@ -2,46 +2,46 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Idempotency\Internal;
+namespace FlexCMS\Operations\Idempotency\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Errors\Enums\CoreErrorCode;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Operations\Authorization\Contracts\ClientScopeAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Authorization\Contracts\OperationResourceAuthorizer;
-use CoreX\Operations\Authorization\Contracts\ReplayAuthorizer;
-use CoreX\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
-use CoreX\Operations\Bulk\Laravel\BulkReferences;
-use CoreX\Operations\Bulk\Laravel\BulkSubmitGateway;
-use CoreX\Operations\Bulk\Laravel\SubmitBulkOperation;
-use CoreX\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
-use CoreX\Operations\Cost\Data\BudgetAttempt;
-use CoreX\Operations\Cost\Data\BudgetInvocationResult;
-use CoreX\Operations\Cost\Data\BudgetReceipt;
-use CoreX\Operations\Cost\Exceptions\BudgetRateLimited;
-use CoreX\Operations\Cost\Exceptions\BudgetStoreUnavailable;
-use CoreX\Operations\Definition\Laravel\OperationFingerprint;
-use CoreX\Operations\Errors\Contracts\ErrorMapping as ErrorMapper;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Contracts\IdempotencyStore;
-use CoreX\Operations\Idempotency\Data\IdempotencyAttempt;
-use CoreX\Operations\Idempotency\Data\IdempotencyScope;
-use CoreX\Operations\Idempotency\Data\StoredOperationOutcome;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Invocation\Contracts\ClientRequestContext;
-use CoreX\Operations\Invocation\Contracts\OperationInputAdmission;
-use CoreX\Operations\Invocation\Contracts\OperationInvoker;
-use CoreX\Operations\Invocation\Contracts\TransactionalOperationInvoker;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
-use CoreX\Operations\Invocation\Data\OperationResult;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Errors\Enums\CoreErrorCode;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Operations\Authorization\Contracts\ClientScopeAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\OperationResourceAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\ReplayAuthorizer;
+use FlexCMS\Operations\Authorization\Laravel\DeclaredFieldAuthorizer;
+use FlexCMS\Operations\Bulk\Laravel\BulkReferences;
+use FlexCMS\Operations\Bulk\Laravel\BulkSubmitGateway;
+use FlexCMS\Operations\Bulk\Laravel\SubmitBulkOperation;
+use FlexCMS\Operations\Cost\Contracts\BudgetExecution as BudgetAdmission;
+use FlexCMS\Operations\Cost\Data\BudgetAttempt;
+use FlexCMS\Operations\Cost\Data\BudgetInvocationResult;
+use FlexCMS\Operations\Cost\Data\BudgetReceipt;
+use FlexCMS\Operations\Cost\Exceptions\BudgetRateLimited;
+use FlexCMS\Operations\Cost\Exceptions\BudgetStoreUnavailable;
+use FlexCMS\Operations\Definition\Laravel\OperationFingerprint;
+use FlexCMS\Operations\Errors\Contracts\ErrorMapping as ErrorMapper;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Idempotency\Contracts\IdempotencyStore;
+use FlexCMS\Operations\Idempotency\Data\IdempotencyAttempt;
+use FlexCMS\Operations\Idempotency\Data\IdempotencyScope;
+use FlexCMS\Operations\Idempotency\Data\StoredOperationOutcome;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\Invocation\Contracts\ClientRequestContext;
+use FlexCMS\Operations\Invocation\Contracts\OperationInputAdmission;
+use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
+use FlexCMS\Operations\Invocation\Contracts\TransactionalOperationInvoker;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Invocation\Data\OperationResult;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;
@@ -363,7 +363,7 @@ final readonly class IdempotentOperationInvoker implements OperationInputAdmissi
         }
 
         $targets = $invocation->bulk === null ? [] : BulkReferences::targets($invocation->bulk);
-        $this->references->enlist($scope->scope, $this->connection, new ModuleRef('corex/operations'), new ModuleRef($invocation->operation->module), ...$targets);
+        $this->references->enlist($scope->scope, $this->connection, new ModuleRef('flexcms/operations'), new ModuleRef($invocation->operation->module), ...$targets);
     }
 
     private function persistFailure(

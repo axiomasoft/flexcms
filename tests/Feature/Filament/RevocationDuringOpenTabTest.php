@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
+use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
 use FlexCMS\Site\Models\StaffUser;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Auth\Authenticatable;

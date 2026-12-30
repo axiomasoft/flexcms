@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Recovery;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Laravel\DatabaseScopeControl;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\System\Recovery\Data\AuthenticatedCheckpoint;
 use FlexCMS\System\Recovery\Data\RecoveryIntent;
 use FlexCMS\System\Recovery\Data\RecoveryReport;

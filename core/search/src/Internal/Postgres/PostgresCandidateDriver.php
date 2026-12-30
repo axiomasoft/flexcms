@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Postgres;
+namespace FlexCMS\Search\Internal\Postgres;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Postgres\Contracts\PostgresCorpus;
-use CoreX\Search\Postgres\Contracts\PostgresSnapshotAuthority;
-use CoreX\Search\Postgres\Data\PostgresCorpusRows;
-use CoreX\Search\Projection\Data\FieldWitnesses;
-use CoreX\Search\Projection\Data\ProjectedValues;
-use CoreX\Search\Projection\Data\ProjectionSelection;
-use CoreX\Search\Query\Contracts\ExactCandidateDriver;
-use CoreX\Search\Query\Data\Candidate;
-use CoreX\Search\Query\Data\CandidatePage;
-use CoreX\Search\Query\Data\CandidateRequest;
-use CoreX\Search\Query\Data\DriverCapabilities;
-use CoreX\Search\Query\Data\SearchPage;
-use CoreX\Search\Query\Data\SearchStatistics;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Postgres\Contracts\PostgresCorpus;
+use FlexCMS\Search\Postgres\Contracts\PostgresSnapshotAuthority;
+use FlexCMS\Search\Postgres\Data\PostgresCorpusRows;
+use FlexCMS\Search\Projection\Data\FieldWitnesses;
+use FlexCMS\Search\Projection\Data\ProjectedValues;
+use FlexCMS\Search\Projection\Data\ProjectionSelection;
+use FlexCMS\Search\Query\Contracts\ExactCandidateDriver;
+use FlexCMS\Search\Query\Data\Candidate;
+use FlexCMS\Search\Query\Data\CandidatePage;
+use FlexCMS\Search\Query\Data\CandidateRequest;
+use FlexCMS\Search\Query\Data\DriverCapabilities;
+use FlexCMS\Search\Query\Data\SearchPage;
+use FlexCMS\Search\Query\Data\SearchStatistics;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\Query\Builder;
@@ -82,15 +82,15 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
         if ($ordering === [] || $ordering[array_key_last($ordering)][0] !== $rows->idColumn) {
             $ordering[] = [$rows->idColumn, false];
         }
-        $query->select($rows->idColumn.' as corex_record_id');
+        $query->select($rows->idColumn.' as srch_record_id');
         $searchFields = $request->text === null ? [] : $request->searchFields;
 
         foreach ($searchFields as $i => $field) {
-            $query->addSelect($rows->searchColumns[$field].' as corex_text_'.$i);
+            $query->addSelect($rows->searchColumns[$field].' as srch_text_'.$i);
         }
 
         foreach ($ordering as $i => [$column, $descending]) {
-            $query->addSelect($column.' as corex_sort_'.$i);
+            $query->addSelect($column.' as srch_sort_'.$i);
             $query->orderBy(new NullRank($column))->orderBy($column, $descending ? 'desc' : 'asc');
         }
 
@@ -101,7 +101,7 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
         $candidates = [];
 
         foreach ($results as $row) {
-            $id = $row->corex_record_id;
+            $id = $row->srch_record_id;
 
             if (! is_string($id) && ! is_int($id)) {
                 throw SearchFeatureUnavailable::unsupported();
@@ -112,7 +112,7 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
             );
             $text = [];
             foreach ($searchFields as $i => $field) {
-                $value = $row->{'corex_text_'.$i};
+                $value = $row->{'srch_text_'.$i};
 
                 if ($value !== null && ! is_string($value)) {
                     throw SearchFeatureUnavailable::unsupported();
@@ -128,7 +128,7 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
         if ($results->count() === $request->limit && $last !== null) {
             $keys = [];
             foreach (array_keys($ordering) as $i) {
-                $keys[] = $last->{'corex_sort_'.$i};
+                $keys[] = $last->{'srch_sort_'.$i};
             }
             $next = json_encode($keys, JSON_THROW_ON_ERROR);
         }
@@ -177,7 +177,7 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
         $buckets = [];
 
         foreach ($columns as $field => $column) {
-            $grouped = (clone $query)->select($column.' as corex_facet')->selectRaw('count(*) as corex_count')
+            $grouped = (clone $query)->select($column.' as srch_facet')->selectRaw('count(*) as srch_count')
                 ->groupBy($column)->limit(1001)->get();
 
             if ($grouped->count() > 1000) {
@@ -185,8 +185,8 @@ final class PostgresCandidateDriver implements ExactCandidateDriver
             }
             $buckets[$field] = [];
             foreach ($grouped as $row) {
-                $key = json_encode($row->corex_facet, JSON_THROW_ON_ERROR);
-                $size = $row->corex_count;
+                $key = json_encode($row->srch_facet, JSON_THROW_ON_ERROR);
+                $size = $row->srch_count;
 
                 if (! is_int($size) && (! is_string($size) || preg_match('/\A[0-9]+\z/', $size) !== 1)) {
                     throw SearchFeatureUnavailable::unsupported();

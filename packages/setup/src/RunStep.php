@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace FlexCMS\Setup;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
 use FlexCMS\Setup\Contracts\InstallationStore;
 use FlexCMS\Setup\InstallFailure as Guard;
 use FlexCMS\Trust\TrustReceiptStore;

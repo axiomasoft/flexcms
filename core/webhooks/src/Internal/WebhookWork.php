@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Context\Data\StoredWorkProof;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Data\Data\DataScope;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Data\WebhookDelivery;
+use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
+use FlexCMS\Foundation\Context\Data\StoredWorkProof;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Data\WebhookDelivery;
 use Packman\Attributes\Internal;
 
 #[Internal]

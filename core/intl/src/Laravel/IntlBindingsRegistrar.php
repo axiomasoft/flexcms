@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Laravel;
+namespace FlexCMS\Intl\Laravel;
 
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Intl\Internal\IntlModuleReferences;
-use CoreX\Intl\Internal\IntlOptions;
-use CoreX\Intl\Locale\Contracts\LocaleResolver;
-use CoreX\Intl\Locale\Data\LocalePolicy;
-use CoreX\Intl\Locale\Internal\Bcp47Validator;
-use CoreX\Intl\Locale\Internal\DefaultLocaleResolver;
-use CoreX\Intl\Locale\Internal\LocalePolicyBuilder;
-use CoreX\Intl\Locale\Internal\RequestLocaleScope;
-use CoreX\Intl\Locale\Laravel\LocalePortBindings;
-use CoreX\Intl\Translation\Contracts\TranslationReader;
-use CoreX\Intl\Translation\Internal\LaravelTranslationReader;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Intl\Internal\IntlModuleReferences;
+use FlexCMS\Intl\Internal\IntlOptions;
+use FlexCMS\Intl\Locale\Contracts\LocaleResolver;
+use FlexCMS\Intl\Locale\Data\LocalePolicy;
+use FlexCMS\Intl\Locale\Internal\Bcp47Validator;
+use FlexCMS\Intl\Locale\Internal\DefaultLocaleResolver;
+use FlexCMS\Intl\Locale\Internal\LocalePolicyBuilder;
+use FlexCMS\Intl\Locale\Internal\RequestLocaleScope;
+use FlexCMS\Intl\Locale\Laravel\LocalePortBindings;
+use FlexCMS\Intl\Translation\Contracts\TranslationReader;
+use FlexCMS\Intl\Translation\Internal\LaravelTranslationReader;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Override;

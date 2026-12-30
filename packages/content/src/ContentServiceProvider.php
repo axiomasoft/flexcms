@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
@@ -41,6 +40,7 @@ use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;

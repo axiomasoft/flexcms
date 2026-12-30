@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Data;
+namespace FlexCMS\Operations\Bulk\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

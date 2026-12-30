@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Enums\AssetVisibility;
-use CoreX\Media\Security\SvgSanitizer;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Delivery\MediaController;
 use FlexCMS\Media\Delivery\MediaSiteContextResolver;
 use FlexCMS\Media\Delivery\MediaUrlBuilder;

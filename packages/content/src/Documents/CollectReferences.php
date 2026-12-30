@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 /**
  * Deterministic reference collector producing distinct reference kinds:

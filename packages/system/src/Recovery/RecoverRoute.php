@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\System\Recovery;
 
 use Closure;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\Laravel\DatabaseScopeControl;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\PhysicalBinding;
+use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\System\Recovery\Data\ClosedRoute;
 use FlexCMS\System\Recovery\Data\EpochReservation;
 use FlexCMS\System\Recovery\Data\RouteEvidence;
@@ -205,7 +205,7 @@ final readonly class RecoverRoute
 
         $reopenedRev = $control->reopen($closed->accountId, $closed->closedRevision, $newBinding, $verify);
 
-        $usedRaw = (string) $controlConnection->table('corex_scope_routes')
+        $usedRaw = (string) $controlConnection->table('scp_routes')
             ->where('deployment_id', $reservation->deploymentId)
             ->where('account_id', $reservation->accountId)
             ->value('used_epochs');
@@ -227,7 +227,7 @@ final readonly class RecoverRoute
 
     public function countUnresolvedTickets(ConnectionInterface $control, string $deploymentId, string $accountId): int
     {
-        return $control->table('corex_scope_tickets')
+        return $control->table('scp_tickets')
             ->where('deployment_id', $deploymentId)
             ->where('account_id', $accountId)
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])

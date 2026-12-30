@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Laravel;
+namespace FlexCMS\Operations\Definition\Laravel;
 
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Internal\OperationRegistry as CompiledOperations;
-use CoreX\Operations\Errors\Contracts\ErrorMapping;
-use CoreX\Operations\Errors\Internal\ErrorMapper;
-use CoreX\Operations\Invocation\Contracts\EffectiveCapabilities;
-use CoreX\Operations\Invocation\Internal\CapabilityResolver;
-use CoreX\Operations\OpenApi\Contracts\OpenApiDocuments;
-use CoreX\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
-use CoreX\Operations\Versioning\Contracts\ApiProfiles;
-use CoreX\Operations\Versioning\Internal\ApiProfileFactory;
+use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
+use FlexCMS\Operations\Definition\Internal\OperationRegistry as CompiledOperations;
+use FlexCMS\Operations\Errors\Contracts\ErrorMapping;
+use FlexCMS\Operations\Errors\Internal\ErrorMapper;
+use FlexCMS\Operations\Invocation\Contracts\EffectiveCapabilities;
+use FlexCMS\Operations\Invocation\Internal\CapabilityResolver;
+use FlexCMS\Operations\OpenApi\Contracts\OpenApiDocuments;
+use FlexCMS\Operations\OpenApi\Internal\OpenApiDocumentGenerator;
+use FlexCMS\Operations\Versioning\Contracts\ApiProfiles;
+use FlexCMS\Operations\Versioning\Internal\ApiProfileFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

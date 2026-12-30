@@ -13,7 +13,7 @@ use Packman\Errors\Enums\ErrorCategory;
 use Throwable;
 
 /**
- * Coded domain failure raised by `commerz/subscriptions`.
+ * Coded domain failure raised by `axiomasoft/commerz-subscriptions`.
  */
 #[Api(since: '0.1')]
 class SubscriptionException extends CommerzException

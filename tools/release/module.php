@@ -1,8 +1,8 @@
 <?php
 
 declare(strict_types=1);
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\TenantContext;
 use FlexCMS\Release\ModuleProbe\PickupModule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;

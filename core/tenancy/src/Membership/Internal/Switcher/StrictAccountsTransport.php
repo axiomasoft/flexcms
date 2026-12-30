@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Switcher;
+namespace FlexCMS\Tenancy\Membership\Internal\Switcher;
 
-use CoreX\Tenancy\Membership\Contracts\AccountsReadTransport;
-use CoreX\Tenancy\Membership\Data\AccountsQuery;
-use CoreX\Tenancy\Membership\Data\AvailableAccounts;
-use CoreX\Tenancy\Membership\Internal\Transport\StrictTransport;
+use FlexCMS\Tenancy\Membership\Contracts\AccountsReadTransport;
+use FlexCMS\Tenancy\Membership\Data\AccountsQuery;
+use FlexCMS\Tenancy\Membership\Data\AvailableAccounts;
+use FlexCMS\Tenancy\Membership\Internal\Transport\StrictTransport;
 use Packman\Attributes\Internal;
 
 /** @internal Explicitly composed accounts profile; never provider-registered. */

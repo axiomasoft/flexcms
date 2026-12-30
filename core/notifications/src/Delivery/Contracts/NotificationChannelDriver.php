@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Contracts;
+namespace FlexCMS\Notifications\Delivery\Contracts;
 
-use CoreX\Notifications\Delivery\Data\ChannelDescriptor;
-use CoreX\Notifications\Delivery\Data\DeliveryInput;
-use CoreX\Notifications\Delivery\Data\DeliveryOutcome;
+use FlexCMS\Notifications\Delivery\Data\ChannelDescriptor;
+use FlexCMS\Notifications\Delivery\Data\DeliveryInput;
+use FlexCMS\Notifications\Delivery\Data\DeliveryOutcome;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

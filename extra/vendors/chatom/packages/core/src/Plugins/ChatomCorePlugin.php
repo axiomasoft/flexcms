@@ -39,7 +39,7 @@ use Packman\Plugins\Enums\Contributions\SlotKind;
 use Packman\Plugins\Laravel\PluginRegistrar as PackmanPluginRegistrar;
 
 /**
- * Code-only Packman extension descriptor for Chatom core (`chatom/core`).
+ * Code-only Packman extension descriptor for Chatom core (`axiomasoft/chatom`).
  */
 #[Api(since: '1.0')]
 final readonly class ChatomCorePlugin implements ExtensionPlugin, WithCapabilities, WithConfiguration, WithDiagnostics, WithPanels, WithSchema, WithSlots

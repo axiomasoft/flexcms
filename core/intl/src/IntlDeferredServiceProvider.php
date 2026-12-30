@@ -2,27 +2,27 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl;
+namespace FlexCMS\Intl;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Intl\Currency\Contracts\CurrencyConverter;
-use CoreX\Intl\Currency\Contracts\CurrencyMetadata;
-use CoreX\Intl\Currency\Contracts\RateImporter;
-use CoreX\Intl\Currency\Contracts\RateProvider;
-use CoreX\Intl\Currency\Internal\BrickCurrencyConverter;
-use CoreX\Intl\Currency\Internal\BrickCurrencyMetadata;
-use CoreX\Intl\Currency\Internal\SqlRateImporter;
-use CoreX\Intl\Currency\Internal\SqlRateProvider;
-use CoreX\Intl\Formatting\Contracts\MoneyFormatter;
-use CoreX\Intl\Formatting\Internal\PlainMoneyFormatter;
-use CoreX\Intl\Internal\IntlOptions;
-use CoreX\Intl\Territory\Contracts\DatasetImporter;
-use CoreX\Intl\Territory\Contracts\GeographyProvider;
-use CoreX\Intl\Territory\Internal\Reference\FixtureReferenceNormalizer;
-use CoreX\Intl\Territory\Internal\Reference\ReferenceCursorCodec;
-use CoreX\Intl\Territory\Internal\Reference\SqlDatasetImporter;
-use CoreX\Intl\Territory\Internal\Reference\SqlGeographyProvider;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
+use FlexCMS\Intl\Currency\Contracts\CurrencyConverter;
+use FlexCMS\Intl\Currency\Contracts\CurrencyMetadata;
+use FlexCMS\Intl\Currency\Contracts\RateImporter;
+use FlexCMS\Intl\Currency\Contracts\RateProvider;
+use FlexCMS\Intl\Currency\Internal\BrickCurrencyConverter;
+use FlexCMS\Intl\Currency\Internal\BrickCurrencyMetadata;
+use FlexCMS\Intl\Currency\Internal\SqlRateImporter;
+use FlexCMS\Intl\Currency\Internal\SqlRateProvider;
+use FlexCMS\Intl\Formatting\Contracts\MoneyFormatter;
+use FlexCMS\Intl\Formatting\Internal\PlainMoneyFormatter;
+use FlexCMS\Intl\Internal\IntlOptions;
+use FlexCMS\Intl\Territory\Contracts\DatasetImporter;
+use FlexCMS\Intl\Territory\Contracts\GeographyProvider;
+use FlexCMS\Intl\Territory\Internal\Reference\FixtureReferenceNormalizer;
+use FlexCMS\Intl\Territory\Internal\Reference\ReferenceCursorCodec;
+use FlexCMS\Intl\Territory\Internal\Reference\SqlDatasetImporter;
+use FlexCMS\Intl\Territory\Internal\Reference\SqlGeographyProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use Illuminate\Database\Connection;

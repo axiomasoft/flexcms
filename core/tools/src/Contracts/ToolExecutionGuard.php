@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Contracts;
+namespace FlexCMS\Tools\Contracts;
 
 use Closure;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\Data\ToolDescriptor;
-use CoreX\Tools\Data\ToolResult;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Tools\Data\ToolCall;
+use FlexCMS\Tools\Data\ToolDescriptor;
+use FlexCMS\Tools\Data\ToolResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

@@ -1,5 +1,5 @@
 {
-    "name": "packman/testkit",
+    "name": "axiomasoft/packman-testkit",
     "description": "Shared testing harnesses, PostgreSQL database isolation, concurrency barriers, contract assertions, and fake recorders for Packman packages.",
     "type": "library",
     "license": "MIT",
@@ -11,8 +11,8 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
-        "packman/schema": "^0.1",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/database": "^12.0|^13.0",
         "illuminate/http": "^12.0|^13.0",
@@ -24,8 +24,8 @@
         "phpunit/phpunit": "^11.5|^12.0|^13.0"
     },
     "suggest": {
-        "packman/modules": "Enables ModuleContractTests and module discovery harness assertions.",
-        "packman/plugins": "Enables PluginContractTests and PluginGraph deterministic compilation checks.",
+        "axiomasoft/packman-modules": "Enables ModuleContractTests and module discovery harness assertions.",
+        "axiomasoft/packman-plugins": "Enables PluginContractTests and PluginGraph deterministic compilation checks.",
         "pestphp/pest": "First-class Pest integration helpers.",
         "symfony/yaml": "Enables YAML OpenAPI specification loading in OpenApiResponse."
     },

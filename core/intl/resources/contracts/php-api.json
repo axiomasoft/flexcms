@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/intl",
+    "package": "flexcms/intl",
     "symbols": {
-        "CoreX\\Intl\\Currency\\Contracts\\CurrencyConverter": {
+        "FlexCMS\\Intl\\Currency\\Contracts\\CurrencyConverter": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -32,7 +32,7 @@
                         },
                         {
                             "name": "rate",
-                            "type": "CoreX\\Intl\\Currency\\Data\\RateSnapshot",
+                            "type": "FlexCMS\\Intl\\Currency\\Data\\RateSnapshot",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -41,7 +41,7 @@
                         },
                         {
                             "name": "policy",
-                            "type": "CoreX\\Intl\\Currency\\Laravel\\ConversionPolicy",
+                            "type": "FlexCMS\\Intl\\Currency\\Laravel\\ConversionPolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -49,7 +49,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Currency\\Laravel\\ConversionReceipt",
+                    "return": "FlexCMS\\Intl\\Currency\\Laravel\\ConversionReceipt",
                     "doc": []
                 }
             },
@@ -59,7 +59,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Currency\\Contracts\\CurrencyMetadata": {
+        "FlexCMS\\Intl\\Currency\\Contracts\\CurrencyMetadata": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -88,7 +88,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Currency\\Data\\CurrencyInfo",
+                    "return": "FlexCMS\\Intl\\Currency\\Data\\CurrencyInfo",
                     "doc": []
                 }
             },
@@ -98,7 +98,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Currency\\Contracts\\RateImporter": {
+        "FlexCMS\\Intl\\Currency\\Contracts\\RateImporter": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -119,7 +119,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -128,7 +128,7 @@
                         },
                         {
                             "name": "batch",
-                            "type": "CoreX\\Intl\\Currency\\Data\\RateBatch",
+                            "type": "FlexCMS\\Intl\\Currency\\Data\\RateBatch",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -137,7 +137,7 @@
                         },
                         {
                             "name": "token",
-                            "type": "CoreX\\Data\\Data\\WriteToken",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\WriteToken",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -145,7 +145,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Currency\\Data\\RateImportReceipt",
+                    "return": "FlexCMS\\Intl\\Currency\\Data\\RateImportReceipt",
                     "doc": []
                 }
             },
@@ -155,7 +155,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Currency\\Contracts\\RateProvider": {
+        "FlexCMS\\Intl\\Currency\\Contracts\\RateProvider": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -176,7 +176,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Intl\\Currency\\Data\\RateQuery",
+                            "type": "FlexCMS\\Intl\\Currency\\Data\\RateQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -184,7 +184,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Currency\\Data\\RateLookup",
+                    "return": "FlexCMS\\Intl\\Currency\\Data\\RateLookup",
                     "doc": []
                 }
             },
@@ -194,7 +194,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Currency\\Data\\CurrencyInfo": {
+        "FlexCMS\\Intl\\Currency\\Data\\CurrencyInfo": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -277,7 +277,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Data\\RateBatch": {
+        "FlexCMS\\Intl\\Currency\\Data\\RateBatch": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -325,7 +325,7 @@
                         },
                         {
                             "name": "sourceManifest",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -342,7 +342,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Data\\RateImportReceipt": {
+        "FlexCMS\\Intl\\Currency\\Data\\RateImportReceipt": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -416,7 +416,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Data\\RateLookup": {
+        "FlexCMS\\Intl\\Currency\\Data\\RateLookup": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -446,7 +446,7 @@
                         },
                         {
                             "name": "snapshot",
-                            "type": "?CoreX\\Intl\\Currency\\Data\\RateSnapshot",
+                            "type": "?FlexCMS\\Intl\\Currency\\Data\\RateSnapshot",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -463,7 +463,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Data\\RateQuery": {
+        "FlexCMS\\Intl\\Currency\\Data\\RateQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -555,7 +555,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Data\\RateSnapshot": {
+        "FlexCMS\\Intl\\Currency\\Data\\RateSnapshot": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -683,7 +683,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Exceptions\\InvalidRateException": {
+        "FlexCMS\\Intl\\Currency\\Exceptions\\InvalidRateException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -733,7 +733,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Exceptions\\SnapshotExpiredException": {
+        "FlexCMS\\Intl\\Currency\\Exceptions\\SnapshotExpiredException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -783,7 +783,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Currency\\Laravel\\ConversionPolicy": {
+        "FlexCMS\\Intl\\Currency\\Laravel\\ConversionPolicy": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -849,7 +849,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Currency\\Laravel\\ConversionReceipt": {
+        "FlexCMS\\Intl\\Currency\\Laravel\\ConversionReceipt": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -933,7 +933,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Errors\\Enums\\IntlErrorCode": {
+        "FlexCMS\\Intl\\Errors\\Enums\\IntlErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -992,7 +992,7 @@
                 }
             ]
         },
-        "CoreX\\Intl\\Formatting\\Contracts\\MoneyFormatter": {
+        "FlexCMS\\Intl\\Formatting\\Contracts\\MoneyFormatter": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1022,7 +1022,7 @@
                         },
                         {
                             "name": "locale",
-                            "type": "CoreX\\Intl\\Locale\\Data\\LocaleResolution",
+                            "type": "FlexCMS\\Intl\\Locale\\Data\\LocaleResolution",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1031,7 +1031,7 @@
                         },
                         {
                             "name": "policy",
-                            "type": "CoreX\\Intl\\Formatting\\Data\\FormatPolicy",
+                            "type": "FlexCMS\\Intl\\Formatting\\Data\\FormatPolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1039,7 +1039,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Formatting\\Data\\FormattedMoney",
+                    "return": "FlexCMS\\Intl\\Formatting\\Data\\FormattedMoney",
                     "doc": []
                 }
             },
@@ -1049,7 +1049,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Formatting\\Data\\FormatPolicy": {
+        "FlexCMS\\Intl\\Formatting\\Data\\FormatPolicy": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1096,7 +1096,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Formatting\\Data\\FormattedMoney": {
+        "FlexCMS\\Intl\\Formatting\\Data\\FormattedMoney": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1188,7 +1188,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Formatting\\Exceptions\\UnsupportedFormattingException": {
+        "FlexCMS\\Intl\\Formatting\\Exceptions\\UnsupportedFormattingException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1238,7 +1238,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\IntlModule": {
+        "FlexCMS\\Intl\\IntlModule": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1293,7 +1293,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\IntlServiceProvider": {
+        "FlexCMS\\Intl\\IntlServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1334,7 +1334,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Laravel\\IntlBindingsRegistrar": {
+        "FlexCMS\\Intl\\Laravel\\IntlBindingsRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1395,7 +1395,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Laravel\\IntlReferenceRegistrar": {
+        "FlexCMS\\Intl\\Laravel\\IntlReferenceRegistrar": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1456,7 +1456,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Locale\\Contracts\\LocaleResolver": {
+        "FlexCMS\\Intl\\Locale\\Contracts\\LocaleResolver": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1477,7 +1477,7 @@
                     "parameters": [
                         {
                             "name": "inputs",
-                            "type": "CoreX\\Intl\\Locale\\Data\\LocaleInputs",
+                            "type": "FlexCMS\\Intl\\Locale\\Data\\LocaleInputs",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1486,7 +1486,7 @@
                         },
                         {
                             "name": "policy",
-                            "type": "CoreX\\Intl\\Locale\\Data\\LocalePolicy",
+                            "type": "FlexCMS\\Intl\\Locale\\Data\\LocalePolicy",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -1494,7 +1494,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Locale\\Data\\LocaleResolution",
+                    "return": "FlexCMS\\Intl\\Locale\\Data\\LocaleResolution",
                     "doc": []
                 }
             },
@@ -1504,7 +1504,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Locale\\Contracts\\LocaleValidation": {
+        "FlexCMS\\Intl\\Locale\\Contracts\\LocaleValidation": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -1543,7 +1543,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Locale\\Data\\LocaleInputs": {
+        "FlexCMS\\Intl\\Locale\\Data\\LocaleInputs": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1599,7 +1599,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Locale\\Data\\LocalePolicy": {
+        "FlexCMS\\Intl\\Locale\\Data\\LocalePolicy": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1673,7 +1673,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Locale\\Data\\LocaleResolution": {
+        "FlexCMS\\Intl\\Locale\\Data\\LocaleResolution": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1765,7 +1765,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Locale\\Exceptions\\InvalidLocaleException": {
+        "FlexCMS\\Intl\\Locale\\Exceptions\\InvalidLocaleException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -1815,7 +1815,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Locale\\Laravel\\LocalePortBindings": {
+        "FlexCMS\\Intl\\Locale\\Laravel\\LocalePortBindings": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1854,7 +1854,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Money\\Laravel\\MoneyCast": {
+        "FlexCMS\\Intl\\Money\\Laravel\\MoneyCast": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",
@@ -1998,7 +1998,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\Intl\\Territory\\Contracts\\AddressSuggestProvider": {
+        "FlexCMS\\Intl\\Territory\\Contracts\\AddressSuggestProvider": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2019,7 +2019,7 @@
                     "parameters": [
                         {
                             "name": "query",
-                            "type": "CoreX\\Intl\\Territory\\Data\\AddressQuery",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\AddressQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2028,7 +2028,7 @@
                         },
                         {
                             "name": "limits",
-                            "type": "CoreX\\Intl\\Territory\\Data\\SuggestionLimits",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\SuggestionLimits",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2036,7 +2036,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Territory\\Data\\SuggestionResult",
+                    "return": "FlexCMS\\Intl\\Territory\\Data\\SuggestionResult",
                     "doc": []
                 }
             },
@@ -2046,7 +2046,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Territory\\Contracts\\DatasetImporter": {
+        "FlexCMS\\Intl\\Territory\\Contracts\\DatasetImporter": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2067,7 +2067,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2076,7 +2076,7 @@
                         },
                         {
                             "name": "candidate",
-                            "type": "CoreX\\Intl\\Territory\\Data\\DatasetCandidate",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\DatasetCandidate",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2085,7 +2085,7 @@
                         },
                         {
                             "name": "expected",
-                            "type": "CoreX\\Intl\\Territory\\Data\\DatasetGeneration",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\DatasetGeneration",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2093,7 +2093,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Territory\\Data\\DatasetReceipt",
+                    "return": "FlexCMS\\Intl\\Territory\\Data\\DatasetReceipt",
                     "doc": []
                 }
             },
@@ -2103,7 +2103,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Territory\\Contracts\\GeographyProvider": {
+        "FlexCMS\\Intl\\Territory\\Contracts\\GeographyProvider": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -2124,7 +2124,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2132,7 +2132,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Territory\\Data\\DatasetManifest",
+                    "return": "FlexCMS\\Intl\\Territory\\Data\\DatasetManifest",
                     "doc": []
                 },
                 "query": {
@@ -2144,7 +2144,7 @@
                     "parameters": [
                         {
                             "name": "scope",
-                            "type": "CoreX\\Data\\Data\\DataScope",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\DataScope",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2153,7 +2153,7 @@
                         },
                         {
                             "name": "query",
-                            "type": "CoreX\\Intl\\Territory\\Data\\GeographyQuery",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\GeographyQuery",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2162,7 +2162,7 @@
                         },
                         {
                             "name": "after",
-                            "type": "?CoreX\\Intl\\Territory\\Data\\ReferenceCursor",
+                            "type": "?FlexCMS\\Intl\\Territory\\Data\\ReferenceCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true,
@@ -2170,7 +2170,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Territory\\Data\\ReferencePage",
+                    "return": "FlexCMS\\Intl\\Territory\\Data\\ReferencePage",
                     "doc": []
                 }
             },
@@ -2180,7 +2180,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Territory\\Data\\AddressQuery": {
+        "FlexCMS\\Intl\\Territory\\Data\\AddressQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2245,7 +2245,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\DatasetCandidate": {
+        "FlexCMS\\Intl\\Territory\\Data\\DatasetCandidate": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2266,7 +2266,7 @@
                     "parameters": [
                         {
                             "name": "manifest",
-                            "type": "CoreX\\Intl\\Territory\\Data\\DatasetManifest",
+                            "type": "FlexCMS\\Intl\\Territory\\Data\\DatasetManifest",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2301,7 +2301,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\DatasetGeneration": {
+        "FlexCMS\\Intl\\Territory\\Data\\DatasetGeneration": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2348,7 +2348,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\DatasetManifest": {
+        "FlexCMS\\Intl\\Territory\\Data\\DatasetManifest": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2530,7 +2530,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\DatasetReceipt": {
+        "FlexCMS\\Intl\\Territory\\Data\\DatasetReceipt": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2595,7 +2595,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\GeographyQuery": {
+        "FlexCMS\\Intl\\Territory\\Data\\GeographyQuery": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2625,7 +2625,7 @@
                         },
                         {
                             "name": "countryKey",
-                            "type": "?CoreX\\Intl\\Territory\\Data\\ReferenceIdentity",
+                            "type": "?FlexCMS\\Intl\\Territory\\Data\\ReferenceIdentity",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2634,7 +2634,7 @@
                         },
                         {
                             "name": "parentKey",
-                            "type": "?CoreX\\Intl\\Territory\\Data\\ReferenceIdentity",
+                            "type": "?FlexCMS\\Intl\\Territory\\Data\\ReferenceIdentity",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2643,7 +2643,7 @@
                         },
                         {
                             "name": "placeKey",
-                            "type": "?CoreX\\Intl\\Territory\\Data\\ReferenceIdentity",
+                            "type": "?FlexCMS\\Intl\\Territory\\Data\\ReferenceIdentity",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2705,7 +2705,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\ReferenceCursor": {
+        "FlexCMS\\Intl\\Territory\\Data\\ReferenceCursor": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2797,7 +2797,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\ReferenceIdentity": {
+        "FlexCMS\\Intl\\Territory\\Data\\ReferenceIdentity": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2844,7 +2844,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\ReferencePage": {
+        "FlexCMS\\Intl\\Territory\\Data\\ReferencePage": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2874,7 +2874,7 @@
                         },
                         {
                             "name": "records",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2883,7 +2883,7 @@
                         },
                         {
                             "name": "next",
-                            "type": "?CoreX\\Intl\\Territory\\Data\\ReferenceCursor",
+                            "type": "?FlexCMS\\Intl\\Territory\\Data\\ReferenceCursor",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2901,7 +2901,7 @@
                         },
                         {
                             "name": "provenance",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -2918,7 +2918,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\SuggestionLimits": {
+        "FlexCMS\\Intl\\Territory\\Data\\SuggestionLimits": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -2974,7 +2974,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Data\\SuggestionResult": {
+        "FlexCMS\\Intl\\Territory\\Data\\SuggestionResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -3004,7 +3004,7 @@
                         },
                         {
                             "name": "suggestions",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3022,7 +3022,7 @@
                         },
                         {
                             "name": "provenance",
-                            "type": "CoreX\\Data\\Data\\JsonDocument",
+                            "type": "FlexCMS\\Foundation\\Data\\Data\\JsonDocument",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3039,7 +3039,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Exceptions\\AccessDeniedException": {
+        "FlexCMS\\Intl\\Territory\\Exceptions\\AccessDeniedException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -3089,7 +3089,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Exceptions\\OperationConflictException": {
+        "FlexCMS\\Intl\\Territory\\Exceptions\\OperationConflictException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -3139,7 +3139,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Territory\\Exceptions\\SchemaMismatchException": {
+        "FlexCMS\\Intl\\Territory\\Exceptions\\SchemaMismatchException": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -3189,7 +3189,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Translation\\Contracts\\TranslationReader": {
+        "FlexCMS\\Intl\\Translation\\Contracts\\TranslationReader": {
             "kind": "interface",
             "layer": "spi",
             "since": "1.0",
@@ -3210,7 +3210,7 @@
                     "parameters": [
                         {
                             "name": "text",
-                            "type": "CoreX\\Intl\\Translation\\Data\\LocalizedText",
+                            "type": "FlexCMS\\Intl\\Translation\\Data\\LocalizedText",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3219,7 +3219,7 @@
                         },
                         {
                             "name": "locale",
-                            "type": "CoreX\\Intl\\Locale\\Data\\LocaleResolution",
+                            "type": "FlexCMS\\Intl\\Locale\\Data\\LocaleResolution",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -3227,7 +3227,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Intl\\Translation\\Data\\TranslationResult",
+                    "return": "FlexCMS\\Intl\\Translation\\Data\\TranslationResult",
                     "doc": []
                 }
             },
@@ -3237,7 +3237,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\Intl\\Translation\\Data\\LocalizedText": {
+        "FlexCMS\\Intl\\Translation\\Data\\LocalizedText": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -3293,7 +3293,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\Intl\\Translation\\Data\\TranslationResult": {
+        "FlexCMS\\Intl\\Translation\\Data\\TranslationResult": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Internal;
+namespace FlexCMS\Operations\Errors\Internal;
 
-use CoreX\Invocation\Data\InvocationMetadata;
+use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
 use Illuminate\Http\JsonResponse;
 use Packman\Attributes\Internal;
 

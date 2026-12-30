@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/b2b",
+    "package": "axiomasoft/commerz-b2b",
     "symbols": {
         "Commerz\\B2b\\Approvals\\Contracts\\ApprovalFlows": {
             "kind": "interface",

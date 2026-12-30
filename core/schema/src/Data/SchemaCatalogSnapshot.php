@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace FlexCMS\Schema\Data;
 
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Normalized, OID-free PostgreSQL 17 catalog + migration journal + module ownership snapshot.

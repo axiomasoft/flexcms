@@ -12,7 +12,7 @@ use Commerz\Ports\Delivery\Enums\DeliveryMode;
 use Commerz\Sales\Carts\Data\SelectDelivery;
 use Commerz\Sales\Checkout\Data\ConfirmOffer;
 use Commerz\Sales\Facades\Sales;
-use CoreX\Access\GuestPrincipal;
+use FlexCMS\Access\GuestPrincipal;
 use FlexStore\Core\Commands\PlaceOrder;
 use FlexStore\Core\Data\PlaceOrderInput;
 use FlexStore\Core\Exceptions\StoreDenied;

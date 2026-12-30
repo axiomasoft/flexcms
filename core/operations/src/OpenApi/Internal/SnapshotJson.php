@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\OpenApi\Internal;
+namespace FlexCMS\Operations\OpenApi\Internal;
 
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

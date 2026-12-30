@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Internal\Oidc;
+namespace FlexCMS\Tenancy\Authentication\Internal\Oidc;
 
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Firebase\JWT\JWK;
 use Firebase\JWT\Key;
+use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Packman\Attributes\Internal;
@@ -24,9 +24,9 @@ use Packman\Attributes\Internal;
 #[Internal]
 final readonly class JwksKeySet
 {
-    private const string CACHE_KEY_PREFIX = 'corex_tenancy_oidc_jwks:';
+    private const string CACHE_KEY_PREFIX = 'tnt_oidc_jwks:';
 
-    private const string COOLDOWN_KEY_PREFIX = 'corex_tenancy_oidc_jwks_refetch_cooldown:';
+    private const string COOLDOWN_KEY_PREFIX = 'tnt_oidc_jwks_refetch_cooldown:';
 
     public function __construct(
         private HttpFactory $http,

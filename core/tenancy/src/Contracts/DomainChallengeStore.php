@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Contracts;
+namespace FlexCMS\Tenancy\Contracts;
 
-use CoreX\Tenancy\DomainTrust\Data\ChallengeConsumption;
-use CoreX\Tenancy\DomainTrust\Data\DomainChallengeBinding;
-use CoreX\Tenancy\DomainTrust\Data\DomainChallengeDraft;
-use CoreX\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
-use CoreX\Tenancy\DomainTrust\Data\ObservedDomainProof;
+use FlexCMS\Tenancy\DomainTrust\Data\ChallengeConsumption;
+use FlexCMS\Tenancy\DomainTrust\Data\DomainChallengeBinding;
+use FlexCMS\Tenancy\DomainTrust\Data\DomainChallengeDraft;
+use FlexCMS\Tenancy\DomainTrust\Data\IssuedDomainChallenge;
+use FlexCMS\Tenancy\DomainTrust\Data\ObservedDomainProof;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

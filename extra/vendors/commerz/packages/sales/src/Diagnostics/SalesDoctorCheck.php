@@ -18,7 +18,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/sales` configuration, order numbering, and payment gateway contributions.
+ * Verifies `axiomasoft/commerz-sales` configuration, order numbering, and payment gateway contributions.
  */
 #[Api(since: '0.1')]
 final readonly class SalesDoctorCheck implements DoctorCheck

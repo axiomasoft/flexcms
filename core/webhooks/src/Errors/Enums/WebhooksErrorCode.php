@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Errors\Enums;
+namespace FlexCMS\Webhooks\Errors\Enums;
 
 use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;

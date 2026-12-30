@@ -6,7 +6,6 @@ namespace FlexCMS\Extensions\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -14,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use FlexCMS\Extensions\Filament\Resources\Extensions\ListExtensions;
 use FlexCMS\Extensions\Models\ExtensionPackage;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use UnitEnum;
 
 final class ExtensionResource extends Resource

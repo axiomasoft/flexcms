@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Internal;
 
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\DocumentKey;
@@ -17,6 +16,7 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\StrictJsonDecoder;
 use FlexCMS\Content\Editing\DraftReceipt;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;

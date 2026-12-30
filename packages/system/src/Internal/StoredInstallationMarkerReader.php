@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Internal;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Setup\SetupStepRepository;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Database\ConnectionInterface;

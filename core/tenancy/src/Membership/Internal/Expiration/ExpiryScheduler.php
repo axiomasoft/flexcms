@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Expiration;
+namespace FlexCMS\Tenancy\Membership\Internal\Expiration;
 
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Data\PairState;
-use CoreX\Tenancy\Membership\Internal\Persistence\PairStore;
+use FlexCMS\Tenancy\Membership\Data\PairKey;
+use FlexCMS\Tenancy\Membership\Data\PairState;
+use FlexCMS\Tenancy\Membership\Internal\Persistence\PairStore;
 use Packman\Attributes\Internal;
 
 /** @internal Fixture-only priority expiry; no worker or kill mechanism is registered. */

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Publication;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
-use CoreX\Media\Exceptions\MediaNotFoundException;
-use CoreX\Media\Exceptions\MediaRevokedException;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetRecord;
+use FlexCMS\Dam\Exceptions\MediaNotFoundException;
+use FlexCMS\Dam\Exceptions\MediaRevokedException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Usage\PlacementRepository;
 use Illuminate\Database\ConnectionInterface;
 

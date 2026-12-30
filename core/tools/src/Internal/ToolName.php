@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

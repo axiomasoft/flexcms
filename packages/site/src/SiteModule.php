@@ -19,7 +19,7 @@ final class SiteModule extends ModuleDefinition implements WithPanels, WithSchem
 
     public const string NAME = 'flexcms/site';
 
-    public const string TABLE_PREFIX = 'site';
+    public const string TABLE_PREFIX = 'sit';
 
     public function manifest(): ModuleManifest
     {

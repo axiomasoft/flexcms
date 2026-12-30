@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Laravel;
+namespace FlexCMS\Intl\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Intl\Internal\IntlOptions;
-use CoreX\Intl\Territory\Contracts\DatasetImporter;
-use CoreX\Intl\Territory\Contracts\GeographyProvider;
-use CoreX\Intl\Territory\Internal\Reference\FixtureReferenceNormalizer;
-use CoreX\Intl\Territory\Internal\Reference\ReferenceCursorCodec;
-use CoreX\Intl\Territory\Internal\Reference\SqlDatasetImporter;
-use CoreX\Intl\Territory\Internal\Reference\SqlGeographyProvider;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
+use FlexCMS\Intl\Internal\IntlOptions;
+use FlexCMS\Intl\Territory\Contracts\DatasetImporter;
+use FlexCMS\Intl\Territory\Contracts\GeographyProvider;
+use FlexCMS\Intl\Territory\Internal\Reference\FixtureReferenceNormalizer;
+use FlexCMS\Intl\Territory\Internal\Reference\ReferenceCursorCodec;
+use FlexCMS\Intl\Territory\Internal\Reference\SqlDatasetImporter;
+use FlexCMS\Intl\Territory\Internal\Reference\SqlGeographyProvider;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Override;

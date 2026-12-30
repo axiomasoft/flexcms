@@ -7,41 +7,41 @@
       "lockSha256": "6c6e7727048df0be6ce2e2c6b314c89e404c3a8442d14e8021abee2b96fbb856",
       "autoLoadMigrations": false,
       "ownerPrefixes": {
-        "corex/media": "med",
+        "flexcms/dam": "med",
         "flexcms/delivery": "dlv",
         "studio/pickup": "cst",
         "flexcms/sites": "sit"
       },
       "packageTablePrefixes": {
-        "corex/media": [
+        "flexcms/dam": [
           "med_"
         ],
         "flexcms/delivery": [
           "dlv_",
-          "corex_"
+          "scp_"
         ],
-        "packman/modules": [
+        "axiomasoft/packman-modules": [
           "mod_"
         ],
-        "packman/panels": [
+        "axiomasoft/packman-panels": [
           "sys_"
         ],
-        "corex/core": [
+        "flexcms/foundation": [
           "sys_"
         ],
-        "corex/access": [
+        "flexcms/access": [
           "aut_"
         ],
         "studio/pickup": [
           "cst_"
         ],
-        "azguard/core": [
+        "axiomasoft/azguard": [
           "azg_"
         ],
-        "vaulter/core": [
+        "axiomasoft/vaulter-core": [
           "v_"
         ],
-        "vaulter/media": [
+        "axiomasoft/vaulter-media": [
           "v_"
         ],
         "flexcms/sites": [
@@ -63,19 +63,19 @@
             "scope": "central",
             "lifecycle": "platform",
             "sets": [
-              "azguard/core:azguard-storage",
-              "vaulter/core:core",
-              "vaulter/media:media"
+              "axiomasoft/azguard:azguard-storage",
+              "axiomasoft/vaulter-core:core",
+              "axiomasoft/vaulter-media:media"
             ]
           },
           {
             "scope": "tenant",
             "lifecycle": "platform",
             "sets": [
-              "packman/modules:tenant",
-              "packman/panels:tenant",
-              "corex/core:tenant",
-              "corex/access:tenant",
+              "axiomasoft/packman-modules:tenant",
+              "axiomasoft/packman-panels:tenant",
+              "flexcms/foundation:tenant",
+              "flexcms/access:tenant",
               "flexcms/delivery:tenant"
             ]
           },
@@ -83,7 +83,7 @@
             "scope": "tenant",
             "lifecycle": "module",
             "sets": [
-              "corex/media:tenant",
+              "flexcms/dam:tenant",
               "flexcms/sites:tenant"
             ]
           }
@@ -95,21 +95,21 @@
             "flexcms/delivery:scope-control"
           ],
           "migrationHashes": {
-            "2026_12_15_000010_install_corex_scope_control": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204"
+            "2026_12_15_000010_install_scp_control": "78bdb57c53fd3cd8c6cb0dd16391c473cb3829b976456834140c566efd45afc5"
           },
           "expectedCatalog": "e2f3f329bc93e18e8543e79391970a905ee00f7bc27408981e9b4481c647a606",
           "intermediateCatalogs": []
         },
         "app": {
           "allowedSetIds": [
-            "azguard/core:azguard-storage",
-            "corex/access:tenant",
-            "corex/media:tenant",
-            "corex/core:tenant",
-            "packman/modules:tenant",
-            "packman/panels:tenant",
-            "vaulter/core:core",
-            "vaulter/media:media",
+            "axiomasoft/azguard:azguard-storage",
+            "flexcms/access:tenant",
+            "flexcms/dam:tenant",
+            "flexcms/foundation:tenant",
+            "axiomasoft/packman-modules:tenant",
+            "axiomasoft/packman-panels:tenant",
+            "axiomasoft/vaulter-core:core",
+            "axiomasoft/vaulter-media:media",
             "flexcms/delivery:tenant",
             "flexcms/sites:tenant"
           ],
@@ -162,9 +162,9 @@
         }
       },
       "sets": {
-        "azguard/core:azguard-storage": {
-          "id": "azguard/core:azguard-storage",
-          "package": "azguard/core",
+        "axiomasoft/azguard:azguard-storage": {
+          "id": "axiomasoft/azguard:azguard-storage",
+          "package": "axiomasoft/azguard",
           "name": "azguard-storage",
           "version": 1,
           "scope": "central",
@@ -197,9 +197,9 @@
             }
           ]
         },
-        "corex/access:tenant": {
-          "id": "corex/access:tenant",
-          "package": "corex/access",
+        "flexcms/access:tenant": {
+          "id": "flexcms/access:tenant",
+          "package": "flexcms/access",
           "name": "tenant",
           "version": 2,
           "scope": "tenant",
@@ -224,7 +224,7 @@
                 {
                   "name": "aut_roles_slug_uq",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -241,7 +241,7 @@
                 {
                   "name": "aut_role_matrix_entity_ix",
                   "table": "aut_role_matrix",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -258,7 +258,7 @@
                 {
                   "name": "aut_role_assignments_principal_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -284,25 +284,25 @@
                 {
                   "name": "aut_role_assignments_granted_by_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_role_assignments_workspace_id_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_roles_cloned_from_id_ix",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             }
           ]
         },
-        "corex/media:tenant": {
-          "id": "corex/media:tenant",
-          "package": "corex/media",
+        "flexcms/dam:tenant": {
+          "id": "flexcms/dam:tenant",
+          "package": "flexcms/dam",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -370,20 +370,20 @@
                 {
                   "name": "med_conversions_file_ix",
                   "table": "med_conversions",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 },
                 {
                   "name": "med_operations_file_kind_ix",
                   "table": "med_operations",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 }
               ]
             }
           ]
         },
-        "corex/core:tenant": {
-          "id": "corex/core:tenant",
-          "package": "corex/core",
+        "flexcms/foundation:tenant": {
+          "id": "flexcms/foundation:tenant",
+          "package": "flexcms/foundation",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -408,7 +408,7 @@
                 {
                   "name": "sys_settings_scope_ix",
                   "table": "sys_settings",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -425,27 +425,27 @@
                 {
                   "name": "sys_audit_log_seq_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_entity_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_actor_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_workspace_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_occurred_brin_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -484,12 +484,12 @@
                 {
                   "name": "sys_departments_path_gist_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -506,7 +506,7 @@
                 {
                   "name": "sys_department_user_primary_uq",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -545,22 +545,22 @@
                 {
                   "name": "sys_outbox_messages_claim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_reclaim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_published_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_dead_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -597,30 +597,30 @@
                 {
                   "name": "sys_department_user_user_id_ix",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_parent_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_head_user_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             }
           ]
         },
-        "packman/modules:tenant": {
-          "id": "packman/modules:tenant",
-          "package": "packman/modules",
+        "axiomasoft/packman-modules:tenant": {
+          "id": "axiomasoft/packman-modules:tenant",
+          "package": "axiomasoft/packman-modules",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -656,7 +656,7 @@
                 {
                   "name": "mod_records_module_seq_ix",
                   "table": "mod_records",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             },
@@ -673,15 +673,15 @@
                 {
                   "name": "mod_lifecycle_log_module_ix",
                   "table": "mod_lifecycle_log",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             }
           ]
         },
-        "packman/panels:tenant": {
-          "id": "packman/panels:tenant",
-          "package": "packman/panels",
+        "axiomasoft/packman-panels:tenant": {
+          "id": "axiomasoft/packman-panels:tenant",
+          "package": "axiomasoft/packman-panels",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -718,9 +718,9 @@
             }
           ]
         },
-        "vaulter/core:core": {
-          "id": "vaulter/core:core",
-          "package": "vaulter/core",
+        "axiomasoft/vaulter-core:core": {
+          "id": "axiomasoft/vaulter-core:core",
+          "package": "axiomasoft/vaulter-core",
           "name": "core",
           "version": 1,
           "scope": "central",
@@ -802,9 +802,9 @@
             }
           ]
         },
-        "vaulter/media:media": {
-          "id": "vaulter/media:media",
-          "package": "vaulter/media",
+        "axiomasoft/vaulter-media:media": {
+          "id": "axiomasoft/vaulter-media:media",
+          "package": "axiomasoft/vaulter-media",
           "name": "media",
           "version": 1,
           "scope": "central",
@@ -870,12 +870,12 @@
           "prerequisiteSets": [],
           "migrations": [
             {
-              "migration": "2026_12_15_000010_install_corex_scope_control",
+              "migration": "2026_12_15_000010_install_scp_control",
               "sha256": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204",
               "tables": [
-                "corex_scope_routes",
-                "corex_scope_tickets",
-                "corex_provider_observations"
+                "scp_routes",
+                "scp_tickets",
+                "scp_provider_observations"
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
@@ -963,60 +963,60 @@
       "lockSha256": "981dc743823e9ff8dcb8ec296f1dcd1b581a9e9552caa7707dc7c948c5d92688",
       "autoLoadMigrations": false,
       "ownerPrefixes": {
-        "corex/media": "med",
+        "flexcms/dam": "med",
         "flexcms/delivery": "dlv",
         "studio/pickup": "cst",
         "flexcms/sites": "sit",
         "flexstore/storefront": "str"
       },
       "packageTablePrefixes": {
-        "corex/media": [
+        "flexcms/dam": [
           "med_"
         ],
         "flexcms/delivery": [
           "dlv_",
-          "corex_"
+          "scp_"
         ],
-        "packman/modules": [
+        "axiomasoft/packman-modules": [
           "mod_"
         ],
-        "packman/panels": [
+        "axiomasoft/packman-panels": [
           "sys_"
         ],
-        "corex/core": [
+        "flexcms/foundation": [
           "sys_"
         ],
-        "corex/access": [
+        "flexcms/access": [
           "aut_"
         ],
         "studio/pickup": [
           "cst_"
         ],
-        "commerz/core": [
+        "axiomasoft/commerz": [
           "cmz_"
         ],
-        "commerz/catalog": [
+        "axiomasoft/commerz-catalog": [
           "cmz_"
         ],
-        "commerz/inventory": [
+        "axiomasoft/commerz-inventory": [
           "cmz_"
         ],
-        "commerz/pricing": [
+        "axiomasoft/commerz-pricing": [
           "cmz_"
         ],
-        "commerz/shipping": [
+        "axiomasoft/commerz-shipping": [
           "cmz_"
         ],
-        "commerz/sales": [
+        "axiomasoft/commerz-sales": [
           "cmz_"
         ],
-        "azguard/core": [
+        "axiomasoft/azguard": [
           "azg_"
         ],
-        "vaulter/core": [
+        "axiomasoft/vaulter-core": [
           "v_"
         ],
-        "vaulter/media": [
+        "axiomasoft/vaulter-media": [
           "v_"
         ],
         "flexcms/sites": [
@@ -1041,25 +1041,25 @@
             "scope": "central",
             "lifecycle": "platform",
             "sets": [
-              "azguard/core:azguard-storage",
-              "vaulter/core:core",
-              "vaulter/media:media",
-              "commerz/core:commerz",
-              "commerz/catalog:commerz-catalog",
-              "commerz/inventory:commerz-inventory",
-              "commerz/pricing:commerz-pricing",
-              "commerz/shipping:commerz-shipping",
-              "commerz/sales:commerz-sales"
+              "axiomasoft/azguard:azguard-storage",
+              "axiomasoft/vaulter-core:core",
+              "axiomasoft/vaulter-media:media",
+              "axiomasoft/commerz:commerz",
+              "axiomasoft/commerz-catalog:commerz-catalog",
+              "axiomasoft/commerz-inventory:commerz-inventory",
+              "axiomasoft/commerz-pricing:commerz-pricing",
+              "axiomasoft/commerz-shipping:commerz-shipping",
+              "axiomasoft/commerz-sales:commerz-sales"
             ]
           },
           {
             "scope": "tenant",
             "lifecycle": "platform",
             "sets": [
-              "packman/modules:tenant",
-              "packman/panels:tenant",
-              "corex/core:tenant",
-              "corex/access:tenant",
+              "axiomasoft/packman-modules:tenant",
+              "axiomasoft/packman-panels:tenant",
+              "flexcms/foundation:tenant",
+              "flexcms/access:tenant",
               "flexcms/delivery:tenant"
             ]
           },
@@ -1067,7 +1067,7 @@
             "scope": "tenant",
             "lifecycle": "module",
             "sets": [
-              "corex/media:tenant",
+              "flexcms/dam:tenant",
               "flexcms/sites:tenant",
               "flexstore/storefront:tenant"
             ]
@@ -1080,27 +1080,27 @@
             "flexcms/delivery:scope-control"
           ],
           "migrationHashes": {
-            "2026_12_15_000010_install_corex_scope_control": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204"
+            "2026_12_15_000010_install_scp_control": "78bdb57c53fd3cd8c6cb0dd16391c473cb3829b976456834140c566efd45afc5"
           },
           "expectedCatalog": "e2f3f329bc93e18e8543e79391970a905ee00f7bc27408981e9b4481c647a606",
           "intermediateCatalogs": []
         },
         "app": {
           "allowedSetIds": [
-            "azguard/core:azguard-storage",
-            "commerz/catalog:commerz-catalog",
-            "commerz/inventory:commerz-inventory",
-            "commerz/pricing:commerz-pricing",
-            "commerz/sales:commerz-sales",
-            "commerz/shipping:commerz-shipping",
-            "commerz/core:commerz",
-            "corex/access:tenant",
-            "corex/media:tenant",
-            "corex/core:tenant",
-            "packman/modules:tenant",
-            "packman/panels:tenant",
-            "vaulter/core:core",
-            "vaulter/media:media",
+            "axiomasoft/azguard:azguard-storage",
+            "axiomasoft/commerz-catalog:commerz-catalog",
+            "axiomasoft/commerz-inventory:commerz-inventory",
+            "axiomasoft/commerz-pricing:commerz-pricing",
+            "axiomasoft/commerz-sales:commerz-sales",
+            "axiomasoft/commerz-shipping:commerz-shipping",
+            "axiomasoft/commerz:commerz",
+            "flexcms/access:tenant",
+            "flexcms/dam:tenant",
+            "flexcms/foundation:tenant",
+            "axiomasoft/packman-modules:tenant",
+            "axiomasoft/packman-panels:tenant",
+            "axiomasoft/vaulter-core:core",
+            "axiomasoft/vaulter-media:media",
             "flexcms/delivery:tenant",
             "flexcms/sites:tenant",
             "flexstore/storefront:tenant"
@@ -1212,9 +1212,9 @@
         }
       },
       "sets": {
-        "azguard/core:azguard-storage": {
-          "id": "azguard/core:azguard-storage",
-          "package": "azguard/core",
+        "axiomasoft/azguard:azguard-storage": {
+          "id": "axiomasoft/azguard:azguard-storage",
+          "package": "axiomasoft/azguard",
           "name": "azguard-storage",
           "version": 1,
           "scope": "central",
@@ -1247,9 +1247,9 @@
             }
           ]
         },
-        "commerz/catalog:commerz-catalog": {
-          "id": "commerz/catalog:commerz-catalog",
-          "package": "commerz/catalog",
+        "axiomasoft/commerz-catalog:commerz-catalog": {
+          "id": "axiomasoft/commerz-catalog:commerz-catalog",
+          "package": "axiomasoft/commerz-catalog",
           "name": "commerz-catalog",
           "version": 2,
           "scope": "central",
@@ -1549,9 +1549,9 @@
             }
           ]
         },
-        "commerz/inventory:commerz-inventory": {
-          "id": "commerz/inventory:commerz-inventory",
-          "package": "commerz/inventory",
+        "axiomasoft/commerz-inventory:commerz-inventory": {
+          "id": "axiomasoft/commerz-inventory:commerz-inventory",
+          "package": "axiomasoft/commerz-inventory",
           "name": "commerz-inventory",
           "version": 1,
           "scope": "central",
@@ -1662,9 +1662,9 @@
             }
           ]
         },
-        "commerz/pricing:commerz-pricing": {
-          "id": "commerz/pricing:commerz-pricing",
-          "package": "commerz/pricing",
+        "axiomasoft/commerz-pricing:commerz-pricing": {
+          "id": "axiomasoft/commerz-pricing:commerz-pricing",
+          "package": "axiomasoft/commerz-pricing",
           "name": "commerz-pricing",
           "version": 2,
           "scope": "central",
@@ -1761,9 +1761,9 @@
             }
           ]
         },
-        "commerz/sales:commerz-sales": {
-          "id": "commerz/sales:commerz-sales",
-          "package": "commerz/sales",
+        "axiomasoft/commerz-sales:commerz-sales": {
+          "id": "axiomasoft/commerz-sales:commerz-sales",
+          "package": "axiomasoft/commerz-sales",
           "name": "commerz-sales",
           "version": 1,
           "scope": "central",
@@ -1999,9 +1999,9 @@
             }
           ]
         },
-        "commerz/shipping:commerz-shipping": {
-          "id": "commerz/shipping:commerz-shipping",
-          "package": "commerz/shipping",
+        "axiomasoft/commerz-shipping:commerz-shipping": {
+          "id": "axiomasoft/commerz-shipping:commerz-shipping",
+          "package": "axiomasoft/commerz-shipping",
           "name": "commerz-shipping",
           "version": 1,
           "scope": "central",
@@ -2065,9 +2065,9 @@
             }
           ]
         },
-        "commerz/core:commerz": {
-          "id": "commerz/core:commerz",
-          "package": "commerz/core",
+        "axiomasoft/commerz:commerz": {
+          "id": "axiomasoft/commerz:commerz",
+          "package": "axiomasoft/commerz",
           "name": "commerz",
           "version": 3,
           "scope": "central",
@@ -2180,9 +2180,9 @@
             }
           ]
         },
-        "corex/access:tenant": {
-          "id": "corex/access:tenant",
-          "package": "corex/access",
+        "flexcms/access:tenant": {
+          "id": "flexcms/access:tenant",
+          "package": "flexcms/access",
           "name": "tenant",
           "version": 2,
           "scope": "tenant",
@@ -2207,7 +2207,7 @@
                 {
                   "name": "aut_roles_slug_uq",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -2224,7 +2224,7 @@
                 {
                   "name": "aut_role_matrix_entity_ix",
                   "table": "aut_role_matrix",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -2241,7 +2241,7 @@
                 {
                   "name": "aut_role_assignments_principal_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -2267,25 +2267,25 @@
                 {
                   "name": "aut_role_assignments_granted_by_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_role_assignments_workspace_id_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_roles_cloned_from_id_ix",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             }
           ]
         },
-        "corex/media:tenant": {
-          "id": "corex/media:tenant",
-          "package": "corex/media",
+        "flexcms/dam:tenant": {
+          "id": "flexcms/dam:tenant",
+          "package": "flexcms/dam",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -2353,20 +2353,20 @@
                 {
                   "name": "med_conversions_file_ix",
                   "table": "med_conversions",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 },
                 {
                   "name": "med_operations_file_kind_ix",
                   "table": "med_operations",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 }
               ]
             }
           ]
         },
-        "corex/core:tenant": {
-          "id": "corex/core:tenant",
-          "package": "corex/core",
+        "flexcms/foundation:tenant": {
+          "id": "flexcms/foundation:tenant",
+          "package": "flexcms/foundation",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -2391,7 +2391,7 @@
                 {
                   "name": "sys_settings_scope_ix",
                   "table": "sys_settings",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -2408,27 +2408,27 @@
                 {
                   "name": "sys_audit_log_seq_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_entity_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_actor_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_workspace_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_occurred_brin_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -2467,12 +2467,12 @@
                 {
                   "name": "sys_departments_path_gist_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -2489,7 +2489,7 @@
                 {
                   "name": "sys_department_user_primary_uq",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -2528,22 +2528,22 @@
                 {
                   "name": "sys_outbox_messages_claim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_reclaim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_published_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_dead_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -2580,30 +2580,30 @@
                 {
                   "name": "sys_department_user_user_id_ix",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_parent_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_head_user_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             }
           ]
         },
-        "packman/modules:tenant": {
-          "id": "packman/modules:tenant",
-          "package": "packman/modules",
+        "axiomasoft/packman-modules:tenant": {
+          "id": "axiomasoft/packman-modules:tenant",
+          "package": "axiomasoft/packman-modules",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -2639,7 +2639,7 @@
                 {
                   "name": "mod_records_module_seq_ix",
                   "table": "mod_records",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             },
@@ -2656,15 +2656,15 @@
                 {
                   "name": "mod_lifecycle_log_module_ix",
                   "table": "mod_lifecycle_log",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             }
           ]
         },
-        "packman/panels:tenant": {
-          "id": "packman/panels:tenant",
-          "package": "packman/panels",
+        "axiomasoft/packman-panels:tenant": {
+          "id": "axiomasoft/packman-panels:tenant",
+          "package": "axiomasoft/packman-panels",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -2701,9 +2701,9 @@
             }
           ]
         },
-        "vaulter/core:core": {
-          "id": "vaulter/core:core",
-          "package": "vaulter/core",
+        "axiomasoft/vaulter-core:core": {
+          "id": "axiomasoft/vaulter-core:core",
+          "package": "axiomasoft/vaulter-core",
           "name": "core",
           "version": 1,
           "scope": "central",
@@ -2785,9 +2785,9 @@
             }
           ]
         },
-        "vaulter/media:media": {
-          "id": "vaulter/media:media",
-          "package": "vaulter/media",
+        "axiomasoft/vaulter-media:media": {
+          "id": "axiomasoft/vaulter-media:media",
+          "package": "axiomasoft/vaulter-media",
           "name": "media",
           "version": 1,
           "scope": "central",
@@ -2853,12 +2853,12 @@
           "prerequisiteSets": [],
           "migrations": [
             {
-              "migration": "2026_12_15_000010_install_corex_scope_control",
+              "migration": "2026_12_15_000010_install_scp_control",
               "sha256": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204",
               "tables": [
-                "corex_scope_routes",
-                "corex_scope_tickets",
-                "corex_provider_observations"
+                "scp_routes",
+                "scp_tickets",
+                "scp_provider_observations"
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
@@ -2973,41 +2973,41 @@
       "lockSha256": "a8583a2fe7b94640b72e12607e52fc9dd789521eaaa7d09a5fe9c787a44a436d",
       "autoLoadMigrations": false,
       "ownerPrefixes": {
-        "corex/media": "med",
+        "flexcms/dam": "med",
         "flexcms/delivery": "dlv",
         "studio/pickup": "cst",
         "flexcms/sites": "sit"
       },
       "packageTablePrefixes": {
-        "corex/media": [
+        "flexcms/dam": [
           "med_"
         ],
         "flexcms/delivery": [
           "dlv_",
-          "corex_"
+          "scp_"
         ],
-        "packman/modules": [
+        "axiomasoft/packman-modules": [
           "mod_"
         ],
-        "packman/panels": [
+        "axiomasoft/packman-panels": [
           "sys_"
         ],
-        "corex/core": [
+        "flexcms/foundation": [
           "sys_"
         ],
-        "corex/access": [
+        "flexcms/access": [
           "aut_"
         ],
         "studio/pickup": [
           "cst_"
         ],
-        "azguard/core": [
+        "axiomasoft/azguard": [
           "azg_"
         ],
-        "vaulter/core": [
+        "axiomasoft/vaulter-core": [
           "v_"
         ],
-        "vaulter/media": [
+        "axiomasoft/vaulter-media": [
           "v_"
         ],
         "flexcms/sites": [
@@ -3029,19 +3029,19 @@
             "scope": "central",
             "lifecycle": "platform",
             "sets": [
-              "azguard/core:azguard-storage",
-              "vaulter/core:core",
-              "vaulter/media:media"
+              "axiomasoft/azguard:azguard-storage",
+              "axiomasoft/vaulter-core:core",
+              "axiomasoft/vaulter-media:media"
             ]
           },
           {
             "scope": "tenant",
             "lifecycle": "platform",
             "sets": [
-              "packman/modules:tenant",
-              "packman/panels:tenant",
-              "corex/core:tenant",
-              "corex/access:tenant",
+              "axiomasoft/packman-modules:tenant",
+              "axiomasoft/packman-panels:tenant",
+              "flexcms/foundation:tenant",
+              "flexcms/access:tenant",
               "flexcms/delivery:tenant"
             ]
           },
@@ -3049,7 +3049,7 @@
             "scope": "tenant",
             "lifecycle": "module",
             "sets": [
-              "corex/media:tenant",
+              "flexcms/dam:tenant",
               "flexcms/sites:tenant"
             ]
           }
@@ -3061,21 +3061,21 @@
             "flexcms/delivery:scope-control"
           ],
           "migrationHashes": {
-            "2026_12_15_000010_install_corex_scope_control": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204"
+            "2026_12_15_000010_install_scp_control": "78bdb57c53fd3cd8c6cb0dd16391c473cb3829b976456834140c566efd45afc5"
           },
           "expectedCatalog": "e2f3f329bc93e18e8543e79391970a905ee00f7bc27408981e9b4481c647a606",
           "intermediateCatalogs": []
         },
         "app": {
           "allowedSetIds": [
-            "azguard/core:azguard-storage",
-            "corex/access:tenant",
-            "corex/media:tenant",
-            "corex/core:tenant",
-            "packman/modules:tenant",
-            "packman/panels:tenant",
-            "vaulter/core:core",
-            "vaulter/media:media",
+            "axiomasoft/azguard:azguard-storage",
+            "flexcms/access:tenant",
+            "flexcms/dam:tenant",
+            "flexcms/foundation:tenant",
+            "axiomasoft/packman-modules:tenant",
+            "axiomasoft/packman-panels:tenant",
+            "axiomasoft/vaulter-core:core",
+            "axiomasoft/vaulter-media:media",
             "flexcms/delivery:tenant",
             "flexcms/sites:tenant"
           ],
@@ -3128,9 +3128,9 @@
         }
       },
       "sets": {
-        "azguard/core:azguard-storage": {
-          "id": "azguard/core:azguard-storage",
-          "package": "azguard/core",
+        "axiomasoft/azguard:azguard-storage": {
+          "id": "axiomasoft/azguard:azguard-storage",
+          "package": "axiomasoft/azguard",
           "name": "azguard-storage",
           "version": 1,
           "scope": "central",
@@ -3163,9 +3163,9 @@
             }
           ]
         },
-        "corex/access:tenant": {
-          "id": "corex/access:tenant",
-          "package": "corex/access",
+        "flexcms/access:tenant": {
+          "id": "flexcms/access:tenant",
+          "package": "flexcms/access",
           "name": "tenant",
           "version": 2,
           "scope": "tenant",
@@ -3190,7 +3190,7 @@
                 {
                   "name": "aut_roles_slug_uq",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -3207,7 +3207,7 @@
                 {
                   "name": "aut_role_matrix_entity_ix",
                   "table": "aut_role_matrix",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -3224,7 +3224,7 @@
                 {
                   "name": "aut_role_assignments_principal_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             },
@@ -3250,25 +3250,25 @@
                 {
                   "name": "aut_role_assignments_granted_by_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_role_assignments_workspace_id_ix",
                   "table": "aut_role_assignments",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 },
                 {
                   "name": "aut_roles_cloned_from_id_ix",
                   "table": "aut_roles",
-                  "owner": "corex/access"
+                  "owner": "flexcms/access"
                 }
               ]
             }
           ]
         },
-        "corex/media:tenant": {
-          "id": "corex/media:tenant",
-          "package": "corex/media",
+        "flexcms/dam:tenant": {
+          "id": "flexcms/dam:tenant",
+          "package": "flexcms/dam",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -3336,20 +3336,20 @@
                 {
                   "name": "med_conversions_file_ix",
                   "table": "med_conversions",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 },
                 {
                   "name": "med_operations_file_kind_ix",
                   "table": "med_operations",
-                  "owner": "corex/media"
+                  "owner": "flexcms/dam"
                 }
               ]
             }
           ]
         },
-        "corex/core:tenant": {
-          "id": "corex/core:tenant",
-          "package": "corex/core",
+        "flexcms/foundation:tenant": {
+          "id": "flexcms/foundation:tenant",
+          "package": "flexcms/foundation",
           "name": "tenant",
           "version": 3,
           "scope": "tenant",
@@ -3374,7 +3374,7 @@
                 {
                   "name": "sys_settings_scope_ix",
                   "table": "sys_settings",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -3391,27 +3391,27 @@
                 {
                   "name": "sys_audit_log_seq_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_entity_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_actor_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_workspace_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_audit_log_occurred_brin_ix",
                   "table": "sys_audit_log",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -3450,12 +3450,12 @@
                 {
                   "name": "sys_departments_path_gist_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -3472,7 +3472,7 @@
                 {
                   "name": "sys_department_user_primary_uq",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -3511,22 +3511,22 @@
                 {
                   "name": "sys_outbox_messages_claim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_reclaim_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_published_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_outbox_messages_dead_ix",
                   "table": "sys_outbox_messages",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             },
@@ -3563,30 +3563,30 @@
                 {
                   "name": "sys_department_user_user_id_ix",
                   "table": "sys_department_user",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_parent_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_head_user_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 },
                 {
                   "name": "sys_departments_workspace_id_ix",
                   "table": "sys_departments",
-                  "owner": "corex/core"
+                  "owner": "flexcms/foundation"
                 }
               ]
             }
           ]
         },
-        "packman/modules:tenant": {
-          "id": "packman/modules:tenant",
-          "package": "packman/modules",
+        "axiomasoft/packman-modules:tenant": {
+          "id": "axiomasoft/packman-modules:tenant",
+          "package": "axiomasoft/packman-modules",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -3622,7 +3622,7 @@
                 {
                   "name": "mod_records_module_seq_ix",
                   "table": "mod_records",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             },
@@ -3639,15 +3639,15 @@
                 {
                   "name": "mod_lifecycle_log_module_ix",
                   "table": "mod_lifecycle_log",
-                  "owner": "packman/modules"
+                  "owner": "axiomasoft/packman-modules"
                 }
               ]
             }
           ]
         },
-        "packman/panels:tenant": {
-          "id": "packman/panels:tenant",
-          "package": "packman/panels",
+        "axiomasoft/packman-panels:tenant": {
+          "id": "axiomasoft/packman-panels:tenant",
+          "package": "axiomasoft/packman-panels",
           "name": "tenant",
           "version": 1,
           "scope": "tenant",
@@ -3684,9 +3684,9 @@
             }
           ]
         },
-        "vaulter/core:core": {
-          "id": "vaulter/core:core",
-          "package": "vaulter/core",
+        "axiomasoft/vaulter-core:core": {
+          "id": "axiomasoft/vaulter-core:core",
+          "package": "axiomasoft/vaulter-core",
           "name": "core",
           "version": 1,
           "scope": "central",
@@ -3768,9 +3768,9 @@
             }
           ]
         },
-        "vaulter/media:media": {
-          "id": "vaulter/media:media",
-          "package": "vaulter/media",
+        "axiomasoft/vaulter-media:media": {
+          "id": "axiomasoft/vaulter-media:media",
+          "package": "axiomasoft/vaulter-media",
           "name": "media",
           "version": 1,
           "scope": "central",
@@ -3836,12 +3836,12 @@
           "prerequisiteSets": [],
           "migrations": [
             {
-              "migration": "2026_12_15_000010_install_corex_scope_control",
+              "migration": "2026_12_15_000010_install_scp_control",
               "sha256": "f242ee8434eacf1d992621b0d4ce69f779ab5a1f430499480d0762359312b204",
               "tables": [
-                "corex_scope_routes",
-                "corex_scope_tickets",
-                "corex_provider_observations"
+                "scp_routes",
+                "scp_tickets",
+                "scp_provider_observations"
               ],
               "alteredTables": [],
               "hasTablesFalse": true,
@@ -3939,7 +3939,7 @@
       "mapPath": "profiles/schema-map.json",
       "studioPrefix": "cst",
       "studioSetId": "studio/pickup:tenant",
-      "prerequisiteSet": "packman/modules:tenant",
+      "prerequisiteSet": "axiomasoft/packman-modules:tenant",
       "status": "deferred"
     },
     "T18": {
@@ -11864,32 +11864,32 @@
       },
       "moduleRecords": [
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "index",
           "reference": "med_conversions_file_ix"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "index",
           "reference": "med_operations_file_kind_ix"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_conversions"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_files"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_operations"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_relations"
         },
@@ -12081,7 +12081,7 @@
     },
     "e2f3f329bc93e18e8543e79391970a905ee00f7bc27408981e9b4481c647a606": {
       "relations": {
-        "corex_provider_observations": {
+        "scp_provider_observations": {
           "nspname": "public",
           "relkind": "r",
           "role_name": "postgres",
@@ -12090,7 +12090,7 @@
           "relforcerowsecurity": false,
           "relacl": "{}"
         },
-        "corex_scope_routes": {
+        "scp_routes": {
           "nspname": "public",
           "relkind": "r",
           "role_name": "postgres",
@@ -12099,7 +12099,7 @@
           "relforcerowsecurity": false,
           "relacl": "{}"
         },
-        "corex_scope_tickets": {
+        "scp_tickets": {
           "nspname": "public",
           "relkind": "r",
           "role_name": "postgres",
@@ -12128,7 +12128,7 @@
         }
       },
       "columns": {
-        "corex_provider_observations": [
+        "scp_provider_observations": [
           {
             "attname": "id",
             "data_type": "uuid",
@@ -12184,7 +12184,7 @@
             "default_expression": null
           }
         ],
-        "corex_scope_routes": [
+        "scp_routes": [
           {
             "attname": "deployment_id",
             "data_type": "character varying(128)",
@@ -12276,7 +12276,7 @@
             "default_expression": null
           }
         ],
-        "corex_scope_tickets": [
+        "scp_tickets": [
           {
             "attname": "ticket_id",
             "data_type": "uuid",
@@ -12552,24 +12552,24 @@
         ]
       },
       "constraints": {
-        "corex_provider_observations": {
-          "corex_provider_observations_pkey": {
+        "scp_provider_observations": {
+          "scp_provider_observations_pkey": {
             "contype": "p",
             "convalidated": true,
             "condeferrable": false,
             "condeferred": false,
             "definition": "PRIMARY KEY (id)"
           },
-          "corex_provider_observations_ticket_fk": {
+          "scp_provider_observations_ticket_fk": {
             "contype": "f",
             "convalidated": true,
             "condeferrable": false,
             "condeferred": false,
-            "definition": "FOREIGN KEY (ticket_id) REFERENCES corex_scope_tickets(ticket_id) ON DELETE RESTRICT"
+            "definition": "FOREIGN KEY (ticket_id) REFERENCES scp_tickets(ticket_id) ON DELETE RESTRICT"
           }
         },
-        "corex_scope_routes": {
-          "corex_scope_routes_pkey": {
+        "scp_routes": {
+          "scp_routes_pkey": {
             "contype": "p",
             "convalidated": true,
             "condeferrable": false,
@@ -12577,15 +12577,15 @@
             "definition": "PRIMARY KEY (deployment_id, account_id)"
           }
         },
-        "corex_scope_tickets": {
-          "corex_scope_attempt_uq": {
+        "scp_tickets": {
+          "scp_attempt_uq": {
             "contype": "u",
             "convalidated": true,
             "condeferrable": false,
             "condeferred": false,
             "definition": "UNIQUE (deployment_id, account_id, operation_id, attempt)"
           },
-          "corex_scope_tickets_pkey": {
+          "scp_tickets_pkey": {
             "contype": "p",
             "convalidated": true,
             "condeferrable": false,
@@ -12604,72 +12604,72 @@
         }
       },
       "indexes": {
-        "corex_provider_observations": {
-          "corex_provider_evidence_ix": {
+        "scp_provider_observations": {
+          "scp_provider_evidence_ix": {
             "indisprimary": false,
             "indisunique": false,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE INDEX corex_provider_evidence_ix ON public.corex_provider_observations USING btree (ticket_id, observed_at)",
+            "definition": "CREATE INDEX scp_provider_evidence_ix ON public.scp_provider_observations USING btree (ticket_id, observed_at)",
             "predicate": null
           },
-          "corex_provider_observations_pkey": {
+          "scp_provider_observations_pkey": {
             "indisprimary": true,
             "indisunique": true,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE UNIQUE INDEX corex_provider_observations_pkey ON public.corex_provider_observations USING btree (id)",
+            "definition": "CREATE UNIQUE INDEX scp_provider_observations_pkey ON public.scp_provider_observations USING btree (id)",
             "predicate": null
           }
         },
-        "corex_scope_routes": {
-          "corex_scope_routes_pkey": {
+        "scp_routes": {
+          "scp_routes_pkey": {
             "indisprimary": true,
             "indisunique": true,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE UNIQUE INDEX corex_scope_routes_pkey ON public.corex_scope_routes USING btree (deployment_id, account_id)",
+            "definition": "CREATE UNIQUE INDEX scp_routes_pkey ON public.scp_routes USING btree (deployment_id, account_id)",
             "predicate": null
           }
         },
-        "corex_scope_tickets": {
-          "corex_provider_effect_ix": {
+        "scp_tickets": {
+          "scp_provider_effect_ix": {
             "indisprimary": false,
             "indisunique": false,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE INDEX corex_provider_effect_ix ON public.corex_scope_tickets USING btree (deployment_id, provider_identity, attempt)",
+            "definition": "CREATE INDEX scp_provider_effect_ix ON public.scp_tickets USING btree (deployment_id, provider_identity, attempt)",
             "predicate": null
           },
-          "corex_scope_attempt_uq": {
+          "scp_attempt_uq": {
             "indisprimary": false,
             "indisunique": true,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE UNIQUE INDEX corex_scope_attempt_uq ON public.corex_scope_tickets USING btree (deployment_id, account_id, operation_id, attempt)",
+            "definition": "CREATE UNIQUE INDEX scp_attempt_uq ON public.scp_tickets USING btree (deployment_id, account_id, operation_id, attempt)",
             "predicate": null
           },
-          "corex_scope_outstanding_ix": {
+          "scp_outstanding_ix": {
             "indisprimary": false,
             "indisunique": false,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE INDEX corex_scope_outstanding_ix ON public.corex_scope_tickets USING btree (binding_id, binding_generation, restore_epoch, state)",
+            "definition": "CREATE INDEX scp_outstanding_ix ON public.scp_tickets USING btree (binding_id, binding_generation, restore_epoch, state)",
             "predicate": null
           },
-          "corex_scope_tickets_pkey": {
+          "scp_tickets_pkey": {
             "indisprimary": true,
             "indisunique": true,
             "indnullsnotdistinct": false,
             "indisready": true,
             "indisvalid": true,
-            "definition": "CREATE UNIQUE INDEX corex_scope_tickets_pkey ON public.corex_scope_tickets USING btree (ticket_id)",
+            "definition": "CREATE UNIQUE INDEX scp_tickets_pkey ON public.scp_tickets USING btree (ticket_id)",
             "predicate": null
           }
         },
@@ -12691,7 +12691,7 @@
       "catalogDigest": "e2f3f329bc93e18e8543e79391970a905ee00f7bc27408981e9b4481c647a606",
       "journal": [
         {
-          "migration": "2026_12_15_000010_install_corex_scope_control",
+          "migration": "2026_12_15_000010_install_scp_control",
           "batch": 1
         }
       ]
@@ -91748,32 +91748,32 @@
       },
       "moduleRecords": [
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "index",
           "reference": "med_conversions_file_ix"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "index",
           "reference": "med_operations_file_kind_ix"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_conversions"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_files"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_operations"
         },
         {
-          "module_name": "corex/media",
+          "module_name": "flexcms/dam",
           "record_type": "table",
           "reference": "med_relations"
         },

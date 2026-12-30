@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
 use Closure;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Webhooks\Data\WebhookDelivery;
-use CoreX\Webhooks\Data\WebhookHttpResult;
-use CoreX\Webhooks\Data\WebhookOptions;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
 use DateInterval;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Webhooks\Data\WebhookDelivery;
+use FlexCMS\Webhooks\Data\WebhookHttpResult;
+use FlexCMS\Webhooks\Data\WebhookOptions;
+use FlexCMS\Webhooks\Enums\WebhookFailureReason;
 use Packman\Attributes\Internal;
 use Throwable;
 

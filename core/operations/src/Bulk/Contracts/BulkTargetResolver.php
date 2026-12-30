@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Contracts;
+namespace FlexCMS\Operations\Bulk\Contracts;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

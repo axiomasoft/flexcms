@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Internal\Oidc;
+namespace FlexCMS\Tenancy\Authentication\Internal\Oidc;
 
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
+use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Packman\Attributes\Internal;
@@ -21,7 +21,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final readonly class OidcDiscovery
 {
-    private const string CACHE_KEY_PREFIX = 'corex_tenancy_oidc_discovery:';
+    private const string CACHE_KEY_PREFIX = 'tnt_oidc_discovery:';
 
     public function __construct(
         private HttpFactory $http,

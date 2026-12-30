@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Data;
+namespace FlexCMS\Intl\Locale\Data;
 
 use Packman\Attributes\Api;
 

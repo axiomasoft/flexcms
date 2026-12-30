@@ -5,7 +5,7 @@
 Production deployments separate transactional application state from control/audit state across **two physically distinct PostgreSQL 17 clusters** (verified via `pg_control_system().system_identifier`):
 
 - **`app` cluster:** CMS content, releases, media metadata, forms, store orders, catalog.
-- **`control` cluster:** `corex_scope_routes`, `corex_scope_tickets`, `corex_provider_observations`, `restore_epoch`, and the external `RestrictionJournal` (revocation ledger that survives `app` PITR restores).
+- **`control` cluster:** `scp_routes`, `scp_tickets`, `scp_provider_observations`, `restore_epoch`, and the external `RestrictionJournal` (revocation ledger that survives `app` PITR restores).
 - **Off-DB durable files:**
   - `shared/proofs/topology.json` — pinned `systemIdentifier`, `database`, and `recoveryGroup` for `app` and `control` (`IndependentControlStore` fails closed if `control` aliases `app`).
   - `shared/studio/` — studio customization tree (persists autonomously even after update subscription expires; perpetual `runGrant` is decoupled from `updatesUntil`, with zero PHP encoders on customer VPS).
@@ -41,7 +41,7 @@ Used when the `app` PostgreSQL cluster must be restored to an earlier point in t
 - **RF Commerce & 1C CommerceML Migration Invariants:**
   - **Duplicate SKU Quarantine:** Never crash or silently merge duplicate SKUs during 1C import — quarantine collisions into the import loss/quarantine report while continuing valid rows.
   - **Fractional Quantities:** Reject/quarantine fractional stock quantities rather than silently rounding into integer `ReserveLine` inventory units.
-  - **Active Reservation Preservation:** Incremental stock updates must preserve unexported active `commerz/inventory` reservations and persist source-scoped incremental cursors (never overwriting historical archive imports).
+  - **Active Reservation Preservation:** Incremental stock updates must preserve unexported active `axiomasoft/commerz-inventory` reservations and persist source-scoped incremental cursors (never overwriting historical archive imports).
   - **VAT / Fiscal Reconciliation:** When fiscalizing discounted baskets (e.g. `7/107` or `20/120` VAT), reconcile line-sum VAT rounding deltas against receipt totals before issuing 54-FZ fiscal receipts; keep synthetic-data-only mode until legal FZ-152 / 54-FZ sign-off.
 
 ---

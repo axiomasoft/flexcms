@@ -1,14 +1,14 @@
 {
-    "name": "corex/panels",
+    "name": "flexcms/panels",
     "description": "Trusted CoreX context integration for Packman panels and saved views.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
         "ext-filter": "*",
-        "corex/core": "^2.0",
-        "packman/core": "^0.1",
-        "packman/panels": "^0.1",
+        "flexcms/foundation": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-panels": "^0.1",
         "illuminate/contracts": "^13.0",
         "illuminate/support": "^13.0"
     },
@@ -18,29 +18,24 @@
         "mockery/mockery": "^1.6",
         "orchestra/testbench": "^11.3",
         "orchestra/testbench-core": "^11.5",
-        "packman/schema": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
         "psr/clock": "^1.0",
-        "corex/custom-fields": "^2.0"
+        "flexcms/custom-fields": "^2.0"
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Panels\\": "src/"
+            "FlexCMS\\Panels\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Panels\\Tests\\": "tests/"
+            "FlexCMS\\Panels\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "integration",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Panels\\PanelsServiceProvider"
+                "FlexCMS\\Panels\\PanelsServiceProvider"
             ]
         },
         "branch-alias": {
@@ -55,15 +50,18 @@
             "owns": [
                 "Laravel"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -73,7 +71,7 @@
             "url": "../custom-fields",
             "options": {
                 "versions": {
-                    "corex/custom-fields": "2.0.x-dev"
+                    "flexcms/custom-fields": "2.0.x-dev"
                 },
                 "reference": "config"
             }

@@ -70,7 +70,8 @@ final class ReadWorkspace
             $url = asString($unitArr['url'] ?? null, "source $repoName");
             $commit = asString($unitArr['commit'] ?? null, "source $repoName");
             check($url === "https://github.com/axiomasoft/$repoName.git"
-                && preg_match('/^[a-f0-9]{40}$/D', $commit) === 1, "source $repoName");
+                || ($repoName === 'flexcms' && $url === 'https://github.com/axiomasoft/corex.git'), "source $repoName");
+            check(preg_match('/^[a-f0-9]{40}$/D', $commit) === 1, "source $repoName");
             if (($unitArr['ecosystem'] ?? null) === 'pnpm') {
                 check($repoName === 'themeon' && ($unitArr['packages'] ?? null) === ['css' => '@themeply/css'], 'npm origin');
 
@@ -91,7 +92,8 @@ final class ReadWorkspace
                     "extra/vendors/$repoName/php/$dir",
                 ], true);
                 check(! isset($seen[$pkgName]) && is_array($fact) && $validPath
-                    && ! str_starts_with($pkgName, 'axiomasoft/') && ! str_starts_with($pkgName, 'axioma-studio/')
+                    && preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $pkgName) !== 1
+                    && ! str_starts_with($pkgName, 'axioma-studio/')
                     && is_string($expectedCommit) && preg_match('/^[a-f0-9]{40}$/D', $expectedCommit) === 1
                     && ($fact['url'] ?? null) === $url && ($fact['commit'] ?? null) === $expectedCommit
                     && ($fact['version'] ?? null) === $expectedVersion && ($fact['license'] ?? null) === 'MIT'
@@ -111,13 +113,13 @@ final class ReadWorkspace
             $extra = is_array($root['extra'] ?? null) ? $root['extra'] : [];
             $laravel = is_array($extra['laravel'] ?? null) ? $extra['laravel'] : [];
             $config = is_array($root['config'] ?? null) ? $root['config'] : [];
-            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['corex/*', 'packman/*', 'azguard/*', 'vaulter/*', 'chatom/*', 'commerz/*', 'tenant/*']]]
+            check(($root['repositories'] ?? null) === [['type' => 'composer', 'url' => 'file:///dist', 'only' => ['flexcms/*', 'axiomasoft/*']]]
                 && ($laravel['dont-discover'] ?? null) === ['*']
                 && ! isset($root['scripts']) && ($config['allow-plugins'] ?? null) === false, "root $profile");
             /** @var array<string, string> $require */
             $require = asArray($root['require'] ?? null, "require $profile");
             foreach ($require as $name => $constraint) {
-                if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
+                if (preg_match('~^(?:flexcms|axiomasoft)/~', $name) === 1) {
                     check(isset($origins[$name]) && $constraint === ($origins[$name]['version'] ?? null), "constraint $name");
                     $digest = asString($origins[$name]['sha256'] ?? null, "dist $name");
                     check(! in_array($digest, $withdrawn, true), "withdrawn $name");
@@ -139,13 +141,13 @@ final class ReadWorkspace
                 $extraPkgs = match ($profile) {
                     'agency' => ['symfony/yaml'],
                     'store' => [
-                        'commerz/catalog', 'commerz/core', 'commerz/inventory',
-                        'commerz/pricing', 'commerz/sales', 'commerz/shipping',
+                        'axiomasoft/commerz-catalog', 'axiomasoft/commerz', 'axiomasoft/commerz-inventory',
+                        'axiomasoft/commerz-pricing', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
                     ],
                     'store-enterprise' => [
-                        'commerz/b2b', 'commerz/catalog', 'commerz/core', 'commerz/inventory',
-                        'commerz/pricing', 'commerz/promotions', 'commerz/sales', 'commerz/shipping',
-                        'commerz/stored-value', 'commerz/subscriptions',
+                        'axiomasoft/commerz-b2b', 'axiomasoft/commerz-catalog', 'axiomasoft/commerz', 'axiomasoft/commerz-inventory',
+                        'axiomasoft/commerz-pricing', 'axiomasoft/commerz-promotions', 'axiomasoft/commerz-sales', 'axiomasoft/commerz-shipping',
+                        'axiomasoft/commerz-stored-value', 'axiomasoft/commerz-subscriptions',
                     ],
                 };
                 check(array_keys(array_diff_key($resolved, $baseline)) === $extraPkgs, "delta $profile");
@@ -180,9 +182,9 @@ final class ReadWorkspace
                 && ($source['type'] ?? null) !== 'path'
                 && ! in_array($type, ['composer-plugin', 'composer-installer'], true)
                 && preg_match('/^v?0\.0\.0(?:$|[-+])|dev/i', $version) !== 1, "invalid package $name");
-            check(preg_match('~flex-?crm|^products/|^corex/tenancy$|^tenant/(?:laravel|panels|postgres)$|^billium/|^tariffler/~i', $name) !== 1, "excluded $name");
-            check(! str_starts_with($name, 'chatom/') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
-            if (preg_match('~^(?:corex|packman|azguard|vaulter|chatom|commerz|tenant)/~', $name) === 1) {
+            check(preg_match('~flex-?crm|^products/|^flexcms/tenancy$|^axiomasoft/tenant-(?:laravel|panels|postgres)$|^billium/|^tariffler/~i', $name) !== 1, "excluded $name");
+            check(! str_starts_with($name, 'axiomasoft/chatom') || in_array($profile, ['chat', 'dev'], true), "excluded $name");
+            if (preg_match('~^(?:flexcms|axiomasoft)/~', $name) === 1) {
                 $fact = $origins[$name] ?? null;
                 $factSha = is_array($fact) ? ($fact['sha256'] ?? null) : null;
                 check(is_array($fact) && isset($requirements[$name]) && $version === ($fact['version'] ?? null)
@@ -190,8 +192,8 @@ final class ReadWorkspace
                     && ($dist['reference'] ?? null) === ($fact['commit'] ?? null)
                     && is_string($factSha) && ($dist['url'] ?? null) === "file:///dist/{$factSha}.zip", "origin $name");
                 $allowedCommerz = match ($profile) {
-                    'store' => preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales)$~D', $name) === 1,
-                    'store-enterprise' => preg_match('~^commerz/(?:core|catalog|pricing|inventory|shipping|sales|b2b|promotions|stored-value|subscriptions)$~D', $name) === 1,
+                    'store' => preg_match('~^axiomasoft/commerz(?:-(?:catalog|pricing|inventory|shipping|sales))?$~D', $name) === 1,
+                    'store-enterprise' => preg_match('~^axiomasoft/commerz(?:-(?:catalog|pricing|inventory|shipping|sales|b2b|promotions|stored-value|subscriptions))?$~D', $name) === 1,
                     default => false,
                 };
                 check(! str_contains($name, 'commerz') || $allowedCommerz, "commerce $name");

@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ProviderEffectRecovery;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Context\Data\AdmissionTicket;
-use CoreX\Context\Data\AttemptEvidence;
-use CoreX\Context\Data\ProviderAttempt;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Notifications\Delivery\Contracts\DeliveryExecution;
-use CoreX\Notifications\Delivery\Contracts\NotificationChannelDriver;
-use CoreX\Notifications\Delivery\Contracts\RecipientResolver;
-use CoreX\Notifications\Delivery\Data\DeliveryClaim;
-use CoreX\Notifications\Delivery\Data\DeliveryInput;
-use CoreX\Notifications\Delivery\Data\DeliveryOutcome;
-use CoreX\Notifications\Delivery\Enums\DeliveryOutcomeKind;
-use CoreX\Notifications\Inbox\Contracts\NotificationPolicy;
-use CoreX\Notifications\Inbox\Data\NotificationAction;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectRecovery;
+use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
+use FlexCMS\Foundation\Context\Data\AdmissionTicket;
+use FlexCMS\Foundation\Context\Data\AttemptEvidence;
+use FlexCMS\Foundation\Context\Data\ProviderAttempt;
+use FlexCMS\Foundation\Context\Data\ProviderObservation;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Notifications\Delivery\Contracts\DeliveryExecution;
+use FlexCMS\Notifications\Delivery\Contracts\NotificationChannelDriver;
+use FlexCMS\Notifications\Delivery\Contracts\RecipientResolver;
+use FlexCMS\Notifications\Delivery\Data\DeliveryClaim;
+use FlexCMS\Notifications\Delivery\Data\DeliveryInput;
+use FlexCMS\Notifications\Delivery\Data\DeliveryOutcome;
+use FlexCMS\Notifications\Delivery\Enums\DeliveryOutcomeKind;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationPolicy;
+use FlexCMS\Notifications\Inbox\Data\NotificationAction;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
 use Illuminate\Container\Container;
 use Packman\Attributes\Internal;
 use Throwable;
@@ -151,7 +151,7 @@ final readonly class DeliveryCoordinator implements DeliveryExecution
             attempt: $claim->attempts,
             deadline: $claim->deadline,
             digest: DeliveryStore::providerDigest(messageHash: $claim->messageHash, namespace: $namespace, target: $input->target->reference),
-        ), producer: 'corex/notifications', ledger: $ledger);
+        ), producer: 'flexcms/notifications', ledger: $ledger);
 
         if (! $this->deliveries->startSending(claim: $claim, ticketId: $ticket->id)) {
             $ledger->observe($ticket, new ProviderObservation(kind: ProviderObservationKind::Absent, reference: 'owner-send-not-started', observer: DeliveryIntents::Owner));

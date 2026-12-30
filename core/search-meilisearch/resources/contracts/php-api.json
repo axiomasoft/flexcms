@@ -1,8 +1,8 @@
 {
     "schema": "php-api/1",
-    "package": "corex/search-meilisearch",
+    "package": "flexcms/search-meilisearch",
     "symbols": {
-        "CoreX\\SearchMeilisearch\\Contracts\\MeilisearchCredentialProvider": {
+        "FlexCMS\\SearchMeilisearch\\Contracts\\MeilisearchCredentialProvider": {
             "kind": "interface",
             "layer": "spi",
             "since": "2.0.0",
@@ -23,7 +23,7 @@
                     "parameters": [
                         {
                             "name": "target",
-                            "type": "CoreX\\Search\\Index\\Data\\IndexTarget",
+                            "type": "FlexCMS\\Search\\Index\\Data\\IndexTarget",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -32,7 +32,7 @@
                         },
                         {
                             "name": "access",
-                            "type": "CoreX\\SearchMeilisearch\\Enums\\MeilisearchAccess",
+                            "type": "FlexCMS\\SearchMeilisearch\\Enums\\MeilisearchAccess",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false,
@@ -50,7 +50,7 @@
             "enum_cases": [],
             "spi_kind": "implement"
         },
-        "CoreX\\SearchMeilisearch\\Enums\\MeilisearchAccess": {
+        "FlexCMS\\SearchMeilisearch\\Enums\\MeilisearchAccess": {
             "kind": "enum",
             "layer": "api",
             "since": "2.0.0",
@@ -80,7 +80,7 @@
                 }
             ]
         },
-        "CoreX\\SearchMeilisearch\\Errors\\Enums\\SearchMeilisearchErrorCode": {
+        "FlexCMS\\SearchMeilisearch\\Errors\\Enums\\SearchMeilisearchErrorCode": {
             "kind": "enum",
             "layer": "api",
             "since": "1.0",
@@ -115,7 +115,7 @@
                 }
             ]
         },
-        "CoreX\\SearchMeilisearch\\Exceptions\\InvalidMeilisearchConfiguration": {
+        "FlexCMS\\SearchMeilisearch\\Exceptions\\InvalidMeilisearchConfiguration": {
             "kind": "class",
             "layer": "api",
             "since": "1.0",
@@ -185,7 +185,7 @@
             "enum_backing": null,
             "enum_cases": []
         },
-        "CoreX\\SearchMeilisearch\\Laravel\\MeilisearchDriverFactory": {
+        "FlexCMS\\SearchMeilisearch\\Laravel\\MeilisearchDriverFactory": {
             "kind": "class",
             "layer": "spi",
             "since": "2.0.0",
@@ -214,7 +214,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Query\\Contracts\\CandidateDriver",
+                    "return": "FlexCMS\\Search\\Query\\Contracts\\CandidateDriver",
                     "doc": []
                 },
                 "index": {
@@ -234,7 +234,7 @@
                             "flags": 0
                         }
                     ],
-                    "return": "CoreX\\Search\\Index\\Contracts\\IndexDriver",
+                    "return": "FlexCMS\\Search\\Index\\Contracts\\IndexDriver",
                     "doc": []
                 }
             },
@@ -244,7 +244,7 @@
             "enum_cases": [],
             "spi_kind": "call"
         },
-        "CoreX\\SearchMeilisearch\\SearchMeilisearchServiceProvider": {
+        "FlexCMS\\SearchMeilisearch\\SearchMeilisearchServiceProvider": {
             "kind": "class",
             "layer": "spi",
             "since": "1.0",

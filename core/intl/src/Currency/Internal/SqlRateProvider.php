@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Internal;
+namespace FlexCMS\Intl\Currency\Internal;
 
-use CoreX\Intl\Currency\Contracts\RateProvider;
-use CoreX\Intl\Currency\Data\RateLookup;
-use CoreX\Intl\Currency\Data\RateQuery;
 use DateTimeImmutable;
+use FlexCMS\Intl\Currency\Contracts\RateProvider;
+use FlexCMS\Intl\Currency\Data\RateLookup;
+use FlexCMS\Intl\Currency\Data\RateQuery;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Override;
@@ -29,7 +29,7 @@ final readonly class SqlRateProvider implements RateProvider
 
         $source = $query->sourceSelection[0];
 
-        $row = $this->connection->table('corex_rate_snapshots')
+        $row = $this->connection->table('intl_rate_snapshots')
             ->where('base', strtoupper($query->base))
             ->where('quote', strtoupper($query->quote))
             ->where('source', $source)
@@ -44,7 +44,7 @@ final readonly class SqlRateProvider implements RateProvider
             ->first();
 
         if ($row === null) {
-            $future = $this->connection->table('corex_rate_snapshots')
+            $future = $this->connection->table('intl_rate_snapshots')
                 ->where('base', strtoupper($query->base))
                 ->where('quote', strtoupper($query->quote))
                 ->where('source', $source)

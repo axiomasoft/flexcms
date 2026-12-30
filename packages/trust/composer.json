@@ -8,7 +8,7 @@
         "ext-sodium": "*",
         "ext-zip": "*",
         "illuminate/support": "^13.0",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman-schema": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -23,6 +23,9 @@
         },
         "packman": {
             "module": "FlexCMS\\Trust\\TrustModule"
+        },
+        "flexcms": {
+            "layer": "cms"
         }
     },
     "minimum-stability": "dev",

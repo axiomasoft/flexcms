@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Internal;
+namespace FlexCMS\Tenancy\Account\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Internal;
+namespace FlexCMS\Operations\Internal;
 
-use CoreX\Operations\Laravel\ApiSchemaConnections;
+use FlexCMS\Operations\Laravel\ApiSchemaConnections;
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
@@ -21,8 +21,8 @@ final readonly class OperationsSchemaSets implements SchemaSetProvider
         $root = dirname(__DIR__, 2).'/database/migrations';
 
         return [
-            new SchemaSet(package: 'corex/operations', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 3, drivers: ['pgsql', 'sqlite']),
-            new SchemaSet(package: 'corex/operations', name: 'budget', scope: SchemaScope::Dedicated, path: $root.'/budget', version: 2, drivers: ['pgsql', 'sqlite'], connection: $this->schema->budget()->getName()),
+            new SchemaSet(package: 'flexcms/operations', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 3, drivers: ['pgsql', 'sqlite']),
+            new SchemaSet(package: 'flexcms/operations', name: 'budget', scope: SchemaScope::Dedicated, path: $root.'/budget', version: 2, drivers: ['pgsql', 'sqlite'], connection: $this->schema->budget()->getName()),
         ];
     }
 }

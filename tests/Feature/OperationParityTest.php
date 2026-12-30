@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\Enums\ExecutionMode;
-use CoreX\Operations\Invocation\LocalOperationExecutor;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Operations\Invocation\Enums\ExecutionMode;
+use FlexCMS\Operations\Invocation\LocalOperationExecutor;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Http\V1\ReadPage;

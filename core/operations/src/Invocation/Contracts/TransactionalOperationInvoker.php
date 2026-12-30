@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Contracts;
+namespace FlexCMS\Operations\Invocation\Contracts;
 
-use CoreX\Operations\Cost\Data\BudgetAttempt;
-use CoreX\Operations\Cost\Data\BudgetInvocationResult;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Cost\Data\BudgetAttempt;
+use FlexCMS\Operations\Cost\Data\BudgetInvocationResult;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

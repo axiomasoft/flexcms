@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms\Internal;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Site\Data\SiteRef;
 
 /**

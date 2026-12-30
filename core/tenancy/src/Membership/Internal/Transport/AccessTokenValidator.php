@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Transport;
+namespace FlexCMS\Tenancy\Membership\Internal\Transport;
 
-use CoreX\Tenancy\Membership\Exceptions\CentralUnauthorized;
+use FlexCMS\Tenancy\Membership\Exceptions\CentralUnauthorized;
 use Packman\Attributes\Internal;
 use stdClass;
 

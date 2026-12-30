@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Search;
+namespace FlexCMS\Panels\Search;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\GlobalSearch\GlobalSearchResults;
 use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
 use Filament\Resources\Resource;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;

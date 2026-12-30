@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Adapters;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\Documents\PageBody;
@@ -14,6 +12,8 @@ use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Content\SealRequest;
 use FlexCMS\Content\SealRevision;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;

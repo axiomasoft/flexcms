@@ -6,8 +6,8 @@ namespace FlexCMS\Site;
 
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
 use AzGuard\Scopes\ModelAssignmentScopeDefinition;
-use CoreX\Panels\Contracts\PanelRequestGuard;
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Contracts\PanelRequestGuard;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Site\Capabilities\SiteCapabilities;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\Site\Http\ResolveSite;

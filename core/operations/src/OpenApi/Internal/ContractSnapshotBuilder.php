@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\OpenApi\Internal;
+namespace FlexCMS\Operations\OpenApi\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Operations\Definition\Contracts\OperationRegistry;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\OpenApi\Contracts\ContractSnapshotSection;
-use CoreX\Operations\Versioning\Data\ApiProfile;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Operations\Definition\Contracts\OperationRegistry;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\OpenApi\Contracts\ContractSnapshotSection;
+use FlexCMS\Operations\Versioning\Data\ApiProfile;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemRegistry;

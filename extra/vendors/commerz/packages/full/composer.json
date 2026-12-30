@@ -1,5 +1,5 @@
 {
-    "name": "commerz/full",
+    "name": "axiomasoft/commerz-full",
     "description": "Commerz metapackage: core and all domain packages.",
     "type": "metapackage",
     "license": "MIT",
@@ -11,16 +11,16 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "commerz/core": "^0.1",
-        "commerz/b2b": "^0.1",
-        "commerz/catalog": "^0.1",
-        "commerz/inventory": "^0.1",
-        "commerz/pricing": "^0.1",
-        "commerz/promotions": "^0.1",
-        "commerz/sales": "^0.1",
-        "commerz/shipping": "^0.1",
-        "commerz/stored-value": "^0.1",
-        "commerz/subscriptions": "^0.1"
+        "axiomasoft/commerz": "^0.1",
+        "axiomasoft/commerz-b2b": "^0.1",
+        "axiomasoft/commerz-catalog": "^0.1",
+        "axiomasoft/commerz-inventory": "^0.1",
+        "axiomasoft/commerz-pricing": "^0.1",
+        "axiomasoft/commerz-promotions": "^0.1",
+        "axiomasoft/commerz-sales": "^0.1",
+        "axiomasoft/commerz-shipping": "^0.1",
+        "axiomasoft/commerz-stored-value": "^0.1",
+        "axiomasoft/commerz-subscriptions": "^0.1"
     },
     "extra": {
         "packman": {

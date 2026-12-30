@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Schema;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Exceptions\SchemaPlanException;
 use FlexCMS\Content\ContentModule;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Loads the pinned CMS Content schema composition manifest (`packages/content/schema-map.json`)
@@ -99,7 +99,7 @@ final readonly class ContentSchemaManifest
             'connection' => 'app',
             'drivers' => ['pgsql'],
             'requires' => [],
-            'prerequisiteSets' => ['packman/modules:tenant', 'flexcms/sites:tenant'],
+            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant', 'flexcms/sites:tenant'],
             'migrations' => array_values($release['migrations']),
         ];
 

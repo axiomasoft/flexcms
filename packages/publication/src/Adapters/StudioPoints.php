@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Adapters;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
 use FlexCMS\Content\Blueprints\Snapshots\ExpectedSourceDigest;
 use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
 use FlexCMS\Content\Blueprints\Snapshots\SnapshotCheck;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Internal\ScopeContext;

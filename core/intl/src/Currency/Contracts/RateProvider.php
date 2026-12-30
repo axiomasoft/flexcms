@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Contracts;
+namespace FlexCMS\Intl\Currency\Contracts;
 
-use CoreX\Intl\Currency\Data\RateLookup;
-use CoreX\Intl\Currency\Data\RateQuery;
+use FlexCMS\Intl\Currency\Data\RateLookup;
+use FlexCMS\Intl\Currency\Data\RateQuery;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

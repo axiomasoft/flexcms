@@ -8,11 +8,11 @@ use Closure;
 use Commerz\Identity\IdempotencyKey;
 use Commerz\Operations\Fingerprint;
 use Commerz\Sales\Carts\Data\CartId;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Access\GuestPrincipal;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContextRunner;
 use FlexStore\Core\Commerz\StoreBinding;
 use FlexStore\Core\Exceptions\StoreDenied;
 use Illuminate\Support\Facades\DB;
@@ -114,6 +114,6 @@ final readonly class CartAccess
     public static function isGuest(Principal $principal): bool
     {
         return $principal instanceof GuestPrincipal
-            || ($principal instanceof \CoreX\Access\Principal && $principal->kind === PrincipalKind::Guest);
+            || ($principal instanceof \FlexCMS\Access\Principal && $principal->kind === PrincipalKind::Guest);
     }
 }

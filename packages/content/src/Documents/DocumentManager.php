@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Documents;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
 use stdClass;

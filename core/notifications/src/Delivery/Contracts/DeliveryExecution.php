@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Contracts;
+namespace FlexCMS\Notifications\Delivery\Contracts;
 
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

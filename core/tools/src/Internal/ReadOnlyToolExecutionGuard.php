@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
 use Closure;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Tools\Contracts\ToolExecutionGuard;
-use CoreX\Tools\Data\ToolCall;
-use CoreX\Tools\Data\ToolDescriptor;
-use CoreX\Tools\Data\ToolOutcome;
-use CoreX\Tools\Data\ToolResult;
-use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Tools\Contracts\ToolExecutionGuard;
+use FlexCMS\Tools\Data\ToolCall;
+use FlexCMS\Tools\Data\ToolDescriptor;
+use FlexCMS\Tools\Data\ToolOutcome;
+use FlexCMS\Tools\Data\ToolResult;
+use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
 use Override;
 use Packman\Attributes\Internal;
 

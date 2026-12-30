@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Inbox\Exceptions;
+namespace FlexCMS\Notifications\Inbox\Exceptions;
 
-use CoreX\Notifications\Errors\Enums\NotificationsErrorCode;
+use FlexCMS\Notifications\Errors\Enums\NotificationsErrorCode;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Data\ErrorDescriptor;

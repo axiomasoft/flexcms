@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications;
+namespace FlexCMS\Notifications;
 
-use CoreX\Notifications\Internal\NotificationsSchemaSets;
+use FlexCMS\Notifications\Internal\NotificationsSchemaSets;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
@@ -21,7 +21,7 @@ final class NotificationsModule extends ModuleDefinition implements WithSchema
     #[Override]
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make('corex/notifications')
+        return ModuleManifest::make('flexcms/notifications')
             ->title('Notifications')
             ->description('Durable tenant-scoped notification primitives.')
             ->tablePrefix($this->tablePrefix());

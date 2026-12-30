@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Delivery;
 
-use CoreX\Media\Data\TransformSpec;
+use FlexCMS\Dam\Data\TransformSpec;
 use InvalidArgumentException;
 
 /**

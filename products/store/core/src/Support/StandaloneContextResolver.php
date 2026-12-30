@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexStore\Core\Support;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\GuestPrincipal;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Contracts\StoreContextResolver;
 use FlexStore\Core\Exceptions\StoreDenied;
 use Illuminate\Http\Request;

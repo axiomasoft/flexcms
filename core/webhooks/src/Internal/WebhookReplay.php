@@ -2,31 +2,31 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Audit\Contracts\AuditLogger;
-use CoreX\Audit\Data\AuditEntry;
-use CoreX\Audit\Enums\ActorType;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Enums\OperationMode;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Pagination\Contracts\CursorCodec;
-use CoreX\Operations\Pagination\Contracts\OrderingRegistry;
-use CoreX\Operations\Pagination\Laravel\OrderingFactory;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Errors\Enums\WebhooksErrorCode;
 use DateTimeImmutable;
 use DateTimeInterface;
+use FlexCMS\Foundation\Audit\Contracts\AuditLogger;
+use FlexCMS\Foundation\Audit\Data\AuditEntry;
+use FlexCMS\Foundation\Audit\Enums\ActorType;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Definition\Enums\OperationMode;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\Pagination\Contracts\CursorCodec;
+use FlexCMS\Operations\Pagination\Contracts\OrderingRegistry;
+use FlexCMS\Operations\Pagination\Laravel\OrderingFactory;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Errors\Enums\WebhooksErrorCode;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Str;
@@ -63,7 +63,7 @@ final readonly class WebhookReplay
         $this->assertScope($scope);
 
         return $this->connection->transaction(function () use ($scope, $deliveryId, $explicit, $auditReason): array {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/webhooks', kind: 'replay', witness: ['delivery' => $deliveryId]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'replay', witness: ['delivery' => $deliveryId]);
             $this->assertScope($scope);
             $row = $this->scopedDeliveries($scope)->where('id', $deliveryId)->lockForUpdate()->first();
 
@@ -362,7 +362,7 @@ final readonly class WebhookReplay
     private static function rangeOrdering(): OrderingRegistry
     {
         return OrderingFactory::fromOperations([new Operation(
-            module: 'corex/operations',
+            module: 'flexcms/operations',
             id: 'webhook-deliveries.range-replay',
             version: 'v2',
             method: 'POST',

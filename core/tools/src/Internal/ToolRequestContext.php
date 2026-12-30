@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Invocation\Data\InvocationMetadata;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
 use Override;
 use Packman\Attributes\Internal;
 
 /** @internal Additive wrapper exposing validated tool metadata to handlers. */
 #[Internal]
-final readonly class ToolRequestContext implements \CoreX\Tools\Contracts\ToolRequestContext
+final readonly class ToolRequestContext implements \FlexCMS\Tools\Contracts\ToolRequestContext
 {
     public function __construct(
         private RequestContext $context,

@@ -6,7 +6,7 @@ namespace FlexChat\Internal;
 
 use Chatom\Spaces\Contracts\TenantContext;
 use Chatom\Spaces\Data\TenantKey;
-use CoreX\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,6 +21,6 @@ final readonly class CoreXTenantContextBridge implements TenantContext
     {
         $context = $this->tenancy->context();
 
-        return $context instanceof \CoreX\Context\Data\TenantContext ? TenantKey::from($context->account->id) : null;
+        return $context instanceof \FlexCMS\Foundation\Context\Data\TenantContext ? TenantKey::from($context->account->id) : null;
     }
 }

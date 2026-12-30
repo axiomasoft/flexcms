@@ -32,7 +32,7 @@ final readonly class ShippingZonesPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.shipping.shipping_zones',
-            owningModule: 'commerz/shipping',
+            owningModule: 'axiomasoft/commerz-shipping',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Shipping Zones',

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Workspace\Internal\Models;
+namespace FlexCMS\Tenancy\Workspace\Internal\Models;
 
 use Carbon\CarbonImmutable;
-use CoreX\Tenancy\Identity\Laravel\UserRelations;
-use CoreX\Tenancy\Workspace\Exceptions\InvitationNotAcceptableException;
+use FlexCMS\Tenancy\Identity\Laravel\UserRelations;
+use FlexCMS\Tenancy\Workspace\Exceptions\InvitationNotAcceptableException;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -76,7 +76,7 @@ final class Invitation extends Model
      * (persisted-or-lazily) expired → not acceptable; `$usersMax` (from the
      * account's `limits`) is checked against the workspace's active member
      * count before creating the membership. Role assignment lands with
-     * corex/access's `aut_role_assignments` —
+     * flexcms/access's `aut_role_assignments` —
      * `role_id` is only carried on the invitation row.
      */
     public function accept(string $userId, int $usersMax): ?WorkspaceMember

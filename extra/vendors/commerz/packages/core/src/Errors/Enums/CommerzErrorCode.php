@@ -8,7 +8,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/core`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz`.
  */
 #[Api(since: '0.1')]
 enum CommerzErrorCode: string implements ErrorCode

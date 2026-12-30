@@ -30,7 +30,7 @@ final readonly class ModulesOptions implements OptionsFactory
         public string $configRoot = 'modules',
         public string $cachePath = 'bootstrap/cache/modules.php',
         public string $lockKey = 'modules:lifecycle-graph',
-        public string $compilerPackage = 'packman/modules',
+        public string $compilerPackage = 'axiomasoft/packman-modules',
         public string $modulesTable = 'mod_modules',
         public string $recordsTable = 'mod_records',
         public string $lifecycleLogTable = 'mod_lifecycle_log',
@@ -86,7 +86,7 @@ final readonly class ModulesOptions implements OptionsFactory
             default: 'bootstrap/cache/modules.php',
         );
         $lockKey = self::nonEmpty(violations: $violations, path: 'lock_key', value: $config['lock_key'] ?? 'modules:lifecycle-graph');
-        $compilerPackage = self::nonEmpty(violations: $violations, path: 'compiler_package', value: $config['compiler_package'] ?? 'packman/modules');
+        $compilerPackage = self::nonEmpty(violations: $violations, path: 'compiler_package', value: $config['compiler_package'] ?? 'axiomasoft/packman-modules');
 
         $tables = is_array($config['tables'] ?? null) ? $config['tables'] : [];
         $modulesTable = self::tableName(violations: $violations, path: 'tables.modules', value: $tables['modules'] ?? 'mod_modules', default: 'mod_modules');

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace FlexStore\Core\Http;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContextRunner;
 use FlexStore\Core\Commerz\StoreBinding;
 use FlexStore\Core\Contracts\StoreContextResolver;
 use Illuminate\Http\Request;

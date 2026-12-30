@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Inbox\Data;
+namespace FlexCMS\Notifications\Inbox\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Notifications\Delivery\Data\RecipientReference;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Notifications\Delivery\Data\RecipientReference;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

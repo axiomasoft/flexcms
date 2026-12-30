@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Mcp;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Contracts\McpResourceProvider;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
 use FlexCMS\Publication\Operations\InspectSiteOperation;
+use FlexCMS\Tools\Contracts\McpResourceProvider;
 
 /**
  * Exposes read-only MCP Resources (`flexcms://schema/*`, `flexcms://site/routes`)

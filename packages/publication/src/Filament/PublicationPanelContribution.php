@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 
 final class PublicationPanelContribution implements ContributesToPanel

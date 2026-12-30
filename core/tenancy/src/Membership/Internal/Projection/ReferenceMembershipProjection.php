@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Projection;
+namespace FlexCMS\Tenancy\Membership\Internal\Projection;
 
 use Closure;
-use CoreX\Tenancy\Membership\Data\MembershipSnapshot;
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Data\PairState;
-use CoreX\Tenancy\Membership\Data\PairWitness;
-use CoreX\Tenancy\Membership\Enums\MembershipState;
-use CoreX\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
-use CoreX\Tenancy\Membership\Exceptions\ProjectionDenied;
-use CoreX\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
-use CoreX\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
-use CoreX\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
-use CoreX\Tenancy\Membership\Internal\Inbox\DurableInbox;
-use CoreX\Tenancy\Membership\Internal\Persistence\PairStore;
-use CoreX\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
-use CoreX\Tenancy\Membership\Internal\Timing\Lease;
-use CoreX\Tenancy\Membership\Internal\Transport\MembershipTrigger;
+use FlexCMS\Tenancy\Membership\Data\MembershipSnapshot;
+use FlexCMS\Tenancy\Membership\Data\PairKey;
+use FlexCMS\Tenancy\Membership\Data\PairState;
+use FlexCMS\Tenancy\Membership\Data\PairWitness;
+use FlexCMS\Tenancy\Membership\Enums\MembershipState;
+use FlexCMS\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
+use FlexCMS\Tenancy\Membership\Exceptions\ProjectionDenied;
+use FlexCMS\Tenancy\Membership\Internal\Credentials\CredentialCookieQueue;
+use FlexCMS\Tenancy\Membership\Internal\Credentials\FencedCredentialIssuer;
+use FlexCMS\Tenancy\Membership\Internal\Expiration\ExpiryScheduler;
+use FlexCMS\Tenancy\Membership\Internal\Inbox\DurableInbox;
+use FlexCMS\Tenancy\Membership\Internal\Persistence\PairStore;
+use FlexCMS\Tenancy\Membership\Internal\Refresh\RefreshCoordinator;
+use FlexCMS\Tenancy\Membership\Internal\Timing\Lease;
+use FlexCMS\Tenancy\Membership\Internal\Transport\MembershipTrigger;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

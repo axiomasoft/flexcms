@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "packman/testkit",
+    "package": "axiomasoft/packman-testkit",
     "symbols": {
         "Packman\\Testkit\\Concerns\\Application\\EnablesModules": {
             "kind": "trait",

@@ -1,13 +1,13 @@
 {
-    "name": "corex/search-meilisearch",
-    "description": "Optional Meilisearch candidate adapter for corex/search.",
+    "name": "flexcms/search-meilisearch",
+    "description": "Optional Meilisearch candidate adapter for flexcms/search.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
-        "corex/search": "^2.0",
-        "packman/core": "^0.1",
+        "flexcms/foundation": "^2.0",
+        "flexcms/search": "^2.0",
+        "axiomasoft/packman": "^0.1",
         "ext-filter": "*",
         "illuminate/contracts": "^13.0",
         "illuminate/support": "^13.0",
@@ -15,23 +15,18 @@
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\SearchMeilisearch\\": "src/"
+            "FlexCMS\\SearchMeilisearch\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\SearchMeilisearch\\Tests\\": "tests/"
+            "FlexCMS\\SearchMeilisearch\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "integration",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\SearchMeilisearch\\SearchMeilisearchServiceProvider"
+                "FlexCMS\\SearchMeilisearch\\SearchMeilisearchServiceProvider"
             ]
         },
         "branch-alias": {
@@ -51,15 +46,18 @@
                 "Internal",
                 "Laravel"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -69,7 +67,7 @@
             "url": "../search",
             "options": {
                 "versions": {
-                    "corex/search": "2.0.x-dev"
+                    "flexcms/search": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -81,7 +79,7 @@
         "orchestra/testbench": "^11.3",
         "orchestra/testbench-core": "^11.5",
         "phpunit/phpunit": "^13.3",
-        "packman/modules": "^0.1.1",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1"
     }
 }

@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/core",
+    "package": "axiomasoft/commerz",
     "symbols": {
         "Commerz\\Commerz": {
             "kind": "class",

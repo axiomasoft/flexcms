@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Internal\Jobs;
+namespace FlexCMS\Tenancy\Identity\Internal\Jobs;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Tenancy\Identity\Contracts\IdentitySyncer;
-use CoreX\Tenancy\Identity\Internal\DatabaseIdentitySyncer;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
+use FlexCMS\Tenancy\Identity\Internal\DatabaseIdentitySyncer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

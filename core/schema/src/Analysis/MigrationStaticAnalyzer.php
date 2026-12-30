@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Analysis;
+namespace FlexCMS\Schema\Analysis;
 
 use PhpToken;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Events;
 
-use CoreX\Messaging\Data\MessageEnvelope;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;

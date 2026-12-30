@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Notifications\Inbox\Contracts\NotificationPolicy;
-use CoreX\Notifications\Inbox\Data\NotificationAction;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Inbox\Data\NotificationSubject;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationPolicy;
+use FlexCMS\Notifications\Inbox\Data\NotificationAction;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Notifications\Inbox\Data\NotificationSubject;
 use Packman\Attributes\Internal;
 
 #[Internal]

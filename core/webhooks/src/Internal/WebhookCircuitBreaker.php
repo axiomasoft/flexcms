@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
 use DateInterval;
 use DateTimeImmutable;

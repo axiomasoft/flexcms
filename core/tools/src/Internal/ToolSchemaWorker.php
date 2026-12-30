@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Operations\Validation\Data\JsonObject;
-use CoreX\Operations\Validation\Data\JsonValue;
-use CoreX\Operations\Validation\Data\SchemaHandle;
-use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use FlexCMS\Operations\Validation\Data\JsonObject;
+use FlexCMS\Operations\Validation\Data\JsonValue;
+use FlexCMS\Operations\Validation\Data\SchemaHandle;
+use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
 use JsonException;
 use Packman\Attributes\Internal;
 use RuntimeException;

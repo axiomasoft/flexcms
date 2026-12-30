@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Internal;
+namespace FlexCMS\Tenancy\Runtime\Internal;
 
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Exceptions\CentralContextException;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Exceptions\CentralContextException;
 use Packman\Attributes\Internal;
 
 /**

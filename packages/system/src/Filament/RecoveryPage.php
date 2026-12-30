@@ -6,9 +6,9 @@ namespace FlexCMS\System\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Panels\Clusters\DeveloperCluster;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use FlexCMS\Panels\Clusters\DeveloperCluster;
 
 final class RecoveryPage extends Page
 {

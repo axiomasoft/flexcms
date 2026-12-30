@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Publication;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Queries\PreparePointSnapshot;
 use FlexCMS\Content\Blueprints\Snapshots\CollectionKey;
 use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\QueryException;
 use stdClass;
 

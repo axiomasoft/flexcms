@@ -21,7 +21,7 @@ use Packman\Attributes\Internal;
 use Packman\Config\Exceptions\InvalidConfiguration;
 
 /**
- * No-op default when `commerz/stored-value` (or a host adapter) is not installed.
+ * No-op default when `axiomasoft/commerz-stored-value` (or a host adapter) is not installed.
  *
  * Empty tender applications settle cleanly to zero tender; any attempt to apply, hold, capture, or refund stored value
  * fails closed rather than silently dropping tender liability.
@@ -35,7 +35,7 @@ final readonly class NullStoredValueTender implements StoredValueTender
     {
         if ($tenders !== []) {
             throw InvalidConfiguration::fromProblems([
-                'commerz: stored-value tenders were presented, but no package implements StoredValueTender (install commerz/stored-value)',
+                'commerz: stored-value tenders were presented, but no package implements StoredValueTender (install axiomasoft/commerz-stored-value)',
             ]);
         }
 
@@ -51,7 +51,7 @@ final readonly class NullStoredValueTender implements StoredValueTender
     public function hold(HoldStoredValue $command): StoredValueHold
     {
         throw InvalidConfiguration::fromProblems([
-            "commerz: order '{$command->orderRef}' requested a stored-value hold, but no package implements StoredValueTender (install commerz/stored-value)",
+            "commerz: order '{$command->orderRef}' requested a stored-value hold, but no package implements StoredValueTender (install axiomasoft/commerz-stored-value)",
         ]);
     }
 
@@ -59,7 +59,7 @@ final readonly class NullStoredValueTender implements StoredValueTender
     public function capture(CaptureStoredValue $command): StoredValueCapture
     {
         throw InvalidConfiguration::fromProblems([
-            "commerz: hold '{$command->holdId}' requested capture, but no package implements StoredValueTender (install commerz/stored-value)",
+            "commerz: hold '{$command->holdId}' requested capture, but no package implements StoredValueTender (install axiomasoft/commerz-stored-value)",
         ]);
     }
 
@@ -70,7 +70,7 @@ final readonly class NullStoredValueTender implements StoredValueTender
     public function refundCredit(RefundToStoredValue $command): StoredValueCredit
     {
         throw InvalidConfiguration::fromProblems([
-            "commerz: refund '{$command->reference}' requested stored-value credit, but no package implements StoredValueTender (install commerz/stored-value)",
+            "commerz: refund '{$command->reference}' requested stored-value credit, but no package implements StoredValueTender (install axiomasoft/commerz-stored-value)",
         ]);
     }
 }

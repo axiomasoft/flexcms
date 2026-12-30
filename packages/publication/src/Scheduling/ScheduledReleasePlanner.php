@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Scheduling;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\CancelResult;
-use CoreX\Scheduling\Data\ScheduleResult;
-use CoreX\Scheduling\Data\WakeupIdentity;
-use CoreX\Scheduling\Data\WakeupRequest;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
+use FlexCMS\Foundation\Scheduling\Data\CancelResult;
+use FlexCMS\Foundation\Scheduling\Data\ScheduleResult;
+use FlexCMS\Foundation\Scheduling\Data\WakeupIdentity;
+use FlexCMS\Foundation\Scheduling\Data\WakeupRequest;
 
 /**
  * High-level planner scheduling `publish_at` and `unpublish_at` release wakeups
- * on top of `CoreX\Scheduling\Contracts\WakeupScheduler` (zero cron polling tables in Publication).
+ * on top of `FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler` (zero cron polling tables in Publication).
  */
 final readonly class ScheduledReleasePlanner
 {

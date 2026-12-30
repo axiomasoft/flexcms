@@ -188,8 +188,8 @@ if ($isFixtures) {
     }
 
     $planModules = is_array($plan['modules'] ?? null) ? $plan['modules'] : [];
-    if (! isset($planModules['corex/media'])) {
-        fwrite(STDERR, "T01 plan missing corex/media\n");
+    if (! isset($planModules['flexcms/dam'])) {
+        fwrite(STDERR, "T01 plan missing flexcms/dam\n");
         exit(3);
     }
     $planWriters = is_array($plan['writers'] ?? null) ? $plan['writers'] : [];
@@ -212,13 +212,13 @@ if ($isFixtures) {
     $installed = json_decode((string) file_get_contents($installedJson), true, flags: JSON_THROW_ON_ERROR);
     $installedPkgs = is_array($installed) && is_array($installed['packages'] ?? null) ? $installed['packages'] : [];
     $installedNames = array_column($installedPkgs, 'name');
-    if (! in_array('packman/modules', $installedNames, true)) {
-        fwrite(STDERR, "T01 vendor missing packman/modules\n");
+    if (! in_array('axiomasoft/packman-modules', $installedNames, true)) {
+        fwrite(STDERR, "T01 vendor missing axiomasoft/packman-modules\n");
         exit(3);
     }
     if ($profile !== 'store') {
         foreach ($installedNames as $pkgName) {
-            if (is_string($pkgName) && str_starts_with($pkgName, 'commerz/core')) {
+            if (is_string($pkgName) && str_starts_with($pkgName, 'axiomasoft/commerz')) {
                 fwrite(STDERR, "Forbidden commerce package {$pkgName} in profile {$profile}\n");
                 exit(3);
             }

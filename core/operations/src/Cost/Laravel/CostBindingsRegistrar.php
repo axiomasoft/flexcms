@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Laravel;
+namespace FlexCMS\Operations\Cost\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ScopeAdmission;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Operations\Cost\Contracts\BudgetExecution;
-use CoreX\Operations\Cost\Contracts\OperationBudget;
-use CoreX\Operations\Cost\Contracts\OperationCostEstimator;
-use CoreX\Operations\Cost\Data\CostOptions;
-use CoreX\Operations\Cost\Internal\BudgetAdmission;
-use CoreX\Operations\Cost\Internal\BudgetReferences;
-use CoreX\Operations\Cost\Internal\BudgetRetention;
-use CoreX\Operations\Cost\Internal\DeclaredCostEstimator;
-use CoreX\Operations\Cost\Internal\SqlOperationBudget;
-use CoreX\Operations\Laravel\ApiSchemaConnections;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
+use FlexCMS\Foundation\Context\Contracts\ScopeAdmission;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Operations\Cost\Contracts\BudgetExecution;
+use FlexCMS\Operations\Cost\Contracts\OperationBudget;
+use FlexCMS\Operations\Cost\Contracts\OperationCostEstimator;
+use FlexCMS\Operations\Cost\Data\CostOptions;
+use FlexCMS\Operations\Cost\Internal\BudgetAdmission;
+use FlexCMS\Operations\Cost\Internal\BudgetReferences;
+use FlexCMS\Operations\Cost\Internal\BudgetRetention;
+use FlexCMS\Operations\Cost\Internal\DeclaredCostEstimator;
+use FlexCMS\Operations\Cost\Internal\SqlOperationBudget;
+use FlexCMS\Operations\Laravel\ApiSchemaConnections;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace FlexCMS\Operations\Bulk\Laravel;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Operations\Bulk\Data\BulkOperationDefinition;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 

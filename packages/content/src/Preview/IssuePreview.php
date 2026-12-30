@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Content\Preview;
 
 use Closure;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use DateInterval;
 use DateTimeImmutable;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
@@ -20,6 +18,8 @@ use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Render\Data\BlockPresentation;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;

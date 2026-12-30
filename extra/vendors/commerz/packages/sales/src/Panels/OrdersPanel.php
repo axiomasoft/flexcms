@@ -32,7 +32,7 @@ final readonly class OrdersPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.sales.orders',
-            owningModule: 'commerz/sales',
+            owningModule: 'axiomasoft/commerz-sales',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Orders',

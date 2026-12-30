@@ -12,7 +12,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/promotions`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-promotions`.
  */
 #[Api(since: '0.1')]
 final readonly class PromotionsOptions implements OptionsFactory

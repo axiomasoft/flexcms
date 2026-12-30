@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Internal;
+namespace FlexCMS\Intl\Locale\Internal;
 
-use CoreX\Intl\Locale\Data\LocalePolicy;
+use FlexCMS\Intl\Locale\Data\LocalePolicy;
 use InvalidArgumentException;
 use JsonException;
 use Packman\Attributes\Internal;

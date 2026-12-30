@@ -5,31 +5,29 @@ declare(strict_types=1);
 namespace Tests\Acceptance\Journey;
 
 use AzGuard\Filament\AzGuardPlugin;
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Context\UnboundContext;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Idempotency\Internal\SqlIdempotencyStore;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Tools\Exceptions\AiActionForbiddenException;
-use CoreX\Tools\Internal\AiAgentPolicyGuard;
 use FlexChat\ChatModule;
+use FlexCMS\Access\Enums\PrincipalKind;
 use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Blueprints\Field;
 use FlexCMS\Content\Blueprints\TypeDefinition;
 use FlexCMS\Content\Filament\BlockInspector;
 use FlexCMS\Content\Filament\ContentPanelContribution;
+use FlexCMS\Dam\Security\SvgSanitizer;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
+use FlexCMS\Foundation\Context\ContextStateHolder;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContextRunner;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\UnboundContext;
 use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Migrate\SiteBundle\BundleManifestV2;
 use FlexCMS\Migrate\SiteBundle\IdRemapper;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Idempotency\Internal\SqlIdempotencyStore;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\Exceptions\PublicationException;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Publication\Routes\CompileRoutes;
@@ -51,6 +49,8 @@ use FlexCMS\Site\Models\Customer;
 use FlexCMS\Site\Models\StaffUser;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Filament\SystemPanelContribution;
+use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
+use FlexCMS\Tools\Internal\AiAgentPolicyGuard;
 use FlexCMS\Trust\Verify\CanonicalJson;
 use FlexCMS\Trust\Verify\Data\SequenceDecision;
 use FlexCMS\Trust\Verify\Data\SequenceFloor;
@@ -220,9 +220,9 @@ final class PlatformEndToEndJourneysTest extends TestCase
         /** @var array{require: array<string, string>} $cmsComposer */
         $cmsComposer = json_decode((string) file_get_contents($root.'/editions/cms/composer.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach (array_keys($cmsComposer['require']) as $pkg) {
-            self::assertStringStartsNotWith('commerz/', $pkg);
+            self::assertStringStartsNotWith('axiomasoft/commerz', $pkg);
             self::assertStringStartsNotWith('flexstore/', $pkg);
-            self::assertNotSame('corex/tenancy', $pkg);
+            self::assertNotSame('flexcms/tenancy', $pkg);
         }
 
         // Singleton sys_installations on PG 17
@@ -597,7 +597,23 @@ final class PlatformEndToEndJourneysTest extends TestCase
         $decoded = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(['source', 'eventId', 'type', 'version', 'testMode', 'scopeRef', 'orderId'], array_keys($decoded));
 
-        // Verify products/store/core has zero FlexCMS\* AST imports/references (ignoring doc comments)
+        // Verify products/store/core has zero CMS-layer FlexCMS\* AST imports/references (ignoring doc comments)
+        $cmsPrefixes = [];
+        $cmsFiles = glob($root.'/packages/*/composer.json');
+        foreach ($cmsFiles !== false ? $cmsFiles : [] as $cmsComposer) {
+            $cmsData = json_decode((string) file_get_contents($cmsComposer), true, flags: JSON_THROW_ON_ERROR);
+            if (! is_array($cmsData) || (($cmsData['extra']['flexcms']['layer'] ?? null) !== 'cms')) {
+                continue;
+            }
+            $psr4 = $cmsData['autoload']['psr-4'] ?? [];
+            if (is_array($psr4)) {
+                foreach (array_keys($psr4) as $prefix) {
+                    if (is_string($prefix) && $prefix !== '') {
+                        $cmsPrefixes[] = $prefix;
+                    }
+                }
+            }
+        }
         $parser = (new ParserFactory)->createForNewestSupportedVersion();
         $finder = new NodeFinder;
         $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/products/store/core/src', \FilesystemIterator::SKIP_DOTS));
@@ -612,8 +628,12 @@ final class PlatformEndToEndJourneysTest extends TestCase
             }
             $nodes = (new NodeTraverser(new NameResolver))->traverse($ast);
             foreach ($finder->findInstanceOf($nodes, FullyQualified::class) as $nameNode) {
-                if (str_starts_with($nameNode->toString(), 'FlexCMS\\')) {
-                    $violations++;
+                $fqcn = $nameNode->toString();
+                foreach ($cmsPrefixes as $cmsPrefix) {
+                    if (str_starts_with($fqcn, $cmsPrefix)) {
+                        $violations++;
+                        break;
+                    }
                 }
             }
         }

@@ -61,7 +61,7 @@ final class CommerzPortsRegistrar implements PackageRegistrar
         $unlimited = static function (Application $app): UnlimitedStock {
             if ($app->make(CommerzOptions::class)->stock === StockMode::Inventory) {
                 throw InvalidConfiguration::fromProblems([
-                    "commerz.stock: 'inventory' needs a package implementing StockAvailability, StockReservations and StockReturns (commerz/inventory); install it or set 'unlimited'",
+                    "commerz.stock: 'inventory' needs a package implementing StockAvailability, StockReservations and StockReturns (axiomasoft/commerz-inventory); install it or set 'unlimited'",
                 ]);
             }
 

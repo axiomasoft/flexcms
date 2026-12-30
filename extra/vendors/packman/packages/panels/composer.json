@@ -1,5 +1,5 @@
 {
-    "name": "packman/panels",
+    "name": "axiomasoft/packman-panels",
     "description": "Universal Packman headless panel descriptors, two-phase PanelRegistry/PanelRecipe builder, slot/form data projection, admission evaluation, and SQL saved views.",
     "type": "library",
     "license": "MIT",
@@ -11,16 +11,16 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "packman/core": "^0.1",
-        "packman/schema": "^0.1",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/database": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
         "psr/clock": "^1.0"
     },
     "suggest": {
-        "packman/modules": "Optional module and entity registry integration for ModulePanelCatalogue and EntityViewSchemaProvider.",
-        "packman/plugins": "Optional extension plugin integration for WithPanels providers."
+        "axiomasoft/packman-modules": "Optional module and entity registry integration for ModulePanelCatalogue and EntityViewSchemaProvider.",
+        "axiomasoft/packman-plugins": "Optional extension plugin integration for WithPanels providers."
     },
     "autoload": {
         "psr-4": {

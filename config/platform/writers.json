@@ -1,7 +1,7 @@
 [
-    ["media", "corex/media", ["cms", "store", "store-enterprise", "agency"]],
-    ["access", "corex/access", ["cms", "store", "store-enterprise", "agency"]],
-    ["price", "commerz/pricing", ["store", "store-enterprise"]],
-    ["stock", "commerz/inventory", ["store", "store-enterprise"]],
-    ["checkout", "commerz/sales", ["store", "store-enterprise"]]
+    ["media", "flexcms/dam", ["cms", "store", "store-enterprise", "agency"]],
+    ["access", "flexcms/access", ["cms", "store", "store-enterprise", "agency"]],
+    ["price", "axiomasoft/commerz-pricing", ["store", "store-enterprise"]],
+    ["stock", "axiomasoft/commerz-inventory", ["store", "store-enterprise"]],
+    ["checkout", "axiomasoft/commerz-sales", ["store", "store-enterprise"]]
 ]

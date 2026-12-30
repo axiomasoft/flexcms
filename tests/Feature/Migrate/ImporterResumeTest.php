@@ -22,14 +22,6 @@ use Commerz\Pricing\PriceLists\Data\CreatePriceList;
 use Commerz\Pricing\PricingServiceProvider;
 use Commerz\Stores\Data\CreateChannel;
 use Commerz\Stores\Data\CreateStore;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Dam\SqlAssetManager;
-use CoreX\Media\Processing\GdDriver;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Media\Security\UploadSecurityInspector;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
@@ -37,6 +29,14 @@ use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Documents\DocumentManager;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Dam\Dam\SqlAssetManager;
+use FlexCMS\Dam\Processing\GdDriver;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Dam\Security\UploadSecurityInspector;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Migrate\Importers\BitrixImporter;
 use FlexCMS\Migrate\Importers\CommerceMl1cImporter;
 use FlexCMS\Migrate\Importers\WordPressWxrImporter;
@@ -157,7 +157,7 @@ final class ImporterResumeTest extends TestCase
             $root.'/extra/vendors/commerz/packages/pricing/database/migrations',
             $root.'/extra/vendors/commerz/packages/inventory/database/migrations',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations',
-            $root.'/core/media/database/migrations/tenant',
+            $root.'/core/dam/database/migrations/tenant',
             $root.'/packages/content/database/migrations/tenant',
             $root.'/packages/publication/database/migrations/tenant',
             $root.'/packages/migrate/database/migrations',

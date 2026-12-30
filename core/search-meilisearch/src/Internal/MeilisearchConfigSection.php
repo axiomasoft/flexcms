@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Internal;
+namespace FlexCMS\SearchMeilisearch\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\ConfigReportSectionInterface as ConfigReportSection;

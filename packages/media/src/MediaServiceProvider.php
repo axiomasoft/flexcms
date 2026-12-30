@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Media\Contracts\AssetConversionResolver;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Contracts\AssetUsageProvider;
-use CoreX\Media\Events\AssetRevoked;
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Dam\Contracts\AssetConversionResolver;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Contracts\AssetUsageProvider;
+use FlexCMS\Dam\Events\AssetRevoked;
 use FlexCMS\Media\Delivery\CdnPurgeAdapter;
 use FlexCMS\Media\Delivery\HostSignedUrlSigner;
 use FlexCMS\Media\Delivery\MediaController;
@@ -26,6 +25,7 @@ use FlexCMS\Media\Publication\PreparePagePlacements;
 use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Media\View\ImageComponent;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Site\Contracts\SiteDirectory;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Events\Dispatcher;

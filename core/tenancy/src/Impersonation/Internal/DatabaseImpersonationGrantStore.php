@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Internal;
+namespace FlexCMS\Tenancy\Impersonation\Internal;
 
-use CoreX\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
-use CoreX\Tenancy\Impersonation\Data\ClaimedGrant;
-use CoreX\Tenancy\Impersonation\Data\GrantClaim;
 use DateTimeImmutable;
+use FlexCMS\Tenancy\Impersonation\Contracts\ImpersonationGrantStore;
+use FlexCMS\Tenancy\Impersonation\Data\ClaimedGrant;
+use FlexCMS\Tenancy\Impersonation\Data\GrantClaim;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

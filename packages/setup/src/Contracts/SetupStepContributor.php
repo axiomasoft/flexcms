@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup\Contracts;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Setup\InstallPlan;
 use FlexCMS\Setup\VerifiedInstall;
 

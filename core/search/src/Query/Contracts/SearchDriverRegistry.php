@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Contracts;
+namespace FlexCMS\Search\Query\Contracts;
 
 use Closure;
-use CoreX\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
 use Illuminate\Contracts\Foundation\Application;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

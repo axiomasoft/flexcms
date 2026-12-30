@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release;
 
-use CoreX\Panels\PanelsServiceProvider;
 use FlexCMS\Extensions\ExtensionsServiceProvider;
+use FlexCMS\Panels\PanelsServiceProvider;
 use FlexCMS\Release\Support\ProfileBootPlan;
 
 require_once __DIR__.'/CompileProfile.php';

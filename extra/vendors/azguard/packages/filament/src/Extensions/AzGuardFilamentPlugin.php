@@ -34,7 +34,7 @@ final class AzGuardFilamentPlugin implements ExtensionPlugin, WithCapabilities, 
     public function manifest(): PluginManifest
     {
         return new PluginManifest(
-            id: 'azguard.filament',
+            id: 'axiomasoft.azguard-filament',
             version: '2.0.0',
             resourceRoot: dirname(__DIR__, 2),
             databases: ['sqlite', 'pgsql', 'mysql', 'mariadb'],

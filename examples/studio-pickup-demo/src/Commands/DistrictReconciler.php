@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Commands;
 
-use CoreX\Context\ExecutionContext;
 use Examples\PickupDemo\Contracts\DistrictDirectory;
 use Examples\PickupDemo\Internal\PointRows;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 

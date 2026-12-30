@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal\Commands;
+namespace FlexCMS\Notifications\Runtime\Internal\Commands;
 
-use CoreX\Notifications\Delivery\Contracts\DeliveryExecution;
-use CoreX\Notifications\Runtime\Internal\DeliveryStore;
-use CoreX\Notifications\Runtime\Internal\Jobs\DeliverNotification;
+use FlexCMS\Notifications\Delivery\Contracts\DeliveryExecution;
+use FlexCMS\Notifications\Runtime\Internal\DeliveryStore;
+use FlexCMS\Notifications\Runtime\Internal\Jobs\DeliverNotification;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

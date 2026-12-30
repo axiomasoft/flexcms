@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl;
+namespace FlexCMS\Search\Integration\Intl;
 
-use CoreX\Intl\Locale\Contracts\LocaleValidation;
-use CoreX\Search\Integration\Intl\Contracts\LocalizedSearchValues;
-use CoreX\Search\Integration\Intl\Contracts\SavedViewLabelReader;
-use CoreX\Search\Integration\Intl\Internal\SearchIntlOptions;
-use CoreX\Search\Integration\Intl\Internal\SqlSavedViewLabelReader;
-use CoreX\Search\Integration\Intl\Projection\Internal\LocalizedFieldContributor;
-use CoreX\Search\Integration\Intl\Projection\Internal\LocalizedFieldProjector;
-use CoreX\Search\Projection\Contracts\SearchProjectionContributor;
+use FlexCMS\Intl\Locale\Contracts\LocaleValidation;
+use FlexCMS\Search\Integration\Intl\Contracts\LocalizedSearchValues;
+use FlexCMS\Search\Integration\Intl\Contracts\SavedViewLabelReader;
+use FlexCMS\Search\Integration\Intl\Internal\SearchIntlOptions;
+use FlexCMS\Search\Integration\Intl\Internal\SqlSavedViewLabelReader;
+use FlexCMS\Search\Integration\Intl\Projection\Internal\LocalizedFieldContributor;
+use FlexCMS\Search\Integration\Intl\Projection\Internal\LocalizedFieldProjector;
+use FlexCMS\Search\Projection\Contracts\SearchProjectionContributor;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;

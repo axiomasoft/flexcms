@@ -6,8 +6,6 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -20,6 +18,8 @@ use Filament\Tables\Table;
 use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
 use FlexCMS\Content\Filament\Resources\Pages\ListPages;
 use FlexCMS\Content\Models\Document;
+use FlexCMS\Panels\Concerns\ScopesToActiveSite;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use UnitEnum;
 
 final class PageResource extends Resource

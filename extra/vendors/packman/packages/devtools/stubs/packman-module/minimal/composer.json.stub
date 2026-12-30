@@ -5,11 +5,11 @@
     "license": "MIT",
     "require": {
         "php": "^8.5",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1"
     },
     "require-dev": {
-        "packman/testkit": "^0.1"
+        "axiomasoft/packman-testkit": "^0.1"
     },
     "autoload": {
         "psr-4": {

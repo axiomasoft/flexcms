@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal;
+namespace FlexCMS\Search\Internal;
 
 use Closure;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Query\Contracts\CandidateDriver;
-use CoreX\Search\Query\Contracts\SearchDriverRegistry;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Query\Contracts\CandidateDriver;
+use FlexCMS\Search\Query\Contracts\SearchDriverRegistry;
 use Illuminate\Contracts\Foundation\Application;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

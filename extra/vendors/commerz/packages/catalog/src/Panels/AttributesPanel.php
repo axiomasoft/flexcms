@@ -32,7 +32,7 @@ final readonly class AttributesPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.catalog.attributes',
-            owningModule: 'commerz/catalog',
+            owningModule: 'axiomasoft/commerz-catalog',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Attributes',

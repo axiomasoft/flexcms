@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Metadata\Laravel;
+namespace FlexCMS\Operations\Metadata\Laravel;
 
-use CoreX\Operations\Metadata\Internal\DescribeEntity;
+use FlexCMS\Operations\Metadata\Internal\DescribeEntity;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Modules\Data\Extenders\Api;

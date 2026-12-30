@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Laravel\Commands;
+namespace FlexCMS\Workflow\Execution\Laravel\Commands;
 
-use CoreX\Workflow\Execution\Internal\StartIntentWorker;
+use FlexCMS\Workflow\Execution\Internal\StartIntentWorker;
 use Illuminate\Console\Command;
 use Packman\Attributes\Internal;
 

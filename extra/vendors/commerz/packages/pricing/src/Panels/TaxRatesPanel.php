@@ -32,7 +32,7 @@ final readonly class TaxRatesPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.pricing.tax_rates',
-            owningModule: 'commerz/pricing',
+            owningModule: 'axiomasoft/commerz-pricing',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Tax Rates',

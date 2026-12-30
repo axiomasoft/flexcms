@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Canonical Packman error codes owned by `vaulter/core`.
+ * Canonical Packman error codes owned by `axiomasoft/vaulter-core`.
  */
 #[Api(since: '1.0')]
 enum VaulterErrorCode: string implements ErrorCode

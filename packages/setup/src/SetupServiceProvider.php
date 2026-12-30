@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup;
 
-use CoreX\Schema\Contracts\VendorMigrationResolver;
+use FlexCMS\Schema\Contracts\VendorMigrationResolver;
 use FlexCMS\Setup\Schema\SetupSchemaCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Config\Repository;

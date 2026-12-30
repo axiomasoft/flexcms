@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use CoreX\Data\Data\DataScope;
 use FlexCMS\Content\Documents\NodeKind;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use FlexCMS\Publication\Data\ExpectedHead;
 use FlexCMS\Publication\Events\PublicationReleased;

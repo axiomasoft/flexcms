@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Exceptions;
 
-use CoreX\Context\ExecutionContext;
 use DomainException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Setup;
 
-use CoreX\Context\Data\PhysicalBinding;
+use FlexCMS\Foundation\Context\Data\PhysicalBinding;
 use FlexCMS\Trust\Verify\CanonicalJson as Json;
 use Illuminate\Support\Facades\DB;
 

@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "corex/tenancy configuration",
+    "title": "flexcms/tenancy configuration",
     "type": "object",
     "properties": {
         "corex-tenancy": {

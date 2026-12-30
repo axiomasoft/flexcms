@@ -33,12 +33,12 @@
         "flexcms/forms:tenant",
         "flexcms/extensions:tenant",
         "flexcms/migrate:tenant",
-        "commerz/core:commerz",
-        "commerz/catalog:commerz-catalog",
-        "commerz/inventory:commerz-inventory",
-        "commerz/pricing:commerz-pricing",
-        "commerz/sales:commerz-sales",
-        "commerz/shipping:commerz-shipping",
+        "axiomasoft/commerz:commerz",
+        "axiomasoft/commerz-catalog:commerz-catalog",
+        "axiomasoft/commerz-inventory:commerz-inventory",
+        "axiomasoft/commerz-pricing:commerz-pricing",
+        "axiomasoft/commerz-sales:commerz-sales",
+        "axiomasoft/commerz-shipping:commerz-shipping",
         "flexstore/store-core:tenant"
     ]
 }

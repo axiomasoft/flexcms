@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Money\Internal;
+namespace FlexCMS\Intl\Money\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

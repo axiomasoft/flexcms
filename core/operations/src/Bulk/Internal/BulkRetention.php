@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Internal;
+namespace FlexCMS\Operations\Bulk\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ReferenceAdmission;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Operations\Bulk\Laravel\BulkReferences;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use DateInterval;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceAdmission;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Operations\Bulk\Laravel\BulkReferences;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;
@@ -148,7 +148,7 @@ final readonly class BulkRetention
         if (! is_array($stamp)) {
             throw new InvalidArgumentException('Bulk retention owner stamp is invalid.');
         }
-        $this->admission->enlist($scope, $this->connection, new ModuleRef('corex/operations'), ...BulkReferences::stampTargets($stamp));
+        $this->admission->enlist($scope, $this->connection, new ModuleRef('flexcms/operations'), ...BulkReferences::stampTargets($stamp));
     }
 
     private function assertLimit(int $limit): void

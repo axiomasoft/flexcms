@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;
 

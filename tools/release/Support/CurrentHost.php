@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Release\Support;
 
-use CoreX\Schema\Data\SchemaComposition;
 use FlexCMS\Content\ContentServiceProvider;
 use FlexCMS\Forms\FormsServiceProvider;
 use FlexCMS\Media\MediaServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderServiceProvider;
+use FlexCMS\Schema\Data\SchemaComposition;
 use Illuminate\Foundation\Application;
 use RuntimeException;
 

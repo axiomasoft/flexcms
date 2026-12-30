@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Operations;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Filament\ImpactPreviewSlideOver;
 use FlexCMS\Publication\Internal\ContentBridge;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.release.impact',

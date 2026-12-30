@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Data\Data\DataScope;
 use DateInterval;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
+use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
+use FlexCMS\Foundation\Data\Data\DataScope;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use InvalidArgumentException;

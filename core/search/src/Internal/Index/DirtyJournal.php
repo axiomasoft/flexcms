@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Search\Internal\Value;
-use CoreX\Search\Lane\Contracts\SearchInvalidations;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Search\Internal\Value;
+use FlexCMS\Search\Lane\Contracts\SearchInvalidations;
 use Illuminate\Database\ConnectionInterface;
 use LogicException;
 use Packman\Attributes\Internal;
@@ -34,10 +34,10 @@ final readonly class DirtyJournal implements SearchInvalidations
             if ($record->entity !== $entity->value || ($event->subject instanceof RecordRef && $record->id !== $event->subject->id)) {
                 throw new LogicException('Search invalidation record does not match its subject.');
             }
-            $inserted = $writer->table('corex_search_dirty')->insertOrIgnoreReturning(['lane_key' => $lane->lane_key, 'seq' => $seq + 1,
+            $inserted = $writer->table('srch_dirty')->insertOrIgnoreReturning(['lane_key' => $lane->lane_key, 'seq' => $seq + 1,
                 'source' => $event->source, 'event_id' => $event->messageId, 'record_id' => $record->id], ['seq'], ['lane_key', 'source', 'event_id', 'record_id']);
             $seq += $inserted->count();
         }
-        LaneStore::one($writer->table('corex_search_lanes')->where('lane_key', $lane->lane_key)->where('last_allocated_seq', $lane->last_allocated_seq)->update(['last_allocated_seq' => $seq]));
+        LaneStore::one($writer->table('srch_lanes')->where('lane_key', $lane->lane_key)->where('last_allocated_seq', $lane->last_allocated_seq)->update(['last_allocated_seq' => $seq]));
     }
 }

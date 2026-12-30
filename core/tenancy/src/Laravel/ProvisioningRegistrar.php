@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace FlexCMS\Tenancy\Laravel;
 
-use CoreX\Context\Contracts\ImpersonationGuard;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Contracts\TenantDatabaseLifecycle;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Tenancy\Account\Internal\DatabaseTenantProvisioner;
-use CoreX\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
-use CoreX\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
-use CoreX\Tenancy\Account\Internal\PendingPool;
-use CoreX\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
-use CoreX\Tenancy\Laravel\Support\AccountLifecyclePolicy;
-use CoreX\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
-use CoreX\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
-use CoreX\Tenancy\Provisioning\Internal\TenancyModuleReferences;
+use FlexCMS\Foundation\Context\Contracts\ImpersonationGuard;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Contracts\TenantDatabaseLifecycle;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Tenancy\Account\Internal\DatabaseTenantProvisioner;
+use FlexCMS\Tenancy\Account\Internal\Lifecycle\AccountLifecycle;
+use FlexCMS\Tenancy\Account\Internal\Lifecycle\AccountLifecycleFsm;
+use FlexCMS\Tenancy\Account\Internal\PendingPool;
+use FlexCMS\Tenancy\Account\Laravel\MigrationWaveOrchestrator;
+use FlexCMS\Tenancy\Laravel\Support\AccountLifecyclePolicy;
+use FlexCMS\Tenancy\Laravel\Support\HostResolverCacheInvalidator;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Tenancy\Provisioning\Contracts\AccountResources;
+use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks;
+use FlexCMS\Tenancy\Provisioning\Internal\DatabaseTenantLifecycle;
+use FlexCMS\Tenancy\Provisioning\Internal\TenancyModuleReferences;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;

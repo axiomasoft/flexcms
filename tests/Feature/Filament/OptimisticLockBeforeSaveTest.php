@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use CoreX\Context\ContextStateHolder;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
-use CoreX\Context\ScopeDimension;
-use CoreX\Context\UnboundContext;
 use Filament\Notifications\Notification;
 use Filament\Support\Exceptions\Halt;
 use FlexCMS\Content\Filament\BlockInspector;
 use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
+use FlexCMS\Foundation\Context\ContextStateHolder;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContextRunner;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\UnboundContext;
 use Illuminate\Config\Repository;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;

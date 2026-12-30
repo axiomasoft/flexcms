@@ -64,7 +64,7 @@ final class ChatModuleBoundaryTest extends TestCase
             'FlexStore\\',
             'Commerz\\',
             'Studio\\Pickup',
-            'CoreX\\Chat\\',
+            'FlexCMS\\Foundation\\Chat\\',
             'FlexCMS\\Sites\\',
             'SiteChatChannelService',
         ];

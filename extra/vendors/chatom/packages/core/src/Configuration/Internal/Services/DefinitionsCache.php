@@ -202,7 +202,7 @@ final readonly class DefinitionsCache
         }
         $versions = [];
         foreach (InstalledVersions::getInstalledPackages() as $package) {
-            if (str_starts_with($package, 'chatom/')) {
+            if ($package === 'axiomasoft/chatom' || str_starts_with($package, 'axiomasoft/chatom-')) {
                 $versions[$package] = (InstalledVersions::getVersion($package) ?? '').'@'.(InstalledVersions::getReference($package) ?? '');
             }
         }

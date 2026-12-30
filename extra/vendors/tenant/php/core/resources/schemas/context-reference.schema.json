@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://github.com/tenant/core/schemas/context-reference/1",
+    "$id": "https://github.com/axiomasoft/tenant/schemas/context-reference/1",
     "title": "tenant.context/1",
     "description": "Wire form of Tenant\\Data\\Context\\ContextReference. The runtime also enforces UTF-8 byte lengths, NFC isolation IDs, integer representations and uniqueness by extension type.",
     "type": "object",

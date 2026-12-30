@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Data;
+namespace FlexCMS\Panels\Data;
 
-use CoreX\Panels\Enums\SettingsCategory;
+use FlexCMS\Panels\Enums\SettingsCategory;
 
 final readonly class SettingsContribution
 {

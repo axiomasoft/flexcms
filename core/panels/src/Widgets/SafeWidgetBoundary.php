@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Widgets;
+namespace FlexCMS\Panels\Widgets;
 
 use AzGuard\Filament\Concerns\AuthorizesWidget;
 use Closure;

@@ -59,9 +59,9 @@ final class EditionDistBuilder
         }
 
         $sources = is_array($manifest['sources'] ?? null) ? $manifest['sources'] : [];
-        $corex = is_array($sources['corex'] ?? null) ? $sources['corex'] : [];
-        $corexUrl = self::requireString($corex['url'] ?? null, 'sources.corex.url');
-        $corexCommit = self::requireString($corex['commit'] ?? null, 'sources.corex.commit');
+        $platform = is_array($sources['platform'] ?? null) ? $sources['platform'] : [];
+        $platformUrl = self::requireString($platform['url'] ?? null, 'sources.platform.url');
+        $platformCommit = self::requireString($platform['commit'] ?? null, 'sources.platform.commit');
 
         /** @var array<string, array<string, array<string, mixed>>> $packages */
         $packages = [];
@@ -86,8 +86,8 @@ final class EditionDistBuilder
                 distDir: $distDir,
                 canonicalName: $name,
                 version: '2.0.0',
-                originUrl: $corexUrl,
-                originCommit: $corexCommit,
+                originUrl: $platformUrl,
+                originCommit: $platformCommit,
                 relPath: "core/{$dirName}",
                 composerJson: $meta,
                 packages: $packages,
@@ -169,8 +169,8 @@ final class EditionDistBuilder
         if (isset($origins[$canonicalName])) {
             throw new RuntimeException("Duplicate package in dist: {$canonicalName}");
         }
-        if (str_starts_with($canonicalName, 'axiomasoft/') || str_starts_with($canonicalName, 'axioma-studio/')) {
-            throw new RuntimeException("Forbidden vendor prefix: {$canonicalName}");
+        if (preg_match('~^(?:packman|azguard|vaulter|tenant|chatom|commerz|corex)/~', $canonicalName) === 1 || str_starts_with($canonicalName, 'axioma-studio/')) {
+            throw new RuntimeException("Forbidden legacy vendor prefix: {$canonicalName}");
         }
         if (str_starts_with($relPath, 'examples/')) {
             throw new RuntimeException("Refusing to pack examples/: {$relPath}");

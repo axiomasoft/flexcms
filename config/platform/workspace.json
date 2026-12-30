@@ -4,61 +4,36 @@
     "commit": "22c62dbbd6155af390f79e336a3594fdf91254af",
     "ecosystem": "composer",
     "packages": {
-      "core": "packman/core",
-      "schema": "packman/schema",
-      "modules": "packman/modules",
-      "panels": "packman/panels",
-      "plugins": "packman/plugins",
-      "filament": "packman/filament",
-      "devtools": "packman/devtools",
-      "testkit": "packman/testkit"
+      "core": "axiomasoft/packman",
+      "schema": "axiomasoft/packman-schema",
+      "modules": "axiomasoft/packman-modules",
+      "panels": "axiomasoft/packman-panels",
+      "plugins": "axiomasoft/packman-plugins",
+      "filament": "axiomasoft/packman-filament",
+      "devtools": "axiomasoft/packman-devtools",
+      "testkit": "axiomasoft/packman-testkit"
     },
     "version": "0.1.4"
   },
-  "corex": {
-    "url": "https://github.com/axiomasoft/corex.git",
-    "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-    "ecosystem": "composer",
-    "packages": {
-      "access": "corex/access",
-      "core": "corex/core",
-      "custom-fields": "corex/custom-fields",
-      "import-export": "corex/import-export",
-      "intl": "corex/intl",
-      "media": "corex/media",
-      "notifications": "corex/notifications",
-      "operations": "corex/operations",
-      "panels": "corex/panels",
-      "scheduler": "corex/scheduler",
-      "schema": "corex/schema",
-      "search": "corex/search",
-      "search-meilisearch": "corex/search-meilisearch",
-      "tenancy": "corex/tenancy",
-      "tools": "corex/tools",
-      "webhooks": "corex/webhooks",
-      "workflow": "corex/workflow"
-    },
-    "version": "2.0.0"
-  },
   "azguard": {
     "url": "https://github.com/axiomasoft/azguard.git",
-    "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
+    "commit": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
     "ecosystem": "composer",
     "packages": {
-      "core": "azguard/core",
-      "filament": "azguard/filament",
-      "audit": "azguard/audit",
-      "scopes": "azguard/scopes"
+      "core": "axiomasoft/azguard",
+      "filament": "axiomasoft/azguard-filament",
+      "audit": "axiomasoft/azguard-audit",
+      "scopes": "axiomasoft/azguard-scopes"
     },
     "version": "2.0.0"
   },
   "vaulter": {
     "url": "https://github.com/axiomasoft/vaulter.git",
-    "commit": "859d799f2f93d48e60d5299cb97e74920ddfd518",
+    "commit": "5fac0d6345374e6c22193b69c08a2bf67da0eff2",
     "ecosystem": "composer",
     "packages": {
-      "core": "vaulter/core",
-      "media": "vaulter/media"
+      "core": "axiomasoft/vaulter-core",
+      "media": "axiomasoft/vaulter-media"
     },
     "version": "1.0.0"
   },
@@ -67,17 +42,17 @@
     "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
     "ecosystem": "composer",
     "packages": {
-      "core": "commerz/core",
-      "catalog": "commerz/catalog",
-      "pricing": "commerz/pricing",
-      "inventory": "commerz/inventory",
-      "shipping": "commerz/shipping",
-      "sales": "commerz/sales",
-      "full": "commerz/full",
-      "promotions": "commerz/promotions",
-      "b2b": "commerz/b2b",
-      "subscriptions": "commerz/subscriptions",
-      "stored-value": "commerz/stored-value"
+      "core": "axiomasoft/commerz",
+      "catalog": "axiomasoft/commerz-catalog",
+      "pricing": "axiomasoft/commerz-pricing",
+      "inventory": "axiomasoft/commerz-inventory",
+      "shipping": "axiomasoft/commerz-shipping",
+      "sales": "axiomasoft/commerz-sales",
+      "full": "axiomasoft/commerz-full",
+      "promotions": "axiomasoft/commerz-promotions",
+      "b2b": "axiomasoft/commerz-b2b",
+      "subscriptions": "axiomasoft/commerz-subscriptions",
+      "stored-value": "axiomasoft/commerz-stored-value"
     },
     "version": "0.1.20261226"
   },
@@ -86,13 +61,13 @@
     "commit": "1c2b8683c5615abc02d233c62c744be8ec956e67",
     "ecosystem": "composer",
     "packages": {
-      "core": "chatom/core",
-      "attachments": "chatom/attachments",
-      "forum": "chatom/forum",
-      "poll": "chatom/poll",
-      "voice-message": "chatom/voice-message",
-      "webhooks": "chatom/webhooks",
-      "testkit": "chatom/testkit"
+      "core": "axiomasoft/chatom",
+      "attachments": "axiomasoft/chatom-attachments",
+      "forum": "axiomasoft/chatom-forum",
+      "poll": "axiomasoft/chatom-poll",
+      "voice-message": "axiomasoft/chatom-voice-message",
+      "webhooks": "axiomasoft/chatom-webhooks",
+      "testkit": "axiomasoft/chatom-testkit"
     },
     "version": "1.0.0"
   },
@@ -101,10 +76,10 @@
     "commit": "6f29e3f6d51c0c31b6046cedb8321281c1f30f25",
     "ecosystem": "composer",
     "packages": {
-      "core": "tenant/core",
-      "laravel": "tenant/laravel",
-      "postgres": "tenant/postgres",
-      "panels": "tenant/panels"
+      "core": "axiomasoft/tenant",
+      "laravel": "axiomasoft/tenant-laravel",
+      "postgres": "axiomasoft/tenant-postgres",
+      "panels": "axiomasoft/tenant-panels"
     },
     "version": "1.0.0"
   },
@@ -115,5 +90,30 @@
     "packages": {
       "css": "@themeply/css"
     }
+  },
+  "flexcms": {
+    "url": "https://github.com/axiomasoft/corex.git",
+    "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
+    "ecosystem": "composer",
+    "packages": {
+      "access": "flexcms/access",
+      "core": "flexcms/foundation",
+      "custom-fields": "flexcms/custom-fields",
+      "import-export": "flexcms/import-export",
+      "intl": "flexcms/intl",
+      "media": "flexcms/dam",
+      "notifications": "flexcms/notifications",
+      "operations": "flexcms/operations",
+      "panels": "flexcms/panels",
+      "scheduler": "flexcms/scheduler",
+      "schema": "flexcms/schema",
+      "search": "flexcms/search",
+      "search-meilisearch": "flexcms/search-meilisearch",
+      "tenancy": "flexcms/tenancy",
+      "tools": "flexcms/tools",
+      "webhooks": "flexcms/webhooks",
+      "workflow": "flexcms/workflow"
+    },
+    "version": "2.0.0"
   }
 }

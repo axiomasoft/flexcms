@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Notifications\Delivery\Data\RecipientReference;
-use CoreX\Notifications\Inbox\Contracts\NotificationPolicy;
-use CoreX\Notifications\Inbox\Data\EntityReference;
-use CoreX\Notifications\Inbox\Data\NotificationAction;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Inbox\Data\NotificationSubject;
-use CoreX\Notifications\Inbox\Exceptions\NotificationOperationConflict;
+use FlexCMS\Notifications\Delivery\Data\RecipientReference;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationPolicy;
+use FlexCMS\Notifications\Inbox\Data\EntityReference;
+use FlexCMS\Notifications\Inbox\Data\NotificationAction;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Notifications\Inbox\Data\NotificationSubject;
+use FlexCMS\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use JsonException;
 use Packman\Attributes\Internal;
 

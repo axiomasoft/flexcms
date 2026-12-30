@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Laravel;
+namespace FlexCMS\Operations\Errors\Laravel;
 
-use CoreX\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Errors\Contracts\ProblemRegistry;

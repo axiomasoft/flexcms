@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Internal\Credentials;
+namespace FlexCMS\Tenancy\Membership\Internal\Credentials;
 
-use CoreX\Tenancy\Membership\Data\PairKey;
-use CoreX\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
-use CoreX\Tenancy\Membership\Internal\Persistence\PairStore;
+use FlexCMS\Tenancy\Membership\Data\PairKey;
+use FlexCMS\Tenancy\Membership\Exceptions\CredentialIssuanceDenied;
+use FlexCMS\Tenancy\Membership\Internal\Persistence\PairStore;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Packman\Attributes\Internal;

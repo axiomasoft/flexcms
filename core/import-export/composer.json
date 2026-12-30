@@ -1,36 +1,31 @@
 {
-    "name": "corex/import-export",
+    "name": "flexcms/import-export",
     "description": "Bounded CSV/NDJSON import and export of application records for CoreX.",
     "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
-        "packman/core": "^0.1",
-        "packman/schema": "^0.1",
+        "flexcms/foundation": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
         "psr/clock": "^1.0"
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\ImportExport\\": "src/"
+            "FlexCMS\\ImportExport\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\ImportExport\\Tests\\": "tests/"
+            "FlexCMS\\ImportExport\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\ImportExport\\ImportExportServiceProvider"
+                "FlexCMS\\ImportExport\\ImportExportServiceProvider"
             ]
         },
         "branch-alias": {
@@ -48,15 +43,18 @@
                 "Exceptions",
                 "Internal"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }

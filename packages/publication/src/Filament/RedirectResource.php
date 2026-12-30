@@ -6,13 +6,13 @@ namespace FlexCMS\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
-use CoreX\Panels\Concerns\ScopesToActiveSite;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use FlexCMS\Panels\Concerns\ScopesToActiveSite;
 use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 use FlexCMS\Publication\Filament\Resources\Redirects\ListRedirects;
 use FlexCMS\Publication\Models\Redirect;

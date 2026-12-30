@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace FlexCMS\Tenancy\Laravel;
 
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\NamedWorkPrincipal;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Exceptions\ScopeAuthorityUnavailable;
-use CoreX\Scheduling\Contracts\DueWakeupSweeper;
-use CoreX\Scheduling\Contracts\WakeupScheduleHint;
-use CoreX\Tenancy\Integration\Internal\Wakeup\RootRegistryWakeupHint;
-use CoreX\Tenancy\Integration\Internal\Wakeup\RootWakeupReconciler;
-use CoreX\Tenancy\Integration\Internal\Wakeup\SweepRootWakeups;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\NamedWorkPrincipal;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Exceptions\ScopeAuthorityUnavailable;
+use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSweeper;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduleHint;
+use FlexCMS\Tenancy\Integration\Internal\Wakeup\RootRegistryWakeupHint;
+use FlexCMS\Tenancy\Integration\Internal\Wakeup\RootWakeupReconciler;
+use FlexCMS\Tenancy\Integration\Internal\Wakeup\SweepRootWakeups;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;

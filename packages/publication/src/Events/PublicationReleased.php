@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Events;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Messaging\Data\MessageContract;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Messaging\Data\MessagePayload;
-use CoreX\Messaging\Enums\MessageClass;
-use CoreX\Messaging\Enums\PiiClass;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Messaging\Data\MessageContract;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Foundation\Messaging\Data\MessagePayload;
+use FlexCMS\Foundation\Messaging\Enums\MessageClass;
+use FlexCMS\Foundation\Messaging\Enums\PiiClass;
 
 final readonly class PublicationReleased
 {

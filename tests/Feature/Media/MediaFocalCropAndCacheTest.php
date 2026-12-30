@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Media;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Data\TransformSpec;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Data\TransformSpec;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Delivery\MediaController;
 use FlexCMS\Media\Delivery\MediaSiteContextResolver;
 use FlexCMS\Media\Delivery\MediaUrlBuilder;

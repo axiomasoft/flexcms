@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Laravel;
+namespace FlexCMS\Operations\Laravel;
 
-use CoreX\Operations\Definition\Internal\OperationRegistry;
-use CoreX\Operations\Laravel\Support\ApiOptions;
-use CoreX\Operations\Pagination\Contracts\CursorCodec;
-use CoreX\Operations\Pagination\Contracts\CursorKeyring;
-use CoreX\Operations\Pagination\Internal\ConfiguredCursorKeyring;
-use CoreX\Operations\Pagination\Internal\OrderingRegistry;
-use CoreX\Operations\Pagination\Internal\SignedCursorCodec;
+use FlexCMS\Operations\Definition\Internal\OperationRegistry;
+use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use FlexCMS\Operations\Pagination\Contracts\CursorCodec;
+use FlexCMS\Operations\Pagination\Contracts\CursorKeyring;
+use FlexCMS\Operations\Pagination\Internal\ConfiguredCursorKeyring;
+use FlexCMS\Operations\Pagination\Internal\OrderingRegistry;
+use FlexCMS\Operations\Pagination\Internal\SignedCursorCodec;
 use Illuminate\Contracts\Foundation\Application;
 use Override;
 use Packman\Attributes\Spi;
@@ -35,7 +35,7 @@ final class PaginationRegistrar implements PackageRegistrar
             new OperationRegistry($app->make(ModuleRegistry::class))->all($app->make(ApiOptions::class)->defaultMajor),
         ));
         $app->alias(SignedCursorCodec::class, CursorCodec::class);
-        $app->alias(OrderingRegistry::class, \CoreX\Operations\Pagination\Contracts\OrderingRegistry::class);
+        $app->alias(OrderingRegistry::class, \FlexCMS\Operations\Pagination\Contracts\OrderingRegistry::class);
     }
 
     #[Override]

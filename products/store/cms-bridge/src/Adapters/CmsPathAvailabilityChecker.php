@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge\Adapters;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexStore\Core\Contracts\PathAvailabilityChecker;
 

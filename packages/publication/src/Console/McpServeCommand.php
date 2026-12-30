@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Console;
 
-use CoreX\Access\Enums\PrincipalKind;
+use FlexCMS\Access\Enums\PrincipalKind;
 use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
 use Illuminate\Console\Command;
 

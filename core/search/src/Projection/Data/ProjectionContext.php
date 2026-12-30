@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Data;
+namespace FlexCMS\Search\Projection\Data;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

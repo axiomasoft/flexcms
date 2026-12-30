@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use Commerz\Sales\Checkout\Contracts\Checkout;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Media\Contracts\AssetUsageProvider;
 use Filament\Contracts\Plugin;
+use FlexCMS\Dam\Contracts\AssetUsageProvider;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\TenantContext;
 use FlexCMS\Media\Usage\CmsPlacementUsageProvider;
 use FlexCMS\Publication\Adapters\StudioPoints;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
@@ -56,7 +56,7 @@ try {
     $scope = new TenantContext(
         new AccountRef('offline', 'offline', 'inactive', [], []), boxed: true
     );
-    $decision = $gate->check($scope, 'corex/media', 'standard');
+    $decision = $gate->check($scope, 'flexcms/dam', 'standard');
     $discovered = $app->make(ModuleDiscovery::class)->discover();
     $compiled = $app->make(ModuleRegistry::class)->all();
     $sets = $app->make(SchemaSets::class)->all();

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Address;
+namespace FlexCMS\Intl\Territory\Internal\Address;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Intl\Territory\Contracts\AddressSuggestProvider;
-use CoreX\Intl\Territory\Data\AddressQuery;
-use CoreX\Intl\Territory\Data\SuggestionLimits;
-use CoreX\Intl\Territory\Data\SuggestionResult;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Intl\Territory\Contracts\AddressSuggestProvider;
+use FlexCMS\Intl\Territory\Data\AddressQuery;
+use FlexCMS\Intl\Territory\Data\SuggestionLimits;
+use FlexCMS\Intl\Territory\Data\SuggestionResult;
 use Override;
 use Packman\Attributes\Internal;
 

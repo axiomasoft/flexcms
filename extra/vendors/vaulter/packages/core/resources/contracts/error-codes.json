@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "vaulter/core",
+    "package": "axiomasoft/vaulter-core",
     "codes": [
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ActorRequired",
             "code": "vaulter.actor_required",
@@ -14,7 +14,7 @@
             "category": "authentication"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ConcurrentUpdate",
             "code": "vaulter.concurrent_update",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "DependencyUnavailable",
             "code": "vaulter.dependency_unavailable",
@@ -36,7 +36,7 @@
             "category": "unavailable"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "DuplicateRegistration",
             "code": "vaulter.duplicate_registration",
@@ -47,7 +47,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ExtensionFailed",
             "code": "vaulter.extension_failed",
@@ -58,7 +58,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ForeignKeyViolation",
             "code": "vaulter.foreign_key_violation",
@@ -69,7 +69,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "IdempotencyKeyExpired",
             "code": "vaulter.idempotency_key_expired",
@@ -80,7 +80,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "IdempotencyKeyReused",
             "code": "vaulter.idempotency_key_reused",
@@ -91,7 +91,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "InsecureProductionConfiguration",
             "code": "vaulter.insecure_production_configuration",
@@ -102,7 +102,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "InternalError",
             "code": "vaulter.internal_error",
@@ -113,7 +113,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "InvalidConfiguration",
             "code": "vaulter.invalid_configuration",
@@ -124,7 +124,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "LeaseLost",
             "code": "vaulter.lease_lost",
@@ -135,7 +135,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "MethodNotAllowed",
             "code": "vaulter.method_not_allowed",
@@ -146,7 +146,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "MissingExtension",
             "code": "vaulter.missing_extension",
@@ -157,7 +157,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "MissingPackage",
             "code": "vaulter.missing_package",
@@ -168,7 +168,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ModuleGraphInvalid",
             "code": "vaulter.module_graph_invalid",
@@ -179,7 +179,7 @@
             "category": "unavailable"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ModuleNotReady",
             "code": "vaulter.module_not_ready",
@@ -190,7 +190,7 @@
             "category": "unavailable"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "NodeSequenceExhausted",
             "code": "vaulter.node_sequence_exhausted",
@@ -201,7 +201,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "OperationInProgress",
             "code": "vaulter.operation_in_progress",
@@ -212,7 +212,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "PayloadTooLarge",
             "code": "vaulter.payload_too_large",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "PermissionDenied",
             "code": "vaulter.permission_denied",
@@ -234,7 +234,7 @@
             "category": "authorization"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "PreconditionRequired",
             "code": "vaulter.precondition_required",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "RateLimited",
             "code": "vaulter.rate_limited",
@@ -256,7 +256,7 @@
             "category": "rate_limit"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "RegistryFrozen",
             "code": "vaulter.registry_frozen",
@@ -267,7 +267,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ReplayedProblem",
             "code": "vaulter.replayed_problem",
@@ -278,7 +278,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "RouteNotFound",
             "code": "vaulter.route_not_found",
@@ -289,7 +289,7 @@
             "category": "not_found"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "StaleWrite",
             "code": "vaulter.stale_write",
@@ -300,7 +300,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "StreamFlushFailed",
             "code": "vaulter.stream_flush_failed",
@@ -311,7 +311,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "TenancyMisconfigured",
             "code": "vaulter.tenancy_misconfigured",
@@ -322,7 +322,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "UnknownIdStrategy",
             "code": "vaulter.unknown_id_strategy",
@@ -333,7 +333,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "UnknownOperation",
             "code": "vaulter.unknown_operation",
@@ -344,7 +344,7 @@
             "category": "internal"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "ValidationFailed",
             "code": "vaulter.validation_failed",
@@ -355,7 +355,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "WeakEtagNotAllowed",
             "code": "vaulter.weak_etag_not_allowed",
@@ -366,7 +366,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/core",
+            "package": "axiomasoft/vaulter-core",
             "enum": "Vaulter\\Errors\\VaulterErrorCode",
             "case": "WriteOutsideOperation",
             "code": "vaulter.write_outside_operation",

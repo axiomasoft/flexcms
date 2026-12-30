@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Laravel;
+namespace FlexCMS\Tenancy\Account\Laravel;
 
-use CoreX\Tenancy\Account\Internal\Models\Account;
+use FlexCMS\Tenancy\Account\Internal\Models\Account;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Packman\Attributes\Spi;

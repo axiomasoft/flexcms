@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Integration\Intl\Projection\Data;
+namespace FlexCMS\Search\Integration\Intl\Projection\Data;
 
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

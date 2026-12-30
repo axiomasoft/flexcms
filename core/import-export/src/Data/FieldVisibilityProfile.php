@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Data;
+namespace FlexCMS\ImportExport\Data;
 
 use InvalidArgumentException;
 

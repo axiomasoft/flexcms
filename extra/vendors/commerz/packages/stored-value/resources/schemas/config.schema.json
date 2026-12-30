@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "commerz/stored-value configuration",
+    "title": "axiomasoft/commerz-stored-value configuration",
     "type": "object",
     "properties": {
         "commerz-stored-value": {

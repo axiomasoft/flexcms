@@ -2,39 +2,39 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Values\Internal;
+namespace FlexCMS\CustomFields\Values\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\WorkScopeRunner;
-use CoreX\CustomFields\Errors\Enums\CustomFieldsErrorCode;
-use CoreX\CustomFields\Errors\Exceptions\FieldFailure;
-use CoreX\CustomFields\Schemas\Contracts\SchemaHeads;
-use CoreX\CustomFields\Schemas\Data\LockedFieldMapping;
-use CoreX\CustomFields\Schemas\Data\SchemaRevision;
-use CoreX\CustomFields\Types\Contracts\FieldConversions;
-use CoreX\CustomFields\Types\Contracts\FieldTypes;
-use CoreX\CustomFields\Types\Data\FieldReferences;
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\CustomFields\Values\Contracts\FieldValues;
-use CoreX\CustomFields\Values\Data\DocumentRevision;
-use CoreX\CustomFields\Values\Data\FieldPatch;
-use CoreX\CustomFields\Values\Data\FieldValueBatch;
-use CoreX\CustomFields\Values\Data\FieldValueSnapshot;
-use CoreX\CustomFields\Values\Data\FieldWriteReceipt;
-use CoreX\CustomFields\Values\Data\RecordSelection;
-use CoreX\CustomFields\Values\Data\RemoveField;
-use CoreX\CustomFields\Values\Events\FieldValuesChanged;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Data\WriteToken;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Messaging\Contracts\Outbox;
+use FlexCMS\CustomFields\Errors\Enums\CustomFieldsErrorCode;
+use FlexCMS\CustomFields\Errors\Exceptions\FieldFailure;
+use FlexCMS\CustomFields\Schemas\Contracts\SchemaHeads;
+use FlexCMS\CustomFields\Schemas\Data\LockedFieldMapping;
+use FlexCMS\CustomFields\Schemas\Data\SchemaRevision;
+use FlexCMS\CustomFields\Types\Contracts\FieldConversions;
+use FlexCMS\CustomFields\Types\Contracts\FieldTypes;
+use FlexCMS\CustomFields\Types\Data\FieldReferences;
+use FlexCMS\CustomFields\Types\Data\FieldValue;
+use FlexCMS\CustomFields\Values\Contracts\FieldValues;
+use FlexCMS\CustomFields\Values\Data\DocumentRevision;
+use FlexCMS\CustomFields\Values\Data\FieldPatch;
+use FlexCMS\CustomFields\Values\Data\FieldValueBatch;
+use FlexCMS\CustomFields\Values\Data\FieldValueSnapshot;
+use FlexCMS\CustomFields\Values\Data\FieldWriteReceipt;
+use FlexCMS\CustomFields\Values\Data\RecordSelection;
+use FlexCMS\CustomFields\Values\Data\RemoveField;
+use FlexCMS\CustomFields\Values\Events\FieldValuesChanged;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\WorkScopeRunner;
+use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Data\WriteToken;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Foundation\Messaging\Contracts\Outbox;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -138,7 +138,7 @@ final readonly class JsonbFieldValues implements FieldValues
     public function update(DataScope $scope, RecordRef $record, FieldPatch $patch, WriteToken $token): FieldWriteReceipt
     {
         return $this->transaction(scope: $scope, work: function (ConnectionInterface $db) use ($scope, $record, $patch, $token): FieldWriteReceipt {
-            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'corex/custom-fields', kind: 'field-write', witness: ['entity' => $record->entity, 'patch' => $patch]);
+            ReferenceWrites::enlist(connection: $db, scope: $scope, producer: 'flexcms/custom-fields', kind: 'field-write', witness: ['entity' => $record->entity, 'patch' => $patch]);
             $selection = new FieldSelection(array_map(static fn ($op): string => $op->field->value, $patch->operations));
 
             if (! $this->permits(scope: $scope, record: $record, selection: $selection, use: FieldUse::Write)) {

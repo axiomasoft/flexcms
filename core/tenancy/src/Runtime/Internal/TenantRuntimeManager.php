@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Internal;
+namespace FlexCMS\Tenancy\Runtime\Internal;
 
 use Closure;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Context\Data\WorkspaceRef;
-use CoreX\Tenancy\Runtime\Contracts\AccountIsolationMapper;
-use CoreX\Tenancy\Runtime\Events\TenantContextEnded;
-use CoreX\Tenancy\Runtime\Events\TenantContextInitialized;
-use CoreX\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Context\Data\WorkspaceRef;
+use FlexCMS\Tenancy\Runtime\Contracts\AccountIsolationMapper;
+use FlexCMS\Tenancy\Runtime\Events\TenantContextEnded;
+use FlexCMS\Tenancy\Runtime\Events\TenantContextInitialized;
+use FlexCMS\Tenancy\Runtime\Exceptions\TenantContextUnavailable;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Packman\Attributes\Internal;

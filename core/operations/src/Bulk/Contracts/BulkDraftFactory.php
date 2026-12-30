@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Contracts;
+namespace FlexCMS\Operations\Bulk\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Operations\Bulk\Data\BulkOperationDefinition;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

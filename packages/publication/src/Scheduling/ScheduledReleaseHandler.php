@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Scheduling;
 
-use CoreX\Access\Principal as AccessPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Scheduling\Contracts\DueWakeupHandler;
-use CoreX\Scheduling\Data\WakeupDelivery;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use FlexCMS\Access\Principal as AccessPrincipal;
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupHandler;
+use FlexCMS\Foundation\Scheduling\Data\WakeupDelivery;
+use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\ChangeSet;
 use FlexCMS\Publication\Data\Manifest;

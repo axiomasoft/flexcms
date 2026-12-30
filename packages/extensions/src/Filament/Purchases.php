@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Filament;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Extensions\Access;
 use FlexCMS\Extensions\Catalog;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
@@ -16,6 +14,8 @@ use FlexCMS\Extensions\Exceptions\ExtensionException;
 use FlexCMS\Extensions\ExtensionsModule;
 use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\RequestInstall;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;

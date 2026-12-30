@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Rebuild\Data;
+namespace FlexCMS\Search\Rebuild\Data;
 
 use Packman\Attributes\Api;
 

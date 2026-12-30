@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Data;
+namespace FlexCMS\Search\Projection\Data;
 
-use CoreX\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

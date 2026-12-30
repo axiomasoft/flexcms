@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Core;
 
-use CoreX\Modules\Contracts\WithPermissions;
+use FlexCMS\Foundation\Modules\Contracts\WithPermissions;
 use FlexStore\Core\Filament\StoreCorePanelContribution;
 use Packman\Extensions\Concerns\Persistence\OwnsSchema;
 use Packman\Extensions\Contracts\Composition\WithPanels;

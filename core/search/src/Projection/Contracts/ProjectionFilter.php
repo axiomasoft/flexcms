@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Projection\Contracts;
+namespace FlexCMS\Search\Projection\Contracts;
 
-use CoreX\Data\Data\FieldUsePlan;
+use FlexCMS\Foundation\Data\Data\FieldUsePlan;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

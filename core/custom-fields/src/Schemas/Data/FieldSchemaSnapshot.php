@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Data;
+namespace FlexCMS\CustomFields\Schemas\Data;
 
-use CoreX\CustomFields\Types\Data\FieldOperatorSet;
-use CoreX\Data\Data\EntityHandle;
+use FlexCMS\CustomFields\Types\Data\FieldOperatorSet;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

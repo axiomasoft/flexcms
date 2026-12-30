@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Internal;
+namespace FlexCMS\CustomFields\Types\Internal;
 
-use CoreX\CustomFields\Schemas\Data\FieldDefinition;
-use CoreX\CustomFields\Types\Contracts\FieldType;
-use CoreX\CustomFields\Types\Data\FieldInput;
-use CoreX\CustomFields\Types\Data\FieldJson;
-use CoreX\CustomFields\Types\Data\FieldOperatorSet;
-use CoreX\CustomFields\Types\Data\FieldTypeDescriptor;
-use CoreX\CustomFields\Types\Data\FieldTypeId;
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\CustomFields\Schemas\Data\FieldDefinition;
+use FlexCMS\CustomFields\Types\Contracts\FieldType;
+use FlexCMS\CustomFields\Types\Data\FieldInput;
+use FlexCMS\CustomFields\Types\Data\FieldJson;
+use FlexCMS\CustomFields\Types\Data\FieldOperatorSet;
+use FlexCMS\CustomFields\Types\Data\FieldTypeDescriptor;
+use FlexCMS\CustomFields\Types\Data\FieldTypeId;
+use FlexCMS\CustomFields\Types\Data\FieldValue;
+use FlexCMS\CustomFields\Types\Enums\FieldOperator;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use stdClass;

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Data;
+namespace FlexCMS\Operations\Invocation\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Bulk\Data\BulkOperationDefinition;
-use CoreX\Operations\Definition\Data\Operation;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Bulk\Data\BulkOperationDefinition;
+use FlexCMS\Operations\Definition\Data\Operation;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

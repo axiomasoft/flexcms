@@ -1,5 +1,5 @@
 {
-    "name": "corex/access",
+    "name": "flexcms/access",
     "description": "CoreX authorization, record visibility, role matrices and direct grants on AzGuard.",
     "type": "library",
     "license": "MIT",
@@ -18,18 +18,18 @@
     "require": {
         "ext-mbstring": "*",
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
-        "azguard/core": "^2.0",
-        "azguard/scopes": "^2.0",
-        "azguard/audit": "^2.0",
+        "flexcms/foundation": "^2.0",
+        "axiomasoft/azguard": "^2.0",
+        "axiomasoft/azguard-scopes": "^2.0",
+        "axiomasoft/azguard-audit": "^2.0",
         "illuminate/auth": "^13.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
         "psr/clock": "^1.0",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1.1",
-        "packman/schema": "^0.1.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1.1"
     },
     "require-dev": {
         "larastan/larastan": "^3.12",
@@ -42,24 +42,19 @@
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Access\\": "src/"
+            "FlexCMS\\Access\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Access\\Tests\\": "tests/",
-            "CoreX\\Access\\Database\\Seeders\\": "database/seeders/"
+            "FlexCMS\\Access\\Tests\\": "tests/",
+            "FlexCMS\\Access\\Database\\Seeders\\": "database/seeders/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Access\\AccessServiceProvider"
+                "FlexCMS\\Access\\AccessServiceProvider"
             ]
         },
         "branch-alias": {
@@ -85,15 +80,18 @@
                 "Matrix",
                 "Roles"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -103,7 +101,7 @@
             "url": "../tenancy",
             "options": {
                 "versions": {
-                    "corex/tenancy": "2.0.x-dev"
+                    "flexcms/tenancy": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -116,6 +114,6 @@
         "lint:check": "pint --test"
     },
     "suggest": {
-        "corex/tenancy": "Optional workspace scope; the configured class is loaded only when installed."
+        "flexcms/tenancy": "Optional workspace scope; the configured class is loaded only when installed."
     }
 }

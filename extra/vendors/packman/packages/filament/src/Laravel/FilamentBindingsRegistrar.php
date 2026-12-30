@@ -26,7 +26,7 @@ use Packman\Panels\Contracts\Subjects\SubjectChainResolver;
 use Psr\Clock\ClockInterface;
 
 /**
- * Service container composition for `packman/filament`.
+ * Service container composition for `axiomasoft/packman-filament`.
  */
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class FilamentBindingsRegistrar implements PackageRegistrar

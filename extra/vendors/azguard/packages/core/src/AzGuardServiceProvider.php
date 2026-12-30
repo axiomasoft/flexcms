@@ -33,7 +33,7 @@ final class AzGuardServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->make(PluginInspector::class)->facetsOf('azguard.core') === null) {
+        if ($this->app->make(PluginInspector::class)->facetsOf('axiomasoft.azguard') === null) {
             $this->app->make(PanelRegistry::class)->freeze(enabled: false);
 
             return;

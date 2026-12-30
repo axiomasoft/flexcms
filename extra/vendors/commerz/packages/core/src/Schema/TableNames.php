@@ -15,7 +15,7 @@ use Packman\Schema\Data\Compiler\TableNames as PackmanTables;
 #[Api(since: '0.1')]
 final class TableNames
 {
-    public const string OWNER = 'commerz/core';
+    public const string OWNER = 'axiomasoft/commerz-core';
 
     private ?PackmanTables $tables = null;
 

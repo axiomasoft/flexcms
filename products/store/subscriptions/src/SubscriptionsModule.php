@@ -15,6 +15,6 @@ final class SubscriptionsModule extends ModuleDefinition
     {
         return ModuleManifest::make(self::NAME)
             ->title('Store Subscriptions')
-            ->description('Optional recurring subscriptions addon over commerz/subscriptions');
+            ->description('Optional recurring subscriptions addon over axiomasoft/commerz-subscriptions');
     }
 }

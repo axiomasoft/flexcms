@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Tools\Contracts\ToolCatalogue;
-use CoreX\Tools\Contracts\ToolPolicy;
-use CoreX\Tools\Data\ToolCatalogueView;
-use CoreX\Tools\Data\ToolDescriptor;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Tools\Contracts\ToolCatalogue;
+use FlexCMS\Tools\Contracts\ToolPolicy;
+use FlexCMS\Tools\Data\ToolCatalogueView;
+use FlexCMS\Tools\Data\ToolDescriptor;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Data;
+namespace FlexCMS\CustomFields\Types\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

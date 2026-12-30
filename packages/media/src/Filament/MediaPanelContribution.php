@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\PanelContribution;
 
 final class MediaPanelContribution implements ContributesToPanel
 {

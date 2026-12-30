@@ -60,11 +60,11 @@ final readonly class AboutSection
 
     private function version(): string
     {
-        if (! class_exists(InstalledVersions::class) || ! InstalledVersions::isInstalled('azguard/core')) {
+        if (! class_exists(InstalledVersions::class) || ! InstalledVersions::isInstalled('axiomasoft/azguard')) {
             return 'unknown';
         }
 
-        return InstalledVersions::getPrettyVersion('azguard/core') ?? 'unknown';
+        return InstalledVersions::getPrettyVersion('axiomasoft/azguard') ?? 'unknown';
     }
 
     /**

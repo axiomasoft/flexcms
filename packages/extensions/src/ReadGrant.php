@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
 use FlexCMS\Trust\Verify\Data\TrustRoots;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;

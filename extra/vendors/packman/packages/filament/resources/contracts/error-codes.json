@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "packman/filament",
+    "package": "axiomasoft/packman-filament",
     "codes": [
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "AuthorizationDenied",
             "code": "filament.authorization_denied",
@@ -14,7 +14,7 @@
             "category": "authorization"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "InvalidConfiguration",
             "code": "filament.invalid_configuration",
@@ -25,7 +25,7 @@
             "category": "internal"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "InvalidContext",
             "code": "filament.invalid_context",
@@ -36,7 +36,7 @@
             "category": "authorization"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "NonEditableField",
             "code": "filament.non_editable_field",
@@ -47,7 +47,7 @@
             "category": "authorization"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "PolicyConflict",
             "code": "filament.policy_conflict",
@@ -58,7 +58,7 @@
             "category": "conflict"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "SurfaceRefused",
             "code": "filament.surface_refused",
@@ -69,7 +69,7 @@
             "category": "authorization"
         },
         {
-            "package": "packman/filament",
+            "package": "axiomasoft/packman-filament",
             "enum": "Packman\\Filament\\Enums\\FilamentErrorCode",
             "case": "ValidationFailed",
             "code": "filament.validation_failed",

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Query\Data;
+namespace FlexCMS\CustomFields\Query\Data;
 
-use CoreX\CustomFields\Schemas\Data\FieldId;
-use CoreX\CustomFields\Types\Data\FieldInput;
-use CoreX\CustomFields\Types\Enums\FieldOperator;
+use FlexCMS\CustomFields\Schemas\Data\FieldId;
+use FlexCMS\CustomFields\Types\Data\FieldInput;
+use FlexCMS\CustomFields\Types\Enums\FieldOperator;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

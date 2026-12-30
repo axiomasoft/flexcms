@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Core\Schema;
 
-use CoreX\Schema\Contracts\VendorMigrationResolver;
+use FlexCMS\Schema\Contracts\VendorMigrationResolver;
 use Illuminate\Contracts\Config\Repository;
 
 final class CommerzMigrationResolver implements VendorMigrationResolver

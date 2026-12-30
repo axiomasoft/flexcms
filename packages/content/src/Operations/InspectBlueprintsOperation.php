@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Operations;
 
-use CoreX\Tools\Attributes\McpExposure;
-use CoreX\Tools\Attributes\ToolAnnotations;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
 use FlexCMS\Content\Enums\ContentKind;
+use FlexCMS\Tools\Attributes\McpExposure;
+use FlexCMS\Tools\Attributes\ToolAnnotations;
 
 #[McpExposure(
     toolName: 'cms.blueprint.list',

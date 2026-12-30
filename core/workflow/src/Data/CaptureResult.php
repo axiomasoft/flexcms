@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Data;
+namespace FlexCMS\Workflow\Data;
 
-use CoreX\Workflow\Enums\CaptureStatus;
+use FlexCMS\Workflow\Enums\CaptureStatus;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

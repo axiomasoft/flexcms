@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Metadata\Contracts;
+namespace FlexCMS\Operations\Metadata\Contracts;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Metadata\Data\MetadataView;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Metadata\Data\MetadataView;
 use Packman\Attributes\Internal;
 
 #[Internal]

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Site\Http;
 
-use CoreX\Panels\Contracts\PanelRequestGuard;
+use FlexCMS\Panels\Contracts\PanelRequestGuard;
 use FlexCMS\Site\Models\StaffUser;
 use Illuminate\Http\Request;
 

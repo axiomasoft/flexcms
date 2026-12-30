@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
+use FlexCMS\Access\GuestPrincipal;
 use FlexCMS\Blocks\BlocksModule;
 use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\Documents\DocumentKey;
@@ -20,6 +17,9 @@ use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidateDocument;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;

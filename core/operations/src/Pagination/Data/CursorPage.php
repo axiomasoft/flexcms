@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Pagination\Data;
+namespace FlexCMS\Operations\Pagination\Data;
 
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 /** Assembled page. The next cursor is signed only after the item list exists. */

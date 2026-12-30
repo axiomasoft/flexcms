@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Data;
+namespace FlexCMS\Operations\Definition\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Operations\Definition\Enums\OperationAudience;
-use CoreX\Operations\Definition\Enums\OperationMode;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Invocation\Enums\InputEnvelope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Operations\Definition\Enums\OperationAudience;
+use FlexCMS\Operations\Definition\Enums\OperationMode;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\Invocation\Enums\InputEnvelope;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

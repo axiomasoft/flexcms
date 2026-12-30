@@ -7,13 +7,6 @@ namespace App\Providers\Filament;
 use App\Filament\Widgets\SiteOverviewWidget;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\FilamentDefinitions;
-use CoreX\Panels\Enums\AdminNavGroup;
-use CoreX\Panels\Http\Middleware\UsePanelSessionCookie;
-use CoreX\Panels\Pages\FlexDashboard;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Panels\Search\FlexGlobalSearchProvider;
-use CoreX\Panels\Support\ThemeplyOklchPalette;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -21,6 +14,13 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
+use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
+use FlexCMS\Panels\Pages\FlexDashboard;
+use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Search\FlexGlobalSearchProvider;
+use FlexCMS\Panels\Support\ThemeplyOklchPalette;
 use FlexCMS\Site\Models\StaffUser;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -74,7 +74,7 @@ final class AdminPanelProvider extends PanelProvider
             ->navigationGroups(self::navigationGroups())
             ->discoverClusters(
                 in: dirname(__DIR__, 3).'/core/panels/src/Clusters',
-                for: 'CoreX\\Panels\\Clusters',
+                for: 'FlexCMS\\Panels\\Clusters',
             )
             ->pages([
                 FlexDashboard::class,

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Testing;
+namespace FlexCMS\Operations\Testing;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;

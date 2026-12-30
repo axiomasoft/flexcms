@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Contracts;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Editing\DraftPatch;
 use FlexCMS\Content\Editing\DraftReceipt;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 /**
  * Seam invoked immediately after a draft write commits and before the editor accepts the response.

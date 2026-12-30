@@ -12,7 +12,7 @@ use Packman\Attributes\Api;
 
 /**
  * Resolves and validates a pickup point choice strictly by (provider, code), mode, channel method availability,
- * and parcel limits. Provided by `commerz/shipping` when installed.
+ * and parcel limits. Provided by `axiomasoft/commerz-shipping` when installed.
  */
 #[Api(since: '0.1')]
 interface CheckedPickup

@@ -1,5 +1,5 @@
 {
-    "name": "chatom/attachments",
+    "name": "axiomasoft/chatom-attachments",
     "description": "Attachment upload and storage for Chatom.",
     "type": "library",
     "license": "MIT",
@@ -19,11 +19,11 @@
         "php": ">=8.5 <8.7",
         "ext-fileinfo": "*",
         "ext-filter": "*",
-        "chatom/core": "^1.0",
-        "packman/core": "^0.1.2",
-        "packman/panels": "^0.1.2",
-        "packman/plugins": "^0.1.2",
-        "packman/schema": "^0.1.2",
+        "axiomasoft/chatom": "^1.0",
+        "axiomasoft/packman": "^0.1.2",
+        "axiomasoft/packman-panels": "^0.1.2",
+        "axiomasoft/packman-plugins": "^0.1.2",
+        "axiomasoft/packman-schema": "^0.1.2",
         "illuminate/console": "^13.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
@@ -92,7 +92,7 @@
                 ],
                 "event-types": [],
                 "npm-exports": [
-                    "@chatom/attachments"
+                    "@axiomasoft/chatom-attachments"
                 ],
                 "plugin-ids": [
                     "chatom.attachments"

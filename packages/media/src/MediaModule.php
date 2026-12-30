@@ -19,7 +19,7 @@ final class MediaModule extends ModuleDefinition implements WithPanels, WithSche
 
     public const string SET_ID = 'flexcms/media:tenant';
 
-    public const string TABLE_PREFIX = 'cms_med';
+    public const string TABLE_PREFIX = 'cme';
 
     public function manifest(): ModuleManifest
     {

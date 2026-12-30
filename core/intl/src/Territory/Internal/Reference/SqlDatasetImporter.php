@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal\Reference;
+namespace FlexCMS\Intl\Territory\Internal\Reference;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Intl\Territory\Contracts\DatasetImporter;
-use CoreX\Intl\Territory\Data\DatasetCandidate;
-use CoreX\Intl\Territory\Data\DatasetGeneration;
-use CoreX\Intl\Territory\Data\DatasetReceipt;
-use CoreX\Intl\Territory\Exceptions\AccessDeniedException;
-use CoreX\Intl\Territory\Exceptions\OperationConflictException;
-use CoreX\Intl\Territory\Exceptions\SchemaMismatchException;
-use CoreX\Intl\Territory\Internal\Value;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Intl\Territory\Contracts\DatasetImporter;
+use FlexCMS\Intl\Territory\Data\DatasetCandidate;
+use FlexCMS\Intl\Territory\Data\DatasetGeneration;
+use FlexCMS\Intl\Territory\Data\DatasetReceipt;
+use FlexCMS\Intl\Territory\Exceptions\AccessDeniedException;
+use FlexCMS\Intl\Territory\Exceptions\OperationConflictException;
+use FlexCMS\Intl\Territory\Exceptions\SchemaMismatchException;
+use FlexCMS\Intl\Territory\Internal\Value;
 use Illuminate\Database\Connection;
 use Override;
 use Packman\Attributes\Internal;
@@ -63,9 +63,9 @@ final readonly class SqlDatasetImporter implements DatasetImporter
         $snapshotId = $candidate->manifest->snapshotId;
 
         return $this->connection->transaction(function () use ($scope, $datasetKey, $snapshotId, $candidate, $expected, $parsed): DatasetReceipt {
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/intl', kind: 'dataset-publish', witness: ['dataset' => $datasetKey, 'snapshot' => $snapshotId]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/intl', kind: 'dataset-publish', witness: ['dataset' => $datasetKey, 'snapshot' => $snapshotId]);
             $this->current->assert(scope: $scope, connection: $this->connection);
-            $current = $this->connection->table('corex_reference_current')
+            $current = $this->connection->table('intl_reference_current')
                 ->where('dataset_key', $datasetKey)
                 ->lockForUpdate()
                 ->first();
@@ -85,7 +85,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                 );
             }
 
-            $existing = $this->connection->table('corex_reference_datasets')
+            $existing = $this->connection->table('intl_reference_datasets')
                 ->where('snapshot_id', $snapshotId)
                 ->first();
 
@@ -120,7 +120,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                 'tzdbVersion' => $candidate->manifest->tzdbVersion,
             ], JSON_THROW_ON_ERROR);
 
-            $this->connection->table('corex_reference_datasets')->insert([
+            $this->connection->table('intl_reference_datasets')->insert([
                 'snapshot_id' => $snapshotId,
                 'manifest' => $manifestJson,
                 'raw_hash' => $candidate->manifest->rawHash,
@@ -130,7 +130,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
             ]);
 
             foreach ($parsed['records'] as $record) {
-                $this->connection->table('corex_reference_records')->insert([
+                $this->connection->table('intl_reference_records')->insert([
                     'snapshot_id' => $snapshotId,
                     'namespace' => $record['namespace'],
                     'source_id' => $record['sourceId'],
@@ -150,7 +150,7 @@ final readonly class SqlDatasetImporter implements DatasetImporter
                         continue;
                     }
 
-                    $this->connection->table('corex_reference_aliases')->insert([
+                    $this->connection->table('intl_reference_aliases')->insert([
                         'snapshot_id' => $snapshotId,
                         'namespace' => $record['namespace'],
                         'source_id' => $record['sourceId'],
@@ -164,13 +164,13 @@ final readonly class SqlDatasetImporter implements DatasetImporter
             $nextGeneration = $currentGeneration + 1;
 
             if ($current === null) {
-                $this->connection->table('corex_reference_current')->insert([
+                $this->connection->table('intl_reference_current')->insert([
                     'dataset_key' => $datasetKey,
                     'snapshot_id' => $snapshotId,
                     'generation' => $nextGeneration,
                 ]);
             } else {
-                $updated = $this->connection->table('corex_reference_current')
+                $updated = $this->connection->table('intl_reference_current')
                     ->where('dataset_key', $datasetKey)
                     ->where('generation', $currentGeneration)
                     ->update([

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Setup;
 
 use Closure;
-use CoreX\Context\Contracts\PhysicalBindingVerifier;
-use CoreX\Context\Contracts\ScopeAuthority;
-use CoreX\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use FlexCMS\Foundation\Context\Contracts\ScopeAuthority;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

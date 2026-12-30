@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Authorization\Laravel;
+namespace FlexCMS\Operations\Authorization\Laravel;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationFieldAuthorizer;
-use CoreX\Operations\Definition\Data\Operation;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Authorization\Contracts\OperationFieldAuthorizer;
+use FlexCMS\Operations\Definition\Data\Operation;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

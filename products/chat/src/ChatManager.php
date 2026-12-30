@@ -13,11 +13,11 @@ use Chatom\Messages\Data\SendMessageResult;
 use Chatom\Spaces\Data\SpaceId;
 use Chatom\Spaces\Data\SpaceView;
 use Chatom\Support\Data\Page;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use DomainException;
 use FlexChat\Contracts\ChatGateway;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 

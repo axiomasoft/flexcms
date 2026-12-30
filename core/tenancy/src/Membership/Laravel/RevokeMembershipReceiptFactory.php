@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Membership\Laravel;
+namespace FlexCMS\Tenancy\Membership\Laravel;
 
-use CoreX\Tenancy\Membership\Data\RevokeMembershipReceipt;
-use CoreX\Tenancy\Membership\Internal\Transport\CentralValue;
+use FlexCMS\Tenancy\Membership\Data\RevokeMembershipReceipt;
+use FlexCMS\Tenancy\Membership\Internal\Transport\CentralValue;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

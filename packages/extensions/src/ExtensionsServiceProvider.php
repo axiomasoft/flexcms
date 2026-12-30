@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions;
 
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Extensions\Contracts\DisablePackageAction;
 use FlexCMS\Extensions\Contracts\ExtensionGrantRepository;
 use FlexCMS\Extensions\Filament\ExtensionsPanelContribution;
 use FlexCMS\Extensions\Internal\CompositeModuleDiscovery;
 use FlexCMS\Extensions\Internal\StoredExtensionGrantRepository;
 use FlexCMS\Extensions\Packman\HandlerPolicy;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Support\ServiceProvider;
 use Packman\Modules\Contracts\Definition\ModuleDiscovery;

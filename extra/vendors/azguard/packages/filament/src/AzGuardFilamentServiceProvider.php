@@ -41,7 +41,7 @@ final class AzGuardFilamentServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if ($this->app->make(PluginInspector::class)->facetsOf('azguard.filament') === null) {
+        if ($this->app->make(PluginInspector::class)->facetsOf('axiomasoft.azguard-filament') === null) {
             return;
         }
 

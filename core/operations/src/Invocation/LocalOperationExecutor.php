@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation;
+namespace FlexCMS\Operations\Invocation;
 
 use Closure;
-use CoreX\Access\Access\Internal\PanelAccessChecker;
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Access\Data\AccessDecision;
-use CoreX\Operations\Invocation\Data\OperationContext;
-use CoreX\Operations\Invocation\Enums\ExecutionMode;
+use FlexCMS\Access\Access\Internal\PanelAccessChecker;
+use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Access\Data\AccessDecision;
+use FlexCMS\Operations\Invocation\Data\OperationContext;
+use FlexCMS\Operations\Invocation\Enums\ExecutionMode;
 use InvalidArgumentException;
 
 /**

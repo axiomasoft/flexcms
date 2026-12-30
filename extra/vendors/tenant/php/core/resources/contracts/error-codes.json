@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "tenant/core",
+    "package": "axiomasoft/tenant",
     "codes": [
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "AmbiguousCapability",
             "code": "tenant.ambiguous_capability",
@@ -14,7 +14,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ArchiveUnverified",
             "code": "tenant.archive_unverified",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "BindingMismatch",
             "code": "tenant.binding_mismatch",
@@ -36,7 +36,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "CompositionFrozen",
             "code": "tenant.composition_frozen",
@@ -47,7 +47,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ConcurrentEntry",
             "code": "tenant.concurrent_entry",
@@ -58,7 +58,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "Denied",
             "code": "tenant.denied",
@@ -69,7 +69,7 @@
             "category": "authorization"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "DependencyCycle",
             "code": "tenant.dependency_cycle",
@@ -80,7 +80,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "DiagnosticFailed",
             "code": "tenant.diagnostic_failed",
@@ -91,7 +91,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "DuplicateImplementation",
             "code": "tenant.duplicate_implementation",
@@ -102,7 +102,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ExclusiveSlotConflict",
             "code": "tenant.exclusive_slot_conflict",
@@ -113,7 +113,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "FacilityConfiguration",
             "code": "tenant.facility_configuration",
@@ -124,7 +124,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "FrameLeak",
             "code": "tenant.frame_leak",
@@ -135,7 +135,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "IdempotencyConflict",
             "code": "tenant.idempotency_conflict",
@@ -146,7 +146,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "IdentityEncodingUnsupported",
             "code": "tenant.identity_encoding_unsupported",
@@ -157,7 +157,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "IncompatibleSpi",
             "code": "tenant.incompatible_spi",
@@ -168,7 +168,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "InvalidFrameToken",
             "code": "tenant.invalid_frame_token",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "InvalidReference",
             "code": "tenant.invalid_reference",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "InvalidStageOrder",
             "code": "tenant.invalid_stage_order",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "Missing",
             "code": "tenant.missing",
@@ -212,7 +212,7 @@
             "category": "authorization"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "MissingDependency",
             "code": "tenant.missing_dependency",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ObserverFailed",
             "code": "tenant.observer_failed",
@@ -234,7 +234,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "OpenResource",
             "code": "tenant.open_resource",
@@ -245,7 +245,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "OperationUnknown",
             "code": "tenant.operation_unknown",
@@ -256,7 +256,7 @@
             "category": "unavailable"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "OriginalOperationMissing",
             "code": "tenant.original_operation_missing",
@@ -267,7 +267,7 @@
             "category": "not_found"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "RecoveryUnsupported",
             "code": "tenant.recovery_unsupported",
@@ -278,7 +278,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ReplacementConflict",
             "code": "tenant.replacement_conflict",
@@ -289,7 +289,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ReplacementIncompatible",
             "code": "tenant.replacement_incompatible",
@@ -300,7 +300,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ReplacementTargetMissing",
             "code": "tenant.replacement_target_missing",
@@ -311,7 +311,7 @@
             "category": "not_found"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "ResourceQuarantined",
             "code": "tenant.resource_quarantined",
@@ -322,7 +322,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "RestoreFailed",
             "code": "tenant.restore_failed",
@@ -333,7 +333,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "RetentionHistoryMissing",
             "code": "tenant.retention_history_missing",
@@ -344,7 +344,7 @@
             "category": "not_found"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "RuntimePoisoned",
             "code": "tenant.runtime_poisoned",
@@ -355,7 +355,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "SelectionLost",
             "code": "tenant.selection_lost",
@@ -366,7 +366,7 @@
             "category": "not_found"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "StaleHandle",
             "code": "tenant.stale_handle",
@@ -377,7 +377,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "StaleIncarnation",
             "code": "tenant.stale_incarnation",
@@ -388,7 +388,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "StaleRoute",
             "code": "tenant.stale_route",
@@ -399,7 +399,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "SwitchFailed",
             "code": "tenant.switch_failed",
@@ -410,7 +410,7 @@
             "category": "internal"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "TransitionInProgress",
             "code": "tenant.transition_in_progress",
@@ -421,7 +421,7 @@
             "category": "conflict"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "Unavailable",
             "code": "tenant.unavailable",
@@ -432,7 +432,7 @@
             "category": "unavailable"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "UnsupportedCapability",
             "code": "tenant.unsupported_capability",
@@ -443,7 +443,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "UnsupportedExtension",
             "code": "tenant.unsupported_extension",
@@ -454,7 +454,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "UnsupportedProfile",
             "code": "tenant.unsupported_profile",
@@ -465,7 +465,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "UnsupportedVersion",
             "code": "tenant.unsupported_version",
@@ -476,7 +476,7 @@
             "category": "unsupported"
         },
         {
-            "package": "tenant/core",
+            "package": "axiomasoft/tenant",
             "enum": "Tenant\\Errors\\Enums\\TenantErrorCode",
             "case": "UntrustedProducer",
             "code": "tenant.untrusted_producer",

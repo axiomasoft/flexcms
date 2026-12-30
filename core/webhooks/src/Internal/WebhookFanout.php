@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Messaging\Contracts\CloudEventCodec;
-use CoreX\Messaging\Contracts\Inbox;
-use CoreX\Messaging\Data\ConsumerId;
-use CoreX\Messaging\Data\MessageEnvelope;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
-use CoreX\Webhooks\Contracts\WebhookPayloadProjector;
-use CoreX\Webhooks\Enums\WebhookFailureReason;
 use DateInterval;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Foundation\Messaging\Contracts\CloudEventCodec;
+use FlexCMS\Foundation\Messaging\Contracts\Inbox;
+use FlexCMS\Foundation\Messaging\Data\ConsumerId;
+use FlexCMS\Foundation\Messaging\Data\MessageEnvelope;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Webhooks\Contracts\WebhookPayloadProjector;
+use FlexCMS\Webhooks\Enums\WebhookFailureReason;
 use Illuminate\Database\Connection;
 use Packman\Attributes\Internal;
 use Psr\Clock\ClockInterface;
@@ -49,7 +49,7 @@ final readonly class WebhookFanout
         $scope = $message->scope;
         $this->connection->transaction(function () use ($message, $scope): void {
             $this->current->assert(scope: $scope, connection: $this->connection);
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/webhooks', kind: 'webhook-fanout', witness: ['contract' => $message->name, 'source' => $message->source]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/webhooks', kind: 'webhook-fanout', witness: ['contract' => $message->name, 'source' => $message->source]);
 
             if (! $this->inbox->claim(connection: $this->connection, consumer: new ConsumerId(name: self::Consumer, version: 1), message: $message)) {
                 return;

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\SearchMeilisearch\Internal;
+namespace FlexCMS\SearchMeilisearch\Internal;
 
-use CoreX\Search\Errors\Exceptions\SearchFeatureUnavailable;
-use CoreX\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Errors\Exceptions\SearchFeatureUnavailable;
+use FlexCMS\Search\Index\Data\IndexTarget;
 use Packman\Attributes\Internal;
 
 #[Internal]
 final class MeilisearchNamespace
 {
-    public const string Stamp = '_corex_namespace';
+    public const string Stamp = '_srch_namespace';
 
-    public const string Order = '_corex_order';
+    public const string Order = '_srch_order';
 
-    public const string WitnessVersion = '_corex_witness_version';
+    public const string WitnessVersion = '_srch_witness_version';
 
     public static function fingerprint(IndexTarget $target, string $cluster): string
     {

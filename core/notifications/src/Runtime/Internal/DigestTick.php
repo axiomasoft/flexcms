@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Context\Data\TenantContext;
-use CoreX\Data\Data\DataScope;
-use CoreX\Scheduling\Data\WakeupWindow;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Scheduling\Data\WakeupWindow;
 use Packman\Attributes\Internal;
 
 #[Internal]

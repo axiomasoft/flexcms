@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Internal;
+namespace FlexCMS\Tenancy\Runtime\Internal;
 
-use CoreX\Tenancy\DomainTrust\Data\NormalizedHost;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Runtime\Exceptions\TenantCouldNotBeIdentifiedByHostException;
+use FlexCMS\Tenancy\DomainTrust\Data\NormalizedHost;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Tenancy\Runtime\Exceptions\TenantCouldNotBeIdentifiedByHostException;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;

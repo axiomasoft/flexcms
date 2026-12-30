@@ -41,7 +41,7 @@ final readonly class PromotionsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.promotions.promotions',
-            owningModule: 'commerz/promotions',
+            owningModule: 'axiomasoft/commerz-promotions',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Promotions',

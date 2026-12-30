@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "azguard/core",
+    "package": "axiomasoft/azguard",
     "symbols": {
         "AzGuard\\Attributes\\AsSource": {
             "kind": "class",

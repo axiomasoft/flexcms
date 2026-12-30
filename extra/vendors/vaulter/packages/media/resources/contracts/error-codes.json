@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "vaulter/media",
+    "package": "axiomasoft/vaulter-media",
     "codes": [
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "AttachmentNotFound",
             "code": "media.attachment_not_found",
@@ -14,7 +14,7 @@
             "category": "not_found"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "BlobUnavailable",
             "code": "media.blob_unavailable",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "CollectionLimitExceeded",
             "code": "media.collection_limit_exceeded",
@@ -36,7 +36,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "ConversionFailed",
             "code": "media.conversion_failed",
@@ -47,7 +47,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "FileTooLarge",
             "code": "media.file_too_large",
@@ -58,7 +58,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "InfectedContent",
             "code": "media.infected_content",
@@ -69,7 +69,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "InvalidCollection",
             "code": "media.invalid_collection",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "vaulter/media",
+            "package": "axiomasoft/vaulter-media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "MimeTypeNotAllowed",
             "code": "media.mime_type_not_allowed",

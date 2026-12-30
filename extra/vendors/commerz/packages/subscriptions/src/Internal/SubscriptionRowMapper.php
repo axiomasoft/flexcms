@@ -30,7 +30,7 @@ use DateTimeZone;
 use Packman\Attributes\Internal;
 
 /**
- * Strict database row and JSON codec helper for `commerz/subscriptions`.
+ * Strict database row and JSON codec helper for `axiomasoft/commerz-subscriptions`.
  */
 #[Internal]
 final class SubscriptionRowMapper

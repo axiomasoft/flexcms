@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Extensions\Packman;
 
-use CoreX\Context\Contracts\TenantContextResolver;
 use FlexCMS\Extensions\ClaimRequest;
 use FlexCMS\Extensions\Exceptions\ExtensionException;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Packman\Modules\Contracts\Lifecycle\ModuleActivationGate;

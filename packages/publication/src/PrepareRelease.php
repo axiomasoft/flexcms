@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Contracts\DocumentRepository;
@@ -14,6 +13,7 @@ use FlexCMS\Content\Documents\Revision;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Contracts\CatalogRouteAdapter;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;

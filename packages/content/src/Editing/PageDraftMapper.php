@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\GlobalBody;
 use FlexCMS\Content\Documents\InternalLink;
@@ -14,6 +12,8 @@ use FlexCMS\Content\Documents\PageBody;
 use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Render\Data\BlockRegistry;
 
 /**

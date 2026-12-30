@@ -11,7 +11,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/inventory`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-inventory`.
  */
 #[Api(since: '0.1')]
 final readonly class InventoryOptions implements OptionsFactory

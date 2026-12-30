@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Contracts;
+namespace FlexCMS\ImportExport\Contracts;
 
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

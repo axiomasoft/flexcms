@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Data;
+namespace FlexCMS\Tools\Data;
 
-use CoreX\Data\Data\JsonDocument;
-use CoreX\Operations\Validation\Data\JsonObject;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
+use FlexCMS\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Api;
 
 /** Read projection of one compiled tool declaration. Handler refs stay internal. */

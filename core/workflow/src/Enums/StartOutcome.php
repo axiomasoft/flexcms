@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Enums;
+namespace FlexCMS\Workflow\Enums;
 
 use Packman\Attributes\Api;
 

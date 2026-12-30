@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Internal\Jobs;
+namespace FlexCMS\Tenancy\Account\Internal\Jobs;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Context\Data\ProvisionParams;
-use CoreX\Tenancy\Account\Laravel\AccountTemplateSnapshot;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
-use CoreX\Tenancy\Provisioning\Contracts\AccountResources;
-use CoreX\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks as TemplateIntegrityVerifier;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Foundation\Context\Data\ProvisionParams;
+use FlexCMS\Tenancy\Account\Laravel\AccountTemplateSnapshot;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Tenancy\Provisioning\Contracts\AccountResources;
+use FlexCMS\Tenancy\Provisioning\Contracts\TemplateIntegrityChecks as TemplateIntegrityVerifier;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

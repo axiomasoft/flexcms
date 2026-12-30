@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Forms\Exceptions\FormException;
 use FlexCMS\Forms\Internal\FormScope;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Support\Str;
 

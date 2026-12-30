@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Access\Exceptions;
+namespace FlexCMS\Access\Exceptions;
 
-use CoreX\Access\Errors\Enums\AccessErrorCode;
+use FlexCMS\Access\Errors\Enums\AccessErrorCode;
 use Packman\Attributes\Api;
 use Packman\Errors\Data\ErrorDescriptor;
 use Packman\Errors\Enums\ErrorCategory;

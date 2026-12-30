@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Types\Internal;
+namespace FlexCMS\CustomFields\Types\Internal;
 
-use CoreX\CustomFields\Types\Contracts\FieldCodec;
-use CoreX\CustomFields\Types\Data\FieldValue;
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\CustomFields\Types\Contracts\FieldCodec;
+use FlexCMS\CustomFields\Types\Data\FieldValue;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Internal;
 
 #[Internal]

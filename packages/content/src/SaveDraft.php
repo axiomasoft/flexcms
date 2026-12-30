@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
@@ -25,6 +23,8 @@ use FlexCMS\Content\Editing\SharedSections;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Render\Data\BlockRegistry;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Guarantees:
  * - Authorization & scope verified before AND inside transaction after shared role/user locks.
- * - Runs inside CoreX WorkScopeRunner so corex_scope_tickets never leak.
+ * - Runs inside CoreX WorkScopeRunner so scp_tickets never leak.
  * - Exact replay of the latest operation_key (same author + same input_hash) returns the existing version
  *   BEFORE expectedVersion comparison, preventing duplicate blocks on network retry.
  * - Different payload under the same operation_key fails with 409 idempotency_conflict.

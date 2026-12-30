@@ -1,5 +1,5 @@
 {
-    "name": "azguard/audit",
+    "name": "axiomasoft/azguard-audit",
     "description": "Transactional change journal and retention pruning for AzGuard panels",
     "type": "library",
     "license": "MIT",
@@ -19,10 +19,10 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "azguard/core": "^2.0",
-        "packman/core": "^0.1",
-        "packman/plugins": "^0.1.1",
-        "packman/schema": "^0.1",
+        "axiomasoft/azguard": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-plugins": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1",
         "illuminate/console": "^13.0",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",

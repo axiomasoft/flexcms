@@ -6,11 +6,11 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
-use CoreX\Context\ExecutionContext;
-use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Panels\Enums\AdminNavGroup;
 use Livewire\Attributes\Locked;
 use UnitEnum;
 

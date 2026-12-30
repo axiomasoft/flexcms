@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "chatom/core",
+    "package": "axiomasoft/chatom",
     "symbols": {
         "Chatom\\Actors\\Contracts\\Actor": {
             "kind": "interface",

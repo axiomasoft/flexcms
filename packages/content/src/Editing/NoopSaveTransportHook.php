@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\SaveTransportHook;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 final class NoopSaveTransportHook implements SaveTransportHook
 {

@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace FlexCMS\Operations\Invocation\Internal;
 
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Authorization\Contracts\OperationAuthorizer;
-use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
-use CoreX\Operations\Errors\Enums\OperationsErrorCode;
-use CoreX\Operations\Errors\Exceptions\ApiError;
-use CoreX\Operations\Invocation\Contracts\ContextResolver;
-use CoreX\Operations\Invocation\Contracts\EffectiveCapabilities;
-use CoreX\Operations\Invocation\Laravel\InvocationMetadataFactory;
-use CoreX\Operations\Laravel\Support\ApiOptions;
-use CoreX\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
-use CoreX\Operations\Versioning\Data\ApiProfile;
-use CoreX\Operations\Versioning\Data\EffectiveCapability;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Authorization\Contracts\OperationAuthorizer;
+use FlexCMS\Operations\Authorization\Contracts\PrincipalResolver;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Invocation\Contracts\ContextResolver;
+use FlexCMS\Operations\Invocation\Contracts\EffectiveCapabilities;
+use FlexCMS\Operations\Invocation\Laravel\InvocationMetadataFactory;
+use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use FlexCMS\Operations\Versioning\Contracts\ApiProfiles as ApiProfileFactory;
+use FlexCMS\Operations\Versioning\Data\ApiProfile;
+use FlexCMS\Operations\Versioning\Data\EffectiveCapability;
 use Illuminate\Http\Request;
 use Packman\Attributes\Internal;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Currency\Data;
+namespace FlexCMS\Intl\Currency\Data;
 
-use CoreX\Data\Data\JsonDocument;
+use FlexCMS\Foundation\Data\Data\JsonDocument;
 use Packman\Attributes\Api;
 
 #[Api(since: '1.0')]

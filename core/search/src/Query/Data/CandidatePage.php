@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Data;
+namespace FlexCMS\Search\Query\Data;
 
-use CoreX\Search\Projection\Data\ProjectionInput;
+use FlexCMS\Search\Projection\Data\ProjectionInput;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

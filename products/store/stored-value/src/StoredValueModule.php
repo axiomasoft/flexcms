@@ -15,6 +15,6 @@ final class StoredValueModule extends ModuleDefinition
     {
         return ModuleManifest::make(self::NAME)
             ->title('Store Stored Value')
-            ->description('Optional gift cards and store credit addon over commerz/stored-value');
+            ->description('Optional gift cards and store credit addon over axiomasoft/commerz-stored-value');
     }
 }

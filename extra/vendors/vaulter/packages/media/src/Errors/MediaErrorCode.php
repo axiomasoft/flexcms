@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Canonical Packman error codes owned by `vaulter/media`.
+ * Canonical Packman error codes owned by `axiomasoft/vaulter-media`.
  */
 #[Api(since: '1.0')]
 enum MediaErrorCode: string implements ErrorCode

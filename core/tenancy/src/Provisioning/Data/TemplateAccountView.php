@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Data;
+namespace FlexCMS\Tenancy\Provisioning\Data;
 
 use Packman\Attributes\Api;
 

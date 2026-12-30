@@ -22,7 +22,7 @@ use Packman\Plugins\Contracts\Contributions\Contributions;
 use Throwable;
 
 /**
- * Verifies `commerz/promotions` configuration, rule contributions, and promotion quote stages.
+ * Verifies `axiomasoft/commerz-promotions` configuration, rule contributions, and promotion quote stages.
  */
 #[Api(since: '0.1')]
 final readonly class PromotionsDoctorCheck implements DoctorCheck

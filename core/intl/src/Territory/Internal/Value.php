@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Internal;
+namespace FlexCMS\Intl\Territory\Internal;
 
 use Packman\Attributes\Internal;
 use RuntimeException;

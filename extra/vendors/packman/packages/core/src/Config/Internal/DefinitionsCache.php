@@ -29,7 +29,7 @@ final readonly class DefinitionsCache
         private string $path,
         private DefinitionsCodec $codec = new DefinitionsCodec,
         private string $tempPrefix = 'packman',
-        private array $packagePrefixes = ['packman/'],
+        private array $packagePrefixes = ['axiomasoft/packman'],
     ) {}
 
     public function path(): string
@@ -64,7 +64,7 @@ final readonly class DefinitionsCache
         CompileContext $context,
         array $schemaInputs = [],
         mixed $plugins = null,
-        array $packagePrefixes = ['packman/'],
+        array $packagePrefixes = ['axiomasoft/packman'],
     ): string {
         sort($sectionClasses);
 
@@ -258,7 +258,7 @@ final readonly class DefinitionsCache
      * @param  list<string>  $packagePrefixes
      * @return array<string, string>
      */
-    public static function codeVersions(array $packagePrefixes = ['packman/']): array
+    public static function codeVersions(array $packagePrefixes = ['axiomasoft/packman']): array
     {
         if (! class_exists(InstalledVersions::class)) {
             return [];

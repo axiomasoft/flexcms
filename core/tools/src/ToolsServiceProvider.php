@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools;
+namespace FlexCMS\Tools;
 
-use CoreX\Tools\Contracts\ToolCatalogue;
-use CoreX\Tools\Contracts\ToolExecutionGuard;
-use CoreX\Tools\Contracts\ToolInvoker;
-use CoreX\Tools\Contracts\ToolPolicy;
-use CoreX\Tools\Contracts\ToolSchemaValidator;
-use CoreX\Tools\Errors\Internal\PackageProblemDefinitions;
-use CoreX\Tools\Internal\CompiledToolCatalogue;
-use CoreX\Tools\Internal\DenyToolPolicy;
-use CoreX\Tools\Internal\GuardedToolInvoker;
-use CoreX\Tools\Internal\ReadOnlyToolExecutionGuard;
-use CoreX\Tools\Internal\ToolSchemaSupervisor;
-use CoreX\Tools\Internal\ToolSectionCompiler;
+use FlexCMS\Tools\Contracts\ToolCatalogue;
+use FlexCMS\Tools\Contracts\ToolExecutionGuard;
+use FlexCMS\Tools\Contracts\ToolInvoker;
+use FlexCMS\Tools\Contracts\ToolPolicy;
+use FlexCMS\Tools\Contracts\ToolSchemaValidator;
+use FlexCMS\Tools\Errors\Internal\PackageProblemDefinitions;
+use FlexCMS\Tools\Internal\CompiledToolCatalogue;
+use FlexCMS\Tools\Internal\DenyToolPolicy;
+use FlexCMS\Tools\Internal\GuardedToolInvoker;
+use FlexCMS\Tools\Internal\ReadOnlyToolExecutionGuard;
+use FlexCMS\Tools\Internal\ToolSchemaSupervisor;
+use FlexCMS\Tools\Internal\ToolSectionCompiler;
 use Illuminate\Support\ServiceProvider;
 use Override;
 use Packman\Attributes\Spi;

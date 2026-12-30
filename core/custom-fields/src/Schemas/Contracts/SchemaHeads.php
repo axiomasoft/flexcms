@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Contracts;
+namespace FlexCMS\CustomFields\Schemas\Contracts;
 
-use CoreX\CustomFields\Schemas\Data\LockedFieldMapping;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
+use FlexCMS\CustomFields\Schemas\Data\LockedFieldMapping;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
 use Illuminate\Database\ConnectionInterface;
 use Packman\Attributes\Internal;
 

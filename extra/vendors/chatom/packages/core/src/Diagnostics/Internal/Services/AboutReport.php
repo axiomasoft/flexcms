@@ -22,7 +22,7 @@ final readonly class AboutReport
         $packages = [];
 
         foreach (InstalledVersions::getInstalledPackages() as $name) {
-            if (str_starts_with($name, 'chatom/')) {
+            if ($name === 'axiomasoft/chatom' || str_starts_with($name, 'axiomasoft/chatom-')) {
                 $packages[$name] = InstalledVersions::getPrettyVersion($name) ?? 'unknown';
             }
         }
@@ -35,7 +35,7 @@ final readonly class AboutReport
         $cachePath = $this->loader->cache()->path();
 
         return [
-            'version' => $packages['chatom/core'] ?? 'unknown',
+            'version' => $packages['axiomasoft/chatom'] ?? 'unknown',
             'packages' => $packages,
             'plugins' => $this->definitions->plugins->order,
             'disabled' => $this->definitions->plugins->disabled,

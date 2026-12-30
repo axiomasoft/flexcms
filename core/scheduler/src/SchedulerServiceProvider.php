@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler;
+namespace FlexCMS\Scheduler;
 
-use CoreX\Scheduler\Internal\Commands\SweepWakeups;
-use CoreX\Scheduler\Laravel\WakeupBindingsRegistrar;
+use FlexCMS\Scheduler\Internal\Commands\SweepWakeups;
+use FlexCMS\Scheduler\Laravel\WakeupBindingsRegistrar;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\ServiceProvider;

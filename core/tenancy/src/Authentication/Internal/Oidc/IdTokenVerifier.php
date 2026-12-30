@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Internal\Oidc;
+namespace FlexCMS\Tenancy\Authentication\Internal\Oidc;
 
-use CoreX\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Firebase\JWT\JWT;
+use FlexCMS\Tenancy\Authentication\Exceptions\OidcAuthenticationException;
 use Packman\Attributes\Internal;
 use Throwable;
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Delivery;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Site\Contracts\SiteDirectory;
 use FlexCMS\Site\Models\Site;
 use Tenant\Enums\IsolationMode;

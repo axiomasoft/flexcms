@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Access\Enums\PrincipalKind;
-use CoreX\Tools\Exceptions\AiActionForbiddenException;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
 
 /**
  * Hard server-side stop-list for PrincipalKind::AiAgent (K05).

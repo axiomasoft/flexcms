@@ -1,91 +1,6 @@
 {
     "schema_version": 2,
-    "description": "Flat read-only upstream vendors and CoreX provenance manifest for FlexCMS monorepo (zero Packagist/CI tokens required).",
-    "rewrite": {
-        "packages": {
-            "axiomasoft/commerz": "commerz/core",
-            "axiomasoft/commerz-core": "commerz/core",
-            "axiomasoft/commerz-catalog": "commerz/catalog",
-            "axiomasoft/commerz-pricing": "commerz/pricing",
-            "axiomasoft/commerz-inventory": "commerz/inventory",
-            "axiomasoft/commerz-shipping": "commerz/shipping",
-            "axiomasoft/commerz-sales": "commerz/sales",
-            "axiomasoft/commerz-full": "commerz/full",
-            "axiomasoft/commerz-promotions": "commerz/promotions",
-            "axiomasoft/commerz-b2b": "commerz/b2b",
-            "axiomasoft/commerz-subscriptions": "commerz/subscriptions",
-            "axiomasoft/commerz-stored-value": "commerz/stored-value",
-            "axiomasoft/commerz-testkit": "commerz/testkit",
-            "axiomasoft/packman": "packman/core",
-            "axiomasoft/packman-core": "packman/core",
-            "axiomasoft/packman-schema": "packman/schema",
-            "axiomasoft/packman-modules": "packman/modules",
-            "axiomasoft/packman-panels": "packman/panels",
-            "axiomasoft/packman-plugins": "packman/plugins",
-            "axiomasoft/packman-filament": "packman/filament",
-            "axiomasoft/packman-devtools": "packman/devtools",
-            "axiomasoft/packman-testkit": "packman/testkit",
-            "axiomasoft/corex": "corex/core",
-            "axiomasoft/corex-access": "corex/access",
-            "axiomasoft/corex-chat": "corex/chat",
-            "axiomasoft/corex-media": "corex/media",
-            "axiomasoft/corex-panels": "corex/panels",
-            "axiomasoft/azguard": "azguard/core",
-            "axiomasoft/azguard-filament": "azguard/filament",
-            "axiomasoft/chatom": "chatom/core",
-            "axiomasoft/vaulter": "vaulter/core",
-            "axiomasoft/vaulter-core": "vaulter/core",
-            "axiomasoft/vaulter-media": "vaulter/media",
-            "axiomasoft/vaulter-drive": "vaulter/drive",
-            "axiomasoft/vaulter-documents": "vaulter/documents",
-            "axiomasoft/vaulter-filament": "vaulter/filament",
-            "axiomasoft/tenant": "tenant/core",
-            "axiomasoft/tenant-laravel": "tenant/laravel",
-            "axiomasoft/azguard-core": "azguard/core",
-            "axiomasoft/azguard-audit": "azguard/audit",
-            "axiomasoft/azguard-scopes": "azguard/scopes",
-            "axiomasoft/azguard-devtools": "azguard/devtools",
-            "axioma-studio/azguard-core": "azguard/core",
-            "axioma-studio/azguard-filament": "azguard/filament",
-            "axiomasoft/chatom-core": "chatom/core",
-            "axiomasoft/chatom-attachments": "chatom/attachments",
-            "axiomasoft/chatom-forum": "chatom/forum",
-            "axiomasoft/chatom-poll": "chatom/poll",
-            "axiomasoft/chatom-voice-message": "chatom/voice-message",
-            "axiomasoft/chatom-webhooks": "chatom/webhooks",
-            "axiomasoft/chatom-testkit": "chatom/testkit",
-            "axioma-studio/vaulter-core": "vaulter/core",
-            "axioma-studio/vaulter-media": "vaulter/media",
-            "axiomasoft/tenant-core": "tenant/core",
-            "axiomasoft/tenant-postgres": "tenant/postgres",
-            "axiomasoft/tenant-panels": "tenant/panels",
-            "axiomasoft/corex-custom-fields": "corex/custom-fields",
-            "axiomasoft/corex-import-export": "corex/import-export",
-            "axiomasoft/corex-intl": "corex/intl",
-            "axiomasoft/corex-notifications": "corex/notifications",
-            "axiomasoft/corex-operations": "corex/operations",
-            "axiomasoft/corex-recurrence": "corex/recurrence",
-            "axiomasoft/corex-recurring-tasks": "corex/recurring-tasks",
-            "axiomasoft/corex-scheduler": "corex/scheduler",
-            "axiomasoft/corex-search": "corex/search",
-            "axiomasoft/corex-search-custom-fields": "corex/search-custom-fields",
-            "axiomasoft/corex-search-intl": "corex/search-intl",
-            "axiomasoft/corex-search-meilisearch": "corex/search-meilisearch",
-            "axiomasoft/corex-tasks": "corex/tasks",
-            "axiomasoft/corex-tasks-workflow": "corex/tasks-workflow",
-            "axiomasoft/corex-tenancy": "corex/tenancy",
-            "axiomasoft/corex-tools": "corex/tools",
-            "axiomasoft/corex-webhooks": "corex/webhooks",
-            "axiomasoft/corex-workflow": "corex/workflow"
-        },
-        "plugin_ids": {
-            "axiomasoft.azguard-filament": "azguard.filament",
-            "axiomasoft.azguard-devtools": "azguard.devtools",
-            "axiomasoft.azguard-scopes": "azguard.scopes",
-            "axiomasoft.azguard-audit": "azguard.audit",
-            "axiomasoft.azguard": "azguard.core"
-        }
-    },
+    "description": "Flat read-only upstream vendors and FlexCMS platform provenance manifest (zero Packagist/CI tokens required).",
     "vendors": {
         "packman": {
             "url": "https://github.com/axiomasoft/packman.git",
@@ -94,24 +9,24 @@
             "license": "MIT",
             "subdir": "packages",
             "packages": {
-                "core": "packman/core",
-                "schema": "packman/schema",
-                "modules": "packman/modules",
-                "panels": "packman/panels",
-                "plugins": "packman/plugins",
-                "filament": "packman/filament",
-                "devtools": "packman/devtools",
-                "testkit": "packman/testkit"
+                "core": "axiomasoft/packman",
+                "schema": "axiomasoft/packman-schema",
+                "modules": "axiomasoft/packman-modules",
+                "panels": "axiomasoft/packman-panels",
+                "plugins": "axiomasoft/packman-plugins",
+                "filament": "axiomasoft/packman-filament",
+                "devtools": "axiomasoft/packman-devtools",
+                "testkit": "axiomasoft/packman-testkit"
             },
             "digests": {
-                "packman/core": "e007161ee5a8d6615575f8a754ac783347cc34237bfae57b1c375333f4032abc",
-                "packman/devtools": "3fe91b122a8a7b4f09ab03e99f7457b09b89766767317e7e27de37de26d27a0e",
-                "packman/filament": "f16f99aeb3ce492c4d71418e20c621df0f18c3adac112527befc2619c7208832",
-                "packman/modules": "c2dc4b5c36272d1a88b4a34735fe059ac13f3e75a6ffbb5b12fad5b195baeda2",
-                "packman/panels": "4beca72cc05ef7dba73b05fe870ae16b6cf18e13e03a419cfe9504866dbf6875",
-                "packman/plugins": "de4d18cc56d8b9cb271e4372b64d39a1cf7054f315b3d8c7bf4ed88f4ac247f0",
-                "packman/schema": "3ac51528264b7bab1a7f0d192bc20e237ede3549f4ce73338b55dbbe5b8d3822",
-                "packman/testkit": "8d6a6ebbb8c3c69c65893aeadc6809a36cbe5acce659fb307476548cdc79b891"
+                "axiomasoft/packman": "25d097ec62b55e8f0a1b4b150f59a1554af1de27d715fdb8ef9191962e42d947",
+                "axiomasoft/packman-devtools": "88cd607c88d009bbf8382fed84a8710d8c1b70825b3bdb2147f5c58da6968322",
+                "axiomasoft/packman-filament": "7633de734f39afe2756b7dd5c170a9e6866ba7f17eb16f32df3775e43e20f488",
+                "axiomasoft/packman-modules": "ed82279dcc9be20c574eaad52c482b9d18c29cbfcfd47e6f2fd18ab9b0064f22",
+                "axiomasoft/packman-panels": "790dcb8a8f54f6f3192d06adacf7d830454da69191b12b89667ff99eb826662c",
+                "axiomasoft/packman-plugins": "a9878bc170d4cce0a7157ee16db206c9eb8fff8413838d8dcfeffe3c65a2f412",
+                "axiomasoft/packman-schema": "5b4e519f059f57ae567cf73275620a447ef0ed68ca015ee0342a22ff3864e5fe",
+                "axiomasoft/packman-testkit": "ffa1e2a8a5f205fa4e63e526351b15f2c9aac2db9ca413e7e20ba9fa424999cf"
             }
         },
         "azguard": {
@@ -121,16 +36,16 @@
             "license": "MIT",
             "subdir": "packages",
             "packages": {
-                "core": "azguard/core",
-                "filament": "azguard/filament",
-                "audit": "azguard/audit",
-                "scopes": "azguard/scopes"
+                "core": "axiomasoft/azguard",
+                "filament": "axiomasoft/azguard-filament",
+                "audit": "axiomasoft/azguard-audit",
+                "scopes": "axiomasoft/azguard-scopes"
             },
             "digests": {
-                "azguard/audit": "efb1c3a0672e0b43b0973d0396712c106e0911acc45569778c0be99e774707de",
-                "azguard/core": "4557e9d3906a58c0fa0e88db622554a38e23f1bf208e96bc53dfe42ef15d843f",
-                "azguard/filament": "7a5fe6f3a1f495c08ce00007b9fd47a0e665c13a2bdc0f4e73aa1b3aab0d7ad7",
-                "azguard/scopes": "931ed1406f6cd0a864ae2f53b0ea6e0eda30f3ad9d59dc579d8a23bb5cf3c8de"
+                "axiomasoft/azguard": "8bec782e874734560414fa29bcd4ba9d8899b5899027b25168b0e0ff9c972e3c",
+                "axiomasoft/azguard-audit": "598b286441e71d913419444c7a78bbe8dcf0a090cca81a362d310a125aea7ebd",
+                "axiomasoft/azguard-filament": "91b7fd285ff16d441a32221355f39bf98bcaba1a6c074be558e14725702150ea",
+                "axiomasoft/azguard-scopes": "98ff2df60ea639c7331a55a819001a75ec098ebef279e00641ceb71b3252284d"
             }
         },
         "chatom": {
@@ -140,22 +55,22 @@
             "license": "MIT",
             "subdir": "packages",
             "packages": {
-                "core": "chatom/core",
-                "attachments": "chatom/attachments",
-                "forum": "chatom/forum",
-                "poll": "chatom/poll",
-                "voice-message": "chatom/voice-message",
-                "webhooks": "chatom/webhooks",
-                "testkit": "chatom/testkit"
+                "core": "axiomasoft/chatom",
+                "attachments": "axiomasoft/chatom-attachments",
+                "forum": "axiomasoft/chatom-forum",
+                "poll": "axiomasoft/chatom-poll",
+                "voice-message": "axiomasoft/chatom-voice-message",
+                "webhooks": "axiomasoft/chatom-webhooks",
+                "testkit": "axiomasoft/chatom-testkit"
             },
             "digests": {
-                "chatom/attachments": "7a1a54cb5c3d320bdee0ad2d1e32735832636a0f9341aa94a8008b6824b4b091",
-                "chatom/core": "97c8e6ba961fc36c3a9e0998f250d7575fff38ee8f7bec6c48e99e1f05ee14b3",
-                "chatom/forum": "17eb0784b26d94304dcbc791cfa218ba83bcbe9e83b6169bdc0e7bf66a6d234f",
-                "chatom/poll": "c6bec11037713fae2b0b207bed586bf9599992f396083aadf2fdd8a57c2a7465",
-                "chatom/testkit": "b3f6b6c175c51f331f49f7903ed22afd839dd40cd30a8945c8bd86cfac05823c",
-                "chatom/voice-message": "f9103e4f079355a9f6a00e4f45424f620a3bb7bf1c16c6d187dfef3f02aef352",
-                "chatom/webhooks": "88a10b67778875de03b9b453491378600df8d34db44a641bfff3c0a53bfaeddf"
+                "axiomasoft/chatom": "0806fd9ea10e3aa54d2ec75ef5fc6d01f773280e59a62e3bc0bcf7ea27da99f4",
+                "axiomasoft/chatom-attachments": "64b3781512aa2449fbcfdbe44684c4ee250f7c0fe0abe059dae782fa72f37bca",
+                "axiomasoft/chatom-forum": "2015f6e66e5d1d374bf37cd2c8a047e934f572472981c9a28bdd3bcfef9ea76d",
+                "axiomasoft/chatom-poll": "6ca87a779bc4e342f856f11880bffa7ea15365104016c5698ea4eabb1ba3fef0",
+                "axiomasoft/chatom-testkit": "a862a9fec0d41dae9e6bfecfacd69762f3892ffaf2f447d51d9a41d3c59ae53d",
+                "axiomasoft/chatom-voice-message": "57fdbf1b20de48158d4337796e00464b21d061e1675fad36bf344dbc09dc555b",
+                "axiomasoft/chatom-webhooks": "68e388acc227637621db13935b718e9265d0df5ceb6e62ae136389d19612342c"
             }
         },
         "vaulter": {
@@ -165,12 +80,12 @@
             "license": "MIT",
             "subdir": "packages",
             "packages": {
-                "core": "vaulter/core",
-                "media": "vaulter/media"
+                "core": "axiomasoft/vaulter-core",
+                "media": "axiomasoft/vaulter-media"
             },
             "digests": {
-                "vaulter/core": "900d31d8e34d92ccac3dd0467477bde30a7dd6d853eb2ca9f04fb4e7ce93f8af",
-                "vaulter/media": "1dd158a34244d40c0e683ce6a73a69c0a89ab0ba526aadbc7af38240c9c5359b"
+                "axiomasoft/vaulter-core": "4e2e88d7793d6e9513da61b0e9dd076ff16175ff65a7860fbb0ee882aa713004",
+                "axiomasoft/vaulter-media": "779193f46b1c05a42e4b9e8fbd686d715064671b93b301e61d5117bb67857111"
             }
         },
         "tenant": {
@@ -180,16 +95,16 @@
             "license": "MIT",
             "subdir": "php",
             "packages": {
-                "core": "tenant/core",
-                "laravel": "tenant/laravel",
-                "postgres": "tenant/postgres",
-                "panels": "tenant/panels"
+                "core": "axiomasoft/tenant",
+                "laravel": "axiomasoft/tenant-laravel",
+                "postgres": "axiomasoft/tenant-postgres",
+                "panels": "axiomasoft/tenant-panels"
             },
             "digests": {
-                "tenant/core": "29218b826a4bac36d4c06352d0b257b6069603dbd477a759c41817f8ca9da4ea",
-                "tenant/laravel": "6934dd5f4137dc12cb5a160ec2778e66dc2d167f3cfb2dcf7d827199b04c9a18",
-                "tenant/panels": "ea70b48be8fb8998508277bca37a5b86c86b7b0ba45d59940aaf6c2dec2e5326",
-                "tenant/postgres": "dd1644abd9a3f4e4014b4950e6a2ab1204dbbd99f0cfcf40cf47c1a757ae9161"
+                "axiomasoft/tenant": "3465c96387af3a07e9be37788823b6940d2ef898a78aae01adf0ad56da5d89ae",
+                "axiomasoft/tenant-laravel": "e0307d86a88ce3467691c31a40e927a262ee2e1e833c0556a4ea6da27ebeb356",
+                "axiomasoft/tenant-panels": "1b55dc373549ef9f9434151306b8e02db4fe1cc81f0346d9d80f90e334078008",
+                "axiomasoft/tenant-postgres": "cb324a7c62c7576f28a2992c5df220c956df7b8ad9fbba5a4caad45f16b5d497"
             }
         },
         "commerz": {
@@ -199,30 +114,30 @@
             "license": "MIT",
             "subdir": "packages",
             "packages": {
-                "core": "commerz/core",
-                "catalog": "commerz/catalog",
-                "pricing": "commerz/pricing",
-                "inventory": "commerz/inventory",
-                "shipping": "commerz/shipping",
-                "sales": "commerz/sales",
-                "full": "commerz/full",
-                "promotions": "commerz/promotions",
-                "b2b": "commerz/b2b",
-                "subscriptions": "commerz/subscriptions",
-                "stored-value": "commerz/stored-value"
+                "core": "axiomasoft/commerz",
+                "catalog": "axiomasoft/commerz-catalog",
+                "pricing": "axiomasoft/commerz-pricing",
+                "inventory": "axiomasoft/commerz-inventory",
+                "shipping": "axiomasoft/commerz-shipping",
+                "sales": "axiomasoft/commerz-sales",
+                "full": "axiomasoft/commerz-full",
+                "promotions": "axiomasoft/commerz-promotions",
+                "b2b": "axiomasoft/commerz-b2b",
+                "subscriptions": "axiomasoft/commerz-subscriptions",
+                "stored-value": "axiomasoft/commerz-stored-value"
             },
             "digests": {
-                "commerz/b2b": "3733ea58d9275e6956ddbe053a866c86d1916b5c2302efcf0d453e7903ecf21a",
-                "commerz/catalog": "cc4e010f2096da7c74210c67d5e8319ec9f2114dd1d77bee32c13962fa42135c",
-                "commerz/core": "6ec53a4c6c8e8c0bd144c495a88f945aa7ee75127a0cd470b7c1a9949fad9344",
-                "commerz/full": "2cce9cdc1b2a229710e651c397b1ffa18f65a7cd777183ae9cd6181020029ead",
-                "commerz/inventory": "72cb84cf088b1dd0f5cdb9881f5e9ab1f8aeb4e9a22538a9a4eb20497a17737a",
-                "commerz/pricing": "a1e036e7828acf2aae72f1dbaf2a992b4d1ad0842106cc823b47ed579710a185",
-                "commerz/promotions": "0d5d4df6d30a8786386b75abb9ac52b616e03fae39a874bf586a449eabbc27de",
-                "commerz/sales": "bad66264749ae734c4f3a31f64e549159579da9662bc7e8a538be508600f481a",
-                "commerz/shipping": "cc911cc08306bac72b4f7fd523cb9029e78f410f591e19c4d445b61e0d594168",
-                "commerz/stored-value": "938ab6ed4fdb216ade96bed925f02df89333ad8b3be6ef7fc08781ab468ce3f9",
-                "commerz/subscriptions": "75a1bcb1cf361caa383f762d60f555b47a1a6a37ab7451bc287c1a957fd281d6"
+                "axiomasoft/commerz": "094908a259361a496565f29af745a7f730ff13b5364b87328be907110a7068d5",
+                "axiomasoft/commerz-b2b": "dab5959661af205e4236eb582ea75931d4829c60321c6fd75c2925ab6d230aeb",
+                "axiomasoft/commerz-catalog": "ce77bb836a03d0f2c3693a4d965f88cac26b15e4076ef580ff0bf3e1f9034605",
+                "axiomasoft/commerz-full": "d89fbfb03eb1f5de552c5e3be1a82696a464e15381dea777e2d5ec0cd4299671",
+                "axiomasoft/commerz-inventory": "80b07f5e212d2f72b73728c6d72628a1105fdea87c21a3cb7eacaa21d39973fe",
+                "axiomasoft/commerz-pricing": "2f8519c7dc9f6a7fab236f500f94830db8b035f9194204bd32b37ec47a29cb09",
+                "axiomasoft/commerz-promotions": "15d87dbc3f26b61ea922abcdaf9e70e3f6207655e50252fbafb8ef676d84be16",
+                "axiomasoft/commerz-sales": "bb3bd51c0a37f276c1158e34e83f597e310c1dfa55283d2498f082e0a56e3ff2",
+                "axiomasoft/commerz-shipping": "d42f56ce041896f5e188b731d4da98591235e014a2134560d74eeed8bde55ed7",
+                "axiomasoft/commerz-stored-value": "948b65c879d8e929458a75384b921f305e7cd0cbd97b2014e9db8feeb8a65876",
+                "axiomasoft/commerz-subscriptions": "393369316dc0415b6794b918590c11fd4508d2a6140cf91333457bcb118191fb"
             }
         },
         "themeply": {
@@ -236,15 +151,15 @@
         }
     },
     "sources": {
-        "corex": {
+        "platform": {
             "url": "https://github.com/axiomasoft/corex.git",
             "ref": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
             "commit": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
             "absorbed_into": "core/",
             "packages": [
-                "core",
+                "foundation",
                 "access",
-                "media",
+                "dam",
                 "custom-fields",
                 "intl",
                 "search",

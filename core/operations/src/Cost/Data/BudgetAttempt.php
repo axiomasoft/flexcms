@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Cost\Data;
+namespace FlexCMS\Operations\Cost\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Exceptions;
+namespace FlexCMS\Schema\Exceptions;
 
 final class SchemaLockTimeoutException extends SchemaException {}

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Enums;
+namespace FlexCMS\Search\Index\Enums;
 
 use Packman\Attributes\Api;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel\Support;
+namespace FlexCMS\Tenancy\Laravel\Support;
 
-use CoreX\Tenancy\Impersonation\Enums\ImpersonationProfile;
+use FlexCMS\Tenancy\Impersonation\Enums\ImpersonationProfile;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Data\SecretRef;
@@ -61,7 +61,7 @@ final readonly class TenancyOptions
         $centralConnection = self::nonEmpty(violations: $violations, path: 'central_connection', value: $config['central_connection'] ?? 'pgsql');
 
         if (($config['bootstrappers'] ?? []) !== []) {
-            $violations->add(path: 'corex-tenancy.bootstrappers', message: 'is no longer supported; compose facilities through tenant/laravel');
+            $violations->add(path: 'corex-tenancy.bootstrappers', message: 'is no longer supported; compose facilities through axiomasoft/tenant-laravel');
         }
 
         $storage = is_array($config['storage'] ?? null) ? $config['storage'] : [];

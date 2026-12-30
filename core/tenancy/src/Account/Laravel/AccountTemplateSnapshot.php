@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Account\Laravel;
+namespace FlexCMS\Tenancy\Account\Laravel;
 
-use CoreX\Context\Data\AccountRef;
-use CoreX\Tenancy\Account\Internal\Models\Account;
-use CoreX\Tenancy\Provisioning\Data\TemplateAccountView;
+use FlexCMS\Foundation\Context\Data\AccountRef;
+use FlexCMS\Tenancy\Account\Internal\Models\Account;
+use FlexCMS\Tenancy\Provisioning\Data\TemplateAccountView;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

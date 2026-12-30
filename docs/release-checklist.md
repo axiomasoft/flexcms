@@ -13,7 +13,7 @@ All verification commands run inside the pinned runtime `flexcms-t01:p1` (`PHP 8
 
 ## 2. Editions Isolation Matrix
 
-| Edition | `corex/tenancy` | `commerz/*` | `examples/*` | `dev` packages | Extra |
+| Edition | `flexcms/tenancy` | `commerz/*` | `examples/*` | `dev` packages | Extra |
 |---|:---:|:---:|:---:|:---:|---|
 | `editions/cms` | 0 | 0 | 0 | 0 | Base 12 `flexcms/*` packages |
 | `editions/store` | 0 | 6 base | 0 | 0 | Base + `flexstore/{store-core,cms-bridge}` |

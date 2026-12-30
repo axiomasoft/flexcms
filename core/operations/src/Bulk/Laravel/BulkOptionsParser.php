@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Bulk\Laravel;
+namespace FlexCMS\Operations\Bulk\Laravel;
 
-use CoreX\Operations\Bulk\Data\BulkOptions;
+use FlexCMS\Operations\Bulk\Data\BulkOptions;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Config\Laravel\ConfigurationValidator;

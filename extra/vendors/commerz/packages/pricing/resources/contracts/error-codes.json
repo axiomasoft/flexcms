@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "commerz/pricing",
+    "package": "axiomasoft/commerz-pricing",
     "codes": [
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "CurrencyMismatch",
             "code": "pricing.currency_mismatch",
@@ -14,7 +14,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "DuplicateCode",
             "code": "pricing.duplicate_code",
@@ -25,7 +25,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "DuplicateMember",
             "code": "pricing.duplicate_member",
@@ -36,7 +36,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "DuplicatePrice",
             "code": "pricing.duplicate_price",
@@ -47,7 +47,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidAmount",
             "code": "pricing.invalid_amount",
@@ -58,7 +58,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidBatch",
             "code": "pricing.invalid_batch",
@@ -69,7 +69,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidChannels",
             "code": "pricing.invalid_channels",
@@ -80,7 +80,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidCode",
             "code": "pricing.invalid_code",
@@ -91,7 +91,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidCompareAt",
             "code": "pricing.invalid_compare_at",
@@ -102,7 +102,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidCountries",
             "code": "pricing.invalid_countries",
@@ -113,7 +113,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidCurrencies",
             "code": "pricing.invalid_currencies",
@@ -124,7 +124,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidFormula",
             "code": "pricing.invalid_formula",
@@ -135,7 +135,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidGroup",
             "code": "pricing.invalid_group",
@@ -146,7 +146,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidMember",
             "code": "pricing.invalid_member",
@@ -157,7 +157,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidName",
             "code": "pricing.invalid_name",
@@ -168,7 +168,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidPriority",
             "code": "pricing.invalid_priority",
@@ -179,7 +179,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidQuantity",
             "code": "pricing.invalid_quantity",
@@ -190,7 +190,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidRate",
             "code": "pricing.invalid_rate",
@@ -201,7 +201,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidRoundingRule",
             "code": "pricing.invalid_rounding_rule",
@@ -212,7 +212,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxAmount",
             "code": "pricing.invalid_tax_amount",
@@ -223,7 +223,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxCode",
             "code": "pricing.invalid_tax_code",
@@ -234,7 +234,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxExemption",
             "code": "pricing.invalid_tax_exemption",
@@ -245,7 +245,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxItem",
             "code": "pricing.invalid_tax_item",
@@ -256,7 +256,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxRequest",
             "code": "pricing.invalid_tax_request",
@@ -267,7 +267,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidTaxResult",
             "code": "pricing.invalid_tax_result",
@@ -278,7 +278,7 @@
             "category": "unavailable"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidVatNumber",
             "code": "pricing.invalid_vat_number",
@@ -289,7 +289,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "InvalidWindow",
             "code": "pricing.invalid_window",
@@ -300,7 +300,7 @@
             "category": "validation"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "MarketArchived",
             "code": "pricing.market_archived",
@@ -311,7 +311,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "MarketCountryTaken",
             "code": "pricing.market_country_taken",
@@ -322,7 +322,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "MarketNotFound",
             "code": "pricing.market_not_found",
@@ -333,7 +333,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "PriceListArchived",
             "code": "pricing.price_list_archived",
@@ -344,7 +344,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "PriceListCycle",
             "code": "pricing.price_list_cycle",
@@ -355,7 +355,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "PriceListNotFound",
             "code": "pricing.price_list_not_found",
@@ -366,7 +366,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "PriceNotFound",
             "code": "pricing.price_not_found",
@@ -377,7 +377,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "PriceWindowOverlap",
             "code": "pricing.price_window_overlap",
@@ -388,7 +388,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "StagedPriceNotFound",
             "code": "pricing.staged_price_not_found",
@@ -399,7 +399,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "StagedPriceStateConflict",
             "code": "pricing.staged_price_state_conflict",
@@ -410,7 +410,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "TaxClassNotFound",
             "code": "pricing.tax_class_not_found",
@@ -421,7 +421,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "TaxRateNotFound",
             "code": "pricing.tax_rate_not_found",
@@ -432,7 +432,7 @@
             "category": "not_found"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "TaxRateOverlap",
             "code": "pricing.tax_rate_overlap",
@@ -443,7 +443,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "TaxZoneMemberTaken",
             "code": "pricing.tax_zone_member_taken",
@@ -454,7 +454,7 @@
             "category": "conflict"
         },
         {
-            "package": "commerz/pricing",
+            "package": "axiomasoft/commerz-pricing",
             "enum": "Commerz\\Pricing\\Errors\\Enums\\PricingErrorCode",
             "case": "TaxZoneNotFound",
             "code": "pricing.tax_zone_not_found",

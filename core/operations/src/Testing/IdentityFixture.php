@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Testing;
+namespace FlexCMS\Operations\Testing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Operations\Authorization\Contracts\PrincipalResolver;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Operations\Authorization\Contracts\PrincipalResolver;
 use Illuminate\Http\Request;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

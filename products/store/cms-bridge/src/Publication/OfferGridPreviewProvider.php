@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexStore\CmsBridge\Publication;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Documents\Placement;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexStore\Core\Queries\ListOffers;
 use stdClass;
 

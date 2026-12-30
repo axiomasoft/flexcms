@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Usage;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetUsageProvider;
-use CoreX\Media\Data\AssetUsage;
+use FlexCMS\Dam\Contracts\AssetUsageProvider;
+use FlexCMS\Dam\Data\AssetUsage;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 
 /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlexStore\Core\Contracts;
 
-use CoreX\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContext;
 
 /**
  * Optional route collision checker implemented by cms-bridge against published CMS routes.

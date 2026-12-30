@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\CustomFields\Schemas\Data;
+namespace FlexCMS\CustomFields\Schemas\Data;
 
 use Packman\Attributes\Api;
 

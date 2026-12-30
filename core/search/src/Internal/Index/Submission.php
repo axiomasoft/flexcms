@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
-use CoreX\Context\Data\ProviderEffectRef;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Search\Index\Data\IndexBatch;
-use CoreX\Search\Index\Data\IndexDocument;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Index\Enums\IndexAction;
-use CoreX\Search\Internal\Value;
-use CoreX\Search\Projection\Data\ProjectedValues;
+use FlexCMS\Foundation\Context\Data\ProviderEffectRef;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Search\Index\Data\IndexBatch;
+use FlexCMS\Search\Index\Data\IndexDocument;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Index\Enums\IndexAction;
+use FlexCMS\Search\Internal\Value;
+use FlexCMS\Search\Projection\Data\ProjectedValues;
 use LogicException;
 use Packman\Attributes\Internal;
 use stdClass;

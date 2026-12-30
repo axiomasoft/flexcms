@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Blueprints;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Blueprints\Compiler\SchemaSnapshot;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use Illuminate\Database\ConnectionInterface;
 use stdClass;
 

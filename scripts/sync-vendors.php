@@ -44,15 +44,6 @@ if (array_key_exists('verify', $opts)) {
     exit(verifyVendors($root, $manifest));
 }
 
-/** @var array<string, string> $packageMap */
-$packageMap = $manifest['rewrite']['packages'] ?? [];
-uksort($packageMap, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
-
-/** @var array<string, string> $pluginIdMap */
-$pluginIdMap = $manifest['rewrite']['plugin_ids'] ?? [];
-$sourceRewriteMap = array_merge($packageMap, $pluginIdMap);
-uksort($sourceRewriteMap, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
-
 $tmpBase = sys_get_temp_dir().'/flexcms-vendor-sync-'.getmypid().'-'.bin2hex(random_bytes(4));
 mkdir($tmpBase, 0700, true);
 
@@ -91,8 +82,7 @@ try {
             $pkgDst = $stage.'/'.$subdir.'/'.$dirName;
             mkdir($pkgDst, 0755, true);
             copyPackageRuntime($pkgSrc, $pkgDst, $license);
-            rewriteVendorComposer($pkgDst.'/composer.json', (string) $canonicalName, $packageMap);
-            rewriteVendorSource($pkgDst, $sourceRewriteMap);
+            sanitizeVendorComposer($pkgDst.'/composer.json', (string) $canonicalName);
             $digests[(string) $canonicalName] = computeTreeDigest($pkgDst);
         }
         copy($license, $stage.'/LICENSE');
@@ -132,8 +122,7 @@ try {
             $dst = $commerzStage.'/'.$commerzSpec['subdir'].'/'.$dirName;
             mkdir($dst, 0755, true);
             copyPackageRuntime($src, $dst, $commerzLicense);
-            rewriteVendorComposer($dst.'/composer.json', (string) $canonicalName, $packageMap);
-            rewriteVendorSource($dst, $sourceRewriteMap);
+            sanitizeVendorComposer($dst.'/composer.json', (string) $canonicalName);
             $commerzDigests[(string) $canonicalName] = computeTreeDigest($dst);
         }
         copy($commerzLicense, $commerzStage.'/LICENSE');
@@ -299,8 +288,8 @@ function checkPackage(string $dir, string $canonicalName, ?string $expectedDiges
         return;
     }
     $raw = (string) file_get_contents($dir.'/composer.json');
-    if (preg_match('/axiomasoft\/|axioma-studio\//i', $raw) === 1) {
-        $errors[] = "Forbidden vendor prefix in {$dir}/composer.json";
+    if (preg_match('/"(?:packman|azguard|vaulter|tenant|chatom|commerz)\/|axioma-studio\//i', $raw) === 1) {
+        $errors[] = "Forbidden legacy aliased vendor prefix in {$dir}/composer.json";
     }
     $data = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
     if (($data['name'] ?? null) !== $canonicalName) {
@@ -313,80 +302,20 @@ function checkPackage(string $dir, string $canonicalName, ?string $expectedDiges
     }
 }
 
-/** @param array<string, string> $packageMap */
-function rewriteVendorComposer(string $path, string $canonicalName, array $packageMap): void
+function sanitizeVendorComposer(string $path, string $canonicalName): void
 {
     /** @var array<string, mixed> $data */
     $data = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-    $data['name'] = $canonicalName;
+    if (($data['name'] ?? null) !== $canonicalName) {
+        throw new RuntimeException("Upstream package name mismatch in {$path}: expected {$canonicalName}, got ".json_encode($data['name'] ?? null));
+    }
     unset($data['repositories'], $data['scripts'], $data['require-dev'], $data['homepage'], $data['support']);
-
-    foreach (['require', 'suggest', 'conflict', 'provide', 'replace'] as $section) {
-        if (! isset($data[$section]) || ! is_array($data[$section])) {
-            continue;
-        }
-        $updated = [];
-        foreach ($data[$section] as $pkg => $val) {
-            $k = (string) $pkg;
-            if ($section === 'replace' && preg_match('/^(?:axiomasoft|axioma-studio)\//i', $k) === 1) {
-                continue;
-            }
-            $nk = $packageMap[$k] ?? $k;
-            if (is_string($val)) {
-                $val = strtr($val, $packageMap);
-            }
-            $updated[$nk] = $val;
-        }
-        if ($updated === []) {
-            unset($data[$section]);
-        } else {
-            $data[$section] = $updated;
-        }
-    }
-
-    if (isset($data['description']) && is_string($data['description'])) {
-        $data['description'] = strtr($data['description'], $packageMap);
-    }
     if (isset($data['extra']) && is_array($data['extra'])) {
-        array_walk_recursive($data['extra'], static function (mixed &$value) use ($packageMap): void {
-            if (is_string($value)) {
-                $value = strtr($value, $packageMap);
-            }
-        });
         unset($data['extra']['branch-alias']);
     }
 
     $data['license'] = 'MIT';
     file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
-}
-
-/** @param array<string, string> $packageMap */
-function rewriteVendorSource(string $pkgDir, array $packageMap): void
-{
-    foreach (['src', 'config', 'resources', 'database'] as $sub) {
-        $dir = $pkgDir.'/'.$sub;
-        if (! is_dir($dir)) {
-            continue;
-        }
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $file) {
-            if (! $file instanceof SplFileInfo || ! $file->isFile()) {
-                continue;
-            }
-            if (! in_array(strtolower($file->getExtension()), ['php', 'json', 'neon'], true)) {
-                continue;
-            }
-            $content = (string) file_get_contents($file->getPathname());
-            $original = $content;
-            $content = str_replace("str_starts_with(\$set->package, 'axiomasoft/commerz')", "str_starts_with(\$set->package, 'commerz/')", $content);
-            $content = strtr($content, $packageMap);
-            $content = (string) preg_replace('#(?<!github\.com/)axiomasoft/(?=[a-z0-9-]+)#i', '', $content);
-            $content = (string) preg_replace('#(?<!github\.com/)axioma-studio/(?=[a-z0-9-]+)#i', '', $content);
-            if ($content !== $original) {
-                file_put_contents($file->getPathname(), $content);
-            }
-        }
-    }
 }
 
 function copyPackageRuntime(string $src, string $dst, string $rootLicense): void

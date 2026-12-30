@@ -42,7 +42,7 @@ final readonly class ShippingMethodsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.shipping.shipping_methods',
-            owningModule: 'commerz/shipping',
+            owningModule: 'axiomasoft/commerz-shipping',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Shipping Methods',

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Versioning\Data;
+namespace FlexCMS\Operations\Versioning\Data;
 
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Validation\Laravel\JsonCanonical;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Validation\Laravel\JsonCanonical;
 use Packman\Attributes\Api;
 
 /** Immutable code projection. It has no register, replace, or freeze API. */

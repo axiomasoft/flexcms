@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "azguard/filament",
+    "package": "axiomasoft/azguard-filament",
     "symbols": {
         "AzGuard\\Filament\\Attributes\\ForFilament": {
             "kind": "class",

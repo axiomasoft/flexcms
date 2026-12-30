@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "vaulter/media",
+    "package": "axiomasoft/vaulter-media",
     "symbols": {
         "Vaulter\\Media\\Attachments\\DefaultMediaUrlResolver": {
             "kind": "class",

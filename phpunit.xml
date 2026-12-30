@@ -130,4 +130,7 @@
             <directory>products/*/*/database/migrations</directory>
         </exclude>
     </source>
+    <php>
+        <ini name="memory_limit" value="512M"/>
+    </php>
 </phpunit>

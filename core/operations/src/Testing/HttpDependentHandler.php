@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Testing;
+namespace FlexCMS\Operations\Testing;
 
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Operations\Invocation\Contracts\RequestContextProvider;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Operations\Invocation\Contracts\RequestContextProvider;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

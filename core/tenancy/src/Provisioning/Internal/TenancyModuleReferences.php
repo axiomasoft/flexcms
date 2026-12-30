@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Provisioning\Internal;
+namespace FlexCMS\Tenancy\Provisioning\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Exceptions\LifecycleBlocked;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 
@@ -23,7 +23,7 @@ final readonly class TenancyModuleReferences implements ModuleReferences
 
     public function owner(): string
     {
-        return 'corex/tenancy';
+        return 'flexcms/tenancy';
     }
 
     public function scan(ModuleRef $module, DataScope $scope, ?ReferenceCursor $after): ReferencePage

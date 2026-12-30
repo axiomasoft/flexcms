@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication;
 
-use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\MenuBody;
@@ -17,6 +16,7 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Editing\ResolveField;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Publication\Data\BeforeAfter;
 use FlexCMS\Publication\Data\ImpactReport;
 use FlexCMS\Publication\Exceptions\PublicationException;

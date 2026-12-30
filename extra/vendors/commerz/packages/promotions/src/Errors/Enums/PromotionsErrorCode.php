@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/promotions`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz-promotions`.
  */
 #[Api(since: '0.1')]
 enum PromotionsErrorCode: string implements ErrorCode

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Errors\Internal;
+namespace FlexCMS\Webhooks\Errors\Internal;
 
-use CoreX\Webhooks\Errors\Enums\WebhooksErrorCode;
+use FlexCMS\Webhooks\Errors\Enums\WebhooksErrorCode;
 use Packman\Attributes\Internal;
 use Packman\Errors\Contracts\ProblemDefinitionProvider;
 use Packman\Errors\Data\ProblemDefinition;

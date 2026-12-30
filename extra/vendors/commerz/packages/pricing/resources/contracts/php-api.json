@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/pricing",
+    "package": "axiomasoft/commerz-pricing",
     "symbols": {
         "Commerz\\Pricing\\Calculation\\Contracts\\TaxCalculator": {
             "kind": "interface",

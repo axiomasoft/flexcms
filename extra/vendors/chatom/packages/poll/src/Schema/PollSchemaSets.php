@@ -19,7 +19,7 @@ final readonly class PollSchemaSets implements SchemaSetProvider
     {
         return [
             new SchemaSet(
-                package: 'chatom/poll',
+                package: 'axiomasoft/chatom-poll',
                 name: 'poll',
                 scope: SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

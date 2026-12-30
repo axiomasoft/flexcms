@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Territory\Contracts;
+namespace FlexCMS\Intl\Territory\Contracts;
 
-use CoreX\Intl\Territory\Data\AddressQuery;
-use CoreX\Intl\Territory\Data\SuggestionLimits;
-use CoreX\Intl\Territory\Data\SuggestionResult;
+use FlexCMS\Intl\Territory\Data\AddressQuery;
+use FlexCMS\Intl\Territory\Data\SuggestionLimits;
+use FlexCMS\Intl\Territory\Data\SuggestionResult;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

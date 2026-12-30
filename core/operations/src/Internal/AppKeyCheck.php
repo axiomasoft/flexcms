@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Internal;
+namespace FlexCMS\Operations\Internal;
 
 use Override;
 use Packman\Attributes\Internal;

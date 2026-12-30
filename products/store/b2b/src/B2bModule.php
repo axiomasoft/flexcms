@@ -15,6 +15,6 @@ final class B2bModule extends ModuleDefinition
     {
         return ModuleManifest::make(self::NAME)
             ->title('Store B2B')
-            ->description('Optional B2B quotes and accounts addon over commerz/b2b');
+            ->description('Optional B2B quotes and accounts addon over axiomasoft/commerz-b2b');
     }
 }

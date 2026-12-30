@@ -15,6 +15,6 @@ final class PromotionsModule extends ModuleDefinition
     {
         return ModuleManifest::make(self::NAME)
             ->title('Store Promotions')
-            ->description('Optional promotions and coupons addon over commerz/promotions');
+            ->description('Optional promotions and coupons addon over axiomasoft/commerz-promotions');
     }
 }

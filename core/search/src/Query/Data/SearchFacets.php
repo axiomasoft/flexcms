@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Query\Data;
+namespace FlexCMS\Search\Query\Data;
 
-use CoreX\Search\Query\Enums\StatisticStatus;
+use FlexCMS\Search\Query\Enums\StatisticStatus;
 use Packman\Attributes\Api;
 
 #[Api(since: '2.0.0')]

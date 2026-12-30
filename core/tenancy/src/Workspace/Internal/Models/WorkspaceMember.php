@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Workspace\Internal\Models;
+namespace FlexCMS\Tenancy\Workspace\Internal\Models;
 
 use Carbon\CarbonImmutable;
-use CoreX\Tenancy\Identity\Laravel\UserRelations;
+use FlexCMS\Tenancy\Identity\Laravel\UserRelations;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +13,7 @@ use Packman\Attributes\Internal;
 
 /**
  * `wsp_workspace_members` — fast admission flag for the resolver (403
- * without an active row); roles are NOT stored here (corex/access owns
+ * without an active row); roles are NOT stored here (flexcms/access owns
  * aut_role_assignments). No soft deletes — the table carries no
  * `deleted_at`.
  *

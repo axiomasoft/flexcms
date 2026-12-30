@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\ProviderEffectLedger;
-use CoreX\Context\Contracts\ProviderEffectRecovery;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Exceptions\ScopeStale;
-use CoreX\Search\Index\Contracts\IndexLookupAccess;
-use CoreX\Search\Index\Data\IndexBatch;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectLedger;
+use FlexCMS\Foundation\Context\Contracts\ProviderEffectRecovery;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Exceptions\ScopeStale;
+use FlexCMS\Search\Index\Contracts\IndexLookupAccess;
+use FlexCMS\Search\Index\Data\IndexBatch;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 

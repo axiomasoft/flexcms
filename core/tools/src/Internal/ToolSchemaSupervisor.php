@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
 use Composer\Autoload\ClassLoader;
-use CoreX\Operations\Validation\Data\JsonObject;
-use CoreX\Operations\Validation\Data\JsonValue;
-use CoreX\Operations\Validation\Data\SchemaHandle;
-use CoreX\Operations\Validation\Data\SchemaValidation;
-use CoreX\Operations\Validation\Laravel\SchemaProfile;
-use CoreX\Tools\Contracts\ToolSchemaValidator;
-use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use FlexCMS\Operations\Validation\Data\JsonObject;
+use FlexCMS\Operations\Validation\Data\JsonValue;
+use FlexCMS\Operations\Validation\Data\SchemaHandle;
+use FlexCMS\Operations\Validation\Data\SchemaValidation;
+use FlexCMS\Operations\Validation\Laravel\SchemaProfile;
+use FlexCMS\Tools\Contracts\ToolSchemaValidator;
+use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
 use JsonException;
 use Override;
 use Packman\Attributes\Internal;

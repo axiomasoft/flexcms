@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexStore\Core;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Exceptions\SchemaPlanException;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 use Packman\Schema\Enums\SchemaLifecycle;
@@ -80,7 +80,7 @@ final class SchemaSets implements SchemaSetProvider
                 version: self::VERSION,
                 drivers: ['pgsql'],
                 lifecycle: SchemaLifecycle::Module,
-                prerequisiteSets: ['commerz/sales:commerz-sales'],
+                prerequisiteSets: ['axiomasoft/commerz-sales:commerz-sales'],
             ),
         ];
     }

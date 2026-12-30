@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Laravel;
+namespace FlexCMS\Tenancy\Laravel;
 
-use CoreX\Context\Contracts\IdentityPasswordRehasher;
-use CoreX\Context\Contracts\TenancyManager;
-use CoreX\Tenancy\Account\Contracts\AccountRead;
-use CoreX\Tenancy\Identity\Contracts\IdentitySyncer;
-use CoreX\Tenancy\Identity\Internal\DatabaseIdentitySyncer;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Foundation\Context\Contracts\IdentityPasswordRehasher;
+use FlexCMS\Foundation\Context\Contracts\TenancyManager;
+use FlexCMS\Tenancy\Account\Contracts\AccountRead;
+use FlexCMS\Tenancy\Identity\Contracts\IdentitySyncer;
+use FlexCMS\Tenancy\Identity\Internal\DatabaseIdentitySyncer;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;

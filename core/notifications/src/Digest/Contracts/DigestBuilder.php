@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Digest\Contracts;
+namespace FlexCMS\Notifications\Digest\Contracts;
 
-use CoreX\Notifications\Digest\Data\DigestRef;
-use CoreX\Notifications\Digest\Data\DigestWindow;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Notifications\Digest\Data\DigestRef;
+use FlexCMS\Notifications\Digest\Data\DigestWindow;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 

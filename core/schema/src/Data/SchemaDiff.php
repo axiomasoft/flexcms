@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Schema\Data;
+namespace FlexCMS\Schema\Data;
 
 /**
  * Read-only comparison result returned by CompareSchema::handle().

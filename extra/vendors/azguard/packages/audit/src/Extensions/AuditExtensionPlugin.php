@@ -31,9 +31,9 @@ final class AuditExtensionPlugin implements ExtensionPlugin, WithConfiguration, 
     public function manifest(): PluginManifest
     {
         return new PluginManifest(
-            id: 'azguard.audit',
+            id: 'axiomasoft.azguard-audit',
             version: '2.0.0',
-            optional: ['azguard.core'],
+            optional: ['axiomasoft.azguard'],
             resourceRoot: dirname(__DIR__, 2),
             databases: ['sqlite', 'pgsql', 'mysql', 'mariadb'],
         );

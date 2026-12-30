@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Editing;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Revocation\RevokeAsset;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\ImageUse;
 use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Exceptions\ContentException;
 use FlexCMS\Content\Filament\EditPage;
+use FlexCMS\Dam\Revocation\RevokeAsset;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Filament\MediaPicker;
 use Illuminate\Http\UploadedFile;
 

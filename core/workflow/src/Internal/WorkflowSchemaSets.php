@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Internal;
+namespace FlexCMS\Workflow\Internal;
 
 use Packman\Attributes\Internal;
 use Packman\Schema\Contracts\Migration\SchemaSetProvider;
@@ -19,7 +19,7 @@ final readonly class WorkflowSchemaSets implements SchemaSetProvider
         $root = dirname(__DIR__, 2).'/database/migrations';
 
         return [
-            new SchemaSet(package: 'corex/workflow', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2, drivers: ['pgsql', 'sqlite'], lifecycle: SchemaLifecycle::Module),
+            new SchemaSet(package: 'flexcms/workflow', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2, drivers: ['pgsql', 'sqlite'], lifecycle: SchemaLifecycle::Module),
         ];
     }
 }

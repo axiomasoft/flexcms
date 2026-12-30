@@ -2,37 +2,37 @@
 
 declare(strict_types=1);
 
-namespace CoreX\ImportExport\Internal;
+namespace FlexCMS\ImportExport\Internal;
 
-use CoreX\Data\Contracts\DataScopeAuthorizer;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\FieldSelection;
-use CoreX\Data\Data\RecordRef;
-use CoreX\Data\Enums\FieldUse;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\ImportExport\Contracts\CancellationSignal;
-use CoreX\ImportExport\Contracts\ExportSource;
-use CoreX\ImportExport\Contracts\ImportExportFactory;
-use CoreX\ImportExport\Contracts\RecordMapper;
-use CoreX\ImportExport\Contracts\TransferSink;
-use CoreX\ImportExport\Contracts\TransferSource;
-use CoreX\ImportExport\Data\ConflictRule;
-use CoreX\ImportExport\Data\Export\ExportCursor;
-use CoreX\ImportExport\Data\Export\ExportManifest;
-use CoreX\ImportExport\Data\ExportSession;
-use CoreX\ImportExport\Data\ImportSession;
-use CoreX\ImportExport\Data\MappingSnapshot;
-use CoreX\ImportExport\Data\StepToken;
-use CoreX\ImportExport\Data\TransferLimits;
-use CoreX\ImportExport\Data\TransferRef;
-use CoreX\ImportExport\Exceptions\SessionUnavailable;
-use CoreX\ImportExport\Internal\Export\CanonicalExportCodec;
-use CoreX\ImportExport\Internal\Export\CurrentExportSchema;
-use CoreX\ImportExport\Internal\Export\DatabaseExportRunner;
-use CoreX\ImportExport\Internal\Transfer\NeverCancelled;
-use CoreX\ImportExport\Internal\Transfer\SqlTransferExecutor;
-use CoreX\ImportExport\Internal\Transfer\SqlTransferResultReader;
-use CoreX\Storage\Contracts\TenantStorage;
+use FlexCMS\Foundation\Data\Contracts\DataScopeAuthorizer;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\FieldSelection;
+use FlexCMS\Foundation\Data\Data\RecordRef;
+use FlexCMS\Foundation\Data\Enums\FieldUse;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
+use FlexCMS\ImportExport\Contracts\CancellationSignal;
+use FlexCMS\ImportExport\Contracts\ExportSource;
+use FlexCMS\ImportExport\Contracts\ImportExportFactory;
+use FlexCMS\ImportExport\Contracts\RecordMapper;
+use FlexCMS\ImportExport\Contracts\TransferSink;
+use FlexCMS\ImportExport\Contracts\TransferSource;
+use FlexCMS\ImportExport\Data\ConflictRule;
+use FlexCMS\ImportExport\Data\Export\ExportCursor;
+use FlexCMS\ImportExport\Data\Export\ExportManifest;
+use FlexCMS\ImportExport\Data\ExportSession;
+use FlexCMS\ImportExport\Data\ImportSession;
+use FlexCMS\ImportExport\Data\MappingSnapshot;
+use FlexCMS\ImportExport\Data\StepToken;
+use FlexCMS\ImportExport\Data\TransferLimits;
+use FlexCMS\ImportExport\Data\TransferRef;
+use FlexCMS\ImportExport\Exceptions\SessionUnavailable;
+use FlexCMS\ImportExport\Internal\Export\CanonicalExportCodec;
+use FlexCMS\ImportExport\Internal\Export\CurrentExportSchema;
+use FlexCMS\ImportExport\Internal\Export\DatabaseExportRunner;
+use FlexCMS\ImportExport\Internal\Transfer\NeverCancelled;
+use FlexCMS\ImportExport\Internal\Transfer\SqlTransferExecutor;
+use FlexCMS\ImportExport\Internal\Transfer\SqlTransferResultReader;
 use Illuminate\Database\Connection;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Str;
@@ -161,7 +161,7 @@ final readonly class SqlImportExportFactory implements ImportExportFactory
         return $connection->transaction(function () use ($connection, $scope, $transfer, $mode, $sourceHash, $mappingHash, $schemaHash, $manifest, $mappingSnapshot, $requestHash, $stamp): StepToken {
             $this->runtime->assertCurrent(connection: $connection, scope: $scope);
             $this->references?->enlist(scope: $scope, connection: $connection, stamp: $stamp);
-            $connection->table('corex_transfer_jobs')->insertOrIgnore([
+            $connection->table('xfer_jobs')->insertOrIgnore([
                 'id' => $transfer->id,
                 'source_manifest' => json_encode($manifest, JSON_THROW_ON_ERROR),
                 'source_hash' => $sourceHash,
@@ -178,7 +178,7 @@ final readonly class SqlImportExportFactory implements ImportExportFactory
                 'created_at' => $this->clock->now(),
                 'updated_at' => $this->clock->now(),
             ]);
-            $job = $connection->table('corex_transfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first();
+            $job = $connection->table('xfer_jobs')->where('id', $transfer->id)->lockForUpdate()->first();
 
             if ($job === null) {
                 throw new SessionUnavailable('The transfer session could not be persisted.');

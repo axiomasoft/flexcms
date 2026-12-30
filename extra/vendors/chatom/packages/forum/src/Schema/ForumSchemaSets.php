@@ -26,7 +26,7 @@ final readonly class ForumSchemaSets implements SchemaSetProvider
 
         return [
             new SchemaSet(
-                package: 'chatom/forum',
+                package: 'axiomasoft/chatom-forum',
                 name: 'forum',
                 scope: $connection !== null ? SchemaScope::Dedicated : SchemaScope::Central,
                 path: dirname(__DIR__, 2).'/database/migrations',

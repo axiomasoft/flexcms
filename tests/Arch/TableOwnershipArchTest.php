@@ -22,7 +22,11 @@ final class TableOwnershipArchTest extends TestCase
         'cms_med_' => 'media',
         'cms_' => 'content',
         'pub_' => 'publication',
-        'med_' => 'core/media',
+        'med_' => 'core/dam',
+        'scp_' => 'core/foundation',
+        'srch_' => 'core/search',
+        'xfer_' => 'core/import-export',
+        'intl_' => 'core/intl',
         'frm_' => 'forms',
         'ext_' => 'extensions',
         'str_' => 'products/store/core',
@@ -45,10 +49,10 @@ final class TableOwnershipArchTest extends TestCase
     private const array READ_ONLY_ALLOWLIST = [
         // Setup read-only verification of active module row & control-plane scope routing.
         'packages/setup/src/RunInstall.php' => ['mod_modules'],
-        'packages/setup/src/ProvisionRoute.php' => ['corex_scope_routes'],
-        'packages/setup/src/PlanInstall.php' => ['corex_scope_routes'],
+        'packages/setup/src/ProvisionRoute.php' => ['scp_routes'],
+        'packages/setup/src/PlanInstall.php' => ['scp_routes'],
         // System control-plane scope routing & ticket recovery verification.
-        'packages/system/src/Recovery/RecoverRoute.php' => ['corex_scope_routes', 'corex_scope_tickets'],
+        'packages/system/src/Recovery/RecoverRoute.php' => ['scp_routes', 'scp_tickets'],
     ];
 
     public function test_package_sources_only_query_owned_tables(): void
@@ -167,7 +171,7 @@ final class TableOwnershipArchTest extends TestCase
             }
         }
 
-        return 'corex/other';
+        return 'platform/other';
     }
 
     /** @return list<string> */

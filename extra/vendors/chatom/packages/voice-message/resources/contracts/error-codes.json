@@ -1,9 +1,9 @@
 {
     "schema": "packman-error-codes/1",
-    "package": "chatom/voice-message",
+    "package": "axiomasoft/chatom-voice-message",
     "codes": [
         {
-            "package": "chatom/voice-message",
+            "package": "axiomasoft/chatom-voice-message",
             "enum": "Chatom\\VoiceMessage\\Enums\\VoiceMessageProblemCode",
             "case": "ProbeUnavailable",
             "code": "voicemessage.probe_unavailable",

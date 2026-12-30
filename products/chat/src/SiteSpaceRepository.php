@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace FlexChat;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ExecutionContextRunner;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ExecutionContextRunner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;

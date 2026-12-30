@@ -10,7 +10,7 @@ use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Laravel\ConfigurationValidator;
 
 /**
- * Immutable compiled configuration snapshot for `commerz/stored-value`.
+ * Immutable compiled configuration snapshot for `axiomasoft/commerz-stored-value`.
  */
 #[Api(since: '0.1')]
 final readonly class StoredValueOptions implements OptionsFactory

@@ -32,7 +32,7 @@ final readonly class PriceListsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.pricing.price_lists',
-            owningModule: 'commerz/pricing',
+            owningModule: 'axiomasoft/commerz-pricing',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Price Lists',

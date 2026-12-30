@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "corex/search-meilisearch configuration",
+    "title": "flexcms/search-meilisearch configuration",
     "type": "object",
     "properties": {
         "corex-search-meilisearch": {

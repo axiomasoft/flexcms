@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use CoreX\Panels\Enums\SettingsCategory;
-use CoreX\Panels\Pages\SettingsOverviewPage;
-use CoreX\Panels\Registry\PanelContributionRegistry;
 use DomainException;
+use FlexCMS\Panels\Enums\SettingsCategory;
+use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;

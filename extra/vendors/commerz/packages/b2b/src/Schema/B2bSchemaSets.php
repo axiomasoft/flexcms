@@ -13,7 +13,7 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 
 /**
- * Declares the PostgreSQL schema set owned by `commerz/b2b`.
+ * Declares the PostgreSQL schema set owned by `axiomasoft/commerz-b2b`.
  */
 #[Spi(kind: SpiKind::Call, since: '0.1')]
 final readonly class B2bSchemaSets implements SchemaSetProvider
@@ -29,7 +29,7 @@ final readonly class B2bSchemaSets implements SchemaSetProvider
         return [
             CommerzSchemaSets::forPackage(
                 config: $this->config,
-                package: 'commerz/b2b',
+                package: 'axiomasoft/commerz-b2b',
                 name: 'commerz-b2b',
                 path: dirname(__DIR__, 2).'/database/migrations',
             ),

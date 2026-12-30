@@ -32,7 +32,7 @@ final readonly class ReturnsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.sales.returns',
-            owningModule: 'commerz/sales',
+            owningModule: 'axiomasoft/commerz-sales',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Returns',

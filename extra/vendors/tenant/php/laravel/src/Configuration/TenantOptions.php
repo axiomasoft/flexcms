@@ -14,7 +14,7 @@ use Tenant\Laravel\Internal\Configuration\SearchPathParser;
 use WeakMap;
 
 /**
- * Immutable compiled configuration snapshot for `tenant/laravel`.
+ * Immutable compiled configuration snapshot for `axiomasoft/tenant-laravel`.
  */
 #[Api(since: '1.0')]
 final readonly class TenantOptions implements OptionsFactory

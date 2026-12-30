@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/inventory",
+    "package": "axiomasoft/commerz-inventory",
     "symbols": {
         "Commerz\\Inventory\\Allocation\\Contracts\\AllocationStrategy": {
             "kind": "interface",

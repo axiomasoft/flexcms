@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexChat\Filament;
 
-use CoreX\Panels\Contracts\ContributesToPanel;
-use CoreX\Panels\Data\PanelContribution;
 use FlexChat\ChatModule;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\PanelContribution;
 
 final class ChatPanelContribution implements ContributesToPanel
 {

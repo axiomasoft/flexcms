@@ -4,21 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
-use CoreX\Access\Enums\Scope;
-use CoreX\Access\Roles\RoleAdministration;
-use CoreX\Context\Contracts\PhysicalBindingVerifier;
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Context\Data\PhysicalBinding;
-use CoreX\Context\Exceptions\ScopeContextMismatch;
-use CoreX\Context\Laravel\DatabaseScopeControl;
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Data\SchemaPolicy;
-use CoreX\Schema\Data\SchemaReport;
-use CoreX\Schema\Execution\ApplySchema;
-use CoreX\Schema\Execution\CompareSchema;
-use CoreX\Schema\Execution\DisposableDatabaseGuard;
-use CoreX\Schema\Execution\PlanSchema;
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
+use FlexCMS\Access\Enums\Scope;
+use FlexCMS\Access\Roles\RoleAdministration;
 use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
 use FlexCMS\Content\ContentModule;
@@ -27,11 +15,23 @@ use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
+use FlexCMS\Foundation\Context\Contracts\PhysicalBindingVerifier;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Context\Data\PhysicalBinding;
+use FlexCMS\Foundation\Context\Exceptions\ScopeContextMismatch;
+use FlexCMS\Foundation\Context\Laravel\DatabaseScopeControl;
 use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\ReleaseInputs;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Data\SchemaPolicy;
+use FlexCMS\Schema\Data\SchemaReport;
+use FlexCMS\Schema\Execution\ApplySchema;
+use FlexCMS\Schema\Execution\CompareSchema;
+use FlexCMS\Schema\Execution\DisposableDatabaseGuard;
+use FlexCMS\Schema\Execution\PlanSchema;
 use FlexCMS\Sites\Auth\SiteUser;
 use FlexCMS\Sites\Auth\SiteUserProvider;
 use FlexCMS\Sites\Context\PublicAction;
@@ -224,14 +224,14 @@ abstract class ContentTestCase extends TestCase
 
         $vendor = $this->app->basePath('vendor');
         $trustedRoots = [
-            'azguard/core' => $vendor.'/azguard/core',
-            'vaulter/core' => $vendor.'/vaulter/core',
-            'vaulter/media' => $vendor.'/vaulter/media',
-            'packman/modules' => $vendor.'/packman/modules',
-            'packman/panels' => $vendor.'/packman/panels',
-            'corex/core' => $vendor.'/corex/core',
-            'corex/access' => $vendor.'/corex/access',
-            'corex/media' => $vendor.'/corex/media',
+            'axiomasoft/azguard' => $vendor.'/axiomasoft/azguard',
+            'axiomasoft/vaulter-core' => $vendor.'/axiomasoft/vaulter-core',
+            'axiomasoft/vaulter-media' => $vendor.'/axiomasoft/vaulter-media',
+            'axiomasoft/packman-modules' => $vendor.'/axiomasoft/packman-modules',
+            'axiomasoft/packman-panels' => $vendor.'/axiomasoft/packman-panels',
+            'flexcms/foundation' => $vendor.'/flexcms/foundation',
+            'flexcms/access' => $vendor.'/flexcms/access',
+            'flexcms/dam' => $vendor.'/flexcms/dam',
             'flexcms/delivery' => $this->app->basePath('packages/delivery'),
             'flexcms/sites' => $this->app->basePath('packages/sites'),
             ContentModule::PACKAGE => $manifest->trustedRoot(),
@@ -536,11 +536,11 @@ abstract class ContentTestCase extends TestCase
             $data[$table] = hash('sha256', implode("\n", $rows));
         }
 
-        $pending = DB::connection('control')->table('corex_scope_tickets')
+        $pending = DB::connection('control')->table('scp_tickets')
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])
             ->get(['kind', 'state'])
             ->all();
-        self::assertSame([], $pending, 'Zero pending/unknown/conflicting corex_scope_tickets expected');
+        self::assertSame([], $pending, 'Zero pending/unknown/conflicting scp_tickets expected');
 
         $data['context'] = [
             app()->bound(SiteScope::class),
@@ -555,13 +555,13 @@ abstract class ContentTestCase extends TestCase
     /** @return list<string> */
     protected function assertCleanScopeTickets(): array
     {
-        $pending = DB::connection('control')->table('corex_scope_tickets')
+        $pending = DB::connection('control')->table('scp_tickets')
             ->whereIn('state', ['outstanding', 'unknown', 'conflicting'])
             ->get(['kind', 'state'])
             ->all();
-        self::assertSame([], $pending, 'Expected zero pending corex_scope_tickets');
+        self::assertSame([], $pending, 'Expected zero pending scp_tickets');
 
-        return DB::connection('control')->table('corex_scope_tickets')
+        return DB::connection('control')->table('scp_tickets')
             ->where('kind', 'local-write')
             ->orderBy('ticket_id')
             ->pluck('state')

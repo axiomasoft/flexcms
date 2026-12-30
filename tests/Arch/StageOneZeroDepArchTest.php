@@ -18,18 +18,22 @@ final class StageOneZeroDepArchTest extends TestCase
     private const array FORBIDDEN_PREFIXES = [
         'Illuminate\\',
         'Laravel\\',
-        'CoreX\\',
         'Packman\\',
         'Filament\\',
         'Livewire\\',
         'AzGuard\\',
         'Vaulter\\',
         'Commerz\\',
-        'FlexCMS\\Site\\',
-        'FlexCMS\\System\\',
-        'FlexCMS\\Sites\\',
+        'FlexCMS\\',
         'FlexStore\\',
         'App\\',
+    ];
+
+    /** @var list<string> */
+    private const array ALLOWED_STAGE1_PREFIXES = [
+        'FlexCMS\\Bootstrapper\\',
+        'FlexCMS\\Trust\\Clients\\',
+        'FlexCMS\\Trust\\Verify\\',
     ];
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_or_vendor_imports(): void
@@ -62,7 +66,7 @@ final class StageOneZeroDepArchTest extends TestCase
         foreach ([
             'Illuminate\\Support\\Facades\\DB',
             'Laravel\\'.'Prompts\\Note',
-            'CoreX\\'.'CoreServiceProvider',
+            'FlexCMS\\Foundation\\'.'CoreServiceProvider',
             'Packman\\Schema\\SchemaSet',
             'FlexCMS\\'.'Site\\Models\\Site',
             'FlexCMS\\'.'System\\Release\\WriteBarrier',
@@ -89,7 +93,16 @@ final class StageOneZeroDepArchTest extends TestCase
             $fqcn = $nameNode->toString();
             foreach (self::FORBIDDEN_PREFIXES as $prefix) {
                 if (str_starts_with($fqcn, $prefix)) {
-                    $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    $allowed = false;
+                    foreach (self::ALLOWED_STAGE1_PREFIXES as $allowedPrefix) {
+                        if (str_starts_with($fqcn, $allowedPrefix)) {
+                            $allowed = true;
+                            break;
+                        }
+                    }
+                    if (! $allowed) {
+                        $violations[] = "{$label}:{$nameNode->getStartLine()} -> {$fqcn}";
+                    }
                     break;
                 }
             }

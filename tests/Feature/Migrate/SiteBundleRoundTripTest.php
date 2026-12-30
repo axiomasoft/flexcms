@@ -4,17 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Migrate;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
-use CoreX\Media\Dam\SqlAssetManager;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Enums\AssetVisibility;
-use CoreX\Media\Processing\GdDriver;
-use CoreX\Media\Security\SvgSanitizer;
-use CoreX\Media\Security\UploadSecurityInspector;
-use CoreX\Settings\CascadeSettingsStore;
 use DateTimeImmutable;
 use DateTimeZone;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
@@ -28,7 +17,18 @@ use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\RevisionRequest;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Editing\SealRevision;
+use FlexCMS\Dam\Dam\SqlAssetManager;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Dam\Processing\GdDriver;
+use FlexCMS\Dam\Security\SvgSanitizer;
+use FlexCMS\Dam\Security\UploadSecurityInspector;
 use FlexCMS\Forms\FormsRepository;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Settings\CascadeSettingsStore;
 use FlexCMS\Media\Usage\PlacementRepository;
 use FlexCMS\Migrate\Exceptions\MigrateException;
 use FlexCMS\Migrate\Persistence\MigrationJobRepository;
@@ -147,16 +147,16 @@ final class SiteBundleRoundTripTest extends TestCase
         $this->assetManager = $this->buildAssetManager($app, $conn);
 
         foreach ([
-            $root.'/core/core/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
+            $root.'/core/foundation/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000103_add_wrapped_dek_to_v_blobs_table.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
-            $root.'/core/media/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
-            $root.'/core/media/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100010_create_med_files.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100020_create_med_relations.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100030_create_med_operations.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
+            $root.'/core/dam/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
+            $root.'/core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
             $root.'/packages/site/database/migrations/2026_12_16_000030_create_site_tables.php',
             $root.'/packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php',
             $root.'/packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php',

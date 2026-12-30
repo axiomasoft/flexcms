@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlexStore\Subscriptions;
 
 use Commerz\Subscriptions\SubscriptionsServiceProvider as CommerzSubscriptionsServiceProvider;
-use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Support\ServiceProvider;
 
 final class SubscriptionsServiceProvider extends ServiceProvider

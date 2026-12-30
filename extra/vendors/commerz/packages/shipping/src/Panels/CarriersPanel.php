@@ -32,7 +32,7 @@ final readonly class CarriersPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.shipping.carriers',
-            owningModule: 'commerz/shipping',
+            owningModule: 'axiomasoft/commerz-shipping',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Shipping Carriers',

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Filament;
 
-use CoreX\Context\ExecutionContext;
-use CoreX\Media\Contracts\AssetManager;
-use CoreX\Media\Data\AssetRecord;
-use CoreX\Media\Data\AssetUpload;
-use CoreX\Media\Enums\AssetVisibility;
+use FlexCMS\Dam\Contracts\AssetManager;
+use FlexCMS\Dam\Data\AssetRecord;
+use FlexCMS\Dam\Data\AssetUpload;
+use FlexCMS\Dam\Enums\AssetVisibility;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Media\Delivery\MediaUrlBuilder;
 use FlexCMS\Media\Usage\PlacementRepository;
 

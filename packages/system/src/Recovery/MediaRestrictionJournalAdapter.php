@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace FlexCMS\System\Recovery;
 
-use CoreX\Context\ExecutionContext;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\System\Recovery\Data\RestrictionIntent;
 use FlexCMS\System\Recovery\Data\RestrictionReceipt;
 use Illuminate\Support\Facades\DB;

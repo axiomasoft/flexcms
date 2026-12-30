@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\DomainTrust\Data;
+namespace FlexCMS\Tenancy\DomainTrust\Data;
 
 use DateTimeImmutable;
 use Packman\Attributes\Api;

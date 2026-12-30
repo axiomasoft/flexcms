@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Enums;
+namespace FlexCMS\Operations\Invocation\Enums;
 
 enum ExecutionMode: string
 {

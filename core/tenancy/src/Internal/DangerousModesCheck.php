@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Internal;
+namespace FlexCMS\Tenancy\Internal;
 
-use CoreX\Config\Data\CoreOptions;
-use CoreX\Tenancy\Impersonation\Enums\ImpersonationProfile;
-use CoreX\Tenancy\Laravel\Support\TenancyOptions;
+use FlexCMS\Foundation\Config\Data\CoreOptions;
+use FlexCMS\Tenancy\Impersonation\Enums\ImpersonationProfile;
+use FlexCMS\Tenancy\Laravel\Support\TenancyOptions;
 use Override;
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\RuntimeConfigCheck;

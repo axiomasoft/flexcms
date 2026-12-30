@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Delivery\Data;
+namespace FlexCMS\Notifications\Delivery\Data;
 
 use InvalidArgumentException;
 use Packman\Attributes\Api;

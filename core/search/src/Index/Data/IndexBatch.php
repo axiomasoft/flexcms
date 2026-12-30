@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Index\Data;
+namespace FlexCMS\Search\Index\Data;
 
-use CoreX\Search\Index\Enums\IndexAction;
+use FlexCMS\Search\Index\Enums\IndexAction;
 use InvalidArgumentException;
 use Packman\Attributes\Api;
 

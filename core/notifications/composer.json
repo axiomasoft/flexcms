@@ -1,19 +1,19 @@
 {
-    "name": "corex/notifications",
+    "name": "flexcms/notifications",
     "description": "Durable tenant-scoped notification primitives for CoreX.",
     "type": "packman-module",
     "license": "MIT",
     "require": {
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
+        "flexcms/foundation": "^2.0",
         "laravel/framework": "^13.0",
         "psr/clock": "^1.0",
-        "packman/core": "^0.1",
-        "packman/modules": "^0.1.1",
-        "packman/schema": "^0.1"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1"
     },
     "require-dev": {
-        "corex/scheduler": "^2.0",
+        "flexcms/scheduler": "^2.0",
         "ext-pdo": "*",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
@@ -23,30 +23,25 @@
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Notifications\\": "src/"
+            "FlexCMS\\Notifications\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Notifications\\Tests\\": "tests/"
+            "FlexCMS\\Notifications\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Notifications\\NotificationsServiceProvider"
+                "FlexCMS\\Notifications\\NotificationsServiceProvider"
             ]
         },
         "branch-alias": {
             "dev-main": "2.0.x-dev"
         },
         "packman": {
-            "module": "CoreX\\Notifications\\NotificationsModule",
+            "module": "FlexCMS\\Notifications\\NotificationsModule",
             "schema-version": 1,
             "package-type": "capability",
             "stability": "stable",
@@ -62,15 +57,18 @@
                 "Preferences",
                 "Runtime"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -80,7 +78,7 @@
             "url": "../scheduler",
             "options": {
                 "versions": {
-                    "corex/scheduler": "2.0.x-dev"
+                    "flexcms/scheduler": "2.0.x-dev"
                 },
                 "reference": "config"
             }

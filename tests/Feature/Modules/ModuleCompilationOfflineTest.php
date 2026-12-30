@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules;
 
 use Closure;
-use CoreX\Modules\Compiler\CompiledRegistryStore;
-use CoreX\Modules\Compiler\ModuleCompiler;
-use CoreX\Modules\Data\CompiledModules;
-use CoreX\Modules\Data\ModuleDescriptor;
-use CoreX\Modules\Enums\DiscoverySource;
+use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
+use FlexCMS\Foundation\Modules\Compiler\ModuleCompiler;
+use FlexCMS\Foundation\Modules\Data\CompiledModules;
+use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
+use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -67,8 +67,8 @@ final class ModuleCompilationOfflineTest extends TestCase
 
         $descriptor = ModuleDescriptor::fromArray($expected['modules'][0]);
         $compiled = (new ModuleCompiler)->compile([
-            new ModuleDescriptor(name: 'corex/core', class: 'CoreX\\CoreModule', source: DiscoverySource::Core, version: '2.0.0'),
-            new ModuleDescriptor(name: 'corex/operations', class: 'CoreX\\Operations\\OperationsModule', source: DiscoverySource::Core, version: '2.0.0'),
+            new ModuleDescriptor(name: 'flexcms/foundation', class: 'FlexCMS\\Foundation\\CoreModule', source: DiscoverySource::Core, version: '2.0.0'),
+            new ModuleDescriptor(name: 'flexcms/operations', class: 'FlexCMS\\Operations\\OperationsModule', source: DiscoverySource::Core, version: '2.0.0'),
             new ModuleDescriptor(name: 'flexcms/site', class: 'Fake\\Sites\\SitesModule', source: DiscoverySource::Official, version: '2.0.0'),
             $descriptor,
         ]);

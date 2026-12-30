@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Internal;
+namespace FlexCMS\Tools\Internal;
 
-use CoreX\Tools\Errors\Enums\ToolsErrorCode;
+use FlexCMS\Tools\Errors\Enums\ToolsErrorCode;
 use Packman\Attributes\Internal;
 use RuntimeException;
 

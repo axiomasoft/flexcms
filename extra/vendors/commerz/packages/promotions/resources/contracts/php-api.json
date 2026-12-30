@@ -1,6 +1,6 @@
 {
     "schema": "php-api/1",
-    "package": "commerz/promotions",
+    "package": "axiomasoft/commerz-promotions",
     "symbols": {
         "Commerz\\Promotions\\Campaigns\\Contracts\\Campaigns": {
             "kind": "interface",

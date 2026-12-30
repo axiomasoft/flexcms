@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Laravel;
+namespace FlexCMS\Panels\Laravel;
 
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
 use InvalidArgumentException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

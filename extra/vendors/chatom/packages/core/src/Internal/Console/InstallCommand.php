@@ -171,7 +171,7 @@ final class InstallCommand extends Command
         $this->newLine();
         $this->components->info('chatom installed.');
         $this->line('Registered plugins: <info>'.($plugins === [] ? 'none' : implode(', ', $plugins)).'</info>');
-        $this->line('Add a feature package with <info>composer require chatom/<name></info>; an installed package registers itself.');
+        $this->line('Add a feature package with <info>composer require axiomasoft/chatom-<name></info>; an installed package registers itself.');
         $this->line('Next steps:');
         $this->line('  - Embed a domain chat: <info>php artisan chatom:make-space <name> --host=App\\Models\\YourModel</info>');
         $this->line('  - Then register the space and run <info>php artisan chatom:schema:sync --space=<name></info>');

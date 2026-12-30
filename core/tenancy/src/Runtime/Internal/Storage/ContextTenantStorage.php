@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Runtime\Internal\Storage;
+namespace FlexCMS\Tenancy\Runtime\Internal\Storage;
 
-use CoreX\Context\Contracts\TenantContextResolver;
-use CoreX\Storage\Contracts\TenantStorage;
-use CoreX\Storage\Data\ExportArchiveRef;
-use CoreX\Storage\Data\StorageCapabilities;
-use CoreX\Storage\Exceptions\StorageCapabilityUnavailable;
-use CoreX\Storage\Exceptions\StorageOperationFailed;
-use CoreX\Storage\Laravel\ScopedFilesystemFactory;
+use FlexCMS\Foundation\Context\Contracts\TenantContextResolver;
+use FlexCMS\Foundation\Storage\Contracts\TenantStorage;
+use FlexCMS\Foundation\Storage\Data\ExportArchiveRef;
+use FlexCMS\Foundation\Storage\Data\StorageCapabilities;
+use FlexCMS\Foundation\Storage\Exceptions\StorageCapabilityUnavailable;
+use FlexCMS\Foundation\Storage\Exceptions\StorageOperationFailed;
+use FlexCMS\Foundation\Storage\Laravel\ScopedFilesystemFactory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemManager;
 use Packman\Attributes\Internal;

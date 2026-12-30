@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Search\Internal\Index;
+namespace FlexCMS\Search\Internal\Index;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Data\EntityHandle;
-use CoreX\Foundation\Contracts\LifecycleInventory;
-use CoreX\Foundation\Contracts\ModuleReferences;
-use CoreX\Foundation\Contracts\ReferenceCleanup;
-use CoreX\Foundation\Data\CleanupAction;
-use CoreX\Foundation\Data\CleanupReceipt;
-use CoreX\Foundation\Data\LifecycleBlocker;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Exceptions\LifecycleBlocked;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
-use CoreX\Search\Index\Contracts\IndexDriver;
-use CoreX\Search\Index\Contracts\IndexNamespaceExclusion;
-use CoreX\Search\Index\Contracts\IndexRemovalEvidence;
-use CoreX\Search\Index\Data\IndexBatch;
-use CoreX\Search\Index\Data\IndexReceipt;
-use CoreX\Search\Index\Data\IndexTarget;
-use CoreX\Search\Index\Enums\IndexAction;
-use CoreX\Search\Index\Enums\IndexOutcome;
-use CoreX\Search\Internal\Value;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Data\EntityHandle;
+use FlexCMS\Foundation\Foundation\Contracts\LifecycleInventory;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Foundation\Contracts\ReferenceCleanup;
+use FlexCMS\Foundation\Foundation\Data\CleanupAction;
+use FlexCMS\Foundation\Foundation\Data\CleanupReceipt;
+use FlexCMS\Foundation\Foundation\Data\LifecycleBlocker;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Exceptions\LifecycleBlocked;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
+use FlexCMS\Search\Index\Contracts\IndexDriver;
+use FlexCMS\Search\Index\Contracts\IndexNamespaceExclusion;
+use FlexCMS\Search\Index\Contracts\IndexRemovalEvidence;
+use FlexCMS\Search\Index\Data\IndexBatch;
+use FlexCMS\Search\Index\Data\IndexReceipt;
+use FlexCMS\Search\Index\Data\IndexTarget;
+use FlexCMS\Search\Index\Enums\IndexAction;
+use FlexCMS\Search\Index\Enums\IndexOutcome;
+use FlexCMS\Search\Internal\Value;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Query\Builder;
@@ -42,7 +42,7 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
 
     public function owner(): string
     {
-        return 'corex/search';
+        return 'flexcms/search';
     }
 
     public function scan(ModuleRef $module, DataScope $scope, ?ReferenceCursor $after): ReferencePage
@@ -200,7 +200,7 @@ final readonly class SearchModuleReferences implements ModuleReferences, Referen
             $id = (string) Str::uuid7();
             $batch = new IndexBatch(target: $target, submissionId: $id, action: IndexAction::Drop, documents: []);
             $epoch = Value::integer($gen->claim_epoch) + 1;
-            $db->table('corex_search_submissions')->insert(['lane_key' => $lane->lane_key, 'generation' => $target->generation, 'submission_id' => $id,
+            $db->table('srch_submissions')->insert(['lane_key' => $lane->lane_key, 'generation' => $target->generation, 'submission_id' => $id,
                 'claim_epoch' => $epoch, 'uid' => $target->uid, 'deployment_id' => $scope->deploymentId, 'binding_id' => $scope->bindingId,
                 'binding_generation' => $scope->bindingGeneration, 'restore_epoch' => $scope->restoreEpoch, 'action' => IndexAction::Drop->value,
                 'state' => 'cleanup-sending', 'batch_digest' => Submission::digest($batch), 'documents' => '[]']);

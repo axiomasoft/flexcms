@@ -11,7 +11,7 @@ use Commerz\Ports\Taxes\Enums\TaxExemptionType;
 use Override;
 use Packman\Attributes\Internal;
 
-/** No-op default when `commerz/pricing` is not installed: collects zero tax. */
+/** No-op default when `axiomasoft/commerz-pricing` is not installed: collects zero tax. */
 #[Internal]
 final readonly class NullTaxEngine implements TaxEngine
 {

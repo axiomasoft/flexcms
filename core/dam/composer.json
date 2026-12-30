@@ -1,0 +1,95 @@
+{
+    "name": "flexcms/dam",
+    "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
+    "type": "packman-module",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "flexcms/foundation": "^2.0",
+        "enshrined/svg-sanitize": "^1.1.1",
+        "laravel/framework": "^13.0",
+        "psr/clock": "^1.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-modules": "^0.1.1",
+        "axiomasoft/packman-schema": "^0.1",
+        "axiomasoft/vaulter-core": "^1.0",
+        "axiomasoft/vaulter-media": "^1.0"
+    },
+    "require-dev": {
+        "ext-pdo": "*",
+        "larastan/larastan": "^3.12",
+        "laravel/pint": "^1.32",
+        "mockery/mockery": "^1.6",
+        "orchestra/testbench": "^11.3",
+        "orchestra/testbench-core": "^11.5"
+    },
+    "suggest": {
+        "ext-gd": "Enables the optional bounded PNG/JPEG thumbnail driver."
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Dam\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "FlexCMS\\Dam\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Dam\\MediaServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "2.0.x-dev"
+        },
+        "packman": {
+            "module": "FlexCMS\\Dam\\MediaModule",
+            "schema-version": 1,
+            "package-type": "capability",
+            "stability": "stable",
+            "profile": "modular-platform",
+            "error-prefix": "media",
+            "owns": [
+                "Attachments",
+                "Console",
+                "Contracts",
+                "Conversions",
+                "Dam",
+                "Data",
+                "Enums",
+                "Events",
+                "Exceptions",
+                "Files",
+                "Gc",
+                "Internal",
+                "Laravel",
+                "Processing",
+                "Revocation",
+                "Security"
+            ]
+        },
+        "flexcms": {
+            "layer": "platform"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../foundation",
+            "options": {
+                "versions": {
+                    "flexcms/foundation": "2.0.x-dev"
+                },
+                "reference": "config"
+            }
+        }
+    ],
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "lint:check": "pint --test"
+    }
+}

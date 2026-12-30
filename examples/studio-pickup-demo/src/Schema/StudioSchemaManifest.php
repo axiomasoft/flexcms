@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Examples\PickupDemo\Schema;
 
-use CoreX\Schema\Data\SchemaCatalogSnapshot;
-use CoreX\Schema\Exceptions\SchemaPlanException;
 use Examples\PickupDemo\PickupModule;
+use FlexCMS\Schema\Data\SchemaCatalogSnapshot;
+use FlexCMS\Schema\Exceptions\SchemaPlanException;
 
 /**
  * Loads the pinned Studio Pickup schema composition manifest (`examples/studio-pickup-demo/schema-map.json`)
@@ -109,7 +109,7 @@ final readonly class StudioSchemaManifest
             'connection' => 'app',
             'drivers' => ['pgsql'],
             'requires' => [],
-            'prerequisiteSets' => ['packman/modules:tenant'],
+            'prerequisiteSets' => ['axiomasoft/packman-modules:tenant'],
             'migrations' => array_values($release['migrations']),
         ];
 

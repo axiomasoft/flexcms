@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Versioning\Contracts;
+namespace FlexCMS\Operations\Versioning\Contracts;
 
-use CoreX\Operations\Laravel\Support\ApiOptions;
-use CoreX\Operations\Versioning\Data\ApiProfile;
-use CoreX\Operations\Versioning\Data\EffectiveCapability;
+use FlexCMS\Operations\Laravel\Support\ApiOptions;
+use FlexCMS\Operations\Versioning\Data\ApiProfile;
+use FlexCMS\Operations\Versioning\Data\EffectiveCapability;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
 use Packman\Modules\Data\Compiler\CompiledRegistry;

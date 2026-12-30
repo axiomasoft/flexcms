@@ -1,5 +1,5 @@
 {
-    "name": "azguard/filament",
+    "name": "axiomasoft/azguard-filament",
     "description": "Filament 5 editors and authorization enforcement for AzGuard panels, built on Packman Filament",
     "type": "library",
     "license": "MIT",
@@ -19,10 +19,10 @@
     ],
     "require": {
         "php": ">=8.5 <8.7",
-        "azguard/core": "^2.0",
-        "packman/core": "^0.1",
-        "packman/filament": "^0.1",
-        "packman/plugins": "^0.1.1",
+        "axiomasoft/azguard": "^2.0",
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-filament": "^0.1",
+        "axiomasoft/packman-plugins": "^0.1.1",
         "filament/filament": "^5.8.4"
     },
     "autoload": {

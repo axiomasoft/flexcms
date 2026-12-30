@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Webhooks\Internal;
+namespace FlexCMS\Webhooks\Internal;
 
-use CoreX\Context\Contracts\ProviderReceiptProjector;
-use CoreX\Context\Data\ProviderEffectStatus;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Webhooks\Contracts\WebhookEgressPolicy;
-use CoreX\Webhooks\Contracts\WebhookProviderLookup;
-use CoreX\Webhooks\Data\WebhookDestination;
-use CoreX\Webhooks\Data\WebhookProviderReference;
+use FlexCMS\Foundation\Context\Contracts\ProviderReceiptProjector;
+use FlexCMS\Foundation\Context\Data\ProviderEffectStatus;
+use FlexCMS\Foundation\Context\Data\ProviderObservation;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Webhooks\Contracts\WebhookEgressPolicy;
+use FlexCMS\Webhooks\Contracts\WebhookProviderLookup;
+use FlexCMS\Webhooks\Data\WebhookDestination;
+use FlexCMS\Webhooks\Data\WebhookProviderReference;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;

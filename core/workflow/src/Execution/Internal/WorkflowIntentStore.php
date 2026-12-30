@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace FlexCMS\Workflow\Execution\Internal;
 
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Context\Data\ProviderObservation;
-use CoreX\Context\Enums\ProviderObservationKind;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Data\Data\DataScope;
-use CoreX\Workflow\Data\CaptureResult;
-use CoreX\Workflow\Data\EngineProvider;
-use CoreX\Workflow\Data\TriggerRequest;
-use CoreX\Workflow\Enums\CaptureStatus;
 use DateTimeImmutable;
 use DateTimeZone;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Context\Data\ProviderObservation;
+use FlexCMS\Foundation\Context\Enums\ProviderObservationKind;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Workflow\Data\CaptureResult;
+use FlexCMS\Workflow\Data\EngineProvider;
+use FlexCMS\Workflow\Data\TriggerRequest;
+use FlexCMS\Workflow\Enums\CaptureStatus;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;

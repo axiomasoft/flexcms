@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "packman/schema configuration",
+    "title": "axiomasoft/packman-schema configuration",
     "type": "object",
     "properties": {
         "packman-schema": {
@@ -23,7 +23,7 @@
                 },
                 "module_prerequisite_set": {
                     "type": "string",
-                    "default": "packman/modules:tenant"
+                    "default": "axiomasoft/packman-modules:tenant"
                 },
                 "module_prerequisite_table": {
                     "type": "string",

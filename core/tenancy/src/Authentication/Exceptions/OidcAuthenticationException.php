@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Authentication\Exceptions;
+namespace FlexCMS\Tenancy\Authentication\Exceptions;
 
-use CoreX\Tenancy\Errors\Enums\TenancyErrorCode;
+use FlexCMS\Tenancy\Errors\Enums\TenancyErrorCode;
 use Illuminate\Http\Response;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;

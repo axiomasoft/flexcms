@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Approvals;
+namespace FlexCMS\Workflow\Approvals;
 
 use DateInterval;
 use DateTimeImmutable;

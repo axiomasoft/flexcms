@@ -1,5 +1,5 @@
 {
-    "name": "corex/tenancy",
+    "name": "flexcms/tenancy",
     "description": "CoreX account and workspace lifecycle with external Tenant runtime and host-owned physical resources.",
     "type": "library",
     "license": "MIT",
@@ -19,22 +19,22 @@
         "ext-mbstring": "*",
         "ext-openssl": "*",
         "php": ">=8.5 <8.7",
-        "corex/core": "^2.0",
+        "flexcms/foundation": "^2.0",
         "firebase/php-jwt": "^7.1",
         "laravel/framework": "^13.0",
         "nesbot/carbon": "^3.0",
         "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/http-foundation": "^7.2|^8.0",
-        "packman/core": "^0.1",
-        "packman/schema": "^0.1.1",
-        "tenant/core": "^1.0"
+        "axiomasoft/packman": "^0.1",
+        "axiomasoft/packman-schema": "^0.1.1",
+        "axiomasoft/tenant": "^1.0"
     },
     "require-dev": {
         "ext-pdo": "*",
         "ext-tokenizer": "*",
         "phpstan/phpstan": "^2.2.16",
-        "corex/scheduler": "^2.0",
+        "flexcms/scheduler": "^2.0",
         "larastan/larastan": "^3.12",
         "laravel/pint": "^1.32",
         "league/flysystem-aws-s3-v3": "3.35.3",
@@ -46,34 +46,29 @@
         "symfony/http-kernel": "^7.2|^8.0",
         "symfony/process": "^7.2|^8.0",
         "ext-redis": "*",
-        "tenant/laravel": "^1.0"
+        "axiomasoft/tenant-laravel": "^1.0"
     },
     "autoload": {
         "psr-4": {
-            "CoreX\\Tenancy\\": "src/"
+            "FlexCMS\\Tenancy\\": "src/"
         }
     },
     "suggest": {
         "league/flysystem-aws-s3-v3": "Install the qualified native S3 adapter to explicitly construct optional ObjectTenantStorage.",
-        "corex/scheduler": "Install to opt into root_registry wakeup hints; boxed and local_sweep profiles do not require it.",
+        "flexcms/scheduler": "Install to opt into root_registry wakeup hints; boxed and local_sweep profiles do not require it.",
         "ext-redis": "Optional Redis account menu cache integration; its conformance tests require this extension.",
-        "tenant/laravel": "Compose the single host TenantRuntime and guarded Laravel facilities.",
-        "tenant/postgres": "Verified PostgreSQL resource binding and physical provisioning owner."
+        "axiomasoft/tenant-laravel": "Compose the single host TenantRuntime and guarded Laravel facilities.",
+        "axiomasoft/tenant-postgres": "Verified PostgreSQL resource binding and physical provisioning owner."
     },
     "autoload-dev": {
         "psr-4": {
-            "CoreX\\Tenancy\\Tests\\": "tests/"
+            "FlexCMS\\Tenancy\\Tests\\": "tests/"
         }
     },
     "extra": {
-        "corex": {
-            "schema-version": 1,
-            "package-type": "capability",
-            "stability": "stable"
-        },
         "laravel": {
             "providers": [
-                "CoreX\\Tenancy\\TenancyServiceProvider"
+                "FlexCMS\\Tenancy\\TenancyServiceProvider"
             ]
         },
         "branch-alias": {
@@ -106,15 +101,18 @@
                 "Runtime",
                 "Workspace"
             ]
+        },
+        "flexcms": {
+            "layer": "platform"
         }
     },
     "repositories": [
         {
             "type": "path",
-            "url": "../core",
+            "url": "../foundation",
             "options": {
                 "versions": {
-                    "corex/core": "2.0.x-dev"
+                    "flexcms/foundation": "2.0.x-dev"
                 },
                 "reference": "config"
             }
@@ -124,7 +122,7 @@
             "url": "../scheduler",
             "options": {
                 "versions": {
-                    "corex/scheduler": "2.0.x-dev"
+                    "flexcms/scheduler": "2.0.x-dev"
                 },
                 "reference": "config"
             }

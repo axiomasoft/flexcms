@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Panels\Enums;
+namespace FlexCMS\Panels\Enums;
 
 use Filament\Navigation\NavigationGroup;
 use Filament\Support\Contracts\HasLabel;

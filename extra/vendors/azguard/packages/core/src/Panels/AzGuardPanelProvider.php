@@ -40,7 +40,7 @@ final readonly class AzGuardPanelProvider implements PackmanPanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'azguard',
-            owningModule: 'azguard/core',
+            owningModule: 'axiomasoft/azguard',
             requiredCapability: null,
             supportedActions: self::ACTIONS,
             label: 'AzGuard Authorization',

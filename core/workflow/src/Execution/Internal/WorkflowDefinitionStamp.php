@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Workflow\Execution\Internal;
+namespace FlexCMS\Workflow\Execution\Internal;
 
-use CoreX\Workflow\Data\TriggerRequest;
+use FlexCMS\Workflow\Data\TriggerRequest;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Packman\Modules\Data\Compiler\ExtensionStamp;

@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Laravel;
+namespace FlexCMS\Notifications\Laravel;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Context\Contracts\DataScopeFactory;
-use CoreX\Context\Contracts\StoredWorkIssuer;
-use CoreX\Context\Contracts\StoredWorkRunner;
-use CoreX\Data\Contracts\DataScopeCodec;
-use CoreX\Notifications\Digest\Contracts\DigestBuilder;
-use CoreX\Notifications\Internal\NotificationsOptions;
-use CoreX\Notifications\Preferences\Contracts\PreferenceRepository;
-use CoreX\Notifications\Runtime\Internal\DeliveryIntents;
-use CoreX\Notifications\Runtime\Internal\DigestTick;
-use CoreX\Notifications\Runtime\Internal\DigestWakeupAdapter;
-use CoreX\Notifications\Runtime\Internal\DigestWakeupHandler;
-use CoreX\Notifications\Runtime\Internal\NotificationDigestDueSource;
-use CoreX\Notifications\Runtime\Internal\SqlDigestBuilder;
-use CoreX\Scheduling\Contracts\DueWakeupSource;
-use CoreX\Scheduling\Contracts\WakeupScheduler;
-use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Context\Contracts\DataScopeFactory;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkIssuer;
+use FlexCMS\Foundation\Context\Contracts\StoredWorkRunner;
+use FlexCMS\Foundation\Data\Contracts\DataScopeCodec;
+use FlexCMS\Foundation\Scheduling\Contracts\DueWakeupSource;
+use FlexCMS\Foundation\Scheduling\Contracts\WakeupScheduler;
+use FlexCMS\Foundation\Scheduling\Data\WakeupHandlerDefinition;
+use FlexCMS\Notifications\Digest\Contracts\DigestBuilder;
+use FlexCMS\Notifications\Internal\NotificationsOptions;
+use FlexCMS\Notifications\Preferences\Contracts\PreferenceRepository;
+use FlexCMS\Notifications\Runtime\Internal\DeliveryIntents;
+use FlexCMS\Notifications\Runtime\Internal\DigestTick;
+use FlexCMS\Notifications\Runtime\Internal\DigestWakeupAdapter;
+use FlexCMS\Notifications\Runtime\Internal\DigestWakeupHandler;
+use FlexCMS\Notifications\Runtime\Internal\NotificationDigestDueSource;
+use FlexCMS\Notifications\Runtime\Internal\SqlDigestBuilder;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;

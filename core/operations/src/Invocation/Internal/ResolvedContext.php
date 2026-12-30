@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Invocation\Internal;
+namespace FlexCMS\Operations\Invocation\Internal;
 
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Data\TenantContext;
-use CoreX\Invocation\Contracts\RequestContext;
-use CoreX\Invocation\Data\InvocationMetadata;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Data\TenantContext;
+use FlexCMS\Foundation\Invocation\Contracts\RequestContext;
+use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
 use Override;
 use Packman\Attributes\Internal;
 

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Content;
 
-use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\Enums\PrincipalType;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Content\Documents\DocumentManager;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Editing\DocumentDraftPatch;
 use FlexCMS\Content\Editing\SaveDraft;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\Contracts\Principal;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use Illuminate\Container\Container;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\ConnectionInterface;

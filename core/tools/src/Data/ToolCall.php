@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tools\Data;
+namespace FlexCMS\Tools\Data;
 
-use CoreX\Operations\Validation\Data\JsonObject;
+use FlexCMS\Operations\Validation\Data\JsonObject;
 use Packman\Attributes\Api;
 
 /** Typed headless tool invocation request; correlation and proof are untrusted evidence. */

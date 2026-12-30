@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Identity\Internal\Models;
+namespace FlexCMS\Tenancy\Identity\Internal\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +12,7 @@ use Packman\Attributes\Internal;
 
 /**
  * Tenant-DB projection of `root_identities` (fully denormalized).
- * Cannot extend `CoreX\Database\Laravel\BaseModel` (its own docblock carves out
+ * Cannot extend `FlexCMS\Foundation\Database\Laravel\BaseModel` (its own docblock carves out
  * exactly this case): `id` is external (= root_identities.id, no generated
  * default) — automatic UUID generation would fight that.
  *

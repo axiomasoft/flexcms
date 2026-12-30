@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Errors\Internal;
+namespace FlexCMS\Operations\Errors\Internal;
 
-use CoreX\Invocation\Data\InvocationMetadata;
-use CoreX\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Foundation\Invocation\Data\InvocationMetadata;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
 use Packman\Attributes\Internal;
 
 /** @internal Response metadata and headers. */

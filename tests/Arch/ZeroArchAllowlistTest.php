@@ -17,8 +17,8 @@ final class ZeroArchAllowlistTest extends TestCase
     /** @var list<string> */
     private const array ALLOWED_READ_ONLY_TABLES = [
         'mod_modules',
-        'corex_scope_routes',
-        'corex_scope_tickets',
+        'scp_routes',
+        'scp_tickets',
     ];
 
     /** @var list<string> */

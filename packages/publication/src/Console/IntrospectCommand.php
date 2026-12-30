@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Console;
 
-use CoreX\Modules\Discovery\ModuleDiscoverer;
-use CoreX\Tools\Mcp\McpServer;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\TypeDefinition;
+use FlexCMS\Foundation\Modules\Discovery\ModuleDiscoverer;
 use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
 use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
+use FlexCMS\Tools\Mcp\McpServer;
 use Illuminate\Console\Command;
 use Illuminate\Routing\Router;
 use Throwable;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Internal;
+namespace FlexCMS\Intl\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Foundation\Contracts\ModuleTableReferences;
-use CoreX\Foundation\Data\ModuleRef;
-use CoreX\Foundation\Data\ReferenceCursor;
-use CoreX\Foundation\Data\ReferencePage;
-use CoreX\Foundation\Laravel\SqlReferenceInventory;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Foundation\Contracts\ModuleTableReferences;
+use FlexCMS\Foundation\Foundation\Data\ModuleRef;
+use FlexCMS\Foundation\Foundation\Data\ReferenceCursor;
+use FlexCMS\Foundation\Foundation\Data\ReferencePage;
+use FlexCMS\Foundation\Foundation\Laravel\SqlReferenceInventory;
 use Illuminate\Database\DatabaseManager;
 use Packman\Attributes\Internal;
 
@@ -21,14 +21,14 @@ final readonly class IntlModuleReferences implements ModuleTableReferences
 
     public function owner(): string
     {
-        return 'corex/intl';
+        return 'flexcms/intl';
     }
 
     public function moduleTables(): array
     {
         return [
-            'corex_rate_snapshots', 'corex_rate_batches', 'corex_rate_current', 'corex_reference_datasets',
-            'corex_reference_records', 'corex_reference_aliases', 'corex_reference_current',
+            'intl_rate_snapshots', 'intl_rate_batches', 'intl_rate_current', 'intl_reference_datasets',
+            'intl_reference_records', 'intl_reference_aliases', 'intl_reference_current',
         ];
     }
 
@@ -38,13 +38,13 @@ final readonly class IntlModuleReferences implements ModuleTableReferences
         $this->current->assert(scope: $scope, connection: $tenant);
 
         return SqlReferenceInventory::scan(owner: $this->owner(), tables: [
-            'corex_rate_snapshots' => [$tenant, ['source', 'publication_revision']],
-            'corex_rate_batches' => [$tenant, ['generation', 'state']],
-            'corex_rate_current' => [$tenant, ['source', 'generation']],
-            'corex_reference_datasets' => [$tenant, ['state']],
-            'corex_reference_records' => [$tenant, ['provenance', 'kind', 'namespace']],
-            'corex_reference_aliases' => [$tenant, ['namespace']],
-            'corex_reference_current' => [$tenant, ['generation']],
+            'intl_rate_snapshots' => [$tenant, ['source', 'publication_revision']],
+            'intl_rate_batches' => [$tenant, ['generation', 'state']],
+            'intl_rate_current' => [$tenant, ['source', 'generation']],
+            'intl_reference_datasets' => [$tenant, ['state']],
+            'intl_reference_records' => [$tenant, ['provenance', 'kind', 'namespace']],
+            'intl_reference_aliases' => [$tenant, ['namespace']],
+            'intl_reference_current' => [$tenant, ['generation']],
         ], module: $module, scope: $scope, after: $after);
     }
 }

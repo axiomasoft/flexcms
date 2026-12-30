@@ -9,7 +9,7 @@ use Packman\Attributes\Api;
 use Packman\Errors\Contracts\ErrorCode;
 
 /**
- * Stable wire-level error codes emitted by `commerz/catalog`.
+ * Stable wire-level error codes emitted by `axiomasoft/commerz-catalog`.
  */
 #[Api(since: '0.1')]
 enum CatalogErrorCode: string implements ErrorCode

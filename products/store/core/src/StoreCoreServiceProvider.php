@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace FlexStore\Core;
 
 use Commerz\CommerzServiceProvider;
-use CoreX\Panels\Registry\PanelContributionRegistry;
-use CoreX\Schema\Contracts\VendorMigrationResolver;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Schema\Contracts\VendorMigrationResolver;
 use FlexStore\Core\Contracts\OfferSource;
 use FlexStore\Core\Contracts\PathAvailabilityChecker;
 use FlexStore\Core\Contracts\StoreContextResolver;

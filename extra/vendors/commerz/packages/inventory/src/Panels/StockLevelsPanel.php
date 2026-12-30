@@ -32,7 +32,7 @@ final readonly class StockLevelsPanel implements PanelProvider
         return new PanelDescriptor(
             version: 'panel/1',
             key: 'commerz.inventory.stock_levels',
-            owningModule: 'commerz/inventory',
+            owningModule: 'axiomasoft/commerz-inventory',
             requiredCapability: null,
             supportedActions: self::SUPPORTED_ACTIONS,
             label: 'Stock Levels',

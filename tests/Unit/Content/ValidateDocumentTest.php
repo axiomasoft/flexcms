@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Content;
 
-use CoreX\Access\GuestPrincipal;
-use CoreX\Context\ExecutionContext;
-use CoreX\Context\ScopeDimension;
+use FlexCMS\Access\GuestPrincipal;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\InternalLink;
@@ -19,6 +17,8 @@ use FlexCMS\Content\Documents\Slot;
 use FlexCMS\Content\Documents\ValidatedDocument;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Exceptions\ContentException;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\BlockSpec;
 use FlexCMS\Render\Data\ReleaseAssets;

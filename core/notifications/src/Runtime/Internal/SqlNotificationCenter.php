@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Notifications\Runtime\Internal;
+namespace FlexCMS\Notifications\Runtime\Internal;
 
-use CoreX\Context\Contracts\CurrentWorkScope;
-use CoreX\Data\Data\DataScope;
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Foundation\Laravel\ReferenceWrites;
-use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
-use CoreX\Notifications\Inbox\Contracts\NotificationPolicy;
-use CoreX\Notifications\Inbox\Data\CancelResult;
-use CoreX\Notifications\Inbox\Data\EntityReference;
-use CoreX\Notifications\Inbox\Data\InboxPage;
-use CoreX\Notifications\Inbox\Data\InboxQuery;
-use CoreX\Notifications\Inbox\Data\NotificationAction;
-use CoreX\Notifications\Inbox\Data\NotificationContext;
-use CoreX\Notifications\Inbox\Data\NotificationInput;
-use CoreX\Notifications\Inbox\Data\NotificationRef;
-use CoreX\Notifications\Inbox\Data\NotificationSubject;
-use CoreX\Notifications\Inbox\Data\UnreadCount;
-use CoreX\Notifications\Inbox\Exceptions\NotificationAccessDenied;
-use CoreX\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use DateTimeImmutable;
 use DateTimeInterface;
+use FlexCMS\Foundation\Context\Contracts\CurrentWorkScope;
+use FlexCMS\Foundation\Data\Data\DataScope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Foundation\Laravel\ReferenceWrites;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationCenter;
+use FlexCMS\Notifications\Inbox\Contracts\NotificationPolicy;
+use FlexCMS\Notifications\Inbox\Data\CancelResult;
+use FlexCMS\Notifications\Inbox\Data\EntityReference;
+use FlexCMS\Notifications\Inbox\Data\InboxPage;
+use FlexCMS\Notifications\Inbox\Data\InboxQuery;
+use FlexCMS\Notifications\Inbox\Data\NotificationAction;
+use FlexCMS\Notifications\Inbox\Data\NotificationContext;
+use FlexCMS\Notifications\Inbox\Data\NotificationInput;
+use FlexCMS\Notifications\Inbox\Data\NotificationRef;
+use FlexCMS\Notifications\Inbox\Data\NotificationSubject;
+use FlexCMS\Notifications\Inbox\Data\UnreadCount;
+use FlexCMS\Notifications\Inbox\Exceptions\NotificationAccessDenied;
+use FlexCMS\Notifications\Inbox\Exceptions\NotificationOperationConflict;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Encryption\StringEncrypter;
 use Illuminate\Database\ConnectionInterface;
@@ -83,7 +83,7 @@ final readonly class SqlNotificationCenter implements NotificationCenter
 
         return $this->connection->transaction(function () use ($context, $scope, $input, $subject, $payload, $related, $channels, $identity, $digest): NotificationRef {
             $this->current->assert(scope: $scope, connection: $this->connection);
-            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'corex/notifications', kind: 'notify', witness: ['source' => $identity, 'related' => $related, 'channels' => $channels]);
+            ReferenceWrites::enlist(connection: $this->connection, scope: $scope, producer: 'flexcms/notifications', kind: 'notify', witness: ['source' => $identity, 'related' => $related, 'channels' => $channels]);
 
             if (! $this->policy->allows(context: $context, action: NotificationAction::Notify, subject: $subject)) {
                 throw new NotificationAccessDenied('Notification delivery is denied.');

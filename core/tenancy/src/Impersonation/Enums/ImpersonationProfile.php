@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Tenancy\Impersonation\Enums;
+namespace FlexCMS\Tenancy\Impersonation\Enums;
 
 use Packman\Attributes\Api;
 

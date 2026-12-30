@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "vaulter/media configuration",
+    "title": "axiomasoft/vaulter-media configuration",
     "type": "object",
     "properties": {
         "vaulter-media": {

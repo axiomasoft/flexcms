@@ -13,7 +13,7 @@ use Packman\Schema\Contracts\Migration\SchemaSetProvider;
 use Packman\Schema\Data\Migration\SchemaSet;
 
 /**
- * Declares the PostgreSQL schema set owned by `commerz/subscriptions`.
+ * Declares the PostgreSQL schema set owned by `axiomasoft/commerz-subscriptions`.
  */
 #[Spi(kind: SpiKind::Call, since: '0.1')]
 final readonly class SubscriptionsSchemaSets implements SchemaSetProvider
@@ -29,7 +29,7 @@ final readonly class SubscriptionsSchemaSets implements SchemaSetProvider
         return [
             CommerzSchemaSets::forPackage(
                 config: $this->config,
-                package: 'commerz/subscriptions',
+                package: 'axiomasoft/commerz-subscriptions',
                 name: 'commerz-subscriptions',
                 path: dirname(__DIR__, 2).'/database/migrations',
             ),

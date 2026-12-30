@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Intl\Locale\Internal;
+namespace FlexCMS\Intl\Locale\Internal;
 
-use CoreX\Intl\Locale\Contracts\LocaleResolver;
-use CoreX\Intl\Locale\Data\LocaleInputs;
-use CoreX\Intl\Locale\Data\LocalePolicy;
-use CoreX\Intl\Locale\Data\LocaleResolution;
-use CoreX\Intl\Locale\Exceptions\InvalidLocaleException;
+use FlexCMS\Intl\Locale\Contracts\LocaleResolver;
+use FlexCMS\Intl\Locale\Data\LocaleInputs;
+use FlexCMS\Intl\Locale\Data\LocalePolicy;
+use FlexCMS\Intl\Locale\Data\LocaleResolution;
+use FlexCMS\Intl\Locale\Exceptions\InvalidLocaleException;
 use Override;
 use Packman\Attributes\Internal;
 

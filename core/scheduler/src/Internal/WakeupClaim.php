@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Scheduler\Internal;
+namespace FlexCMS\Scheduler\Internal;
 
-use CoreX\Context\Data\OperationKey;
-use CoreX\Context\Data\StoredWorkProof;
 use DateTimeImmutable;
+use FlexCMS\Foundation\Context\Data\OperationKey;
+use FlexCMS\Foundation\Context\Data\StoredWorkProof;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
 use Packman\Attributes\Internal;

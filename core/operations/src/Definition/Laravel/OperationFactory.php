@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace CoreX\Operations\Definition\Laravel;
+namespace FlexCMS\Operations\Definition\Laravel;
 
-use CoreX\Data\Laravel\JsonDocuments;
-use CoreX\Invocation\Contracts\OperationHandler;
-use CoreX\Invocation\OperationDefinitionValidator;
-use CoreX\Operations\Definition\Data\Operation;
-use CoreX\Operations\Definition\Enums\OperationMode;
-use CoreX\Operations\Definition\Internal\OperationContractHasher;
-use CoreX\Operations\Idempotency\Enums\IdempotencyRequirement;
-use CoreX\Operations\Invocation\Enums\InputEnvelope;
+use FlexCMS\Foundation\Data\Laravel\JsonDocuments;
+use FlexCMS\Foundation\Invocation\Contracts\OperationHandler;
+use FlexCMS\Foundation\Invocation\OperationDefinitionValidator;
+use FlexCMS\Operations\Definition\Data\Operation;
+use FlexCMS\Operations\Definition\Enums\OperationMode;
+use FlexCMS\Operations\Definition\Internal\OperationContractHasher;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\Invocation\Enums\InputEnvelope;
 use LogicException;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
