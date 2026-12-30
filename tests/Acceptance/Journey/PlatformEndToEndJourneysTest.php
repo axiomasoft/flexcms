@@ -89,7 +89,7 @@ require_once dirname(__DIR__, 3).'/tools/release/BuildSetup.php';
  * verifying key thresholds and negative controls against real vNext services
  * and writing an anonymized report to `build/manifests/acceptance-report.json`.
  */
-final class FullJourneysJ01ToJ10Test extends TestCase
+final class PlatformEndToEndJourneysTest extends TestCase
 {
     /** @var array<string, array{passed: bool, durationMs: float, thresholds: array<string, int|float|bool|string>, negativeControlPassed: bool}> */
     private static array $results = [];

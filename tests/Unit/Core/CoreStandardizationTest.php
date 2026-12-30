@@ -15,7 +15,7 @@ use CoreX\Webhooks\Internal\StandardWebhookVerifier;
 use Illuminate\Contracts\Support\DeferrableProvider;
 use PHPUnit\Framework\TestCase;
 
-final class CorePackagesP03StandardizationTest extends TestCase
+final class CoreStandardizationTest extends TestCase
 {
     public function test_custom_fields_json_schema_exporter_filters_visibility(): void
     {

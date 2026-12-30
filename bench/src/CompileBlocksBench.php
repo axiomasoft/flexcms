@@ -51,8 +51,8 @@ final class CompileBlocksBench
         $this->tempDir = sys_get_temp_dir().'/flexcms-bench-compile-'.bin2hex(random_bytes(6));
         mkdir($this->tempDir, 0700, true);
 
-        $themeJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-        $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+        $themeJson = json_decode((string) file_get_contents($this->repoRoot.'/config/platform/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+        $workspaceJson = json_decode((string) file_get_contents($this->repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $this->repoRoot.'/tests/Fixtures/themeply/packages/css';
 
         $this->themeply = [
@@ -79,7 +79,7 @@ final class CompileBlocksBench
         ];
 
         $this->compiler = new CompileBlocks(
-            policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\Storefront\\']),
+            policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\']),
         );
     }
 
@@ -111,15 +111,14 @@ final class CompileBlocksBench
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'studio',
+            profile: 'cms',
             sources: $this->sources,
             themes: [$this->repoRoot.'/themes/agency', $this->repoRoot.'/themes/showcase'],
-            projects: ['s1' => $this->repoRoot.'/projects/s1'],
+            projects: ['s1' => $this->repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $this->repoRoot.'/packages/blocks',
                 $this->repoRoot.'/examples/studio-pickup-demo',
                 $this->repoRoot.'/themes',
-                $this->repoRoot.'/projects',
             ],
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',

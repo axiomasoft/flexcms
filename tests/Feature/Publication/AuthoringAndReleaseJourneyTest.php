@@ -30,7 +30,7 @@ use Illuminate\Database\QueryException;
 /**
  * Full end-to-end J02 journey test backed by golden vector `document-and-release.json`.
  */
-final class J02AuthoringAndReleaseJourneyTest extends PublicationTestCase
+final class AuthoringAndReleaseJourneyTest extends PublicationTestCase
 {
     public function test_j02_draft_revision_release_routes_and_negative_controls(): void
     {

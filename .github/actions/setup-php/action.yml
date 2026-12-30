@@ -47,7 +47,7 @@ runs:
     - name: Verify embedded extra/ ecosystem packages (offline, zero CI tokens)
       if: ${{ inputs.install-composer == 'true' }}
       shell: bash
-      run: php scripts/sync-corex.php --verify
+      run: php scripts/sync-vendors.php --verify
 
     - name: Install Composer dependencies
       if: ${{ inputs.install-composer == 'true' }}

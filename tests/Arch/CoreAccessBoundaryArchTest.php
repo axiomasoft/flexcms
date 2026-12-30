@@ -6,7 +6,7 @@ namespace Tests\Arch;
 
 use PHPUnit\Framework\TestCase;
 
-final class P03ArchitectureInvariantsTest extends TestCase
+final class CoreAccessBoundaryArchTest extends TestCase
 {
     public function test_core_contains_zero_forbidden_legacy_symbols(): void
     {

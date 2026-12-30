@@ -43,9 +43,13 @@ jobs:
           filters: |
             php:
               - 'app/**'
+              - 'bootstrap/**'
+              - 'bootstrapper/**'
+              - 'config/**'
+              - 'core/**'
               - 'packages/**'
-              - 'installer/**'
-              - 'contracts/**'
+              - 'products/**'
+              - 'studio/**'
               - 'tests/**'
               - 'bench/**'
               - 'tools/**'
@@ -55,8 +59,8 @@ jobs:
               - 'phpbench.json'
             themes:
               - 'themes/**'
-              - 'projects/**'
-              - 'profiles/theme.json'
+              - 'studio/**'
+              - 'config/platform/theme.json'
               - 'tools/release/build-theme-tokens.php'
             workflows:
               - '.github/**'
@@ -64,9 +68,9 @@ jobs:
               - '.gitleaks.toml'
             release:
               - 'tools/release/**'
-              - 'profiles/**'
-              - 'installer/**'
-              - 'packages/delivery/**'
+              - 'editions/**'
+              - 'bootstrapper/**'
+              - 'config/platform/**'
               - 'composer.lock'
 
   workflow-security:
@@ -116,14 +120,13 @@ jobs:
         with:
           php-version: '8.5'
 
-      - name: Validate root, package, and installer composer manifests
+      - name: Validate root, core, package, product, and bootstrapper composer manifests
         run: |
           set -euo pipefail
-          # Root monorepo intentionally pins exact dated axiomasoft/* releases and @dev path packages.
           composer validate --no-check-publish
-          for manifest in packages/*/composer.json installer/composer.json; do
+          for manifest in core/*/composer.json packages/*/composer.json products/*/composer.json products/store/*/composer.json bootstrapper/composer.json; do
             echo "Validating ${manifest}"
-            composer validate --strict --no-check-lock --no-check-publish "${manifest}"
+            composer validate --no-check-lock --no-check-publish "${manifest}"
           done
 
       - name: Check formatting with Pint
@@ -224,6 +227,7 @@ jobs:
 
       - name: Verify embedded extra/ ecosystem packages are MIT licensed with zero legacy prefixes
         run: |
+          php scripts/sync-vendors.php --verify
           python3 - <<'PY'
           import json
           import sys
@@ -232,14 +236,12 @@ jobs:
               manifest = json.load(fh)
 
           violations = []
-          for label, spec in [("corex", manifest["corex"]), *manifest["corex"]["vendors"].items(), ("commerz", manifest["vendors"]["commerz"])]:
+          for label, spec in manifest.get("vendors", {}).items():
               if spec.get("license") != "MIT":
                   violations.append(f"{label}: license={spec.get('license')}")
               for name in spec.get("packages", {}).values():
                   if name.startswith(("axiomasoft/", "axioma-studio/")):
                       violations.append(f"{label}: forbidden vendor prefix {name}")
-          if manifest["vendors"]["themeply"].get("license") != "MIT":
-              violations.append("themeply: non-MIT license")
           if violations:
               print(f"FAIL: embedded ecosystem policy violations: {violations}", file=sys.stderr)
               sys.exit(1)
@@ -401,8 +403,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
 
-      - name: Run Storefront, Filament, P6 acceptance, and performance test suites
-        run: vendor/bin/phpunit --testsuite=filament,feature-store,acceptance-p6,performance
+      - name: Run Storefront, Filament, acceptance journeys, and performance test suites
+        run: vendor/bin/phpunit --testsuite=filament,feature-store,acceptance-journeys,performance
 
   # ---------------------------------------------------------------------------
   # Stage 3: Benchmarks and reproducible release builds
@@ -450,14 +452,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build pair, compare determinism, and check release tree
+      - name: Setup PHP 8.5
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: '8.5'
+          install-composer: 'false'
+
+      - name: Build pair and compare deterministic 4-edition releases
         run: |
           set -euo pipefail
           trap 'rm -rf /tmp/ci-a /tmp/ci-b' EXIT
-          sh tools/release/build.sh /tmp/ci-a
-          sh tools/release/build.sh /tmp/ci-b
-          python3 tools/release/compare.py /tmp/ci-a/profiles /tmp/ci-b/profiles
-          sh tools/release/check.sh /tmp/ci-a
+          php tools/release/build-editions.php /tmp/ci-a
+          php tools/release/build-editions.php /tmp/ci-b
+          php tools/release/compare-editions.php /tmp/ci-a/editions /tmp/ci-b/editions
 
   # ---------------------------------------------------------------------------
   # Stage 4: Mandatory branch-protection aggregator

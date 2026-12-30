@@ -61,13 +61,10 @@ return $config
         __DIR__.'/tools/release',
     ], isDev: false)
     ->addPathsToScan([
+        __DIR__.'/bench/src',
         __DIR__.'/tools/release/tests',
         __DIR__.'/tests',
     ], isDev: true)
-    // bench/ is outside P10 writeSet and still references pre-P10 FlexCMS\Sites\* classes.
-    ->addPathsToExclude([
-        __DIR__.'/bench',
-    ])
     ->addPathRegexToExclude('#/database/migrations/#')
     ->addPathRegexToExclude('#/migrations/#')
     ->addPathRegexToExclude('#/Fixtures/#')
@@ -133,7 +130,7 @@ return $config
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([
         __DIR__.'/tests',
-    ], [ErrorType::UNKNOWN_CLASS, ErrorType::UNKNOWN_FUNCTION])
+    ], [ErrorType::UNKNOWN_CLASS])
     ->ignoreErrorsOnPaths([
         __DIR__.'/tools/release/build-theme-tokens.php',
         __DIR__.'/tools/release/compile-blocks.php',

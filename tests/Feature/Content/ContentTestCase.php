@@ -11,6 +11,13 @@ use CoreX\Context\Contracts\TenantContextResolver;
 use CoreX\Context\Data\PhysicalBinding;
 use CoreX\Context\Exceptions\ScopeContextMismatch;
 use CoreX\Context\Laravel\DatabaseScopeControl;
+use CoreX\Schema\Data\SchemaCatalogSnapshot;
+use CoreX\Schema\Data\SchemaPolicy;
+use CoreX\Schema\Data\SchemaReport;
+use CoreX\Schema\Execution\ApplySchema;
+use CoreX\Schema\Execution\CompareSchema;
+use CoreX\Schema\Execution\DisposableDatabaseGuard;
+use CoreX\Schema\Execution\PlanSchema;
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FlexCMS\Blocks\TextMedia\Definition as TextMediaDefinition;
 use FlexCMS\Content\Blueprints\Snapshots\RecordSnapshot;
@@ -20,13 +27,6 @@ use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Internal\DocumentRows;
 use FlexCMS\Content\Schema\ContentSchemaManifest;
-use FlexCMS\Delivery\Schema\ApplySchema;
-use FlexCMS\Delivery\Schema\CompareSchema;
-use FlexCMS\Delivery\Schema\DisposableDatabaseGuard;
-use FlexCMS\Delivery\Schema\PlanSchema;
-use FlexCMS\Delivery\Schema\SchemaCatalogSnapshot;
-use FlexCMS\Delivery\Schema\SchemaPolicy;
-use FlexCMS\Delivery\Schema\SchemaReport;
 use FlexCMS\Release\LocalAutoload;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
@@ -428,7 +428,7 @@ abstract class ContentTestCase extends TestCase
                 $this->repoRoot.'/packages/content',
                 $this->repoRoot.'/examples/studio-pickup-demo',
                 $this->repoRoot.'/themes',
-                $this->repoRoot.'/projects',
+                $this->repoRoot.'/examples/studio-pickup-demo/studio',
             ],
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',

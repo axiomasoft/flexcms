@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use DateTimeImmutable;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\NodeKind;
@@ -14,17 +15,17 @@ use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Publication\Data\RouteContributions;
 use FlexCMS\Publication\Data\RouteEntry;
 use FlexCMS\Publication\Routes\CompileRoutes;
-use FlexCMS\Sites\SiteScope;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
+use Tenant\Enums\IsolationMode;
 
 #[BeforeMethods('setUp')]
 final class CompileRoutesBench
 {
     private ?CompileRoutes $compiler = null;
 
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
     /** @var array<string, array<string, Revision>> */
     private array $candidateNodes = [];
@@ -34,20 +35,14 @@ final class CompileRoutesBench
     public function setUp(): void
     {
         $this->compiler = new CompileRoutes;
-        $this->scope = new SiteScope(
+        $this->scope = new ExecutionContext(
             installationId: 'inst-bench',
-            accountId: 'acc-bench',
-            workspaceId: null,
-            siteId: 's1',
+            tenantId: 'acc-bench',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-bench', 'site', 's1'),
             locale: 'ru',
-            physical: new PhysicalBinding(
-                deploymentId: 'dep-bench',
-                bindingId: 'bind-bench',
-                bindingGeneration: 1,
-                accountIncarnation: 'inc-1',
-                restoreEpoch: str_repeat('a', 64),
-            ),
-            version: 1,
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
         );
 
         $now = new DateTimeImmutable('2026-12-26T12:00:00Z');
@@ -170,7 +165,7 @@ final class CompileRoutesBench
         return $this->compiler ?? throw new \LogicException('Benchmark not initialized.');
     }
 
-    private function scope(): SiteScope
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Benchmark not initialized.');
     }

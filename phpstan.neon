@@ -7,8 +7,6 @@ includes:
 parameters:
     level: 8
     tmpDir: build/phpstan
-    bootstrapFiles:
-        - tests/Unit/Trust/legacy_delivery_test_aliases.php
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
     checkTooWideReturnTypesInProtectedAndPublicMethods: true
@@ -117,7 +115,7 @@ parameters:
         - tests/Feature/Modules
         - tests/Feature/Operations
         - tests/Feature/Publication
-        - tests/Feature/PublishGenerationTest.php
+        - tests/Feature/PublishReleaseTest.php
         - tests/Feature/PublicationRaceTest.php
         - tests/Feature/OperationParityTest.php
         - tests/Feature/Render
@@ -131,9 +129,9 @@ parameters:
         - tests/Feature/Performance
         - tests/Feature/Templates
         - tests/Feature/Tools
-        - tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php
+        - tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php
         - tests/Acceptance/Journey/FullCatalogEquivalenceTest.php
-        - tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php
+        - tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php
         - tests/Acceptance/Journey/catalog_race_worker.php
         - tests/Acceptance/Recovery
         - tests/Unit

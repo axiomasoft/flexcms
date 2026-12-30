@@ -32,7 +32,7 @@ use Tests\Support\TestEnvironment;
 
 require_once __DIR__.'/../../../tools/release/BuildSetup.php';
 
-final class J01StageOneInstallAndEditionsTest extends TestCase
+final class StageOneInstallAndEditionsTest extends TestCase
 {
     private string $tmpDir = '';
 

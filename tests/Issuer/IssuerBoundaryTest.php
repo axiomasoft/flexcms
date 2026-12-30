@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Issuer;
 
-use FlexCMS\Delivery\Bootstrap\Setup;
-use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Bootstrapper\Setup;
 use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\Support\Publisher\PublisherKeyring;

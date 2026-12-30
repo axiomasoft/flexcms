@@ -43,7 +43,7 @@
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
-            <file>tests/Feature/PublishGenerationTest.php</file>
+            <file>tests/Feature/PublishReleaseTest.php</file>
         </testsuite>
         <testsuite name="feature-studio">
             <directory>tests/Feature/Blocks</directory>
@@ -63,15 +63,9 @@
         </testsuite>
         <testsuite name="acceptance-journeys">
             <directory>tests/Acceptance/Recovery</directory>
-            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
+            <file>tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php</file>
             <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
-            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
-        </testsuite>
-        <testsuite name="acceptance-p6">
-            <directory>tests/Acceptance/Recovery</directory>
-            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
-            <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
-            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
+            <file>tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php</file>
         </testsuite>
         <testsuite name="performance">
             <directory>tests/Feature/Performance</directory>
@@ -82,7 +76,7 @@
             <directory>tests/Feature/Operations</directory>
             <directory>tests/Feature/Tools</directory>
         </testsuite>
-        <testsuite name="vnext-pg">
+        <testsuite name="pg">
             <directory>tests/Feature/Modules</directory>
             <directory>tests/Feature/Core</directory>
             <directory>tests/Feature/Access</directory>
@@ -104,23 +98,19 @@
             <directory>tests/Feature/Chat</directory>
             <directory>tests/Feature/Migrate</directory>
             <directory>tests/Acceptance/Recovery</directory>
-            <file>tests/Feature/PublishGenerationTest.php</file>
+            <file>tests/Feature/PublishReleaseTest.php</file>
             <file>tests/Feature/PublicationRaceTest.php</file>
             <file>tests/Feature/OperationParityTest.php</file>
             <file>tests/Feature/Schema/SchemaGroupExecutorTest.php</file>
             <file>tests/Feature/Schema/TransactionalDdlRollbackTest.php</file>
-            <file>tests/Acceptance/Journey/J01StageOneInstallAndEditionsTest.php</file>
+            <file>tests/Acceptance/Journey/StageOneInstallAndEditionsTest.php</file>
             <file>tests/Acceptance/Journey/FullCatalogEquivalenceTest.php</file>
-            <file>tests/Acceptance/Journey/FullJourneysJ01ToJ10Test.php</file>
-        </testsuite>
-        <testsuite name="acceptance-wave2">
-            <directory>tests/Acceptance/Wave2</directory>
+            <file>tests/Acceptance/Journey/PlatformEndToEndJourneysTest.php</file>
         </testsuite>
         <testsuite name="acceptance-release">
             <directory>tests/Acceptance/Bootstrap</directory>
             <directory>tests/Acceptance/Journey</directory>
             <directory>tests/Issuer</directory>
-            <directory>tests/PreviousClient</directory>
         </testsuite>
     </testsuites>
     <source>

@@ -17,8 +17,8 @@ if (! class_exists(Inbox::class)) {
     }
 }
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use Tests\Support\ReceiptReceiver\Inbox;
 use Tests\Support\ReceiptReceiver\ReceiverRouter;
 use Tests\Support\ReceiptReceiver\Signer;

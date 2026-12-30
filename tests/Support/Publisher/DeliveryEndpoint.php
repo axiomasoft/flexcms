@@ -6,8 +6,8 @@ namespace Tests\Support\Publisher;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\TrustException;
 
 final readonly class DeliveryEndpoint
 {

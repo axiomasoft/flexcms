@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
-use FlexCMS\Delivery\Trust\Data\VerificationPurpose;
-use FlexCMS\Delivery\Trust\EnvelopeVerifier;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
+use FlexCMS\Trust\Verify\Data\VerificationPurpose;
+use FlexCMS\Trust\Verify\EnvelopeVerifier;
 use PhpBench\Attributes\BeforeMethods;
 use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;

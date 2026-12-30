@@ -38,7 +38,7 @@ require_once __DIR__.'/RecoveryTestHarness.php';
  *   -> reopen -> VerifyOutcomes (GET-only reconcile, 0 replayed POSTs)
  *   -> RecoveryReadiness (rto <= 1800s).
  */
-final class PitrRecoveryJ8BTest extends RecoveryTestHarness
+final class PitrDisasterRecoveryTest extends RecoveryTestHarness
 {
     public function test_j8b_pitr_recovery_on_two_pg17_clusters_preserves_order_and_revocation(): void
     {

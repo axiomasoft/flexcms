@@ -23,7 +23,7 @@ require_once __DIR__.'/RecoveryTestHarness.php';
  * Guarantees: Order #2 survives, restore_epoch unchanged, SequenceGuard floor
  * never lowered, control route untouched, write pause window <= 120s.
  */
-final class RollbackCodeJ8ATest extends RecoveryTestHarness
+final class RollbackCodeRecoveryTest extends RecoveryTestHarness
 {
     public function test_j8a_code_rollback_keeps_order_epoch_and_sequence_floor(): void
     {

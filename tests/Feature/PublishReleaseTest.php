@@ -15,7 +15,7 @@ use FlexCMS\Publication\Seo\RobotsGenerator;
 use FlexCMS\Publication\Seo\SitemapGenerator;
 use Tests\Feature\Publication\PublicationTestCase;
 
-final class PublishGenerationTest extends PublicationTestCase
+final class PublishReleaseTest extends PublicationTestCase
 {
     public function test_schema_map_sha256_and_tables_match_clean_slate_ddl(): void
     {

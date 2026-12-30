@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Publisher;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\Data\TrustKey;
-use FlexCMS\Delivery\Trust\Data\TrustRoots;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\Data\TrustKey;
+use FlexCMS\Trust\Verify\Data\TrustRoots;
 use RuntimeException;
 
 final class PublisherKeyring
