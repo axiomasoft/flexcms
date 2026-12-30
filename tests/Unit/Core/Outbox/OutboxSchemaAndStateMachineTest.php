@@ -114,7 +114,7 @@ final class OutboxSchemaAndStateMachineTest extends TestCase
         $redacted = ErrorRedactor::redact(new RuntimeException('Authorization: Bearer secret-token-value'));
         self::assertStringNotContainsString('secret-token-value', $redacted);
 
-        $tx0 = $this->createStub(ConnectionInterface::class);
+        $tx0 = self::createStub(ConnectionInterface::class);
         $tx0->method('transactionLevel')->willReturn(0);
 
         $caughtTxRequired = 0;
@@ -132,9 +132,9 @@ final class OutboxSchemaAndStateMachineTest extends TestCase
         }
         self::assertSame(3, $caughtTxRequired);
 
-        $tx1 = $this->createStub(ConnectionInterface::class);
+        $tx1 = self::createStub(ConnectionInterface::class);
         $tx1->method('transactionLevel')->willReturn(1);
-        $transport = $this->createStub(RemoteCustodyTransportInterface::class);
+        $transport = self::createStub(RemoteCustodyTransportInterface::class);
 
         $caughtIoInTx = 0;
         foreach ([

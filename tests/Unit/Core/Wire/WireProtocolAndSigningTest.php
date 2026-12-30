@@ -105,7 +105,7 @@ final class WireProtocolAndSigningTest extends TestCase
         $transport = new ContractDouble($server);
 
         $inTx = false;
-        $conn = $this->createStub(ConnectionInterface::class);
+        $conn = self::createStub(ConnectionInterface::class);
         $conn->method('transactionLevel')->willReturnCallback(static function () use (&$inTx): int {
             /** @var bool $inTx */
             return $inTx ? 1 : 0;
@@ -204,7 +204,7 @@ final class WireProtocolAndSigningTest extends TestCase
 
         $queries = [];
         $selectOneCalls = 0;
-        $db = $this->createStub(ConnectionInterface::class);
+        $db = self::createStub(ConnectionInterface::class);
         $db->method('transactionLevel')->willReturn(1);
         $db->method('selectOne')->willReturnCallback(static function (string $sql) use (&$queries, &$selectOneCalls): ?stdClass {
             $queries[] = $sql;
