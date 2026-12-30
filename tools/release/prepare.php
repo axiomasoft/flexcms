@@ -48,7 +48,7 @@ $copyTree = static function (string $source, string $dest) use (&$copyTree): voi
     }
 };
 foreach (['src', 'database'] as $sub) {
-    $copyTree(__DIR__."/../../packages/system/$sub", "packages/system/$sub");
+    $copyTree(__DIR__."/../../core/system/$sub", "core/system/$sub");
 }
 $copyTree(__DIR__.'/../../packages/site', 'packages/site');
 if ($plan->profile === 'store') {

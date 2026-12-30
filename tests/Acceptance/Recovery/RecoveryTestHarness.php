@@ -366,9 +366,10 @@ abstract class RecoveryTestHarness extends TestCase
         );
         $migrator->getRepository()->createRepository();
         $migrator->run([
-            $root.'/packages/trust/database/migrations',
-            $root.'/packages/setup/database/migrations',
-            $root.'/packages/system/database/migrations/tenant',
+            $root.'/core/identity/database/migrations',
+            $root.'/core/trust/database/migrations',
+            $root.'/core/setup/database/migrations',
+            $root.'/core/system/database/migrations/tenant',
             $root.'/packages/site/database/migrations',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations',
             $root.'/core/dam/database/migrations/tenant',

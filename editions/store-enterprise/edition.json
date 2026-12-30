@@ -8,6 +8,7 @@
         "chat"
     ],
     "packages": [
+        "flexcms/identity",
         "flexcms/site",
         "flexcms/trust",
         "flexcms/setup",
@@ -28,6 +29,7 @@
         "flexstore/store-stored-value"
     ],
     "schemaSets": [
+        "flexcms/identity:tenant",
         "flexcms/trust:tenant",
         "flexcms/setup:tenant",
         "flexcms/system:scope-control",

@@ -1,0 +1,43 @@
+{
+    "id": "flexcms/extensions:tenant",
+    "package": "flexcms/extensions",
+    "name": "tenant",
+    "version": 1,
+    "scope": "tenant",
+    "lifecycle": "module",
+    "connection": "app",
+    "drivers": [
+        "pgsql"
+    ],
+    "requires": [],
+    "prerequisiteSets": [],
+    "migrations": [
+        {
+            "migration": "2026_12_30_000300_create_ext_tables",
+            "sha256": "e908bedebc3b62d5b1bc2c6fcd27685a0819c33eefc4001f96dcd9416b1fb717",
+            "tables": [
+                "ext_packages",
+                "ext_purchases",
+                "ext_requests",
+                "ext_scope_grants"
+            ],
+            "indexes": [
+                {
+                    "name": "ext_requests_due_ix",
+                    "table": "ext_requests",
+                    "owner": "flexcms/extensions"
+                },
+                {
+                    "name": "ext_requests_pending_uq",
+                    "table": "ext_requests",
+                    "owner": "flexcms/extensions"
+                },
+                {
+                    "name": "ext_scope_grants_package_ix",
+                    "table": "ext_scope_grants",
+                    "owner": "flexcms/extensions"
+                }
+            ]
+        }
+    ]
+}

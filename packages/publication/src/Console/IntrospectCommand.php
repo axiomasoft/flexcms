@@ -146,6 +146,7 @@ final class IntrospectCommand extends Command
 
         $base = $this->laravel->basePath();
         $patterns = [
+            $base.'/core/*/blocks/*/Definition.php',
             $base.'/packages/*/blocks/*/Definition.php',
             $base.'/products/*/blocks/*/Definition.php',
             $base.'/products/*/*/blocks/*/Definition.php',

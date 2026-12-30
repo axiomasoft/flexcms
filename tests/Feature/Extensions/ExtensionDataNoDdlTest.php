@@ -80,7 +80,7 @@ final class ExtensionDataNoDdlTest extends ExtensionTestCase
         );
         self::assertEquals($beforeTables, $afterTables);
         self::assertSame(0, $this->conn()->table('ext_packages')->count());
-        self::assertSame(0, $this->conn()->table('ext_site_grants')->count());
+        self::assertSame(0, $this->conn()->table('ext_scope_grants')->count());
     }
 
     public function test_module_activation_gate_is_fail_closed_when_unconfigured(): void

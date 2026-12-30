@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace FlexCMS\Site\Filament;
 
+use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Panels\Contracts\ContributesToPanel;
 use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Panels\Data\SettingsContribution;
 use FlexCMS\Panels\Enums\SettingsCategory;
-use FlexCMS\Site\Models\StaffUser;
 
 final class SitePanelContribution implements ContributesToPanel
 {

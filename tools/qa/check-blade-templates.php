@@ -67,7 +67,7 @@ const REVIEWED_RAW_OUTPUT_ALLOWLIST = [
 ];
 
 /** @var list<string> */
-$scanDirs = ['app', 'core/panels', 'packages', 'products', 'themes', 'studio'];
+$scanDirs = ['app', 'core/extensions', 'core/panels', 'core/system', 'packages', 'products', 'themes', 'studio'];
 
 /** @var list<string> */
 $templates = [];
@@ -97,7 +97,8 @@ foreach ($scanDirs as $dir) {
 sort($templates, SORT_STRING);
 
 $isPublicBlockTemplate = static function (string $relPath): bool {
-    return preg_match('#^packages/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
+    return preg_match('#^core/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
+        || preg_match('#^packages/[^/]+/blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^products/(?:[^/]+/)*blocks/[^/]+/views/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^themes/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1
         || preg_match('#^studio/[^/]+/blocks/[^/]+/[^/]+\.blade\.php$#', $relPath) === 1;

@@ -88,18 +88,19 @@ parameters:
         - packages/blocks/src
         - packages/blocks/blocks
         - packages/content/src
-        - packages/extensions/src
-        - packages/extensions/blocks
+        - core/extensions/src
+        - core/extensions/blocks
+        - core/identity/src
+        - core/setup/src
+        - core/system/src
+        - core/trust/src
         - packages/forms/src
         - packages/forms/blocks
         - packages/media/src
         - packages/migrate/src
         - packages/publication/src
         - packages/render/src
-        - packages/setup/src
         - packages/site/src
-        - packages/system/src
-        - packages/trust/src
         - products/chat/src
         - products/chat/blocks
         - products/store/core/src

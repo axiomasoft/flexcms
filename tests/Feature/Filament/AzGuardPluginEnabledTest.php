@@ -12,13 +12,15 @@ use AzGuard\Filament\AzGuardFilamentServiceProvider;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Panels\Internal\PanelRecipe;
 use AzGuard\Panels\PanelBuilder;
+use AzGuard\Scopes\ScopesPlugin;
 use Filament\Panel;
+use FlexCMS\Identity\AzGuard\AdminAzGuardPanelProvider;
+use FlexCMS\Identity\IdentityServiceProvider;
+use FlexCMS\Identity\Models\Customer;
+use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
 use FlexCMS\Panels\PanelsServiceProvider;
-use FlexCMS\Site\AzGuard\AdminAzGuardPanelProvider;
-use FlexCMS\Site\Models\Customer;
 use FlexCMS\Site\Models\Site;
-use FlexCMS\Site\Models\StaffUser;
 use FlexCMS\Site\SiteServiceProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -102,6 +104,9 @@ final class AzGuardPluginEnabledTest extends TestCase
         });
         $app->singleton(AzGuardPlugin::class, static fn (): AzGuardPlugin => new AzGuardPlugin($app['config']));
 
+        $identityProvider = new IdentityServiceProvider($app);
+        $identityProvider->register();
+
         $siteProvider = new SiteServiceProvider($app);
         $siteProvider->register();
 
@@ -151,6 +156,7 @@ final class AzGuardPluginEnabledTest extends TestCase
             }
         }
         self::assertContains(AuditPlugin::class, $pluginClasses);
+        self::assertContains(ScopesPlugin::class, $pluginClasses);
 
         // Verify live DispatchPanelMiddleware executes EnterPackmanPanel and returns 200 OK for active StaffUser.
         $staff = new StaffUser;

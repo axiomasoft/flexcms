@@ -19,7 +19,9 @@ final class PackageDependencyArchTest extends TestCase
         'access',
         'custom-fields',
         'dam',
+        'extensions',
         'foundation',
+        'identity',
         'import-export',
         'intl',
         'kernel',
@@ -31,9 +33,12 @@ final class PackageDependencyArchTest extends TestCase
         'sdk',
         'search',
         'search-meilisearch',
+        'setup',
+        'system',
         'tenancy',
         'testing',
         'tools',
+        'trust',
         'webhooks',
         'workflow',
     ];
@@ -185,7 +190,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         sort($corePackages, SORT_STRING);
-        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 20 target platform/foundation packages.');
+        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 25 target platform/foundation packages.');
     }
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void
@@ -196,7 +201,7 @@ final class PackageDependencyArchTest extends TestCase
         $violations = [];
         $scanned = 0;
 
-        foreach ([$root.'/bootstrapper/src', $root.'/packages/trust/src/Verify'] as $dir) {
+        foreach ([$root.'/bootstrapper/src', $root.'/core/trust/src/Verify'] as $dir) {
             self::assertDirectoryExists($dir);
             foreach (self::phpFiles($dir) as $file) {
                 $scanned++;
@@ -207,7 +212,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         self::assertGreaterThan(0, $scanned);
-        self::assertSame([], array_values(array_unique($violations)), 'bootstrapper/src and packages/trust/src/Verify must remain framework-free.');
+        self::assertSame([], array_values(array_unique($violations)), 'bootstrapper/src and core/trust/src/Verify must remain framework-free.');
     }
 
     public function test_dynamic_layer_guard_rejects_upward_imports_including_new_cms_packages(): void
@@ -337,7 +342,7 @@ final class PackageDependencyArchTest extends TestCase
 
                 $layer = $decoded['extra']['flexcms']['layer'] ?? null;
                 if ($layer === null && str_ends_with(str_replace('\\', '/', $composerPath), '/bootstrapper/composer.json')) {
-                    $layer = 'cms';
+                    $layer = 'platform';
                 }
                 self::assertIsString($layer, "Missing extra.flexcms.layer in {$composerPath}");
 

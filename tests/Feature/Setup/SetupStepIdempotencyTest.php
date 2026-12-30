@@ -36,11 +36,11 @@ final class SetupStepIdempotencyTest extends TestCase
         $conn->statement("CREATE SCHEMA {$this->schema}");
         $conn->statement("SET search_path TO {$this->schema}, pg_temp");
 
-        $stpMig = require dirname(__DIR__, 3).'/packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php';
+        $stpMig = require dirname(__DIR__, 3).'/core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php';
         self::assertIsObject($stpMig);
         self::assertTrue(method_exists($stpMig, 'up'));
         $stpMig->up();
-        $sysMig = require dirname(__DIR__, 3).'/packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php';
+        $sysMig = require dirname(__DIR__, 3).'/core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php';
         self::assertIsObject($sysMig);
         self::assertTrue(method_exists($sysMig, 'up'));
         $sysMig->up();

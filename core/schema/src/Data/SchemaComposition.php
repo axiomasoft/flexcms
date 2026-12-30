@@ -30,7 +30,7 @@ final class SchemaComposition
     /** @var array<string, string> */
     public const array DIRECTORIES = [
         'flexcms/content' => 'packages/content',
-        'flexcms/extensions' => 'packages/extensions',
+        'flexcms/extensions' => 'core/extensions',
         'flexcms/forms' => 'packages/forms',
         'flexcms/media' => 'packages/media',
         'flexcms/publication' => 'packages/publication',

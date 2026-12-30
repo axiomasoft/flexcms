@@ -16,7 +16,7 @@ flowchart TD
   Core --> Vendors["extra/vendors/* (7 read-only)"]
   Studio["studio/ (Studio\\*)"] --> Packages
   Studio --> Products
-  Boot["bootstrapper/ (0 Laravel/vendor)"] -. "inline Verify/*" .-> TrustVerify["packages/trust/src/Verify/"]
+  Boot["bootstrapper/ (0 Laravel/vendor)"] -. "inline Verify/*" .-> TrustVerify["core/trust/src/Verify/"]
 ```
 
 ### Layer Rules (Enforced by `tests/Arch/PackageDependencyArchTest.php`)
@@ -27,9 +27,9 @@ flowchart TD
 - **`packages/*` (12 `FlexCMS\*` packages):** `site`, `trust`, `setup`, `system`, `render`, `blocks`, `content`, `publication`, `media`, `forms`, `extensions`, `migrate`.
   - Strictly acyclic DAG. Zero imports from `FlexStore\*`, `Commerz\*`, `FlexChat\*`, `Chatom\*`, or `App\*`.
   - `packages/blocks` has zero imports from `Content`, `Publication`, `Render`, `Store`, or `Chat`.
-  - `packages/extensions` never imports `Publication`.
+  - `core/extensions` never imports `Publication`.
   - `packages/migrate` never imports `FlexCMS\ImportExport\*` or `Commerz\*` (commerce sinks plug in via `CatalogProductSink` from `products/store/cms-bridge`).
-  - `bootstrapper/src` and `packages/trust/src/Verify` have zero `Illuminate\*` or `Laravel\*` dependencies.
+  - `bootstrapper/src` and `core/trust/src/Verify` have zero `Illuminate\*` or `Laravel\*` dependencies.
 - **`products/*`:**
   - `products/store/core` (`FlexStore\Core\`): zero `FlexCMS\*` imports; integrates `commerz/{core,catalog,pricing,inventory,shipping,sales}` + `core/*`.
   - `products/store/cms-bridge` (`FlexStore\CmsBridge\`): connects Store catalog/blocks/importers to CMS.

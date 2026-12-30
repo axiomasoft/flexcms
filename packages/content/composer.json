@@ -6,6 +6,7 @@
     "require": {
         "php": ">=8.5 <8.7",
         "flexcms/access": "^2.0",
+        "flexcms/extensions": "^2.0",
         "flexcms/foundation": "^2.0",
         "flexcms/tools": "^2.0",
         "filament/filament": "^5.0",

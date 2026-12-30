@@ -86,7 +86,7 @@ abstract class ExtensionTestCase extends TestCase
         });
 
         $this->keys = PublisherKeyring::deterministicTestFixture();
-        $this->runMigrationFile(dirname(__DIR__, 3).'/packages/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php');
+        $this->runMigrationFile(dirname(__DIR__, 3).'/core/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php');
     }
 
     protected function tearDown(): void

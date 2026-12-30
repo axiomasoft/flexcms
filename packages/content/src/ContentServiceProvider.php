@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use FlexCMS\Access\Contracts\AccessChecker;
+use FlexCMS\Content\Adapters\ContentDocumentPlacementAdapter;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
@@ -40,6 +41,7 @@ use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
 use FlexCMS\Content\Preview\ResolveSelection;
+use FlexCMS\Extensions\Contracts\DocumentPlacementPort;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Render\Data\BlockRegistry;
 use Illuminate\Contracts\Foundation\Application;
@@ -68,6 +70,7 @@ final class ContentServiceProvider extends ServiceProvider
         }
 
         $this->app->bindIf(PrepareImages::class, NoopPrepareImages::class);
+        $this->app->singleton(DocumentPlacementPort::class, ContentDocumentPlacementAdapter::class);
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);

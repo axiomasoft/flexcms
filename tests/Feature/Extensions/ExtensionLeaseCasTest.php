@@ -94,7 +94,7 @@ final class ExtensionLeaseCasTest extends ExtensionTestCase
         self::assertNotNull($row);
         self::assertSame('enabled', $row->stage);
         self::assertNull($row->lease_owner);
-        self::assertSame(1, $this->conn()->table('ext_site_grants')->count());
-        self::assertSame(1, $this->conn()->table('ext_site_grants')->value('grant_version'));
+        self::assertSame(1, $this->conn()->table('ext_scope_grants')->count());
+        self::assertSame(1, $this->conn()->table('ext_scope_grants')->value('grant_version'));
     }
 }

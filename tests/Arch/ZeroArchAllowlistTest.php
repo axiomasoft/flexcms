@@ -59,7 +59,7 @@ final class ZeroArchAllowlistTest extends TestCase
             self::assertIsString($relPath);
             self::assertIsArray($tables);
             self::assertTrue(
-                str_starts_with($relPath, 'packages/setup/src/') || str_starts_with($relPath, 'packages/system/src/Recovery/'),
+                str_starts_with($relPath, 'core/setup/src/') || str_starts_with($relPath, 'core/system/src/Recovery/'),
                 "READ_ONLY_ALLOWLIST entry '{$relPath}' must be restricted to setup bootstrap or system recovery.",
             );
             $absPath = $root.'/'.$relPath;

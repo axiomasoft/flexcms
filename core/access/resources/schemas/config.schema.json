@@ -34,7 +34,7 @@
                                 },
                                 "deleted_at": {
                                     "type": "string",
-                                    "default": "deleted_at"
+                                    "default": "revoked_at"
                                 },
                                 "email": {
                                     "type": "string",
@@ -46,7 +46,7 @@
                                 },
                                 "password": {
                                     "type": "string",
-                                    "default": "password_hash"
+                                    "default": "password"
                                 }
                             },
                             "additionalProperties": false

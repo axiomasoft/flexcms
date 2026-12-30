@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c86e3732029b482d94bc3b96366d0cf4",
+    "content-hash": "14981158af49fc545e7924a66e6fae51",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4327,7 +4327,7 @@
         },
         {
             "name": "flexchat/chat",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/chat",
@@ -4387,7 +4387,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "28f0784d1d6c526b11ddf6c47941401b5bdc0f72"
+                "reference": "9e587b25cad22725e90a8fa8814f9e5f797a0952"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4494,7 +4494,7 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
@@ -4538,11 +4538,11 @@
         },
         {
             "name": "flexcms/bootstrapper",
-            "version": "dev-eco/P02",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "bootstrapper",
-                "reference": "200ca8f4f886a6f4d5a75c0847168b2065943fcb"
+                "reference": "64462eb77250cdc3c57d15916e2d59d27b2faba1"
             },
             "require": {
                 "ext-curl": "*",
@@ -4568,11 +4568,11 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
-                "reference": "81f4841415ff65c526984d23b971033595ba8d40"
+                "reference": "258825a4e186a58a396fc3a97d9c4928368fce3c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4580,6 +4580,7 @@
                 "axiomasoft/packman-schema": "^0.1",
                 "filament/filament": "^5.0",
                 "flexcms/access": "^2.0",
+                "flexcms/extensions": "^2.0",
                 "flexcms/foundation": "^2.0",
                 "flexcms/render": "self.version",
                 "flexcms/site": "self.version",
@@ -4621,7 +4622,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "ee7fde5bfde8a621d5a0947a78c432a65ee7db94"
+                "reference": "8a65076a3798a173cfb77989e58032acb466bc8b"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4704,7 +4705,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "13d59024fb0d6c164a456531962dd6caa4305955"
+                "reference": "58888ea574034d4c52f16bf1909918ab8dcbeafc"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4795,11 +4796,11 @@
         },
         {
             "name": "flexcms/extensions",
-            "version": "dev-eco/P02",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "packages/extensions",
-                "reference": "aba0d1852cad828f45c7f306a1fb0b1e5c172ab4"
+                "url": "core/extensions",
+                "reference": "ad2573f45244560c55c18aca44ba33f4e3c2b68f"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4808,10 +4809,10 @@
                 "filament/filament": "^5.0",
                 "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/identity": "^2.0",
                 "flexcms/operations": "^2.0",
-                "flexcms/site": "self.version",
-                "flexcms/system": "self.version",
-                "flexcms/trust": "self.version",
+                "flexcms/system": "^2.0",
+                "flexcms/trust": "^2.0",
                 "php": ">=8.5 <8.7"
             },
             "type": "library",
@@ -4825,7 +4826,7 @@
                     "module": "FlexCMS\\Extensions\\ExtensionsModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "platform"
                 }
             },
             "autoload": {
@@ -4845,7 +4846,7 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
@@ -4903,7 +4904,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "e26cee5d1a004e6988d18c14e41c07c0a3cab0a4"
+                "reference": "220643b758a47e370c535f0c23293ed5c1045867"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5040,12 +5041,60 @@
             }
         },
         {
+            "name": "flexcms/identity",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/identity",
+                "reference": "0ff79d1f2544deaab490241cc9060533fd200a99"
+            },
+            "require": {
+                "axiomasoft/azguard": "^2.0",
+                "axiomasoft/azguard-audit": "^2.0",
+                "axiomasoft/azguard-filament": "^2.0",
+                "axiomasoft/packman": "^0.1",
+                "axiomasoft/packman-modules": "^0.1",
+                "axiomasoft/packman-schema": "^0.1",
+                "filament/filament": "^5.0",
+                "flexcms/panels": "^2.0",
+                "laravel/framework": "^13.0",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "FlexCMS\\Identity\\IdentityServiceProvider"
+                    ]
+                },
+                "packman": {
+                    "module": "FlexCMS\\Identity\\IdentityModule"
+                },
+                "flexcms": {
+                    "layer": "platform"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Identity\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "FlexCMS unified staff/customer identity models, sessions, and admin AzGuard panel provider",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/import-export",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "7b6fbdf8fb128615778bdf063d7ef905c44aa18c"
+                "reference": "fe6ee63edc011dcc7e5104529b4d237f004563b8"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5114,7 +5163,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "36a5b345e6cba0506863f62ee2c29558a70955b4"
+                "reference": "3f82912d1115c96c4d8c10e2fb9885a113fa3ac2"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -5150,7 +5199,7 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
@@ -5199,7 +5248,7 @@
         },
         {
             "name": "flexcms/migrate",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/migrate",
@@ -5255,7 +5304,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "ab87e86a461c5b20d41cc3723cb03a421b70af22"
+                "reference": "2a547b62ca7a8c55461f39383305a3ca2792ebfb"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5332,7 +5381,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "27d6cb8c684c7d7fe4671557a590e8f7961a7030"
+                "reference": "33a357e25801fb8cc6a0573404a6938c00b125ce"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5436,7 +5485,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "7dbb3c551b8318b64e0f5ab875fcade1b6344934"
+                "reference": "1a150e85d10bdb9a1087ef2d5fa384d5a5b546ab"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5507,7 +5556,7 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
@@ -5565,7 +5614,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -5612,7 +5661,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "ff1cb1eb7daf8ac809f230c65e9c73085e41eee0"
+                "reference": "a8c33a94f459c5ad5977a76a4f95ca8ea0f477b4"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5683,7 +5732,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "d06c46d5d49fa61579d3fb2ab57032d70a9855f8"
+                "reference": "802edffcb1c0096a717794aabc0dc6e299dbd40d"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5728,7 +5777,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/sdk",
-                "reference": "d428e755485d901c15f02765fcdcf0dafca6af0a"
+                "reference": "9291a21131eff3d36f3a0b5b4a5e23a849800487"
             },
             "require": {
                 "ext-json": "*",
@@ -5760,7 +5809,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "e8ce2b09ff6ae79aa54b0b4e4cad64a7960d2aa4"
+                "reference": "052f6e99638b5804ad19960326e1357051226e31"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5839,20 +5888,20 @@
         },
         {
             "name": "flexcms/setup",
-            "version": "dev-eco/P02",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "packages/setup",
-                "reference": "f4faa0fe009d258e07425338905dddfc26ca98cf"
+                "url": "core/setup",
+                "reference": "c4c3079370e57c1043238d6a6f63dc9717229c6c"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
                 "axiomasoft/packman-schema": "^0.1",
-                "flexcms/bootstrapper": "self.version",
+                "flexcms/bootstrapper": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/identity": "^2.0",
                 "flexcms/schema": "^2.0",
-                "flexcms/site": "self.version",
-                "flexcms/trust": "self.version",
+                "flexcms/trust": "^2.0",
                 "php": ">=8.5 <8.7"
             },
             "type": "library",
@@ -5866,7 +5915,7 @@
                     "module": "FlexCMS\\Setup\\SetupModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "platform"
                 }
             },
             "autoload": {
@@ -5885,11 +5934,11 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
-                "reference": "9664c575ce9195738ed462ebf89cfde8f608fcef"
+                "reference": "a714a74967e09c478a412baad152414cf80e34ff"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -5902,6 +5951,8 @@
                 "filament/filament": "^5.0",
                 "flexcms/access": "^2.0",
                 "flexcms/foundation": "^2.0",
+                "flexcms/identity": "^2.0",
+                "flexcms/setup": "^2.0",
                 "laravel/framework": "^13.0",
                 "php": ">=8.5 <8.7"
             },
@@ -5938,19 +5989,18 @@
         },
         {
             "name": "flexcms/system",
-            "version": "dev-eco/P02",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "packages/system",
-                "reference": "96a9ac73b1a723f1e932492021d8ad666b2b27f3"
+                "url": "core/system",
+                "reference": "8e67aee9657f30a8dc24bfdb47a7dc7f3cf57956"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
                 "flexcms/foundation": "^2.0",
                 "flexcms/schema": "^2.0",
-                "flexcms/setup": "self.version",
-                "flexcms/site": "self.version",
-                "flexcms/trust": "self.version",
+                "flexcms/setup": "^2.0",
+                "flexcms/trust": "^2.0",
                 "php": ">=8.5 <8.7"
             },
             "type": "library",
@@ -5964,7 +6014,7 @@
                     "module": "FlexCMS\\System\\SystemModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "platform"
                 }
             },
             "autoload": {
@@ -5987,7 +6037,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "9d657216fe2d374886b15110c9d30ccd93cef615"
+                "reference": "42808aa349b079eeb8a680d0bf82b1524e0045f0"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6081,11 +6131,11 @@
         },
         {
             "name": "flexcms/trust",
-            "version": "dev-eco/P02",
+            "version": "2.0.0",
             "dist": {
                 "type": "path",
-                "url": "packages/trust",
-                "reference": "6d12e9eb754b88b6f6b6484a6b7d1931fdeb313b"
+                "url": "core/trust",
+                "reference": "517278ec142b5de7a39fb7045ff233872dbb41f7"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -6105,7 +6155,7 @@
                     "module": "FlexCMS\\Trust\\TrustModule"
                 },
                 "flexcms": {
-                    "layer": "cms"
+                    "layer": "platform"
                 }
             },
             "autoload": {
@@ -6128,7 +6178,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "cc0507d9b017f87d690320ea9c6015fd45f48487"
+                "reference": "8309be640bd37a1b7202c4cfd755496c54f03390"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6225,7 +6275,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "e78795c919900aca853a314e4319e52172e206c7"
+                "reference": "bbc75638f8c47a458a17ae527dd85f1d6b477379"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6295,11 +6345,11 @@
         },
         {
             "name": "flexstore/cms-bridge",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/cms-bridge",
-                "reference": "c6449d73d7baf0529dbcf6d9a1bd59302f578350"
+                "reference": "837d4241ebca14e4297bacd8ce5a482b604da1d2"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -6307,10 +6357,10 @@
                 "flexcms/foundation": "^2.0",
                 "flexcms/migrate": "self.version",
                 "flexcms/publication": "self.version",
-                "flexcms/setup": "self.version",
+                "flexcms/setup": "^2.0",
                 "flexcms/site": "self.version",
-                "flexcms/system": "self.version",
-                "flexcms/trust": "self.version",
+                "flexcms/system": "^2.0",
+                "flexcms/trust": "^2.0",
                 "flexstore/store-core": "self.version",
                 "php": ">=8.5 <8.7"
             },
@@ -6345,7 +6395,7 @@
         },
         {
             "name": "flexstore/store-b2b",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/b2b",
@@ -6388,7 +6438,7 @@
         },
         {
             "name": "flexstore/store-core",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/core",
@@ -6442,7 +6492,7 @@
         },
         {
             "name": "flexstore/store-promotions",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/promotions",
@@ -6485,7 +6535,7 @@
         },
         {
             "name": "flexstore/store-stored-value",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/stored-value",
@@ -6528,7 +6578,7 @@
         },
         {
             "name": "flexstore/store-subscriptions",
-            "version": "dev-eco/P02",
+            "version": "dev-eco/P03",
             "dist": {
                 "type": "path",
                 "url": "products/store/subscriptions",
@@ -14212,7 +14262,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/testing",
-                "reference": "df9965ec38d2b4a64b6bc72a9873788d86a54a31"
+                "reference": "9935b06f6416de5aa6f794e022b6bb630d1c02f7"
             },
             "require": {
                 "ext-json": "*",
@@ -17973,18 +18023,13 @@
     "stability-flags": {
         "flexchat/chat": 20,
         "flexcms/blocks": 20,
-        "flexcms/bootstrapper": 20,
         "flexcms/content": 20,
-        "flexcms/extensions": 20,
         "flexcms/forms": 20,
         "flexcms/media": 20,
         "flexcms/migrate": 20,
         "flexcms/publication": 20,
         "flexcms/render": 20,
-        "flexcms/setup": 20,
         "flexcms/site": 20,
-        "flexcms/system": 20,
-        "flexcms/trust": 20,
         "flexstore/cms-bridge": 20,
         "flexstore/store-b2b": 20,
         "flexstore/store-core": 20,

@@ -21,6 +21,8 @@ use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Context\ExecutionContextRunner;
 use FlexCMS\Foundation\Context\ScopeDimension;
 use FlexCMS\Foundation\Context\UnboundContext;
+use FlexCMS\Identity\Models\Customer;
+use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Migrate\SiteBundle\BundleManifestV2;
 use FlexCMS\Migrate\SiteBundle\IdRemapper;
@@ -45,8 +47,6 @@ use FlexCMS\Render\ResolveVariant;
 use FlexCMS\Site\Exceptions\MisdirectedHostException;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use FlexCMS\Site\Http\ResolveSite;
-use FlexCMS\Site\Models\Customer;
-use FlexCMS\Site\Models\StaffUser;
 use FlexCMS\System\Control\IndependentControlStore;
 use FlexCMS\System\Filament\SystemPanelContribution;
 use FlexCMS\Tools\Exceptions\AiActionForbiddenException;
@@ -228,7 +228,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         // Singleton sys_installations on PG 17
         $conn = $this->bootAppDb();
         $this->runMigrationFiles($conn, [
-            $root.'/packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+            $root.'/core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
         ]);
         $installId = '01950000-0000-7000-8000-000000000001';
         for ($i = 0; $i < 2; $i++) {
@@ -653,7 +653,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         self::assertSame('cht', $chat->tablePrefix());
 
         $root = dirname(__DIR__, 3);
-        self::assertFileExists($root.'/packages/extensions/src/ClaimRequest.php');
+        self::assertFileExists($root.'/core/extensions/src/ClaimRequest.php');
         self::assertFileExists($root.'/packages/forms/src/Operations/SubmitFormOperation.php');
 
         self::record('J09', $start, ['chatPermissionsSeparated' => true, 'chatPrefix' => 'cht'], true);

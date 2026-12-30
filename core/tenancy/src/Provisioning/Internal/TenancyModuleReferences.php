@@ -57,11 +57,10 @@ final readonly class TenancyModuleReferences implements ModuleReferences
             'root_account_exports' => [$central, ['kind']],
             'root_wakeup_hints' => [$central, []],
             'root_wakeup_reconciliation_state' => [$central, []],
-            'users' => [$tenant, []],
+            'tnt_user_profiles' => [$tenant, []],
             'wsp_workspaces' => [$tenant, []],
             'wsp_workspace_members' => [$tenant, []],
             'wsp_invitations' => [$tenant, []],
-            'sessions' => [$tenant, []],
             'tnt_membership_pairs' => [$tenant, ['operation_id']],
             'tnt_membership_inbox' => [$tenant, []],
         ], module: $module, scope: $scope, after: $after);

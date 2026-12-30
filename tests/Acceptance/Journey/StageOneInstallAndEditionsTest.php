@@ -188,9 +188,10 @@ final class StageOneInstallAndEditionsTest extends TestCase
         $conn->statement("SET search_path TO {$this->schema}, pg_temp");
 
         foreach ([
-            $root.'/packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
-            $root.'/packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
-            $root.'/packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+            $root.'/core/identity/database/migrations/2026_12_30_000100_create_identity_tables.php',
+            $root.'/core/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
+            $root.'/core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
+            $root.'/core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
             $root.'/packages/site/database/migrations/2026_12_16_000030_create_site_tables.php',
         ] as $migPath) {
             $mig = require $migPath;

@@ -13,8 +13,8 @@ return new class extends PackmanMigration
 
     public function up(): void
     {
-        $table = $this->db()->getQueryGrammar()->wrapTable('users');
-        $this->db()->statement("CREATE INDEX IF NOT EXISTS users_department_id_ix ON {$table} (department_id)");
+        $table = $this->db()->getQueryGrammar()->wrapTable('tnt_user_profiles');
+        $this->db()->statement("CREATE INDEX IF NOT EXISTS tnt_user_profiles_department_id_ix ON {$table} (department_id)");
 
         $table = $this->db()->getQueryGrammar()->wrapTable('wsp_invitations');
         $this->db()->statement("CREATE INDEX IF NOT EXISTS wsp_invitations_invited_by_ix ON {$table} (invited_by)");
@@ -33,7 +33,7 @@ return new class extends PackmanMigration
 
     public function down(): void
     {
-        $this->db()->statement('DROP INDEX IF EXISTS users_department_id_ix');
+        $this->db()->statement('DROP INDEX IF EXISTS tnt_user_profiles_department_id_ix');
         $this->db()->statement('DROP INDEX IF EXISTS wsp_invitations_invited_by_ix');
         $this->db()->statement('DROP INDEX IF EXISTS wsp_invitations_workspace_id_ix');
         $this->db()->statement('DROP INDEX IF EXISTS wsp_workspaces_parent_id_ix');

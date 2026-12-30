@@ -44,7 +44,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         throw new \RuntimeException('missing cwd');
     }
     foreach (['bootstrapper/src', 'packages/render/src', 'packages/content/resources',
-        'packages/blocks/blocks', 'packages/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
+        'packages/blocks/blocks', 'core/extensions/blocks', 'packages/forms/resources', 'packages/forms/blocks',
         'themes/agency', 'themes/showcase'] as $part) {
         $copyTree("$repo/$part", $part);
     }
@@ -66,7 +66,7 @@ function composeHost(ProfileBootPlan $plan, callable $copyTree, string $theme, s
         new BlockPackageSource((new BlocksModule)->manifest(), "$root/packages/blocks", 'FlexCMS\\Blocks\\'),
         new BlockPackageSource((new FormsModule)->manifest(), "$root/packages/forms", 'FlexCMS\\Forms\\Blocks\\'),
         new BlockPackageSource(ModuleManifest::make('flexcms/extensions')->components([Notice::class]),
-            "$root/packages/extensions", 'FlexCMS\\Extensions\\Blocks\\'),
+            "$root/core/extensions", 'FlexCMS\\Extensions\\Blocks\\'),
     ];
     if ($plan->profile === 'store') {
         require_once $root.'/products/store/cms-bridge/blocks/OfferGrid/Definition.php';

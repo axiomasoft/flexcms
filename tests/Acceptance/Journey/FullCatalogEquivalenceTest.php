@@ -49,21 +49,23 @@ final class FullCatalogEquivalenceTest extends TestCase
         'core/dam/database/migrations/tenant/2026_10_01_100040_create_med_conversions.php',
         'core/dam/database/migrations/tenant/2026_10_01_100995_add_lookup_indexes.php',
         'core/dam/database/migrations/tenant/2026_12_30_100100_create_med_dam_tables.php',
-        'packages/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
-        'packages/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
-        'packages/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
+        'core/identity/database/migrations/2026_12_30_000100_create_identity_tables.php',
+        'core/identity/database/migrations/2026_12_30_000110_create_sessions.php',
+        'core/trust/database/migrations/2026_12_15_000010_create_trs_tables.php',
+        'core/setup/database/migrations/2026_12_15_000020_create_stp_tables.php',
+        'core/system/database/migrations/tenant/2026_12_15_000030_create_sys_tables.php',
         'packages/site/database/migrations/2026_12_16_000030_create_site_tables.php',
         'packages/content/database/migrations/tenant/2026_12_30_000100_create_cms_content_tables.php',
         'packages/media/database/migrations/2026_12_30_000100_create_cms_med_tables.php',
         'packages/publication/database/migrations/tenant/2026_12_30_000200_create_pub_release_tables.php',
-        'packages/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php',
+        'core/extensions/database/migrations/2026_12_30_000300_create_ext_tables.php',
         'packages/forms/database/migrations/2026_12_30_000400_create_frm_tables.php',
         'packages/migrate/database/migrations/2026_12_30_000500_create_mig_tables.php',
     ];
 
     /** @var list<string> */
     private const array CONTROL_MIGRATIONS = [
-        'packages/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
+        'core/system/database/migrations/control/2026_12_15_000010_install_scp_control.php',
     ];
 
     private ?DatabaseManager $dbManager = null;

@@ -19,7 +19,7 @@ final readonly class TenancySchemaSets implements SchemaSetProvider
 
         return [
             new SchemaSet(package: 'flexcms/tenancy', name: 'root', scope: SchemaScope::Central, path: $root.'/root', version: 2),
-            new SchemaSet(package: 'flexcms/tenancy', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2, prerequisiteSets: ['flexcms/foundation:tenant']),
+            new SchemaSet(package: 'flexcms/tenancy', name: 'tenant', scope: SchemaScope::Tenant, path: $root.'/tenant', version: 2, prerequisiteSets: ['flexcms/foundation:tenant', 'flexcms/identity:tenant']),
         ];
     }
 }

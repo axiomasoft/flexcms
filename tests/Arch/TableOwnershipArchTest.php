@@ -16,9 +16,10 @@ final class TableOwnershipArchTest extends TestCase
     /** @var array<string, string> */
     private const array PREFIX_OWNER = [
         'site_' => 'site',
-        'trs_' => 'trust',
-        'stp_' => 'setup',
-        'sys_' => 'system',
+        'trs_' => 'core/trust',
+        'stp_' => 'core/setup',
+        'sys_' => 'core/system',
+        'tnt_' => 'core/tenancy',
         'cms_med_' => 'media',
         'cms_' => 'content',
         'pub_' => 'publication',
@@ -28,7 +29,7 @@ final class TableOwnershipArchTest extends TestCase
         'xfer_' => 'core/import-export',
         'intl_' => 'core/intl',
         'frm_' => 'forms',
-        'ext_' => 'extensions',
+        'ext_' => 'core/extensions',
         'str_' => 'products/store/core',
         'cht_' => 'products/chat',
         'mig_' => 'migrate',
@@ -36,8 +37,9 @@ final class TableOwnershipArchTest extends TestCase
 
     /** @var array<string, string> */
     private const array TABLE_OWNER = [
-        'users' => 'site',
-        'customers' => 'site',
+        'users' => 'core/identity',
+        'customers' => 'core/identity',
+        'sessions' => 'core/identity',
     ];
 
     /**
@@ -48,11 +50,11 @@ final class TableOwnershipArchTest extends TestCase
      */
     private const array READ_ONLY_ALLOWLIST = [
         // Setup read-only verification of active module row & control-plane scope routing.
-        'packages/setup/src/RunInstall.php' => ['mod_modules'],
-        'packages/setup/src/ProvisionRoute.php' => ['scp_routes'],
-        'packages/setup/src/PlanInstall.php' => ['scp_routes'],
+        'core/setup/src/RunInstall.php' => ['mod_modules'],
+        'core/setup/src/ProvisionRoute.php' => ['scp_routes'],
+        'core/setup/src/PlanInstall.php' => ['scp_routes'],
         // System control-plane scope routing & ticket recovery verification.
-        'packages/system/src/Recovery/RecoverRoute.php' => ['scp_routes', 'scp_tickets'],
+        'core/system/src/Recovery/RecoverRoute.php' => ['scp_routes', 'scp_tickets'],
     ];
 
     public function test_package_sources_only_query_owned_tables(): void
@@ -63,6 +65,9 @@ final class TableOwnershipArchTest extends TestCase
         $violations = [];
 
         $targets = [];
+        foreach (['identity', 'trust', 'setup', 'system', 'extensions'] as $corePkg) {
+            $targets['core/'.$corePkg] = $root.'/core/'.$corePkg.'/src';
+        }
         $packageDirs = glob($root.'/packages/*', GLOB_ONLYDIR);
         foreach ($packageDirs !== false ? $packageDirs : [] as $dir) {
             $targets[basename($dir)] = $dir.'/src';

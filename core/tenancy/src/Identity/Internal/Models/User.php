@@ -6,34 +6,25 @@ namespace FlexCMS\Tenancy\Identity\Internal\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Carbon;
 use Packman\Attributes\Internal;
 
 /**
- * Tenant-DB projection of `root_identities` (fully denormalized).
- * Cannot extend `FlexCMS\Foundation\Database\Laravel\BaseModel` (its own docblock carves out
- * exactly this case): `id` is external (= root_identities.id, no generated
- * default) — automatic UUID generation would fight that.
+ * Tenant-DB projection of `root_identities` onto canonical `core/identity` `users`.
+ * Cannot extend `FlexCMS\Foundation\Database\Laravel\BaseModel`: `id` is external
+ * (= root_identities.id, no generated default).
  *
  * @property string $id
+ * @property string $installation_id
  * @property string $email
  * @property string $name
- * @property ?string $phone
- * @property string $locale
- * @property ?string $password_hash
- * @property ?string $department_id
+ * @property ?string $password
  * @property bool $is_active
- * @property array<string, mixed> $settings
- * @property ?Carbon $last_login_at
- * @property ?Carbon $synced_at
- * @property ?CarbonImmutable $identity_source_updated_at
+ * @property int $version
+ * @property ?CarbonImmutable $revoked_at
  */
 #[Internal]
 final class User extends Model
 {
-    use SoftDeletes;
-
     public $incrementing = false;
 
     protected $keyType = 'string';
@@ -41,28 +32,24 @@ final class User extends Model
     protected $dateFormat = 'Y-m-d H:i:s.u';
 
     protected $hidden = [
-        'password_hash',
+        'password',
+        'mfa_secret',
     ];
 
     protected $fillable = [
         'id',
+        'installation_id',
         'email',
         'name',
-        'phone',
-        'locale',
-        'department_id',
+        'password',
         'is_active',
-        'settings',
-        'last_login_at',
-        'synced_at',
-        'identity_source_updated_at',
+        'version',
+        'revoked_at',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
-        'settings' => 'array',
-        'last_login_at' => 'datetime',
-        'synced_at' => 'datetime',
-        'identity_source_updated_at' => 'immutable_datetime',
+        'version' => 'integer',
+        'revoked_at' => 'immutable_datetime',
     ];
 }

@@ -6,6 +6,7 @@
     "chat": false,
     "optionalCapabilities": [],
     "packages": [
+        "flexcms/identity",
         "flexcms/site",
         "flexcms/trust",
         "flexcms/setup",
@@ -20,6 +21,7 @@
         "flexcms/migrate"
     ],
     "schemaSets": [
+        "flexcms/identity:tenant",
         "flexcms/trust:tenant",
         "flexcms/setup:tenant",
         "flexcms/system:scope-control",

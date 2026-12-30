@@ -7,8 +7,8 @@ namespace FlexCMS\Site\Scopes;
 use AzGuard\Kernel\Identity\AssignmentScopeRef;
 use AzGuard\Kernel\Identity\SubjectRef;
 use AzGuard\Scopes\Contracts\AssignmentScopeMembership;
+use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Site\Models\Site;
-use FlexCMS\Site\Models\StaffUser;
 
 final readonly class SiteMembership implements AssignmentScopeMembership
 {

@@ -44,7 +44,7 @@ final class StageOneZeroDepArchTest extends TestCase
         $violations = [];
         $scanned = 0;
 
-        foreach ([$root.'/bootstrapper/src', $root.'/packages/trust/src/Verify'] as $dir) {
+        foreach ([$root.'/bootstrapper/src', $root.'/core/trust/src/Verify'] as $dir) {
             self::assertDirectoryExists($dir);
             foreach (self::phpFiles($dir) as $file) {
                 $scanned++;
@@ -55,7 +55,7 @@ final class StageOneZeroDepArchTest extends TestCase
         }
 
         self::assertGreaterThan(20, $scanned, 'Expected Stage-1 bootstrapper and Trust/Verify sources to be scanned.');
-        self::assertSame([], array_values(array_unique($violations)), 'ARCH-12: bootstrapper/ and packages/trust/src/Verify/ must have zero framework/vendor imports.');
+        self::assertSame([], array_values(array_unique($violations)), 'ARCH-12: bootstrapper/ and core/trust/src/Verify/ must have zero framework/vendor imports.');
     }
 
     public function test_zero_dep_guard_rejects_framework_and_vendor_imports(): void

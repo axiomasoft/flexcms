@@ -65,9 +65,9 @@ return [
         'columns' => [
             'id' => 'id',
             'email' => 'email',
-            'password' => 'password_hash',
+            'password' => 'password',
             'active' => 'is_active',
-            'deleted_at' => 'deleted_at',
+            'deleted_at' => 'revoked_at',
         ],
     ],
 

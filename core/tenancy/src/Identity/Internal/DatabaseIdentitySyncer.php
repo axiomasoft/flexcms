@@ -58,17 +58,17 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
     /** @param array<string, string> $columns */
     public function rehash(string $identityId, string $expectedHash, string $replacementHash, string $table, array $columns, ?string $connection): void
     {
-        if ($table !== 'users' || ($columns['id'] ?? null) !== 'id' || ($columns['password'] ?? null) !== 'password_hash'
-            || ($columns['active'] ?? null) !== 'is_active' || ($columns['deleted_at'] ?? null) !== 'deleted_at') {
+        if ($table !== 'users' || ($columns['id'] ?? null) !== 'id' || ($columns['password'] ?? null) !== 'password'
+            || ($columns['active'] ?? null) !== 'is_active' || ($columns['deleted_at'] ?? null) !== 'revoked_at') {
             throw new InvalidArgumentException('The tenancy identity writer only owns the canonical users credential mapping.');
         }
 
         $query = User::on($connection)
             ->whereKey($identityId)
-            ->where('password_hash', $expectedHash)
+            ->where('password', $expectedHash)
             ->where('is_active', true);
-        $query->getQuery()->whereNull('deleted_at');
-        $query->update(['password_hash' => $replacementHash]);
+        $query->getQuery()->whereNull('revoked_at');
+        $query->update(['password' => $replacementHash]);
     }
 
     public function syncToAccount(string $identityId, string $accountId): void
@@ -113,7 +113,8 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
             $current->assert($scope, $connection);
             // The lock also covers an absent user row, serializing first delivery.
             $connection->select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['corex-identity:'.$identityId]);
-            $existing = User::withTrashed()->whereKey($identityId)->first();
+            $existing = User::query()->whereKey($identityId)->first();
+            $existingProfile = $connection->table('tnt_user_profiles')->where('user_id', $identityId)->first();
             $sourceUpdatedAt = new DateTimeImmutable(DatabaseValue::text($identity->updated_at));
             $status = $this->connections->connection($this->centralConnection)->table('root_identity_accounts')
                 ->where('identity_id', $identityId)->where('account_id', $accountId)->value('status');
@@ -122,10 +123,13 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
                 return;
             }
             $isMembershipActive = $status === 'active';
+            $profileSourceUpdatedAt = is_object($existingProfile) && is_string($existingProfile->identity_source_updated_at ?? null)
+                ? new DateTimeImmutable($existingProfile->identity_source_updated_at)
+                : null;
 
             if ($existing !== null
-                && $existing->identity_source_updated_at !== null
-                && $sourceUpdatedAt <= $existing->identity_source_updated_at) {
+                && $profileSourceUpdatedAt !== null
+                && $sourceUpdatedAt <= $profileSourceUpdatedAt) {
                 // Membership authority is independent of the profile clock. A
                 // revoke must apply even when the identity profile has not
                 // changed; a stale profile snapshot must still not overwrite
@@ -137,14 +141,21 @@ final readonly class DatabaseIdentitySyncer implements IdentityPasswordRehasher,
                 return;
             }
 
-            User::withTrashed()->updateOrCreate(
+            User::query()->updateOrCreate(
                 attributes: ['id' => $identity->id],
                 values: [
-                    'email' => $identity->email,
+                    'installation_id' => $accountId,
+                    'email' => strtolower(DatabaseValue::text($identity->email)),
                     'name' => $identity->name,
+                    'is_active' => $isMembershipActive,
+                ],
+            );
+
+            $connection->table('tnt_user_profiles')->updateOrInsert(
+                ['user_id' => $identity->id],
+                [
                     'phone' => $identity->phone,
                     'locale' => $identity->locale,
-                    'is_active' => $isMembershipActive,
                     'synced_at' => $this->clock->now(),
                     'identity_source_updated_at' => $sourceUpdatedAt->format('Y-m-d H:i:s.uP'),
                 ],

@@ -22,7 +22,7 @@ final class PackageAnatomyArchTest extends TestCase
     {
         $root = dirname(__DIR__, 2);
         $packageDirs = $this->discoverPackageDirectories($root);
-        self::assertGreaterThanOrEqual(19, count($packageDirs), 'Expected at least 12 CMS packages + 7 product packages.');
+        self::assertGreaterThanOrEqual(15, count($packageDirs), 'Expected at least 8 CMS packages + 7 product packages.');
 
         $violations = [];
 

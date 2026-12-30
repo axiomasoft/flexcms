@@ -36,10 +36,10 @@ final class FilamentViewsCompileTest extends TestCase
             'packages/media/resources/views/filament/media-library-page.blade.php',
             'packages/media/resources/views/filament/media-picker-field.blade.php',
             'packages/media/resources/views/filament/media-uses-modal.blade.php',
-            'packages/extensions/resources/views/filament/extensions-page.blade.php',
-            'packages/system/resources/views/filament/doctor-page.blade.php',
-            'packages/system/resources/views/filament/updates-page.blade.php',
-            'packages/system/resources/views/filament/recovery-page.blade.php',
+            'core/extensions/resources/views/filament/extensions-page.blade.php',
+            'core/system/resources/views/filament/doctor-page.blade.php',
+            'core/system/resources/views/filament/updates-page.blade.php',
+            'core/system/resources/views/filament/recovery-page.blade.php',
         ];
 
         $tmp = sys_get_temp_dir().'/flexcms-blade-test-'.bin2hex(random_bytes(4));

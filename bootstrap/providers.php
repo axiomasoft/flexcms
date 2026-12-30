@@ -24,6 +24,8 @@ use FlexCMS\Extensions\ExtensionsServiceProvider;
 use FlexCMS\Forms\FormsServiceProvider as CmsFormsServiceProvider;
 use FlexCMS\Foundation\CoreServiceProvider;
 use FlexCMS\Foundation\Modules\ModulesServiceProvider;
+use FlexCMS\Identity\AzGuard\AdminAzGuardPanelProvider;
+use FlexCMS\Identity\IdentityServiceProvider;
 use FlexCMS\Media\MediaServiceProvider as CmsMediaServiceProvider;
 use FlexCMS\Migrate\MigrateServiceProvider;
 use FlexCMS\Operations\OperationsServiceProvider;
@@ -32,7 +34,6 @@ use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\RenderServiceProvider;
 use FlexCMS\Schema\SchemaServiceProvider;
 use FlexCMS\Setup\SetupServiceProvider;
-use FlexCMS\Site\AzGuard\AdminAzGuardPanelProvider;
 use FlexCMS\Site\SiteServiceProvider;
 use FlexCMS\System\SystemServiceProvider;
 use FlexCMS\Tools\ToolsServiceProvider;
@@ -70,6 +71,7 @@ $candidates = [
     AuditServiceProvider::class,
     ScopesServiceProvider::class,
     AzGuardFilamentServiceProvider::class,
+    IdentityServiceProvider::class,
     SiteServiceProvider::class,
     AdminAzGuardPanelProvider::class,
     AdminPanelProvider::class,

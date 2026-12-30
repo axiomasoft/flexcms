@@ -16,13 +16,16 @@ Every table prefix has exactly **one** writer package (enforced by `tests/Arch/T
 | `v_` | `extra/vendors/vaulter` | Tenant |
 | `med_` | `core/media` | Tenant |
 | `site_` | `packages/site` | Tenant |
-| `trs_` | `packages/trust` | Tenant |
-| `stp_` | `packages/setup` | Tenant |
+| `trs_` | `core/trust` | Tenant |
+| `stp_` | `core/setup` | Tenant |
+| `sys_` | `core/system` | Tenant |
+| `tnt_` | `core/tenancy` | Tenant |
+| `users`, `customers`, `sessions` | `core/identity` | Tenant |
 | `cms_med_` | `packages/media` | Tenant |
 | `cms_`, `ct_` | `packages/content` | Tenant |
 | `pub_` | `packages/publication` | Tenant |
 | `frm_` | `packages/forms` | Tenant |
-| `ext_` | `packages/extensions` | Tenant |
+| `ext_` | `core/extensions` | Tenant |
 | `mig_` | `packages/migrate` | Tenant |
 | `str_` | `products/store/core` | Tenant |
 | `cmz_` | `extra/vendors/commerz` | Tenant |
@@ -47,7 +50,7 @@ To prevent deadlocks across concurrent releases, checkouts, and module operation
 ## 2. Host, Identity & Authorization Invariants
 
 - **Strict Host Resolution (`421 Misdirected Request`):** Unknown `Host` headers are rejected with `421` by `TrustHostsMiddleware` — never falling back to a "primary" site. `TrustProxiesConfig` restricts forwarded headers to explicitly configured proxies.
-- **Separated Guard & Cookie Isolation:** `StaffUser` (`staff` guard, `__Host-staff_sid`) and `Customer` (`customer` guard, `storefront_sid`) use separate Eloquent tables, providers, and cookies.
+- **Separated Guard & Cookie Isolation:** `StaffUser` (`staff` guard, `__Host-staff_sid`) and `Customer` (`customer` guard, `__Host-customer_sid`) use separate Eloquent tables (`core/identity`), providers, and cookies.
 - **Dual Enforcement on `/admin`:** `AdminPanelProvider` unconditionally enforces both `PackmanFilamentPlugin::enforce(true)` and `AzGuardPlugin::enforce(true)` with the `packman.panel` middleware alias. Forbidden symbols (`enforce(false)`, `isAdminBypass`, `overrideAccess`, `MatrixPanel`, `beforeGate() => true`) are rejected by `ZeroArchAllowlistTest`.
 - **Fail-Closed Everywhere:** Authorizers (`ContentAuthorizer`, `PublicationAuthorizer`, `Extensions\Access`, `MediaController`) must deny access when `AccessChecker` is unbound or when the actor lacks the required site-scoped permission.
 - **Cross-Site Record Isolation:** Site-scoped models implement `ProvidesAccessScope`, Filament Resources filter `getEloquentQuery()` by active `ExecutionContext` `site_id`, and `FlexGlobalSearchProvider` applies `site_id` filtering directly to the executed query.
