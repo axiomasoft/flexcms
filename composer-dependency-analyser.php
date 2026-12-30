@@ -26,8 +26,10 @@ return $config
         __DIR__.'/core/dam/src/Revocation',
         __DIR__.'/core/dam/src/Security',
         __DIR__.'/core/operations/src/Invocation',
+        __DIR__.'/core/kernel/src',
         __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
+        __DIR__.'/core/sdk/src',
         __DIR__.'/core/tools/src/Attributes',
         __DIR__.'/core/tools/src/Contracts',
         __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
@@ -64,6 +66,7 @@ return $config
     ], isDev: false)
     ->addPathsToScan([
         __DIR__.'/bench/src',
+        __DIR__.'/core/testing/src',
         __DIR__.'/tools/release/tests',
         __DIR__.'/tests',
     ], isDev: true)
@@ -74,7 +77,6 @@ return $config
     ->addPathRegexToExclude('#/blocks/[^/]+/tests/#')
     ->addPathRegexToExclude('#^'.preg_quote(__DIR__.'/build/', '#').'#')
     ->ignoreErrorsOnExtensions([
-        'ext-pdo_pgsql',
         'ext-bcmath',
     ], [ErrorType::UNUSED_DEPENDENCY])
     // Standard PHP extensions bundled in the runtime / base image.

@@ -22,14 +22,17 @@ final class PackageDependencyArchTest extends TestCase
         'foundation',
         'import-export',
         'intl',
+        'kernel',
         'notifications',
         'operations',
         'panels',
         'scheduler',
         'schema',
+        'sdk',
         'search',
         'search-meilisearch',
         'tenancy',
+        'testing',
         'tools',
         'webhooks',
         'workflow',
@@ -182,7 +185,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         sort($corePackages, SORT_STRING);
-        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 17 target platform/foundation packages.');
+        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 20 target platform/foundation packages.');
     }
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void

@@ -6,6 +6,7 @@ includes:
 
 parameters:
     level: 8
+    phpVersion: 80500
     tmpDir: build/phpstan
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true
@@ -66,7 +67,10 @@ parameters:
         - core/operations/src/Invocation/LocalOperationExecutor.php
         - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
         - core/panels/src
+        - core/kernel/src
         - core/schema/src
+        - core/sdk/src
+        - core/testing/src
         - core/search/src/Data/ScopedSearchDocument.php
         - core/search-meilisearch/src/Security/TenantTokenSigner.php
         - core/tools/src/Attributes

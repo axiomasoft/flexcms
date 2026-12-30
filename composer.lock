@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fe8c6b8ebd4ff18b15968162a2093d8e",
+    "content-hash": "c86e3732029b482d94bc3b96366d0cf4",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4327,7 +4327,7 @@
         },
         {
             "name": "flexchat/chat",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/chat",
@@ -4387,7 +4387,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "6a8156e675ef9326270c63f5a84689d9f14f54d1"
+                "reference": "28f0784d1d6c526b11ddf6c47941401b5bdc0f72"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4494,7 +4494,7 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
@@ -4538,7 +4538,7 @@
         },
         {
             "name": "flexcms/bootstrapper",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "bootstrapper",
@@ -4568,7 +4568,7 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
@@ -4621,7 +4621,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "d3c7e5b303cf5211966c8f314ccdeca722f50277"
+                "reference": "ee7fde5bfde8a621d5a0947a78c432a65ee7db94"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4704,7 +4704,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "be0d1fbc6a78d0506ddb95bbc8cbbc4e8e6a633a"
+                "reference": "13d59024fb0d6c164a456531962dd6caa4305955"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4795,7 +4795,7 @@
         },
         {
             "name": "flexcms/extensions",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/extensions",
@@ -4845,7 +4845,7 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
@@ -4903,7 +4903,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "ab430d544b4e610cd869ad8256abe40f5bab7a50"
+                "reference": "e26cee5d1a004e6988d18c14e41c07c0a3cab0a4"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5045,7 +5045,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "68de153e9d9ef56ee071f8331571eb07504ae9a2"
+                "reference": "7b6fbdf8fb128615778bdf063d7ef905c44aa18c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5109,8 +5109,48 @@
             }
         },
         {
+            "name": "flexcms/kernel",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/kernel",
+                "reference": "36a5b345e6cba0506863f62ee2c29558a70955b4"
+            },
+            "require": {
+                "brick/math": "^1.0",
+                "ext-hash": "*",
+                "ext-json": "*",
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "illuminate/database": "^13.0",
+                "php": ">=8.5 <8.7"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+            },
+            "type": "library",
+            "extra": {
+                "flexcms": {
+                    "layer": "foundation"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Kernel\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/media",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
@@ -5159,7 +5199,7 @@
         },
         {
             "name": "flexcms/migrate",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/migrate",
@@ -5215,7 +5255,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "388e14e98377439b612b7e102139e40d8e306daf"
+                "reference": "ab87e86a461c5b20d41cc3723cb03a421b70af22"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5292,7 +5332,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "80e310afc8231a1eaf26b6eb32785422aed5412f"
+                "reference": "27d6cb8c684c7d7fe4671557a590e8f7961a7030"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5396,7 +5436,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "dc6cfe91782354d9fd30b0001fed8b6548592707"
+                "reference": "7dbb3c551b8318b64e0f5ab875fcade1b6344934"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5467,7 +5507,7 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
@@ -5525,7 +5565,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -5572,7 +5612,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "e61bf4a868af8cd6d52321b118cf072cedd4746a"
+                "reference": "ff1cb1eb7daf8ac809f230c65e9c73085e41eee0"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5643,7 +5683,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "e8c0b05fe35f97d112d82c0ddd377ffbb04a045f"
+                "reference": "d06c46d5d49fa61579d3fb2ab57032d70a9855f8"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5683,12 +5723,44 @@
             }
         },
         {
+            "name": "flexcms/sdk",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/sdk",
+                "reference": "d428e755485d901c15f02765fcdcf0dafca6af0a"
+            },
+            "require": {
+                "ext-json": "*",
+                "php": ">=8.5 <8.7"
+            },
+            "type": "library",
+            "extra": {
+                "flexcms": {
+                    "layer": "foundation"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Sdk\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Ring-1 zero-I/O platform SDK: ModuleContract, operation attributes, scalar OperationContext, ltree codec, settings hierarchies, placements, and pure value objects.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/search",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "4b2647c4174ff89d6fcacf23dc9944ae97ca84ad"
+                "reference": "e8ce2b09ff6ae79aa54b0b4e4cad64a7960d2aa4"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5767,7 +5839,7 @@
         },
         {
             "name": "flexcms/setup",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/setup",
@@ -5813,7 +5885,7 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
@@ -5866,7 +5938,7 @@
         },
         {
             "name": "flexcms/system",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/system",
@@ -5915,7 +5987,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "65603b28abc253f3bcefd98929089746480b57c0"
+                "reference": "9d657216fe2d374886b15110c9d30ccd93cef615"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6009,7 +6081,7 @@
         },
         {
             "name": "flexcms/trust",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "packages/trust",
@@ -6056,7 +6128,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "e8edd0206eb61d725e29c194666379944c5312b8"
+                "reference": "cc0507d9b017f87d690320ea9c6015fd45f48487"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6153,7 +6225,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "70a0c4f2ff630f29ea35a91754a6f9e539e38ba6"
+                "reference": "e78795c919900aca853a314e4319e52172e206c7"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6223,7 +6295,7 @@
         },
         {
             "name": "flexstore/cms-bridge",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/cms-bridge",
@@ -6273,7 +6345,7 @@
         },
         {
             "name": "flexstore/store-b2b",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/b2b",
@@ -6316,7 +6388,7 @@
         },
         {
             "name": "flexstore/store-core",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/core",
@@ -6370,7 +6442,7 @@
         },
         {
             "name": "flexstore/store-promotions",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/promotions",
@@ -6413,7 +6485,7 @@
         },
         {
             "name": "flexstore/store-stored-value",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/stored-value",
@@ -6456,7 +6528,7 @@
         },
         {
             "name": "flexstore/store-subscriptions",
-            "version": "dev-eco/P01",
+            "version": "dev-eco/P02",
             "dist": {
                 "type": "path",
                 "url": "products/store/subscriptions",
@@ -14133,6 +14205,47 @@
             ],
             "time": "2026-12-14T00:10:13+00:00",
             "published-time": "2026-12-14T00:10:49+00:00"
+        },
+        {
+            "name": "flexcms/testing",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/testing",
+                "reference": "df9965ec38d2b4a64b6bc72a9873788d86a54a31"
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-pdo": "*",
+                "ext-pdo_pgsql": "*",
+                "ext-posix": "*",
+                "flexcms/kernel": "2.0.0",
+                "laravel/framework": "^13.0",
+                "php": ">=8.5 <8.7",
+                "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+            },
+            "suggest": {
+                "ext-pcntl": "Defer SIGINT/SIGTERM signals during guarded PostgreSQL provisioning."
+            },
+            "type": "library",
+            "extra": {
+                "flexcms": {
+                    "layer": "platform"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Testing\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Product-neutral test resource guards and PostgreSQL provisioning test harnesses.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
         },
         {
             "name": "hamcrest/hamcrest-php",

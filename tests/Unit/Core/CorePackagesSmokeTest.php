@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
+use FlexCMS\Kernel\Database\TenantSqlTransaction;
+use FlexCMS\Kernel\Json\JcsCanonicalizer;
 use FlexCMS\Operations\OperationsServiceProvider;
 use FlexCMS\Scheduler\SchedulerModule;
 use FlexCMS\Scheduler\SchedulerServiceProvider;
+use FlexCMS\Sdk\Hierarchy\LtreePathCodec;
+use FlexCMS\Sdk\ModuleContract;
+use FlexCMS\Sdk\Operations\OperationContext;
 use FlexCMS\Search\Integration\CustomFields\Invalidation\Contracts\FieldSearchSubscriber;
 use FlexCMS\Search\Integration\CustomFields\Laravel\SearchCustomFieldsOptions;
 use FlexCMS\Search\Integration\CustomFields\SearchCustomFieldsServiceProvider;
@@ -18,6 +23,7 @@ use FlexCMS\SearchMeilisearch\Contracts\MeilisearchCredentialProvider;
 use FlexCMS\SearchMeilisearch\Enums\MeilisearchAccess;
 use FlexCMS\SearchMeilisearch\Exceptions\InvalidMeilisearchConfiguration;
 use FlexCMS\SearchMeilisearch\SearchMeilisearchServiceProvider;
+use FlexCMS\Testing\GuardedPostgresProvisioner;
 use FlexCMS\Tools\Contracts\ToolCatalogue;
 use FlexCMS\Tools\Contracts\ToolInvoker;
 use FlexCMS\Tools\Data\ToolCall;
@@ -35,6 +41,8 @@ final class CorePackagesSmokeTest extends TestCase
     /** @var list<string> */
     private const array TARGET_CORE_PACKAGES = [
         'foundation',
+        'sdk',
+        'kernel',
         'access',
         'dam',
         'custom-fields',
@@ -51,6 +59,7 @@ final class CorePackagesSmokeTest extends TestCase
         'panels',
         'operations',
         'tools',
+        'testing',
     ];
 
     /** @var list<string> */
@@ -117,6 +126,19 @@ final class CorePackagesSmokeTest extends TestCase
         self::assertTrue(interface_exists(MeilisearchCredentialProvider::class));
         self::assertTrue(class_exists(InvalidMeilisearchConfiguration::class));
         self::assertNotEmpty(MeilisearchAccess::cases());
+
+        self::assertTrue(interface_exists(ModuleContract::class));
+        self::assertTrue(class_exists(LtreePathCodec::class));
+        self::assertTrue(class_exists(OperationContext::class));
+        self::assertTrue(class_exists(JcsCanonicalizer::class));
+        self::assertTrue(class_exists(TenantSqlTransaction::class));
+        self::assertTrue(class_exists(GuardedPostgresProvisioner::class));
+
+        $root = dirname(__DIR__, 3);
+        self::assertFileDoesNotExist($root.'/core/testing/src/Verticals/VerticalComplianceSuite.php');
+        self::assertFileDoesNotExist($root.'/core/testing/src/LaravelDestructiveGuard.php');
+        self::assertFileDoesNotExist($root.'/core/testing/src/PostgresAdmin.php');
+        self::assertFileDoesNotExist($root.'/core/testing/src/ServiceComponentTestCase.php');
     }
 
     /** @param class-string $class */

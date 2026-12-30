@@ -57,7 +57,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         $root = dirname(__DIR__, 2);
 
         self::assertSame(self::EXPECTED_VENDORS, self::listSubdirs($root.'/extra/vendors'));
-        self::assertCount(17, self::listSubdirs($root.'/core'));
+        self::assertCount(20, self::listSubdirs($root.'/core'));
         self::assertCount(12, self::listSubdirs($root.'/packages'));
         self::assertCount(6, self::listSubdirs($root.'/products/store'));
         self::assertDirectoryExists($root.'/products/chat');

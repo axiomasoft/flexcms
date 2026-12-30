@@ -10,6 +10,7 @@ final class NoBusinessLiteralsInCoreArchTest extends TestCase
 {
     /** @var list<string> */
     private const array FORBIDDEN_PATTERNS = [
+        '/\\bFlexChassis\\\\/i',
         '/\\bFlexCrm\\\\/i',
         '/\\bflexcrm\\//i',
         '/\\bcrm_(?:deal|lead|contact|pipeline|invoice|account|company|task)s?\\b/i',
@@ -45,6 +46,7 @@ final class NoBusinessLiteralsInCoreArchTest extends TestCase
 
     public function test_detector_flags_crm_literals_and_retired_namespaces(): void
     {
+        self::assertNotEmpty(self::scan("<?php\nuse FlexChassis\\Kernel\\Json\\JcsCanonicalizer;\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\nuse FlexCrm\\Deals\\Deal;\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\n\$t = 'crm_deal';\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\n\$p = 'flexcrm/crm-sdk';\n", 'synthetic.php'));

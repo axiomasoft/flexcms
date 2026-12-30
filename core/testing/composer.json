@@ -1,0 +1,34 @@
+{
+    "name": "flexcms/testing",
+    "description": "Product-neutral test resource guards and PostgreSQL provisioning test harnesses.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-posix": "*",
+        "flexcms/kernel": "2.0.0",
+        "laravel/framework": "^13.0",
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+    },
+    "suggest": {
+        "ext-pcntl": "Defer SIGINT/SIGTERM signals during guarded PostgreSQL provisioning."
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Testing\\": "src/"
+        }
+    },
+    "extra": {
+        "flexcms": {
+            "layer": "platform"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
