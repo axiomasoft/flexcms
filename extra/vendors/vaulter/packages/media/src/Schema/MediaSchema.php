@@ -9,11 +9,12 @@ use Illuminate\Database\Schema\Blueprint;
 use InvalidArgumentException;
 use Packman\Attributes\Internal;
 use Vaulter\Contracts\IdStrategy;
+use Vaulter\Schema\HostKeyColumns;
 use Vaulter\Schema\ModuleSchema;
 use Vaulter\Schema\SchemaHelpers;
 use Vaulter\Schema\ValueObjects\KeyColumnExpectation;
 
-/** The tables the media module owns: the content-addressed blobs and the pins that keep them alive. */
+/** The tables the media module owns: content-addressed blobs, pins, model attachments, and materialized conversions. */
 #[Internal]
 final class MediaSchema implements ModuleSchema
 {
@@ -25,6 +26,8 @@ final class MediaSchema implements ModuleSchema
         return [
             'blobs',
             'blob_references',
+            'media_attachments',
+            'media_conversions',
         ];
     }
 
@@ -34,6 +37,11 @@ final class MediaSchema implements ModuleSchema
         return [
             new KeyColumnExpectation('blobs', 'tenant_id', 'HK'),
             new KeyColumnExpectation('blobs', 'storage_id', 'REF'),
+            new KeyColumnExpectation('media_attachments', 'tenant_id', 'HK'),
+            new KeyColumnExpectation('media_attachments', 'model_id', 'HK'),
+            new KeyColumnExpectation('media_attachments', 'blob_id', 'REF'),
+            new KeyColumnExpectation('media_conversions', 'attachment_id', 'REF'),
+            new KeyColumnExpectation('media_conversions', 'blob_id', 'REF'),
         ];
     }
 
@@ -45,6 +53,8 @@ final class MediaSchema implements ModuleSchema
             match ($entity) {
                 'blobs' => $this->defineBlobs(table: $table, ids: $ids),
                 'blob_references' => $this->defineBlobReferences(table: $table, ids: $ids),
+                'media_attachments' => $this->defineMediaAttachments(table: $table, ids: $ids),
+                'media_conversions' => $this->defineMediaConversions(table: $table, ids: $ids),
                 default => throw new InvalidArgumentException(sprintf('Unknown media entity [%s].', $entity)),
             };
         });
@@ -145,6 +155,79 @@ final class MediaSchema implements ModuleSchema
         $name = $table->getTable();
         $table->unique(['blob_id', 'owner_type', 'reference_key'], $name.'_pin_uniq');
         $table->index(['owner_type', 'reference_key'], $name.'_owner_idx');
+
+        $table->foreign('blob_id', $name.'_blob_fk')
+            ->references('id')
+            ->on($this->helpers->table('blobs'))
+            ->restrictOnDelete();
+    }
+
+    /**
+     * v_media_attachments — polymorphic zero-copy links from any host Eloquent model to CAS blobs,
+     * grouped by named collection slot and ordered by sort_order. Liveness is enforced by BlobPins
+     * (owner_type `media.attachment`) in the same transaction plus RESTRICT FK to v_blobs.
+     */
+    private function defineMediaAttachments(Blueprint $table, IdStrategy $ids): void
+    {
+        $ids->key(table: $table);
+        $this->helpers->tenant(table: $table);
+
+        $table->string('model_type', 191);
+        HostKeyColumns::add(table: $table, column: 'model_id', nullable: false, index: false);
+        $table->string('collection', 64)->default('default');
+        $ids->reference(table: $table, column: 'blob_id');
+
+        $table->string('name', 255);
+        $table->string('file_name', 255);
+        $table->string('mime_type', 127);
+        $table->bigInteger('size_bytes');
+        $table->unsignedInteger('width')->nullable();
+        $table->unsignedInteger('height')->nullable();
+        $table->decimal('focal_x', 5, 4)->nullable();
+        $table->decimal('focal_y', 5, 4)->nullable();
+        $table->unsignedInteger('sort_order')->default(0);
+        $table->json('custom_properties')->nullable();
+        $table->timestamps();
+
+        $name = $table->getTable();
+        $table->index(['model_type', 'model_id', 'collection', 'sort_order'], $name.'_slot_idx');
+        $table->index('blob_id', $name.'_blob_idx');
+        $table->index(['tenant_id', 'created_at'], $name.'_tenant_created_idx');
+
+        $table->foreign('blob_id', $name.'_blob_fk')
+            ->references('id')
+            ->on($this->helpers->table('blobs'))
+            ->restrictOnDelete();
+    }
+
+    /**
+     * v_media_conversions — materialized derived variants stored as CAS blobs and pinned under
+     * owner_type `media.conversion`. spec_hash includes scope, source digest, conversion parameters,
+     * and focal point so identical variants across attachments within the same scope share one blob.
+     */
+    private function defineMediaConversions(Blueprint $table, IdStrategy $ids): void
+    {
+        $ids->key(table: $table);
+        $ids->reference(table: $table, column: 'attachment_id');
+        $ids->reference(table: $table, column: 'blob_id');
+
+        $table->string('conversion', 64);
+        $table->char('spec_hash', 64);
+        $table->string('mime_type', 127);
+        $table->bigInteger('size_bytes');
+        $table->unsignedInteger('width')->nullable();
+        $table->unsignedInteger('height')->nullable();
+        $table->timestamps();
+
+        $name = $table->getTable();
+        $table->unique(['attachment_id', 'conversion'], $name.'_attachment_conv_uniq');
+        $table->index('blob_id', $name.'_blob_idx');
+        $table->index('spec_hash', $name.'_spec_idx');
+
+        $table->foreign('attachment_id', $name.'_attachment_fk')
+            ->references('id')
+            ->on($this->helpers->table('media_attachments'))
+            ->cascadeOnDelete();
 
         $table->foreign('blob_id', $name.'_blob_fk')
             ->references('id')

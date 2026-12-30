@@ -15,7 +15,6 @@ use Vaulter\Media\Cas\BlobStore as DefaultBlobStore;
 use Vaulter\Media\Cas\FlysystemStorageDriver;
 use Vaulter\Media\Cas\Sha256ContentStore;
 use Vaulter\Media\Contracts\Cas\BlobStore;
-use Vaulter\Media\Contracts\Cas\ContentScanner;
 use Vaulter\Media\Contracts\Cas\ContentStore;
 use Vaulter\Media\Contracts\Cas\StorageDriver;
 use Vaulter\Media\Models\Cas\Blob;
@@ -48,6 +47,9 @@ final readonly class MediaOptions implements OptionsFactory
         public string $blobStore = DefaultBlobStore::class,
         #[Internal]
         public string $blobModel = Blob::class,
+        public AttachmentsOptions $attachments = new AttachmentsOptions,
+        public ConversionsOptions $conversions = new ConversionsOptions,
+        public UrlsOptions $urls = new UrlsOptions,
     ) {}
 
     /** @param array<array-key, mixed> $config */
@@ -57,7 +59,7 @@ final readonly class MediaOptions implements OptionsFactory
         $validator = new ConfigurationValidator;
         $validator->rejectUnknownKeys(
             $config,
-            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'scan', 'models'],
+            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'attachments', 'conversions', 'urls', 'models'],
             $path,
         );
 
@@ -93,7 +95,9 @@ final readonly class MediaOptions implements OptionsFactory
             $path.'.blob_store',
             DefaultBlobStore::class,
         );
-        self::parseScan($validator, $config['scan'] ?? [], $path.'.scan');
+        $attachments = AttachmentsOptions::fromArray($validator, $config['attachments'] ?? [], $path.'.attachments');
+        $conversions = ConversionsOptions::fromArray($validator, $config['conversions'] ?? [], $path.'.conversions');
+        $urls = UrlsOptions::fromArray($validator, $config['urls'] ?? [], $path.'.urls');
         $blobModel = self::parseModels($validator, $config['models'] ?? [], $path.'.models');
 
         $validator->failIfAny();
@@ -112,6 +116,9 @@ final readonly class MediaOptions implements OptionsFactory
             storageDriver: $storageDriver,
             blobStore: $blobStore,
             blobModel: $blobModel,
+            attachments: $attachments,
+            conversions: $conversions,
+            urls: $urls,
         );
     }
 
@@ -295,11 +302,14 @@ final readonly class MediaOptions implements OptionsFactory
     }
 
     /**
-     * @param  class-string $contract
-     * @param  class-string $default
-     * @return class-string
+     * @template T of object
+     *
+     * @param  class-string<T> $contract
+     * @param  class-string<T> $default
+     * @return class-string<T>
      */
-    private static function validateImplementation(
+    #[Internal]
+    public static function validateImplementation(
         ConfigurationValidator $validator,
         mixed $raw,
         string $contract,
@@ -318,25 +328,8 @@ final readonly class MediaOptions implements OptionsFactory
             return $default;
         }
 
-        /** @var class-string $raw */
+        /** @var class-string<T> $raw */
         return $raw;
-    }
-
-    private static function parseScan(ConfigurationValidator $validator, mixed $raw, string $path): void
-    {
-        if (!is_array($raw)) {
-            $validator->add(path: $path, message: 'must be an array');
-
-            return;
-        }
-        $validator->rejectUnknownKeys($raw, ['scanner'], $path);
-
-        $scanner = $raw['scanner'] ?? null;
-        if ($scanner === null) {
-            return;
-        }
-
-        self::validateImplementation($validator, $scanner, ContentScanner::class, $path.'.scanner', ContentScanner::class);
     }
 
     /** @return class-string<Blob> */

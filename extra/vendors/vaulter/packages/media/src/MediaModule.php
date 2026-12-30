@@ -96,7 +96,7 @@ final class MediaModule implements ExtensionPlugin, WithCapabilities, WithConfig
     #[Override]
     public function tableNouns(): array
     {
-        return ['blobs', 'blob_references'];
+        return ['blobs', 'blob_references', 'media_attachments', 'media_conversions'];
     }
 
     #[Override]
@@ -134,7 +134,7 @@ final class MediaModule implements ExtensionPlugin, WithCapabilities, WithConfig
     public function providedCapabilities(): array
     {
         return [
-            ContentScanner::class => ['config' => 'vaulter-media.scan.scanner'],
+            ContentScanner::class => ['config' => 'vaulter-drive.scan.scanner'],
             StorageDriver::class => ['config' => 'vaulter-media.storage_driver', 'default' => FlysystemStorageDriver::class],
         ];
     }

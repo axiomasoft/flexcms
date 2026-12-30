@@ -5,6 +5,17 @@
         {
             "package": "vaulter/media",
             "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "AttachmentNotFound",
+            "code": "media.attachment_not_found",
+            "type": "urn:packman:problem:media.attachment_not_found",
+            "status": 404,
+            "title": "Media attachment not found",
+            "retryable": false,
+            "category": "not_found"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
             "case": "BlobUnavailable",
             "code": "media.blob_unavailable",
             "type": "urn:packman:problem:media.blob_unavailable",
@@ -12,6 +23,72 @@
             "title": "Blob bytes are unavailable",
             "retryable": true,
             "category": "conflict"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "CollectionLimitExceeded",
+            "code": "media.collection_limit_exceeded",
+            "type": "urn:packman:problem:media.collection_limit_exceeded",
+            "status": 422,
+            "title": "Media collection file limit exceeded",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "ConversionFailed",
+            "code": "media.conversion_failed",
+            "type": "urn:packman:problem:media.conversion_failed",
+            "status": 422,
+            "title": "Media conversion failed",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "FileTooLarge",
+            "code": "media.file_too_large",
+            "type": "urn:packman:problem:media.file_too_large",
+            "status": 422,
+            "title": "Media file exceeds maximum allowed size",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "InfectedContent",
+            "code": "media.infected_content",
+            "type": "urn:packman:problem:media.infected_content",
+            "status": 422,
+            "title": "Media content failed security scanning",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "InvalidCollection",
+            "code": "media.invalid_collection",
+            "type": "urn:packman:problem:media.invalid_collection",
+            "status": 422,
+            "title": "Media collection is not registered",
+            "retryable": false,
+            "category": "validation"
+        },
+        {
+            "package": "vaulter/media",
+            "enum": "Vaulter\\Media\\Errors\\MediaErrorCode",
+            "case": "MimeTypeNotAllowed",
+            "code": "media.mime_type_not_allowed",
+            "type": "urn:packman:problem:media.mime_type_not_allowed",
+            "status": 422,
+            "title": "Media MIME type is not allowed",
+            "retryable": false,
+            "category": "validation"
         }
     ]
 }

@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Vaulter\Media\Attachments\DefaultMediaUrlResolver;
 use Vaulter\Media\Cas\BlobStore;
 use Vaulter\Media\Cas\FlysystemStorageDriver;
 use Vaulter\Media\Cas\Sha256ContentStore;
+use Vaulter\Media\Conversions\GdConversionDriver;
 use Vaulter\Media\Models\Cas\Blob;
 
 return [
@@ -27,8 +29,29 @@ return [
     'content_store' => Sha256ContentStore::class,
     'storage_driver' => FlysystemStorageDriver::class,
     'blob_store' => BlobStore::class,
-    // Optional ContentScanner implementation class (null disables content scanning).
-    'scan' => ['scanner' => null],
+    // Model attachment collections: owner deletion cascade, strict slot checks, optional upload scanning.
+    'attachments' => [
+        'delete_with_owner' => true,
+        'strict_collections' => false,
+        'scan_uploads' => true,
+        'default_max_file_size' => null,
+    ],
+    // Derived media conversions (GD driver by default; swap for Imagick/vips or NullConversionDriver for CDN transforms).
+    'conversions' => [
+        'driver' => GdConversionDriver::class,
+        'auto_generate_on_attach' => false,
+        'queue' => null,
+        'max_source_bytes' => 33_554_432,
+        'max_source_pixels' => 25_000_000,
+        'presets' => [],
+    ],
+    // Media URL resolution (public disk URLs, signed temporary URLs, DirectContentUrlSigner, or optional host route).
+    'urls' => [
+        'resolver' => DefaultMediaUrlResolver::class,
+        'default_temporary_ttl_seconds' => 900,
+        'prefer_temporary' => false,
+        'route_name' => null,
+    ],
     // Swappable Eloquent model of the blob table (must extend the package model).
     'models' => ['blob' => Blob::class],
 ];

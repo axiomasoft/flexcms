@@ -6,6 +6,31 @@
         "vaulter-media": {
             "type": "object",
             "properties": {
+                "attachments": {
+                    "type": "object",
+                    "properties": {
+                        "default_max_file_size": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        },
+                        "delete_with_owner": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "scan_uploads": {
+                            "type": "boolean",
+                            "default": true
+                        },
+                        "strict_collections": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "blob_store": {
                     "type": [
                         "string",
@@ -27,6 +52,48 @@
                         "object",
                         "null"
                     ]
+                },
+                "conversions": {
+                    "type": "object",
+                    "properties": {
+                        "auto_generate_on_attach": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "driver": {
+                            "type": [
+                                "string",
+                                "integer",
+                                "number",
+                                "boolean",
+                                "array",
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "max_source_bytes": {
+                            "type": "integer",
+                            "default": 33554432
+                        },
+                        "max_source_pixels": {
+                            "type": "integer",
+                            "default": 25000000
+                        },
+                        "presets": {
+                            "type": [
+                                "array",
+                                "object"
+                            ]
+                        },
+                        "queue": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
                 },
                 "dedup": {
                     "type": "object",
@@ -69,19 +136,6 @@
                                 "object",
                                 "null"
                             ]
-                        }
-                    },
-                    "additionalProperties": false
-                },
-                "scan": {
-                    "type": "object",
-                    "properties": {
-                        "scanner": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "default": null
                         }
                     },
                     "additionalProperties": false
@@ -140,6 +194,38 @@
                         "object",
                         "null"
                     ]
+                },
+                "urls": {
+                    "type": "object",
+                    "properties": {
+                        "default_temporary_ttl_seconds": {
+                            "type": "integer",
+                            "default": 900
+                        },
+                        "prefer_temporary": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "resolver": {
+                            "type": [
+                                "string",
+                                "integer",
+                                "number",
+                                "boolean",
+                                "array",
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "route_name": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
                 }
             },
             "additionalProperties": false

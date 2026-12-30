@@ -13156,7 +13156,7 @@
             "dist": {
                 "type": "path",
                 "url": "extra/vendors/vaulter/packages/core",
-                "reference": "9ad62072dab532d0cfbfb25724cd6b864ddf7fc7"
+                "reference": "4052393be0d358053a447b66e47dcab1a4b2185e"
             },
             "require": {
                 "illuminate/console": "^13.0",
@@ -13179,6 +13179,9 @@
                 "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
                 "packman/testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
                 "symfony/yaml": "Testing kit: reads openapi/vaulter-v1.yaml for the contract check.",
+                "vaulter/documents": "Document-node behaviour: document types and codecs, revisions, comments and export. Required for Vaulter::registerHandler()/registerExporter() and the document REST surface.",
+                "vaulter/drive": "File/folder tree behaviour + resumable uploads: StorageManager, the DriveHandle factory, PurgeTrash/SweepUploads. Required for Vaulter::for()/forStorage() and the Drive REST surface.",
+                "vaulter/filament": "Filament admin UI for documents, folders and permissions.",
                 "vaulter/media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning."
             },
             "type": "library",
@@ -13241,7 +13244,7 @@
                     "email": "dv.vostrikov@gmail.com"
                 }
             ],
-            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics.",
+            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics. Install vaulter/core for the full product.",
             "keywords": [
                 "idempotency",
                 "kernel",
@@ -13261,7 +13264,7 @@
             "dist": {
                 "type": "path",
                 "url": "extra/vendors/vaulter/packages/media",
-                "reference": "e492de2a5ceeaf63bbc3379415d1834b7bf4d8e3"
+                "reference": "8c5e00cf92ba7e8cd7c9c11da7423223e119fb1f"
             },
             "require": {
                 "packman/core": "^0.1",
@@ -13278,17 +13281,21 @@
                     "stability": "stable",
                     "error-prefix": "media",
                     "owns": [
+                        "Attachments",
                         "Cas",
+                        "Concerns",
                         "Configuration",
                         "Console",
                         "Content",
                         "Contracts",
+                        "Conversions",
                         "Data",
                         "Doctor",
                         "Encryption",
                         "Enums",
                         "Errors",
                         "Exceptions",
+                        "Facades",
                         "Http",
                         "Models",
                         "Providers",

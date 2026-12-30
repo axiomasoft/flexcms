@@ -160,7 +160,7 @@
         },
         "vaulter": {
             "url": "https://github.com/axiomasoft/vaulter.git",
-            "commit": "f2ad9d2b9df9346388697d167622764fe353a997",
+            "commit": "859d799f2f93d48e60d5299cb97e74920ddfd518",
             "version": "1.0.0",
             "license": "MIT",
             "subdir": "packages",
@@ -170,7 +170,7 @@
             },
             "digests": {
                 "vaulter/core": "900d31d8e34d92ccac3dd0467477bde30a7dd6d853eb2ca9f04fb4e7ce93f8af",
-                "vaulter/media": "5b26bea5af5997af8e169ec0d93dbe2b321fcbb35a772719bd433b2b249a21c1"
+                "vaulter/media": "77ecb20331207f6a7d2a9526f5c636065a2f1b75047146fa5ae7f7d38d26c1bf"
             }
         },
         "tenant": {
