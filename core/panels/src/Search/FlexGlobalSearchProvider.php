@@ -11,16 +11,18 @@ use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
 use Filament\Resources\Resource;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registries\SearchProviderRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
- * Site-scoped global Spotlight (`Cmd+K`) provider for Filament 5.
+ * Scope-agnostic global Spotlight (`Cmd+K`) provider for Filament 5.
  *
  * Strictly executes resource queries filtered by the active {@see ExecutionContext}
- * (`installation_id` + `site_id`) and also surfaces matching Settings entries.
+ * using separate `scopeColumn()` / `scopeId()` hooks before SQL execution, queries
+ * registered {@see SearchProviderRegistry} providers, and surfaces matching Settings entries.
  */
 final class FlexGlobalSearchProvider implements GlobalSearchProvider
 {
@@ -52,6 +54,23 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
             $results = $this->searchScopedResource($resource, $trimmed, $activeContext);
             if ($results->isNotEmpty()) {
                 $builder->category($resource::getPluralModelLabel(), $results);
+            }
+        }
+
+        if ($activeContext instanceof ExecutionContext && function_exists('app') && app()->bound(SearchProviderRegistry::class)) {
+            $grouped = app(SearchProviderRegistry::class)->search($trimmed, $activeContext, self::MAX_RESULTS_PER_RESOURCE);
+            foreach ($grouped as $category => $items) {
+                $mapped = [];
+                foreach ($items as $item) {
+                    $mapped[] = new GlobalSearchResult(
+                        title: $item->title,
+                        url: $item->url,
+                        details: $item->details,
+                    );
+                }
+                if ($mapped !== []) {
+                    $builder->category($category, new Collection($mapped));
+                }
             }
         }
 
@@ -88,8 +107,22 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
             if (in_array('installation_id', $fillable, true) && $ctx->installationId !== '') {
                 $baseQuery->where($table.'.installation_id', '=', $ctx->installationId);
             }
-            if (in_array('site_id', $fillable, true) && $ctx->scope->scopeId !== '') {
-                $baseQuery->where($table.'.site_id', '=', $ctx->scope->scopeId);
+
+            $scopeColumn = 'site_id';
+            $scopeId = $ctx->scope->scopeId;
+            if (method_exists($resource, 'scopeColumn') && method_exists($resource, 'scopeId')) {
+                $customColumn = $resource::scopeColumn();
+                $customScopeId = $resource::scopeId($ctx);
+                if (is_string($customColumn) && $customColumn !== '') {
+                    $scopeColumn = $customColumn;
+                }
+                if (is_string($customScopeId)) {
+                    $scopeId = $customScopeId;
+                }
+            }
+
+            if (in_array($scopeColumn, $fillable, true) && $scopeId !== '') {
+                $baseQuery->where($table.'.'.$scopeColumn, '=', $scopeId);
             }
         }
 
@@ -158,7 +191,7 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
                 title: $setting->label,
                 url: '/admin/settings?search='.rawurlencode($setting->key),
                 details: [
-                    'Category' => $setting->category->label(),
+                    'Category' => $setting->categoryLabel(),
                     'Key' => $setting->key,
                 ],
             );

@@ -19,8 +19,7 @@ use Filament\Tables\Table;
 use FlexCMS\Content\CreateMenu;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use UnitEnum;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 
 final class MenusPage extends Page implements HasTable
 {
@@ -37,9 +36,9 @@ final class MenusPage extends Page implements HasTable
 
     protected string $view = 'content::filament.menus-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

@@ -12,15 +12,15 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Panels\Concerns\ScopesToActiveSite;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
 use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 use FlexCMS\Publication\Filament\Resources\Redirects\ListRedirects;
 use FlexCMS\Publication\Models\Redirect;
 
 final class RedirectResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Redirect::class;

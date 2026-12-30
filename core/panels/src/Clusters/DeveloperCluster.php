@@ -7,8 +7,7 @@ namespace FlexCMS\Panels\Clusters;
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use UnitEnum;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 
 final class DeveloperCluster extends Cluster
 {
@@ -18,9 +17,9 @@ final class DeveloperCluster extends Cluster
 
     protected static ?int $navigationSort = 60;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::System;
+        return NavigationRegistry::GROUP_SYSTEM;
     }
 
     public static function getNavigationLabel(): string

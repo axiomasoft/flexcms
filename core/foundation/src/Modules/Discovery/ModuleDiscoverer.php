@@ -14,6 +14,7 @@ use FlexCMS\Foundation\Modules\Contracts\WithPublicationPolicies;
 use FlexCMS\Foundation\Modules\Contracts\WithRoutes;
 use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
 use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use FlexCMS\Sdk\ModuleContract;
 use Packman\Extensions\Contracts\Composition\WithCapabilities;
 use Packman\Extensions\Contracts\Composition\WithPanels;
 use Packman\Extensions\Contracts\Composition\WithSlots;
@@ -194,6 +195,31 @@ final readonly class ModuleDiscoverer
             ];
         }
 
+        $rawMetadata = [];
+        if ($definition instanceof WithPanels) {
+            $rawMetadata['panelProviders'] = $definition->panelProviders();
+        }
+        if ($definition instanceof ModuleContract) {
+            $rawPlacements = [];
+            foreach ($definition->placements() as $placement) {
+                $rawPlacements[] = [
+                    'placementId' => $placement->placementId,
+                    'appSlug' => $placement->appSlug,
+                    'slot' => $placement->slot->value,
+                    'surfaceMode' => $placement->surfaceMode->value,
+                    'title' => $placement->title,
+                    'entrypoint' => $placement->entrypoint,
+                    'requiredAppSlot' => $placement->requiredAppSlot,
+                    'requiredPermission' => $placement->requiredPermission,
+                    'targetEntityTypes' => $placement->targetEntityTypes,
+                    'sortOrder' => $placement->sortOrder,
+                ];
+            }
+            if ($rawPlacements !== []) {
+                $rawMetadata['placements'] = $rawPlacements;
+            }
+        }
+
         return new ModuleDescriptor(
             name: $manifest->composerName,
             class: $class,
@@ -216,6 +242,7 @@ final readonly class ModuleDiscoverer
             tables: $tables,
             facets: $facets,
             extenders: $extenders,
+            rawMetadata: $rawMetadata,
         );
     }
 

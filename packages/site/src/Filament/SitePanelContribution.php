@@ -8,7 +8,6 @@ use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Panels\Contracts\ContributesToPanel;
 use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Enums\SettingsCategory;
 
 final class SitePanelContribution implements ContributesToPanel
 {
@@ -19,14 +18,14 @@ final class SitePanelContribution implements ContributesToPanel
             settings: [
                 new SettingsContribution(
                     key: 'site.title',
-                    category: SettingsCategory::General,
+                    category: 'general',
                     label: 'Site Title',
                     description: 'Public display name for the active site.',
                     keywords: ['name', 'brand', 'title', 'general'],
                 ),
                 new SettingsContribution(
                     key: 'app.url',
-                    category: SettingsCategory::Domains,
+                    category: 'domains',
                     label: 'Canonical Application URL',
                     description: 'Locked by environment variable APP_URL.',
                     keywords: ['domain', 'url', 'host', 'app_url', 'env'],
@@ -36,21 +35,21 @@ final class SitePanelContribution implements ContributesToPanel
                 ),
                 new SettingsContribution(
                     key: 'site.default_locale',
-                    category: SettingsCategory::Localization,
+                    category: 'localization',
                     label: 'Default Locale',
                     description: 'Primary language used for canonical routes.',
                     keywords: ['locale', 'language', 'i18n'],
                 ),
                 new SettingsContribution(
                     key: 'seo.robots_indexing',
-                    category: SettingsCategory::Seo,
+                    category: 'seo',
                     label: 'Search Indexing',
                     description: 'Default robots meta indexing policy.',
                     keywords: ['seo', 'robots', 'meta', 'sitemap'],
                 ),
                 new SettingsContribution(
                     key: 'mail.mailer',
-                    category: SettingsCategory::Mail,
+                    category: 'mail',
                     label: 'Mail Transport',
                     description: 'Locked by environment variable MAIL_MAILER.',
                     keywords: ['mail', 'smtp', 'mailer', 'email', 'env'],
@@ -60,7 +59,7 @@ final class SitePanelContribution implements ContributesToPanel
                 ),
                 new SettingsContribution(
                     key: 'security.session_cookie',
-                    category: SettingsCategory::Security,
+                    category: 'security',
                     label: 'Staff Session Cookie',
                     description: 'Locked hardened cookie name for staff guard.',
                     keywords: ['security', 'cookie', 'session', 'staff', 'env'],

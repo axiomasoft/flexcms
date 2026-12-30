@@ -34,9 +34,9 @@ use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Panels\Clusters\DeveloperCluster;
 use FlexCMS\Panels\Clusters\SettingsCluster;
 use FlexCMS\Panels\Data\PanelContribution;
-use FlexCMS\Panels\Enums\AdminNavGroup;
 use FlexCMS\Panels\Pages\FlexDashboard;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Publication\Filament\Clusters\PublicationCluster;
 use FlexCMS\Publication\Filament\PublicationPage;
@@ -228,9 +228,22 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertInstanceOf(AzGuardPlugin::class, $azguard);
         self::assertSame('admin', $azguard->getGuardPanel());
         self::assertTrue($azguard->isEnforced());
+        self::assertSame(NavigationRegistry::GROUP_ACCESS, $azguard->getNavigationGroup());
         foreach (['roles', 'role_grants', 'permission_grants', 'permissions', 'panels', 'doctor'] as $editor) {
             self::assertTrue($azguard->hasEditor($editor), "Expected AzGuard editor '{$editor}' to be enabled.");
         }
+
+        $registeredGroups = $panel->getNavigationGroups();
+        self::assertSame(
+            [
+                NavigationRegistry::GROUP_CONTENT,
+                NavigationRegistry::GROUP_STORE,
+                NavigationRegistry::GROUP_COMMUNICATIONS,
+                NavigationRegistry::GROUP_ACCESS,
+                NavigationRegistry::GROUP_SYSTEM,
+            ],
+            array_keys($registeredGroups),
+        );
 
         $groups = array_map(
             static function (NavigationGroup|string $group): string {
@@ -242,10 +255,10 @@ final class AdminPanelPluginArchitectureTest extends TestCase
 
                 return $group;
             },
-            $panel->getNavigationGroups(),
+            array_values($registeredGroups),
         );
         self::assertSame(
-            array_map(static fn (AdminNavGroup $g): string => $g->getLabel(), AdminNavGroup::cases()),
+            ['Content', 'Store', 'Communications', 'Access', 'System'],
             $groups,
         );
 

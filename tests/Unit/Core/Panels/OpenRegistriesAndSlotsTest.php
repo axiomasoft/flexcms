@@ -1,0 +1,383 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core\Panels;
+
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Foundation\Context\ScopeDimension;
+use FlexCMS\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use FlexCMS\Panels\Contracts\FormSlotHandler;
+use FlexCMS\Panels\Contracts\ScopedSearchProvider;
+use FlexCMS\Panels\Data\ScopePath;
+use FlexCMS\Panels\Data\ScopeRef;
+use FlexCMS\Panels\Data\SearchResultItem;
+use FlexCMS\Panels\Data\SlotContext;
+use FlexCMS\Panels\Data\SlotContribution;
+use FlexCMS\Panels\Data\SlotState;
+use FlexCMS\Panels\Enums\SlotConsistency;
+use FlexCMS\Panels\Exceptions\SlotVersionConflictException;
+use FlexCMS\Panels\Registries\AppPlacementRegistry;
+use FlexCMS\Panels\Registries\SearchProviderRegistry;
+use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
+use FlexCMS\Panels\Registries\SlotRegistry;
+use FlexCMS\Sdk\Placements\AppPlacementDescriptor;
+use FlexCMS\Sdk\Placements\PlacementSlot;
+use FlexCMS\Sdk\Placements\PlacementSurfaceMode;
+use FlexCMS\Sdk\Settings\SettingsDtoContract;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\Grammars\Grammar;
+use Illuminate\Database\Query\Processors\Processor;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use RuntimeException;
+use Tenant\Enums\IsolationMode;
+
+final class OpenRegistriesAndSlotsTest extends TestCase
+{
+    public function test_slot_registry_evolution_form_slot_handler_and_unknown_slot_logging(): void
+    {
+        $logger = new CapturingLogger;
+        $registry = new SlotRegistry($logger);
+
+        $seoSlot = new SlotContribution(
+            slot: 'content.document.form.tabs',
+            component: 'SeoMetaTab',
+            priority: 80,
+            permission: 'seo.meta.edit',
+            id: 'seo.meta',
+            labelKey: 'seo::tabs.meta',
+            renderers: ['filament' => 'SeoMetaTab', 'vue' => 'seo/meta-tab'],
+            readOperationId: 'seo.meta.read',
+            writeOperationId: 'seo.meta.update',
+            consistency: SlotConsistency::Atomic,
+            version: 2,
+        );
+        $lowSlot = new SlotContribution(
+            slot: 'content.document.form.tabs',
+            component: 'LowTab',
+            priority: 10,
+            id: 'low.tab',
+        );
+        $orphanSlot = new SlotContribution(
+            slot: 'store.product.form.tabs',
+            component: 'StoreTab',
+            priority: 50,
+            id: 'store.tab',
+        );
+
+        $registry->register($lowSlot)->register($seoSlot)->register($orphanSlot);
+
+        $sorted = $registry->slotsFor('content.document.form.tabs');
+        self::assertSame(['seo.meta', 'low.tab'], array_map(static fn (SlotContribution $s): string => $s->slotKey(), $sorted));
+        self::assertSame('seo/meta-tab', $seoSlot->rendererFor('vue'));
+        self::assertSame('SeoMetaTab', $seoSlot->rendererFor('filament'));
+        self::assertCount(1, $registry->slotsFor('content.document.form.tabs', surface: 'vue'));
+
+        // Inert handling for unknown host slot (Store not installed).
+        self::assertSame(1, $registry->logUnknownSlots(['content.document.form.tabs']));
+        self::assertCount(1, $logger->messages);
+        self::assertSame('store.product.form.tabs', $logger->messages[0]['context']['slot'] ?? null);
+
+        // Extract slots.* payload before host save.
+        $formData = ['title' => 'Home', 'slots' => ['seo.meta' => ['title' => 'SEO Home']]];
+        $extracted = $registry->extractSlotPayloads($formData);
+        self::assertSame(['title' => 'Home'], $formData);
+        self::assertSame(['seo.meta' => ['title' => 'SEO Home']], $extracted);
+        self::assertSame('slots.seo.meta.title', $registry->prefixStatePath('seo.meta', 'title'));
+
+        // Atomic vs Outbox DB connection compatibility.
+        $atomicHandler = new StubFormSlotHandler(SlotConsistency::Atomic);
+        $outboxHandler = new StubFormSlotHandler(SlotConsistency::Outbox);
+        $registry->assertConsistencyCompatible($atomicHandler, 'pgsql', 'pgsql');
+        $registry->assertConsistencyCompatible($outboxHandler, 'pgsql', 'crm_pgsql');
+
+        $conflict = SlotVersionConflictException::forSlot('seo', 2, 3);
+        self::assertSame(409, $conflict->getCode());
+        self::assertSame(SlotVersionConflictException::ERROR_CODE, 'version_conflict');
+        self::assertSame('slot:seo', $conflict->source);
+
+        $hostConflict = SlotVersionConflictException::forHost(5, 6);
+        self::assertSame('host', $hostConflict->source);
+
+        $this->expectException(InvalidArgumentException::class);
+        $registry->assertConsistencyCompatible($atomicHandler, 'pgsql', 'other_pgsql');
+    }
+
+    public function test_settings_schema_registry_and_scope_path_enforce_secret_and_levels(): void
+    {
+        $registry = (new SettingsSchemaRegistry)->registerDto('seo', SampleSeoSettingsDto::class);
+
+        self::assertTrue($registry->isSecret('seo', 'apiKey'));
+        self::assertTrue($registry->isPublicSafe('seo', 'titleTemplate'));
+        self::assertSame(['global', 'site'], $registry->allowedLevels('seo', 'titleTemplate'));
+        self::assertSame(SampleSeoSettingsDto::class, $registry->dtoClassFor('seo'));
+        self::assertCount(2, $registry->contributionsByCategory('seo'));
+
+        $ctx = self::makeContext('site-a');
+        $sitePath = ScopePath::fromExecutionContext($ctx);
+        $tenantPath = new ScopePath([ScopeRef::global(), ScopeRef::tenant($ctx->tenantId)]);
+
+        self::assertTrue($registry->validateScopePath('seo', 'titleTemplate', $sitePath));
+        self::assertFalse($registry->validateScopePath('seo', 'titleTemplate', $tenantPath));
+        self::assertSame('site', $sitePath->leaf()->scopeType);
+        self::assertSame('global', $sitePath->root()->scopeType);
+        self::assertCount(3, $sitePath->toCascadeChain());
+
+        $this->expectException(SettingSecretDowngradeException::class);
+        $registry->resolveFlagsForWrite('site', 'seo', 'apiKey', requestedSecret: false);
+    }
+
+    public function test_search_provider_registry_and_scopes_to_active_scope(): void
+    {
+        $ctxA = self::makeContext('site-a');
+        $provider = new StubScopedSearchProvider;
+        $registry = (new SearchProviderRegistry)->register($provider);
+
+        $results = $registry->search('alpha', $ctxA);
+        self::assertArrayHasKey('Articles', $results);
+        self::assertCount(1, $results['Articles']);
+        self::assertSame('workspace_id', $provider->scopeColumn());
+        self::assertSame('site-a', $provider->scopeId($ctxA));
+
+        $denied = $registry->search('alpha', $ctxA, permissionChecker: static fn (string $p): bool => false);
+        self::assertSame([], $denied);
+
+        // Verify ScopesToActiveScope injects WHERE clause with custom scopeColumn/scopeId before SQL execution.
+        $builder = self::makeEloquentBuilder(new CustomScopedModel);
+        WorkspaceScopedResource::applyActiveScope($builder, $ctxA);
+        $wheres = $builder->getQuery()->wheres;
+        self::assertCount(2, $wheres);
+        $first = $wheres[0];
+        $second = $wheres[1];
+        self::assertIsArray($first);
+        self::assertIsArray($second);
+        self::assertSame('articles.installation_id', $first['column'] ?? null);
+        self::assertSame('inst-1', $first['value'] ?? null);
+        self::assertSame('articles.workspace_id', $second['column'] ?? null);
+        self::assertSame('ws-site-a', $second['value'] ?? null);
+    }
+
+    public function test_app_placement_registry_loads_aot_snapshot_and_emits_ui_bootstrap_v1(): void
+    {
+        $placement = new AppPlacementDescriptor(
+            placementId: 'files.entity.tab',
+            appSlug: 'files',
+            slot: PlacementSlot::ENTITY_CARD_TAB,
+            surfaceMode: PlacementSurfaceMode::NATIVE_VUE,
+            title: 'Files',
+            entrypoint: 'files/entity-tab',
+            requiredAppSlot: 'app:files',
+            requiredPermission: 'files.document.view',
+            targetEntityTypes: ['content.document'],
+            sortOrder: 40,
+        );
+
+        $snapshot = [
+            'modules' => [
+                ['placements' => [AppPlacementRegistry::serializePlacement($placement)]],
+            ],
+        ];
+
+        $tmpFile = sys_get_temp_dir().'/modules-snapshot-'.bin2hex(random_bytes(5)).'.json';
+        file_put_contents($tmpFile, json_encode($snapshot, JSON_THROW_ON_ERROR));
+
+        try {
+            $registry = (new AppPlacementRegistry)->loadFromSnapshotFile($tmpFile);
+            self::assertCount(1, $registry->forSlot(PlacementSlot::ENTITY_CARD_TAB, entityType: 'content.document'));
+            self::assertCount(0, $registry->forSlot(PlacementSlot::ENTITY_CARD_TAB, entityType: 'sales.order'));
+
+            $payload = $registry->toUiBootstrapPayload(
+                entitlementChecker: static fn (string $slot): bool => $slot === 'app:files',
+                permissionChecker: static fn (string $perm): bool => $perm === 'files.document.view',
+            );
+            self::assertSame(AppPlacementRegistry::BOOTSTRAP_SCHEMA, $payload['schema']);
+            self::assertCount(1, $payload['placements']);
+
+            $filtered = $registry->toUiBootstrapPayload(
+                entitlementChecker: static fn (string $slot): bool => false,
+            );
+            self::assertSame([], $filtered['placements']);
+        } finally {
+            if (is_file($tmpFile)) {
+                unlink($tmpFile);
+            }
+        }
+    }
+
+    private static function makeContext(string $scopeId): ExecutionContext
+    {
+        return new ExecutionContext(
+            installationId: 'inst-1',
+            tenantId: 'tenant-1',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('tenant-1', 'site', $scopeId),
+            locale: 'en',
+            channel: 'admin',
+            restoreEpoch: str_repeat('a', 64),
+            appId: 'app-cms',
+        );
+    }
+
+    /** @return Builder<Model> */
+    private static function makeEloquentBuilder(Model $model): Builder
+    {
+        $conn = new Connection(static fn (): never => throw new RuntimeException('No PDO connection expected.'));
+        $query = new QueryBuilder($conn, new Grammar($conn), new Processor);
+        $builder = new Builder($query);
+        $builder->setModel($model);
+
+        return $builder;
+    }
+}
+
+final class CapturingLogger extends AbstractLogger
+{
+    /** @var list<array{level: string, message: string, context: array<mixed>}> */
+    public array $messages = [];
+
+    /** @param array<mixed> $context */
+    public function log($level, string|\Stringable $message, array $context = []): void
+    {
+        $this->messages[] = [
+            'level' => is_scalar($level) ? (string) $level : '',
+            'message' => (string) $message,
+            'context' => $context,
+        ];
+    }
+}
+
+final readonly class StubFormSlotHandler implements FormSlotHandler
+{
+    public function __construct(private SlotConsistency $mode) {}
+
+    public function schema(SlotContext $context): array
+    {
+        return [];
+    }
+
+    public function hydrate(SlotContext $context): SlotState
+    {
+        return new SlotState([], 1);
+    }
+
+    public function persist(SlotContext $context, array $dirty, int $expectedVersion): void {}
+
+    public function consistency(): SlotConsistency
+    {
+        return $this->mode;
+    }
+}
+
+final readonly class SampleSeoSettingsDto implements SettingsDtoContract
+{
+    public function __construct(
+        public string $titleTemplate = '%s | Site',
+        public ?string $apiKey = null,
+    ) {}
+
+    public static function schema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'titleTemplate' => [
+                    'type' => 'string',
+                    'title' => 'Title Template',
+                    'x-flex-category' => 'seo',
+                    'x-flex-public-safe' => true,
+                    'x-flex-levels' => ['global', 'site'],
+                ],
+                'apiKey' => [
+                    'type' => 'string',
+                    'title' => 'Search API Key',
+                    'x-flex-category' => 'seo',
+                    'x-flex-secret' => true,
+                ],
+            ],
+        ];
+    }
+
+    public static function fromArray(array $data): static
+    {
+        return new self(
+            titleTemplate: is_string($data['titleTemplate'] ?? null) ? $data['titleTemplate'] : '%s | Site',
+            apiKey: is_string($data['apiKey'] ?? null) ? $data['apiKey'] : null,
+        );
+    }
+
+    public function toArray(): array
+    {
+        return [
+            'titleTemplate' => $this->titleTemplate,
+            'apiKey' => $this->apiKey,
+        ];
+    }
+}
+
+final class StubScopedSearchProvider implements ScopedSearchProvider
+{
+    public function id(): string
+    {
+        return 'articles';
+    }
+
+    public function category(): string
+    {
+        return 'Articles';
+    }
+
+    public function scopeColumn(): string
+    {
+        return 'workspace_id';
+    }
+
+    public function scopeId(ExecutionContext $context): string
+    {
+        return $context->scope->scopeId;
+    }
+
+    public function requiredPermission(): string
+    {
+        return 'articles.view';
+    }
+
+    public function search(string $query, ExecutionContext $context, int $limit = 50): array
+    {
+        return [
+            new SearchResultItem(
+                title: 'Match: '.$query,
+                url: '/articles/1',
+                category: 'Articles',
+                details: ['scope' => $this->scopeId($context)],
+            ),
+        ];
+    }
+}
+
+final class CustomScopedModel extends Model
+{
+    protected $table = 'articles';
+
+    protected $fillable = ['installation_id', 'workspace_id', 'title'];
+}
+
+final class WorkspaceScopedResource
+{
+    use ScopesToActiveScope;
+
+    public static function scopeColumn(): string
+    {
+        return 'workspace_id';
+    }
+
+    public static function scopeId(ExecutionContext $context): string
+    {
+        return 'ws-'.$context->scope->scopeId;
+    }
+}

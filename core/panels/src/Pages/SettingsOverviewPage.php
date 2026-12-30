@@ -13,7 +13,6 @@ use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Foundation\Settings\CascadeSettingsStore;
 use FlexCMS\Panels\Clusters\SettingsCluster;
 use FlexCMS\Panels\Data\SettingsContribution;
-use FlexCMS\Panels\Enums\SettingsCategory;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 
 final class SettingsOverviewPage extends Page
@@ -60,17 +59,30 @@ final class SettingsOverviewPage extends Page
         if ($this->selectedCategory !== null && $this->selectedCategory !== '') {
             $settings = array_values(array_filter(
                 $settings,
-                fn (SettingsContribution $item): bool => $item->category->value === $this->selectedCategory,
+                fn (SettingsContribution $item): bool => $item->category === $this->selectedCategory,
             ));
         }
 
         return $settings;
     }
 
-    /** @return list<SettingsCategory> */
+    /** @return list<array{id: string, label: string}> */
     public function categories(): array
     {
-        return SettingsCategory::cases();
+        $seen = [];
+        $categories = [];
+        foreach (app(PanelContributionRegistry::class)->allSettings() as $setting) {
+            if (isset($seen[$setting->category])) {
+                continue;
+            }
+            $seen[$setting->category] = true;
+            $categories[] = [
+                'id' => $setting->category,
+                'label' => $setting->categoryLabel(),
+            ];
+        }
+
+        return $categories;
     }
 
     public function persistedValue(string $key): mixed

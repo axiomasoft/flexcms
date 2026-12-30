@@ -15,18 +15,18 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Concerns\ScopesToActiveSite;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexStore\Core\Commerz\ManageCatalog;
 use FlexStore\Core\Filament\Resources\Catalog\ListCatalogLinks;
 use FlexStore\Core\Models\CatalogLink;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class CatalogResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, GatesNavigationByFeature, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = CatalogLink::class;
@@ -39,9 +39,9 @@ final class CatalogResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Store;
+        return NavigationRegistry::GROUP_STORE;
     }
 
     public static function getNavigationLabel(): string

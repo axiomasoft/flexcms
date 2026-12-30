@@ -20,9 +20,8 @@ use FlexCMS\Content\CreatePage;
 use FlexCMS\Content\PageWorkspace;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class PagesPage extends Page implements HasTable
 {
@@ -41,9 +40,9 @@ final class PagesPage extends Page implements HasTable
 
     protected string $view = 'content::filament.pages-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

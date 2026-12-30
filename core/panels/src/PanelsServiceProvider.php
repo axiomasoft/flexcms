@@ -5,11 +5,19 @@ declare(strict_types=1);
 namespace FlexCMS\Panels;
 
 use FlexCMS\Foundation\Foundation\Contracts\ModuleReferences;
+use FlexCMS\Foundation\Settings\SettingsSchemaRegistry as FoundationSettingsSchemaRegistry;
 use FlexCMS\Panels\Http\Middleware\EnterPackmanPanel;
 use FlexCMS\Panels\Laravel\FencedSavedViewRepository;
 use FlexCMS\Panels\Laravel\SavedViewModuleReferences;
+use FlexCMS\Panels\Registries\AppPlacementRegistry;
+use FlexCMS\Panels\Registries\NavigationRegistry;
+use FlexCMS\Panels\Registries\SearchProviderRegistry;
+use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
+use FlexCMS\Panels\Registries\SlotRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Security\FeatureGatedFilamentSurfaceGate;
 use FlexCMS\Panels\Support\ThemeColorSanitizer;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
@@ -17,8 +25,10 @@ use Illuminate\Support\Str;
 use Override;
 use Packman\Attributes\Spi;
 use Packman\Attributes\SpiKind;
+use Packman\Filament\Contracts\FilamentSurfaceGate;
 use Packman\Panels\Laravel\PanelsServiceProvider as PackmanPanelsServiceProvider;
 use Packman\Panels\SavedViews\Contracts\SavedViewRepository;
+use Psr\Log\LoggerInterface;
 
 #[Spi(kind: SpiKind::Call, since: '1.0')]
 final class PanelsServiceProvider extends ServiceProvider
@@ -39,7 +49,33 @@ final class PanelsServiceProvider extends ServiceProvider
             }
         }
 
-        $this->app->singleton(PanelContributionRegistry::class);
+        $this->app->singleton(NavigationRegistry::class, static fn (): NavigationRegistry => NavigationRegistry::withCoreGroups());
+        $this->app->singleton(SlotRegistry::class, static fn (Container $app): SlotRegistry => new SlotRegistry(
+            logger: $app->bound(LoggerInterface::class) ? $app->make(LoggerInterface::class) : null,
+        ));
+        $this->app->singleton(SettingsSchemaRegistry::class, static fn (Container $app): SettingsSchemaRegistry => new SettingsSchemaRegistry(
+            foundation: $app->bound(FoundationSettingsSchemaRegistry::class)
+                ? $app->make(FoundationSettingsSchemaRegistry::class)
+                : null,
+        ));
+        $this->app->singleton(SearchProviderRegistry::class);
+        $this->app->singleton(AppPlacementRegistry::class);
+        $this->app->singleton(PanelContributionRegistry::class, static fn (Container $app): PanelContributionRegistry => new PanelContributionRegistry(
+            navigation: $app->make(NavigationRegistry::class),
+            slots: $app->make(SlotRegistry::class),
+            settingsSchemas: $app->make(SettingsSchemaRegistry::class),
+            placements: $app->make(AppPlacementRegistry::class),
+        ));
+
+        if (interface_exists(FilamentSurfaceGate::class)) {
+            $this->app->extend(
+                FilamentSurfaceGate::class,
+                static fn (FilamentSurfaceGate $gate, Container $app): FilamentSurfaceGate => $gate instanceof FeatureGatedFilamentSurfaceGate
+                    ? $gate
+                    : new FeatureGatedFilamentSurfaceGate($gate, $app->make(PanelContributionRegistry::class)),
+            );
+        }
+
         $this->app->register(PackmanPanelsServiceProvider::class);
         $this->app->tag(SavedViewModuleReferences::class, ModuleReferences::class);
 

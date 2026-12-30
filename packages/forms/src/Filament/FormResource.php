@@ -14,14 +14,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use FlexCMS\Forms\Filament\Resources\Forms\ListForms;
 use FlexCMS\Forms\Models\Form;
-use FlexCMS\Panels\Concerns\ScopesToActiveSite;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use UnitEnum;
+use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 
 final class FormResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, GatesNavigationByFeature, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Form::class;
@@ -34,9 +34,9 @@ final class FormResource extends Resource
 
     protected static ?int $navigationSort = 11;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Communications;
+        return NavigationRegistry::GROUP_COMMUNICATIONS;
     }
 
     public static function table(Table $table): Table

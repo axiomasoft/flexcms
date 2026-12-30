@@ -18,14 +18,13 @@ use Filament\Tables\Table;
 use FlexCMS\Content\Filament\Resources\Pages\EditPageRecord;
 use FlexCMS\Content\Filament\Resources\Pages\ListPages;
 use FlexCMS\Content\Models\Document;
-use FlexCMS\Panels\Concerns\ScopesToActiveSite;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use UnitEnum;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 
 final class PageResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = Document::class;
@@ -38,9 +37,9 @@ final class PageResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public static function getNavigationLabel(): string

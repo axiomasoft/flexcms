@@ -15,10 +15,10 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use FlexCMS\Identity\Models\StaffUser;
-use FlexCMS\Panels\Enums\AdminNavGroup;
 use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
 use FlexCMS\Panels\Pages\FlexDashboard;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Panels\Search\FlexGlobalSearchProvider;
 use FlexCMS\Panels\Support\ThemeplyOklchPalette;
@@ -71,7 +71,6 @@ final class AdminPanelProvider extends PanelProvider
             ->globalSearch(FlexGlobalSearchProvider::class)
             ->databaseNotifications()
             ->login()
-            ->navigationGroups(self::navigationGroups())
             ->discoverClusters(
                 in: dirname(__DIR__, 3).'/core/panels/src/Clusters',
                 for: 'FlexCMS\\Panels\\Clusters',
@@ -103,6 +102,8 @@ final class AdminPanelProvider extends PanelProvider
             app(PanelContributionRegistry::class)->applyToPanel($panel);
         }
 
+        $panel->navigationGroups(self::navigationGroups($panel->getId()));
+
         $panel->plugins([
             PackmanFilamentPlugin::make()
                 ->guardPanel('admin')
@@ -111,7 +112,7 @@ final class AdminPanelProvider extends PanelProvider
                 ->guardPanel('admin')
                 ->enforce(true)
                 ->definitions(FilamentDefinitions::Resources)
-                ->navigationGroup(AdminNavGroup::Access)
+                ->navigationGroup(NavigationRegistry::GROUP_ACCESS)
                 ->resources(
                     roles: true,
                     roleGrants: true,
@@ -125,9 +126,25 @@ final class AdminPanelProvider extends PanelProvider
         return $panel;
     }
 
-    /** @return list<NavigationGroup> */
-    public static function navigationGroups(): array
+    /** @return array<string, NavigationGroup> */
+    public static function navigationGroups(?string $panelId = null): array
     {
-        return AdminNavGroup::navigationGroups();
+        $registry = NavigationRegistry::withCoreGroups();
+
+        if (function_exists('app') && app()->bound(NavigationRegistry::class)) {
+            foreach (app(NavigationRegistry::class)->groups() as $group) {
+                $registry->registerGroup($group);
+            }
+        }
+
+        if (function_exists('app') && app()->bound(PanelContributionRegistry::class)) {
+            foreach (app(PanelContributionRegistry::class)->allContributions($panelId ?? 'admin') as $contribution) {
+                foreach ($contribution->navGroups as $group) {
+                    $registry->registerGroup($group);
+                }
+            }
+        }
+
+        return $registry->filamentNavigationGroups();
     }
 }

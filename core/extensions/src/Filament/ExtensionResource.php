@@ -13,8 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use FlexCMS\Extensions\Filament\Resources\Extensions\ListExtensions;
 use FlexCMS\Extensions\Models\ExtensionPackage;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use UnitEnum;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 
 final class ExtensionResource extends Resource
 {
@@ -30,9 +29,9 @@ final class ExtensionResource extends Resource
 
     protected static ?int $navigationSort = 70;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::System;
+        return NavigationRegistry::GROUP_SYSTEM;
     }
 
     public static function table(Table $table): Table

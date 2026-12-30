@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace FlexCMS\Panels\Data;
 
-use FlexCMS\Panels\Enums\SettingsCategory;
-
 final readonly class SettingsContribution
 {
     /**
@@ -13,7 +11,7 @@ final readonly class SettingsContribution
      */
     public function __construct(
         public string $key,
-        public SettingsCategory $category,
+        public string $category,
         public string $label,
         public string $description = '',
         public array $keywords = [],
@@ -21,11 +19,31 @@ final readonly class SettingsContribution
         public ?string $envKey = null,
         public mixed $value = null,
         public bool $readOnly = false,
+        public ?string $categoryLabel = null,
     ) {}
 
     public function isReadOnly(): bool
     {
         return $this->envLocked || $this->readOnly;
+    }
+
+    public function categoryLabel(): string
+    {
+        if ($this->categoryLabel !== null && $this->categoryLabel !== '') {
+            return $this->categoryLabel;
+        }
+
+        $translationKey = 'admin.settings.categories.'.$this->category;
+        if (function_exists('app') && app()->bound('translator')) {
+            $translated = __($translationKey);
+            if (is_string($translated) && $translated !== $translationKey) {
+                return $translated;
+            }
+        }
+
+        return $this->category === 'seo'
+            ? 'SEO'
+            : ucfirst(str_replace(['_', '-'], ' ', $this->category));
     }
 
     public function matchesQuery(string $query): bool
@@ -39,8 +57,8 @@ final readonly class SettingsContribution
             $this->key,
             $this->label,
             $this->description,
-            $this->category->value,
-            $this->category->label(),
+            $this->category,
+            $this->categoryLabel(),
             $this->envKey ?? '',
             ...$this->keywords,
         ];

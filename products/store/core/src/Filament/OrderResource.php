@@ -13,14 +13,15 @@ use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexStore\Core\Filament\Resources\Orders\ListOrders;
 use FlexStore\Core\Models\OrderRecord;
-use UnitEnum;
 
 final class OrderResource extends Resource
 {
     use AuthorizesResource;
+    use GatesNavigationByFeature;
 
     protected static ?string $model = OrderRecord::class;
 
@@ -32,9 +33,9 @@ final class OrderResource extends Resource
 
     protected static ?int $navigationSort = 20;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Store;
+        return NavigationRegistry::GROUP_STORE;
     }
 
     public static function getNavigationLabel(): string

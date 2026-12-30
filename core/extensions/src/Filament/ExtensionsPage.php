@@ -21,10 +21,9 @@ use FlexCMS\Extensions\DisablePackage;
 use FlexCMS\Extensions\Internal\ExtensionScope;
 use FlexCMS\Extensions\RequestInstall;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexCMS\System\Contracts\InstallationMarkerReader;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class ExtensionsPage extends Page implements HasTable
 {
@@ -43,9 +42,9 @@ final class ExtensionsPage extends Page implements HasTable
 
     protected string $view = 'extensions::filament.extensions-page';
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::System;
+        return NavigationRegistry::GROUP_SYSTEM;
     }
 
     public static function getNavigationLabel(): string

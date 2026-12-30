@@ -23,11 +23,11 @@ use FlexChat\Models\ChatSiteSpace;
 use FlexCMS\Access\Contracts\AccessChecker;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Concerns\ScopesToActiveSite;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Concerns\GatesNavigationByFeature;
+use FlexCMS\Panels\Concerns\ScopesToActiveScope;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
-use UnitEnum;
 
 /**
  * Audit fix #2: replaces legacy ChatSpacesPage with ChatSpaceResource using AuthorizesResource.
@@ -35,8 +35,8 @@ use UnitEnum;
  */
 final class ChatSpaceResource extends Resource
 {
-    use AuthorizesResource, ScopesToActiveSite {
-        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    use AuthorizesResource, GatesNavigationByFeature, ScopesToActiveScope {
+        ScopesToActiveScope::modifyEloquentQuery insteadof AuthorizesResource;
     }
 
     protected static ?string $model = ChatSiteSpace::class;
@@ -49,9 +49,9 @@ final class ChatSpaceResource extends Resource
 
     protected static ?int $navigationSort = 10;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Communications;
+        return NavigationRegistry::GROUP_COMMUNICATIONS;
     }
 
     public static function getNavigationLabel(): string

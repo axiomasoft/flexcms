@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core\Panels;
+
+use Closure;
+use Filament\Panel;
+use FlexCMS\Extensions\Filament\ExtensionResource;
+use FlexCMS\Extensions\Filament\ExtensionsPage;
+use FlexCMS\Forms\Filament\FormResource;
+use FlexCMS\Forms\Filament\FormsPanelContribution;
+use FlexCMS\Forms\Filament\SubmissionResource;
+use FlexCMS\Foundation\Modules\Data\CompiledModules;
+use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
+use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use FlexCMS\Media\Filament\MediaLibraryPage;
+use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\NavItemContribution;
+use FlexCMS\Panels\Data\NavTarget;
+use FlexCMS\Panels\Data\PanelContribution;
+use FlexCMS\Panels\Data\SettingsContribution;
+use FlexCMS\Panels\Data\SlotContribution;
+use FlexCMS\Panels\Pages\FlexDashboard;
+use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Panels\Security\FeatureGatedFilamentSurfaceGate;
+use FlexCMS\System\Filament\DoctorPage;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Container\Container;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Application;
+use Packman\Filament\Contracts\FilamentPanelPlugin;
+use Packman\Filament\Contracts\FilamentSurfaceGate;
+use Packman\Filament\Internal\Configuration\FilamentOptions;
+use Packman\Filament\PackmanFilamentPlugin;
+use PHPUnit\Framework\TestCase;
+use UnitEnum;
+
+final class PanelContributionRegistryTest extends TestCase
+{
+    private ?Container $previousContainer = null;
+
+    private ?Application $app = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->previousContainer = Container::getInstance();
+        $this->app = new Application(dirname(__DIR__, 4));
+        Container::setInstance($this->app);
+    }
+
+    protected function tearDown(): void
+    {
+        Container::setInstance($this->previousContainer);
+        $this->app = null;
+        parent::tearDown();
+    }
+
+    public function test_merges_multiple_panel_providers_for_same_module(): void
+    {
+        $compiled = new CompiledModules(
+            schemaVersion: CompiledModules::SCHEMA_VERSION,
+            stateEpoch: 1,
+            containsClosures: false,
+            discoveryOrder: DiscoverySource::orderedValues(),
+            modules: [
+                new ModuleDescriptor(
+                    name: 'vendor/multi',
+                    class: 'Vendor\\Multi\\MultiModule',
+                    source: DiscoverySource::Official,
+                    rawMetadata: [
+                        'panelProviders' => [
+                            FirstMultiProvider::class,
+                            SecondMultiProvider::class,
+                        ],
+                    ],
+                ),
+            ],
+        );
+
+        $registry = (new PanelContributionRegistry)->loadFromCompiledModules($compiled);
+
+        self::assertTrue($registry->has('vendor/multi'));
+        self::assertCount(2, $registry->contributionsForModule('vendor/multi'));
+
+        $panel = Panel::make()->id('admin')->path('admin');
+        $registry->applyToPanel($panel);
+
+        self::assertContains(ExtensionResource::class, $panel->getResources());
+        self::assertContains(ExtensionsPage::class, $panel->getPages());
+        self::assertContains(MediaLibraryPage::class, $panel->getPages());
+
+        self::assertCount(2, $registry->slotsFor('content.document.form.tabs'));
+        self::assertCount(2, $registry->allSettings());
+        self::assertCount(2, $registry->navigation()->items('content'));
+    }
+
+    public function test_isolates_contributions_by_panel_id_and_applies_idempotently(): void
+    {
+        $registry = (new PanelContributionRegistry)
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/admin-only',
+                resources: [ExtensionResource::class],
+                pages: [MediaLibraryPage::class],
+                panels: ['admin'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/internal-only',
+                resources: [FormResource::class],
+                pages: [DoctorPage::class],
+                panels: ['internal'],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/shared',
+                pages: [FlexDashboard::class],
+                panels: ['admin', 'internal'],
+            ));
+
+        $adminPanel = Panel::make()->id('admin')->path('admin');
+        $internalPanel = Panel::make()->id('internal')->path('internal');
+
+        $registry->applyToPanel($adminPanel);
+        $registry->applyToPanel($adminPanel); // idempotent second call
+        $registry->applyToPanel($internalPanel);
+
+        self::assertSame([ExtensionResource::class], $adminPanel->getResources());
+        self::assertContains(MediaLibraryPage::class, $adminPanel->getPages());
+        self::assertContains(FlexDashboard::class, $adminPanel->getPages());
+        self::assertNotContains(FormResource::class, $adminPanel->getResources());
+        self::assertNotContains(DoctorPage::class, $adminPanel->getPages());
+
+        self::assertSame([FormResource::class], $internalPanel->getResources());
+        self::assertContains(DoctorPage::class, $internalPanel->getPages());
+        self::assertContains(FlexDashboard::class, $internalPanel->getPages());
+        self::assertNotContains(ExtensionResource::class, $internalPanel->getResources());
+        self::assertNotContains(MediaLibraryPage::class, $internalPanel->getPages());
+    }
+
+    public function test_feature_toggle_works_at_runtime_after_unconditional_panel_registration(): void
+    {
+        $container = $this->app;
+        self::assertInstanceOf(Application::class, $container);
+
+        $registry = (new PanelContributionRegistry)
+            ->register(FormsPanelContribution::contribution());
+        $container->instance(PanelContributionRegistry::class, $registry);
+
+        // Unconditional route registration even when feature 'forms' is disabled (route:cache safe).
+        $panel = Panel::make()->id('admin')->path('admin');
+        $registry->applyToPanel($panel);
+        self::assertContains(FormResource::class, $panel->getResources());
+        self::assertContains(SubmissionResource::class, $panel->getResources());
+
+        $innerGate = new AllowAllSurfaceGate;
+        $gated = new FeatureGatedFilamentSurfaceGate($innerGate, $registry);
+        $plugin = self::makePackmanPlugin('admin');
+
+        // Feature OFF: nav hidden and access denied 403.
+        self::assertFalse($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+        self::assertFalse(FormResource::shouldRegisterNavigation());
+        $denied = $gated->authorizeResource(FormResource::class, 'viewAny', null, $plugin);
+        self::assertTrue($denied->denied());
+        self::assertSame(403, $denied->status());
+        self::assertSame('feature_disabled', $denied->message());
+        self::assertSame(0, $innerGate->calls);
+
+        // Feature ON at runtime: nav visible and delegated to inner gate.
+        $registry->enableFeature('forms');
+        self::assertTrue($registry->isSurfaceFeatureEnabled(FormResource::class, 'admin'));
+        self::assertTrue(FormResource::shouldRegisterNavigation());
+        $allowed = $gated->authorizeResource(FormResource::class, 'viewAny', null, $plugin);
+        self::assertTrue($allowed->allowed());
+        self::assertSame(1, $innerGate->calls);
+
+        // Toggle OFF again: immediately denied.
+        $registry->disableFeature('forms');
+        self::assertFalse(FormResource::shouldRegisterNavigation());
+        self::assertTrue($gated->authorizeResource(FormResource::class, 'viewAny', null, $plugin)->denied());
+    }
+
+    private static function makePackmanPlugin(string $guardPanel): PackmanFilamentPlugin
+    {
+        $ref = new \ReflectionClass(FilamentOptions::class);
+        $options = $ref->newInstanceWithoutConstructor();
+        foreach ([
+            'guardPanel' => $guardPanel,
+            'enforce' => true,
+            'abilities' => [],
+            'abilityAliases' => [],
+            'exclude' => ['resources' => [], 'pages' => [], 'widgets' => []],
+            'persistentMiddleware' => [],
+            'resources' => [],
+        ] as $prop => $value) {
+            if ($ref->hasProperty($prop)) {
+                $ref->getProperty($prop)->setValue($options, $value);
+            }
+        }
+
+        return new PackmanFilamentPlugin($options);
+    }
+}
+
+final class FirstMultiProvider implements ContributesToPanel
+{
+    public static function contribution(): PanelContribution
+    {
+        return new PanelContribution(
+            moduleId: 'vendor/multi',
+            resources: [ExtensionResource::class],
+            pages: [ExtensionsPage::class],
+            settings: [new SettingsContribution(key: 'multi.first', category: 'multi', label: 'First')],
+            slots: [new SlotContribution(slot: 'content.document.form.tabs', component: 'FirstTab', priority: 10)],
+            navItems: [new NavItemContribution(id: 'multi.one', groupId: 'content', labelKey: 'multi::one', target: NavTarget::spa('/multi/1'))],
+        );
+    }
+}
+
+final class SecondMultiProvider implements ContributesToPanel
+{
+    public static function contribution(): PanelContribution
+    {
+        return new PanelContribution(
+            moduleId: 'vendor/multi',
+            pages: [MediaLibraryPage::class],
+            settings: [new SettingsContribution(key: 'multi.second', category: 'multi', label: 'Second')],
+            slots: [new SlotContribution(slot: 'content.document.form.tabs', component: 'SecondTab', priority: 20)],
+            navItems: [new NavItemContribution(id: 'multi.two', groupId: 'content', labelKey: 'multi::two', target: NavTarget::spa('/multi/2'))],
+        );
+    }
+}
+
+final class AllowAllSurfaceGate implements FilamentSurfaceGate
+{
+    public int $calls = 0;
+
+    public function authorizeResource(string $resource, string|UnitEnum $action, ?Model $record, FilamentPanelPlugin $plugin): Response
+    {
+        $this->calls++;
+
+        return Response::allow();
+    }
+
+    public function authorizeRelationManager(string $relationManager, string|UnitEnum $action, ?Model $record, FilamentPanelPlugin $plugin, ?Closure $otherwise = null): Response
+    {
+        return Response::allow();
+    }
+
+    public function authorizePage(string $page, FilamentPanelPlugin $plugin, ?Closure $otherwise = null): Response
+    {
+        $this->calls++;
+
+        return Response::allow();
+    }
+
+    public function authorizeWidget(string $widget, FilamentPanelPlugin $plugin, ?Closure $otherwise = null): Response
+    {
+        $this->calls++;
+
+        return Response::allow();
+    }
+
+    public function scopeVisibleQuery(string $resource, Builder $query, FilamentPanelPlugin $plugin): Builder
+    {
+        return $query;
+    }
+
+    public function beforeGate(?object $user, string $ability, array $arguments, FilamentPanelPlugin $plugin): ?bool
+    {
+        return null;
+    }
+
+    public function resolveRelationAbility(string $relationManager, FilamentPanelPlugin $plugin): ?string
+    {
+        return null;
+    }
+
+    public function canExport(FilamentPanelPlugin $plugin): bool
+    {
+        return true;
+    }
+}

@@ -8,18 +8,41 @@ use Filament\Panel;
 use Filament\Widgets\Widget;
 use FlexCMS\Foundation\Modules\Data\CompiledModules;
 use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\AdminAssetDescriptor;
 use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Panels\Data\SavedViewPreset;
 use FlexCMS\Panels\Data\SettingsContribution;
 use FlexCMS\Panels\Data\SlotContribution;
-use FlexCMS\Panels\Enums\AdminNavGroup;
-use FlexCMS\Panels\Enums\SettingsCategory;
+use FlexCMS\Panels\Registries\AppPlacementRegistry;
+use FlexCMS\Panels\Registries\NavigationRegistry;
+use FlexCMS\Panels\Registries\SettingsSchemaRegistry;
+use FlexCMS\Panels\Registries\SlotRegistry;
 use Packman\Extensions\Contracts\Composition\WithPanels;
+use WeakMap;
 
+/**
+ * Coordinates panel contributions across modules and panels (ADR-007, K09):
+ * - Merges multiple `ContributesToPanel` providers per module (never overwrites by `moduleId`).
+ * - Filters `applyToPanel()` and queries by `$panel->getId()`.
+ * - Registers installed surfaces unconditionally so `route:cache` never freezes feature flags;
+ *   feature gating is enforced dynamically at runtime via `isSurfaceFeatureEnabled()`.
+ * - Idempotently applies to each `Panel` instance at most once.
+ */
 final class PanelContributionRegistry
 {
-    /** @var array<string, PanelContribution> */
+    /** @var array<string, list<PanelContribution>> */
     private array $contributions = [];
+
+    /** @var WeakMap<Panel, true> */
+    private WeakMap $appliedPanels;
+
+    private readonly NavigationRegistry $navigation;
+
+    private readonly SlotRegistry $slots;
+
+    private readonly SettingsSchemaRegistry $settingsSchemas;
+
+    private readonly AppPlacementRegistry $placements;
 
     private int $activeSitesCount = 1;
 
@@ -28,16 +51,62 @@ final class PanelContributionRegistry
     /** @var list<string> */
     private array $enabledFeatures = [];
 
+    public function __construct(
+        ?NavigationRegistry $navigation = null,
+        ?SlotRegistry $slots = null,
+        ?SettingsSchemaRegistry $settingsSchemas = null,
+        ?AppPlacementRegistry $placements = null,
+    ) {
+        $this->appliedPanels = new WeakMap;
+        $this->navigation = $navigation ?? NavigationRegistry::withCoreGroups();
+        $this->slots = $slots ?? new SlotRegistry;
+        $this->settingsSchemas = $settingsSchemas ?? new SettingsSchemaRegistry;
+        $this->placements = $placements ?? new AppPlacementRegistry;
+    }
+
+    public function navigation(): NavigationRegistry
+    {
+        return $this->navigation;
+    }
+
+    public function slots(): SlotRegistry
+    {
+        return $this->slots;
+    }
+
+    public function settingsSchemas(): SettingsSchemaRegistry
+    {
+        return $this->settingsSchemas;
+    }
+
+    public function placements(): AppPlacementRegistry
+    {
+        return $this->placements;
+    }
+
     public function register(PanelContribution $contribution): self
     {
-        $this->contributions[$contribution->moduleId] = $contribution;
+        $this->contributions[$contribution->moduleId][] = $contribution;
+
+        $this->navigation->registerContribution($contribution);
+        $this->slots->registerContribution($contribution);
+
+        foreach ($contribution->settings as $setting) {
+            $this->settingsSchemas->registerContribution($setting);
+        }
+        foreach ($contribution->settingsDtoClasses as $dtoClass) {
+            $this->settingsSchemas->registerDto($contribution->moduleId, $dtoClass);
+        }
+        if ($contribution->placements !== []) {
+            $this->placements->registerMany($contribution->placements);
+        }
 
         return $this;
     }
 
     public function has(string $moduleId): bool
     {
-        return isset($this->contributions[$moduleId]);
+        return isset($this->contributions[$moduleId]) && $this->contributions[$moduleId] !== [];
     }
 
     /** @return list<string> */
@@ -46,23 +115,57 @@ final class PanelContributionRegistry
         return array_keys($this->contributions);
     }
 
+    /** @return list<PanelContribution> */
+    public function contributionsForModule(string $moduleId): array
+    {
+        return $this->contributions[$moduleId] ?? [];
+    }
+
+    /** @return list<PanelContribution> */
+    public function allContributions(?string $panelId = null): array
+    {
+        $all = [];
+        foreach ($this->contributions as $moduleContributions) {
+            foreach ($moduleContributions as $contribution) {
+                if ($panelId !== null && ! $contribution->appliesToPanel($panelId)) {
+                    continue;
+                }
+                $all[] = $contribution;
+            }
+        }
+
+        return $all;
+    }
+
     public function loadFromCompiledModules(CompiledModules $compiled): self
     {
         foreach ($compiled->modules as $descriptor) {
-            if (! in_array(WithPanels::class, $descriptor->facets, true)) {
-                continue;
+            $providers = [];
+
+            if (isset($descriptor->rawMetadata['panelProviders']) && is_array($descriptor->rawMetadata['panelProviders'])) {
+                foreach ($descriptor->rawMetadata['panelProviders'] as $providerClass) {
+                    if (is_string($providerClass) && $providerClass !== '') {
+                        $providers[] = $providerClass;
+                    }
+                }
+            } elseif (in_array(WithPanels::class, $descriptor->facets, true)) {
+                $moduleClass = $descriptor->class;
+                if (class_exists($moduleClass) && is_a($moduleClass, WithPanels::class, true)) {
+                    $module = new $moduleClass;
+                    foreach ($module->panelProviders() as $providerClass) {
+                        $providers[] = $providerClass;
+                    }
+                }
             }
-            $moduleClass = $descriptor->class;
-            if (! class_exists($moduleClass) || ! is_a($moduleClass, WithPanels::class, true)) {
-                continue;
-            }
-            $module = new $moduleClass;
-            foreach ($module->panelProviders() as $providerClass) {
+
+            foreach ($providers as $providerClass) {
                 if (is_a($providerClass, ContributesToPanel::class, true)) {
                     $this->register($providerClass::contribution());
                 }
             }
         }
+
+        $this->placements->loadFromCompiledModules($compiled);
 
         return $this;
     }
@@ -108,6 +211,16 @@ final class PanelContributionRegistry
         return $this;
     }
 
+    public function disableFeature(string $feature): self
+    {
+        $this->enabledFeatures = array_values(array_filter(
+            $this->enabledFeatures,
+            static fn (string $enabled): bool => $enabled !== $feature,
+        ));
+
+        return $this;
+    }
+
     /** @return list<string> */
     public function enabledFeatures(): array
     {
@@ -117,6 +230,26 @@ final class PanelContributionRegistry
     public function hasFeature(string $feature): bool
     {
         return in_array($feature, $this->enabledFeatures, true);
+    }
+
+    public function isSurfaceFeatureEnabled(string $surfaceClass, ?string $panelId = null): bool
+    {
+        $found = false;
+        foreach ($this->allContributions($panelId) as $contribution) {
+            $declares = in_array($surfaceClass, $contribution->resources, true)
+                || in_array($surfaceClass, $contribution->pages, true)
+                || in_array($surfaceClass, $contribution->widgets, true)
+                || in_array($surfaceClass, $contribution->clusters, true);
+            if (! $declares) {
+                continue;
+            }
+            $found = true;
+            if ($contribution->requiredFeature === null || $this->hasFeature($contribution->requiredFeature)) {
+                return true;
+            }
+        }
+
+        return ! $found;
     }
 
     public function shouldShowSiteSwitcher(): bool
@@ -130,10 +263,10 @@ final class PanelContributionRegistry
     }
 
     /** @return list<PanelContribution> */
-    public function activeContributions(): array
+    public function activeContributions(?string $panelId = null): array
     {
         $active = [];
-        foreach ($this->contributions as $contribution) {
+        foreach ($this->allContributions($panelId) as $contribution) {
             if ($contribution->requiredFeature !== null && ! $this->hasFeature($contribution->requiredFeature)) {
                 continue;
             }
@@ -144,10 +277,10 @@ final class PanelContributionRegistry
     }
 
     /** @return list<SettingsContribution> */
-    public function allSettings(): array
+    public function allSettings(?string $panelId = null): array
     {
         $settings = [];
-        foreach ($this->activeContributions() as $contribution) {
+        foreach ($this->activeContributions($panelId) as $contribution) {
             foreach ($contribution->settings as $setting) {
                 $settings[] = $setting;
             }
@@ -156,27 +289,40 @@ final class PanelContributionRegistry
         return $settings;
     }
 
+    /** @return list<string> */
+    public function settingCategories(?string $panelId = null): array
+    {
+        $categories = [];
+        foreach ($this->allSettings($panelId) as $setting) {
+            if (! in_array($setting->category, $categories, true)) {
+                $categories[] = $setting->category;
+            }
+        }
+
+        return $categories;
+    }
+
     /** @return list<SettingsContribution> */
-    public function settingsByCategory(SettingsCategory $category): array
+    public function settingsByCategory(string $category, ?string $panelId = null): array
     {
         return array_values(array_filter(
-            $this->allSettings(),
+            $this->allSettings($panelId),
             static fn (SettingsContribution $setting): bool => $setting->category === $category,
         ));
     }
 
     /** @return list<SettingsContribution> */
-    public function searchSettings(string $query): array
+    public function searchSettings(string $query, ?string $panelId = null): array
     {
         return array_values(array_filter(
-            $this->allSettings(),
+            $this->allSettings($panelId),
             static fn (SettingsContribution $setting): bool => $setting->matchesQuery($query),
         ));
     }
 
-    public function findSetting(string $key): ?SettingsContribution
+    public function findSetting(string $key, ?string $panelId = null): ?SettingsContribution
     {
-        foreach ($this->allSettings() as $setting) {
+        foreach ($this->allSettings($panelId) as $setting) {
             if ($setting->key === $key) {
                 return $setting;
             }
@@ -186,14 +332,18 @@ final class PanelContributionRegistry
     }
 
     /** @return list<SlotContribution> */
-    public function slotsFor(string $slotName): array
+    public function slotsFor(string $slotName, ?string $panelId = null): array
     {
         $slots = [];
-        foreach ($this->activeContributions() as $contribution) {
+        foreach ($this->activeContributions($panelId) as $contribution) {
             foreach ($contribution->slots as $slot) {
-                if ($slot->slot === $slotName) {
-                    $slots[] = $slot;
+                if ($slot->slot !== $slotName) {
+                    continue;
                 }
+                if ($slot->requiredFeature !== null && ! $this->hasFeature($slot->requiredFeature)) {
+                    continue;
+                }
+                $slots[] = $slot;
             }
         }
         usort($slots, static fn (SlotContribution $a, SlotContribution $b): int => $b->priority <=> $a->priority);
@@ -202,10 +352,10 @@ final class PanelContributionRegistry
     }
 
     /** @return list<SavedViewPreset> */
-    public function savedViewsFor(string $resource): array
+    public function savedViewsFor(string $resource, ?string $panelId = null): array
     {
         $views = [];
-        foreach ($this->activeContributions() as $contribution) {
+        foreach ($this->activeContributions($panelId) as $contribution) {
             foreach ($contribution->savedViews as $preset) {
                 if ($preset->resource === $resource) {
                     $views[] = $preset;
@@ -216,49 +366,73 @@ final class PanelContributionRegistry
         return $views;
     }
 
+    /** @return list<AdminAssetDescriptor> */
+    public function adminAssets(?string $panelId = null): array
+    {
+        $assets = [];
+        foreach ($this->activeContributions($panelId) as $contribution) {
+            foreach ($contribution->adminAssets as $asset) {
+                $assets[] = $asset;
+            }
+        }
+        usort($assets, static fn (AdminAssetDescriptor $a, AdminAssetDescriptor $b): int => $a->priority <=> $b->priority);
+
+        return $assets;
+    }
+
     /**
      * Progressive disclosure navigation summary.
      * Minimal 1-site CMS (no forms/store/chat) exposes exactly 7 items.
      *
-     * @return list<array{id: string, label: string, group: ?AdminNavGroup}>
+     * @return list<array{id: string, label: string, group: ?string}>
      */
     public function navigationMenu(): array
     {
         $items = [
             ['id' => 'dashboard', 'label' => 'Dashboard', 'group' => null],
-            ['id' => 'pages', 'label' => 'Pages', 'group' => AdminNavGroup::Content],
-            ['id' => 'menus', 'label' => 'Menus & Sections', 'group' => AdminNavGroup::Content],
-            ['id' => 'media', 'label' => 'Media Library', 'group' => AdminNavGroup::Content],
-            ['id' => 'publication', 'label' => 'Publication', 'group' => AdminNavGroup::Content],
+            ['id' => 'pages', 'label' => 'Pages', 'group' => NavigationRegistry::GROUP_CONTENT],
+            ['id' => 'menus', 'label' => 'Menus & Sections', 'group' => NavigationRegistry::GROUP_CONTENT],
+            ['id' => 'media', 'label' => 'Media Library', 'group' => NavigationRegistry::GROUP_CONTENT],
+            ['id' => 'publication', 'label' => 'Publication', 'group' => NavigationRegistry::GROUP_CONTENT],
         ];
 
         if ($this->hasFeature('store')) {
-            $items[] = ['id' => 'catalog', 'label' => 'Catalog', 'group' => AdminNavGroup::Store];
-            $items[] = ['id' => 'orders', 'label' => 'Orders', 'group' => AdminNavGroup::Store];
+            $items[] = ['id' => 'catalog', 'label' => 'Catalog', 'group' => NavigationRegistry::GROUP_STORE];
+            $items[] = ['id' => 'orders', 'label' => 'Orders', 'group' => NavigationRegistry::GROUP_STORE];
         }
 
         if ($this->hasFeature('forms')) {
-            $items[] = ['id' => 'forms', 'label' => 'Forms', 'group' => AdminNavGroup::Communications];
+            $items[] = ['id' => 'forms', 'label' => 'Forms', 'group' => NavigationRegistry::GROUP_COMMUNICATIONS];
         }
 
         if ($this->hasFeature('chat')) {
-            $items[] = ['id' => 'chat', 'label' => 'Chats', 'group' => AdminNavGroup::Communications];
+            $items[] = ['id' => 'chat', 'label' => 'Chats', 'group' => NavigationRegistry::GROUP_COMMUNICATIONS];
         }
 
-        $items[] = ['id' => 'access', 'label' => 'Team & Access', 'group' => AdminNavGroup::Access];
-        $items[] = ['id' => 'settings', 'label' => 'Settings', 'group' => AdminNavGroup::System];
+        $items[] = ['id' => 'access', 'label' => 'Team & Access', 'group' => NavigationRegistry::GROUP_ACCESS];
+        $items[] = ['id' => 'settings', 'label' => 'Settings', 'group' => NavigationRegistry::GROUP_SYSTEM];
 
         return $items;
     }
 
+    /**
+     * Applies all contributions targeting `$panel->getId()` unconditionally (so `route:cache`
+     * compiles all installed routes); feature flags are gated dynamically in `canAccess()` /
+     * `shouldRegisterNavigation()`. Idempotent per `Panel` instance.
+     */
     public function applyToPanel(Panel $panel): void
     {
+        if (isset($this->appliedPanels[$panel])) {
+            return;
+        }
+        $this->appliedPanels[$panel] = true;
+
         $resources = [];
         $pages = [];
         $widgets = [];
         $clusters = [];
 
-        foreach ($this->activeContributions() as $contribution) {
+        foreach ($this->allContributions($panel->getId()) as $contribution) {
             array_push($resources, ...$contribution->resources);
             array_push($pages, ...$contribution->pages);
             array_push($widgets, ...$contribution->widgets);
@@ -271,6 +445,7 @@ final class PanelContributionRegistry
         if ($pages !== []) {
             $panel->pages(array_values(array_unique($pages)));
         }
+
         $validWidgets = [];
         foreach (array_unique($widgets) as $widgetClass) {
             if (is_subclass_of($widgetClass, Widget::class)) {

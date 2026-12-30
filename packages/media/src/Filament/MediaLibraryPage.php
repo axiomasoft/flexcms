@@ -18,12 +18,11 @@ use Filament\Tables\Table;
 use FlexCMS\Dam\Contracts\AssetManager;
 use FlexCMS\Dam\Revocation\RevokeAsset;
 use FlexCMS\Foundation\Context\ExecutionContext;
-use FlexCMS\Panels\Enums\AdminNavGroup;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
-use UnitEnum;
 
 final class MediaLibraryPage extends Page implements HasTable
 {
@@ -48,9 +47,9 @@ final class MediaLibraryPage extends Page implements HasTable
 
     public float $focalY = 0.5;
 
-    public static function getNavigationGroup(): UnitEnum
+    public static function getNavigationGroup(): string
     {
-        return AdminNavGroup::Content;
+        return NavigationRegistry::GROUP_CONTENT;
     }
 
     public function setFocalPoint(float $x, float $y): void
