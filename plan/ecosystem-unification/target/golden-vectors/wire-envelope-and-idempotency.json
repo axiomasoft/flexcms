@@ -1,0 +1,17 @@
+{
+  "format": "flexcms.eco.vector.wire-envelope-and-idempotency.v1",
+  "sqlStrategy": "single-portable-pg17-plus",
+  "tableTemplate": "<app>_wire_commands",
+  "advisoryLockSeed": 6051,
+  "algorithm": "hmac-sha256",
+  "canonicalization": "rfc8785-jcs",
+  "cases": [
+    { "name": "first_apply", "expected": "applied" },
+    { "name": "replay_same_payload_and_scope", "expected": "replay_200" },
+    { "name": "conflict_different_payload", "expected": "409:idempotency_payload_mismatch" },
+    { "name": "conflict_different_scope", "expected": "409:idempotency_scope_mismatch" },
+    { "name": "concurrent_purge_retry", "expected": "applied_or_replay_no_500" },
+    { "name": "duplicate_json_key", "expected": "DuplicateJsonKeyException" },
+    { "name": "called_inside_open_tx", "expected": "bus_in_transaction" }
+  ]
+}

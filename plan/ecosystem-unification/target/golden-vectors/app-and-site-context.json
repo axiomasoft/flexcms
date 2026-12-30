@@ -1,0 +1,29 @@
+{
+  "format": "flexcms.eco.vector.app-and-site-context.v1",
+  "app": {
+    "appId": "01950f10-0000-7000-8000-000000000001",
+    "slug": "cms",
+    "isolationMode": "single",
+    "modules": ["flexcms/site", "flexcms/content", "flexcms/publication", "flexcms/seo", "flexcms/chat"]
+  },
+  "sites": [
+    {
+      "siteId": "01950f10-0000-7000-8000-000000000101",
+      "appId": "01950f10-0000-7000-8000-000000000001",
+      "handle": "main",
+      "host": "example.test",
+      "pathPrefix": "/",
+      "defaultLocale": "ru",
+      "expectedScope": {
+        "scopeType": "site",
+        "scopeId": "01950f10-0000-7000-8000-000000000101"
+      }
+    }
+  ],
+  "hostResolutionOrder": ["app", "site"],
+  "negativeHostCheck": {
+    "host": "unknown.example.test",
+    "expectedStatus": 421,
+    "expectedProblemCode": "misdirected_host"
+  }
+}

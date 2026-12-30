@@ -1,0 +1,41 @@
+{
+  "format": "flexcms.eco.vector.settings-cascade-schema.v1",
+  "hierarchies": {
+    "cms": ["global", "tenant", "app", "site"],
+    "crm": ["global", "plan_app", "account", "company", "department", "active_role", "user"]
+  },
+  "setting": {
+    "namespace": "seo",
+    "key": "titleTemplate",
+    "isSecret": false,
+    "publicSafe": true,
+    "envLocked": false,
+    "schema": {
+      "type": "string",
+      "maxLength": 160,
+      "default": "{{ title }} — {{ site }}",
+      "x-flex-secret": false,
+      "x-flex-levels": ["global", "tenant", "app", "site"]
+    }
+  },
+  "negativeCases": [
+    {
+      "case": "secret_and_public_safe",
+      "isSecret": true,
+      "publicSafe": true,
+      "expectedError": "constraint_violation"
+    },
+    {
+      "case": "secret_and_autoload",
+      "isSecret": true,
+      "autoload": true,
+      "expectedError": "constraint_violation"
+    },
+    {
+      "case": "write_env_locked",
+      "envLocked": true,
+      "expectedStatus": 403,
+      "expectedProblemCode": "forbidden"
+    }
+  ]
+}

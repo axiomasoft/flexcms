@@ -1,5 +1,16 @@
 # Супервизор FlexCMS
 
+**Ecosystem Unification (`P01`–`P14`, мультирепо `flexcms` + `flexcrm`)** · [Инструкция запуска](../ecosystem-unification/target/ECOSYSTEM-EXECUTION-PROMPT.md) · [Реестр решений](../ecosystem-unification/target/DECISION-REGISTER.md) · [Очередь](../ecosystem-unification/target/operations.eco.json) · [Роли eco](roles-eco.md)
+
+Для запуска 14 фаз унификации `FlexCMS + FlexCRM` использовать [eco_runner.py](eco_runner.py), [eco.py](eco.py), [eco_agents.py](eco_agents.py) (по умолчанию `agy` Orchestrator: `gemini-pro-orchestrator-neon`, planner `Gemini Neon (High)` + executor `Gemini Helium (High)` для всех `P01`–`P14`) и мультирепозиторный QA-раннер [eco-run-qa.sh](eco-run-qa.sh) (`--repo flexcms` через `flexcms-t01:p1`, `--repo flexcrm` через `tools/bin/gate`). Проверка без запуска:
+
+```sh
+python3 -B plan/supervisor-kit/eco.py check
+python3 -B plan/supervisor-kit/eco.py preflight
+python3 -B plan/supervisor-kit/test_eco.py -v
+python3 -B plan/supervisor-kit/eco_runner.py --dry-run
+```
+
 **vNext (`P01`–`P12`, 12 последовательных агентов)** · [Инструкция запуска](../platform-architecture/target/VNEXT-EXECUTION-PROMPT.md) · [Аудит плана](../platform-architecture/target/AUDIT-REPORT.md) · [Очередь](../platform-architecture/target/operations.vnext.json) · [Роли vNext](roles-vnext.md)
 
 Для запуска целевой пересборки `P01`–`P12` использовать [vnext_runner.py](vnext_runner.py), [vnext.py](vnext.py), [vnext_agents.py](vnext_agents.py) (по умолчанию `agy` Orchestrator: `gemini-pro-orchestrator-neon`, planner `Gemini Neon (High)` + executor `Gemini Helium (High/Medium)`) и Docker-раннер [vnext-run-qa.sh](vnext-run-qa.sh) (`flexcms-t01:p1`, PHP 8.5.13 + PG 17). Проверка без запуска:

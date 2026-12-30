@@ -1,0 +1,34 @@
+{
+  "format": "flexcms.eco.vector.topology-routing-manifest.v1",
+  "profiles": {
+    "classic": {
+      "topology": "classic",
+      "isolationMode": "single",
+      "outboxDriver": "classic",
+      "routes": {
+        "crm.leads.*": { "transport": "local" },
+        "seo.*": { "transport": "local" }
+      }
+    },
+    "modularBox": {
+      "topology": "modular-box",
+      "isolationMode": "single",
+      "outboxDriver": "classic",
+      "routes": {
+        "crm.*": { "transport": "local" },
+        "files.*": { "transport": "local" },
+        "seo.*": { "transport": "local" }
+      }
+    },
+    "distributed": {
+      "topology": "distributed",
+      "isolationMode": "tenant",
+      "outboxDriver": "partitioned-pg",
+      "routes": {
+        "seo.*": { "transport": "local" },
+        "crm.leads.*": { "transport": "wire", "targetApp": "crm", "timeoutMs": 3000 },
+        "files.documents.*": { "transport": "wire", "targetApp": "files", "timeoutMs": 3000 }
+      }
+    }
+  }
+}

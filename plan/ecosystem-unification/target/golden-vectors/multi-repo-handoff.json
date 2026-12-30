@@ -1,0 +1,21 @@
+{
+  "format": "flexcms.eco.vector.multi-repo-handoff.v1",
+  "phase": "P11",
+  "repo": "flexcrm",
+  "BASE_SHA": "0000000000000000000000000000000000000000",
+  "CANDIDATE_SHA": "1111111111111111111111111111111111111111",
+  "gateExitCode": 0,
+  "vendorVerifyExitCode": 0,
+  "deferred": [],
+  "checks": {
+    "S": "writeSet соблюдён, .private-vendor не изменён",
+    "P": "6 клеток и 36 модулей переведены на FlexCMS\\*, flexcrm/packages/crm-sdk выделен",
+    "N": "Deptrac 0 violations, PHPStan L8/L9 clean, grep FlexChassis == 0",
+    "X": "Нет conflict corex и path-репо на axiomasoft/flex-*",
+    "B": "git revert чисто откатывает фазу",
+    "I": "Все 12 шагов tools/bin/gate завершились с exit 0"
+  },
+  "flexChassisCount": 0,
+  "removedLegacyPackages": 5,
+  "nextPhaseNotes": "Переход на P12: унификация Settings, AppPlacements и адаптерного шва Sites."
+}

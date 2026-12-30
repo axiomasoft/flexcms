@@ -1,0 +1,285 @@
+{
+  "format": "flexcms.ecosystem.target.v3",
+  "version": "3.1",
+  "decisions": {
+    "confirmed": ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12", "D13", "D14", "D15", "D16"],
+    "closedQuestions": ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07"],
+    "pendingMicroDecision": {
+      "M01": "Canonical Composer vendor package name for the 5 PHP vendors (default: upstream axiomasoft/* without rewrite.packages)"
+    }
+  },
+  "waves": [
+    { "id": "W1", "title": "Фундамент ядра (flexcms)", "phases": ["P01", "P02", "P03"] },
+    { "id": "W2", "title": "Распределённое шасси, Apps и Panels (flexcms)", "phases": ["P04", "P05", "P06"] },
+    { "id": "W3", "title": "AdminKit, Platform Dist и вынос 3 репо (flexcms)", "phases": ["P07", "P08", "P09"] },
+    { "id": "W4", "title": "Конвергенция FlexCRM", "phases": ["P10", "P11", "P12"] },
+    { "id": "W5", "title": "ModularBox и финальная приёмка", "phases": ["P13", "P14"] }
+  ],
+  "coreDocs": [
+    "README.md",
+    "AUDIT-REPORT.md",
+    "DECISION-REGISTER.md",
+    "GLOSSARY.md",
+    "TAXONOMY-AND-TOPOLOGY.md",
+    "ADMIN-KIT-SPEC.md",
+    "DISTRIBUTED-CHASSIS-MAP.md",
+    "REPO-EXTRACTION-MAP.md",
+    "TARGET-PACKAGE-MAP.md",
+    "REBUILD-ROADMAP.md",
+    "AGENTS-MD-ADDENDUM.md",
+    "ECOSYSTEM-EXECUTION-PROMPT.md"
+  ],
+  "operationsManifest": "operations.eco.json",
+  "executionOrder": ["P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P10", "P11", "P12", "P13", "P14"],
+  "briefs": [
+    "briefs/P01.md", "briefs/P02.md", "briefs/P03.md", "briefs/P04.md", "briefs/P05.md",
+    "briefs/P06.md", "briefs/P07.md", "briefs/P08.md", "briefs/P09.md", "briefs/P10.md",
+    "briefs/P11.md", "briefs/P12.md", "briefs/P13.md", "briefs/P14.md"
+  ],
+  "adrs": [
+    { "id": "ADR-001", "file": "adr/ADR-001-five-entity-ontology-and-app-vs-site.md" },
+    { "id": "ADR-002", "file": "adr/ADR-002-unified-flexcms-namespace-and-corex-retirement.md" },
+    { "id": "ADR-003", "file": "adr/ADR-003-three-deployment-topologies-and-location-transparent-bus.md" },
+    { "id": "ADR-004", "file": "adr/ADR-004-distributed-chassis-absorption-kernel-wire-outbox-runtime.md" },
+    { "id": "ADR-005", "file": "adr/ADR-005-ring1-sdk-and-unified-module-manifest.md" },
+    { "id": "ADR-006", "file": "adr/ADR-006-typed-app-and-module-settings-cascade-dto.md" },
+    { "id": "ADR-007", "file": "adr/ADR-007-two-layer-admin-kit-and-slot-extension-engine.md" },
+    { "id": "ADR-008", "file": "adr/ADR-008-identity-extraction-and-tenancy-collision-resolution.md" },
+    { "id": "ADR-009", "file": "adr/ADR-009-php85-86-and-pg17-19-dual-compatibility-contract.md" },
+    { "id": "ADR-010", "file": "adr/ADR-010-repository-extraction-flexstore-flexchat-importers.md" },
+    { "id": "ADR-011", "file": "adr/ADR-011-signed-platform-distribution-and-vendor-lock-parity.md" },
+    { "id": "ADR-012", "file": "adr/ADR-012-flexcrm-convergence-and-boxed-crm-mode.md" }
+  ],
+  "specs": [
+    "specs/ownership.md",
+    "specs/classes/01-sdk-and-module-manifest.md",
+    "specs/classes/02-kernel-and-testing.md",
+    "specs/classes/03-wire-and-outbox.md",
+    "specs/classes/04-runtime-apps-and-bus.md",
+    "specs/classes/05-identity-trust-setup-system-extensions.md",
+    "specs/classes/06-panels-and-admin-kit.md",
+    "specs/classes/07-repo-extraction-and-dist.md",
+    "specs/classes/08-flexcrm-cutover-and-box.md",
+    "specs/ddl/README.md",
+    "specs/ddl/01-apps-identity-and-settings-cascade.md",
+    "specs/ddl/02-wire-commands-and-dual-outbox.md",
+    "specs/ddl/03-extensions-scope-generalization.md",
+    "specs/ddl/04-flexcrm-box-single-db-projection.md",
+    "specs/upstream-requests/README.md"
+  ],
+  "examples": [
+    "examples/README.md",
+    "examples/01-seo-module-with-admin-kit.md",
+    "examples/02-classic-vs-distributed-app-wiring.md",
+    "examples/03-app-descriptor-and-typed-settings.md",
+    "examples/04-component-ssr-block-vs-admin-vs-spa.md",
+    "examples/05-flexcms-dist-consumer-in-flexcrm.md"
+  ],
+  "upstreamRequests": [
+    { "id": "UR-01", "vendor": "packman", "blocking": true, "file": "specs/upstream-requests/UR-01-packman-sync-and-asset-facet.md" },
+    { "id": "UR-02", "vendor": "tenant", "blocking": false, "file": "specs/upstream-requests/UR-02-tenant-sync-for-flexcrm.md" },
+    { "id": "UR-03", "vendor": "azguard", "blocking": false, "file": "specs/upstream-requests/UR-03-azguard-sync-and-app-scope.md" },
+    { "id": "UR-04", "vendor": "themeply", "blocking": false, "file": "specs/upstream-requests/UR-04-themeply-token-parity.md" }
+  ],
+  "contracts": [
+    { "id": "K01", "file": "specs/contracts/K01-five-entity-ontology-and-layer-boundaries.md" },
+    { "id": "K02", "file": "specs/contracts/K02-unified-namespace-and-corex-retirement.md" },
+    { "id": "K03", "file": "specs/contracts/K03-app-descriptor-and-site-separation.md" },
+    { "id": "K04", "file": "specs/contracts/K04-location-transparent-operation-bus.md" },
+    { "id": "K05", "file": "specs/contracts/K05-kernel-wire-and-pg17-19-compat.md" },
+    { "id": "K06", "file": "specs/contracts/K06-dual-mode-outbox-and-intent-worker.md" },
+    { "id": "K07", "file": "specs/contracts/K07-runtime-bootstrap-and-hygiene.md" },
+    { "id": "K08", "file": "specs/contracts/K08-identity-and-tenancy-unification.md" },
+    { "id": "K09", "file": "specs/contracts/K09-panels-contribution-and-slot-engine.md" },
+    { "id": "K10", "file": "specs/contracts/K10-admin-kit-assets-and-ui-safety.md" },
+    { "id": "K11", "file": "specs/contracts/K11-platform-dist-and-repo-extraction.md" },
+    { "id": "K12", "file": "specs/contracts/K12-flexcrm-convergence-and-box-mode.md" }
+  ],
+  "journeys": [
+    { "id": "J01", "file": "journeys/J01-classic-shared-hosting-cms.md" },
+    { "id": "J02", "file": "journeys/J02-app-and-site-scope-isolation.md" },
+    { "id": "J03", "file": "journeys/J03-seo-module-admin-kit-end-to-end.md" },
+    { "id": "J04", "file": "journeys/J04-operation-bus-local-vs-wire.md" },
+    { "id": "J05", "file": "journeys/J05-dual-outbox-classic-vs-partitioned.md" },
+    { "id": "J06", "file": "journeys/J06-wire-pg17-pg19-idempotency-parity.md" },
+    { "id": "J07", "file": "journeys/J07-flexstore-and-flexchat-extracted-install.md" },
+    { "id": "J08", "file": "journeys/J08-bitrix-and-meilisearch-extracted.md" },
+    { "id": "J09", "file": "journeys/J09-flexcrm-six-cell-cutover-and-gate.md" },
+    { "id": "J10", "file": "journeys/J10-flexcrm-box-composable-with-cms-and-store.md" }
+  ],
+  "goldenVectors": [
+    "golden-vectors/app-and-site-context.json",
+    "golden-vectors/admin-kit-contribution.json",
+    "golden-vectors/settings-cascade-schema.json",
+    "golden-vectors/topology-routing-manifest.json",
+    "golden-vectors/wire-envelope-and-idempotency.json",
+    "golden-vectors/platform-dist-manifest.json",
+    "golden-vectors/multi-repo-handoff.json"
+  ],
+  "phases": [
+    {
+      "id": "P01", "wave": "W1", "repo": "flexcms", "file": "phases/P01.md", "dependsOn": [],
+      "writeSet": ["AGENTS.md", "composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "pint.json", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "bench/**", "core/**", "packages/**", "products/**", "examples/**", "editions/**", "docs/**", "scripts/**", "tools/**", "tests/**", "extra/manifest.json", "extra/vendors/**"],
+      "contracts": ["K01", "K02"], "journeys": [], "upstreamRefs": []
+    },
+    {
+      "id": "P02", "wave": "W1", "repo": "flexcms", "file": "phases/P02.md", "dependsOn": ["P01"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/sdk/**", "core/kernel/**", "core/testing/**", "tests/Arch/**", "tests/Unit/Core/**"],
+      "contracts": ["K01", "K05"], "journeys": [], "upstreamRefs": []
+    },
+    {
+      "id": "P03", "wave": "W1", "repo": "flexcms", "file": "phases/P03.md", "dependsOn": ["P02"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "core/identity/**", "core/trust/**", "core/setup/**", "core/system/**", "core/extensions/**", "core/tenancy/**", "packages/**", "products/**", "tests/**"],
+      "contracts": ["K08"], "journeys": ["J02"], "upstreamRefs": ["UR-03"]
+    },
+    {
+      "id": "P04", "wave": "W2", "repo": "flexcms", "file": "phases/P04.md", "dependsOn": ["P02"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/wire/**", "core/outbox/**", "core/foundation/**", "tests/Arch/**", "tests/Unit/Core/**", "tests/Feature/Core/**"],
+      "contracts": ["K05", "K06"], "journeys": ["J05", "J06"], "upstreamRefs": []
+    },
+    {
+      "id": "P05", "wave": "W2", "repo": "flexcms", "file": "phases/P05.md", "dependsOn": ["P03", "P04"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "core/runtime/**", "core/operations/**", "core/foundation/**", "packages/site/**", "tests/**"],
+      "contracts": ["K03", "K04", "K07"], "journeys": ["J01", "J02", "J04"], "upstreamRefs": []
+    },
+    {
+      "id": "P06", "wave": "W2", "repo": "flexcms", "file": "phases/P06.md", "dependsOn": ["P03", "P05"],
+      "writeSet": ["core/panels/**", "core/foundation/**", "app/**", "packages/**", "products/**", "tests/**"],
+      "contracts": ["K09"], "journeys": ["J02", "J03"], "upstreamRefs": ["UR-01", "UR-04"]
+    },
+    {
+      "id": "P07", "wave": "W3", "repo": "flexcms", "file": "phases/P07.md", "dependsOn": ["P06"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/admin-kit/**", "core/dam/**", "packages/media/**", "packages/content/**", "packages/publication/**", "packages/seo/**", "app/**", "tests/**"],
+      "contracts": ["K10"], "journeys": ["J03"], "upstreamRefs": ["UR-01", "UR-04"]
+    },
+    {
+      "id": "P08", "wave": "W3", "repo": "flexcms", "file": "phases/P08.md", "dependsOn": ["P05", "P07"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "packages/bundle/**", "packages/migrate/**", "products/store/cms-bridge/**", "editions/platform-core/**", "trust/**", "tools/release/**", "tests/**"],
+      "contracts": ["K11"], "journeys": ["J01"], "upstreamRefs": []
+    },
+    {
+      "id": "P09", "wave": "W3", "repo": "flexcms", "file": "phases/P09.md", "dependsOn": ["P07", "P08"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "extra/manifest.json", "extra/vendors/commerz/**", "core/foundation/**", "core/setup/**", "core/search-meilisearch/**", "products/**", "packages/chat/**", "packages/migrate/**", "editions/**", "scripts/**", "tools/release/**", "docs/extraction-receipts/**", "tests/**"],
+      "contracts": ["K11"], "journeys": ["J07", "J08"], "upstreamRefs": []
+    },
+    {
+      "id": "P10", "wave": "W4", "repo": "flexcrm", "file": "phases/P10.md", "dependsOn": ["P08", "P09"],
+      "writeSet": ["composer.json", "composer.lock", ".gitignore", "architecture/manifests/private-packages.json", "architecture/manifests/platform-lock.json", "architecture/manifests/platform-trust.json", "architecture/manifests/version-exceptions.json", "tools/composer.json", "tools/composer.lock", "tools/bin/sync-platform", "tools/src/**", "tools/tests/**", "apps/*/composer.json", "apps/*/composer.lock", "apps/*/app/**", "modules/central/**", "frontend/package.json", "frontend/pnpm-lock.yaml"],
+      "contracts": ["K11", "K12"], "journeys": [], "upstreamRefs": ["UR-01", "UR-02", "UR-03", "UR-04"]
+    },
+    {
+      "id": "P11", "wave": "W4", "repo": "flexcrm", "file": "phases/P11.md", "dependsOn": ["P10"],
+      "writeSet": ["composer.json", "composer.lock", "apps/**", "modules/**", "packages/**", "architecture/**", "contracts/**", "docker/**", "compose*.yaml", "tools/**", "tests/**", "phpunit.xml"],
+      "contracts": ["K02", "K05", "K06", "K12"], "journeys": ["J04", "J05", "J06", "J09"], "upstreamRefs": []
+    },
+    {
+      "id": "P12", "wave": "W4", "repo": "flexcrm", "file": "phases/P12.md", "dependsOn": ["P11"],
+      "writeSet": ["AGENTS.md", "apps/crm/**", "modules/**", "architecture/manifests/**", "contracts/**", "tests/**", "tools/**"],
+      "contracts": ["K03", "K09", "K12"], "journeys": ["J09"], "upstreamRefs": []
+    },
+    {
+      "id": "P13", "wave": "W5", "repo": "flexcrm", "file": "phases/P13.md", "dependsOn": ["P12"],
+      "writeSet": ["AGENTS.md", "apps/box/**", "modules/box/**", "editions/**", "docker/box/**", "architecture/manifests/**", "architecture/schemas/**", "architecture/generated/ast-facts/**", "contracts/**", "tests/Box/**", "tools/**"],
+      "contracts": ["K04", "K12"], "journeys": ["J10"], "upstreamRefs": []
+    },
+    {
+      "id": "P14", "wave": "W5", "repo": "flexcms", "file": "phases/P14.md", "dependsOn": ["P09", "P13"],
+      "writeSet": ["editions/**", "config/platform/**", "tests/Acceptance/**", "tests/Arch/**", "docs/**"],
+      "contracts": ["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12"],
+      "journeys": ["J01", "J02", "J03", "J04", "J05", "J06", "J07", "J08", "J09", "J10"], "upstreamRefs": []
+    }
+  ],
+  "tableOwners": {
+    "scp_routes": "core/foundation",
+    "scp_tickets": "core/foundation",
+    "scp_provider_observations": "core/foundation",
+    "rt_apps": "core/runtime",
+    "rt_app_module_bindings": "core/runtime",
+    "users": "core/identity",
+    "customers": "core/identity",
+    "sessions": "core/identity",
+    "tnt_user_profiles": "core/tenancy",
+    "sys_settings": "core/foundation",
+    "sys_audit_log": "core/foundation",
+    "sys_feature_flags": "core/foundation",
+    "sys_feature_overrides": "core/foundation",
+    "sys_departments": "core/foundation",
+    "sys_department_user": "core/foundation",
+    "sys_pubsub_messages": "core/foundation",
+    "sys_pubsub_cursors": "core/foundation",
+    "sys_lifecycle_plans": "core/foundation",
+    "sys_lifecycle_locks": "core/foundation",
+    "sys_outbox_events": "core/outbox",
+    "sys_outbox_receipts": "core/outbox",
+    "integration_events": "core/outbox",
+    "integration_deliveries": "core/outbox",
+    "integration_intents": "core/outbox",
+    "sys_api_idempotency": "core/operations",
+    "sys_api_budget_buckets": "core/operations",
+    "sys_api_budget_reservations": "core/operations",
+    "sys_api_bulk_operations": "core/operations",
+    "sys_api_webhook_subscriptions": "core/webhooks",
+    "sys_api_webhook_deliveries": "core/webhooks",
+    "sys_api_webhook_attempts": "core/webhooks",
+    "sys_installations": "core/system",
+    "sys_restrictions": "core/system",
+    "trs_receipts": "core/trust",
+    "trs_trust_roots": "core/trust",
+    "trs_sequences": "core/trust",
+    "stp_steps": "core/setup",
+    "ext_packages": "core/extensions",
+    "ext_purchases": "core/extensions",
+    "ext_requests": "core/extensions",
+    "ext_scope_grants": "core/extensions",
+    "med_files": "core/dam",
+    "med_relations": "core/dam",
+    "med_operations": "core/dam",
+    "med_conversions": "core/dam",
+    "med_folders": "core/dam",
+    "med_tags": "core/dam",
+    "med_file_tags": "core/dam",
+    "med_tombstones": "core/dam",
+    "srch_lanes": "core/search",
+    "srch_dirty": "core/search",
+    "srch_rebuilds": "core/search",
+    "srch_generations": "core/search",
+    "srch_submissions": "core/search",
+    "xfer_jobs": "core/import-export",
+    "xfer_rows": "core/import-export",
+    "xfer_refs": "core/import-export",
+    "xfer_outbox": "core/import-export",
+    "xfer_steps": "core/import-export",
+    "xfer_export_manifests": "core/import-export",
+    "xfer_export_parts": "core/import-export",
+    "intl_rate_snapshots": "core/intl",
+    "intl_rate_batches": "core/intl",
+    "intl_rate_current": "core/intl",
+    "intl_reference_datasets": "core/intl",
+    "intl_reference_records": "core/intl",
+    "intl_reference_aliases": "core/intl",
+    "intl_reference_current": "core/intl",
+    "site_groups": "packages/site",
+    "site_sites": "packages/site",
+    "site_bindings": "packages/site",
+    "cms_med_presets": "packages/media",
+    "cms_med_placements": "packages/media",
+    "cms_blueprints": "packages/content",
+    "cms_documents": "packages/content",
+    "cms_document_variants": "packages/content",
+    "cms_drafts": "packages/content",
+    "cms_revisions": "packages/content",
+    "cms_references": "packages/content",
+    "pub_releases": "packages/publication",
+    "pub_release_heads": "packages/publication",
+    "pub_routes": "packages/publication",
+    "pub_redirects": "packages/publication",
+    "pub_preview_tokens": "packages/publication",
+    "seo_meta_revisions": "packages/seo",
+    "seo_redirects_extra": "packages/seo",
+    "cht_site_spaces": "packages/chat",
+    "frm_forms": "packages/forms",
+    "frm_submissions": "packages/forms",
+    "bnd_jobs": "packages/bundle",
+    "bnd_cursors": "packages/bundle"
+  }
+}

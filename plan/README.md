@@ -1,5 +1,7 @@
 # FlexCMS и FlexStore · план разработки
 
+> **[Трек 3: Унификация экосистемы `FlexCMS + FlexCRM` (`P01`–`P14`)](ecosystem-unification/target/README.md)** — онтология `App / Site / Module / Component / Package`, 3 топологии (`classic` / `modular-box` / `distributed`), AdminKit, вынос `flexstore`/`flexchat`/`importers`, поглощение шасси `flexcrm` и конвергенция ([Реестр решений `D01`–`D12` и `Q01`–`Q07`](ecosystem-unification/target/DECISION-REGISTER.md) · [Запуск `eco_runner.py`](ecosystem-unification/target/ECOSYSTEM-EXECUTION-PROMPT.md)).
+>
 > **[Запуск 12 фаз CoreX + FlexCMS (vNext) через супервизор](platform-architecture/target/VNEXT-EXECUTION-PROMPT.md)** — аудит ([AUDIT-REPORT.md](platform-architecture/target/AUDIT-REPORT.md)), детализированные фазы `P01`–`P12` ([REBUILD-ROADMAP.md](platform-architecture/target/REBUILD-ROADMAP.md)), комплект супервизора ([supervisor-kit/README.md](supervisor-kit/README.md)).
 >
 > **[Трек: Идеальная архитектура CoreX + FlexCMS (vNext) · бриф и 12 исследований](platform-architecture/README.md)** — проектирование единой монолитно-цельной платформы без оглядки на легаси ([Мастер-бриф](platform-architecture/00-MASTER-BRIEF-AND-PLAN.md) · [12 промптов для Gemini Deep Research](platform-architecture/deep-research/INDEX.md)).
