@@ -434,6 +434,7 @@ final class ResolvePage
                 cacheHit: true,
                 closedFields: $cachedView->closedFields,
                 pinnedManifestAssets: $cachedView->pinnedManifestAssets,
+                globals: $cachedView->globals,
             );
         }
 
@@ -494,6 +495,7 @@ final class ResolvePage
         );
 
         $menuLinks = $assembler->buildPinnedMenus($scope, $manifest, $locale);
+        $globals = $assembler->buildPinnedGlobals($scope, $manifest, $locale);
 
         $pageView = new PageView(
             status: 200,
@@ -520,6 +522,7 @@ final class ResolvePage
             cacheHit: false,
             closedFields: $planned['closedFields'],
             pinnedManifestAssets: $manifest->assets,
+            globals: $globals,
         );
 
         if ($this->cache instanceof PageCache && $this->isSafeToCacheView($pageView, $grantsByPlacement, $docId, $locale)) {

@@ -7,6 +7,7 @@ namespace FlexCMS\Content\Editing;
 use CoreX\Context\Contracts\Principal;
 use CoreX\Context\ExecutionContext;
 use FlexCMS\Content\Documents\DraftDocument;
+use FlexCMS\Content\Documents\GlobalBody;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
 use FlexCMS\Content\Documents\PageBody;
@@ -254,6 +255,30 @@ final class PageDraftMapper
             }
 
             return $base->withBody(new MenuBody($items));
+        }
+
+        if ($base->body instanceof GlobalBody) {
+            $values = $base->body->values;
+            foreach ($patch->operations as $op) {
+                $kind = $op['op'] ?? '';
+                if ($kind === 'set_global_values' && is_array($op['values'] ?? null)) {
+                    foreach ($op['values'] as $k => $v) {
+                        $values[(string) $k] = $v;
+                    }
+                } elseif ($kind === 'set_field' && is_string($op['field'] ?? null) && $op['field'] !== '') {
+                    $values[$op['field']] = $op['value'] ?? null;
+                } elseif ($kind === 'unset_field' && is_string($op['field'] ?? null) && $op['field'] !== '') {
+                    unset($values[$op['field']]);
+                } else {
+                    throw new ContentException('invalid_operation', 422, 'Unsupported operation for global document.');
+                }
+            }
+
+            return $base->withBody(new GlobalBody(
+                values: $values,
+                handle: $base->body->handle,
+                blueprintKey: $base->body->blueprintKey,
+            ));
         }
 
         $pageBody = $base->body;

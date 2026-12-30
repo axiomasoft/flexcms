@@ -467,6 +467,12 @@ final readonly class CompileType
         if ($field->storageType === 'varchar' && $field->max !== null) {
             return "varchar({$field->max})";
         }
+        if ($field->storageType === 'numeric') {
+            $precision = is_int($field->meta['precision'] ?? null) ? $field->meta['precision'] : 12;
+            $scale = is_int($field->meta['scale'] ?? null) ? $field->meta['scale'] : 2;
+
+            return "numeric({$precision},{$scale})";
+        }
 
         return $field->storageType ?? 'text';
     }
@@ -491,6 +497,18 @@ final readonly class CompileType
                 $blueprintLines[] = "            \$table->string('{$col}', {$field->max})->nullable();";
             } elseif ($field->storageType === 'integer') {
                 $blueprintLines[] = "            \$table->integer('{$col}')->nullable();";
+            } elseif ($field->storageType === 'numeric') {
+                $precision = is_int($field->meta['precision'] ?? null) ? $field->meta['precision'] : 12;
+                $scale = is_int($field->meta['scale'] ?? null) ? $field->meta['scale'] : 2;
+                $blueprintLines[] = "            \$table->decimal('{$col}', {$precision}, {$scale})->nullable();";
+            } elseif ($field->storageType === 'boolean') {
+                $blueprintLines[] = "            \$table->boolean('{$col}')->nullable();";
+            } elseif ($field->storageType === 'timestamptz') {
+                $blueprintLines[] = "            \$table->timestampTz('{$col}')->nullable();";
+            } elseif ($field->storageType === 'uuid') {
+                $blueprintLines[] = "            \$table->uuid('{$col}')->nullable();";
+            } elseif ($field->storageType === 'jsonb') {
+                $blueprintLines[] = "            \$table->jsonb('{$col}')->nullable();";
             } else {
                 $blueprintLines[] = "            \$table->text('{$col}')->nullable();";
             }
@@ -541,12 +559,16 @@ PHP;
                     continue;
                 }
                 $key = $field->exposeAs ?? $field->column ?? $field->id;
+                /** @var list<string> $fieldRules */
                 $fieldRules = [];
                 $fieldRules[] = $field->requiredOnCreate ? 'required' : 'nullable';
-                if ($field->kind === 'text' || $field->kind === 'reference') {
+                if (in_array($field->kind, ['text', 'reference', 'slug', 'rich_text'], true)) {
                     $fieldRules[] = 'string';
                     if ($field->max !== null) {
                         $fieldRules[] = 'max:'.$field->max;
+                    }
+                    if ($field->kind === 'slug') {
+                        $fieldRules[] = 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
                     }
                 } elseif ($field->kind === 'integer') {
                     $fieldRules[] = 'integer';
@@ -556,6 +578,24 @@ PHP;
                     if ($field->rangeMax !== null) {
                         $fieldRules[] = 'max:'.$field->rangeMax;
                     }
+                } elseif ($field->kind === 'decimal') {
+                    $fieldRules[] = 'numeric';
+                } elseif ($field->kind === 'boolean') {
+                    $fieldRules[] = 'boolean';
+                } elseif ($field->kind === 'datetime') {
+                    $fieldRules[] = 'date';
+                } elseif ($field->kind === 'select') {
+                    $fieldRules[] = 'string';
+                    if (is_array($field->meta['options'] ?? null)) {
+                        $options = array_values(array_filter($field->meta['options'], 'is_string'));
+                        if ($options !== []) {
+                            $fieldRules[] = 'in:'.implode(',', $options);
+                        }
+                    }
+                } elseif ($field->kind === 'media') {
+                    $fieldRules[] = 'uuid';
+                } elseif (in_array($field->kind, ['media_gallery', 'taxonomy', 'block_slot', 'json'], true)) {
+                    $fieldRules[] = 'array';
                 } elseif ($field->kind === 'composite_ref') {
                     $fieldRules[] = 'array:'.implode(',', $field->columns);
                 } elseif ($field->kind === 'ordered_list') {

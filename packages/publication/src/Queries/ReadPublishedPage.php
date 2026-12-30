@@ -316,6 +316,7 @@ final class ReadPublishedPage
             blocks: $view->blocks,
             siteId: $ctx->siteId,
             tokens: $tokens,
+            globals: $view->globals,
         );
 
         $etag = self::computeEtag($view, $fullHtml);
@@ -350,6 +351,7 @@ final class ReadPublishedPage
             'canonical' => $view->canonical,
             'seo' => $view->seo,
             'menu' => $view->menu,
+            'globals' => $view->globals,
             'release' => $view->release,
             'theme' => $view->theme,
             'assets' => [
@@ -376,6 +378,7 @@ final class ReadPublishedPage
      * @param  list<array{menuId: string, label: string, href: string, targetNodeId: ?string, openInNewTab?: bool, children?: list<array{label: string, href: string, targetNodeId: ?string, openInNewTab?: bool}>}>  $menuLinks
      * @param  list<array<string, mixed>>  $blocks
      * @param  array<string, scalar>  $tokens
+     * @param  array<string, array<string, mixed>>  $globals
      */
     private function renderSiteLayout(
         string $locale,
@@ -390,6 +393,7 @@ final class ReadPublishedPage
         array $blocks,
         string $siteId = '',
         array $tokens = [],
+        array $globals = [],
     ): string {
         $title = is_string($seo['title'] ?? null) ? $seo['title'] : '';
         $description = is_string($seo['description'] ?? null) ? $seo['description'] : null;
@@ -463,6 +467,7 @@ final class ReadPublishedPage
             'navigation' => $navigation,
             'footerNavigation' => $footerNavigation,
             'menuLinks' => $menuLinks,
+            'globals' => $globals,
             'mainFragmentsHtml' => $mainFragmentsHtml,
             'content' => $mainFragmentsHtml,
             'theme' => $theme,

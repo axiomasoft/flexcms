@@ -13,7 +13,7 @@ final readonly class Revision
         public int $format,
         public int $schemaVersion,
         public NodeKind $kind,
-        public PageBody|SectionBody|MenuBody $body,
+        public PageBody|SectionBody|MenuBody|GlobalBody $body,
         public string $authorId,
         public string $source,
         public string $documentHash,

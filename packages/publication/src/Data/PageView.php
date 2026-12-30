@@ -26,6 +26,7 @@ final readonly class PageView
      * @param  list<BlockPresentation>  $presentations
      * @param  list<string>  $closedFields
      * @param  array<string, mixed>  $pinnedManifestAssets
+     * @param  array<string, array<string, mixed>>  $globals
      */
     public function __construct(
         public int $status,
@@ -55,6 +56,7 @@ final readonly class PageView
         public bool $cacheHit = false,
         public array $closedFields = [],
         public array $pinnedManifestAssets = [],
+        public array $globals = [],
     ) {
         $this->releaseNo = $generation;
         $this->releaseLabel = $generationLabel ?? ($generation !== null ? 'r'.$generation : null);
@@ -80,6 +82,7 @@ final readonly class PageView
             'canonicalPath' => $this->canonicalPath,
             'seo' => $this->seo,
             'menu' => $this->menu,
+            'globals' => $this->globals,
             'release' => $this->release,
             'theme' => $this->theme,
             'blocks' => $this->blocks,

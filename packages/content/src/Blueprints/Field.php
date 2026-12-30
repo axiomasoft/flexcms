@@ -156,9 +156,288 @@ final readonly class Field
         );
     }
 
+    public static function slug(
+        string $id,
+        string $column,
+        int $max = 120,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'slug',
+            column: $column,
+            columns: [$column],
+            storageType: 'varchar',
+            max: $max,
+            label: $id,
+            nullable: false,
+            collation: 'C',
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function richText(
+        string $id,
+        string $column,
+        int $max = 65535,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'rich_text',
+            column: $column,
+            columns: [$column],
+            storageType: 'text',
+            max: $max,
+            label: $id,
+            nullable: true,
+            namePolicy: $namePolicy,
+        );
+    }
+
+    /**
+     * @param  list<string>  $allowedBlocks
+     */
+    public static function blockSlot(
+        string $id,
+        string $column,
+        array $allowedBlocks = [],
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'block_slot',
+            column: $column,
+            columns: [$column],
+            storageType: 'jsonb',
+            max: null,
+            label: $id,
+            nullable: true,
+            meta: ['allowedBlocks' => $allowedBlocks],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function decimal(
+        string $id,
+        string $column,
+        int $precision = 12,
+        int $scale = 2,
+        ?string $unit = null,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        if ($precision < 1 || $scale < 0 || $scale > $precision) {
+            throw new SchemaCompileException(
+                'invalid_decimal_spec',
+                "Decimal field '{$id}' requires 0 <= scale <= precision.",
+                ['fieldId' => $id, 'precision' => $precision, 'scale' => $scale],
+            );
+        }
+
+        return new self(
+            id: $id,
+            kind: 'decimal',
+            column: $column,
+            columns: [$column],
+            storageType: 'numeric',
+            max: null,
+            label: $id,
+            nullable: true,
+            unit: $unit,
+            meta: ['precision' => $precision, 'scale' => $scale],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function boolean(
+        string $id,
+        string $column,
+        bool $default = false,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'boolean',
+            column: $column,
+            columns: [$column],
+            storageType: 'boolean',
+            max: null,
+            label: $id,
+            nullable: false,
+            localized: false,
+            meta: ['default' => $default],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function datetime(
+        string $id,
+        string $column,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'datetime',
+            column: $column,
+            columns: [$column],
+            storageType: 'timestamptz',
+            max: null,
+            label: $id,
+            nullable: true,
+            localized: false,
+            namePolicy: $namePolicy,
+        );
+    }
+
+    /**
+     * @param  list<string>  $options
+     */
+    public static function select(
+        string $id,
+        string $column,
+        array $options,
+        int $max = 64,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        $cleanOptions = array_values(array_unique(array_filter(
+            $options,
+            static fn (string $v): bool => trim($v) !== '',
+        )));
+        if ($cleanOptions === []) {
+            throw new SchemaCompileException(
+                'invalid_select_options',
+                "Select field '{$id}' requires at least one non-empty option.",
+                ['fieldId' => $id],
+            );
+        }
+
+        return new self(
+            id: $id,
+            kind: 'select',
+            column: $column,
+            columns: [$column],
+            storageType: 'varchar',
+            max: $max,
+            label: $id,
+            nullable: true,
+            localized: false,
+            meta: ['options' => $cleanOptions],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    /**
+     * @param  list<string>  $allowedKinds
+     */
+    public static function media(
+        string $id,
+        string $column,
+        array $allowedKinds = ['image'],
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'media',
+            column: $column,
+            columns: [$column],
+            storageType: 'uuid',
+            max: null,
+            label: $id,
+            nullable: true,
+            localized: false,
+            meta: ['allowedKinds' => $allowedKinds],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function mediaGallery(
+        string $id,
+        string $column,
+        int $maxItems = 24,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'media_gallery',
+            column: $column,
+            columns: [$column],
+            storageType: 'jsonb',
+            max: null,
+            label: $id,
+            nullable: true,
+            localized: false,
+            meta: ['maxItems' => max(1, $maxItems)],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    public static function taxonomy(
+        string $id,
+        string $column,
+        string $taxonomyKey,
+        bool $multiple = true,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        if (trim($taxonomyKey) === '') {
+            throw new SchemaCompileException(
+                'invalid_taxonomy_key',
+                "Taxonomy field '{$id}' requires a non-empty taxonomyKey.",
+                ['fieldId' => $id],
+            );
+        }
+
+        return new self(
+            id: $id,
+            kind: 'taxonomy',
+            column: $column,
+            columns: [$column],
+            storageType: 'jsonb',
+            max: null,
+            label: $id,
+            nullable: true,
+            localized: false,
+            meta: ['taxonomyKey' => $taxonomyKey, 'multiple' => $multiple],
+            namePolicy: $namePolicy,
+        );
+    }
+
+    /**
+     * @param  ?array<string, mixed>  $jsonSchema
+     */
+    public static function json(
+        string $id,
+        string $column,
+        ?array $jsonSchema = null,
+        ?FieldNamePolicy $namePolicy = null,
+    ): self {
+        return new self(
+            id: $id,
+            kind: 'json',
+            column: $column,
+            columns: [$column],
+            storageType: 'jsonb',
+            max: null,
+            label: $id,
+            nullable: true,
+            meta: $jsonSchema !== null ? ['schema' => $jsonSchema] : [],
+            namePolicy: $namePolicy,
+        );
+    }
+
     public function label(string $label): self
     {
         return $this->cloneWith(['label' => $label]);
+    }
+
+    public function localized(bool $localized = true): self
+    {
+        return $this->cloneWith(['localized' => $localized]);
+    }
+
+    /** @param array<string, mixed> $meta */
+    public function withMeta(array $meta): self
+    {
+        return $this->cloneWith(['meta' => array_merge($this->meta, $meta)]);
     }
 
     public function requiredOnCreate(bool $required = true): self

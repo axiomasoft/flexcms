@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace FlexCMS\Publication\Queries;
 
 use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Documents\GlobalBody;
 use FlexCMS\Content\Documents\InternalLink;
 use FlexCMS\Content\Documents\MenuBody;
+use FlexCMS\Content\Documents\NodeKind;
 use FlexCMS\Content\Documents\Placement;
 use FlexCMS\Content\Documents\RevisionKey;
+use FlexCMS\Content\Documents\SectionBody;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockSnapshotProvider;
 use FlexCMS\Publication\Data\Manifest;
@@ -349,6 +352,45 @@ final readonly class PageResponseAssembler
         }
 
         return $links;
+    }
+
+    /**
+     * Loads pinned `NodeKind::Global` documents from the active release manifest
+     * so site-wide settings (header, footer, contacts, banners) are available to layouts.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function buildPinnedGlobals(object $scope, Manifest $manifest, string $locale): array
+    {
+        $nonGlobalIds = array_fill_keys(ContentBridge::sectionIds($this->documentRows, $scope), true);
+        foreach (ContentBridge::pageKeys($this->documentRows, $scope) as $pageKey) {
+            $nonGlobalIds[$pageKey->nodeId] = true;
+        }
+
+        $globals = [];
+        $nodeIds = array_keys($manifest->documents);
+        sort($nodeIds, SORT_STRING);
+
+        foreach ($nodeIds as $nodeId) {
+            if (! isset($manifest->documents[$nodeId][$locale]) || isset($nonGlobalIds[$nodeId])) {
+                continue;
+            }
+            $rev = ContentBridge::readRevision(
+                $this->documentRows,
+                $scope,
+                new RevisionKey(ContentBridge::documentKey($scope, $nodeId, $locale), $manifest->documents[$nodeId][$locale]),
+            );
+            if ($rev->body instanceof GlobalBody) {
+                $key = $rev->body->handle !== '' ? $rev->body->handle : $nodeId;
+                $globals[$key] = $rev->body->values;
+            } elseif ($rev->kind === NodeKind::Global && $rev->body instanceof SectionBody) {
+                $globals[$nodeId] = $rev->body->values;
+            }
+        }
+
+        ksort($globals, SORT_STRING);
+
+        return $globals;
     }
 
     private static function trans(string $key, string $fallback): string

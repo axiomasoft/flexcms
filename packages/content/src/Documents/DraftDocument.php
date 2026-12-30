@@ -16,7 +16,7 @@ final readonly class DraftDocument
         public DocumentKey $key,
         public int $version,
         public ?int $baseRevision,
-        public PageBody|SectionBody|MenuBody $body,
+        public PageBody|SectionBody|MenuBody|GlobalBody $body,
     ) {
         if ($format !== 1) {
             throw new ContentException('unsupported_format', 422, "Unsupported document format {$format}.");
@@ -30,15 +30,18 @@ final readonly class DraftDocument
         if ($kind === NodeKind::Page && ! $body instanceof PageBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Page node requires PageBody.');
         }
-        if (($kind === NodeKind::Section || $kind === NodeKind::Global) && ! $body instanceof SectionBody) {
-            throw new ContentException('body_kind_mismatch', 422, 'Section/Global node requires SectionBody.');
+        if ($kind === NodeKind::Section && ! $body instanceof SectionBody) {
+            throw new ContentException('body_kind_mismatch', 422, 'Section node requires SectionBody.');
+        }
+        if ($kind === NodeKind::Global && ! $body instanceof GlobalBody && ! $body instanceof SectionBody) {
+            throw new ContentException('body_kind_mismatch', 422, 'Global node requires GlobalBody or SectionBody.');
         }
         if ($kind === NodeKind::Menu && ! $body instanceof MenuBody) {
             throw new ContentException('body_kind_mismatch', 422, 'Menu node requires MenuBody.');
         }
     }
 
-    public function withBody(PageBody|SectionBody|MenuBody $body, ?int $version = null): self
+    public function withBody(PageBody|SectionBody|MenuBody|GlobalBody $body, ?int $version = null): self
     {
         return new self(
             format: $this->format,
@@ -87,7 +90,8 @@ final readonly class DraftDocument
 
         $body = match ($kind) {
             NodeKind::Page => PageBody::fromArray($data),
-            NodeKind::Section, NodeKind::Global => SectionBody::fromArray($data),
+            NodeKind::Section => SectionBody::fromArray($data),
+            NodeKind::Global => GlobalBody::fromArray($data),
             NodeKind::Menu => MenuBody::fromArray($data),
         };
 

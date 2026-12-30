@@ -6,7 +6,9 @@ namespace FlexCMS\Content;
 
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
+use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Contracts\SaveTransportHook;
@@ -124,6 +126,15 @@ final class ContentServiceProvider extends ServiceProvider
         $this->app->bind(Migration\SiteBundleImporter::class);
 
         $this->app->singleton(CompileType::class, static fn (): CompileType => new CompileType);
+        $this->app->singleton(BlueprintTypeGenerator::class, static fn (): BlueprintTypeGenerator => new BlueprintTypeGenerator);
+        $this->app->singleton(BlueprintRegistry::class, static function (Application $app): BlueprintRegistry {
+            $registry = new BlueprintRegistry;
+            if (function_exists('base_path')) {
+                $registry->discoverFromDirectory(base_path('studio/content-types'));
+            }
+
+            return $registry;
+        });
         $this->app->scoped(BlueprintRepository::class, static fn (Application $app): BlueprintRepository => new BlueprintRepository(
             $app->make(ConnectionInterface::class),
         ));
