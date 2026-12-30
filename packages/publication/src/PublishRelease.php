@@ -81,6 +81,8 @@ class PublishRelease
         ?Closure $afterHeadSwitchHook = null,
         ?Closure $afterOutboxHook = null,
     ): ReleaseReceipt {
+        $this->authorizer->assertAllowed($ctx, $principal, 'publish');
+
         $connection = $this->releases->db();
         $scopeCtx = ScopeContext::from($ctx);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));

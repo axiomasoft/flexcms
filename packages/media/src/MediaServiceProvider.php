@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Media;
 
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Media\Contracts\AssetConversionResolver;
 use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Contracts\AssetUsageProvider;
 use CoreX\Media\Events\AssetRevoked;
@@ -83,7 +84,13 @@ final class MediaServiceProvider extends ServiceProvider
             assets: $app->make(AssetManager::class),
             sites: $app->make(MediaSiteContextResolver::class),
             accessChecker: $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+            conversions: $app->bound(AssetConversionResolver::class)
+                ? $app->make(AssetConversionResolver::class)
+                : null,
         ));
+
+        $this->app->singleton(Publication\PlacementRecoveryAdapter::class);
+        $this->app->bind('flexcms.recovery.media_grants', Publication\PlacementRecoveryAdapter::class);
 
         $this->app->scoped(PlacementVisibilityService::class, static fn (Application $app): PlacementVisibilityService => new PlacementVisibilityService(
             connection: $app->make(DatabaseManager::class)->connection(),
@@ -127,20 +134,22 @@ final class MediaServiceProvider extends ServiceProvider
             );
         }
 
-        Route::get('media/p/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'servePublic'])
-            ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
-            ->name('media.public');
+        if ($this->app->bound('router')) {
+            Route::get('media/p/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'servePublic'])
+                ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
+                ->name('media.public');
 
-        Route::get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
-            ->name('media.alias');
+            Route::get('files/{site}/{filename}', [MediaController::class, 'serveAlias'])
+                ->name('media.alias');
 
-        Route::middleware('web')
-            ->get('media/s/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'serveProtected'])
-            ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
-            ->name('media.protected');
+            Route::middleware('web')
+                ->get('media/s/{site}/{shortId}/v{version}-{specHash}/{filename}', [MediaController::class, 'serveProtected'])
+                ->where(['version' => '[0-9]+', 'specHash' => '[0-9a-f]{16}'])
+                ->name('media.protected');
 
-        Route::middleware('web')
-            ->get('media/x/{site}/{shortId}/{filename}', [MediaController::class, 'servePrivate'])
-            ->name('media.private');
+            Route::middleware('web')
+                ->get('media/x/{site}/{shortId}/{filename}', [MediaController::class, 'servePrivate'])
+                ->name('media.private');
+        }
     }
 }

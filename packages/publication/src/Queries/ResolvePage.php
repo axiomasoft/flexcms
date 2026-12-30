@@ -568,7 +568,7 @@ final class ResolvePage
             return false;
         }
         foreach ($grantsByPlacement as $key => $_) {
-            if (str_starts_with($key, "{$nodeId}|{$locale}|")) {
+            if (str_starts_with($key, "{$locale}|{$nodeId}|")) {
                 return false;
             }
         }

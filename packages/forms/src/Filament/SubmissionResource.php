@@ -6,6 +6,7 @@ namespace FlexCMS\Forms\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use CoreX\Panels\Concerns\ScopesToActiveSite;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
@@ -18,7 +19,9 @@ use UnitEnum;
 
 final class SubmissionResource extends Resource
 {
-    use AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveSite {
+        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    }
 
     protected static ?string $model = Submission::class;
 

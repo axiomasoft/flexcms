@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
@@ -14,9 +12,9 @@ use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
+use FlexCMS\Content\Editing\NoopPrepareImages;
 use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\PrepareImages;
@@ -59,14 +57,7 @@ final class ContentServiceProvider extends ServiceProvider
             });
         }
 
-        $this->app->bindIf(PrepareImages::class, static fn (): PrepareImages => new class implements PrepareImages
-        {
-            /** @return list<object> */
-            public function handle(ExecutionContext $site, Principal $viewer, RevisionKey $key): array
-            {
-                return [];
-            }
-        });
+        $this->app->bindIf(PrepareImages::class, NoopPrepareImages::class);
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);

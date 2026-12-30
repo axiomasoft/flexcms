@@ -24,12 +24,12 @@ final readonly class ExtensionPublicationGuard implements PublicationGuard
         private ReleaseRepository $generations,
         private DocumentRepository $documents,
         private ReadGrant $grants,
-        private BlockRegistry $blocks,
+        private ?BlockRegistry $blocks = null,
     ) {}
 
     public function assertCanAdvance(object $scope, ExpectedHead $expected, Manifest $manifest): void
     {
-        if (! isset($this->blocks->blocks['extension.notice'])) {
+        if (! $this->blocks instanceof BlockRegistry || ! isset($this->blocks->blocks['extension.notice'])) {
             return;
         }
 

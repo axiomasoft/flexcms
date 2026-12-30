@@ -7,6 +7,7 @@ namespace FlexStore\Core\Filament;
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
 use CoreX\Context\ExecutionContext;
+use CoreX\Panels\Concerns\ScopesToActiveSite;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -24,7 +25,9 @@ use UnitEnum;
 
 final class CatalogResource extends Resource
 {
-    use AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveSite {
+        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    }
 
     protected static ?string $model = CatalogLink::class;
 

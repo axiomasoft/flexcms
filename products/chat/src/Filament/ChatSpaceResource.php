@@ -10,6 +10,7 @@ use Chatom\Actors\Data\ActorRef;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\Principal;
 use CoreX\Context\ExecutionContext;
+use CoreX\Panels\Concerns\ScopesToActiveSite;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -34,7 +35,9 @@ use UnitEnum;
  */
 final class ChatSpaceResource extends Resource
 {
-    use AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveSite {
+        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    }
 
     protected static ?string $model = ChatSiteSpace::class;
 

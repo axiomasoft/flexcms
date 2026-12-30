@@ -127,6 +127,7 @@ final readonly class PageResponseAssembler
                     'variant' => $variant ?? 'default',
                     'status' => 'ok',
                     'fallbackActive' => false,
+                    'revocable' => $imageData !== null,
                     'data' => [
                         'heading' => $heading,
                         'text' => $text,

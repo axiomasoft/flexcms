@@ -274,6 +274,7 @@
             "pestphp/pest-plugin": false,
             "phpstan/extension-installer": false
         },
+        "process-timeout": 600,
         "sort-packages": true
     },
     "extra": {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Publication\Queries;
 
+use FlexCMS\Media\Delivery\MediaUrlBuilder;
 use FlexCMS\Media\Publication\PlacementVisibilityService;
 use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Internal\ContentBridge;
@@ -72,10 +73,30 @@ final readonly class MediaGrantVisibilityFilter
             return null;
         }
 
+        $src = sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']);
+        $siteHandle = is_string($grantEntry['siteHandle'] ?? null) ? $grantEntry['siteHandle'] : '';
+        $shortId = is_string($grantEntry['shortId'] ?? null) ? $grantEntry['shortId'] : '';
+        $specHash = is_string($grantEntry['specHash'] ?? null) ? $grantEntry['specHash'] : '';
+        $slug = is_string($grantEntry['slug'] ?? null) ? $grantEntry['slug'] : '';
+        $ext = is_string($grantEntry['ext'] ?? null) ? $grantEntry['ext'] : 'webp';
+        $width = (int) ($grantEntry['width'] ?? 0);
+
+        if ($siteHandle !== '' && $shortId !== '' && $specHash !== '' && $slug !== '') {
+            $src = (new MediaUrlBuilder)->publicUrl(
+                siteHandle: $siteHandle,
+                shortId: $shortId,
+                version: max(1, (int) ($grantEntry['version'] ?? 1)),
+                specHash: $specHash,
+                slug: $slug,
+                width: max(1, $width),
+                ext: $ext,
+            );
+        }
+
         return [
-            'src' => sprintf('/media/%s/v%d', $grantEntry['grantId'], (int) $grantEntry['version']),
+            'src' => $src,
             'alt' => ($rawImg['decorative'] ?? false) === true ? '' : (string) ($rawImg['alt'] ?? ''),
-            'width' => (int) ($grantEntry['width'] ?? 0),
+            'width' => $width,
             'height' => (int) ($grantEntry['height'] ?? 0),
         ];
     }

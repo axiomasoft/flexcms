@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use FlexCMS\Site\Models\Customer;
+use FlexCMS\Site\Models\StaffUser;
 use Illuminate\Foundation\Auth\User;
 
 return [
@@ -14,11 +16,27 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'staff_users',
+        ],
+        'customer' => [
+            'driver' => 'session',
+            'provider' => 'customers',
+        ],
     ],
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'staff_users' => [
+            'driver' => 'eloquent',
+            'model' => StaffUser::class,
+        ],
+        'customers' => [
+            'driver' => 'eloquent',
+            'model' => Customer::class,
         ],
     ],
     'passwords' => [

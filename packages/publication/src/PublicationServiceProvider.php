@@ -8,7 +8,6 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Audit\Contracts\AuditLogger;
 use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Data\MessageContract;
 use CoreX\Operations\Invocation\LocalOperationExecutor;
 use CoreX\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Content\Contracts\DocumentRepository;
@@ -24,6 +23,7 @@ use FlexCMS\Publication\Adapters\DisableExtensionCoordinator;
 use FlexCMS\Publication\Adapters\ExtensionDisplay;
 use FlexCMS\Publication\Adapters\ExtensionGateAdapter;
 use FlexCMS\Publication\Adapters\ExtensionPublicationGuard;
+use FlexCMS\Publication\Adapters\GenerationPublicationHeadReader;
 use FlexCMS\Publication\Adapters\HideExtension;
 use FlexCMS\Publication\Adapters\PublishHome;
 use FlexCMS\Publication\Cache\LaravelPageCache;
@@ -42,6 +42,7 @@ use FlexCMS\Publication\Http\PublicationRoutes;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Http\V1\ReadPage;
 use FlexCMS\Publication\Internal\CandidateStore;
+use FlexCMS\Publication\Internal\DecoratingMessageContractRegistry;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseRows;
 use FlexCMS\Publication\Internal\ReleaseStore;
@@ -77,36 +78,7 @@ final class PublicationServiceProvider extends ServiceProvider
             }
             $contract = PublicationReleased::contract(PublicationModule::PACKAGE);
 
-            return new class($registry, $contract) implements MessageContractRegistry
-            {
-                public function __construct(
-                    private readonly MessageContractRegistry $inner,
-                    private readonly MessageContract $contract,
-                ) {}
-
-                public function has(string $name, int $version): bool
-                {
-                    return ($name === $this->contract->name && $version === $this->contract->version)
-                        || $this->inner->has($name, $version);
-                }
-
-                public function get(string $name, int $version): MessageContract
-                {
-                    if ($name === $this->contract->name && $version === $this->contract->version) {
-                        return $this->contract;
-                    }
-
-                    return $this->inner->get($name, $version);
-                }
-
-                public function all(): array
-                {
-                    $contracts = [...$this->inner->all(), $this->contract];
-                    usort($contracts, static fn (MessageContract $a, MessageContract $b): int => strcmp($a->id(), $b->id()));
-
-                    return $contracts;
-                }
-            };
+            return new DecoratingMessageContractRegistry($registry, $contract);
         });
 
         $this->app->singleton(PublicationAuthorizer::class);
@@ -148,12 +120,8 @@ final class PublicationServiceProvider extends ServiceProvider
         });
 
         $this->app->scoped(ReleaseRows::class, static function (Application $app): ReleaseRows {
-            $guards = [];
-            foreach ($app->tagged(PublicationGuard::class) as $guard) {
-                if ($guard instanceof PublicationGuard) {
-                    $guards[] = $guard;
-                }
-            }
+            /** @var iterable<PublicationGuard> $guards */
+            $guards = $app->tagged(PublicationGuard::class);
 
             return new ReleaseRows(guards: $guards);
         });
@@ -342,21 +310,15 @@ final class PublicationServiceProvider extends ServiceProvider
             );
             $this->app->bind(
                 PublicationHeadReader::class,
-                static fn (Application $app): PublicationHeadReader => new class($app->make(GenerationRepository::class)) implements PublicationHeadReader
-                {
-                    public function __construct(private readonly GenerationRepository $generations) {}
-
-                    public function currentGeneration(object $site): ?int
-                    {
-                        return $this->generations->head($site)->releaseNo;
-                    }
-                },
+                static fn (Application $app): PublicationHeadReader => new GenerationPublicationHeadReader(
+                    $app->make(GenerationRepository::class),
+                ),
             );
-            $this->app->singleton(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
+            $this->app->scoped(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
                 generations: $app->make(GenerationRepository::class),
                 documents: $app->make(DocumentRepository::class),
                 grants: $app->make(ReadGrant::class),
-                blocks: $app->make(BlockRegistry::class),
+                blocks: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
             ));
             $this->app->tag(ExtensionPublicationGuard::class, PublicationGuard::class);
         }

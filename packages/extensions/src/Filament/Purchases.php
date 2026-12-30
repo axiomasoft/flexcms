@@ -60,10 +60,7 @@ final class Purchases
                 : 'b1';
             $generation = null;
             if ($action === 'disable' && app()->bound(PublicationHeadReader::class)) {
-                $reader = app(PublicationHeadReader::class);
-                if (method_exists($reader, 'currentGeneration')) {
-                    $generation = $reader->currentGeneration($scope);
-                }
+                $generation = app(PublicationHeadReader::class)->currentGeneration($scope);
             }
             $confirmation = [
                 'action' => $action,

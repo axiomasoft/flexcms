@@ -31,11 +31,13 @@ parameters:
         - core/intl/src/Locale/LocaleContext.php
         - core/intl/src/IntlDeferredServiceProvider.php
         - core/media/src/Console
+        - core/media/src/Contracts/AssetConversionResolver.php
         - core/media/src/Contracts/AssetManager.php
         - core/media/src/Contracts/AssetUsageProvider.php
         - core/media/src/Contracts/DeletionBlocker.php
         - core/media/src/Contracts/ImageProcessor.php
         - core/media/src/Dam
+        - core/media/src/Data/AssetConversionRecord.php
         - core/media/src/Data/AssetPage.php
         - core/media/src/Data/AssetRecord.php
         - core/media/src/Data/AssetUpload.php
