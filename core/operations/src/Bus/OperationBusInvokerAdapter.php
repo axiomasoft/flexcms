@@ -51,6 +51,11 @@ final readonly class OperationBusInvokerAdapter implements OperationInputAdmissi
         };
     }
 
+    public function bus(): OperationBus
+    {
+        return $this->bus;
+    }
+
     public function invoke(OperationInvocation $invocation): OperationResult
     {
         $exec = ($this->contextResolver)($invocation);

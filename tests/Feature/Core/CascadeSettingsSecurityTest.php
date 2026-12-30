@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use FlexCMS\Foundation\Settings\CascadeSettingsStore;
+use FlexCMS\Foundation\Settings\Console\RotateSettingsSecretsCommand;
 use FlexCMS\Foundation\Settings\Exceptions\SettingSecretDowngradeException;
 use FlexCMS\Foundation\Settings\Exceptions\SettingValueTooLargeException;
 use FlexCMS\Foundation\Settings\Exceptions\SettingVersionConflictException;
+use FlexCMS\Foundation\Settings\Laravel\SettingsRegistrar;
 use FlexCMS\Foundation\Settings\SettingsSchemaRegistry;
 use FlexCMS\Foundation\Settings\SettingsSecretCipher;
+use Illuminate\Config\Repository as ConfigRepository;
+use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Connection;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
@@ -25,6 +30,8 @@ final class CascadeSettingsSecurityTest extends TestCase
     private string $schemaName = '';
 
     private ?Connection $connection = null;
+
+    private ?DatabaseManager $dbManager = null;
 
     protected function setUp(): void
     {
@@ -66,6 +73,7 @@ final class CascadeSettingsSecurityTest extends TestCase
         self::assertTrue(method_exists($harden, 'up'));
         $harden->up();
 
+        $this->dbManager = $capsule->getDatabaseManager();
         $this->connection = $conn;
     }
 
@@ -230,5 +238,197 @@ final class CascadeSettingsSecurityTest extends TestCase
 
         self::assertTrue($store->forget('site', $tenantId, $siteId, 'app', 'title', expectedVersion: 2));
         self::assertNull($store->get('app', 'title', $tenantId, $siteId));
+    }
+
+    public function test_non_autoload_site_override_shadows_global_autoload_without_guest_leak(): void
+    {
+        $conn = $this->connection;
+        self::assertInstanceOf(Connection::class, $conn);
+        $store = new CascadeSettingsStore($conn);
+
+        $tenantId = '01950000-0000-7000-8000-000000000010';
+        $siteId = '01950000-0000-7000-8000-000000000100';
+
+        $store->put('global', null, null, 'branding', 'banner', 'public-global', publicSafe: true, autoload: true);
+        $store->put('global', null, null, 'branding', 'footer', 'public-footer', publicSafe: true, autoload: true);
+        $store->put('site', $tenantId, $siteId, 'branding', 'banner', 'private-site', publicSafe: false, autoload: false);
+
+        self::assertSame('private-site', $store->get('branding', 'banner', $tenantId, $siteId, forGuest: false));
+        self::assertNull($store->get('branding', 'banner', $tenantId, $siteId, forGuest: true));
+
+        $publicAutoload = $store->publicAutoload($tenantId, $siteId);
+        self::assertArrayNotHasKey('branding.banner', $publicAutoload);
+        self::assertSame('public-footer', $publicAutoload['branding.footer'] ?? null);
+
+        $privateAutoload = $store->autoload($tenantId, $siteId, guestOnly: false);
+        self::assertArrayNotHasKey('branding.banner', $privateAutoload);
+        self::assertSame('public-footer', $privateAutoload['branding.footer'] ?? null);
+
+        // 3-level re-enable: global (autoload=true) -> tenant (autoload=false) -> site (autoload=true).
+        $store->put('global', null, null, 'branding', 'badge', 'global-badge', publicSafe: true, autoload: true);
+        $store->put('tenant', $tenantId, null, 'branding', 'badge', 'tenant-hidden', publicSafe: false, autoload: false);
+        self::assertArrayNotHasKey('branding.badge', $store->publicAutoload($tenantId));
+        self::assertArrayNotHasKey('branding.badge', $store->autoload($tenantId, guestOnly: false));
+
+        $store->put('site', $tenantId, $siteId, 'branding', 'badge', 'site-badge', publicSafe: true, autoload: true);
+        self::assertSame('site-badge', $store->publicAutoload($tenantId, $siteId)['branding.badge'] ?? null);
+    }
+
+    public function test_optimistic_locking_uses_row_locks_and_version_guards_in_put_and_forget(): void
+    {
+        $conn = $this->connection;
+        self::assertInstanceOf(Connection::class, $conn);
+        $store = new CascadeSettingsStore($conn);
+
+        $tenantId = '01950000-0000-7000-8000-000000000010';
+        $siteId = '01950000-0000-7000-8000-000000000100';
+
+        $store->put('site', $tenantId, $siteId, 'app', 'title', 'V1');
+
+        $conn->flushQueryLog();
+        $conn->enableQueryLog();
+        try {
+            $store->put('site', $tenantId, $siteId, 'app', 'title', 'V2', expectedVersion: 1);
+            $putLog = array_map(
+                static fn (array $entry): string => strtolower($entry['query']),
+                $conn->getQueryLog(),
+            );
+            $putSql = implode("\n", $putLog);
+            self::assertStringContainsString('for update', $putSql);
+            self::assertStringContainsString('where sys_settings.version = ?', $putSql);
+
+            // Stale put must fail without overwriting V2.
+            try {
+                $store->put('site', $tenantId, $siteId, 'app', 'title', 'V3', expectedVersion: 1);
+                self::fail('Expected SettingVersionConflictException for stale put().');
+            } catch (SettingVersionConflictException $e) {
+                self::assertSame(1, $e->expectedVersion);
+                self::assertSame(2, $e->actualVersion);
+            }
+
+            // Stale forget must fail and leave V2 untouched.
+            try {
+                $store->forget('site', $tenantId, $siteId, 'app', 'title', expectedVersion: 1);
+                self::fail('Expected SettingVersionConflictException for stale forget().');
+            } catch (SettingVersionConflictException $e) {
+                self::assertSame(1, $e->expectedVersion);
+                self::assertSame(2, $e->actualVersion);
+            }
+            self::assertSame('V2', $store->get('app', 'title', $tenantId, $siteId));
+
+            // forget() with expectedVersion on a missing key must fail.
+            try {
+                $store->forget('site', $tenantId, $siteId, 'app', 'missing', expectedVersion: 1);
+                self::fail('Expected SettingVersionConflictException for missing key.');
+            } catch (SettingVersionConflictException $e) {
+                self::assertSame(1, $e->expectedVersion);
+                self::assertNull($e->actualVersion);
+            }
+
+            $conn->flushQueryLog();
+            self::assertTrue($store->forget('site', $tenantId, $siteId, 'app', 'title', expectedVersion: 2));
+            $forgetLog = array_map(
+                static fn (array $entry): string => strtolower($entry['query']),
+                $conn->getQueryLog(),
+            );
+            $forgetSql = implode("\n", $forgetLog);
+            self::assertStringContainsString('for update', $forgetSql);
+            self::assertStringContainsString('delete from "sys_settings"', $forgetSql);
+            self::assertStringContainsString('"version" = ?', $forgetSql);
+        } finally {
+            $conn->disableQueryLog();
+            $conn->flushQueryLog();
+        }
+    }
+
+    public function test_settings_registrar_wires_config_and_rotate_secrets_command(): void
+    {
+        $conn = $this->connection;
+        $dbManager = $this->dbManager;
+        self::assertInstanceOf(Connection::class, $conn);
+        self::assertInstanceOf(DatabaseManager::class, $dbManager);
+
+        $k1 = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
+        $k2 = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES);
+        $tenantId = '01950000-0000-7000-8000-000000000010';
+        $siteId = '01950000-0000-7000-8000-000000000100';
+
+        $app = new Application(dirname(__DIR__, 3));
+        $events = new Dispatcher($app);
+        $app->instance('db', $dbManager);
+        $app->instance(DatabaseManager::class, $dbManager);
+        $app->instance('events', $events);
+        $app->instance('config', new ConfigRepository([
+            'settings' => [
+                'active_kid' => 'k1',
+                'keys' => [
+                    'k1' => 'base64:'.base64_encode($k1),
+                    'k2' => 'base64:'.base64_encode($k2),
+                ],
+                'env_locked' => ['locked.mode'],
+            ],
+        ]));
+
+        (new SettingsRegistrar)->register($app);
+
+        self::assertTrue($app->make(SettingsSchemaRegistry::class)->isEnvLocked('locked', 'mode'));
+        self::assertSame('k1', $app->make(SettingsSecretCipher::class)->activeKid());
+
+        $store = $app->make(CascadeSettingsStore::class);
+        try {
+            $store->put('global', null, null, 'locked', 'mode', 'override');
+            self::fail('Expected InvalidArgumentException for env-locked key from config.');
+        } catch (InvalidArgumentException) {
+            // Expected.
+        }
+
+        $store->put('site', $tenantId, $siteId, 'payments', 'token', 'tok_secret_1', isSecret: true);
+        $rawBefore = $conn->table('sys_settings')
+            ->where('namespace', 'payments')
+            ->where('setting_key', 'token')
+            ->value('value_json');
+        self::assertIsString($rawBefore);
+        $beforeDecoded = json_decode($rawBefore, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($beforeDecoded);
+        self::assertSame('xchacha20poly1305', $beforeDecoded['$enc']);
+        self::assertSame('k1', $beforeDecoded['kid']);
+
+        $artisan = new ArtisanApplication($app, $events, 'test');
+        $artisan->add($app->make(RotateSettingsSecretsCommand::class));
+        $exitCode = $artisan->call('flex:settings:rotate-secrets', ['--to-kid' => 'k2', '--json' => true]);
+        self::assertSame(0, $exitCode);
+
+        $output = json_decode(trim($artisan->output()), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($output);
+        self::assertTrue($output['ok'] ?? false);
+        self::assertSame('k2', $output['toKid'] ?? null);
+        self::assertFalse($output['dryRun'] ?? true);
+        self::assertGreaterThanOrEqual(2, $output['rotated'] ?? 0);
+
+        $rawAfter = $conn->table('sys_settings')
+            ->where('namespace', 'payments')
+            ->where('setting_key', 'token')
+            ->value('value_json');
+        self::assertIsString($rawAfter);
+        $afterDecoded = json_decode($rawAfter, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($afterDecoded);
+        self::assertSame('k2', $afterDecoded['kid']);
+        self::assertSame('tok_secret_1', $store->get('payments', 'token', $tenantId, $siteId));
+
+        // Empty settings.keys still allows resolving CascadeSettingsStore for non-secret settings.
+        $noKeyApp = new Application(dirname(__DIR__, 3));
+        $noKeyApp->instance('db', $dbManager);
+        $noKeyApp->instance(DatabaseManager::class, $dbManager);
+        $noKeyApp->instance('config', new ConfigRepository([
+            'settings' => [
+                'active_kid' => 'k1',
+                'keys' => [],
+                'env_locked' => [],
+            ],
+        ]));
+        (new SettingsRegistrar)->register($noKeyApp);
+        $noKeyStore = $noKeyApp->make(CascadeSettingsStore::class);
+        $noKeyStore->put('site', $tenantId, $siteId, 'ui', 'color', 'blue', publicSafe: true);
+        self::assertSame('blue', $noKeyStore->get('ui', 'color', $tenantId, $siteId));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Runtime\Bootstrap;
 
+use FlexCMS\Runtime\Enums\RuntimeTopology;
 use FlexCMS\Runtime\Http\ProblemExceptionHandler;
 use FlexCMS\Runtime\Http\ProblemProjector;
 use FlexCMS\Runtime\Http\ProblemProjectorConfig;
@@ -46,16 +47,28 @@ final class OperationRuntimeBindings
             static fn (): ?WireProtocol => $app->bound(WireProtocol::class) ? $app->make(WireProtocol::class) : null,
         ));
         // PipelineHooks are supplied by the host cell bridge; resolution fails closed until bound.
-        $app->scoped(OperationPipeline::class, static fn (Application $app): OperationPipeline => new OperationPipeline(
-            $app->make(PipelineHooks::class),
-            static function () use ($app): ConnectionInterface {
-                $name = $app->make(ConfigRepository::class)->get('runtime.operation_connection');
+        $app->scoped(OperationPipeline::class, static function (Application $app): OperationPipeline {
+            $rawTopology = $app->bound('config')
+                ? $app->make(ConfigRepository::class)->get('runtime.topology', RuntimeTopology::Classic->value)
+                : RuntimeTopology::Classic->value;
+            $topology = match (true) {
+                $rawTopology instanceof RuntimeTopology => $rawTopology,
+                is_string($rawTopology) && $rawTopology !== '' => RuntimeTopology::from($rawTopology),
+                default => RuntimeTopology::Classic,
+            };
 
-                return $app->make(DatabaseManager::class)->connection(is_string($name) && $name !== '' ? $name : null);
-            },
-            $app->make(StrictJsonLexicalGuard::class),
-            logger: self::logger($app),
-        ));
+            return new OperationPipeline(
+                $app->make(PipelineHooks::class),
+                static function () use ($app): ConnectionInterface {
+                    $name = $app->make(ConfigRepository::class)->get('runtime.operation_connection');
+
+                    return $app->make(DatabaseManager::class)->connection(is_string($name) && $name !== '' ? $name : null);
+                },
+                $app->make(StrictJsonLexicalGuard::class),
+                logger: self::logger($app),
+                topology: $topology,
+            );
+        });
     }
 
     private static function logger(Application $app): ?LoggerInterface

@@ -63,52 +63,78 @@ final class OperationBusRegistrar implements PackageRegistrar
             },
         );
 
+        $app->singletonIf(
+            OperationBus::class,
+            static function (Application $app): OperationBus {
+                $invoker = $app->make(OperationInvoker::class);
+                if ($invoker instanceof OperationBusInvokerAdapter) {
+                    return $invoker->bus();
+                }
+
+                return self::buildBus($app, $invoker);
+            },
+        );
+
         $app->extend(OperationInvoker::class, static function (OperationInvoker $inner, Application $app): OperationInvoker {
             if ($inner instanceof OperationBusInvokerAdapter) {
                 return $inner;
             }
 
-            $wireTransport = $app->bound(WireBusTransport::class)
-                ? $app->make(WireBusTransport::class)
-                : ($app->bound(WireClient::class) && $app->bound(WireHeaderConfig::class)
-                    ? new WireBusTransport($app->make(WireClient::class), $app->make(WireHeaderConfig::class))
-                    : null);
+            if ($app->resolved(OperationBus::class)) {
+                $bus = $app->make(OperationBus::class);
+            } else {
+                $bus = self::buildBus($app, $inner);
+                $app->instance(OperationBus::class, $bus);
+            }
 
-            $bus = new OperationBus(
-                routes: $app->make(OperationRouteResolver::class),
-                localTransport: new LocalBusTransport($inner),
-                wireTransport: $wireTransport,
-                transactionGuard: $app->make(BusInTransactionGuard::class),
-            );
-            $app->instance(OperationBus::class, $bus);
-
-            return new OperationBusInvokerAdapter(
-                bus: $bus,
-                inputAdmission: $inner instanceof OperationInputAdmission ? $inner : null,
-                contextResolver: static function (OperationInvocation $invocation) use ($app): ExecutionContext {
-                    if ($app->bound(ExecutionContext::class)) {
-                        return $app->make(ExecutionContext::class);
-                    }
-                    $identityId = $invocation->context->tenant()->id();
-                    if ($identityId === '') {
-                        $identityId = '00000000-0000-7000-8000-000000000000';
-                    }
-
-                    return new ExecutionContext(
-                        installationId: $identityId,
-                        tenantId: $identityId,
-                        isolationMode: IsolationMode::Single,
-                        scope: new ScopeDimension($identityId, 'tenant', $identityId),
-                        locale: 'en',
-                        channel: 'operation',
-                        restoreEpoch: str_repeat('0', 64),
-                        appId: ExecutionContext::defaultAppIdForInstallation($identityId),
-                    );
-                },
-            );
+            return self::buildAdapter($app, $bus, $inner);
         });
     }
 
     #[Override]
     public function boot(Application $app): void {}
+
+    private static function buildBus(Application $app, OperationInvoker $inner): OperationBus
+    {
+        $wireTransport = $app->bound(WireBusTransport::class)
+            ? $app->make(WireBusTransport::class)
+            : ($app->bound(WireClient::class) && $app->bound(WireHeaderConfig::class)
+                ? new WireBusTransport($app->make(WireClient::class), $app->make(WireHeaderConfig::class))
+                : null);
+
+        return new OperationBus(
+            routes: $app->make(OperationRouteResolver::class),
+            localTransport: new LocalBusTransport($inner),
+            wireTransport: $wireTransport,
+            transactionGuard: $app->make(BusInTransactionGuard::class),
+        );
+    }
+
+    private static function buildAdapter(Application $app, OperationBus $bus, OperationInvoker $inner): OperationBusInvokerAdapter
+    {
+        return new OperationBusInvokerAdapter(
+            bus: $bus,
+            inputAdmission: $inner instanceof OperationInputAdmission ? $inner : null,
+            contextResolver: static function (OperationInvocation $invocation) use ($app): ExecutionContext {
+                if ($app->bound(ExecutionContext::class)) {
+                    return $app->make(ExecutionContext::class);
+                }
+                $identityId = $invocation->context->tenant()->id();
+                if ($identityId === '') {
+                    $identityId = '00000000-0000-7000-8000-000000000000';
+                }
+
+                return new ExecutionContext(
+                    installationId: $identityId,
+                    tenantId: $identityId,
+                    isolationMode: IsolationMode::Single,
+                    scope: new ScopeDimension($identityId, 'tenant', $identityId),
+                    locale: 'en',
+                    channel: 'operation',
+                    restoreEpoch: str_repeat('0', 64),
+                    appId: ExecutionContext::defaultAppIdForInstallation($identityId),
+                );
+            },
+        );
+    }
 }

@@ -37,10 +37,12 @@ use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
 use FlexCMS\Operations\Invocation\Contracts\OperationInvoker;
 use FlexCMS\Operations\Invocation\Data\OperationInvocation;
 use FlexCMS\Operations\Invocation\Data\OperationResult;
+use FlexCMS\Operations\Laravel\OperationBusRegistrar;
 use FlexCMS\Operations\OperationBus;
 use FlexCMS\Operations\Validation\Data\JsonObject;
 use FlexCMS\Operations\Validation\Data\SchemaHandle;
 use FlexCMS\Operations\Validation\Data\SchemaValidation;
+use FlexCMS\Runtime\Bootstrap\OperationRuntimeBindings;
 use FlexCMS\Runtime\Enums\RuntimeTopology;
 use FlexCMS\Runtime\Operations\OperationPipeline;
 use FlexCMS\Runtime\Operations\PipelineHooks;
@@ -62,9 +64,12 @@ use FlexCMS\Wire\Testing\ContractDouble;
 use FlexCMS\Wire\Testing\DoubleServer;
 use FlexCMS\Wire\WireOperation;
 use FlexCMS\Wire\WireProtocol;
+use Illuminate\Config\Repository as ConfigRepository;
 use Illuminate\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Foundation\Application;
 use Packman\Modules\Contracts\Registry\ModuleRegistry;
 use Packman\Modules\Data\Compiler\CompiledRegistry;
 use Packman\Modules\Data\Extenders\Api;
@@ -393,6 +398,139 @@ final class OperationBusTest extends TestCase
             self::invocation('cms.release.publish', OperationMode::Command, principal: $aiPrincipal),
             self::execContext(),
         );
+    }
+
+    public function test_operation_bus_resolves_from_container_before_operation_invoker(): void
+    {
+        $inner = self::createStub(OperationInvoker::class);
+        $inner->method('invoke')->willReturn(new OperationResult(JsonDocuments::capture(['source' => 'stub'])));
+
+        // Order 1: resolve OperationBus BEFORE OperationInvoker.
+        $app1 = new Application(dirname(__DIR__, 4));
+        $app1->instance('config', new ConfigRepository(['topology' => ['mode' => 'classic']]));
+        $app1->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
+        (new OperationBusRegistrar)->register($app1);
+
+        $bus1 = $app1->make(OperationBus::class);
+        $dispatchRes = $bus1->dispatch(self::invocation('content.read', OperationMode::Query), self::execContext());
+        self::assertSame(['source' => 'stub'], JsonDocuments::array($dispatchRes->data));
+
+        $invoker1 = $app1->make(OperationInvoker::class);
+        self::assertInstanceOf(OperationBusInvokerAdapter::class, $invoker1);
+        self::assertSame($bus1, $invoker1->bus());
+        $invokeRes = $invoker1->invoke(self::invocation('content.read', OperationMode::Query));
+        self::assertSame(['source' => 'stub'], JsonDocuments::array($invokeRes->data));
+
+        // Order 2: resolve OperationInvoker BEFORE OperationBus.
+        $app2 = new Application(dirname(__DIR__, 4));
+        $app2->instance('config', new ConfigRepository(['topology' => ['mode' => 'classic']]));
+        $app2->bind(OperationInvoker::class, static fn (): OperationInvoker => $inner);
+        (new OperationBusRegistrar)->register($app2);
+
+        $invoker2 = $app2->make(OperationInvoker::class);
+        self::assertInstanceOf(OperationBusInvokerAdapter::class, $invoker2);
+        $bus2 = $app2->make(OperationBus::class);
+        self::assertSame($invoker2->bus(), $bus2);
+        $invokeRes2 = $invoker2->invoke(self::invocation('content.read', OperationMode::Query));
+        self::assertSame(['source' => 'stub'], JsonDocuments::array($invokeRes2->data));
+    }
+
+    public function test_operation_runtime_bindings_passes_modular_box_topology_to_operation_pipeline(): void
+    {
+        $statements = [];
+        $txLevel = 0;
+
+        $pdo = self::createStub(PDO::class);
+        $pdo->method('inTransaction')->willReturnCallback(static function () use (&$txLevel): bool {
+            /** @var int $txLevel */
+            return $txLevel > 0;
+        });
+
+        $conn = self::createStub(Connection::class);
+        $conn->method('getPdo')->willReturn($pdo);
+        $conn->method('getRawPdo')->willReturn($pdo);
+        $conn->method('transactionLevel')->willReturnCallback(static function () use (&$txLevel): int {
+            /** @var int $txLevel */
+            return $txLevel;
+        });
+        $conn->method('beginTransaction')->willReturnCallback(static function () use (&$txLevel): void {
+            $txLevel++;
+        });
+        $conn->method('commit')->willReturnCallback(static function () use (&$txLevel): void {
+            $txLevel--;
+        });
+        $conn->method('rollBack')->willReturnCallback(static function () use (&$txLevel): void {
+            $txLevel = max(0, $txLevel - 1);
+        });
+        $conn->method('selectOne')->willReturn((object) ['binding_ok' => true, 'backend_pid' => 42]);
+        $conn->method('statement')->willReturnCallback(static function (string $sql) use (&$statements, &$txLevel): bool {
+            /** @var int $txLevel */
+            $statements[] = ['txLevel' => $txLevel, 'sql' => $sql];
+
+            return true;
+        });
+
+        $inner = self::createStub(OperationInvoker::class);
+        $inner->method('invoke')->willReturnCallback(static function () use (&$statements, &$txLevel): OperationResult {
+            /** @var int $txLevel */
+            $statements[] = ['txLevel' => $txLevel, 'sql' => 'HANDLER_EXECUTE'];
+
+            return new OperationResult(JsonDocuments::capture(['ok' => true]));
+        });
+
+        $dbManager = self::createStub(DatabaseManager::class);
+        $dbManager->method('connection')->willReturn($conn);
+
+        $noop = static function (): void {};
+        $scope = new ScopeContext(
+            gucPrefix: 'app',
+            accountId: UuidV7::generate(),
+            incarnation: str_repeat('a', 128),
+            scopeId: null,
+            scopeMode: ScopeMode::System,
+            visibleScopeIds: [],
+            actorId: UuidV7::generate(),
+            activeRoleId: null,
+            searchPath: SchemaSearchPath::from(['public']),
+            statementTimeoutMs: 1000,
+        );
+        $hooks = new PipelineHooks(
+            schemaValidatorFn: $noop,
+            scopeResolverFn: static fn (): ScopeContext => $scope,
+            tariffGateFn: $noop,
+            permissionGateFn: $noop,
+            flsWriteGuardFn: $noop,
+            confirmationGateFn: $noop,
+            rateLimiterFn: $noop,
+            epochFenceVerifierFn: $noop,
+            idempotencyFenceFn: static fn (): null => null,
+            idempotencyStoreFn: $noop,
+            inputHydratorFn: static fn (): object => (object) [],
+            handlerResolverFn: static fn (): object => (object) [],
+            flsReadProjectorFn: static fn (ScopeContext $s, mixed $spec, array $payload): array => $payload,
+            dirtySetSignalerFn: $noop,
+        );
+
+        $app = new Application(dirname(__DIR__, 4));
+        $app->instance('config', new ConfigRepository(['runtime' => ['topology' => 'modular-box']]));
+        $app->instance('db', $dbManager);
+        $app->instance(DatabaseManager::class, $dbManager);
+        $app->instance(PipelineHooks::class, $hooks);
+        OperationRuntimeBindings::register($app);
+
+        $pipeline = $app->make(OperationPipeline::class);
+        $res = $pipeline->executeInvoker(
+            invoker: $inner,
+            invocation: self::invocation('cms.page.save', OperationMode::Command),
+            scope: $scope,
+            nestedLocalHop: false,
+            moduleRolePrefix: 'cms_content',
+        );
+
+        self::assertSame(['ok' => true], JsonDocuments::array($res->data));
+        self::assertCount(2, $statements);
+        self::assertSame(['txLevel' => 1, 'sql' => 'SET LOCAL ROLE "cms_content_runtime"'], $statements[0]);
+        self::assertSame(['txLevel' => 1, 'sql' => 'HANDLER_EXECUTE'], $statements[1]);
     }
 
     private static function execContext(): ExecutionContext

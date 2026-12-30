@@ -134,7 +134,7 @@ final readonly class CascadeSettingsStore
             }
 
             if ($expectedVersion !== null) {
-                $existing = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey);
+                $existing = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey, lockForUpdate: true);
                 $actualVersion = is_object($existing) && is_numeric($existing->version ?? null)
                     ? (int) $existing->version
                     : null;
@@ -142,6 +142,59 @@ final readonly class CascadeSettingsStore
                 if ($actualVersion !== $expectedVersion) {
                     throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualVersion);
                 }
+
+                $affected = $this->connection->affectingStatement(
+                    <<<'SQL'
+                    INSERT INTO sys_settings (
+                        id, tenant_id, scope_type, scope_id, scope_key, namespace, setting_key,
+                        value_json, is_secret, public_safe, autoload, version, updated_at
+                    ) VALUES (
+                        ?, ?::uuid, ?, ?::uuid, ?, ?, ?,
+                        ?::jsonb, ?, ?, ?, 1, ?
+                    )
+                    ON CONFLICT (
+                        COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid),
+                        scope_type,
+                        COALESCE(scope_id::text, ''),
+                        COALESCE(scope_key, ''),
+                        namespace,
+                        setting_key
+                    ) DO UPDATE SET
+                        value_json = EXCLUDED.value_json,
+                        is_secret = EXCLUDED.is_secret,
+                        public_safe = EXCLUDED.public_safe,
+                        autoload = EXCLUDED.autoload,
+                        version = sys_settings.version + 1,
+                        updated_at = EXCLUDED.updated_at
+                    WHERE sys_settings.version = ?
+                    SQL,
+                    [
+                        (string) Str::uuid7(),
+                        $tenantId,
+                        $scopeType,
+                        $scopeId,
+                        $scopeKey,
+                        $namespace,
+                        $settingKey,
+                        $encoded,
+                        $isSecret ? 'true' : 'false',
+                        $publicSafe ? 'true' : 'false',
+                        $autoload ? 'true' : 'false',
+                        $now,
+                        $expectedVersion,
+                    ],
+                );
+
+                if ($affected !== 1) {
+                    $after = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey);
+                    $actualAfter = is_object($after) && is_numeric($after->version ?? null)
+                        ? (int) $after->version
+                        : null;
+
+                    throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualAfter);
+                }
+
+                return;
             }
 
             $this->connection->statement(
@@ -218,13 +271,44 @@ final readonly class CascadeSettingsStore
         $this->validateScopeTarget($scopeType, $tenantId, $scopeId, $scopeKey);
 
         if ($expectedVersion !== null) {
-            $existing = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey);
-            $actualVersion = is_object($existing) && is_numeric($existing->version ?? null)
-                ? (int) $existing->version
-                : null;
-            if ($actualVersion !== $expectedVersion) {
-                throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualVersion);
-            }
+            $deleted = false;
+            $this->connection->transaction(function () use (
+                $scopeType,
+                $tenantId,
+                $scopeId,
+                $scopeKey,
+                $namespace,
+                $settingKey,
+                $expectedVersion,
+                &$deleted,
+            ): void {
+                $existing = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey, lockForUpdate: true);
+                $actualVersion = is_object($existing) && is_numeric($existing->version ?? null)
+                    ? (int) $existing->version
+                    : null;
+                if ($actualVersion !== $expectedVersion) {
+                    throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualVersion);
+                }
+
+                $affected = $this->scopedQuery($scopeType, $tenantId, $scopeId, $scopeKey)
+                    ->where('namespace', $namespace)
+                    ->where('setting_key', $settingKey)
+                    ->where('version', $expectedVersion)
+                    ->delete();
+
+                if ($affected === 0) {
+                    $after = $this->findRow($scopeType, $tenantId, $scopeId, $scopeKey, $namespace, $settingKey);
+                    $actualAfter = is_object($after) && is_numeric($after->version ?? null)
+                        ? (int) $after->version
+                        : null;
+
+                    throw new SettingVersionConflictException($namespace, $settingKey, $expectedVersion, $actualAfter);
+                }
+
+                $deleted = true;
+            });
+
+            return $deleted;
         }
 
         $query = $this->scopedQuery($scopeType, $tenantId, $scopeId, $scopeKey)
@@ -313,13 +397,40 @@ final readonly class CascadeSettingsStore
     ): array {
         $levels = $scopeChain ?? $this->defaultChain($tenantId, $scopeId, null);
 
-        /** @var array<string, array{value: mixed, isSecret: bool, publicSafe: bool}> $effective */
+        /** @var array<string, array{namespace: string, settingKey: string, value: mixed, isSecret: bool, publicSafe: bool}> $effective */
         $effective = [];
         foreach ($levels as $entry) {
             $level = $entry[0];
             $levelTenant = $entry[1];
             $levelScope = $entry[2];
             $levelScopeKey = $entry[3] ?? null;
+
+            // Shadow any previously autoloaded keys overridden at this layer with autoload = false.
+            if ($effective !== []) {
+                /** @var array<string, list<string>> $keysByNamespace */
+                $keysByNamespace = [];
+                foreach ($effective as $meta) {
+                    $keysByNamespace[$meta['namespace']][] = $meta['settingKey'];
+                }
+
+                $shadows = $this->scopedQuery($level, $levelTenant, $levelScope, $levelScopeKey)
+                    ->where('autoload', false)
+                    ->where(static function (Builder $q) use ($keysByNamespace): void {
+                        foreach ($keysByNamespace as $ns => $settingKeys) {
+                            $q->orWhere(static function (Builder $pair) use ($ns, $settingKeys): void {
+                                $pair->where('namespace', $ns)->whereIn('setting_key', $settingKeys);
+                            });
+                        }
+                    })
+                    ->get(['namespace', 'setting_key']);
+
+                foreach ($shadows as $shadow) {
+                    if (! is_string($shadow->namespace ?? null) || ! is_string($shadow->setting_key ?? null)) {
+                        continue;
+                    }
+                    unset($effective[$shadow->namespace.'.'.$shadow->setting_key]);
+                }
+            }
 
             $rows = $this->scopedQuery($level, $levelTenant, $levelScope, $levelScopeKey)
                 ->where('autoload', true)
@@ -333,6 +444,8 @@ final readonly class CascadeSettingsStore
                 }
                 $key = $row->namespace.'.'.$row->setting_key;
                 $effective[$key] = [
+                    'namespace' => $row->namespace,
+                    'settingKey' => $row->setting_key,
                     'value' => json_decode($row->value_json, true, 512, JSON_THROW_ON_ERROR),
                     'isSecret' => (bool) ($row->is_secret ?? false),
                     'publicSafe' => (bool) ($row->public_safe ?? false),
@@ -485,11 +598,17 @@ final readonly class CascadeSettingsStore
         ?string $scopeKey,
         string $namespace,
         string $settingKey,
+        bool $lockForUpdate = false,
     ): ?object {
-        $row = $this->scopedQuery($scopeType, $tenantId, $scopeId, $scopeKey)
+        $query = $this->scopedQuery($scopeType, $tenantId, $scopeId, $scopeKey)
             ->where('namespace', $namespace)
-            ->where('setting_key', $settingKey)
-            ->first(['value_json', 'is_secret', 'public_safe', 'autoload', 'version']);
+            ->where('setting_key', $settingKey);
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $row = $query->first(['value_json', 'is_secret', 'public_safe', 'autoload', 'version']);
 
         return is_object($row) ? $row : null;
     }
