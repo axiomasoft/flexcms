@@ -1,0 +1,42 @@
+{
+  "format": "flexcms.eco.vector.admin-kit-contribution.v1",
+  "moduleId": "flexcms/seo",
+  "panelIds": ["admin"],
+  "navigationGroup": {
+    "id": "seo",
+    "labelKey": "seo::nav.group",
+    "after": "content"
+  },
+  "navigationItems": [
+    {
+      "id": "seo.overview",
+      "groupId": "seo",
+      "labelKey": "seo::nav.overview",
+      "targetPageClass": "FlexCMS\\Seo\\Admin\\SeoOverviewPage",
+      "requiredPermission": "seo.settings.manage"
+    }
+  ],
+  "slots": [
+    {
+      "slot": "content.document.form.tabs",
+      "priority": 80,
+      "labelKey": "seo::tabs.meta",
+      "renderers": {
+        "filament": "FlexCMS\\Seo\\Admin\\SeoMetaTabSlot",
+        "vue": "seo/meta-tab"
+      },
+      "writeOperationId": "seo.meta.update",
+      "consistency": "atomic",
+      "requiredPermission": "seo.meta.edit"
+    }
+  ],
+  "assets": [
+    {
+      "id": "seo-preview",
+      "type": "script",
+      "source": "resources/admin-dist/seo-preview.js",
+      "integrity": "sha384-0000000000000000000000000000000000000000000000000000000000000000",
+      "cspNonce": true
+    }
+  ]
+}

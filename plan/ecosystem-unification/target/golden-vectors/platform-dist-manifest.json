@@ -1,0 +1,39 @@
+{
+  "format": "flexcms.eco.vector.platform-dist-manifest.v1",
+  "version": "3.0.0",
+  "source_commit": "0000000000000000000000000000000000000000",
+  "signature_algorithm": "ed25519",
+  "signature_domain_prefix": "flexcms.platform-dist.v1\\0",
+  "canonicalization": "rfc8785-jcs",
+  "local_channel": "artifact",
+  "composer_vendors": [
+    { "name": "packman", "commit": "22c62dbbd6155af390f79e336a3594fdf91254af" },
+    { "name": "azguard", "commit": "f8357d2600000000000000000000000000000000" },
+    { "name": "tenant", "commit": "6f29e3f600000000000000000000000000000000" },
+    { "name": "vaulter", "commit": "5fac0d6300000000000000000000000000000000" },
+    { "name": "chatom", "commit": "1c2b868300000000000000000000000000000000" }
+  ],
+  "npm_vendors": [
+    { "name": "themeply", "commit": "dbb1817000000000000000000000000000000000" }
+  ],
+  "extracted_repos": ["flexstore", "flexcms-bitrix-migrate", "flexcms-search-meilisearch"],
+  "excluded_vendors": ["commerz"],
+  "sample_packages": [
+    "flexcms/sdk",
+    "flexcms/kernel",
+    "flexcms/foundation",
+    "flexcms/wire",
+    "flexcms/outbox",
+    "flexcms/runtime",
+    "flexcms/panels",
+    "flexcms/admin-kit",
+    "flexcms/identity",
+    "flexcms/dam",
+    "flexcms/site",
+    "flexcms/content",
+    "flexcms/publication",
+    "flexcms/seo",
+    "flexcms/chat",
+    "flexcms/bundle"
+  ]
+}
