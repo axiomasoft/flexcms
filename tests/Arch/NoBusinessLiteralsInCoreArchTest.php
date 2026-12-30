@@ -16,7 +16,7 @@ final class NoBusinessLiteralsInCoreArchTest extends TestCase
         '/\\bCore'.'X\\\\/',
     ];
 
-    public function test_core_sources_contain_zero_crm_business_literals_or_legacy_corex_namespaces(): void
+    public function test_core_sources_contain_zero_crm_business_literals_or_retired_namespaces(): void
     {
         $root = dirname(__DIR__, 2);
         $coreDirs = glob($root.'/core/*/src', GLOB_ONLYDIR);
@@ -43,7 +43,7 @@ final class NoBusinessLiteralsInCoreArchTest extends TestCase
         self::assertSame([], $violations, 'core/*/src must not contain FlexCRM business literals or legacy Core'.'X\\ references.');
     }
 
-    public function test_detector_flags_crm_literals_and_corex_namespaces(): void
+    public function test_detector_flags_crm_literals_and_retired_namespaces(): void
     {
         self::assertNotEmpty(self::scan("<?php\nuse FlexCrm\\Deals\\Deal;\n", 'synthetic.php'));
         self::assertNotEmpty(self::scan("<?php\n\$t = 'crm_deal';\n", 'synthetic.php'));
