@@ -12,7 +12,6 @@ use FlexCMS\Kernel\Database\TransactionState;
 use FlexCMS\Kernel\Json\StreamingJsonLexer;
 use FlexCMS\Kernel\Scope\ScopeContext;
 use FlexCMS\Wire\Client\WireDeadlineBudget;
-use FlexCMS\Wire\Client\WireInTransactionException;
 use FlexCMS\Wire\WireError;
 use FlexCMS\Wire\WireOperation;
 use FlexCMS\Wire\WireOutcome;
@@ -185,7 +184,7 @@ final readonly class WireKernel
     private function requireTx0(): void
     {
         if (TransactionState::isOpen($this->db)) {
-            throw new WireInTransactionException;
+            throw new WireError('bus_in_transaction', 409, 'Wire calls require all database connections to be outside transactions.');
         }
     }
 

@@ -9,6 +9,7 @@ use FlexCMS\Kernel\Database\TransactionState;
 use FlexCMS\Sdk\Operations\OperationContext;
 use FlexCMS\Wire\Server\WireCall;
 use FlexCMS\Wire\Signing\WireContext;
+use FlexCMS\Wire\WireError;
 use FlexCMS\Wire\WireOperation;
 use FlexCMS\Wire\WireProtocol;
 use Illuminate\Database\ConnectionInterface;
@@ -70,7 +71,7 @@ final readonly class WireClient
     {
         foreach (($this->activeConnections)() as $connection) {
             if (TransactionState::isOpen($connection)) {
-                throw new WireInTransactionException;
+                throw new WireError('bus_in_transaction', 409, 'Wire calls require all database connections to be outside transactions.');
             }
         }
     }

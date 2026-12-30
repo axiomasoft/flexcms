@@ -12,7 +12,6 @@ use FlexCMS\Sdk\ValueObjects\UuidV7 as SdkUuidV7;
 use FlexCMS\Wire\Client\WireClient;
 use FlexCMS\Wire\Client\WireDeadlineBudget;
 use FlexCMS\Wire\Client\WireDeadlineClass;
-use FlexCMS\Wire\Client\WireInTransactionException;
 use FlexCMS\Wire\Server\AuthzSnapshot;
 use FlexCMS\Wire\Server\WireCall;
 use FlexCMS\Wire\Server\WireCommandStore;
@@ -158,8 +157,13 @@ final class WireProtocolAndSigningTest extends TestCase
         self::assertTrue($replay->replayed);
 
         $inTx = true;
-        $this->expectException(WireInTransactionException::class);
-        $_ = $client->call($op, $wireContext, UuidV7::generate(), 'idem-tx', '{}', operationContext: $opContext);
+        try {
+            $_ = $client->call($op, $wireContext, UuidV7::generate(), 'idem-tx', '{}', operationContext: $opContext);
+            self::fail('Expected WireError(bus_in_transaction) when database transaction is open.');
+        } catch (WireError $e) {
+            self::assertSame('bus_in_transaction', $e->errorCode);
+            self::assertSame(409, $e->status);
+        }
     }
 
     public function test_wire_command_store_schema_sql_and_concurrent_purge_retry(): void
