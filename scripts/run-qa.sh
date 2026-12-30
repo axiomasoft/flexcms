@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Canonical Docker QA runner for FlexCMS (PHP 8.5 + Composer 2 + PostgreSQL 17).
+# Runs inside the pinned QA image with host UID:GID and warm Composer cache.
+
+IMAGE="${FLEXCMS_QA_IMAGE:-flexcms-t01:p1}"
+REPO_DIR="$(pwd -P)"
+COMPOSER_CACHE="${HOME}/.cache/composer"
+COMPOSE_FILE="${REPO_DIR}/docker-compose.test.yml"
+
+mkdir -p "${COMPOSER_CACHE}"
+
+docker_exec() {
+    docker run --rm \
+        --user "$(id -u):$(id -g)" \
+        --network host \
+        -e HOME=/tmp \
+        -e COMPOSER_HOME=/tmp/composer-cache \
+        -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+        -e APP_ENV=testing \
+        -v "${REPO_DIR}:/repo" \
+        -v "${COMPOSER_CACHE}:/tmp/composer-cache" \
+        -w /repo \
+        "${IMAGE}" \
+        "$@"
+}
+
+ensure_pg() {
+    if [[ ! -f "${COMPOSE_FILE}" ]]; then
+        echo "ERROR: ${COMPOSE_FILE} not found" >&2
+        exit 1
+    fi
+    if ! docker compose -f "${COMPOSE_FILE}" ps --status running --services 2>/dev/null | grep -q '^pg-app$'; then
+        echo "==> Starting PostgreSQL 17 test topology (${COMPOSE_FILE})"
+        docker compose -f "${COMPOSE_FILE}" up -d --wait
+    fi
+}
+
+cmd="${1:-qa}"
+shift || true
+
+case "${cmd}" in
+    qa)
+        echo "==> Running full QA suite inside ${IMAGE}"
+        docker_exec sh -eu -c '
+            composer lint:check
+            composer refactor:check
+            composer analyse
+            composer deps
+            php tools/qa/check-blade-templates.php
+            php tools/release/build-theme-tokens.php --source-root=.
+            composer test:unit
+            composer test:arch
+            composer test:templates
+        '
+        if [[ -f "${REPO_DIR}/scripts/check-workflow-pins.py" ]]; then
+            echo "==> Running ci-pins check on host"
+            python3 "${REPO_DIR}/scripts/check-workflow-pins.py"
+        fi
+        ;;
+    pg)
+        ensure_pg
+        if [[ $# -eq 0 ]]; then
+            echo "==> Running PostgreSQL 17 test suites inside ${IMAGE}"
+            docker_exec vendor/bin/phpunit --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-journeys,performance
+        else
+            echo "==> Running targeted PostgreSQL 17 PHPUnit inside ${IMAGE}: $*"
+            docker_exec vendor/bin/phpunit "$@"
+        fi
+        ;;
+    vendor-verify)
+        echo "==> Running vendor integrity check inside ${IMAGE}"
+        docker_exec composer vendor:verify
+        ;;
+    exec)
+        if [[ $# -eq 0 ]]; then
+            echo "Usage: $0 exec <command> [args...]" >&2
+            exit 2
+        fi
+        docker_exec "$@"
+        ;;
+    *)
+        echo "Usage: $0 {qa|pg [phpunit-args...]|vendor-verify|exec <cmd...>}" >&2
+        exit 2
+        ;;
+esac
