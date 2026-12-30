@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "14981158af49fc545e7924a66e6fae51",
+    "content-hash": "bf65049d68628adadcbe872619a40b4e",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -4327,7 +4327,7 @@
         },
         {
             "name": "flexchat/chat",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/chat",
@@ -4387,7 +4387,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/access",
-                "reference": "9e587b25cad22725e90a8fa8814f9e5f797a0952"
+                "reference": "29e6aef0988dd0953dae6b725ebf4d1ae924358b"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -4494,7 +4494,7 @@
         },
         {
             "name": "flexcms/blocks",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/blocks",
@@ -4568,7 +4568,7 @@
         },
         {
             "name": "flexcms/content",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/content",
@@ -4622,7 +4622,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/custom-fields",
-                "reference": "8a65076a3798a173cfb77989e58032acb466bc8b"
+                "reference": "962d0ba07e7c07dd774589a7c51316b3a9a74912"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4705,7 +4705,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/dam",
-                "reference": "58888ea574034d4c52f16bf1909918ab8dcbeafc"
+                "reference": "79e25ce329b4d8c0d0f331fc784be873e8d75d51"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4800,7 +4800,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/extensions",
-                "reference": "ad2573f45244560c55c18aca44ba33f4e3c2b68f"
+                "reference": "957d12e321c55d8f23deebf3ecdfa41b167c5b26"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -4846,7 +4846,7 @@
         },
         {
             "name": "flexcms/forms",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/forms",
@@ -4904,7 +4904,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/foundation",
-                "reference": "220643b758a47e370c535f0c23293ed5c1045867"
+                "reference": "d309a994a01357ac076d58c381e1b4175f6b03d0"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5046,7 +5046,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/identity",
-                "reference": "0ff79d1f2544deaab490241cc9060533fd200a99"
+                "reference": "0da5a8bb38c01d45cbc1c76f2c54c8684853fda1"
             },
             "require": {
                 "axiomasoft/azguard": "^2.0",
@@ -5094,7 +5094,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/import-export",
-                "reference": "fe6ee63edc011dcc7e5104529b4d237f004563b8"
+                "reference": "292b20f0baec55f302f1f18d553c747e00c413e3"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5163,7 +5163,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/kernel",
-                "reference": "3f82912d1115c96c4d8c10e2fb9885a113fa3ac2"
+                "reference": "c96059f930408dbfafa5ded38da431196f4a8774"
             },
             "require": {
                 "brick/math": "^1.0",
@@ -5199,7 +5199,7 @@
         },
         {
             "name": "flexcms/media",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/media",
@@ -5248,7 +5248,7 @@
         },
         {
             "name": "flexcms/migrate",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/migrate",
@@ -5304,7 +5304,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/notifications",
-                "reference": "2a547b62ca7a8c55461f39383305a3ca2792ebfb"
+                "reference": "0eb642ca2325c6e27f07efd5e3aeaab6d260b852"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5381,7 +5381,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/operations",
-                "reference": "33a357e25801fb8cc6a0573404a6938c00b125ce"
+                "reference": "6bfa1e970fa48f583893068a5d12c1b1d722b6ad"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5480,12 +5480,52 @@
             }
         },
         {
+            "name": "flexcms/outbox",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/outbox",
+                "reference": "b2ff44043c1d95b6201c720730385e8039d08f9a"
+            },
+            "require": {
+                "ext-hash": "*",
+                "ext-json": "*",
+                "ext-pdo": "*",
+                "flexcms/kernel": "2.0.0",
+                "flexcms/wire": "2.0.0",
+                "illuminate/database": "^13.0",
+                "php": ">=8.5 <8.7"
+            },
+            "suggest": {
+                "ext-redis": "Optional Redis extension required by PhpRedisDirtySetClient for sharded Dirty-Set coordination."
+            },
+            "type": "library",
+            "extra": {
+                "flexcms": {
+                    "layer": "foundation"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Outbox\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/panels",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/panels",
-                "reference": "1a150e85d10bdb9a1087ef2d5fa384d5a5b546ab"
+                "reference": "dd9051602d9cb19393b2346fe06ddad2d3afc92c"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5556,7 +5596,7 @@
         },
         {
             "name": "flexcms/publication",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/publication",
@@ -5614,7 +5654,7 @@
         },
         {
             "name": "flexcms/render",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/render",
@@ -5661,7 +5701,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/scheduler",
-                "reference": "a8c33a94f459c5ad5977a76a4f95ca8ea0f477b4"
+                "reference": "79aa3de92f68bdede941b96ee526017db9200f7e"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5732,7 +5772,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/schema",
-                "reference": "802edffcb1c0096a717794aabc0dc6e299dbd40d"
+                "reference": "e62a8dc3c29781a7909497ad3adfd62f0e2f8b8d"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -5777,7 +5817,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/sdk",
-                "reference": "9291a21131eff3d36f3a0b5b4a5e23a849800487"
+                "reference": "077aa56d9ab1cd591977b8911f833d123edf556b"
             },
             "require": {
                 "ext-json": "*",
@@ -5809,7 +5849,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/search",
-                "reference": "052f6e99638b5804ad19960326e1357051226e31"
+                "reference": "ed616d139bce03306d2073573f8baf801e98bb44"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -5892,7 +5932,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/setup",
-                "reference": "c4c3079370e57c1043238d6a6f63dc9717229c6c"
+                "reference": "f5b8cf351fc2e55f209e688e59cda62d7c843c82"
             },
             "require": {
                 "axiomasoft/packman-modules": "^0.1",
@@ -5934,7 +5974,7 @@
         },
         {
             "name": "flexcms/site",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "packages/site",
@@ -5993,7 +6033,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/system",
-                "reference": "8e67aee9657f30a8dc24bfdb47a7dc7f3cf57956"
+                "reference": "eafa68de9556b4802236fb39768d9310797d19b6"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -6037,7 +6077,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/tools",
-                "reference": "42808aa349b079eeb8a680d0bf82b1524e0045f0"
+                "reference": "fcd97851f5705120a68a55c84606efb84554c8b3"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6135,7 +6175,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/trust",
-                "reference": "517278ec142b5de7a39fb7045ff233872dbb41f7"
+                "reference": "0d437432cb31e5d4ddc8fb681054b0285e8c9468"
             },
             "require": {
                 "axiomasoft/packman-schema": "^0.1",
@@ -6178,7 +6218,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/webhooks",
-                "reference": "8309be640bd37a1b7202c4cfd755496c54f03390"
+                "reference": "906478fdf01bee431b971e0cff21f251585379b3"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6270,12 +6310,55 @@
             }
         },
         {
+            "name": "flexcms/wire",
+            "version": "2.0.0",
+            "dist": {
+                "type": "path",
+                "url": "core/wire",
+                "reference": "60fba4ac4aa6729d7517957cff38b304047b1ee3"
+            },
+            "require": {
+                "ext-curl": "*",
+                "ext-hash": "*",
+                "ext-json": "*",
+                "ext-mbstring": "*",
+                "ext-pdo": "*",
+                "flexcms/kernel": "2.0.0",
+                "flexcms/sdk": "2.0.0",
+                "illuminate/database": "^13.0",
+                "illuminate/routing": "^13.0",
+                "php": ">=8.5 <8.7"
+            },
+            "suggest": {
+                "ext-redis": "Optional Redis extension required by RedisNonceReplayStore."
+            },
+            "type": "library",
+            "extra": {
+                "flexcms": {
+                    "layer": "foundation"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "FlexCMS\\Wire\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "flexcms/workflow",
             "version": "2.0.0",
             "dist": {
                 "type": "path",
                 "url": "core/workflow",
-                "reference": "bbc75638f8c47a458a17ae527dd85f1d6b477379"
+                "reference": "aeb83c480bf4e542053698fd633f1fdf7a16d232"
             },
             "require": {
                 "axiomasoft/packman": "^0.1",
@@ -6345,7 +6428,7 @@
         },
         {
             "name": "flexstore/cms-bridge",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/cms-bridge",
@@ -6395,7 +6478,7 @@
         },
         {
             "name": "flexstore/store-b2b",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/b2b",
@@ -6438,7 +6521,7 @@
         },
         {
             "name": "flexstore/store-core",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/core",
@@ -6492,7 +6575,7 @@
         },
         {
             "name": "flexstore/store-promotions",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/promotions",
@@ -6535,7 +6618,7 @@
         },
         {
             "name": "flexstore/store-stored-value",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/stored-value",
@@ -6578,7 +6661,7 @@
         },
         {
             "name": "flexstore/store-subscriptions",
-            "version": "dev-eco/P03",
+            "version": "dev-eco/P04",
             "dist": {
                 "type": "path",
                 "url": "products/store/subscriptions",
@@ -14262,7 +14345,7 @@
             "dist": {
                 "type": "path",
                 "url": "core/testing",
-                "reference": "9935b06f6416de5aa6f794e022b6bb630d1c02f7"
+                "reference": "220f4bda42a8ee1ce475341d2e262557066b7ccb"
             },
             "require": {
                 "ext-json": "*",

@@ -68,9 +68,11 @@ parameters:
         - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
         - core/panels/src
         - core/kernel/src
+        - core/outbox/src
         - core/schema/src
         - core/sdk/src
         - core/testing/src
+        - core/wire/src
         - core/search/src/Data/ScopedSearchDocument.php
         - core/search-meilisearch/src/Security/TenantTokenSigner.php
         - core/tools/src/Attributes

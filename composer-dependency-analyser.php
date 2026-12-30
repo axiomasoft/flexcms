@@ -27,9 +27,11 @@ return $config
         __DIR__.'/core/dam/src/Security',
         __DIR__.'/core/operations/src/Invocation',
         __DIR__.'/core/kernel/src',
+        __DIR__.'/core/outbox/src',
         __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
         __DIR__.'/core/sdk/src',
+        __DIR__.'/core/wire/src',
         __DIR__.'/core/tools/src/Attributes',
         __DIR__.'/core/tools/src/Contracts',
         __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
@@ -124,11 +126,13 @@ return $config
         'flexcms/import-export',
         'flexcms/scheduler',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
-    // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
+    // Optional brick/money, Meilisearch SDK, and ext-redis adapters (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
         __DIR__.'/core/intl/src',
         __DIR__.'/core/search-meilisearch/src/Internal/MeilisearchIndexAdapter.php',
         __DIR__.'/core/search-meilisearch/src/Laravel/MeilisearchDriverFactory.php',
+        __DIR__.'/core/wire/src/Signing/RedisNonceReplayStore.php',
+        __DIR__.'/core/outbox/src/DirtySet/PhpRedisDirtySetClient.php',
     ], [ErrorType::UNKNOWN_CLASS])
     // Non-PSR-4 release/test fixture helpers loaded explicitly at runtime by CLI/test suites.
     ->ignoreErrorsOnPaths([

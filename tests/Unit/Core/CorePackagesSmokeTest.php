@@ -7,6 +7,12 @@ namespace Tests\Unit\Core;
 use FlexCMS\Kernel\Database\TenantSqlTransaction;
 use FlexCMS\Kernel\Json\JcsCanonicalizer;
 use FlexCMS\Operations\OperationsServiceProvider;
+use FlexCMS\Outbox\Classic\ClassicOutboxDispatcher;
+use FlexCMS\Outbox\Classic\ClassicOutboxDriver;
+use FlexCMS\Outbox\Consumer\FencedConsumer;
+use FlexCMS\Outbox\Intent\IntentWorker;
+use FlexCMS\Outbox\Writer\OutboxWriter;
+use FlexCMS\Outbox\Writer\PartitionedPgOutboxDriver;
 use FlexCMS\Scheduler\SchedulerModule;
 use FlexCMS\Scheduler\SchedulerServiceProvider;
 use FlexCMS\Sdk\Hierarchy\LtreePathCodec;
@@ -28,6 +34,8 @@ use FlexCMS\Tools\Contracts\ToolCatalogue;
 use FlexCMS\Tools\Contracts\ToolInvoker;
 use FlexCMS\Tools\Data\ToolCall;
 use FlexCMS\Tools\ToolsServiceProvider;
+use FlexCMS\Wire\Client\WireClient;
+use FlexCMS\Wire\Server\WireCommandStore;
 use FlexCMS\Workflow\Contracts\WorkflowBinding;
 use FlexCMS\Workflow\Enums\CaptureStatus;
 use FlexCMS\Workflow\Enums\StartOutcome;
@@ -58,8 +66,10 @@ final class CorePackagesSmokeTest extends TestCase
         'tenancy',
         'panels',
         'operations',
+        'outbox',
         'tools',
         'testing',
+        'wire',
     ];
 
     /** @var list<string> */
@@ -133,8 +143,17 @@ final class CorePackagesSmokeTest extends TestCase
         self::assertTrue(class_exists(JcsCanonicalizer::class));
         self::assertTrue(class_exists(TenantSqlTransaction::class));
         self::assertTrue(class_exists(GuardedPostgresProvisioner::class));
+        self::assertTrue(class_exists(WireCommandStore::class));
+        self::assertTrue(class_exists(WireClient::class));
+        self::assertTrue(class_exists(ClassicOutboxDriver::class));
+        self::assertTrue(class_exists(ClassicOutboxDispatcher::class));
+        self::assertTrue(class_exists(OutboxWriter::class));
+        self::assertTrue(class_exists(PartitionedPgOutboxDriver::class));
+        self::assertTrue(class_exists(IntentWorker::class));
+        self::assertTrue(class_exists(FencedConsumer::class));
 
         $root = dirname(__DIR__, 3);
+        self::assertFileDoesNotExist($root.'/core/wire/src/Server/PgServerVersion.php');
         self::assertFileDoesNotExist($root.'/core/testing/src/Verticals/VerticalComplianceSuite.php');
         self::assertFileDoesNotExist($root.'/core/testing/src/LaravelDestructiveGuard.php');
         self::assertFileDoesNotExist($root.'/core/testing/src/PostgresAdmin.php');
