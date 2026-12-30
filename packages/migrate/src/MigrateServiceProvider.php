@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlexCMS\Migrate;
 
+use FlexCMS\Migrate\Console\BundleExportCommand;
+use FlexCMS\Migrate\Console\BundleImportCommand;
 use FlexCMS\Migrate\Contracts\CatalogProductSink;
 use FlexCMS\Migrate\Importers\BitrixImporter;
 use FlexCMS\Migrate\Importers\CommerceMl1cImporter;
@@ -30,5 +32,15 @@ final class MigrateServiceProvider extends ServiceProvider
             jobs: $app->make(MigrationJobRepository::class),
             sink: $app->bound(CatalogProductSink::class) ? $app->make(CatalogProductSink::class) : null,
         ));
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                BundleExportCommand::class,
+                BundleImportCommand::class,
+            ]);
+        }
     }
 }

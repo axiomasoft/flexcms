@@ -70,8 +70,11 @@ parameters:
         - core/search/src/Data/ScopedSearchDocument.php
         - core/search-meilisearch/src/Security/TenantTokenSigner.php
         - core/tools/src/Attributes
+        - core/tools/src/Contracts/McpPromptProvider.php
+        - core/tools/src/Contracts/McpResourceProvider.php
         - core/tools/src/Exceptions/AiActionForbiddenException.php
         - core/tools/src/Internal/AiAgentPolicyGuard.php
+        - core/tools/src/Mcp/McpServer.php
         - core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php
         - core/tools/src/Mcp/Laravel/McpToolEndpoint.php
         - core/webhooks/src/Internal/WebhookCircuitBreaker.php

@@ -21,6 +21,8 @@ use CoreX\Operations\Invocation\Laravel\OperationContextResolver;
 use CoreX\Operations\Validation\Laravel\JsonCanonical;
 use CoreX\Operations\Validation\Laravel\JsonObjectFactory;
 use CoreX\Tools\Attributes\McpExposure;
+use CoreX\Tools\Contracts\McpPromptProvider;
+use CoreX\Tools\Contracts\McpResourceProvider;
 use CoreX\Tools\Contracts\ToolCatalogue;
 use CoreX\Tools\Contracts\ToolInvoker;
 use CoreX\Tools\Data\ToolCall;
@@ -47,6 +49,10 @@ final readonly class McpToolEndpoint
 {
     private const string PROTOCOL = '2025-11-25';
 
+    /**
+     * @param  list<McpResourceProvider>  $resourceProviders
+     * @param  list<McpPromptProvider>  $promptProviders
+     */
     public function __construct(
         private OperationContextResolver $contexts,
         private ToolCatalogue $catalogue,
@@ -60,6 +66,8 @@ final readonly class McpToolEndpoint
         private ProblemProjection $projection,
         private AiAgentPolicyGuard $aiGuard = new AiAgentPolicyGuard,
         private ?Connection $auditConnection = null,
+        private array $resourceProviders = [],
+        private array $promptProviders = [],
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -105,11 +113,19 @@ final readonly class McpToolEndpoint
             return match ($method) {
                 'initialize' => $this->result(id: $id, result: [
                     'protocolVersion' => self::PROTOCOL,
-                    'capabilities' => ['tools' => (object) []],
+                    'capabilities' => [
+                        'tools' => (object) [],
+                        'resources' => (object) [],
+                        'prompts' => (object) [],
+                    ],
                     'serverInfo' => ['name' => 'CoreX Tools', 'version' => '2.0.0'],
                 ]),
                 'tools/list' => $this->result(id: $id, result: ['tools' => $this->tools($context)]),
                 'tools/call' => $this->call(context: $context, id: $id, params: (array) $params),
+                'resources/list' => $this->result(id: $id, result: ['resources' => $this->resources()]),
+                'resources/read' => $this->readResource(id: $id, params: (array) $params),
+                'prompts/list' => $this->result(id: $id, result: ['prompts' => $this->prompts()]),
+                'prompts/get' => $this->getPrompt(id: $id, params: (array) $params),
                 default => $this->error(id: $id, code: -32601, message: 'Method not found.'),
             };
         } catch (AiActionForbiddenException $forbidden) {
@@ -300,6 +316,76 @@ final readonly class McpToolEndpoint
             || ($operation instanceof Operation && $operation->executionSupported
                 && $this->clients->allows(operation: $operation, context: $context)
                 && $this->actions->allows(operation: $operation, context: $context));
+    }
+
+    /** @return list<array{uri: string, name: string, description: string, mimeType: string}> */
+    private function resources(): array
+    {
+        $items = [];
+        foreach ($this->resourceProviders as $provider) {
+            foreach ($provider->listResources() as $resource) {
+                $items[$resource['uri']] = $resource;
+            }
+        }
+        ksort($items, SORT_STRING);
+
+        return array_values($items);
+    }
+
+    /** @param array<array-key, mixed> $params */
+    private function readResource(int|string $id, array $params): JsonResponse
+    {
+        $uri = $params['uri'] ?? null;
+        if (! is_string($uri) || trim($uri) === '') {
+            return $this->error(id: $id, code: -32602, message: 'Resource URI is required.');
+        }
+        foreach ($this->resourceProviders as $provider) {
+            $content = $provider->readResource($uri);
+            if ($content !== null) {
+                return $this->result(id: $id, result: ['contents' => [$content]]);
+            }
+        }
+
+        return $this->error(id: $id, code: -32002, message: "Resource not found: '{$uri}'.");
+    }
+
+    /** @return list<array{name: string, description: string, arguments: list<array{name: string, description: string, required: bool}>}> */
+    private function prompts(): array
+    {
+        $items = [];
+        foreach ($this->promptProviders as $provider) {
+            foreach ($provider->listPrompts() as $prompt) {
+                $items[$prompt['name']] = $prompt;
+            }
+        }
+        ksort($items, SORT_STRING);
+
+        return array_values($items);
+    }
+
+    /** @param array<array-key, mixed> $params */
+    private function getPrompt(int|string $id, array $params): JsonResponse
+    {
+        $name = $params['name'] ?? null;
+        $rawArgs = $params['arguments'] ?? (object) [];
+        if (! is_string($name) || trim($name) === '' || ! $rawArgs instanceof stdClass) {
+            return $this->error(id: $id, code: -32602, message: 'Prompt name is required.');
+        }
+        /** @var array<string, string> $arguments */
+        $arguments = [];
+        foreach ((array) $rawArgs as $k => $v) {
+            if (is_scalar($v)) {
+                $arguments[(string) $k] = (string) $v;
+            }
+        }
+        foreach ($this->promptProviders as $provider) {
+            $prompt = $provider->getPrompt($name, $arguments);
+            if ($prompt !== null) {
+                return $this->result(id: $id, result: $prompt);
+            }
+        }
+
+        return $this->error(id: $id, code: -32602, message: "Prompt not found: '{$name}'.");
     }
 
     /** @param array<string,mixed> $result */

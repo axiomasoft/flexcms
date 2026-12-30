@@ -29,7 +29,9 @@ return $config
         __DIR__.'/core/panels/src',
         __DIR__.'/core/schema/src',
         __DIR__.'/core/tools/src/Attributes',
+        __DIR__.'/core/tools/src/Contracts',
         __DIR__.'/core/tools/src/Internal/AiAgentPolicyGuard.php',
+        __DIR__.'/core/tools/src/Mcp/McpServer.php',
         __DIR__.'/core/tools/src/Mcp/Laravel/ElicitationUrlIssuer.php',
         __DIR__.'/core/webhooks/src/Internal/WebhookCircuitBreaker.php',
         __DIR__.'/core/workflow/src/Approvals',
@@ -114,12 +116,11 @@ return $config
         'flexstore/store-subscriptions',
         'tenant/laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
-    // Newly absorbed Tier-1 packages verified by tests/ before P04-P09 host wiring.
+    // Core packages awaiting host wiring.
     ->ignoreErrorsOnPackages([
         'corex/import-export',
         'corex/scheduler',
         'corex/search',
-        'corex/workflow',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([

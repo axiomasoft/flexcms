@@ -61,12 +61,45 @@ final readonly class SiteBundleImporter
         private CascadeSettingsStore $settings,
     ) {}
 
+    /**
+     * Read-only archive integrity check verifying `manifest.json`, all 8 section SHA-256 digests,
+     * and all media blob SHA-256 digests without mutating the database.
+     *
+     * @return array{manifest: BundleManifestV2, sectionCounts: array<string, int>, blobCount: int}
+     */
+    public function verifyArchive(string $archivePath): array
+    {
+        [$manifest, $sections, $blobs] = $this->readAndVerifyArchive($archivePath);
+
+        $sectionCounts = [];
+        foreach (BundleManifestV2::SECTIONS as $section) {
+            $value = $sections[$section] ?? [];
+            $sectionCounts[$section] = is_array($value) ? count($value) : 0;
+        }
+
+        return [
+            'manifest' => $manifest,
+            'sectionCounts' => $sectionCounts,
+            'blobCount' => count($blobs),
+        ];
+    }
+
     public function importFromArchive(
         ExecutionContext $ctx,
         Principal $actor,
         string $archivePath,
         ?string $jobId = null,
     ): SiteBundleImportReport {
+        [$manifest, $sections, $blobs] = $this->readAndVerifyArchive($archivePath);
+
+        return $this->import($ctx, $actor, $manifest, $sections, $blobs, $jobId, rawVerified: true);
+    }
+
+    /**
+     * @return array{0: BundleManifestV2, 1: array<string, mixed>, 2: array<string, string>}
+     */
+    private function readAndVerifyArchive(string $archivePath): array
+    {
         if (! is_file($archivePath)) {
             throw new MigrateException('archive_missing', 404, "SiteBundle archive not found: '{$archivePath}'.");
         }
@@ -100,7 +133,8 @@ final readonly class SiteBundleImporter
             }
 
             $blobs = [];
-            $mediaFiles = is_array($sections['media']['files'] ?? null) ? $sections['media']['files'] : [];
+            $mediaSection = is_array($sections['media'] ?? null) ? $sections['media'] : [];
+            $mediaFiles = is_array($mediaSection['files'] ?? null) ? $mediaSection['files'] : [];
             foreach ($mediaFiles as $fileMeta) {
                 if (! is_array($fileMeta) || ! is_string($fileMeta['fileId'] ?? null)) {
                     continue;
@@ -110,13 +144,18 @@ final readonly class SiteBundleImporter
                 if (! is_string($blobBytes)) {
                     throw new MigrateException('blob_missing', 422, "Archive is missing media blob for '{$oldFileId}'.");
                 }
+                $expectedSha = is_string($fileMeta['sha256'] ?? null) ? $fileMeta['sha256'] : '';
+                $actualSha = hash('sha256', $blobBytes);
+                if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
+                    throw new MigrateException('blob_digest_mismatch', 422, "SHA-256 mismatch for media blob '{$oldFileId}'.");
+                }
                 $blobs[$oldFileId] = $blobBytes;
             }
         } finally {
             $zip->close();
         }
 
-        return $this->import($ctx, $actor, $manifest, $sections, $blobs, $jobId, rawVerified: true);
+        return [$manifest, $sections, $blobs];
     }
 
     /**

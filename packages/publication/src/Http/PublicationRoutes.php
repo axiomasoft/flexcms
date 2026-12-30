@@ -43,6 +43,9 @@ final readonly class PublicationRoutes
         $router->get('api/v1/site', [self::class, 'apiV1SiteEndpoint'])->name('publication.api.site');
         $router->get('api/v1/pages', [self::class, 'apiV1PagesEndpoint'])->name('publication.api.pages');
         $router->get('api/v1/redirects', [self::class, 'apiV1RedirectsEndpoint'])->name('publication.api.redirects');
+        $router->post('mcp/v1', McpHttpController::class)->name('publication.mcp.v1');
+        $router->get('admin/approvals/{batchId}', [ApprovalBatchController::class, 'show'])->name('publication.approvals.show');
+        $router->post('admin/approvals/{batchId}/decide', [ApprovalBatchController::class, 'decide'])->name('publication.approvals.decide');
         $router->fallback(PublicPageController::class)->name('publication.public.page');
     }
 

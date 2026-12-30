@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use CoreX\Panels\Http\Middleware\EnterPackmanPanel;
 use CoreX\Panels\Http\Middleware\UsePanelSessionCookie;
-use FlexCMS\Content\Console\SiteExportCommand;
-use FlexCMS\Content\Console\SiteImportCommand;
 use FlexCMS\Site\Http\TrustHostsMiddleware;
 use FlexCMS\System\Release\WriteBarrierMiddleware;
 use Illuminate\Foundation\Application;
@@ -18,7 +16,6 @@ $providers = require __DIR__.'/providers.php';
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withProviders($providers)
-    ->withCommands([SiteExportCommand::class, SiteImportCommand::class])
     ->withRouting()
     ->withMiddleware(static function (Middleware $middleware): void {
         $middleware->alias([
