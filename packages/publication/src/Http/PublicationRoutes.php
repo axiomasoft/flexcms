@@ -10,6 +10,7 @@ use FlexCMS\Publication\Data\Manifest;
 use FlexCMS\Publication\Http\V1\ReadPage;
 use FlexCMS\Publication\Redirects\RedirectManager;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Publication\Search\PublishedPageSearchService;
 use FlexCMS\Publication\Seo\RobotsGenerator;
 use FlexCMS\Publication\Seo\SitemapGenerator;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,7 @@ final readonly class PublicationRoutes
         private SitemapGenerator $sitemap,
         private RobotsGenerator $robots,
         private RedirectManager $redirects,
+        private ?PublishedPageSearchService $search = null,
     ) {}
 
     public static function registerLazy(Router $router): void
@@ -43,6 +45,7 @@ final readonly class PublicationRoutes
         $router->get('api/v1/site', [self::class, 'apiV1SiteEndpoint'])->name('publication.api.site');
         $router->get('api/v1/pages', [self::class, 'apiV1PagesEndpoint'])->name('publication.api.pages');
         $router->get('api/v1/redirects', [self::class, 'apiV1RedirectsEndpoint'])->name('publication.api.redirects');
+        $router->get('api/v1/search', [self::class, 'apiV1SearchEndpoint'])->name('publication.api.search');
         $router->post('mcp/v1', McpHttpController::class)->name('publication.mcp.v1');
         $router->get('admin/approvals/{batchId}', [ApprovalBatchController::class, 'show'])->name('publication.approvals.show');
         $router->post('admin/approvals/{batchId}/decide', [ApprovalBatchController::class, 'decide'])->name('publication.approvals.decide');
@@ -135,5 +138,29 @@ final readonly class PublicationRoutes
         }
 
         return new JsonResponse(['items' => $this->redirects->all($ctx)], 200, self::SECURITY_HEADERS);
+    }
+
+    public function apiV1SearchEndpoint(Request $request): JsonResponse
+    {
+        $ctx = $request->attributes->get(ExecutionContext::class);
+        if (! $ctx instanceof ExecutionContext || ! $this->search instanceof PublishedPageSearchService) {
+            return new JsonResponse(['code' => 'not_found'], 404, self::SECURITY_HEADERS);
+        }
+
+        $q = $request->query('q');
+        $query = is_string($q) ? trim($q) : '';
+        $loc = $request->query('locale');
+        $locale = is_string($loc) && trim($loc) !== '' ? trim($loc) : $ctx->locale;
+        $rawLimit = $request->query('limit');
+        $limit = is_numeric($rawLimit) ? max(1, min(100, (int) $rawLimit)) : 20;
+
+        $hits = $query === '' ? [] : $this->search->search($ctx, $query, $locale, $limit);
+
+        return new JsonResponse([
+            'query' => $query,
+            'locale' => $locale,
+            'count' => count($hits),
+            'items' => $hits,
+        ], 200, self::SECURITY_HEADERS);
     }
 }

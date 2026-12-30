@@ -15,10 +15,12 @@ use FlexCMS\Publication\Contracts\PublicBlockPresenter;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
 use FlexCMS\Publication\Data\PageRequest;
 use FlexCMS\Publication\Data\PageView;
+use FlexCMS\Publication\Enums\CacheEnvelope;
 use FlexCMS\Publication\Internal\CanonicalJson;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\ScopeContext;
+use FlexCMS\Publication\Seo\SeoGraphBuilder;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\RenderMode;
@@ -124,33 +126,58 @@ final class ReadPublishedPage
     }
 
     /**
-     * Checks whether a rendered PageView is safe for shared public HTTP caching.
-     * Fails closed to false whenever any dynamic, commerce, form/CSRF, fallback,
-     * unavailable, or revocable-media block is present.
+     * Classifies a rendered PageView into the 3-tier CacheEnvelope:
+     * - `ReleaseSnapshot`: strictly static immutable release page (safe for shared public cache + ETag).
+     * - `LiveTagged`: data-driven catalog/list blocks without CSRF, revocable media, or closed fields.
+     * - `Interactive`: forms/CSRF, cart/checkout, chat, revocable media, closed fields, fallback/error.
      */
-    public static function isPubliclyCacheable(PageView $view, string $fragmentsHtml): bool
+    public static function classifyCacheEnvelope(PageView $view, string $fragmentsHtml): CacheEnvelope
     {
         if ($view->status !== 200 || $view->generation === null || ($view->owner !== null && $view->owner !== 'cms.content')) {
-            return false;
+            return CacheEnvelope::Interactive;
         }
 
         if ($view->closedFields !== []) {
-            return false;
+            return CacheEnvelope::Interactive;
         }
+
+        if (
+            str_contains($fragmentsHtml, 'name="_token"')
+            || str_contains($fragmentsHtml, 'csrf-token')
+            || str_contains($fragmentsHtml, 'data-csrf')
+        ) {
+            return CacheEnvelope::Interactive;
+        }
+
+        $hasLiveTaggedBlock = false;
 
         foreach ($view->blocks as $block) {
             $status = (string) ($block['status'] ?? 'ok');
             if ($status !== 'ok' || ($block['fallbackActive'] ?? false) === true) {
-                return false;
+                return CacheEnvelope::Interactive;
             }
-            if (($block['dynamic'] ?? false) === true || ($block['revocable'] ?? false) === true || ($block['cacheable'] ?? true) === false) {
-                return false;
+            if (($block['revocable'] ?? false) === true || ($block['cacheable'] ?? true) === false) {
+                return CacheEnvelope::Interactive;
             }
 
             $type = strtolower((string) ($block['type'] ?? ''));
+            if (
+                str_starts_with($type, 'forms.')
+                || str_starts_with($type, 'cart.')
+                || str_starts_with($type, 'checkout.')
+                || str_starts_with($type, 'chat.')
+            ) {
+                return CacheEnvelope::Interactive;
+            }
+
+            if (($block['dynamic'] ?? false) === true) {
+                $hasLiveTaggedBlock = true;
+            }
+
             foreach (self::DYNAMIC_BLOCK_PREFIXES as $prefix) {
                 if (str_starts_with($type, $prefix)) {
-                    return false;
+                    $hasLiveTaggedBlock = true;
+                    break;
                 }
             }
 
@@ -158,22 +185,28 @@ final class ReadPublishedPage
             if (is_array($data['items'] ?? null) && $data['items'] !== [] && $type !== '') {
                 foreach ($data['items'] as $item) {
                     if (is_array($item) && (isset($item['price']) || isset($item['sku']) || isset($item['status']))) {
-                        return false;
+                        $hasLiveTaggedBlock = true;
+                        break;
                     }
                 }
             }
         }
 
-        if (
-            str_contains($fragmentsHtml, 'name="_token"')
-            || str_contains($fragmentsHtml, 'csrf-token')
-            || str_contains($fragmentsHtml, 'data-dynamic')
-            || str_contains($fragmentsHtml, 'data-csrf')
-        ) {
-            return false;
+        if (str_contains($fragmentsHtml, 'data-dynamic')) {
+            $hasLiveTaggedBlock = true;
         }
 
-        return true;
+        return $hasLiveTaggedBlock ? CacheEnvelope::LiveTagged : CacheEnvelope::ReleaseSnapshot;
+    }
+
+    /**
+     * Checks whether a rendered PageView is safe for shared public HTTP caching.
+     * Fails closed to false whenever any dynamic, commerce, form/CSRF, fallback,
+     * unavailable, or revocable-media block is present.
+     */
+    public static function isPubliclyCacheable(PageView $view, string $fragmentsHtml): bool
+    {
+        return self::classifyCacheEnvelope($view, $fragmentsHtml) === CacheEnvelope::ReleaseSnapshot;
     }
 
     /**
@@ -320,7 +353,8 @@ final class ReadPublishedPage
         );
 
         $etag = self::computeEtag($view, $fullHtml);
-        $cacheable = self::isPubliclyCacheable($view, $rendered->html);
+        $envelope = self::classifyCacheEnvelope($view, $rendered->html);
+        $cacheable = $envelope->allowsSharedCache();
         $headers = $view->headers + [
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
@@ -341,6 +375,7 @@ final class ReadPublishedPage
             'headers' => $headers,
             'etag' => $cacheable ? $etag : null,
             'cacheable' => $cacheable,
+            'cacheEnvelope' => $envelope->value,
             'generation' => $view->generation,
             'generationLabel' => $view->generationLabel,
             'manifestHash' => $view->manifestHash,
@@ -441,6 +476,17 @@ final class ReadPublishedPage
             if (is_string($encoded)) {
                 $jsonLd = $encoded;
             }
+        } elseif ($indexable && $canonical !== '') {
+            $graphBuilder = new SeoGraphBuilder;
+            $jsonLd = $graphBuilder->encode($graphBuilder->build(
+                canonicalUrl: $canonical,
+                locale: $locale,
+                title: $title,
+                description: $description,
+                seo: $seo,
+                blocks: $blocks,
+                globals: $globals,
+            ));
         }
 
         $hreflangs = is_array($seo['hreflangs'] ?? null) ? $seo['hreflangs'] : [];

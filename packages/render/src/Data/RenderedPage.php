@@ -13,6 +13,7 @@ final readonly class RenderedPage
 {
     /**
      * @param  list<array<string, mixed>>  $trace
+     * @param  list<array{instanceId: string, blockKey: string, slot: string, layer: string, variant: string, fields: list<string>}>  $sourceMap
      */
     public function __construct(
         public string $siteId,
@@ -24,5 +25,6 @@ final readonly class RenderedPage
         public ?SelectedViews $selectedViews,
         public array $trace,
         public int $catalogScans = 0,
+        public array $sourceMap = [],
     ) {}
 }

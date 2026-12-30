@@ -11,6 +11,7 @@ use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\Data\PagePresentation;
 use FlexCMS\Render\Data\RenderedPage;
 use FlexCMS\Render\Data\SelectedViews;
+use FlexCMS\Render\Data\SourceMapCollector;
 use FlexCMS\Render\Data\ThemeSelection;
 use FlexCMS\Render\Internal\PathGuard;
 use FlexCMS\Render\Internal\TemplateGuard;
@@ -53,6 +54,7 @@ final class RenderPage
         $fragments = [];
         $selectedEntries = [];
         $trace = [];
+        $sourceMap = [];
 
         foreach ($presentation->blocks as $block) {
             $renderedBlock = $this->renderBlock(
@@ -67,6 +69,11 @@ final class RenderPage
             $selectedEntries[] = $renderedBlock['selected'];
             if ($mode === RenderMode::Preview) {
                 $trace[] = $renderedBlock['trace'];
+                $sourceMap[] = SourceMapCollector::entry(
+                    $block,
+                    $renderedBlock['selected']['layer'],
+                    $renderedBlock['selected']['variant'],
+                );
             }
         }
 
@@ -94,6 +101,7 @@ final class RenderPage
             selectedViews: $mode === RenderMode::Preview ? $selectedViews : null,
             trace: $trace,
             catalogScans: $catalogScans,
+            sourceMap: $sourceMap,
         );
     }
 
@@ -155,7 +163,14 @@ final class RenderPage
             throw new DomainException("compiled_view_mismatch:{$compiledKey}");
         }
 
-        $html = trim($engine->get($compiledPath, ['view' => $block->viewData, '__env' => $viewFactory]));
+        $html = SourceMapCollector::annotateHtml(
+            html: trim($engine->get($compiledPath, ['view' => $block->viewData, '__env' => $viewFactory])),
+            mode: $mode,
+            blockKey: $block->blockKey,
+            instanceId: $block->instanceId,
+            layer: $resolved['layer'],
+            variant: $resolved['variant'],
+        );
 
         return [
             'html' => $html,

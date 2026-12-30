@@ -10,6 +10,8 @@ use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
 use CoreX\Operations\Invocation\LocalOperationExecutor;
 use CoreX\Panels\Registry\PanelContributionRegistry;
+use CoreX\Scheduling\Contracts\WakeupScheduler;
+use CoreX\Scheduling\Data\WakeupHandlerDefinition;
 use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
 use CoreX\Workflow\Approvals\ApprovalBatchRepository;
 use FlexCMS\Content\Blueprints\BlueprintRegistry;
@@ -41,6 +43,7 @@ use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
+use FlexCMS\Publication\Contracts\SitemapUrlContributor;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationReleased;
 use FlexCMS\Publication\Events\WarmPublishedPage;
@@ -72,6 +75,11 @@ use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Queries\ResolvePage;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Publication\Scheduling\ScheduledReleaseHandler;
+use FlexCMS\Publication\Scheduling\ScheduledReleasePlanner;
+use FlexCMS\Publication\Search\PublishedPageSearchProjector;
+use FlexCMS\Publication\Search\PublishedPageSearchService;
+use FlexCMS\Publication\Seo\SeoGraphBuilder;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
@@ -106,7 +114,16 @@ final class PublicationServiceProvider extends ServiceProvider
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(Redirects\RedirectRepository::class);
         $this->app->singleton(Redirects\RedirectManager::class);
-        $this->app->bind(Seo\SitemapGenerator::class);
+        $this->app->singleton(SeoGraphBuilder::class);
+        $this->app->bind(Seo\SitemapGenerator::class, static function (Application $app): Seo\SitemapGenerator {
+            /** @var iterable<SitemapUrlContributor> $contributors */
+            $contributors = $app->tagged(SitemapUrlContributor::class);
+
+            return new Seo\SitemapGenerator(
+                releases: $app->make(ReleaseRepository::class),
+                contributors: $contributors,
+            );
+        });
         $this->app->bind(Seo\RobotsGenerator::class);
         $this->app->singleton(PersistentReleaseStore::class, static function (Application $app): PersistentReleaseStore {
             $cacheRepo = null;
@@ -290,6 +307,7 @@ final class PublicationServiceProvider extends ServiceProvider
             sitemap: $app->make(Seo\SitemapGenerator::class),
             robots: $app->make(Seo\RobotsGenerator::class),
             redirects: $app->make(Redirects\RedirectManager::class),
+            search: $app->make(PublishedPageSearchService::class),
         ));
         $this->app->bind(PublicationManager::class, static fn (Application $app): PublicationManager => new PublicationManager(
             releases: $app->make(ReleaseRepository::class),
@@ -298,6 +316,39 @@ final class PublicationServiceProvider extends ServiceProvider
             resolvePage: $app->make(ResolvePage::class),
             reader: $app->make(ReadPublishedPage::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+        ));
+
+        $this->app->bind(PublishedPageSearchProjector::class, static fn (Application $app): PublishedPageSearchProjector => new PublishedPageSearchProjector(
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+        ));
+        $this->app->bind(PublishedPageSearchService::class, static fn (Application $app): PublishedPageSearchService => new PublishedPageSearchService(
+            projector: $app->make(PublishedPageSearchProjector::class),
+            connection: $app->bound('db') ? $app->make(DatabaseManager::class)->connection() : null,
+        ));
+
+        $this->app->bind(ScheduledReleaseHandler::class, static fn (Application $app): ScheduledReleaseHandler => new ScheduledReleaseHandler(
+            manager: $app->make(PublicationManager::class),
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+        ));
+        $this->app->singleton('flexcms.publication.wakeup.publish', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
+            kind: ScheduledReleaseHandler::KIND_PUBLISH,
+            version: ScheduledReleaseHandler::HANDLER_VERSION,
+            handler: ScheduledReleaseHandler::class,
+        ));
+        $this->app->singleton('flexcms.publication.wakeup.unpublish', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
+            kind: ScheduledReleaseHandler::KIND_UNPUBLISH,
+            version: ScheduledReleaseHandler::HANDLER_VERSION,
+            handler: ScheduledReleaseHandler::class,
+        ));
+        $this->app->tag(
+            ['flexcms.publication.wakeup.publish', 'flexcms.publication.wakeup.unpublish'],
+            WakeupHandlerDefinition::TAG,
+        );
+        $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
+            scheduler: $app->make(WakeupScheduler::class),
         ));
 
         if (class_exists(PanelContributionRegistry::class)) {

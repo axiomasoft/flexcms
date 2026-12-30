@@ -120,7 +120,6 @@ return $config
     ->ignoreErrorsOnPackages([
         'corex/import-export',
         'corex/scheduler',
-        'corex/search',
     ], [ErrorType::PROD_DEPENDENCY_ONLY_IN_DEV])
     // Optional brick/money and Meilisearch SDK classes (suggested via composer.json, absent in offline builds).
     ->ignoreErrorsOnPaths([
