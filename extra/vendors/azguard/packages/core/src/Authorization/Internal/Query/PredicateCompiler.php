@@ -277,9 +277,7 @@ final class PredicateCompiler
         $schemaTable = $schemaModel->getTable();
         $key = $schemaModel->getConnection()->getName().'|'.$schemaTable;
 
-        if (! isset($columns[$key])) {
-            $columns[$key] = PredicateSchemaCache::columnsFor($schemaModel);
-        }
+        $columns[$key] ??= PredicateSchemaCache::columnsFor($schemaModel);
 
         if (! array_key_exists($rawColumn, $columns[$key])) {
             $columns[$key] = PredicateSchemaCache::refreshFor($schemaModel);

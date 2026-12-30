@@ -9,6 +9,7 @@ use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use AzGuard\Sources\Database\DatabaseSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,6 +22,7 @@ final class GrantsListCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:grants:list
         {subject : type:id, or the id when there is one subject model}
         {--panel= : The panel; otherwise the panel resolver decides}
@@ -28,6 +30,7 @@ final class GrantsListCommand extends Command
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'List the stored AzGuard grants of a subject';
 
     public function handle(): int

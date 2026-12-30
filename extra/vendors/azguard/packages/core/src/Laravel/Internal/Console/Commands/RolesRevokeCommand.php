@@ -7,6 +7,7 @@ namespace AzGuard\Laravel\Internal\Console\Commands;
 use AzGuard\Changes\ChangeResult;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -19,6 +20,7 @@ final class RolesRevokeCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:roles:revoke
         {subject : type:id, or the id when there is one subject model}
         {role : Role key, panel:key or code role class}
@@ -28,6 +30,7 @@ final class RolesRevokeCommand extends Command
         {--origin= : The origin of the grants (manual by default)}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Revoke an AzGuard role from a subject';
 
     public function handle(): int

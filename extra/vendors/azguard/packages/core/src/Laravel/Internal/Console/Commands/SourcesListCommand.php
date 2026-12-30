@@ -11,6 +11,7 @@ use AzGuard\Panels\Internal\PanelRegistry;
 use AzGuard\Sources\SourceManager;
 use BackedEnum;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -24,9 +25,11 @@ final class SourcesListCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:sources:list {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'List the named AzGuard sources, their parameters and the panels that use them';
 
     public function handle(SourceManager $sources, AzGuardConfig $config, PanelRegistry $registry): int

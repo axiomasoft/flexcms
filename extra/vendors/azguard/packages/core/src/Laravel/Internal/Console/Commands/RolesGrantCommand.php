@@ -7,6 +7,7 @@ namespace AzGuard\Laravel\Internal\Console\Commands;
 use AzGuard\Changes\ChangeResult;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -18,6 +19,7 @@ final class RolesGrantCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:roles:grant
         {subject : type:id, or the id when there is one subject model}
         {role : Role key, panel:key or code role class}
@@ -29,6 +31,7 @@ final class RolesGrantCommand extends Command
         {--origin= : The origin of the grant (manual by default)}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Grant an AzGuard role to a subject';
 
     public function handle(): int

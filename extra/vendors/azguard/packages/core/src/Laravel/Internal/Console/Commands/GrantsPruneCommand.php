@@ -14,6 +14,7 @@ use AzGuard\Panels\Panel;
 use AzGuard\Sources\Database\DatabaseSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -28,6 +29,7 @@ final class GrantsPruneCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:grants:prune
         {--panel= : Only this panel}
         {--tenant= : type:id, only this tenant of the panel}
@@ -35,6 +37,7 @@ final class GrantsPruneCommand extends Command
         {--dry-run : Count the expired grants without removing them}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Remove expired AzGuard grants';
 
     public function handle(ChangePipeline $pipeline, PanelRegistry $registry): int

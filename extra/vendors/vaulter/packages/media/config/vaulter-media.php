@@ -29,6 +29,10 @@ return [
     'content_store' => Sha256ContentStore::class,
     'storage_driver' => FlysystemStorageDriver::class,
     'blob_store' => BlobStore::class,
+    // Optional upload content scanner implementing Vaulter\Media\Contracts\Cas\ContentScanner.
+    'scan' => [
+        'scanner' => null,
+    ],
     // Model attachment collections: owner deletion cascade, strict slot checks, optional upload scanning.
     'attachments' => [
         'delete_with_owner' => true,

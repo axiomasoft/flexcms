@@ -8,6 +8,7 @@ use AzGuard\Changes\ChangeResult;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use AzGuard\Panels\Internal\PanelResolver;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -20,6 +21,7 @@ final class PermissionsDeleteCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:permissions:delete
         {name : Name of the permission, or panel:name}
         {--panel= : The panel; otherwise the panel resolver decides}
@@ -27,6 +29,7 @@ final class PermissionsDeleteCommand extends Command
         {--force : Delete in production}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Delete a dynamic AzGuard permission and its grants';
 
     public function handle(PanelResolver $resolver): int

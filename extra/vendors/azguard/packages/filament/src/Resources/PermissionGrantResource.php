@@ -8,6 +8,7 @@ use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use AzGuard\Filament\Resources\PermissionGrantResource\Pages\ListPermissionGrants;
 use Filament\Resources\Resource;
+use Override;
 use Packman\Attributes\Api;
 use UnitEnum;
 
@@ -26,16 +27,22 @@ final class PermissionGrantResource extends Resource
 {
     use AuthorizesResource;
 
+    #[Override]
     protected static ?string $slug = 'azguard-permission-grants';
 
+    #[Override]
     protected static ?string $modelLabel = 'permission grant';
 
+    #[Override]
     protected static ?string $pluralModelLabel = 'permission grants';
 
+    #[Override]
     protected static string|UnitEnum|null $navigationGroup = 'AzGuard';
 
+    #[Override]
     protected static bool $isGloballySearchable = false;
 
+    #[Override]
     protected static bool $isScopedToTenant = false;
 
     public static function getNavigationGroup(): string|UnitEnum|null

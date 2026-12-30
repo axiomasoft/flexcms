@@ -9,6 +9,7 @@ use AzGuard\Kernel\Decision\StateToken;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use AzGuard\Panels\Internal\PanelResolver;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -22,11 +23,13 @@ final class StateResetCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:state:reset
         {panel : The panel}
         {--force : Reset in production}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Start a new AzGuard state of a panel after a manual change or a restore';
 
     public function handle(ChangePipeline $pipeline, PanelResolver $resolver): int

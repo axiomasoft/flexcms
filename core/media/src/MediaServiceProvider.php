@@ -103,14 +103,14 @@ final class MediaServiceProvider extends ServiceProvider
         $raw = $config->get('corex-media.scanner', []);
         $scannerConfig = is_array($raw) ? $raw : [];
 
-        if ($config->get('vaulter-drive.scan.scanner') === null) {
+        if ($config->get('vaulter-media.scan.scanner') === null) {
             $driver = is_string($scannerConfig['driver'] ?? null) ? $scannerConfig['driver'] : 'clamav';
             $scannerClass = match (true) {
                 $driver === 'clamav' => ClamAvContentScanner::class,
                 class_exists($driver) && is_a($driver, ContentScanner::class, true) => $driver,
                 default => ClamAvContentScanner::class,
             };
-            $config->set('vaulter-drive.scan.scanner', $scannerClass);
+            $config->set('vaulter-media.scan.scanner', $scannerClass);
         }
 
         $this->app->singleton(ClamAvContentScanner::class, static function (Application $app): ClamAvContentScanner {

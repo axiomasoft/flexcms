@@ -11,6 +11,7 @@ use AzGuard\Laravel\Console\CommandSupport;
 use AzGuard\Laravel\Console\InvalidCommandInput;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -23,6 +24,7 @@ final class DoctorCommand extends Command
     use CommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:doctor
         {--panel=* : Check only these panels (and the storages they use)}
         {--storage=* : Check only these storages (and the panels that use them)}
@@ -30,6 +32,7 @@ final class DoctorCommand extends Command
         {--json : Print the findings as JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Check the AzGuard configuration, panels, storages, sources and plugins';
 
     public function handle(Doctor $doctor, Application $app): int

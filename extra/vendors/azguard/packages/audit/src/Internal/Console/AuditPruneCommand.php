@@ -15,6 +15,7 @@ use AzGuard\Laravel\Console\InvalidCommandInput;
 use AzGuard\Panels\Panel;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -29,6 +30,7 @@ final class AuditPruneCommand extends Command
     use CommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:audit:prune
         {--panel= : Only this panel}
         {--tenant= : type:id, only this tenant of the panel}
@@ -36,6 +38,7 @@ final class AuditPruneCommand extends Command
         {--force : Delete in production}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Delete AzGuard audit journal rows older than the retention';
 
     public function handle(PanelRegistry $registry, AzGuard $azguard): int

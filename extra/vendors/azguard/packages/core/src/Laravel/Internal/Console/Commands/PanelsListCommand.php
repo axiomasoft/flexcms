@@ -7,6 +7,7 @@ namespace AzGuard\Laravel\Internal\Console\Commands;
 use AzGuard\Diagnostics\PanelOverview;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,6 +22,7 @@ final class PanelsListCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:panels:list
         {--settings : Show the effective settings and where each value came from}
         {--sources : Show the sources of each panel, what each contributes, and the plugins}
@@ -28,6 +30,7 @@ final class PanelsListCommand extends Command
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'List the AzGuard panels with their settings, sources and schema';
 
     public function handle(PanelOverview $overview): int

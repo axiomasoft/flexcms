@@ -4156,6 +4156,16 @@
                     "return": "bool",
                     "doc": []
                 },
+                "schemaScope": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [],
+                    "return": "Packman\\Schema\\Enums\\SchemaScope",
+                    "doc": []
+                },
                 "source": {
                     "visibility": "public",
                     "static": false,
@@ -21473,6 +21483,26 @@
             "uses": [],
             "doc": [],
             "methods": {
+                "__construct": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [
+                        {
+                            "name": "config",
+                            "type": "?Illuminate\\Contracts\\Config\\Repository",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true,
+                            "default": "null",
+                            "flags": 4
+                        }
+                    ],
+                    "return": null,
+                    "doc": []
+                },
                 "sets": {
                     "visibility": "public",
                     "static": false,

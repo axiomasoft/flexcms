@@ -11,6 +11,7 @@ use Packman\Attributes\Api;
 use Packman\Attributes\Internal;
 use Packman\Config\Contracts\OptionsFactory;
 use Packman\Config\Data\SecretRef;
+use Packman\Schema\Enums\SchemaScope;
 use ReflectionClass;
 
 /**
@@ -74,6 +75,7 @@ final readonly class AzGuardOptions implements OptionsFactory
         private int $maxMemoEntries,
         private int $maxStateEntries,
         private ?string $cacheSaltProvider,
+        private SchemaScope $schemaScope = SchemaScope::Central,
     ) {}
 
     /** @param array<array-key, mixed> $config */
@@ -135,6 +137,7 @@ final readonly class AzGuardOptions implements OptionsFactory
         int $maxMemoEntries,
         int $maxStateEntries,
         ?string $cacheSaltProvider,
+        SchemaScope $schemaScope = SchemaScope::Central,
     ): self {
         return new self(
             panelProviders: $panelProviders,
@@ -160,6 +163,7 @@ final readonly class AzGuardOptions implements OptionsFactory
             maxMemoEntries: $maxMemoEntries,
             maxStateEntries: $maxStateEntries,
             cacheSaltProvider: $cacheSaltProvider,
+            schemaScope: $schemaScope,
         );
     }
 
@@ -253,6 +257,11 @@ final readonly class AzGuardOptions implements OptionsFactory
     public function hostKeys(): string
     {
         return $this->hostKeys;
+    }
+
+    public function schemaScope(): SchemaScope
+    {
+        return $this->schemaScope;
     }
 
     /** @return list<string> */

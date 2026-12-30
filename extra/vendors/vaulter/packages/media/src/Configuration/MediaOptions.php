@@ -15,6 +15,7 @@ use Vaulter\Media\Cas\BlobStore as DefaultBlobStore;
 use Vaulter\Media\Cas\FlysystemStorageDriver;
 use Vaulter\Media\Cas\Sha256ContentStore;
 use Vaulter\Media\Contracts\Cas\BlobStore;
+use Vaulter\Media\Contracts\Cas\ContentScanner;
 use Vaulter\Media\Contracts\Cas\ContentStore;
 use Vaulter\Media\Contracts\Cas\StorageDriver;
 use Vaulter\Media\Models\Cas\Blob;
@@ -26,10 +27,11 @@ use Vaulter\Media\Models\Cas\Blob;
 final readonly class MediaOptions implements OptionsFactory
 {
     /**
-     * @param class-string<ContentStore>  $contentStore
-     * @param class-string<StorageDriver> $storageDriver
-     * @param class-string<BlobStore>     $blobStore
-     * @param class-string<Blob>          $blobModel
+     * @param class-string<ContentStore>        $contentStore
+     * @param class-string<StorageDriver>       $storageDriver
+     * @param class-string<BlobStore>           $blobStore
+     * @param class-string<Blob>                $blobModel
+     * @param class-string<ContentScanner>|null $scanScanner
      */
     #[Internal]
     public function __construct(
@@ -50,6 +52,7 @@ final readonly class MediaOptions implements OptionsFactory
         public AttachmentsOptions $attachments = new AttachmentsOptions,
         public ConversionsOptions $conversions = new ConversionsOptions,
         public UrlsOptions $urls = new UrlsOptions,
+        public ?string $scanScanner = null,
     ) {}
 
     /** @param array<array-key, mixed> $config */
@@ -59,7 +62,7 @@ final readonly class MediaOptions implements OptionsFactory
         $validator = new ConfigurationValidator;
         $validator->rejectUnknownKeys(
             $config,
-            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'attachments', 'conversions', 'urls', 'models'],
+            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'scan', 'attachments', 'conversions', 'urls', 'models'],
             $path,
         );
 
@@ -95,6 +98,7 @@ final readonly class MediaOptions implements OptionsFactory
             $path.'.blob_store',
             DefaultBlobStore::class,
         );
+        $scanScanner = self::parseScan($validator, $config['scan'] ?? [], $path.'.scan');
         $attachments = AttachmentsOptions::fromArray($validator, $config['attachments'] ?? [], $path.'.attachments');
         $conversions = ConversionsOptions::fromArray($validator, $config['conversions'] ?? [], $path.'.conversions');
         $urls = UrlsOptions::fromArray($validator, $config['urls'] ?? [], $path.'.urls');
@@ -119,6 +123,7 @@ final readonly class MediaOptions implements OptionsFactory
             attachments: $attachments,
             conversions: $conversions,
             urls: $urls,
+            scanScanner: $scanScanner,
         );
     }
 
@@ -176,6 +181,12 @@ final readonly class MediaOptions implements OptionsFactory
     public function blobStore(): string
     {
         return $this->blobStore;
+    }
+
+    /** @return class-string<ContentScanner>|null */
+    public function scanScanner(): ?string
+    {
+        return $this->scanScanner;
     }
 
     /** @return class-string<Blob> */
@@ -357,5 +368,31 @@ final readonly class MediaOptions implements OptionsFactory
 
         /** @var class-string<Blob> $blob */
         return $blob;
+    }
+
+    /** @return class-string<ContentScanner>|null */
+    private static function parseScan(ConfigurationValidator $validator, mixed $raw, string $path): ?string
+    {
+        if (!is_array($raw)) {
+            $validator->add(path: $path, message: 'must be an array');
+
+            return null;
+        }
+        $validator->rejectUnknownKeys($raw, ['scanner'], $path);
+
+        $scanner = $raw['scanner'] ?? null;
+        if ($scanner === null || $scanner === '') {
+            return null;
+        }
+
+        $validated = self::validateImplementation(
+            $validator,
+            $scanner,
+            ContentScanner::class,
+            $path.'.scanner',
+            ContentScanner::class,
+        );
+
+        return $validated === ContentScanner::class ? null : $validated;
     }
 }

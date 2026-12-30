@@ -32,11 +32,7 @@ final class PredicateSchemaCache
         $cacheKey = self::tableKey($model);
         $map = self::map();
 
-        if (isset($map[$pdo][$cacheKey])) {
-            return $map[$pdo][$cacheKey];
-        }
-
-        return self::load($model, $pdo, $cacheKey);
+        return $map[$pdo][$cacheKey] ?? self::load($model, $pdo, $cacheKey);
     }
 
     /**

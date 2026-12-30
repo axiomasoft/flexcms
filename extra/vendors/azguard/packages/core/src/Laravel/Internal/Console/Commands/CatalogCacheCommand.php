@@ -8,6 +8,7 @@ use AzGuard\Catalog\Internal\CatalogCache;
 use AzGuard\Laravel\Console\CommandSupport;
 use AzGuard\Panels\Internal\PanelRegistry;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -19,9 +20,11 @@ final class CatalogCacheCommand extends Command
     use CommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:catalog:cache';
 
     /** @var string */
+    #[Override]
     protected $description = 'Cache the static permission catalogs of all AzGuard panels';
 
     public function handle(PanelRegistry $registry, CatalogCache $cache): int

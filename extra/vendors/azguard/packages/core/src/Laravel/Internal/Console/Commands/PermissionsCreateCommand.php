@@ -8,6 +8,7 @@ use AzGuard\Changes\ChangeResult;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use AzGuard\Panels\Internal\PanelResolver;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -20,6 +21,7 @@ final class PermissionsCreateCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:permissions:create
         {name : Name of the permission, or panel:name}
         {--panel= : The panel; otherwise the panel resolver decides}
@@ -28,6 +30,7 @@ final class PermissionsCreateCommand extends Command
         {--tenant= : type:id, required for a panel with tenants}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Create a dynamic AzGuard permission';
 
     public function handle(PanelResolver $resolver): int

@@ -228,7 +228,7 @@ final readonly class AuthorityStage
             [$roleDefinition, $reason] = ContributionQualifier::qualify($source, $item, $catalog, $panel, $tenant, $now);
 
             if ($reason !== null) {
-                if ($reason === 'former_role_key' || $reason === 'unknown_role' || $reason === 'not_grantable_role') {
+                if (in_array($reason, ['former_role_key', 'unknown_role', 'not_grantable_role'], true)) {
                     $cacheable = false;
                 }
 

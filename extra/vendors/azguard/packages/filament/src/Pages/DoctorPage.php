@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Foundation\Application;
 use Livewire\Attributes\Locked;
+use Override;
 use Packman\Attributes\Api;
 use Throwable;
 use UnitEnum;
@@ -28,12 +29,16 @@ final class DoctorPage extends Page
 {
     use AuthorizesPage;
 
+    #[Override]
     protected static ?string $slug = 'azguard-doctor';
 
+    #[Override]
     protected static ?string $title = 'Doctor';
 
+    #[Override]
     protected static string|UnitEnum|null $navigationGroup = 'AzGuard';
 
+    #[Override]
     protected string $view = 'azguard-filament::pages.doctor';
 
     /** @var list<array{key: string, severity: string, scope: string, message: string, details: array<string, mixed>}> */

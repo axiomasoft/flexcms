@@ -9,6 +9,7 @@ use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use Filament\Pages\Page;
 use Livewire\Attributes\Locked;
+use Override;
 use Packman\Attributes\Api;
 use UnitEnum;
 
@@ -24,12 +25,16 @@ final class PanelsPage extends Page
 {
     use AuthorizesPage;
 
+    #[Override]
     protected static ?string $slug = 'azguard-panels';
 
+    #[Override]
     protected static ?string $title = 'Panels';
 
+    #[Override]
     protected static string|UnitEnum|null $navigationGroup = 'AzGuard';
 
+    #[Override]
     protected string $view = 'azguard-filament::pages.panels';
 
     /** @var list<array<string, mixed>> */

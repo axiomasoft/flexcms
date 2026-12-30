@@ -9,6 +9,7 @@ use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -22,6 +23,7 @@ final class RolesRenameKeyCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:roles:rename-key
         {role : The former key, or panel:key}
         {new : The current key, panel:key or the code role class that lists the former key}
@@ -31,6 +33,7 @@ final class RolesRenameKeyCommand extends Command
         {--force : Rename in production}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Move grants of a former AzGuard role key to its current key';
 
     public function handle(RoleKeyMigration $migration): int

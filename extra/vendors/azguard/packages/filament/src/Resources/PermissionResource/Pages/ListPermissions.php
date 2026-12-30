@@ -30,6 +30,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -43,6 +44,7 @@ final class ListPermissions extends Page implements HasTable
 {
     use InteractsWithTable;
 
+    #[Override]
     protected static string $resource = PermissionResource::class;
 
     public function content(Schema $schema): Schema

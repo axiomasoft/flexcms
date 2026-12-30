@@ -661,13 +661,7 @@ final class PanelRegistry implements PanelRegistryContract
 
     private static function containsNamedSources(PanelSources $sources): bool
     {
-        foreach ($sources->all() as $attached) {
-            if ($attached['name'] !== null) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($sources->all(), fn (array $attached): bool => $attached['name'] !== null);
     }
 
     private function unknown(string $id): UnknownPanelException

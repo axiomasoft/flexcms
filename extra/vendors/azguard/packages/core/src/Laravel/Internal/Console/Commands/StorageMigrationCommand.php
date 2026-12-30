@@ -10,6 +10,7 @@ use AzGuard\Laravel\Console\CommandSupport;
 use AzGuard\Laravel\Console\InvalidCommandInput;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Override;
 use Packman\Attributes\Internal;
 
 #[Internal]
@@ -17,8 +18,10 @@ final class StorageMigrationCommand extends Command
 {
     use CommandSupport;
 
+    #[Override]
     protected $signature = 'azguard:storage:migration {name : Configured non-default storage}';
 
+    #[Override]
     protected $description = 'Generate a migration for a configured AzGuard storage';
 
     public function handle(AzGuard $azguard, Filesystem $files): int

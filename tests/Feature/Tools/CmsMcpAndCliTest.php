@@ -67,6 +67,7 @@ final class CmsMcpAndCliTest extends TestCase
         $pgConfig = TestEnvironment::pgConnectionConfig('app');
         $app->make('config')->set('database.default', 'pgsql');
         $app->make('config')->set('database.connections.pgsql', $pgConfig);
+        $app->make('db')->purge('pgsql');
 
         /** @var Connection $conn */
         $conn = $app->make('db')->connection('pgsql');

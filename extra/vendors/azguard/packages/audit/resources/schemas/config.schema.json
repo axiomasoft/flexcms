@@ -9,6 +9,19 @@
                 "retention_days": {
                     "type": "integer",
                     "default": 90
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "scope": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
                 }
             },
             "additionalProperties": false

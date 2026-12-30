@@ -140,6 +140,19 @@
                     },
                     "additionalProperties": false
                 },
+                "scan": {
+                    "type": "object",
+                    "properties": {
+                        "scanner": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "default": null
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "schedule": {
                     "type": "object",
                     "properties": {

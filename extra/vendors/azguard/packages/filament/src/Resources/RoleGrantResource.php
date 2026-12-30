@@ -8,6 +8,7 @@ use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use AzGuard\Filament\Resources\RoleGrantResource\Pages\ListRoleGrants;
 use Filament\Resources\Resource;
+use Override;
 use Packman\Attributes\Api;
 use UnitEnum;
 
@@ -25,16 +26,22 @@ final class RoleGrantResource extends Resource
 {
     use AuthorizesResource;
 
+    #[Override]
     protected static ?string $slug = 'azguard-role-grants';
 
+    #[Override]
     protected static ?string $modelLabel = 'role grant';
 
+    #[Override]
     protected static ?string $pluralModelLabel = 'role grants';
 
+    #[Override]
     protected static string|UnitEnum|null $navigationGroup = 'AzGuard';
 
+    #[Override]
     protected static bool $isGloballySearchable = false;
 
+    #[Override]
     protected static bool $isScopedToTenant = false;
 
     public static function getNavigationGroup(): string|UnitEnum|null

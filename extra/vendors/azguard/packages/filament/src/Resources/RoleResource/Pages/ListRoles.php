@@ -16,6 +16,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -28,6 +29,7 @@ final class ListRoles extends Page implements HasTable
 {
     use InteractsWithTable;
 
+    #[Override]
     protected static string $resource = RoleResource::class;
 
     public function content(Schema $schema): Schema
