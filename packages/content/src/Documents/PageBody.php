@@ -46,8 +46,10 @@ final readonly class PageBody
             'ogTitle',
             'ogDescription',
             'ogImage',
+            'ogImageId',
             'ogType',
             'twitterCard',
+            'robots',
             'jsonLd',
             'layout',
         ];

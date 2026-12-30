@@ -41,13 +41,6 @@ final class SitePanelContribution implements ContributesToPanel
                     keywords: ['locale', 'language', 'i18n'],
                 ),
                 new SettingsContribution(
-                    key: 'seo.robots_indexing',
-                    category: 'seo',
-                    label: 'Search Indexing',
-                    description: 'Default robots meta indexing policy.',
-                    keywords: ['seo', 'robots', 'meta', 'sitemap'],
-                ),
-                new SettingsContribution(
                     key: 'mail.mailer',
                     category: 'mail',
                     label: 'Mail Transport',

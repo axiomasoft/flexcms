@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Filament;
 
+use FlexCMS\AdminKit\Foundation\FormSlotCoordinator;
 use FlexCMS\Content\Documents\DocumentKey;
 use FlexCMS\Content\Documents\DraftDocument;
 use FlexCMS\Content\Documents\NodeKind;
@@ -32,10 +33,13 @@ use FlexCMS\Content\Preview\ResolveSelection;
 use FlexCMS\Content\SaveDraft;
 use FlexCMS\Foundation\Context\Contracts\Principal;
 use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Panels\Data\SlotContext;
+use FlexCMS\Panels\Data\SlotContribution;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -161,6 +165,16 @@ final class EditPage extends Component
     #[Locked]
     public array $themeDefaultsByBlock = [];
 
+    /** @var array<string, array<string, mixed>> */
+    public array $slotValues = [];
+
+    /** @var array<string, int> */
+    #[Locked]
+    public array $slotVersions = [];
+
+    /** @var array<string, array<string, mixed>> */
+    public array $dirtySlotValues = [];
+
     private ?DraftPatch $inFlightPatch = null;
 
     /** @var list<array<string, mixed>> */
@@ -257,7 +271,56 @@ final class EditPage extends Component
             $firstKey = $form->kind === NodeKind::Section ? array_key_first($form->sectionValues) : null;
             $this->activeSectionField = is_string($firstKey) ? $firstKey : null;
             $this->blocks()->setInitialFocus($this);
+            $this->hydrateMountedSlots($scope);
         });
+    }
+
+    public function setSlotField(string $slotKey, string $field, mixed $value): void
+    {
+        $this->withAllowed('write', function () use ($slotKey, $field, $value): void {
+            $this->slotValues[$slotKey][$field] = $value;
+            $this->dirtySlotValues[$slotKey][$field] = $value;
+            $this->hasUnsavedChanges = true;
+            $this->status = 'changed';
+        });
+    }
+
+    /** @return list<SlotContribution> */
+    public function mountedSlots(): array
+    {
+        if (! app()->bound(FormSlotCoordinator::class)) {
+            return [];
+        }
+
+        return app(FormSlotCoordinator::class)->slotsForRegions(PageEditorPage::SLOT_REGIONS);
+    }
+
+    private function hydrateMountedSlots(ExecutionContext $scope): void
+    {
+        if (! app()->bound(FormSlotCoordinator::class)) {
+            return;
+        }
+        $coordinator = app(FormSlotCoordinator::class);
+        if ($coordinator->slotsForRegions(PageEditorPage::SLOT_REGIONS) === []) {
+            return;
+        }
+        $hydrated = $coordinator->hydrateAll(
+            PageEditorPage::SLOT_REGIONS,
+            new SlotContext(
+                slotId: PageEditorPage::SLOT_REGION,
+                entityType: 'content.document',
+                entityId: $this->nodeId,
+                executionContext: $scope,
+                locale: $this->locale,
+            ),
+        );
+        $this->slotValues = [];
+        $this->slotVersions = [];
+        $this->dirtySlotValues = [];
+        foreach ($hydrated['states'] as $slotKey => $slotState) {
+            $this->slotValues[$slotKey] = $slotState->data;
+            $this->slotVersions[$slotKey] = $slotState->version;
+        }
     }
 
     public function hydrate(): void
@@ -609,12 +672,46 @@ final class EditPage extends Component
         }
         $this->resetRenderMemo();
         [$prevInst, $prevField, $prevCtrl] = [$this->focusInstance, $this->focusFieldId, $this->focusControl];
-        $this->withSite(fn (ExecutionContext $s, Principal $v) => $this->saver()->save(
-            $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
-            $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),
-            $this->originalDraft(...), $this->binding(...), $operationKey, $this->inFlightPatch,
-            $this->pendingLocalEdits, $this->collectionSnapshots['default'] ?? null, $prevInst, $prevField, $prevCtrl,
-        ));
+        $this->withSite(function (ExecutionContext $s, Principal $v) use ($operationKey, $prevInst, $prevField, $prevCtrl): void {
+            $saveHost = function () use ($s, $v, $operationKey, $prevInst, $prevField, $prevCtrl): void {
+                $this->saver()->save(
+                    $this, $s, $v, $this->authorizer(), $this->rows(), $this->mapper(), $this->saveDraft(),
+                    $this->blocks(), $this->metadata(), $this->conflicts(), $this->loadServerDraft(...),
+                    $this->originalDraft(...), $this->binding(...), $operationKey, $this->inFlightPatch,
+                    $this->pendingLocalEdits, $this->collectionSnapshots['default'] ?? null, $prevInst, $prevField, $prevCtrl,
+                );
+            };
+
+            if ($this->dirtySlotValues !== [] && app()->bound(FormSlotCoordinator::class)) {
+                $dirty = $this->dirtySlotValues;
+                $coordinator = app(FormSlotCoordinator::class);
+                $coordinator->persistTransactionally(
+                    connection: DB::connection(),
+                    regions: PageEditorPage::SLOT_REGIONS,
+                    baseContext: new SlotContext(
+                        slotId: PageEditorPage::SLOT_REGION,
+                        entityType: 'content.document',
+                        entityId: $this->nodeId,
+                        executionContext: $s,
+                        hostConnection: DB::connection()->getName(),
+                        locale: $this->locale,
+                    ),
+                    formData: ['slots' => $dirty],
+                    persistHost: static function () use ($saveHost): bool {
+                        $saveHost();
+
+                        return true;
+                    },
+                    expectedSlotVersions: $this->slotVersions,
+                );
+                $this->dirtySlotValues = [];
+                $this->hydrateMountedSlots($s);
+
+                return;
+            }
+
+            $saveHost();
+        });
     }
 
     public function chooseConflict(int $index, string $choice): void
@@ -683,6 +780,8 @@ final class EditPage extends Component
             'focusInstance' => $this->focusInstance, 'activePane' => $this->activePane, 'activePreview' => $this->activePreview,
             'selectedTarget' => $this->selectedTarget, 'hasUnsavedChanges' => $this->hasUnsavedChanges,
             'impactSummary' => $this->impactSummary, 'scopeConfirmed' => $this->scopeConfirmed, 'announcements' => $this->announcements,
+            'mountedSlots' => $this->mountedSlots(),
+            'slotValues' => $this->slotValues,
         ]);
     }
 

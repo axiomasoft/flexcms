@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace FlexCMS\Media\Delivery;
 
-use FlexCMS\Dam\Data\TransformSpec;
-use InvalidArgumentException;
+use FlexCMS\Dam\Dam\AssetUrlBuilder;
 
 /**
- * Generates SEO-friendly, cache-safe media URLs (K06):
- * - public:    /media/p/{site}/{short_id}/v{ver}-{spec_hash}/{slug}-{w}w.{ext}  (0 raw SHA-256)
- * - alias:     /files/{site}/{slug}.{ext}                                        (NO immutable)
- * - protected: /media/s/{site}/{short_id}/v{ver}-{spec_hash}/{slug}-{w}w.{ext}  (X-Accel-Redirect)
- * - private:   /media/x/{site}/{short_id}/{file}                                 (X-Accel-Redirect)
+ * Generates SEO-friendly, cache-safe media URLs (K06).
+ * Delegates directly to `FlexCMS\Dam\Dam\AssetUrlBuilder`.
  */
 final class MediaUrlBuilder
 {
+    private readonly AssetUrlBuilder $builder;
+
+    public function __construct(?AssetUrlBuilder $builder = null)
+    {
+        $this->builder = $builder ?? new AssetUrlBuilder;
+    }
+
     public function specHash(
         int $width,
         ?int $height,
@@ -25,15 +28,7 @@ final class MediaUrlBuilder
         float $focalX = 0.5,
         float $focalY = 0.5,
     ): string {
-        return (new TransformSpec(
-            width: $width,
-            height: $height,
-            fit: $fit,
-            format: $format,
-            quality: $quality,
-            focalX: $focalX,
-            focalY: $focalY,
-        ))->specHash();
+        return $this->builder->specHash($width, $height, $fit, $quality, $format, $focalX, $focalY);
     }
 
     public function publicUrl(
@@ -45,34 +40,12 @@ final class MediaUrlBuilder
         int $width,
         string $ext,
     ): string {
-        $url = sprintf(
-            '/media/p/%s/%s/v%d-%s/%s-%dw.%s',
-            $this->segment($siteHandle),
-            $this->segment($shortId),
-            max(1, $version),
-            $this->specSegment($specHash),
-            $this->segment($slug),
-            max(1, $width),
-            $this->extension($ext),
-        );
-
-        $this->assertNoRawSha256($url);
-
-        return $url;
+        return $this->builder->publicUrl($siteHandle, $shortId, $version, $specHash, $slug, $width, $ext);
     }
 
     public function publicAliasUrl(string $siteHandle, string $slug, string $ext): string
     {
-        $url = sprintf(
-            '/files/%s/%s.%s',
-            $this->segment($siteHandle),
-            $this->segment($slug),
-            $this->extension($ext),
-        );
-
-        $this->assertNoRawSha256($url);
-
-        return $url;
+        return $this->builder->publicAliasUrl($siteHandle, $slug, $ext);
     }
 
     public function protectedUrl(
@@ -84,75 +57,16 @@ final class MediaUrlBuilder
         int $width,
         string $ext,
     ): string {
-        $url = sprintf(
-            '/media/s/%s/%s/v%d-%s/%s-%dw.%s',
-            $this->segment($siteHandle),
-            $this->segment($shortId),
-            max(1, $version),
-            $this->specSegment($specHash),
-            $this->segment($slug),
-            max(1, $width),
-            $this->extension($ext),
-        );
-
-        $this->assertNoRawSha256($url);
-
-        return $url;
+        return $this->builder->protectedUrl($siteHandle, $shortId, $version, $specHash, $slug, $width, $ext);
     }
 
     public function privateUrl(string $siteHandle, string $shortId, string $fileName): string
     {
-        $cleanFile = basename(str_replace('\\', '/', $fileName));
-        if (in_array($cleanFile, ['', '.', '..'], true)) {
-            throw new InvalidArgumentException('Invalid private media filename.');
-        }
-
-        $url = sprintf(
-            '/media/x/%s/%s/%s',
-            $this->segment($siteHandle),
-            $this->segment($shortId),
-            $cleanFile,
-        );
-
-        $this->assertNoRawSha256($url);
-
-        return $url;
+        return $this->builder->privateUrl($siteHandle, $shortId, $fileName);
     }
 
     public function assertNoRawSha256(string $url): void
     {
-        if (preg_match('/[0-9a-f]{64}/i', $url) === 1) {
-            throw new InvalidArgumentException('Public media URLs must never contain a raw SHA-256 blob digest.');
-        }
-    }
-
-    private function segment(string $value): string
-    {
-        $trimmed = trim($value);
-        if ($trimmed === '' || str_contains($trimmed, '/') || str_contains($trimmed, '..')) {
-            throw new InvalidArgumentException("Invalid URL segment '{$value}'.");
-        }
-
-        return $trimmed;
-    }
-
-    private function specSegment(string $specHash): string
-    {
-        $lower = strtolower(trim($specHash));
-        if (preg_match('/\A[0-9a-f]{16}\z/D', $lower) !== 1) {
-            throw new InvalidArgumentException('spec_hash must be a 16-character lowercase hex string.');
-        }
-
-        return $lower;
-    }
-
-    private function extension(string $ext): string
-    {
-        $clean = ltrim(strtolower(trim($ext)), '.');
-        if (preg_match('/\A[a-z0-9]{1,8}\z/D', $clean) !== 1) {
-            throw new InvalidArgumentException("Invalid media extension '{$ext}'.");
-        }
-
-        return $clean;
+        $this->builder->assertNoRawSha256($url);
     }
 }

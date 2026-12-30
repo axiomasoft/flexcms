@@ -10,6 +10,7 @@ use FlexCMS\Dam\Contracts\AssetManager;
 use FlexCMS\Dam\Contracts\AssetUsageProvider;
 use FlexCMS\Dam\Contracts\DeletionBlocker;
 use FlexCMS\Dam\Contracts\ImageProcessor;
+use FlexCMS\Dam\Dam\AssetUrlBuilder;
 use FlexCMS\Dam\Dam\SqlAssetManager;
 use FlexCMS\Dam\Dam\SqlConversionResolver;
 use FlexCMS\Dam\Gc\CompositeDeletionBlocker;
@@ -129,6 +130,7 @@ final class MediaServiceProvider extends ServiceProvider
 
     private function registerDamServices(): void
     {
+        $this->app->singleton(AssetUrlBuilder::class);
         $this->app->singleton(SvgSanitizer::class);
         $this->app->singleton(UploadSecurityInspector::class);
 

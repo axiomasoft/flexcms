@@ -1,0 +1,220 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Core\AdminKit;
+
+use FlexCMS\AdminKit\Assets\AdminAsset;
+use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
+use FlexCMS\AdminKit\Console\MakeAdminPageCommand;
+use FlexCMS\AdminKit\Console\MakeModuleCommand;
+use FlexCMS\AdminKit\Console\PublishAdminAssetsCommand;
+use Illuminate\Console\Application as ArtisanApplication;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Foundation\Application;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+final class PublishAdminAssetsTest extends TestCase
+{
+    private string $tmpDir = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->tmpDir = sys_get_temp_dir().'/flexcms-admin-assets-'.bin2hex(random_bytes(5));
+        mkdir($this->tmpDir.'/pkg/resources/admin-dist', 0755, true);
+        mkdir($this->tmpDir.'/pub', 0755, true);
+        mkdir($this->tmpDir.'/cache', 0755, true);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDir($this->tmpDir);
+        parent::tearDown();
+    }
+
+    public function test_publishes_layered_css_and_js_with_sri_and_atomic_manifest_outside_public(): void
+    {
+        $jsFile = $this->tmpDir.'/pkg/resources/admin-dist/seo-preview.js';
+        $cssFile = $this->tmpDir.'/pkg/resources/admin-dist/seo-preview.css';
+        file_put_contents($jsFile, 'console.log("seo");');
+        file_put_contents($cssFile, '@layer flexcms-seo { [data-seo] { display: block; } }');
+
+        $manifestPath = $this->tmpDir.'/cache/flex-admin-assets.php';
+        $registry = (new AdminAssetRegistry($manifestPath))
+            ->register(AdminAsset::script('flexcms/seo', 'seo-preview', 'resources/admin-dist/seo-preview.js', ['admin']), $this->tmpDir.'/pkg')
+            ->register(AdminAsset::style('flexcms/seo', 'seo-preview-css', 'resources/admin-dist/seo-preview.css', ['admin']), $this->tmpDir.'/pkg');
+
+        $manifest = $registry->publish($this->tmpDir.'/pub', $manifestPath);
+        self::assertCount(2, $manifest);
+        self::assertFileExists($manifestPath);
+        self::assertFileDoesNotExist($this->tmpDir.'/pub/manifest.json');
+
+        $expectedJsSri = 'sha384-'.base64_encode(hash('sha384', 'console.log("seo");', true));
+        self::assertSame($expectedJsSri, $manifest['flexcms/seo:seo-preview']['integrity']);
+
+        $html = $registry->renderHeadTags('admin', 'nonce-abc123', ['flexcms/seo']);
+        self::assertStringContainsString('<script type="module"', $html);
+        self::assertStringContainsString('integrity="'.$expectedJsSri.'"', $html);
+        self::assertStringContainsString('nonce="nonce-abc123"', $html);
+        self::assertStringContainsString('<link rel="stylesheet"', $html);
+        self::assertStringContainsString('crossorigin="anonymous"', $html);
+
+        // Panel & compiled module isolation.
+        self::assertSame('', $registry->renderHeadTags('internal', 'nonce-abc123', ['flexcms/seo']));
+        self::assertSame('', $registry->renderHeadTags('admin', 'nonce-abc123', ['flexcms/other']));
+    }
+
+    public function test_rejects_css_without_layer_unlayered_rules_php_traversal_symlink_and_public_manifest(): void
+    {
+        $registry = new AdminAssetRegistry($this->tmpDir.'/cache/flex-admin-assets.php');
+
+        // 1. CSS without @layer.
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/plain.css', '.bad { color: red; }');
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/cache/m.php', [
+            ['asset' => AdminAsset::style('flexcms/seo', 'plain', 'resources/admin-dist/plain.css'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+
+        // 2. CSS with @layer AND unlayered top-level rule.
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/mixed.css', "@layer ok { .a { color: blue; } }\n.leak { color: red; }");
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/cache/m.php', [
+            ['asset' => AdminAsset::style('flexcms/seo', 'mixed', 'resources/admin-dist/mixed.css'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+
+        // 3. Executable .php file disguised as asset.
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/evil.php', '<?php echo 1;');
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/cache/m.php', [
+            ['asset' => AdminAsset::script('flexcms/seo', 'evil', 'resources/admin-dist/evil.php'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+
+        // 4. Path traversal '..'.
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/cache/m.php', [
+            ['asset' => AdminAsset::script('flexcms/seo', 'trav', '../../etc/passwd.js'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+
+        // 5. Symlink asset.
+        $target = $this->tmpDir.'/outside.js';
+        file_put_contents($target, 'console.log("x");');
+        $link = $this->tmpDir.'/pkg/resources/admin-dist/link.js';
+        symlink($target, $link);
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/cache/m.php', [
+            ['asset' => AdminAsset::script('flexcms/seo', 'sym', 'resources/admin-dist/link.js'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+
+        // 6. Manifest path inside public/.
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/ok.js', 'console.log("ok");');
+        $this->expectRejected(fn (): array => $registry->publish($this->tmpDir.'/pub', $this->tmpDir.'/pub/manifest.php', [
+            ['asset' => AdminAsset::script('flexcms/seo', 'ok', 'resources/admin-dist/ok.js'), 'packageRoot' => $this->tmpDir.'/pkg'],
+        ]));
+    }
+
+    public function test_grace_period_gc_removes_only_expired_stale_hash_dirs(): void
+    {
+        $jsFile = $this->tmpDir.'/pkg/resources/admin-dist/app.js';
+        file_put_contents($jsFile, 'console.log("v2");');
+
+        $oldDir = $this->tmpDir.'/pub/flexcms-seo/0000000000000001';
+        $recentDir = $this->tmpDir.'/pub/flexcms-seo/0000000000000002';
+        mkdir($oldDir, 0755, true);
+        mkdir($recentDir, 0755, true);
+        file_put_contents($oldDir.'/app.js', 'v0');
+        file_put_contents($recentDir.'/app.js', 'v1');
+        $now = time();
+        touch($oldDir, $now - 7200);
+        touch($recentDir, $now - 60);
+
+        $registry = new AdminAssetRegistry($this->tmpDir.'/cache/flex-admin-assets.php');
+        $registry->publish(
+            publicDir: $this->tmpDir.'/pub',
+            manifestPath: $this->tmpDir.'/cache/flex-admin-assets.php',
+            entries: [
+                ['asset' => AdminAsset::script('flexcms/seo', 'app', 'resources/admin-dist/app.js'), 'packageRoot' => $this->tmpDir.'/pkg'],
+            ],
+            gracePeriodSeconds: 3600,
+            nowTimestamp: $now,
+        );
+
+        self::assertDirectoryDoesNotExist($oldDir);
+        self::assertDirectoryExists($recentDir);
+    }
+
+    public function test_publish_command_and_dx_generators_work(): void
+    {
+        $app = new Application(dirname(__DIR__, 4));
+        $events = new Dispatcher($app);
+        $manifestPath = $this->tmpDir.'/cache/cmd-manifest.php';
+        $registry = new AdminAssetRegistry($manifestPath);
+        $app->instance(AdminAssetRegistry::class, $registry);
+
+        $artisan = new ArtisanApplication($app, $events, 'test');
+        $artisan->add($app->make(PublishAdminAssetsCommand::class));
+        $artisan->add($app->make(MakeModuleCommand::class));
+        $artisan->add($app->make(MakeAdminPageCommand::class));
+
+        // Failing publish command on bad CSS returns non-zero.
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/nolayer.css', 'body { color: black; }');
+        $registry->register(AdminAsset::style('flexcms/bad', 'nolayer', 'resources/admin-dist/nolayer.css'), $this->tmpDir.'/pkg');
+        $exitFail = $artisan->call('flex:admin:publish-assets', [
+            '--public-dir' => $this->tmpDir.'/pub',
+            '--manifest' => $manifestPath,
+            '--json' => true,
+        ]);
+        self::assertSame(1, $exitFail);
+
+        // DX generator: flex:make:module
+        $modExit = $artisan->call('flex:make:module', [
+            'name' => 'partner-portal',
+            '--prefix' => 'prt',
+            '--path' => $this->tmpDir.'/gen-packages',
+            '--json' => true,
+        ]);
+        self::assertSame(0, $modExit);
+        self::assertFileExists($this->tmpDir.'/gen-packages/partner-portal/src/PartnerPortalModule.php');
+
+        // DX generator: flex:make:admin-page
+        $pageExit = $artisan->call('flex:make:admin-page', [
+            'name' => 'audit-report',
+            '--path' => $this->tmpDir.'/gen-pages',
+            '--views-path' => $this->tmpDir.'/gen-views',
+            '--json' => true,
+        ]);
+        self::assertSame(0, $pageExit);
+        self::assertFileExists($this->tmpDir.'/gen-pages/AuditReportPage.php');
+        self::assertFileExists($this->tmpDir.'/gen-views/audit-report.blade.php');
+        self::assertStringNotContainsString('@island', (string) file_get_contents($this->tmpDir.'/gen-views/audit-report.blade.php'));
+    }
+
+    /** @param callable(): mixed $fn */
+    private function expectRejected(callable $fn): void
+    {
+        try {
+            $fn();
+            self::fail('Expected InvalidArgumentException to be thrown.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
+    private function removeDir(string $dir): void
+    {
+        if ($dir === '' || ! is_dir($dir)) {
+            return;
+        }
+        $it = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($it as $item) {
+            if (! $item instanceof \SplFileInfo) {
+                continue;
+            }
+            if ($item->isDir() && ! $item->isLink()) {
+                @rmdir($item->getPathname());
+            } else {
+                @unlink($item->getPathname());
+            }
+        }
+        @rmdir($dir);
+    }
+}

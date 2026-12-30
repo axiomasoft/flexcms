@@ -9,6 +9,7 @@
     ],
     "packages": [
         "flexcms/identity",
+        "flexcms/admin-kit",
         "flexcms/site",
         "flexcms/trust",
         "flexcms/setup",
@@ -18,6 +19,7 @@
         "flexcms/content",
         "flexcms/publication",
         "flexcms/media",
+        "flexcms/seo",
         "flexcms/forms",
         "flexcms/extensions",
         "flexcms/migrate",
@@ -37,6 +39,7 @@
         "flexcms/site:tenant",
         "flexcms/content:tenant",
         "flexcms/media:tenant",
+        "flexcms/seo:tenant",
         "flexcms/publication:tenant",
         "flexcms/forms:tenant",
         "flexcms/extensions:tenant",

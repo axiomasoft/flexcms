@@ -8,6 +8,7 @@ use DomainException;
 use FlexCMS\Panels\Data\SettingsContribution;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Seo\Admin\SeoPanelContribution;
 use FlexCMS\Site\Filament\SitePanelContribution;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
@@ -20,10 +21,18 @@ final class SettingsClusterSearchTest extends TestCase
         Container::setInstance($container);
 
         $registry = (new PanelContributionRegistry)
-            ->register(SitePanelContribution::contribution());
+            ->register(SitePanelContribution::contribution())
+            ->register(SeoPanelContribution::contribution());
         $container->instance(PanelContributionRegistry::class, $registry);
 
         try {
+            // seo.robots_indexing moved out of SitePanelContribution into SeoPanelContribution (P07).
+            $siteKeys = array_map(
+                static fn (SettingsContribution $s): string => $s->key,
+                SitePanelContribution::contribution()->settings,
+            );
+            self::assertNotContains('seo.robots_indexing', $siteKeys);
+
             // All 6 baseline categories represented without closed enum.
             foreach (['general', 'domains', 'localization', 'seo', 'mail', 'security'] as $category) {
                 self::assertNotEmpty(

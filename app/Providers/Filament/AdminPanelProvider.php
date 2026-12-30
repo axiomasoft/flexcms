@@ -14,6 +14,8 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
+use FlexCMS\AdminKit\AdminKitServiceProvider;
+use FlexCMS\AdminKit\Http\Middleware\ApplySitePanelColors;
 use FlexCMS\Identity\Models\StaffUser;
 use FlexCMS\Panels\Http\Middleware\UsePanelSessionCookie;
 use FlexCMS\Panels\Pages\FlexDashboard;
@@ -32,6 +34,15 @@ use Packman\Filament\PackmanFilamentPlugin;
 
 final class AdminPanelProvider extends PanelProvider
 {
+    public function register(): void
+    {
+        parent::register();
+
+        if (class_exists(AdminKitServiceProvider::class)) {
+            $this->app->register(AdminKitServiceProvider::class);
+        }
+    }
+
     public function panel(Panel $panel): Panel
     {
         return self::configurePanel(
@@ -84,6 +95,7 @@ final class AdminPanelProvider extends PanelProvider
             ])
             ->middleware([
                 UsePanelSessionCookie::class,
+                ApplySitePanelColors::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,

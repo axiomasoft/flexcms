@@ -37,6 +37,7 @@ use FlexCMS\Content\Operations\GetPageOperation;
 use FlexCMS\Content\Operations\InspectBlueprintsOperation;
 use FlexCMS\Content\Operations\ListPagesOperation;
 use FlexCMS\Content\Operations\SavePageDraftOperation;
+use FlexCMS\Content\Operations\SavePageSeoOperation;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
@@ -175,6 +176,10 @@ final class ContentServiceProvider extends ServiceProvider
         ));
         $this->app->bind(SavePageDraftOperation::class, static fn (Application $app): SavePageDraftOperation => new SavePageDraftOperation(
             saveDraft: $app->make(SaveDraft::class),
+        ));
+        $this->app->scoped(SavePageSeoOperation::class, static fn (Application $app): SavePageSeoOperation => new SavePageSeoOperation(
+            connection: $app->make(ConnectionInterface::class),
+            saveDraft: $app->make(EditingSaveDraft::class),
         ));
     }
 

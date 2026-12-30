@@ -16,6 +16,7 @@ parameters:
     paths:
         - app
         - core/access/src
+        - core/admin-kit/src
         - core/foundation/src/Context/ScopeDimension.php
         - core/foundation/src/Context/ExecutionContext.php
         - core/foundation/src/Context/ContextCacheKey.php
@@ -111,6 +112,7 @@ parameters:
         - packages/migrate/src
         - packages/publication/src
         - packages/render/src
+        - packages/seo/src
         - packages/site/src
         - products/chat/src
         - products/chat/blocks
@@ -142,6 +144,7 @@ parameters:
         - tests/Feature/Render
         - tests/Feature/Schema/SchemaGroupExecutorTest.php
         - tests/Feature/Schema/TransactionalDdlRollbackTest.php
+        - tests/Feature/Seo
         - tests/Feature/Setup
         - tests/Feature/Site
         - tests/Feature/Store

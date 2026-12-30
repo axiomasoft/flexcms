@@ -16,6 +16,7 @@
     "content": "FlexCMS\\Content\\Filament\\ContentPanelContribution",
     "publication": "FlexCMS\\Publication\\Filament\\PublicationPanelContribution",
     "media": "FlexCMS\\Media\\Filament\\MediaPanelContribution",
+    "seo": "FlexCMS\\Seo\\Admin\\SeoPanelContribution",
     "forms": "FlexCMS\\Forms\\Filament\\FormsPanelContribution",
     "extensions": "FlexCMS\\Extensions\\Filament\\ExtensionsPanelContribution",
     "system": "FlexCMS\\System\\Filament\\SystemPanelContribution"

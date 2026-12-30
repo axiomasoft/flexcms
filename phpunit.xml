@@ -32,6 +32,7 @@
             <directory>tests/Feature/Trust</directory>
             <directory>tests/Feature/Setup</directory>
             <directory>tests/Feature/Media</directory>
+            <directory>tests/Feature/Seo</directory>
             <directory>tests/Feature/System</directory>
             <directory>tests/Feature/Content</directory>
             <directory>tests/Feature/Publication</directory>
@@ -86,6 +87,7 @@
             <directory>tests/Feature/Trust</directory>
             <directory>tests/Feature/Setup</directory>
             <directory>tests/Feature/Media</directory>
+            <directory>tests/Feature/Seo</directory>
             <directory>tests/Feature/System</directory>
             <directory>tests/Feature/Content</directory>
             <directory>tests/Feature/Blocks</directory>

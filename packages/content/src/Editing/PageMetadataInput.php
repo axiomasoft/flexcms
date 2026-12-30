@@ -42,6 +42,10 @@ final readonly class PageMetadataInput
                     'title' => is_string($value) && mb_strlen($value) <= 255 && ! str_contains($value, "\0"),
                     'description' => is_string($value) && mb_strlen($value) <= 2000 && ! str_contains($value, "\0"),
                     'index' => is_bool($value),
+                    'canonical' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),
+                    'ogImage' => $value === null || (is_string($value) && mb_strlen($value) <= 512 && ! str_contains($value, "\0")),
+                    'ogImageId' => $value === null || (is_string($value) && preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/iD', $value) === 1),
+                    'robots' => $value === null || (is_string($value) && mb_strlen($value) <= 64 && ! str_contains($value, "\0")),
                     default => false,
                 };
                 if (! $valid) {

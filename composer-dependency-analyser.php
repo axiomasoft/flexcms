@@ -11,6 +11,7 @@ return $config
     ->addPathsToScan([
         __DIR__.'/app',
         __DIR__.'/core/access/src',
+        __DIR__.'/core/admin-kit/src',
         __DIR__.'/core/foundation/src/Context/ExecutionContext.php',
         __DIR__.'/core/foundation/src/Context/TenantDatabaseProfile.php',
         __DIR__.'/core/foundation/src/Modules',
@@ -64,6 +65,7 @@ return $config
         __DIR__.'/packages/migrate/src',
         __DIR__.'/packages/publication/src',
         __DIR__.'/packages/render/src',
+        __DIR__.'/packages/seo/src',
         __DIR__.'/packages/site/src',
         __DIR__.'/products/chat/src',
         __DIR__.'/products/chat/blocks',

@@ -42,6 +42,7 @@
                 "symlink": true,
                 "versions": {
                     "flexcms/access": "2.0.0",
+                    "flexcms/admin-kit": "2.0.0",
                     "flexcms/custom-fields": "2.0.0",
                     "flexcms/dam": "2.0.0",
                     "flexcms/extensions": "2.0.0",
@@ -195,6 +196,7 @@
         "axiomasoft/commerz-stored-value": "0.1.20261226",
         "axiomasoft/commerz-subscriptions": "0.1.20261226",
         "flexcms/access": "2.0.0",
+        "flexcms/admin-kit": "2.0.0",
         "flexcms/custom-fields": "2.0.0",
         "flexcms/dam": "2.0.0",
         "flexcms/extensions": "2.0.0",
@@ -229,6 +231,7 @@
         "flexcms/migrate": "@dev",
         "flexcms/publication": "@dev",
         "flexcms/render": "@dev",
+        "flexcms/seo": "@dev",
         "flexcms/site": "@dev",
         "flexstore/cms-bridge": "@dev",
         "flexstore/store-b2b": "@dev",
