@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "schemaVersion": 1,
+  "siteId": "s1",
+  "nodeId": "delivery",
+  "locale": "ru",
+  "revision": "r7",
+  "parentId": null,
+  "slug": "delivery",
+  "seo": {
+    "title": "Выдача",
+    "index": true
+  },
+  "slots": {
+    "main": [
+      {
+        "instance": "intro-2",
+        "type": "core.text-media",
+        "schemaVersion": 1,
+        "variant": "default",
+        "overrides": {
+          "heading": "Выдача",
+          "text": "Как найти пункт"
+        }
+      },
+      {
+        "instance": "front-7",
+        "type": "studio.pickup-points",
+        "schemaVersion": 1,
+        "variant": "default",
+        "preset": "weekly",
+        "overrides": {
+          "collection": "city",
+          "limit": 4
+        }
+      }
+    ]
+  }
+}

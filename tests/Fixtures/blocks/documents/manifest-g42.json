@@ -1,0 +1,61 @@
+{
+  "installationId": "i1",
+  "siteId": "s1",
+  "locale": "ru",
+  "generation": "g42",
+  "baseGeneration": "g41",
+  "release": "b1",
+  "theme": "agency",
+  "nodes": {
+    "delivery": {
+      "ru": "r8"
+    },
+    "promo": {
+      "ru": "r2"
+    },
+    "weekly": {
+      "ru": "w2"
+    },
+    "main-menu": {
+      "ru": "m1"
+    }
+  },
+  "routes": [
+    {
+      "siteId": "s1",
+      "generation": "g42",
+      "locale": "ru",
+      "normalized_path": "/delivery",
+      "target": "delivery",
+      "kind": "canonical",
+      "indexable": true,
+      "owner": "cms.content"
+    },
+    {
+      "siteId": "s1",
+      "generation": "g42",
+      "locale": "ru",
+      "normalized_path": "/promo",
+      "target": "promo",
+      "kind": "canonical",
+      "indexable": true,
+      "owner": "cms.content"
+    }
+  ],
+  "snapshots": {
+    "city": [
+      {
+        "siteId": "s1",
+        "id": "info1",
+        "locale": "ru",
+        "cityId": "c1",
+        "title": "Пункт на площади",
+        "address": "Тестовая площадь, 1"
+      }
+    ]
+  },
+  "activeExtensions": [],
+  "grants": [
+    "gnt7"
+  ]
+}

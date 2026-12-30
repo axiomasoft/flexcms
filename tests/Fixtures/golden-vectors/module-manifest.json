@@ -1,0 +1,34 @@
+{
+  "format": "flexcms.vector.module-manifest.v2",
+  "compiledRegistry": {
+    "schemaVersion": 2,
+    "stateEpoch": 1,
+    "containsClosures": false,
+    "discoveryOrder": ["core", "official", "studio", "marketplace"],
+    "modules": [
+      {
+        "name": "flexcms/forms",
+        "class": "FlexCMS\\Forms\\FormsModule",
+        "source": "official",
+        "tablePrefix": "frm",
+        "schemaSets": ["flexcms/forms:tenant"],
+        "requires": {
+          "corex/core": "^2.0",
+          "corex/operations": "^2.0",
+          "flexcms/site": "^2.0"
+        },
+        "permissions": ["forms.read", "forms.manage", "submissions.read", "submissions.delete"],
+        "blocks": ["core.contact-form"],
+        "navGroup": "communications"
+      }
+    ]
+  },
+  "studioOverride": {
+    "blockKey": "studio.pickup-points",
+    "variant": "compact",
+    "contractVersion": 1,
+    "baseDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "requiredSlots": ["title", "items"],
+    "viewPath": "studio/s1/blocks/studio.pickup-points/compact.blade.php"
+  }
+}

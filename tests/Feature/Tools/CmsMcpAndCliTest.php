@@ -1,0 +1,420 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Tools;
+
+use CoreX\Access\Enums\PrincipalKind;
+use CoreX\Access\Principal as AccessPrincipal;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
+use CoreX\Media\Contracts\AssetManager;
+use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use CoreX\Workflow\Approvals\ApprovalBatchRepository;
+use FilesystemIterator;
+use FlexCMS\Content\Blueprints\BlueprintRegistry;
+use FlexCMS\Content\Blueprints\Field;
+use FlexCMS\Content\Blueprints\TypeDefinition;
+use FlexCMS\Content\Contracts\DocumentRepository;
+use FlexCMS\Content\Enums\ContentKind;
+use FlexCMS\Media\Filament\Components\MediaPickerField;
+use FlexCMS\Publication\Contracts\ReleaseRepository;
+use FlexCMS\Publication\Data\ReleaseRef;
+use FlexCMS\Publication\Http\ApprovalBatchController;
+use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Database\Connection;
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use SplFileInfo;
+use Tenant\Enums\IsolationMode;
+use Tests\Support\TestEnvironment;
+
+/**
+ * End-to-end integration test for FlexCMS MCP 2025-11-25 server (tools, resources, prompts,
+ * AiAgentPolicyGuard 403 enforcement, URL-mode Elicitation ApprovalBatch on PG 17, dual-identity audit),
+ * fail-closed MediaPickerField validation, and AI-friendly Artisan CLI commands.
+ */
+final class CmsMcpAndCliTest extends TestCase
+{
+    private ?Application $app = null;
+
+    private ?Connection $connection = null;
+
+    private string $schemaName = '';
+
+    private string $tmpDir = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->schemaName = 'cms_mcp_'.bin2hex(random_bytes(4));
+        $this->tmpDir = sys_get_temp_dir().'/flexcms-mcp-cli-'.bin2hex(random_bytes(5));
+        mkdir($this->tmpDir, 0700, true);
+
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+
+        $pgConfig = TestEnvironment::pgConnectionConfig('app');
+        $app->make('config')->set('database.default', 'pgsql');
+        $app->make('config')->set('database.connections.pgsql', $pgConfig);
+
+        /** @var Connection $conn */
+        $conn = $app->make('db')->connection('pgsql');
+        $conn->statement("CREATE SCHEMA {$this->schemaName}");
+        $conn->statement("SET search_path TO {$this->schemaName}, public");
+        $conn->statement(<<<'SQL'
+            CREATE TABLE sys_workflow_approvals (
+                id                 uuid PRIMARY KEY,
+                installation_id    uuid NOT NULL,
+                scope_type         varchar(32) COLLATE "C" NOT NULL,
+                scope_id           uuid NOT NULL,
+                batch_key          varchar(128) COLLATE "C" NOT NULL,
+                status             varchar(16) NOT NULL,
+                requested_by       uuid NOT NULL,
+                agent_client_id    varchar(128) NULL,
+                decided_by         uuid NULL,
+                elicitation_token  char(64) NULL,
+                payload_hash       char(64) NOT NULL,
+                items              jsonb NOT NULL,
+                expires_at         timestamptz(6) NOT NULL,
+                created_at         timestamptz(6) NOT NULL,
+                decided_at         timestamptz(6) NULL,
+                CONSTRAINT sys_workflow_approvals_ck CHECK (
+                    status IN ('pending', 'approved', 'rejected', 'expired')
+                    AND payload_hash ~ '^[0-9a-f]{64}$'
+                    AND (jsonb_typeof(items) = 'array') IS TRUE
+                    AND (status = 'pending' OR decided_at IS NOT NULL)
+                )
+            )
+            SQL);
+        $conn->statement(<<<'SQL'
+            CREATE TABLE sys_audit_log (
+                id uuid PRIMARY KEY,
+                occurred_at timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                actor_type varchar(16) NOT NULL,
+                actor_kind varchar(32) NOT NULL DEFAULT 'staff',
+                actor_id uuid NULL,
+                agent_client_id varchar(128) NULL,
+                delegating_user_id uuid NULL,
+                workspace_id uuid NULL,
+                entity_type varchar(64) NULL,
+                entity_id uuid NULL,
+                action varchar(64) NOT NULL,
+                changes jsonb NULL,
+                context jsonb NOT NULL DEFAULT '{}'::jsonb,
+                created_at timestamptz(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT sys_audit_log_actor_ck CHECK (actor_type IN ('user','agent','ai_agent','api_key','system','support')),
+                CONSTRAINT sys_audit_log_actor_kind_ck CHECK (actor_kind IN ('staff','customer','guest','api_key','service','ai_agent','system','support')),
+                CONSTRAINT sys_audit_log_ai_dual_identity_ck CHECK ((actor_kind = 'ai_agent') = (agent_client_id IS NOT NULL AND delegating_user_id IS NOT NULL))
+            )
+            SQL);
+
+        $this->app = $app;
+        $this->connection = $conn;
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->connection instanceof Connection && $this->schemaName !== '') {
+            $this->connection->statement('SET search_path TO public');
+            $this->connection->statement("DROP SCHEMA IF EXISTS {$this->schemaName} CASCADE");
+            $this->connection->disconnect();
+        }
+        $this->removeDir($this->tmpDir);
+        restore_error_handler();
+        restore_exception_handler();
+        parent::tearDown();
+    }
+
+    public function test_mcp_server_full_jsonrpc_lifecycle_ai_policy_guard_and_url_elicitation_approval(): void
+    {
+        $app = $this->app ?? throw new RuntimeException('App not booted.');
+        $conn = $this->connection ?? throw new RuntimeException('DB not connected.');
+
+        $installationId = (string) Str::uuid7();
+        $tenantId = (string) Str::uuid7();
+        $siteId = (string) Str::uuid7();
+        $staffId = (string) Str::uuid7();
+
+        $ctx = new ExecutionContext(
+            installationId: $installationId,
+            tenantId: $tenantId,
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension($tenantId, 'site', $siteId),
+            locale: 'en',
+            channel: 'web',
+            restoreEpoch: str_repeat('a', 64),
+        );
+        $app->instance(ExecutionContext::class, $ctx);
+        $app->instance(ElicitationUrlIssuer::class, new ElicitationUrlIssuer($conn));
+        $app->instance(ApprovalBatchRepository::class, new ApprovalBatchRepository($conn));
+
+        $releaseStub = self::createStub(ReleaseRepository::class);
+        $releaseStub->method('head')->willReturn(new ReleaseRef($installationId, $siteId, null));
+        $releaseStub->method('load')->willReturn(null);
+        $releaseStub->method('listRoutesForRelease')->willReturn([]);
+        $app->instance(ReleaseRepository::class, $releaseStub);
+
+        $docStub = self::createStub(DocumentRepository::class);
+        $docStub->method('pageKeys')->willReturn([]);
+        $app->instance(DocumentRepository::class, $docStub);
+
+        $app->make(BlueprintRegistry::class)->register(new TypeDefinition(
+            typeKey: 'studio.news',
+            package: 'studio/content-types',
+            tablePrefix: 'ct',
+            primaryTable: 'ct_news',
+            schemaVersion: 1,
+            fields: [Field::text('studio.news.headline', 'headline', max: 160)->label('Headline')->requiredOnCreate()->notNull()],
+            tables: ['ct_news'],
+            contentKind: ContentKind::Collection,
+            routePattern: '/news/{slug}',
+            label: 'News',
+        ));
+
+        $server = $app->make(CmsMcpServerFactory::class)->build($conn);
+
+        // 1. Initialize & protocol version
+        $init = $server->dispatchJson(json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => []], JSON_THROW_ON_ERROR));
+        self::assertSame(200, $init['httpStatus']);
+        self::assertSame('2025-11-25', $init['body']['result']['protocolVersion'] ?? null);
+
+        // 2. Resources list & read blueprints
+        $resList = $server->dispatchJson(json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'resources/list', 'params' => []], JSON_THROW_ON_ERROR));
+        $uris = array_column($resList['body']['result']['resources'] ?? [], 'uri');
+        self::assertContains('flexcms://schema/blueprints', $uris);
+        self::assertContains('flexcms://schema/blocks', $uris);
+
+        $bpRead = $server->dispatchJson(json_encode([
+            'jsonrpc' => '2.0',
+            'id' => 3,
+            'method' => 'resources/read',
+            'params' => ['uri' => 'flexcms://schema/blueprints'],
+        ], JSON_THROW_ON_ERROR));
+        $bpText = (string) ($bpRead['body']['result']['contents'][0]['text'] ?? '');
+        self::assertStringContainsString('studio.news', $bpText);
+
+        // 3. Prompts list & get
+        $promptGet = $server->dispatchJson(json_encode([
+            'jsonrpc' => '2.0',
+            'id' => 4,
+            'method' => 'prompts/get',
+            'params' => ['name' => 'create-landing-page', 'arguments' => ['topic' => 'Spring Sale', 'locale' => 'en']],
+        ], JSON_THROW_ON_ERROR));
+        $promptText = (string) ($promptGet['body']['result']['messages'][0]['content']['text'] ?? '');
+        self::assertStringContainsString('Spring Sale', $promptText);
+
+        // 4. Read tool succeeds for AI agent AND records dual-identity audit log
+        $listCall = $server->dispatchJson(
+            rawJson: json_encode([
+                'jsonrpc' => '2.0',
+                'id' => 5,
+                'method' => 'tools/call',
+                'params' => ['name' => 'cms.blueprint.list', 'arguments' => ['includeJsonSchema' => true]],
+            ], JSON_THROW_ON_ERROR),
+            principalKind: PrincipalKind::AiAgent,
+            principalId: $staffId,
+            agentClientId: 'claude-code-test',
+        );
+        self::assertSame(200, $listCall['httpStatus']);
+        self::assertFalse((bool) ($listCall['body']['result']['isError'] ?? true));
+
+        $auditCount = $conn->table('sys_audit_log')
+            ->where('actor_kind', 'ai_agent')
+            ->where('agent_client_id', 'claude-code-test')
+            ->where('delegating_user_id', $staffId)
+            ->where('action', 'mcp.tool.cms.blueprint.list')
+            ->count();
+        self::assertSame(1, $auditCount);
+
+        // 5. Direct publish is STRICTLY BLOCKED for AI agents with RFC 9457 403 ai_action_forbidden
+        $publishBlocked = $server->dispatchJson(
+            rawJson: json_encode([
+                'jsonrpc' => '2.0',
+                'id' => 6,
+                'method' => 'tools/call',
+                'params' => ['name' => 'cms.release.publish', 'arguments' => []],
+            ], JSON_THROW_ON_ERROR),
+            principalKind: PrincipalKind::AiAgent,
+            principalId: $staffId,
+            agentClientId: 'claude-code-test',
+        );
+        self::assertSame(403, $publishBlocked['httpStatus']);
+        self::assertSame('application/problem+json', $publishBlocked['headers']['Content-Type'] ?? null);
+        self::assertSame('ai_action_forbidden', $publishBlocked['body']['code'] ?? null);
+
+        // 6. AI agent requests URL-mode Elicitation approval -> persists pending ApprovalBatch in PG 17
+        $approvalReq = $server->dispatchJson(
+            rawJson: json_encode([
+                'jsonrpc' => '2.0',
+                'id' => 7,
+                'method' => 'tools/call',
+                'params' => ['name' => 'cms.release.request_approval', 'arguments' => ['summaryNote' => 'Ready for QA']],
+            ], JSON_THROW_ON_ERROR),
+            principalKind: PrincipalKind::AiAgent,
+            principalId: $staffId,
+            agentClientId: 'claude-code-test',
+        );
+        self::assertSame(200, $approvalReq['httpStatus']);
+        $elicitation = $approvalReq['body']['result']['structuredContent']['elicitation'] ?? [];
+        self::assertIsArray($elicitation);
+        self::assertSame('url', $elicitation['mode'] ?? null);
+        $batchId = (string) ($elicitation['batchId'] ?? '');
+        $token = (string) ($elicitation['elicitationToken'] ?? '');
+        self::assertNotSame('', $batchId);
+        self::assertNotSame('', $token);
+
+        // 7. ApprovalBatchController rejects chat_text confirmation (403) and accepts admin_ui human staff approval (200)
+        $staffPrincipal = AccessPrincipal::staff($staffId, $tenantId);
+        Auth::shouldReceive('guard')->andReturn(new class($staffPrincipal)
+        {
+            public function __construct(private readonly object $u) {}
+
+            public function user(): object
+            {
+                return $this->u;
+            }
+        });
+
+        $controller = new ApprovalBatchController(new ApprovalBatchRepository($conn));
+        $chatReject = $controller->decide(
+            Request::create("/admin/approvals/{$batchId}/decide", 'POST', [
+                'token' => $token,
+                'decision' => 'approve',
+                'confirmationSource' => 'chat_text',
+            ]),
+            $batchId,
+        );
+        self::assertSame(403, $chatReject->getStatusCode());
+
+        $staffApprove = $controller->decide(
+            Request::create("/admin/approvals/{$batchId}/decide", 'POST', [
+                'token' => $token,
+                'decision' => 'approve',
+                'confirmationSource' => 'admin_ui',
+            ]),
+            $batchId,
+        );
+        self::assertSame(200, $staffApprove->getStatusCode());
+        $approvedRow = $conn->table('sys_workflow_approvals')->where('id', $batchId)->first();
+        self::assertNotNull($approvedRow);
+        self::assertSame('approved', $approvedRow->status);
+        self::assertSame($staffId, $approvedRow->decided_by);
+
+        // 8. MediaPickerField fails closed when asset cannot be verified via AssetManager
+        $assetStub = self::createStub(AssetManager::class);
+        $assetStub->method('find')->willReturn(null);
+        $app->instance(AssetManager::class, $assetStub);
+
+        $field = MediaPickerField::make('hero_image')
+            ->forSite($siteId)
+            ->targetVisibility('public');
+        try {
+            $field->validateAndDehydrate((string) Str::uuid7());
+            self::fail('Expected MediaPickerField to fail closed on unverified file ID.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('hero_image', $e->errors());
+        }
+    }
+
+    public function test_ai_developer_cli_commands_emit_valid_json_and_scaffold_compilable_code(): void
+    {
+        $app = $this->app ?? throw new RuntimeException('App not booted.');
+        $kernel = $app->make(ConsoleKernel::class);
+
+        // flex:introspect --json
+        self::assertSame(0, $kernel->call('flex:introspect', ['--json' => true]));
+        $introspect = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($introspect);
+        self::assertSame('2025-11-25', $introspect['mcpProtocolVersion']);
+        self::assertSame(12, $introspect['counts']['mcpTools']);
+        self::assertGreaterThanOrEqual(20, $introspect['counts']['blocks']);
+
+        // flex:theme:audit --json
+        self::assertSame(0, $kernel->call('flex:theme:audit', ['--json' => true]));
+        $audit = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($audit);
+        self::assertTrue($audit['ok']);
+        self::assertTrue($audit['passed']);
+
+        // flex:make:blueprint + flex:content:types
+        $bpDir = $this->tmpDir.'/content-types';
+        $genDir = $this->tmpDir.'/generated';
+        $schemaDir = $this->tmpDir.'/schemas';
+
+        self::assertSame(0, $kernel->call('flex:make:blueprint', [
+            'name' => 'product-review',
+            '--kind' => 'collection',
+            '--path' => $bpDir,
+            '--json' => true,
+        ]));
+        $bpOut = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($bpOut);
+        self::assertTrue($bpOut['ok']);
+        self::assertFileExists($bpDir.'/product-review.php');
+
+        self::assertSame(0, $kernel->call('flex:content:types', [
+            '--source' => $bpDir,
+            '--output' => $genDir,
+            '--schema-dir' => $schemaDir,
+            '--json' => true,
+        ]));
+        $genOut = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($genOut);
+        self::assertTrue($genOut['ok']);
+        self::assertGreaterThanOrEqual(1, $genOut['count']);
+        self::assertFileExists($genDir.'/StudioProductReviewData.php');
+        self::assertFileExists($schemaDir.'/studio.product_review.schema.json');
+
+        // flex:make:block -> must pass flex:theme:audit!
+        $blocksDir = $this->tmpDir.'/blocks';
+        self::assertSame(0, $kernel->call('flex:make:block', [
+            'name' => 'feature-grid',
+            '--slot' => 'main',
+            '--path' => $blocksDir,
+            '--json' => true,
+        ]));
+        $blockOut = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($blockOut);
+        self::assertSame('studio.feature-grid', $blockOut['key']);
+        self::assertFileExists($blocksDir.'/FeatureGrid/Definition.php');
+        self::assertFileExists($blocksDir.'/FeatureGrid/views/default.blade.php');
+
+        self::assertSame(0, $kernel->call('flex:theme:audit', ['--path' => [$this->tmpDir], '--strict' => true, '--json' => true]));
+        $scaffoldAudit = json_decode($kernel->output(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($scaffoldAudit);
+        self::assertTrue($scaffoldAudit['passed']);
+    }
+
+    private function removeDir(string $dir): void
+    {
+        if ($dir === '' || ! is_dir($dir)) {
+            return;
+        }
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($it as $entry) {
+            if (! $entry instanceof SplFileInfo) {
+                continue;
+            }
+            if ($entry->isDir()) {
+                @rmdir($entry->getPathname());
+            } else {
+                @unlink($entry->getPathname());
+            }
+        }
+        @rmdir($dir);
+    }
+}

@@ -1,0 +1,34 @@
+{
+  "format": "flexcms.vector.operation-and-mcp.v2",
+  "idempotencyCases": [
+    { "case": "first", "key": "idem-001", "payloadHash": "aaaa", "httpStatus": 201, "replayed": false },
+    { "case": "exactReplay", "key": "idem-001", "payloadHash": "aaaa", "httpStatus": 201, "replayed": true, "header": "Idempotent-Replayed: true" },
+    { "case": "inProgress", "key": "idem-002", "payloadHash": "bbbb", "httpStatus": 409, "problemCode": "idempotency_in_progress" },
+    { "case": "mismatch", "key": "idem-001", "payloadHash": "cccc", "httpStatus": 422, "problemCode": "idempotency_payload_mismatch" }
+  ],
+  "problemExample": {
+    "type": "urn:flexcms:problem:ai-action-forbidden",
+    "title": "Action forbidden for AI agent",
+    "status": 403,
+    "detail": "Principal kind ai_agent cannot execute operation category publish.",
+    "instance": "/mcp/v1/tools/call",
+    "code": "ai_action_forbidden",
+    "correlation_id": "01950000-0000-7000-8000-000000009999"
+  },
+  "mcpCall": {
+    "protocolVersion": "2025-11-25",
+    "tool": "cms.draft.create",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "auditIdentity": {
+      "actorKind": "ai_agent",
+      "agentClientId": "mcp-editor-bot",
+      "delegatingUserId": "01950000-0000-7000-8000-000000000777"
+    },
+    "forbiddenCategories": ["publish", "delete", "force_delete", "manage_roles", "manage_secrets", "manage_billing", "install_extension"]
+  }
+}

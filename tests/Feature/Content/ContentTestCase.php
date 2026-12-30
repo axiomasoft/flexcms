@@ -497,7 +497,7 @@ abstract class ContentTestCase extends TestCase
     protected function loadFixtureDocument(SiteScope $scope, string $fixtureRelPath, NodeKind $kind, int $draftVersion = 1, ?int $baseRevision = null): DraftDocument
     {
         $raw = json_decode(
-            (string) file_get_contents($this->repoRoot.'/plan/examples/blocks/fixtures/documents/'.$fixtureRelPath),
+            (string) file_get_contents($this->repoRoot.'/tests/Fixtures/blocks/documents/'.$fixtureRelPath),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

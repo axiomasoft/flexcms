@@ -1,0 +1,53 @@
+{
+  "format": "flexcms.vector.document-and-release.v2",
+  "document": {
+    "installationId": "01950000-0000-7000-8000-000000000001",
+    "siteId": "01950000-0000-7000-8000-000000000100",
+    "documentId": "01950000-0000-7000-8000-000000001001",
+    "handle": "delivery",
+    "kind": "page",
+    "locale": "ru",
+    "format": 1,
+    "schemaVersion": 1,
+    "revision": 2,
+    "slug": "delivery",
+    "seo": { "title": "Как получить заказ", "index": true },
+    "unknownPreservedField": "keep-me",
+    "explicitNull": null,
+    "explicitFalse": false,
+    "explicitZero": 0,
+    "explicitEmptyList": [],
+    "slots": {
+      "main": [
+        {
+          "instance": "intro-1",
+          "type": "core.text-media",
+          "schemaVersion": 1,
+          "variant": "default",
+          "overrides": { "heading": "Выдача заказов", "limit": 4 }
+        },
+        {
+          "instance": "weekly-ref-1",
+          "type": "core.section-ref",
+          "schemaVersion": 1,
+          "variant": "default",
+          "ref": { "kind": "section", "target": "weekly" }
+        }
+      ]
+    }
+  },
+  "release": {
+    "releaseNo": 2,
+    "baseReleaseNo": 1,
+    "operationKey": "pub-rel-0002",
+    "documents": {
+      "01950000-0000-7000-8000-000000001001": { "ru": 2 },
+      "01950000-0000-7000-8000-000000001002": { "ru": 1 }
+    },
+    "routes": [
+      { "locale": "ru", "normalizedPath": "/delivery", "owner": "cms.page", "target": "01950000-0000-7000-8000-000000001001", "kind": "canonical", "indexable": true },
+      { "locale": "ru", "normalizedPath": "/old-delivery", "owner": "cms.page", "target": "01950000-0000-7000-8000-000000001001", "kind": "redirect", "indexable": false }
+    ],
+    "placements": ["01950000-0000-7000-8000-000000005001"]
+  }
+}

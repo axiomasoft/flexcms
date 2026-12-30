@@ -1,0 +1,12 @@
+{
+  "installationId": "i1",
+  "activationId": "a1",
+  "operationId": "019bf6ad-1656-7a8a-838b-5caf55918101",
+  "profile": "store",
+  "product": "flexstore",
+  "domain": "shop.example.test",
+  "testMode": true,
+  "appMarker": "app-demo-01",
+  "controlMarker": "control-demo-01",
+  "desiredRelease": "b1"
+}

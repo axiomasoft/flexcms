@@ -493,7 +493,7 @@ abstract class StoreTestCase extends TestCase
     /** @return array<string, mixed> */
     protected function loadGoldenVector(): array
     {
-        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/store-checkout-and-outbox.json');
+        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/store-checkout-and-outbox.json');
 
         return StrictJson::decodeObject($raw, 65536, 12);
     }

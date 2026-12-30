@@ -102,7 +102,7 @@ final class McpAiSecurityTest extends TestCase
 
     public function test_ai_agent_forbidden_categories_match_golden_vector_and_return_rfc9457_403(): void
     {
-        $vectorPath = dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/operation-and-mcp.json';
+        $vectorPath = dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/operation-and-mcp.json';
         /** @var array{mcpCall: array{forbiddenCategories: list<string>, tool: string, annotations: array<string, bool>, auditIdentity: array{actorKind: string, agentClientId: string, delegatingUserId: string}}} $vector */
         $vector = json_decode((string) file_get_contents($vectorPath), true, flags: JSON_THROW_ON_ERROR);
         $guard = new AiAgentPolicyGuard;

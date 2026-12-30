@@ -11,6 +11,7 @@ use FlexCMS\Site\Data\BindingMatch;
 use FlexCMS\Site\Data\SiteRef;
 use FlexCMS\Site\Exceptions\InvalidHostException;
 use FlexCMS\Site\Exceptions\MisdirectedHostException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Tenant\Enums\IsolationMode;
@@ -44,12 +45,12 @@ final readonly class TrustHostsMiddleware
             }
             $match = $this->resolver->resolve($installationId, $host, $request->getPathInfo());
         } catch (InvalidHostException $e) {
-            return response()->json([
+            return new JsonResponse([
                 'error' => InvalidHostException::ERROR_CODE,
                 'message' => $e->getMessage(),
             ], InvalidHostException::HTTP_STATUS);
         } catch (MisdirectedHostException $e) {
-            return response()->json([
+            return new JsonResponse([
                 'error' => MisdirectedHostException::ERROR_CODE,
                 'message' => $e->getMessage(),
             ], MisdirectedHostException::HTTP_STATUS);

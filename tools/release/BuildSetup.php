@@ -462,8 +462,8 @@ if (PHP_SAPI === 'cli' && isset($argv[0]) && realpath($argv[0]) === __FILE__) {
             allowedStudioIssuers: array_values($data['allowedStudioIssuers'] ?? []),
         );
     } else {
-        $rot = CanonicalJson::decodeStrict((string) file_get_contents($repoRoot.'/plan/examples/installer/rotation.json'));
-        $trustRaw = (string) file_get_contents($repoRoot.'/plan/examples/installer/trust-test.json');
+        $rot = CanonicalJson::decodeStrict((string) file_get_contents($repoRoot.'/tools/release/Fixtures/installer/rotation.json'));
+        $trustRaw = (string) file_get_contents($repoRoot.'/tools/release/Fixtures/installer/trust-test.json');
         $trustRoots = TrustRoots::fromTrustSetJson(
             rawTrustSetJson: $trustRaw,
             version: (int) $rot['initialTrust']['version'],

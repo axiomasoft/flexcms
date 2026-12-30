@@ -18,7 +18,7 @@ final class MediaUrlAndFocalTest extends TestCase
     public function test_public_url_matches_contract_and_forbids_raw_sha256(): void
     {
         $vector = json_decode(
-            (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/media-asset-and-tombstone.json'),
+            (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/media-asset-and-tombstone.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

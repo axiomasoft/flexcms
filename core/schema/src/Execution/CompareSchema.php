@@ -243,7 +243,7 @@ final readonly class CompareSchema
     }
 
     /**
-     * Captures the full normalized PostgreSQL 17 catalog following plan/examples/migrations/10-catalog.sql.example.
+     * Captures the full normalized PostgreSQL 17 catalog snapshot for schema comparison.
      */
     public function captureSnapshot(string $connection, string $schema = 'public', ?string $reportedConnection = null): SchemaCatalogSnapshot
     {

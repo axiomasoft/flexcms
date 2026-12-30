@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "schemaVersion": 1,
+  "siteId": "s1",
+  "nodeId": "promo",
+  "locale": "ru",
+  "revision": "r2",
+  "parentId": null,
+  "slug": "promo",
+  "seo": {
+    "title": "Где получить",
+    "index": true
+  },
+  "slots": {
+    "main": [
+      {
+        "instance": "promo-2",
+        "type": "studio.pickup-points",
+        "schemaVersion": 1,
+        "variant": "compact",
+        "preset": "weekly",
+        "overrides": {
+          "collection": "city"
+        }
+      }
+    ]
+  }
+}

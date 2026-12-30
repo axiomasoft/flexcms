@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlexCMS\Forms\Operations;
 
 use Closure;
+use CoreX\Access\Enums\PrincipalKind;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
 use CoreX\Data\Data\DataScope;
@@ -522,6 +523,18 @@ final readonly class SubmitFormOperation
                 return false;
             }
 
+            $scopePrincipalKind = match ($opCtx->principalKind()) {
+                PrincipalKind::AiAgent => 'agent',
+                PrincipalKind::ApiKey => 'api_key',
+                PrincipalKind::Staff,
+                PrincipalKind::Customer => 'user',
+                default => 'service',
+            };
+            $scopePrincipalId = $opCtx->principal->principalId();
+            if ($scopePrincipalId === '') {
+                $scopePrincipalId = 'guest';
+            }
+
             $envelope = new MessageEnvelope(
                 messageId: 'frm-wh-'.$submissionId,
                 source: 'urn:flex:forms',
@@ -536,8 +549,8 @@ final readonly class SubmitFormOperation
                     bindingGeneration: 1,
                     accountIncarnation: $scope->tenantId,
                     restoreEpoch: $scope->restoreEpoch,
-                    principalKind: $opCtx->principalKind()->value,
-                    principalId: $opCtx->principal->principalId(),
+                    principalKind: $scopePrincipalKind,
+                    principalId: $scopePrincipalId,
                 ),
                 payload: new MessagePayload([
                     'deliveryId' => $deliveryId,

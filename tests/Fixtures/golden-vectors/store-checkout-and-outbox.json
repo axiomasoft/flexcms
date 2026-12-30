@@ -1,0 +1,65 @@
+{
+  "format": "flexcms.vector.store-checkout-and-outbox.v2",
+  "advisoryLockPair": {
+    "classId": 1129142785,
+    "classIdHex": "0x434D5A01",
+    "objId": 1
+  },
+  "termsV1": {
+    "schema": "terms.v1",
+    "testMode": true,
+    "store": "shop1",
+    "seller": "seller1",
+    "channel": "retail",
+    "currency": "RUB",
+    "locale": "ru",
+    "saleTermsVersion": "demo-1",
+    "rulesVersion": "retail-1",
+    "lines": [
+      {
+        "position": 1,
+        "lineId": "line-1",
+        "variantAlias": "v1",
+        "title": "Кружка керамическая",
+        "quantity": 1,
+        "unitPrice": { "minor": "129900", "currency": "RUB" },
+        "lineTotal": { "minor": "129900", "currency": "RUB" }
+      }
+    ],
+    "delivery": {
+      "mode": "local_pickup",
+      "provider": "local",
+      "code": "p1",
+      "address": "ул. Примерная, д. 1",
+      "rate": { "minor": "0", "currency": "RUB" }
+    },
+    "total": { "minor": "129900", "currency": "RUB" }
+  },
+  "executionRefs": {
+    "storeId": "01950000-0000-7000-8000-000000003001",
+    "channelId": "01950000-0000-7000-8000-000000003002",
+    "sellerRef": "seller1",
+    "pickupPointId": "01950000-0000-7000-8000-000000003010",
+    "lines": [
+      { "lineId": "line-1", "sellableRef": "01950000-0000-7000-8000-000000003020" }
+    ]
+  },
+  "terminalRejections": [
+    "cart_already_placed",
+    "cart_changed",
+    "quote_changed",
+    "pickup_unavailable",
+    "offer_expired",
+    "insufficient_stock"
+  ],
+  "orderPlacedEventV1": {
+    "source": "flexstore",
+    "eventId": "01950000-0000-7000-8000-000000004001",
+    "type": "sales.order_placed",
+    "version": 1,
+    "testMode": true,
+    "scopeRef": "01950000-0000-7000-8000-000000000001/01950000-0000-7000-8000-000000000100",
+    "orderId": "01950000-0000-7000-8000-000000004010"
+  },
+  "hmacSigningFields": ["v1", "keyId", "METHOD", "canonicalPath", "statusOrDash", "timestamp", "deliveryId", "attemptId", "bodySha256"]
+}

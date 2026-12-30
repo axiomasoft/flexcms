@@ -216,7 +216,7 @@ abstract class RecoveryTestHarness extends TestCase
         $this->appInstance = $app;
 
         $appPg = TestEnvironment::pgConnectionConfig('app');
-        $appPg['search_path'] = $this->appSchema;
+        $appPg['search_path'] = $this->appSchema.',public';
         $ctrlPg = TestEnvironment::pgConnectionConfig('control');
         $ctrlPg['search_path'] = $this->controlSchema;
 
@@ -349,7 +349,8 @@ abstract class RecoveryTestHarness extends TestCase
         $appConn = DB::connection('pgsql');
         $ctrlConn = DB::connection('control');
         $appConn->statement("CREATE SCHEMA {$this->appSchema}");
-        $appConn->statement("SET search_path TO {$this->appSchema}");
+        $appConn->statement('CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public');
+        $appConn->statement("SET search_path TO {$this->appSchema}, public");
         $ctrlConn->statement("CREATE SCHEMA {$this->controlSchema}");
         $ctrlConn->statement("SET search_path TO {$this->controlSchema}");
 
@@ -776,7 +777,7 @@ abstract class RecoveryTestHarness extends TestCase
     /** @return array<string, mixed> */
     protected function loadRecoveryGoldenVector(): array
     {
-        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/recovery-and-sitebundle.json');
+        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/recovery-and-sitebundle.json');
 
         return StrictJson::decodeObject($raw, 65536, 12);
     }
