@@ -198,6 +198,8 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         }
 
         self::assertArrayHasKey(AuthorizesWidget::class, class_uses_recursive(SiteOverviewWidget::class));
+        self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionResource::getNavigationGroup());
+        self::assertSame(NavigationRegistry::GROUP_SYSTEM, ExtensionsPage::getNavigationGroup());
     }
 
     public function test_admin_panel_provider_enables_both_packman_and_azguard_enforce_true(): void
