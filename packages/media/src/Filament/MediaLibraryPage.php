@@ -7,6 +7,7 @@ namespace FlexCMS\Media\Filament;
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
 use CoreX\Context\ExecutionContext;
+use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Revocation\RevokeAsset;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Actions\Action;
@@ -56,6 +57,20 @@ final class MediaLibraryPage extends Page implements HasTable
     {
         $this->focalX = max(0.0, min(1.0, $x));
         $this->focalY = max(0.0, min(1.0, $y));
+
+        if (
+            $this->selectedFileId !== null
+            && $this->selectedFileId !== ''
+            && app()->bound(AssetManager::class)
+            && app()->bound(ExecutionContext::class)
+        ) {
+            app(AssetManager::class)->setFocalPoint(
+                app(ExecutionContext::class),
+                $this->selectedFileId,
+                $this->focalX,
+                $this->focalY,
+            );
+        }
     }
 
     public static function getNavigationLabel(): string
@@ -169,9 +184,18 @@ final class MediaLibraryPage extends Page implements HasTable
     private function loadRecords(): array
     {
         $page = app(MediaPicker::class)->page(app(ExecutionContext::class));
+        $folder = trim($this->activeFolder);
         $rows = [];
 
         foreach ($page->items as $item) {
+            if (
+                $folder !== ''
+                && $folder !== 'all'
+                && $item->visibility !== $folder
+                && ! str_starts_with($item->fileId, $folder.'/')
+            ) {
+                continue;
+            }
             $rows[$item->fileId] = [
                 'fileId' => $item->fileId,
                 'version' => 'v'.$item->version,

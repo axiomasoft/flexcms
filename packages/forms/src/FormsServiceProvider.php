@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace FlexCMS\Forms;
 
+use CoreX\Messaging\Contracts\Outbox;
 use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
 use CoreX\Panels\Registry\PanelContributionRegistry;
 use CoreX\Scheduling\Data\WakeupHandlerDefinition;
 use CoreX\Webhooks\Contracts\WebhookHttpTransport;
 use CoreX\Webhooks\Contracts\WebhookSigner;
 use FlexCMS\Forms\Filament\FormsPanelContribution;
+use FlexCMS\Forms\Http\ContactFormController;
 use FlexCMS\Forms\Http\SubmitFormController;
 use FlexCMS\Forms\Operations\SubmitFormOperation;
 use FlexCMS\Forms\Retention\RetentionPruner;
@@ -39,10 +41,14 @@ final class FormsServiceProvider extends ServiceProvider
             webhookSigner: $app->bound(WebhookSigner::class) ? $app->make(WebhookSigner::class) : null,
             webhookTransport: $app->bound(WebhookHttpTransport::class) ? $app->make(WebhookHttpTransport::class) : null,
             clock: $app->bound(ClockInterface::class) ? $app->make(ClockInterface::class) : null,
+            outbox: $app->bound(Outbox::class) ? $app->make(Outbox::class) : null,
         ));
         $this->app->bind(ReceiveSubmission::class, static fn (Application $app): ReceiveSubmission => new ReceiveSubmission(
             submit: $app->make(SubmitFormOperation::class),
             forms: $app->make(FormsRepository::class),
+        ));
+        $this->app->bind(ContactFormController::class, static fn (Application $app): ContactFormController => new ContactFormController(
+            receiver: $app->make(ReceiveSubmission::class),
         ));
         $this->app->bind(FormManager::class);
 
@@ -64,7 +70,12 @@ final class FormsServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'forms');
 
-        Route::post('api/v1/forms/{handle}/submit', SubmitFormController::class)
-            ->name('forms.api.submit');
+        if ($this->app->bound('router')) {
+            Route::post('api/v1/forms/{handle}/submit', SubmitFormController::class)
+                ->name('forms.api.submit');
+            Route::post('forms/contact/{token}', ContactFormController::class)
+                ->middleware('web')
+                ->name('forms.contact.submit');
+        }
     }
 }

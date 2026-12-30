@@ -29,7 +29,6 @@ final readonly class PublicationRoutes
     ];
 
     public function __construct(
-        private ReadPage $readPage,
         private ReleaseRepository $releases,
         private SitemapGenerator $sitemap,
         private RobotsGenerator $robots,
@@ -38,12 +37,13 @@ final readonly class PublicationRoutes
 
     public static function registerLazy(Router $router): void
     {
-        $router->get('sitemap.xml', static fn (Request $request): Response => app(self::class)->sitemapEndpoint($request));
-        $router->get('robots.txt', static fn (Request $request): Response => app(self::class)->robotsEndpoint($request));
-        $router->get('api/v1/page', static fn (Request $request): Response => app(self::class)->readPage->__invoke($request));
-        $router->get('api/v1/site', static fn (Request $request): Response => app(self::class)->apiV1SiteEndpoint($request));
-        $router->get('api/v1/pages', static fn (Request $request): Response => app(self::class)->apiV1PagesEndpoint($request));
-        $router->get('api/v1/redirects', static fn (Request $request): Response => app(self::class)->apiV1RedirectsEndpoint($request));
+        $router->get('sitemap.xml', [self::class, 'sitemapEndpoint'])->name('publication.sitemap');
+        $router->get('robots.txt', [self::class, 'robotsEndpoint'])->name('publication.robots');
+        $router->get('api/v1/page', ReadPage::class)->name('publication.api.page');
+        $router->get('api/v1/site', [self::class, 'apiV1SiteEndpoint'])->name('publication.api.site');
+        $router->get('api/v1/pages', [self::class, 'apiV1PagesEndpoint'])->name('publication.api.pages');
+        $router->get('api/v1/redirects', [self::class, 'apiV1RedirectsEndpoint'])->name('publication.api.redirects');
+        $router->fallback(PublicPageController::class)->name('publication.public.page');
     }
 
     public function sitemapEndpoint(Request $request): Response

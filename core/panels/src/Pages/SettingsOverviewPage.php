@@ -6,10 +6,12 @@ namespace CoreX\Panels\Pages;
 
 use AzGuard\Filament\Concerns\AuthorizesPage;
 use BackedEnum;
+use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Clusters\SettingsCluster;
 use CoreX\Panels\Data\SettingsContribution;
 use CoreX\Panels\Enums\SettingsCategory;
 use CoreX\Panels\Registry\PanelContributionRegistry;
+use CoreX\Settings\CascadeSettingsStore;
 use DomainException;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -71,6 +73,27 @@ final class SettingsOverviewPage extends Page
         return SettingsCategory::cases();
     }
 
+    public function persistedValue(string $key): mixed
+    {
+        if (array_key_exists($key, $this->draftValues)) {
+            return $this->draftValues[$key];
+        }
+
+        if (app()->bound(CascadeSettingsStore::class)) {
+            [$namespace, $settingKey] = self::splitKey($key);
+            $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
+
+            return app(CascadeSettingsStore::class)->get(
+                namespace: $namespace,
+                settingKey: $settingKey,
+                tenantId: $ctx instanceof ExecutionContext ? $ctx->tenantId : null,
+                scopeId: $ctx instanceof ExecutionContext ? $ctx->scope->scopeId : null,
+            );
+        }
+
+        return null;
+    }
+
     public function updateSetting(string $key, mixed $value): void
     {
         $setting = app(PanelContributionRegistry::class)->findSetting($key);
@@ -82,5 +105,41 @@ final class SettingsOverviewPage extends Page
         }
 
         $this->draftValues[$key] = $value;
+
+        if (app()->bound(CascadeSettingsStore::class)) {
+            [$namespace, $settingKey] = self::splitKey($key);
+            $ctx = app()->bound(ExecutionContext::class) ? app(ExecutionContext::class) : null;
+            if ($ctx instanceof ExecutionContext) {
+                app(CascadeSettingsStore::class)->put(
+                    scopeType: 'site',
+                    tenantId: $ctx->tenantId,
+                    scopeId: $ctx->scope->scopeId,
+                    namespace: $namespace,
+                    settingKey: $settingKey,
+                    value: $value,
+                );
+            } else {
+                app(CascadeSettingsStore::class)->put(
+                    scopeType: 'global',
+                    tenantId: null,
+                    scopeId: null,
+                    namespace: $namespace,
+                    settingKey: $settingKey,
+                    value: $value,
+                );
+            }
+        }
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function splitKey(string $key): array
+    {
+        if (str_contains($key, '.')) {
+            [$namespace, $rest] = explode('.', $key, 2);
+
+            return [$namespace !== '' ? $namespace : 'general', $rest !== '' ? $rest : $key];
+        }
+
+        return ['general', $key];
     }
 }

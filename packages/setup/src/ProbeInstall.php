@@ -93,7 +93,7 @@ final class ProbeInstall
             [$status, $closed] = $fpm->request('/install');
             Guard::check($status === 403 && ! str_contains($closed, '<form'), 'install_http_'.$status);
             [$status] = $fpm->request('/admin/login', [], 'foreign.invalid');
-            Guard::check($status === 404, 'foreign_http_'.$status);
+            Guard::check(in_array($status, [404, 421], true), 'foreign_http_'.$status);
 
             return ['release' => $intent->state->desiredRelease, 'generation' => $page['generation'], 'page' => hash('sha256', $html), 'panel' => hash('sha256', $panel)];
         });

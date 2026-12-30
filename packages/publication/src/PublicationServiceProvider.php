@@ -39,6 +39,7 @@ use FlexCMS\Publication\Events\PublicationReleased;
 use FlexCMS\Publication\Events\WarmPublishedPage;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
 use FlexCMS\Publication\Http\PublicationRoutes;
+use FlexCMS\Publication\Http\PublicPageController;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Http\V1\ReadPage;
 use FlexCMS\Publication\Internal\CandidateStore;
@@ -260,8 +261,11 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
         ));
 
+        $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
+            reader: $app->make(ReadPublishedPage::class),
+        ));
+
         $this->app->bind(PublicationRoutes::class, static fn (Application $app): PublicationRoutes => new PublicationRoutes(
-            readPage: $app->make(ReadPage::class),
             releases: $app->make(ReleaseRepository::class),
             sitemap: $app->make(Seo\SitemapGenerator::class),
             robots: $app->make(Seo\RobotsGenerator::class),

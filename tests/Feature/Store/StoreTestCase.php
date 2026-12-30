@@ -144,8 +144,9 @@ abstract class StoreTestCase extends TestCase
         $this->appInstance = $app;
         $this->activateApp($app);
 
+        DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public');
         DB::statement("CREATE SCHEMA {$this->schemaName}");
-        DB::statement("SET search_path TO {$this->schemaName}");
+        DB::statement("SET search_path TO {$this->schemaName}, public");
 
         $this->runMigrations($app);
         $this->seedPhysicalProduct();

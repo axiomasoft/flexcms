@@ -140,8 +140,9 @@ final class ImporterResumeTest extends TestCase
         Facade::setFacadeApplication($app);
         $app->boot();
 
+        DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public');
         DB::statement("CREATE SCHEMA {$this->schema}");
-        DB::statement("SET search_path TO {$this->schema}");
+        DB::statement("SET search_path TO {$this->schema}, public");
 
         $migrator = new Migrator(
             new DatabaseMigrationRepository($app->make('db'), 'migrations'),

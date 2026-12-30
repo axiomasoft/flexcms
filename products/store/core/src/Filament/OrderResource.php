@@ -131,24 +131,43 @@ final class OrderResource extends Resource
         return $code !== '' ? $code : '—';
     }
 
-    private static function formatAcceptedTotal(OrderRecord $record): string
+    /** @var ?\WeakMap<OrderRecord, array<string, mixed>|false> */
+    private static ?\WeakMap $acceptedTermsCache = null;
+
+    /** @return ?array<string, mixed> */
+    private static function acceptedTermsFor(OrderRecord $record): ?array
     {
-        $accepted = Sales::confirmedCheckout()->acceptedForOrder(new OrderId($record->id));
-        if ($accepted === null) {
-            return '—';
+        self::$acceptedTermsCache ??= new \WeakMap;
+        if (isset(self::$acceptedTermsCache[$record])) {
+            $cached = self::$acceptedTermsCache[$record];
+
+            return is_array($cached) ? $cached : null;
         }
 
-        return self::formatTermsTotal($accepted->terms);
+        $accepted = Sales::confirmedCheckout()->acceptedForOrder(new OrderId($record->id));
+        if ($accepted === null) {
+            self::$acceptedTermsCache[$record] = false;
+
+            return null;
+        }
+
+        self::$acceptedTermsCache[$record] = $accepted->terms;
+
+        return $accepted->terms;
+    }
+
+    private static function formatAcceptedTotal(OrderRecord $record): string
+    {
+        $terms = self::acceptedTermsFor($record);
+
+        return $terms !== null ? self::formatTermsTotal($terms) : '—';
     }
 
     private static function formatAcceptedPickup(OrderRecord $record): string
     {
-        $accepted = Sales::confirmedCheckout()->acceptedForOrder(new OrderId($record->id));
-        if ($accepted === null) {
-            return '—';
-        }
+        $terms = self::acceptedTermsFor($record);
 
-        return self::formatTermsPickup($accepted->terms);
+        return $terms !== null ? self::formatTermsPickup($terms) : '—';
     }
 
     private static function trans(string $key): string

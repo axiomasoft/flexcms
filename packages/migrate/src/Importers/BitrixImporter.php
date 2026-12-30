@@ -20,7 +20,9 @@ use FlexCMS\Content\Editing\SealRevision;
 use FlexCMS\Migrate\Data\ImportReport;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;
+use FlexCMS\Migrate\Internal\HtmlToMarkdown;
 use FlexCMS\Migrate\Persistence\MigrationJobRepository;
+use FlexCMS\Publication\Redirects\RedirectRepository;
 
 /**
  * Resumable 1C-Bitrix importer backed by `mig_jobs` and `mig_cursors`.
@@ -35,6 +37,7 @@ final readonly class BitrixImporter
         private DocumentManager $documents,
         private SaveDraft $saveDraft,
         private SealRevision $sealRevision,
+        private ?RedirectRepository $redirects = null,
     ) {}
 
     /**
@@ -231,6 +234,11 @@ final readonly class BitrixImporter
                 );
                 $localId = is_string($created['documentId'] ?? null) ? $created['documentId'] : '';
 
+                $combinedHtml = trim($previewText) !== '' && trim($detailText) !== ''
+                    ? $previewText."\n\n".$detailText
+                    : ($detailText !== '' ? $detailText : $previewText);
+                $markdown = HtmlToMarkdown::convert($combinedHtml, $title);
+
                 $draft = $this->saveDraft->handle(
                     ctx: $ctx,
                     patch: new DocumentDraftPatch($localId, $ctx->locale, 0, "bx-el-{$job->id}-{$xmlId}", [
@@ -245,8 +253,7 @@ final readonly class BitrixImporter
                                     'type' => 'core.rich-text',
                                     'schemaVersion' => 1,
                                     'overrides' => [
-                                        'preview' => $previewText,
-                                        'html' => $detailText,
+                                        'markdown' => $markdown,
                                     ],
                                 ],
                             ],
@@ -255,6 +262,21 @@ final readonly class BitrixImporter
                     principal: $actor,
                 );
                 $this->sealRevision->handle($ctx, new RevisionRequest($localId, $ctx->locale, $draft->version, 'bitrix'), null, $actor);
+
+                $legacyUrl = is_string($el['detailPageUrl'] ?? null) ? trim($el['detailPageUrl']) : '';
+                if ($legacyUrl !== '' && $this->redirects instanceof RedirectRepository) {
+                    $parsedPath = parse_url($legacyUrl, PHP_URL_PATH);
+                    $oldPath = is_string($parsedPath) && $parsedPath !== '' ? '/'.trim($parsedPath, '/') : '';
+                    $newPath = '/'.$slug;
+                    if (! in_array($oldPath, ['', '/', $newPath], true)) {
+                        $redirExt = "{$ctx->locale}:{$oldPath}";
+                        if (! $this->jobs->findCursor($job->id, 'bitrix_redirect', $redirExt) instanceof MigrationCursor) {
+                            $this->redirects->upsert($ctx, $oldPath, $newPath, 301, true, $ctx->locale);
+                            $this->jobs->recordCursor($job->id, 'bitrix_redirect', $redirExt, $newPath, hash('sha256', "{$oldPath}->{$newPath}"));
+                            $counts['redirects'] = ($counts['redirects'] ?? 0) + 1;
+                        }
+                    }
+                }
 
                 $this->jobs->recordCursor($job->id, 'bitrix_element', $xmlId, $localId, hash('sha256', json_encode($el, JSON_THROW_ON_ERROR)));
                 $counts['elements']++;

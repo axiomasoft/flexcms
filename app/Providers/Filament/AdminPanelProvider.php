@@ -69,6 +69,7 @@ final class AdminPanelProvider extends PanelProvider
             ->strictAuthorization()
             ->colors(ThemeplyOklchPalette::colors($primaryColor))
             ->globalSearch(FlexGlobalSearchProvider::class)
+            ->databaseNotifications()
             ->login()
             ->navigationGroups(self::navigationGroups())
             ->discoverClusters(

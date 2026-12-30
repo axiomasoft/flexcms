@@ -75,7 +75,7 @@ Facade::setFacadeApplication($app);
 
 $app->boot();
 
-DB::statement('SET search_path TO '.$spec['schema']);
+DB::statement('SET search_path TO '.$spec['schema'].', public');
 $pidRow = DB::selectOne('select pg_backend_pid() as pid');
 $rawPid = is_object($pidRow) && property_exists($pidRow, 'pid') ? $pidRow->pid : 0;
 $pgPid = is_int($rawPid) || is_string($rawPid) ? (int) $rawPid : 0;

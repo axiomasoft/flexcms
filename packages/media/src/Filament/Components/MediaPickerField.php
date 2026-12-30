@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Media\Filament\Components;
 
 use Closure;
+use CoreX\Context\ExecutionContext;
+use CoreX\Media\Contracts\AssetManager;
+use CoreX\Media\Data\AssetRecord;
 use CoreX\Media\Enums\AssetVisibility;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -83,6 +86,7 @@ final class MediaPickerField extends Field
 
     /**
      * Validates a submitted `file_id` directly (used by `dehydrateStateUsing()` and security tests).
+     * Fail-closed: rejects unverified identifiers when neither an explicit resolver nor AssetManager is available.
      *
      * @throws ValidationException
      */
@@ -105,14 +109,10 @@ final class MediaPickerField extends Field
             ]);
         }
 
-        if (! $this->assetResolver instanceof Closure) {
-            return $state;
-        }
-
-        $asset = ($this->assetResolver)($state);
+        $asset = $this->resolveAsset($state);
         if ($asset === null) {
             throw ValidationException::withMessages([
-                $stateKey => 'Selected media asset was not found.',
+                $stateKey => 'Selected media asset was not found or cannot be verified.',
             ]);
         }
 
@@ -135,6 +135,32 @@ final class MediaPickerField extends Field
         }
 
         return $state;
+    }
+
+    /**
+     * @return array{siteId: string, visibility: string, authorized: bool}|null
+     */
+    private function resolveAsset(string $fileId): ?array
+    {
+        if ($this->assetResolver instanceof Closure) {
+            return ($this->assetResolver)($fileId);
+        }
+
+        if (function_exists('app') && app()->bound(AssetManager::class) && app()->bound(ExecutionContext::class)) {
+            $ctx = app(ExecutionContext::class);
+            $record = app(AssetManager::class)->find($ctx, $fileId);
+            if (! $record instanceof AssetRecord || $record->isRevoked()) {
+                return null;
+            }
+
+            return [
+                'siteId' => $record->scopeId,
+                'visibility' => $record->visibility->value,
+                'authorized' => true,
+            ];
+        }
+
+        return null;
     }
 
     protected function configureSecurityDehydration(): void

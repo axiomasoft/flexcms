@@ -46,7 +46,7 @@ final readonly class RunInstall
         Guard::check(
             $modules === array_keys($boot->modules())
             && $boot->profile() === $intent->receipt->profile
-            && $hasCommerce === ($intent->receipt->profile === 'store')
+            && $hasCommerce === in_array($intent->receipt->profile, ['store', 'store-enterprise'], true)
             && ($boot->modules()[SiteModule::NAME] ?? null) === SiteModule::class
             && file_get_contents(base_path('bootstrap/registry.json')) === Json::encode($boot->modules()),
             'profile_registry',
