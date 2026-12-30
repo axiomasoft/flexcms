@@ -43,6 +43,7 @@ final class ValidateDocumentTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         $heroSpec = new BlockSpec(
@@ -161,6 +162,7 @@ final class ValidateDocumentTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $this->scope()->restoreEpoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $wrongSite = new DraftDocument(1, 1, NodeKind::Section, new DocumentKey($otherScope, 's', 'ru'), 1, null, new SectionBody([]));
         $this->assertThrowsCode('site_mismatch', fn (): ValidatedDocument => $this->validator()->handle($this->scope(), GuestPrincipal::instance(), $wrongSite));

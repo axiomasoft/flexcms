@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Operations;
+
+use Closure;
+use FlexCMS\Access\Enums\PrincipalKind;
+use FlexCMS\Foundation\Context\Enums\PrincipalType;
+use FlexCMS\Foundation\Context\ExecutionContext;
+use FlexCMS\Operations\Bus\BusInTransactionGuard;
+use FlexCMS\Operations\Bus\BusTransport;
+use FlexCMS\Operations\Bus\LocalBusTransport;
+use FlexCMS\Operations\Bus\OperationRouteResolver;
+use FlexCMS\Operations\Definition\Enums\OperationMode;
+use FlexCMS\Operations\Errors\Enums\OperationsErrorCode;
+use FlexCMS\Operations\Errors\Exceptions\ApiError;
+use FlexCMS\Operations\Exceptions\TopologyRouteUnavailableException;
+use FlexCMS\Operations\Idempotency\Enums\IdempotencyRequirement;
+use FlexCMS\Operations\Invocation\Data\OperationInvocation;
+use FlexCMS\Operations\Invocation\Data\OperationResult;
+use FlexCMS\Sdk\Attributes\AllowInTransaction;
+use ReflectionClass;
+
+/**
+ * Location-transparent operation bus (K04, ADR-003).
+ *
+ * Guarantees identical semantics across `local` and `wire:<appSlug>`:
+ * - Enforces AiAgent policy restrictions regardless of transport.
+ * - Rejects unknown routes with HTTP 503 `topology_route_unavailable`.
+ * - Enforces BusInTransactionGuard (HTTP 409 `bus_in_transaction`) across ALL topologies.
+ * - Enforces HTTP 422 `missing_idempotency_key` when a required key is absent.
+ */
+final readonly class OperationBus
+{
+    /** @var list<string> */
+    private const array AI_FORBIDDEN_ACTIONS = [
+        'publish',
+        'delete',
+        'force_delete',
+        'manage_roles',
+        'manage_secrets',
+        'manage_billing',
+        'install_extension',
+    ];
+
+    /** @var (Closure(string, string): void)|null */
+    private ?Closure $aiPolicyCheck;
+
+    /**
+     * @param  (Closure(string, string): void)|null  $aiPolicyCheck
+     */
+    public function __construct(
+        private OperationRouteResolver $routes,
+        private BusTransport $localTransport,
+        private ?BusTransport $wireTransport = null,
+        private BusInTransactionGuard $transactionGuard = new BusInTransactionGuard,
+        ?Closure $aiPolicyCheck = null,
+    ) {
+        $this->aiPolicyCheck = $aiPolicyCheck;
+    }
+
+    public function dispatch(
+        OperationInvocation $invocation,
+        ExecutionContext $exec,
+        ?string $idempotencyKey = null,
+    ): OperationResult {
+        $operation = $invocation->operation;
+        $operationId = $operation->id;
+
+        $this->enforceAiPolicy($invocation);
+
+        $route = $this->routes->resolve($operationId);
+        if ($route === null) {
+            throw new TopologyRouteUnavailableException($operationId);
+        }
+
+        $isMutation = $operation->mode !== OperationMode::Query;
+        $allowInTx = $this->routes->isAllowedInTransaction($operationId)
+            || self::handlerAllowsInTransaction($operation->handler);
+        $isNestedLocalHop = $this->localTransport instanceof LocalBusTransport && $this->localTransport->isNestedHop();
+
+        $this->transactionGuard->assertDispatchAllowed(
+            operationId: $operationId,
+            route: $route,
+            isMutation: $isMutation,
+            allowInTransaction: $allowInTx,
+            isNestedLocalHop: $isNestedLocalHop,
+        );
+
+        $effectiveKey = $idempotencyKey ?? $invocation->idempotencyKey;
+        if ($operation->idempotency === IdempotencyRequirement::Required && ($effectiveKey === null || $effectiveKey === '')) {
+            throw new ApiError(
+                errorCode: OperationsErrorCode::MissingIdempotencyKey,
+                status: 422,
+                message: sprintf('Operation "%s" requires an idempotency key.', $operationId),
+            );
+        }
+
+        if ($route === 'local') {
+            return $this->localTransport->dispatch($invocation, $exec, $route, $effectiveKey);
+        }
+
+        if (! $this->wireTransport instanceof BusTransport) {
+            throw new TopologyRouteUnavailableException($operationId);
+        }
+
+        return $this->wireTransport->dispatch($invocation, $exec, $route, $effectiveKey);
+    }
+
+    private function enforceAiPolicy(OperationInvocation $invocation): void
+    {
+        $principal = $invocation->context->principal();
+        $isAiAgent = $principal->principalType() === PrincipalType::Agent
+            || (property_exists($principal, 'kind') && $principal->kind === PrincipalKind::AiAgent);
+
+        if (! $isAiAgent) {
+            return;
+        }
+
+        if ($this->aiPolicyCheck !== null) {
+            ($this->aiPolicyCheck)($invocation->operation->id, $invocation->operation->ability);
+
+            return;
+        }
+
+        $candidates = [
+            strtolower($invocation->operation->id),
+            strtolower($invocation->operation->ability),
+        ];
+        foreach ($candidates as $candidate) {
+            foreach (self::AI_FORBIDDEN_ACTIONS as $action) {
+                if ($candidate === $action
+                    || str_ends_with($candidate, '.'.$action)
+                    || str_ends_with($candidate, ':'.$action)
+                    || str_contains($candidate, '.'.$action.'.')) {
+                    throw new ApiError(
+                        errorCode: OperationsErrorCode::Forbidden,
+                        status: 403,
+                        message: sprintf('AI agents are forbidden from executing action "%s".', $action),
+                    );
+                }
+            }
+        }
+    }
+
+    private static function handlerAllowsInTransaction(string $handlerClass): bool
+    {
+        if (! class_exists($handlerClass)) {
+            return false;
+        }
+
+        $ref = new ReflectionClass($handlerClass);
+
+        return $ref->getAttributes(AllowInTransaction::class) !== [];
+    }
+}

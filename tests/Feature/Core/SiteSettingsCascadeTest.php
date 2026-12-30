@@ -40,23 +40,28 @@ final class SiteSettingsCascadeTest extends TestCase
                 tenant_id      uuid NULL,
                 scope_type     varchar(32) COLLATE "C" NOT NULL DEFAULT 'global',
                 scope_id       uuid NULL,
+                scope_key      varchar(128) COLLATE "C" NULL,
                 namespace      varchar(64) COLLATE "C" NOT NULL,
                 setting_key    varchar(128) COLLATE "C" NOT NULL,
                 value_json     jsonb NOT NULL,
                 is_secret      boolean NOT NULL DEFAULT false,
                 public_safe    boolean NOT NULL DEFAULT false,
                 autoload       boolean NOT NULL DEFAULT false,
+                schema_version integer NOT NULL DEFAULT 1,
                 version        bigint NOT NULL DEFAULT 1,
                 updated_at     timestamptz(6) NOT NULL,
                 CONSTRAINT sys_settings_scope_ck CHECK (
-                    scope_type IN ('global', 'tenant', 'site')
-                    AND (
-                        (scope_type = 'global' AND tenant_id IS NULL AND scope_id IS NULL)
-                        OR (scope_type = 'tenant' AND tenant_id IS NOT NULL AND scope_id IS NULL)
-                        OR (scope_type = 'site' AND tenant_id IS NOT NULL AND scope_id IS NOT NULL)
-                    )
+                    (
+                        (scope_type = 'global' AND tenant_id IS NULL AND scope_id IS NULL AND scope_key IS NULL)
+                        OR (scope_type = 'tenant' AND tenant_id IS NOT NULL AND scope_id IS NULL AND scope_key IS NULL)
+                        OR (scope_type NOT IN ('global', 'tenant')
+                            AND scope_type ~ '^[a-z][a-z0-9_]{1,31}$'
+                            AND tenant_id IS NOT NULL
+                            AND num_nonnulls(scope_id, scope_key) = 1)
+                    ) IS TRUE
                 ),
-                CONSTRAINT sys_settings_secret_ck CHECK (NOT (is_secret AND public_safe))
+                CONSTRAINT sys_settings_secret_ck CHECK (NOT (is_secret AND public_safe)),
+                CONSTRAINT sys_settings_no_secret_autoload_ck CHECK ((NOT (is_secret AND autoload)) IS TRUE)
             )
             SQL);
         $conn->statement(<<<'SQL'
@@ -64,7 +69,8 @@ final class SiteSettingsCascadeTest extends TestCase
                 ON sys_settings (
                     COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid),
                     scope_type,
-                    COALESCE(scope_id, '00000000-0000-0000-0000-000000000000'::uuid),
+                    COALESCE(scope_id::text, ''),
+                    COALESCE(scope_key, ''),
                     namespace,
                     setting_key
                 )

@@ -29,6 +29,7 @@ final class PackageDependencyArchTest extends TestCase
         'operations',
         'outbox',
         'panels',
+        'runtime',
         'scheduler',
         'schema',
         'sdk',
@@ -192,7 +193,7 @@ final class PackageDependencyArchTest extends TestCase
         }
 
         sort($corePackages, SORT_STRING);
-        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 27 target platform/foundation packages.');
+        self::assertSame(self::EXPECTED_CORE_PACKAGES, $corePackages, 'core/* must contain exactly the 28 target platform/foundation packages.');
     }
 
     public function test_bootstrapper_and_trust_verify_have_zero_framework_imports(): void

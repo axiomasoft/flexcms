@@ -433,6 +433,7 @@ final class SecurityHardeningRegressionTest extends TestCase
             locale: 'en',
             channel: 'web',
             restoreEpoch: str_repeat('c', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 }

@@ -32,6 +32,7 @@ use FlexCMS\Operations\OperationsServiceProvider;
 use FlexCMS\Panels\PanelsServiceProvider;
 use FlexCMS\Publication\PublicationServiceProvider;
 use FlexCMS\Render\RenderServiceProvider;
+use FlexCMS\Runtime\RuntimeServiceProvider;
 use FlexCMS\Schema\SchemaServiceProvider;
 use FlexCMS\Setup\SetupServiceProvider;
 use FlexCMS\Site\SiteServiceProvider;
@@ -61,6 +62,7 @@ $candidates = [
     SchemaServiceProvider::class,
     AccessServiceProvider::class,
     OperationsServiceProvider::class,
+    RuntimeServiceProvider::class,
     ToolsServiceProvider::class,
     VaulterServiceProvider::class,
     VaulterMediaServiceProvider::class,

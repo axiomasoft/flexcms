@@ -28,6 +28,7 @@ final readonly class ScopeContext
         public string $accountIncarnation = 'default',
         public int $version = 1,
         public ?string $workspaceId = null,
+        public string $appId = '',
     ) {}
 
     public static function from(object $scope): self
@@ -44,6 +45,7 @@ final readonly class ScopeContext
                 locale: $scope->locale,
                 channel: $scope->channel,
                 restoreEpoch: $scope->restoreEpoch,
+                appId: $scope->appId,
             );
         }
 
@@ -128,6 +130,8 @@ final readonly class ScopeContext
             ? $this->restoreEpoch
             : str_repeat('0', 64);
 
+        $appId = $this->appId !== '' ? $this->appId : ExecutionContext::defaultAppIdForInstallation($install);
+
         return new ExecutionContext(
             installationId: $install,
             tenantId: $tenant,
@@ -136,6 +140,7 @@ final readonly class ScopeContext
             locale: $this->locale !== '' ? $this->locale : 'ru',
             channel: $this->channel !== '' ? $this->channel : 'web',
             restoreEpoch: $epoch,
+            appId: $appId,
         );
     }
 

@@ -53,6 +53,7 @@ final class CoreAccessShrinkAndAzGuardTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('0', 63).'1',
+            appId: '01950000-0000-7000-8000-000000000002',
         ));
 
         $mapper = new CoreXAccessContextMapper(contextHolder: $holder);

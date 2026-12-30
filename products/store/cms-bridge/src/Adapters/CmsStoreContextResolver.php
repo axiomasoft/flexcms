@@ -43,6 +43,10 @@ final readonly class CmsStoreContextResolver implements StoreContextResolver
         $tenantId = (string) config('store.installation.tenant_id', $match->siteId);
         $channel = (string) config('store.channel', 'retail');
 
+        $appId = $match->appId !== ''
+            ? $match->appId
+            : ExecutionContext::defaultAppIdForInstallation($match->installationId);
+
         $ctx = new ExecutionContext(
             installationId: $match->installationId,
             tenantId: $tenantId,
@@ -51,6 +55,7 @@ final readonly class CmsStoreContextResolver implements StoreContextResolver
             locale: $match->locale,
             channel: $channel,
             restoreEpoch: $epoch,
+            appId: $appId,
         );
 
         return [$ctx, GuestPrincipal::instance()];

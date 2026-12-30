@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlexCMS\Runtime\Bootstrap;
+
+use FlexCMS\Runtime\Http\ProblemExceptionHandler;
+use FlexCMS\Runtime\Http\ProblemProjector;
+use FlexCMS\Runtime\Http\ProblemProjectorConfig;
+use FlexCMS\Runtime\Json\StrictJsonLexicalGuard;
+use FlexCMS\Runtime\Operations\OperationPipeline;
+use FlexCMS\Runtime\Operations\PipelineHooks;
+use FlexCMS\Wire\WireProtocol;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\DatabaseManager;
+use Psr\Log\LoggerInterface;
+
+/** @internal Registers the operation pipeline and its boundary error projection. */
+final class OperationRuntimeBindings
+{
+    /**
+     * Stateless operation runtime services: every instance is immutable, so singletons/scoped
+     * bindings never carry request state between requests of a long-lived worker.
+     */
+    public static function register(Application $app): void
+    {
+        $app->singleton(StrictJsonLexicalGuard::class, static fn (): StrictJsonLexicalGuard => new StrictJsonLexicalGuard);
+        $app->singleton(ProblemProjectorConfig::class, static function (Application $app): ProblemProjectorConfig {
+            $config = $app->make(ConfigRepository::class);
+            $prefix = $config->get('runtime.problem_type_prefix');
+
+            return ProblemProjectorConfig::forEnvironment(
+                $app->environment(),
+                is_string($prefix) && $prefix !== '' ? $prefix : 'urn:chassis:error:',
+                (bool) $config->get('runtime.problem_emit_legacy_v1', true),
+                (bool) $config->get('app.debug', false),
+            );
+        });
+        $app->singleton(ProblemProjector::class, static fn (Application $app): ProblemProjector => new ProblemProjector($app->make(ProblemProjectorConfig::class)));
+        $app->singleton(ProblemExceptionHandler::class, static fn (Application $app): ProblemExceptionHandler => new ProblemExceptionHandler(
+            $app->make(ProblemProjector::class),
+            $app->make(ProblemProjectorConfig::class)->errorUrnPrefix,
+            self::logger($app),
+            static fn (): ?WireProtocol => $app->bound(WireProtocol::class) ? $app->make(WireProtocol::class) : null,
+        ));
+        // PipelineHooks are supplied by the host cell bridge; resolution fails closed until bound.
+        $app->scoped(OperationPipeline::class, static fn (Application $app): OperationPipeline => new OperationPipeline(
+            $app->make(PipelineHooks::class),
+            static function () use ($app): ConnectionInterface {
+                $name = $app->make(ConfigRepository::class)->get('runtime.operation_connection');
+
+                return $app->make(DatabaseManager::class)->connection(is_string($name) && $name !== '' ? $name : null);
+            },
+            $app->make(StrictJsonLexicalGuard::class),
+            logger: self::logger($app),
+        ));
+    }
+
+    private static function logger(Application $app): ?LoggerInterface
+    {
+        if (! $app->bound(LoggerInterface::class) && ! $app->bound('log')) {
+            return null;
+        }
+
+        return $app->make(LoggerInterface::class);
+    }
+}

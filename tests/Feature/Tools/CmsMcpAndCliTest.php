@@ -155,6 +155,7 @@ final class CmsMcpAndCliTest extends TestCase
             locale: 'en',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $app->instance(ExecutionContext::class, $ctx);
         $app->instance(ElicitationUrlIssuer::class, new ElicitationUrlIssuer($conn));

@@ -14,6 +14,7 @@ use FlexCMS\Operations\Laravel\ApiSchemaBindingsRegistrar;
 use FlexCMS\Operations\Laravel\Commands\PruneApiOperations;
 use FlexCMS\Operations\Laravel\HttpRegistrar;
 use FlexCMS\Operations\Laravel\IdempotencyRegistrar;
+use FlexCMS\Operations\Laravel\OperationBusRegistrar;
 use FlexCMS\Operations\Laravel\OperationsBindingsRegistrar;
 use FlexCMS\Operations\Laravel\PaginationRegistrar;
 use FlexCMS\Operations\OpenApi\Internal\Commands\WriteApiSnapshots;
@@ -35,6 +36,7 @@ final class OperationsServiceProvider extends ServiceProvider
     private const array REGISTRARS = [
         OperationsBindingsRegistrar::class,
         IdempotencyRegistrar::class,
+        OperationBusRegistrar::class,
         PaginationRegistrar::class,
         HttpRegistrar::class,
         ApiSchemaBindingsRegistrar::class,

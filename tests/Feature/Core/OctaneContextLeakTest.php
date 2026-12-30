@@ -43,6 +43,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $ctxB = new ExecutionContext(
             installationId: '01950000-0000-7000-8000-000000000001',
@@ -52,6 +53,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: 'en',
             channel: 'admin_ui',
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         $purpose = new Purpose('test:http');
@@ -117,6 +119,7 @@ final class OctaneContextLeakTest extends TestCase
             locale: $s['locale'],
             channel: $s['channel'],
             restoreEpoch: $s['restoreEpoch'],
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         self::assertSame($s['expectedCacheKey'], ContextCacheKey::for($ctx, 'page:delivery'));

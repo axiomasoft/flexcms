@@ -39,6 +39,7 @@ final class StoreChannelTest extends TestCase
                 locale: 'ru',
                 channel: 'retail',
                 restoreEpoch: str_repeat('a', 64),
+                appId: '01950000-0000-7000-8000-000000000002',
             );
             self::assertSame(
                 ['storeId' => 'site-attr', 'sellerId' => 'acc-1', 'channel' => 'custom'],
@@ -53,6 +54,7 @@ final class StoreChannelTest extends TestCase
                 locale: 'ru',
                 channel: 'retail',
                 restoreEpoch: str_repeat('a', 64),
+                appId: '01950000-0000-7000-8000-000000000002',
             );
             self::assertSame(
                 ['storeId' => 'site-default', 'sellerId' => 'acc-1', 'channel' => 'retail'],

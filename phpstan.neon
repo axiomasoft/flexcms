@@ -26,6 +26,11 @@ parameters:
         - core/foundation/src/Context/TenantDatabaseProfile.php
         - core/foundation/src/Modules
         - core/foundation/src/Settings/CascadeSettingsStore.php
+        - core/foundation/src/Settings/SettingsSchemaRegistry.php
+        - core/foundation/src/Settings/SettingsSecretCipher.php
+        - core/foundation/src/Settings/Console/RotateSettingsSecretsCommand.php
+        - core/foundation/src/Settings/Exceptions/SettingSecretDowngradeException.php
+        - core/foundation/src/Settings/Exceptions/SettingVersionConflictException.php
         - core/custom-fields/src/Enums/FieldVisibility.php
         - core/custom-fields/src/Schemas/JsonSchemaExporter.php
         - core/import-export/src/Data/FieldVisibilityProfile.php
@@ -65,8 +70,12 @@ parameters:
         - core/operations/src/Invocation/Enums/ExecutionMode.php
         - core/operations/src/Invocation/Laravel/OperationContextResolver.php
         - core/operations/src/Invocation/LocalOperationExecutor.php
+        - core/operations/src/OperationBus.php
+        - core/operations/src/Bus
+        - core/operations/src/Exceptions
         - core/operations/src/Idempotency/Internal/SqlIdempotencyStore.php
         - core/panels/src
+        - core/runtime/src
         - core/kernel/src
         - core/outbox/src
         - core/schema/src

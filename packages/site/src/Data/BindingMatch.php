@@ -14,6 +14,7 @@ final readonly class BindingMatch
         public string $pathPrefix,
         public string $locale,
         public string $defaultLocale,
+        public string $appId = '',
     ) {}
 
     public function siteRef(): SiteRef

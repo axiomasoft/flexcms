@@ -10,6 +10,7 @@ use FlexCMS\Foundation\Messaging\Internal\Commands\PruneOutboxMessages;
 use FlexCMS\Foundation\Messaging\Internal\Commands\RelayOutbox;
 use FlexCMS\Foundation\Messaging\Internal\Commands\ShowDeliveryHealth;
 use FlexCMS\Foundation\Messaging\Internal\PrunePubSubMessages;
+use FlexCMS\Foundation\Settings\Console\RotateSettingsSecretsCommand;
 use Illuminate\Console\Events\ArtisanStarting;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
@@ -38,6 +39,7 @@ final class ConsoleRegistrar implements PackageRegistrar
             PruneOutboxMessages::class,
             RelayOutbox::class,
             ShowDeliveryHealth::class,
+            RotateSettingsSecretsCommand::class,
         ]));
     }
 }

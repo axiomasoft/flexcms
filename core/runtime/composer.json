@@ -1,0 +1,51 @@
+{
+    "name": "flexcms/runtime",
+    "description": "Unified Laravel runtime bootstrap, AppDescriptor registry, topology compiler, and three-phase operation pipeline.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.5 <8.7",
+        "ext-hash": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-sodium": "*",
+        "axiomasoft/packman-schema": "^0.1",
+        "axiomasoft/tenant": "^1.0",
+        "axiomasoft/tenant-laravel": "^1.0",
+        "flexcms/foundation": "2.0.0",
+        "flexcms/kernel": "2.0.0",
+        "flexcms/operations": "2.0.0",
+        "flexcms/outbox": "2.0.0",
+        "flexcms/sdk": "2.0.0",
+        "flexcms/wire": "2.0.0",
+        "laravel/framework": "^13.0"
+    },
+    "suggest": {
+        "flexcms/testing": "Enforces destructive database guards when the host configures a test guard prefix."
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "FlexCMS\\Runtime\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlexCMS\\Runtime\\RuntimeServiceProvider"
+            ]
+        },
+        "flexcms": {
+            "layer": "platform"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -376,6 +376,7 @@ abstract class StoreTestCase extends TestCase
             locale: self::LOCALE,
             channel: 'retail',
             restoreEpoch: self::RESTORE_EPOCH,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
 
         $app->instance(ExecutionContext::class, $this->ctx);

@@ -84,6 +84,7 @@ final readonly class ExecutionContextRunner
      *     locale: string,
      *     channel: string,
      *     restoreEpoch: string,
+     *     appId: string,
      * }
      */
     public function dehydrate(ExecutionContext $ctx): array

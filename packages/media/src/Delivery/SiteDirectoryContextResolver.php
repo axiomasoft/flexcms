@@ -28,6 +28,10 @@ final readonly class SiteDirectoryContextResolver implements MediaSiteContextRes
             return null;
         }
 
+        $appId = is_string($site->app_id ?? null) && $site->app_id !== ''
+            ? $site->app_id
+            : ExecutionContext::defaultAppIdForInstallation($site->installation_id);
+
         return new ExecutionContext(
             installationId: $site->installation_id,
             tenantId: $site->account_id,
@@ -36,6 +40,7 @@ final readonly class SiteDirectoryContextResolver implements MediaSiteContextRes
             locale: $site->default_locale,
             channel: 'web',
             restoreEpoch: $this->restoreEpoch,
+            appId: $appId,
         );
     }
 }

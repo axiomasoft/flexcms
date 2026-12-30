@@ -19,6 +19,7 @@ final class TableOwnershipArchTest extends TestCase
         'trs_' => 'core/trust',
         'stp_' => 'core/setup',
         'sys_' => 'core/system',
+        'rt_' => 'core/runtime',
         'tnt_' => 'core/tenancy',
         'cms_med_' => 'media',
         'cms_' => 'content',

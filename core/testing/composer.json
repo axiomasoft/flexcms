@@ -10,6 +10,7 @@
         "ext-pdo_pgsql": "*",
         "ext-posix": "*",
         "flexcms/kernel": "2.0.0",
+        "flexcms/runtime": "2.0.0",
         "laravel/framework": "^13.0",
         "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
     },

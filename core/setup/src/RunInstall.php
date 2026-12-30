@@ -149,6 +149,7 @@ final readonly class RunInstall
             locale: 'ru',
             channel: 'web',
             restoreEpoch: $restoreEpoch,
+            appId: ExecutionContext::defaultAppIdForInstallation($plan->installation),
         );
         $principal = Principal::staff($subject, $plan->account);
         app()->instance(ExecutionContext::class, $ctx);

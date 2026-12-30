@@ -99,6 +99,7 @@ final readonly class FiveStageGarbageCollector
                         locale: 'en',
                         channel: 'gc',
                         restoreEpoch: str_repeat('0', 64),
+                        appId: ExecutionContext::defaultAppIdForInstallation($installationId),
                     );
                     $reasons = $this->deletionBlocker->blockingReasons($ctx, $fileId);
                     if ($reasons !== []) {

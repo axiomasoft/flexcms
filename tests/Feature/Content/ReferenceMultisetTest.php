@@ -195,6 +195,7 @@ final class ReferenceMultisetTest extends TestCase
             locale: 'ru',
             channel: 'admin',
             restoreEpoch: '0000000000000000000000000000000000000000000000000000000000000001',
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

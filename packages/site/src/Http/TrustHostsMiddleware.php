@@ -22,6 +22,7 @@ final readonly class TrustHostsMiddleware
         private ResolveSite $resolver,
         private string $installationId = '',
         private string $restoreEpoch = '',
+        private string $appId = '',
     ) {}
 
     /**
@@ -43,7 +44,24 @@ final readonly class TrustHostsMiddleware
             if ($installationId === '') {
                 throw new MisdirectedHostException('Installation context is unavailable.');
             }
-            $match = $this->resolver->resolve($installationId, $host, $request->getPathInfo());
+
+            // Host -> App -> Site resolution order (K03, ADR-001).
+            $appId = $this->appId !== ''
+                ? $this->appId
+                : (string) $request->attributes->get('app_id', '');
+            if ($appId === '' && function_exists('config') && app()->bound('config')) {
+                $configuredApp = config('flexcms.app_id', '');
+                if (is_string($configuredApp)) {
+                    $appId = $configuredApp;
+                }
+            }
+
+            $match = $this->resolver->resolve(
+                $installationId,
+                $host,
+                $request->getPathInfo(),
+                $appId !== '' ? $appId : null,
+            );
         } catch (InvalidHostException $e) {
             return new JsonResponse([
                 'error' => InvalidHostException::ERROR_CODE,
@@ -67,6 +85,10 @@ final readonly class TrustHostsMiddleware
             $epoch = str_repeat('0', 64);
         }
 
+        $resolvedAppId = $match->appId !== ''
+            ? $match->appId
+            : ExecutionContext::defaultAppIdForInstallation($match->installationId);
+
         $ctx = new ExecutionContext(
             installationId: $match->installationId,
             tenantId: $match->installationId,
@@ -75,6 +97,7 @@ final readonly class TrustHostsMiddleware
             locale: $match->locale !== '' ? $match->locale : $match->defaultLocale,
             channel: 'web',
             restoreEpoch: $epoch,
+            appId: $resolvedAppId,
         );
 
         $request->attributes->set(BindingMatch::class, $match);

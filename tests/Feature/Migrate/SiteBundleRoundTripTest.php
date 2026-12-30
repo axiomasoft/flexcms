@@ -148,6 +148,7 @@ final class SiteBundleRoundTripTest extends TestCase
 
         foreach ([
             $root.'/core/foundation/database/migrations/tenant/2026_10_01_010040_create_sys_settings.php',
+            $root.'/core/foundation/database/migrations/tenant/2026_12_30_010045_harden_sys_settings.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000101_create_v_blobs_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000102_create_v_blob_references_table.php',
             $root.'/extra/vendors/vaulter/packages/media/database/migrations/0001_01_01_000103_add_wrapped_dek_to_v_blobs_table.php',
@@ -445,6 +446,7 @@ final class SiteBundleRoundTripTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 

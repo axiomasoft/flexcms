@@ -346,7 +346,7 @@ final class PlatformEndToEndJourneysTest extends TestCase
         $exceptionsCaught = 0;
         for ($i = 0; $i < 500; $i++) {
             $site = $sites[$i % 3];
-            $ctx = new ExecutionContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000010', IsolationMode::Single, new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', $site), 'ru', 'web', str_repeat('a', 64));
+            $ctx = new ExecutionContext('01950000-0000-7000-8000-000000000001', '01950000-0000-7000-8000-000000000010', IsolationMode::Single, new ScopeDimension('01950000-0000-7000-8000-000000000010', 'site', $site), 'ru', 'web', str_repeat('a', 64), '01950000-0000-7000-8000-000000000002');
             try {
                 $runner->run($ctx, new Purpose('j03:request'), static function () use ($site): void {
                     if ($site === 's2') {

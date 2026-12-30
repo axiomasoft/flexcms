@@ -86,6 +86,7 @@ final class LaravelPageCacheTest extends TestCase
             locale: 'ru',
             channel: $channel,
             restoreEpoch: $epoch,
+            appId: '01950000-0000-7000-8000-000000000002',
         );
     }
 }

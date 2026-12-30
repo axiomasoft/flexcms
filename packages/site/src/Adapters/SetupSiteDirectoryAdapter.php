@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Site\Adapters;
 
+use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Setup\Contracts\SiteDirectoryPort;
 use FlexCMS\Site\Capabilities\SiteCapabilities;
 use FlexCMS\Site\Models\Site;
@@ -36,7 +37,13 @@ final readonly class SetupSiteDirectoryAdapter implements SiteDirectoryPort
     {
         Site::query()->firstOrCreate(
             ['installation_id' => $installationId, 'site_id' => $siteId],
-            ['slug' => 'default', 'title' => $domain, 'default_locale' => 'ru', 'is_active' => true],
+            [
+                'app_id' => ExecutionContext::defaultAppIdForInstallation($installationId),
+                'slug' => 'default',
+                'title' => $domain,
+                'default_locale' => 'ru',
+                'is_active' => true,
+            ],
         );
         SiteBinding::query()->firstOrCreate(
             ['installation_id' => $installationId, 'host' => $domain],

@@ -15,6 +15,11 @@ return $config
         __DIR__.'/core/foundation/src/Context/TenantDatabaseProfile.php',
         __DIR__.'/core/foundation/src/Modules',
         __DIR__.'/core/foundation/src/Settings/CascadeSettingsStore.php',
+        __DIR__.'/core/foundation/src/Settings/SettingsSchemaRegistry.php',
+        __DIR__.'/core/foundation/src/Settings/SettingsSecretCipher.php',
+        __DIR__.'/core/foundation/src/Settings/Console/RotateSettingsSecretsCommand.php',
+        __DIR__.'/core/foundation/src/Settings/Exceptions/SettingSecretDowngradeException.php',
+        __DIR__.'/core/foundation/src/Settings/Exceptions/SettingVersionConflictException.php',
         __DIR__.'/core/custom-fields/src/Schemas/JsonSchemaExporter.php',
         __DIR__.'/core/import-export/src/Data/FieldVisibilityProfile.php',
         __DIR__.'/core/dam/src/Console',
@@ -26,6 +31,10 @@ return $config
         __DIR__.'/core/dam/src/Revocation',
         __DIR__.'/core/dam/src/Security',
         __DIR__.'/core/operations/src/Invocation',
+        __DIR__.'/core/operations/src/OperationBus.php',
+        __DIR__.'/core/operations/src/Bus',
+        __DIR__.'/core/operations/src/Exceptions',
+        __DIR__.'/core/runtime/src',
         __DIR__.'/core/kernel/src',
         __DIR__.'/core/outbox/src',
         __DIR__.'/core/panels/src',
@@ -106,7 +115,9 @@ return $config
         'filament/tables',
         'filament/widgets',
         'nikic/php-parser',
+        'opis/json-schema',
         'psr/clock',
+        'psr/log',
         'ramsey/uuid',
         'symfony/console',
         'symfony/http-foundation',
@@ -119,8 +130,12 @@ return $config
         'flexstore/store-promotions',
         'flexstore/store-stored-value',
         'flexstore/store-subscriptions',
-        'axiomasoft/tenant-laravel',
     ], [ErrorType::UNUSED_DEPENDENCY])
+    // Optional test-guard hooks guarded by class_exists() in runtime bootstrap.
+    ->ignoreErrorsOnPaths([
+        __DIR__.'/core/runtime/src/Bootstrap/AppBootstrap.php',
+        __DIR__.'/core/runtime/src/Http/CellBootstrap.php',
+    ], [ErrorType::DEV_DEPENDENCY_IN_PROD])
     // Core packages awaiting host wiring.
     ->ignoreErrorsOnPackages([
         'flexcms/import-export',

@@ -40,6 +40,7 @@ final class CollectReferencesTest extends TestCase
             locale: 'ru',
             channel: 'web',
             restoreEpoch: str_repeat('a', 64),
+            appId: '01950000-0000-7000-8000-000000000002',
         );
         $this->collector = new CollectReferences;
     }
