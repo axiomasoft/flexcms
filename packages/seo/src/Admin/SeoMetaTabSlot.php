@@ -16,6 +16,7 @@ use FlexCMS\Panels\Data\SlotState;
 use FlexCMS\Panels\Enums\SlotConsistency;
 use FlexCMS\Seo\Operations\UpdateSeoMetaOperation;
 use FlexCMS\Seo\Repositories\SeoMetaRepository;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Atomic `FormSlotHandler` mounting the SEO tab into entity forms (`content.document.form.tabs`).
@@ -120,11 +121,17 @@ final class SeoMetaTabSlot implements FormSlotHandler
     /** @param array<string, mixed> $dirty */
     public function persist(SlotContext $context, array $dirty, int $expectedVersion): void
     {
-        $actor = function_exists('app') && app()->bound(Principal::class)
-            ? app(Principal::class)
-            : null;
-        if (! $actor instanceof Principal) {
-            $actor = null;
+        $actor = null;
+        if (function_exists('app')) {
+            $resolved = app()->bound(Principal::class) ? app(Principal::class) : null;
+            if ($resolved instanceof Principal) {
+                $actor = $resolved;
+            } elseif (app()->bound('auth')) {
+                $authUser = Auth::guard()->user();
+                if ($authUser instanceof Principal) {
+                    $actor = $authUser;
+                }
+            }
         }
 
         $this->updateOperation->handle(

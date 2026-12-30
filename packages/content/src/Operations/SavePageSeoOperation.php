@@ -53,7 +53,7 @@ final readonly class SavePageSeoOperation
      */
     public function readDraftSeo(ExecutionContext $ctx, string $documentId, string $locale): array
     {
-        $docId = strtolower($documentId);
+        $docId = $this->resolveDocumentId($ctx, $documentId);
         $siteId = $ctx->scope->scopeId;
 
         $draft = $this->connection->table('cms_drafts')
@@ -115,7 +115,7 @@ final readonly class SavePageSeoOperation
         ?Principal $actor = null,
         ?string $operationKey = null,
     ): array {
-        $docId = strtolower($documentId);
+        $docId = $this->resolveDocumentId($ctx, $documentId);
         $targetLocale = $locale !== '' ? $locale : $ctx->locale;
         $validated = $this->validateSeoFields($seoFields);
 
@@ -211,6 +211,25 @@ final readonly class SavePageSeoOperation
         }
 
         return $out;
+    }
+
+    private function resolveDocumentId(ExecutionContext $ctx, string $documentId): string
+    {
+        if (Str::isUuid($documentId)) {
+            return strtolower($documentId);
+        }
+
+        $row = $this->connection->table('cms_documents')
+            ->where('installation_id', $ctx->installationId)
+            ->where('site_id', $ctx->scope->scopeId)
+            ->where('handle', $documentId)
+            ->first(['document_id']);
+
+        if ($row instanceof stdClass && is_string($row->document_id ?? null) && $row->document_id !== '') {
+            return strtolower($row->document_id);
+        }
+
+        return strtolower($documentId);
     }
 
     /** @return array<string, mixed> */

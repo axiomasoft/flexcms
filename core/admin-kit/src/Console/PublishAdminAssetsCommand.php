@@ -92,16 +92,31 @@ final class PublishAdminAssetsCommand extends Command
         }
 
         $store = $this->laravel->make(CompiledRegistryStore::class);
-        if (! is_file($store->path())) {
+        if (! $store->exists()) {
             return $existing;
         }
 
-        $seen = [];
-        foreach ($existing as $entry) {
-            $seen[$entry['asset']->moduleId.':'.$entry['asset']->id] = true;
+        $compiled = $store->load();
+        $allowedModules = [];
+        foreach ($compiled->modules as $descriptor) {
+            $allowedModules[$descriptor->name] = true;
         }
 
-        $compiled = $store->load();
+        $seen = [];
+        $filtered = [];
+        foreach ($existing as $entry) {
+            $moduleId = $entry['asset']->moduleId;
+            if (! isset($allowedModules[$moduleId])) {
+                continue;
+            }
+            $key = $moduleId.':'.$entry['asset']->id;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $filtered[] = $entry;
+        }
+
         foreach ($compiled->modules as $descriptor) {
             $providers = $descriptor->rawMetadata['panelProviders'] ?? null;
             if (! is_array($providers)) {
@@ -120,12 +135,15 @@ final class PublishAdminAssetsCommand extends Command
                     continue;
                 }
                 foreach ($instance->adminAssets() as $asset) {
+                    if (! isset($allowedModules[$asset->moduleId])) {
+                        continue;
+                    }
                     $key = $asset->moduleId.':'.$asset->id;
                     if (isset($seen[$key])) {
                         continue;
                     }
                     $seen[$key] = true;
-                    $existing[] = [
+                    $filtered[] = [
                         'asset' => $asset,
                         'packageRoot' => $packageRoot,
                     ];
@@ -133,7 +151,7 @@ final class PublishAdminAssetsCommand extends Command
             }
         }
 
-        return $existing;
+        return $filtered;
     }
 
     /** @param class-string $className */

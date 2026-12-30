@@ -9,6 +9,11 @@ use FlexCMS\AdminKit\Assets\AdminAssetRegistry;
 use FlexCMS\AdminKit\Console\MakeAdminPageCommand;
 use FlexCMS\AdminKit\Console\MakeModuleCommand;
 use FlexCMS\AdminKit\Console\PublishAdminAssetsCommand;
+use FlexCMS\Foundation\Modules\Compiler\CompiledRegistryStore;
+use FlexCMS\Foundation\Modules\Data\CompiledModules;
+use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
+use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
+use FlexCMS\Seo\SeoModule;
 use Illuminate\Console\Application as ArtisanApplication;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Foundation\Application;
@@ -183,6 +188,58 @@ final class PublishAdminAssetsTest extends TestCase
         self::assertFileExists($this->tmpDir.'/gen-pages/AuditReportPage.php');
         self::assertFileExists($this->tmpDir.'/gen-views/audit-report.blade.php');
         self::assertStringNotContainsString('@island', (string) file_get_contents($this->tmpDir.'/gen-views/audit-report.blade.php'));
+    }
+
+    public function test_publish_command_excludes_uncompiled_modules_when_compiled_registry_exists(): void
+    {
+        $app = new Application(dirname(__DIR__, 4));
+        $events = new Dispatcher($app);
+        $manifestPath = $this->tmpDir.'/cache/compiled-only-manifest.php';
+        $pubDir = $this->tmpDir.'/pub-compiled-only';
+        mkdir($pubDir, 0755, true);
+
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/compiled.js', 'console.log("compiled");');
+        file_put_contents($this->tmpDir.'/pkg/resources/admin-dist/uncompiled.js', 'console.log("uncompiled");');
+
+        $storePath = $this->tmpDir.'/cache/flex-modules.php';
+        $store = new CompiledRegistryStore($storePath);
+        $store->write(new CompiledModules(
+            schemaVersion: CompiledModules::SCHEMA_VERSION,
+            stateEpoch: 1,
+            containsClosures: false,
+            discoveryOrder: DiscoverySource::orderedValues(),
+            modules: [
+                new ModuleDescriptor(
+                    name: 'flexcms/seo',
+                    class: SeoModule::class,
+                    source: DiscoverySource::Official,
+                ),
+            ],
+        ));
+        $app->instance(CompiledRegistryStore::class, $store);
+
+        $registry = (new AdminAssetRegistry($manifestPath))
+            ->register(AdminAsset::script('flexcms/seo', 'compiled', 'resources/admin-dist/compiled.js', ['admin']), $this->tmpDir.'/pkg')
+            ->register(AdminAsset::script('flexcms/uncompiled', 'uncompiled', 'resources/admin-dist/uncompiled.js', ['admin']), $this->tmpDir.'/pkg');
+        $app->instance(AdminAssetRegistry::class, $registry);
+
+        $artisan = new ArtisanApplication($app, $events, 'test');
+        $artisan->add($app->make(PublishAdminAssetsCommand::class));
+
+        $exitCode = $artisan->call('flex:admin:publish-assets', [
+            '--public-dir' => $pubDir,
+            '--manifest' => $manifestPath,
+            '--json' => true,
+        ]);
+        self::assertSame(0, $exitCode);
+
+        /** @var array<string, mixed> $manifest */
+        $manifest = require $manifestPath;
+        self::assertCount(1, $manifest);
+        self::assertArrayHasKey('flexcms/seo:compiled', $manifest);
+        self::assertArrayNotHasKey('flexcms/uncompiled:uncompiled', $manifest);
+        self::assertDirectoryExists($pubDir.'/flexcms-seo');
+        self::assertDirectoryDoesNotExist($pubDir.'/flexcms-uncompiled');
     }
 
     /** @param callable(): mixed $fn */

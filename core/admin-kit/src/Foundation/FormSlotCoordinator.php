@@ -119,6 +119,7 @@ final class FormSlotCoordinator
      * @param  callable(array<string, mixed>): mixed  $persistHost
      * @param  array<string, int>  $expectedSlotVersions
      * @param  array<string, string|null>  $slotConnections
+     * @param  ?callable(string, int, mixed): int  $resolveExpectedSlotVersion
      * @return array{hostResult: mixed, persistedSlots: list<string>, outboxSlots: list<string>}
      */
     public function persistTransactionally(
@@ -129,6 +130,7 @@ final class FormSlotCoordinator
         callable $persistHost,
         array $expectedSlotVersions = [],
         array $slotConnections = [],
+        ?callable $resolveExpectedSlotVersion = null,
     ): array {
         $slotPayloads = $this->slots->extractSlotPayloads($formData);
         $contributions = is_array($regions)
@@ -183,11 +185,14 @@ final class FormSlotCoordinator
 
         $persistedSlots = [];
         /** @var mixed $hostResult */
-        $hostResult = $connection->transaction(static function () use ($persistHost, $formData, $atomic, &$persistedSlots): mixed {
+        $hostResult = $connection->transaction(static function () use ($persistHost, $formData, $atomic, &$persistedSlots, $resolveExpectedSlotVersion): mixed {
             $result = $persistHost($formData);
             foreach ($atomic as $entry) {
+                $expectedVersion = $resolveExpectedSlotVersion !== null
+                    ? $resolveExpectedSlotVersion($entry['slotKey'], $entry['expectedVersion'], $result)
+                    : $entry['expectedVersion'];
                 try {
-                    $entry['handler']->persist($entry['context'], $entry['dirty'], $entry['expectedVersion']);
+                    $entry['handler']->persist($entry['context'], $entry['dirty'], $expectedVersion);
                 } catch (SlotVersionConflictException $e) {
                     throw $e;
                 }

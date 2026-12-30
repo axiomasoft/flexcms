@@ -44,6 +44,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Throwable;
 
 /**
  * Thin Livewire editor coordinator owned by CMS Content.
@@ -320,6 +321,146 @@ final class EditPage extends Component
         foreach ($hydrated['states'] as $slotKey => $slotState) {
             $this->slotValues[$slotKey] = $slotState->data;
             $this->slotVersions[$slotKey] = $slotState->version;
+        }
+    }
+
+    /**
+     * @return array{
+     *     form: ?FormState,
+     *     draftBase: string,
+     *     status: string,
+     *     hasUnsavedChanges: bool,
+     *     resumeRevision: ?int,
+     *     lastReceipt: ?DraftReceipt,
+     *     inFlightPatch: ?DraftPatch,
+     *     pendingLocalEdits: list<array<string, mixed>>,
+     *     sharedSections: array<string, array<string, mixed>>,
+     *     baselineSectionValues: array<string, mixed>,
+     *     activeSectionField: ?string,
+     *     focusInstance: ?string,
+     *     focusFieldId: ?string,
+     *     focusControl: string,
+     *     conflictDetails: ?array<string, mixed>,
+     *     fieldErrors: ?list<array<string, mixed>>,
+     *     activePreview: ?PreviewTicket,
+     *     selectedTarget: ?FieldTarget,
+     *     dirtySlotValues: array<string, array<string, mixed>>,
+     *     slotValues: array<string, array<string, mixed>>,
+     *     slotVersions: array<string, int>,
+     * }
+     */
+    private function captureSaveSnapshot(): array
+    {
+        return [
+            'form' => $this->form,
+            'draftBase' => $this->draftBase,
+            'status' => $this->status,
+            'hasUnsavedChanges' => $this->hasUnsavedChanges,
+            'resumeRevision' => $this->resumeRevision,
+            'lastReceipt' => $this->lastReceipt,
+            'inFlightPatch' => $this->inFlightPatch,
+            'pendingLocalEdits' => $this->pendingLocalEdits,
+            'sharedSections' => $this->sharedSections,
+            'baselineSectionValues' => $this->baselineSectionValues,
+            'activeSectionField' => $this->activeSectionField,
+            'focusInstance' => $this->focusInstance,
+            'focusFieldId' => $this->focusFieldId,
+            'focusControl' => $this->focusControl,
+            'conflictDetails' => $this->conflictDetails,
+            'fieldErrors' => $this->fieldErrors,
+            'activePreview' => $this->activePreview,
+            'selectedTarget' => $this->selectedTarget,
+            'dirtySlotValues' => $this->dirtySlotValues,
+            'slotValues' => $this->slotValues,
+            'slotVersions' => $this->slotVersions,
+        ];
+    }
+
+    /**
+     * @param  array{
+     *     form: ?FormState,
+     *     draftBase: string,
+     *     status: string,
+     *     hasUnsavedChanges: bool,
+     *     resumeRevision: ?int,
+     *     lastReceipt: ?DraftReceipt,
+     *     inFlightPatch: ?DraftPatch,
+     *     pendingLocalEdits: list<array<string, mixed>>,
+     *     sharedSections: array<string, array<string, mixed>>,
+     *     baselineSectionValues: array<string, mixed>,
+     *     activeSectionField: ?string,
+     *     focusInstance: ?string,
+     *     focusFieldId: ?string,
+     *     focusControl: string,
+     *     conflictDetails: ?array<string, mixed>,
+     *     fieldErrors: ?list<array<string, mixed>>,
+     *     activePreview: ?PreviewTicket,
+     *     selectedTarget: ?FieldTarget,
+     *     dirtySlotValues: array<string, array<string, mixed>>,
+     *     slotValues: array<string, array<string, mixed>>,
+     *     slotVersions: array<string, int>,
+     * }  $snapshot
+     */
+    private function restoreSaveSnapshot(array $snapshot): void
+    {
+        $this->form = $snapshot['form'];
+        $this->draftBase = $snapshot['draftBase'];
+        $this->status = $snapshot['status'];
+        $this->hasUnsavedChanges = $snapshot['hasUnsavedChanges'];
+        $this->resumeRevision = $snapshot['resumeRevision'];
+        $this->lastReceipt = $snapshot['lastReceipt'];
+        $this->inFlightPatch = $snapshot['inFlightPatch'];
+        $this->pendingLocalEdits = $snapshot['pendingLocalEdits'];
+        $this->sharedSections = $snapshot['sharedSections'];
+        $this->baselineSectionValues = $snapshot['baselineSectionValues'];
+        $this->activeSectionField = $snapshot['activeSectionField'];
+        $this->focusInstance = $snapshot['focusInstance'];
+        $this->focusFieldId = $snapshot['focusFieldId'];
+        $this->focusControl = $snapshot['focusControl'];
+        $this->conflictDetails = $snapshot['conflictDetails'];
+        $this->fieldErrors = $snapshot['fieldErrors'];
+        $this->activePreview = $snapshot['activePreview'];
+        $this->selectedTarget = $snapshot['selectedTarget'];
+        $this->dirtySlotValues = $snapshot['dirtySlotValues'];
+        $this->slotValues = $snapshot['slotValues'];
+        $this->slotVersions = $snapshot['slotVersions'];
+    }
+
+    private function reloadPersistedDraft(
+        ExecutionContext $scope,
+        Principal $viewer,
+        ?string $prevInst,
+        ?string $prevField,
+        string $prevCtrl,
+    ): void {
+        $this->resumeRevision = null;
+        $fresh = $this->loadServerDraft($scope);
+        $this->draftBase = Crypt::encryptString($fresh->canonicalJson());
+        $this->form = $this->mapper()->toForm(
+            $scope,
+            $viewer,
+            $fresh,
+            sharedSectionsOverride: $this->sharedSections,
+            lockedOverride: $this->lockedValuesByInstance,
+            pickupSnapshot: $this->collectionSnapshots['default'] ?? null,
+        );
+        if ($this->form->kind === NodeKind::Section) {
+            $this->baselineSectionValues = $this->form->sectionValues;
+            $this->activeSectionField ??= is_string($k = array_key_first($this->form->sectionValues)) ? $k : null;
+        }
+        $this->conflictDetails = null;
+        $this->fieldErrors = null;
+        if ($prevInst !== null && $this->blocks()->formContainsInstance($this, $prevInst)) {
+            $this->focusInstance = $prevInst;
+            $this->focusFieldId = $prevField;
+            $this->focusControl = $prevCtrl;
+        }
+        if ($this->pendingLocalEdits !== []) {
+            $this->status = 'changed';
+            $this->hasUnsavedChanges = true;
+        } else {
+            $this->status = 'accepted';
+            $this->hasUnsavedChanges = false;
         }
     }
 
@@ -682,35 +823,71 @@ final class EditPage extends Component
                 );
             };
 
+            $preHostDraftVersion = $this->form instanceof FormState ? $this->form->expectedVersion : 0;
+
             if ($this->dirtySlotValues !== [] && app()->bound(FormSlotCoordinator::class)) {
+                $snapshot = $this->captureSaveSnapshot();
                 $dirty = $this->dirtySlotValues;
                 $coordinator = app(FormSlotCoordinator::class);
-                $coordinator->persistTransactionally(
-                    connection: DB::connection(),
-                    regions: PageEditorPage::SLOT_REGIONS,
-                    baseContext: new SlotContext(
-                        slotId: PageEditorPage::SLOT_REGION,
-                        entityType: 'content.document',
-                        entityId: $this->nodeId,
-                        executionContext: $s,
-                        hostConnection: DB::connection()->getName(),
-                        locale: $this->locale,
-                    ),
-                    formData: ['slots' => $dirty],
-                    persistHost: static function () use ($saveHost): bool {
-                        $saveHost();
+                $hostContentException = false;
+                $postHostDraftVersion = $preHostDraftVersion;
 
-                        return true;
-                    },
-                    expectedSlotVersions: $this->slotVersions,
-                );
+                try {
+                    $coordinator->persistTransactionally(
+                        connection: DB::connection(),
+                        regions: PageEditorPage::SLOT_REGIONS,
+                        baseContext: new SlotContext(
+                            slotId: PageEditorPage::SLOT_REGION,
+                            entityType: 'content.document',
+                            entityId: $this->nodeId,
+                            executionContext: $s,
+                            hostConnection: DB::connection()->getName(),
+                            locale: $this->locale,
+                        ),
+                        formData: ['slots' => $dirty],
+                        persistHost: function () use ($saveHost, &$hostContentException, &$postHostDraftVersion): int {
+                            try {
+                                $saveHost();
+                            } catch (ContentException $e) {
+                                $hostContentException = true;
+                                throw $e;
+                            }
+
+                            $postHostDraftVersion = $this->form instanceof FormState ? $this->form->expectedVersion : $postHostDraftVersion;
+
+                            return $postHostDraftVersion;
+                        },
+                        expectedSlotVersions: $this->slotVersions,
+                        resolveExpectedSlotVersion: static function (string $slotKey, int $expectedVersion, mixed $hostResult) use ($preHostDraftVersion): int {
+                            if ($slotKey === 'seo'
+                                && is_int($hostResult)
+                                && $hostResult !== $preHostDraftVersion
+                                && $expectedVersion === $preHostDraftVersion
+                            ) {
+                                return $hostResult;
+                            }
+
+                            return $expectedVersion;
+                        },
+                    );
+                } catch (Throwable $e) {
+                    if (! $hostContentException) {
+                        $this->restoreSaveSnapshot($snapshot);
+                    }
+                    throw $e;
+                }
+
                 $this->dirtySlotValues = [];
+                $this->reloadPersistedDraft($s, $v, $prevInst, $prevField, $prevCtrl);
                 $this->hydrateMountedSlots($s);
 
                 return;
             }
 
             $saveHost();
+            if ($this->status === 'accepted') {
+                $this->hydrateMountedSlots($s);
+            }
         });
     }
 
