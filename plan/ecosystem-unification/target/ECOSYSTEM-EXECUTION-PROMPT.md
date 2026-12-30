@@ -10,7 +10,7 @@
 ```bash
 export FLEXCMS_REPO_PATH=/path/to/flexcms       # по умолчанию "."
 export FLEXCRM_REPO_PATH=/path/to/flexcrm       # по умолчанию "../flexcrm"
-export FLEXCMS_BASE_REF=chore/sync-vaulter-azguard
+export FLEXCMS_BASE_REF=main
 export FLEXCRM_BASE_REF=main
 ```
 
@@ -70,7 +70,7 @@ python3 plan/supervisor-kit/eco_runner.py --from P04 --to P14 --resume
 Разрешаю полную автономную локальную разработку, работу с git worktree, локальные коммиты в eco/Pxx и fast-forward merge в eco/unification-v1, запуск Docker (flexcms-t01:p1, docker-compose.test.yml и compose.yaml) и запуск изолированных агентов через plan/supervisor-kit/eco_runner.py. Строго БЕЗ git push и БЕЗ внешних публикаций.
 
 Правила координации (не отступай):
-1. Подготовка перед P01: проверь `git status` в flexcms и соседнем flexcrm (или `$FLEXCRM_REPO_PATH`). Выполни `python3 plan/ecosystem-unification/target/check_target_plan.py && python3 plan/supervisor-kit/eco.py check && python3 plan/supervisor-kit/eco.py preflight && python3 plan/supervisor-kit/eco_runner.py --dry-run`. При восстановлении сначала проверь `eco.py status "$HOME/.local/state/flexcms/eco"` и `git worktree list` — никогда не сбрасывай `events.jsonl`.
+1. Подготовка перед P01: убедись, что `flexcms` на ветке `main` (и проверь `git status` в flexcms и соседнем flexcrm / `$FLEXCRM_REPO_PATH`). Перед свежим стартом (если предыдущий прогон упал до запуска P01) очисти `$HOME/.local/state/flexcms/eco`, при восстановлении реального прогресса — НЕ сбрасывай `events.jsonl`. Выполни `python3 plan/ecosystem-unification/target/check_target_plan.py && python3 plan/supervisor-kit/eco.py check && python3 plan/supervisor-kit/eco.py preflight && python3 plan/supervisor-kit/eco_runner.py --dry-run`. При восстановлении сначала проверь `eco.py status "$HOME/.local/state/flexcms/eco"` и `git worktree list` — никогда не сбрасывай `events.jsonl`.
 2. Исполнение (строго 1 изолированный агент на 1 фазу последовательно):
    - Запускай: `python3 plan/supervisor-kit/eco_runner.py --from P01 --to P14 --with-review` (или по фазам `--from Pxx --to Pxx`).
    - Сам код приложения НЕ пиши — реализацию, тесты и коммиты делает назначенный агент в режиме Antigravity Orchestrator (`agy --model gemini-pro-orchestrator-neon` с per-phase `--settings`: planner `Gemini Neon (High)` + executor `Gemini Helium (High)`; в промпты исполнителя ничего про оркестратор или модели не добавляй).

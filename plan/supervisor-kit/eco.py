@@ -658,10 +658,8 @@ def preflight(state: Path | None = None) -> dict[str, Any]:
             except (OSError, subprocess.TimeoutExpired):
                 docker_images[img] = False
 
-    disk_mode = "UNKNOWN"
-    if state is not None and (state / "volumes.json").is_file():
-        snap = w1.sample(state)
-        disk_mode = snap.get("mode", "UNKNOWN")
+    sample_arg = state if (state is not None and (state / "volumes.json").is_file()) else None
+    disk_mode, _ = w1.sample(sample_arg)
 
     qa_exec = os.access(QA_WRAPPER, os.X_OK)
     return {

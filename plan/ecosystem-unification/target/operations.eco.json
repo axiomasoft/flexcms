@@ -4,7 +4,7 @@
   "repos": {
     "flexcms": {
       "path": ".",
-      "baseRef": "chore/sync-vaulter-azguard",
+      "baseRef": "main",
       "baseSha": "ee7a0a2e",
       "integrationBranch": "eco/unification-v1",
       "worktreeRoot": "../.wt",

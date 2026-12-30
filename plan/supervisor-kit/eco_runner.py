@@ -496,10 +496,10 @@ def run_phase_sequence(
                 if ops["phases"][dep].get("artifacts"):
                     verify_artifact_manifest(state, dep)
 
-            snap = w1.sample(state)
-            if snap.get("mode") not in ("OK", "SERIAL"):
-                eco.append_event(state, {"event": "pause", "phase": pid, "reason": f"Disk pressure: {snap.get('mode')}"})
-                print(f"PAUSED before {pid}: disk mode {snap.get('mode')}")
+            disk_mode, _ = w1.sample(state)
+            if disk_mode not in ("OK", "SERIAL"):
+                eco.append_event(state, {"event": "pause", "phase": pid, "reason": f"Disk pressure: {disk_mode}"})
+                print(f"PAUSED before {pid}: disk mode {disk_mode}")
                 return 1
 
             ensure_compose_services(repo_name, repo_path, repo_cfg)

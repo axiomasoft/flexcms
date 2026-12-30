@@ -6,7 +6,7 @@
 
 | Репозиторий | Путь | Текущая ветка | HEAD SHA | Статус |
 |---|---|---|---|---|
-| `flexcms` | `./` | `chore/sync-vaulter-azguard` (`main` = `e3317b55`) | `ee7a0a2e` | `platform-architecture` P01–P12 выполнены + PR #3 + синк `vaulter`/`azguard` |
+| `flexcms` | `./` | `main` (включает `ee7a0a2e` через PR #4) | `ee7a0a2e` | `platform-architecture` P01–P12 выполнены + PR #3 + синк `vaulter`/`azguard` |
 | `flexcrm` | `../flexcrm` | `main` | `ff5f24b9` | 45/79 карточек `plan/crm-func` приняты; C12–C16b и S09 закрыты |
 
 ## 2. Матрица расхождений рантаймов и инструментов

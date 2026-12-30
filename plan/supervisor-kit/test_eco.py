@@ -31,6 +31,18 @@ def _init_git_repo(path: Path) -> str:
 
 
 class EcoSupervisorTest(unittest.TestCase):
+    def test_real_w1_sample_and_preflight_tuple_unpack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / "eco"
+            eco.init_state(state)
+            mode, rows = eco_runner.w1.sample(state)
+            self.assertIn(mode, ("OK", "SERIAL", "HOLD", "STOP"))
+            self.assertIsInstance(rows, dict)
+
+            report = eco.preflight(state)
+            self.assertIn(report["diskMode"], ("OK", "SERIAL", "HOLD", "STOP"))
+            self.assertTrue(report["qaWrapperExecutable"])
+
     def test_specs_and_briefs_in_sync(self) -> None:
         changed = eco.verify_or_render(render=False)
         self.assertEqual(changed, [])
@@ -273,7 +285,7 @@ class EcoSupervisorTest(unittest.TestCase):
 
             orig_run_gate = eco.run_gate
             with (
-                mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.w1, "sample", return_value=("OK", {})),
                 mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
                 mock.patch.object(eco_runner, "pin_plan_digest", return_value="0" * 64),
                 mock.patch.object(eco_runner, "ensure_pipeline_signing_key", return_value=(root / "k", root / "p")),
@@ -688,7 +700,7 @@ class EcoSupervisorTest(unittest.TestCase):
                 return orig_run_gate(st, pid, tr, b, hf, op, run_acceptance=False)
 
             with (
-                mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.w1, "sample", return_value=("OK", {})),
                 mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
                 mock.patch.object(eco_runner.eco_agents, "launch", side_effect=fake_launch),
                 mock.patch.object(eco_runner.eco, "run_gate", side_effect=fake_run_gate),
@@ -788,7 +800,7 @@ class EcoSupervisorTest(unittest.TestCase):
                 return orig_run_gate(st, pid, tr, b, hf, op, run_acceptance=False)
 
             with (
-                mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.w1, "sample", return_value=("OK", {})),
                 mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
                 mock.patch.object(eco_runner.eco_agents, "launch", side_effect=fake_launch),
                 mock.patch.object(eco_runner.eco, "run_gate", side_effect=fake_run_gate),
