@@ -7,7 +7,9 @@ namespace FlexCMS\Media\Delivery;
 use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Context\Contracts\Principal;
 use CoreX\Context\ExecutionContext;
+use CoreX\Media\Contracts\AssetConversionResolver;
 use CoreX\Media\Contracts\AssetManager;
+use CoreX\Media\Data\AssetConversionRecord;
 use CoreX\Media\Data\AssetRecord;
 use CoreX\Media\Enums\AssetVisibility;
 use CoreX\Media\Security\SvgSanitizer;
@@ -36,6 +38,7 @@ final readonly class MediaController
         private AssetManager $assets,
         private MediaSiteContextResolver $sites,
         private ?AccessChecker $accessChecker = null,
+        private ?AssetConversionResolver $conversions = null,
     ) {}
 
     public function servePublic(
@@ -65,16 +68,26 @@ final readonly class MediaController
             return $this->emptyResponse(404);
         }
 
-        if ($asset->blobId === null) {
+        $requestedVersion = (int) $version;
+        if ($requestedVersion < 1) {
+            return $this->emptyResponse(404);
+        }
+
+        $conversion = $this->conversions?->findReady($ctx, $asset->id, $requestedVersion, $specHash);
+        $blobId = $conversion instanceof AssetConversionRecord ? $conversion->blobId : $asset->blobId;
+        if ($blobId === null) {
             return $this->emptyResponse(503);
         }
 
-        $storageKey = $this->assets->blobStorageKey($asset->blobId);
+        $storageKey = $this->assets->blobStorageKey($blobId);
         if ($storageKey === null) {
             return $this->emptyResponse(503);
         }
 
-        $headers = $this->baseHeaders($asset, self::PUBLIC_CACHE_CONTROL, $storageKey);
+        $mimeType = $conversion instanceof AssetConversionRecord ? $conversion->mimeType : $asset->mimeType;
+        $sizeBytes = $conversion instanceof AssetConversionRecord ? $conversion->sizeBytes : $asset->sizeBytes;
+
+        $headers = $this->baseHeaders($mimeType, $sizeBytes, self::PUBLIC_CACHE_CONTROL, $storageKey);
         $etag = sprintf('"%s-v%d-%s"', $asset->shortId, $asset->version, $specHash);
         $headers['ETag'] = $etag;
 
@@ -119,8 +132,8 @@ final readonly class MediaController
             return $this->emptyResponse(503);
         }
 
-        // K06 invariant: /files/{site}/{slug}.{ext} alias MUST NOT carry `immutable`.
-        $headers = $this->baseHeaders($asset, self::ALIAS_CACHE_CONTROL, $storageKey);
+        // Public stable alias MUST NOT carry `immutable`.
+        $headers = $this->baseHeaders($asset->mimeType, $asset->sizeBytes, self::ALIAS_CACHE_CONTROL, $storageKey);
 
         return new Response('', 200, $headers);
     }
@@ -161,10 +174,13 @@ final readonly class MediaController
             return $this->emptyResponse(403);
         }
 
-        if ($this->accessChecker instanceof AccessChecker) {
-            if (! $this->accessChecker->allowed($principal, 'media.asset', 'read')) {
-                return $this->emptyResponse(403);
-            }
+        // Fail closed when AccessChecker is absent or denies media read permission.
+        if (! $this->accessChecker instanceof AccessChecker) {
+            return $this->emptyResponse(403);
+        }
+
+        if (! $this->accessChecker->allowed($principal, 'media.asset', 'read')) {
+            return $this->emptyResponse(403);
         }
 
         $asset = $this->assets->findByShortId($ctx, $shortId);
@@ -189,7 +205,7 @@ final readonly class MediaController
             return $this->emptyResponse(503);
         }
 
-        return new Response('', 200, $this->baseHeaders($asset, self::PRIVATE_CACHE_CONTROL, $storageKey));
+        return new Response('', 200, $this->baseHeaders($asset->mimeType, $asset->sizeBytes, self::PRIVATE_CACHE_CONTROL, $storageKey));
     }
 
     private function resolvePrincipal(Request $request): ?Principal
@@ -207,17 +223,17 @@ final readonly class MediaController
     }
 
     /** @return array<string, string> */
-    private function baseHeaders(AssetRecord $asset, string $cacheControl, string $storageKey): array
+    private function baseHeaders(string $mimeType, int $sizeBytes, string $cacheControl, string $storageKey): array
     {
         $headers = [
-            'Content-Type' => $asset->mimeType,
-            'Content-Length' => (string) $asset->sizeBytes,
+            'Content-Type' => $mimeType,
+            'Content-Length' => (string) $sizeBytes,
             'Cache-Control' => $cacheControl,
             'X-Content-Type-Options' => 'nosniff',
             'X-Accel-Redirect' => '/_internal_media/'.ltrim($storageKey, '/'),
         ];
 
-        if ($asset->mimeType === SvgSanitizer::MIME_TYPE) {
+        if ($mimeType === SvgSanitizer::MIME_TYPE) {
             $headers['Content-Security-Policy'] = SvgSanitizer::CSP_HEADER;
         }
 

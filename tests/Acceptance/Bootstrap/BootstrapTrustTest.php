@@ -121,7 +121,7 @@ final class BootstrapTrustTest extends TestCase
     {
         parent::setUp();
         $this->repoRoot = dirname(__DIR__, 3);
-        $this->examplesDir = $this->repoRoot.'/plan/examples/installer';
+        $this->examplesDir = $this->repoRoot.'/tools/release/Fixtures/installer';
         $this->profile = (string) (getenv('PROFILE') ?: 'cms');
         $this->product = $this->profile === 'store' ? 'flexstore' : 'flexcms';
         $this->tempRoot = sys_get_temp_dir().'/t05-run-'.bin2hex(random_bytes(5));
@@ -254,7 +254,7 @@ final class BootstrapTrustTest extends TestCase
             static fn () => $envVerifier->verify($unknownKidEnv, VerificationPurpose::Entitlement),
         );
 
-        // 6. All 10 cases from plan/examples/installer/releases/cases.json
+        // 6. All 10 cases from tools/release/Fixtures/installer/releases/cases.json
         $identity = new InstallationIdentity('i1', 'flexstore', 'store', 'shop.example.test', 'issuer-test');
         $ent7Raw = (string) file_get_contents($this->examplesDir.'/signed/entitlement-7.json');
         $ent8Raw = (string) file_get_contents($this->examplesDir.'/signed/entitlement-8.json');
@@ -1109,7 +1109,7 @@ PHP;
         ]);
         $assertStagingRejects('mv', $zipMultiVendor, 3, 'multiple_vendor_trees');
 
-        // 7. Fixture-only marker archive from plan/examples/installer/releases/artifacts.json rejected as product!
+        // 7. Fixture-only marker archive from tools/release/Fixtures/installer/releases/artifacts.json rejected as product!
         $artifactsJson = CanonicalJson::decodeStrict((string) file_get_contents($this->examplesDir.'/releases/artifacts.json'));
         $fixtureZip = $this->tempRoot.'/fixture-b1.zip';
         file_put_contents($fixtureZip, base64_decode($artifactsJson['b1']['zipB64'], true));

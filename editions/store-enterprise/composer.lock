@@ -819,7 +819,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/11f3df9acff480e7d3e90cb216d71a8cc207a60c6230b42fbf60a84e160a281e.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "f4e401ef076b8033efb618bca890235c74e3c58c"
             },
             "extra": {
@@ -885,7 +885,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/8c73b8fa6d2d3342c0891bcefaf3de908c4aced0f28ad0e6d8b9ebe4b94a627b.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "86fff7c183207718cfd574b53460d46572c0a58f"
             },
             "extra": {
@@ -962,7 +962,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/ddd0a0c81f1186f6a114d648e6cdda430eccb1db56f23d0c9342cfe727e749a6.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "400095563a8175203d165f2a150c5754f4e84a38"
             },
             "extra": {
@@ -1040,7 +1040,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/0cee0706e4f837a1fa960d5af08c0d6d76c903458100aadf0b3eac2cb7f6b913.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "0a2e62f60b45deb237116f032a55fddf392b10aa"
             },
             "extra": {
@@ -1112,7 +1112,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/f2b6ae81a81debfc509ea4a9582ecf25acf2bcf9c52a6a4483e43097b690c18e.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "21ffcf9f8cb0f2ac861bf140e375d860f37401cb"
             },
             "extra": {
@@ -1180,7 +1180,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/7bdb73e8a5999ec78a4baf2318970279c7f8add115c4758b11b3554b1d64e99d.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "296bcafaf6cca2dccbada47b5de52cffcbb8183c"
             },
             "extra": {
@@ -1248,9 +1248,9 @@
             "description": "Commerz sales: cart, checkout, orders, payments, fulfillment, returns.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/3a87921103bbddc46c17e4115c89605a6fe6b20d475aa308a3409908f09e763d.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
-                "shasum": "6c7534c4c0e51515a57a1090350ff5d70506accd"
+                "url": "file:///dist/45a84f467d9703f4397ffdb1fd4892d0357cdca9baa003fa8e49009fcb3aaa67.zip",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
+                "shasum": "7efd36cef26a8a7da0c7a1cb8346eda5c6002ab3"
             },
             "extra": {
                 "laravel": {
@@ -1323,7 +1323,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/205cb66fc840d51a71c2d69f813ea19b46fb4817364ed7431d30772c8bbaccf8.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "a2920c2f6a06e424d5840e356f09bd3f18893156"
             },
             "extra": {
@@ -1394,7 +1394,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/a9d3d2426adf27334d8ceacea1688ff3da2db37d15111617c510dc59cb69d1e4.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "64e81a727fa01d8ce3a1f32fa17fa406bd2d0e76"
             },
             "extra": {
@@ -1460,7 +1460,7 @@
             "dist": {
                 "type": "zip",
                 "url": "file:///dist/461d78bff9d7d77461ce7dd0d49fa715c0ccc2d79c403b2c4fba6acb08d535bc.zip",
-                "reference": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+                "reference": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
                 "shasum": "9a5d9a97a77230bc7b0c35d8d980eb9da1d51369"
             },
             "extra": {
@@ -1768,9 +1768,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/9e4ba8c9ed22b26f0e9bd7f9682bd9a13ee7783cc6f2169737172e2d86f04420.zip",
+                "url": "file:///dist/2d74b8be531d83190b74f1c328eda1202e860c981ae50686ccb44ca0e3344c38.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "b0e5f50fad1baf0021636d4f9b6e76d467ab937e"
+                "shasum": "2a51969361180a4cbe62ef6c77363eef8a0adf14"
             },
             "extra": {
                 "corex": {
@@ -1894,9 +1894,9 @@
             "description": "Tenant-scoped private media lifecycle primitives for CoreX.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/feea39775c959e922931641d4c433c5b2bb689773c1cd7b5d3dd3b2ca10e2a2f.zip",
+                "url": "file:///dist/b56416cb808d82069a2ac391c14a086d0c28023fbe0103d067f66650b69bed3c.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "99c1885aeab919d06b0649301140a8081f776a50"
+                "shasum": "19e226ede03fcaa2b82d253852c16761e404fc4a"
             },
             "extra": {
                 "corex": {
@@ -2071,9 +2071,9 @@
             "description": "Trusted CoreX context integration for Packman panels and saved views.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/5be3900334f190df619255baa1529327682a8f282bb1e44d4fad3e375066758a.zip",
+                "url": "file:///dist/8fe97507e419c49037b51cb30f5d9ce48ba8a6132a078f0dca303371777479fc.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "7ddeabf3a81ff869065cfda4e89bdec6df9bf956"
+                "shasum": "c454409fb74ce2a4dd4d7972eebe3768e79f6a74"
             },
             "extra": {
                 "corex": {
@@ -2135,9 +2135,9 @@
             "description": "CoreX PostgreSQL 17 schema introspection, static analysis, planning, locking, and execution engine.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/0e02dc79293428f5355f8402530a9a9b68ad1cfa978bc4fa4c8c29dc4be45dda.zip",
+                "url": "file:///dist/83ffecd66c2dc7c471a0372756a0fb1b6a5436a221d0bec7abc50c4d493209df.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "e154d0a4df09233730654f37450443b7df65db6f"
+                "shasum": "ee9488d55a90243f01828188d40e68067e7660ee"
             },
             "extra": {
                 "corex": {
@@ -2179,9 +2179,9 @@
             "description": "Guarded tool runtime for CoreX operations: schemas, contract hash and MCP projection.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/14a81c8d1663b9022fc804fcce614f57892ffdafb1c9e49d382b99b9eb8ad13e.zip",
+                "url": "file:///dist/67bf08e9e65b31674f446c67a7ba4efc6b746565795dd30a5ac1d8c770fd8dda.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "1d383fac9982692fcdcc391a94d3eac78ac713ea"
+                "shasum": "0986b9892fef04382c4c473a857233d3c4ce2a7e"
             },
             "extra": {
                 "corex": {
@@ -10295,12 +10295,12 @@
                     "Vaulter\\": "src/"
                 }
             },
-            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics.",
+            "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics. Install vaulter/core for the full product.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/3f49e7eb57a20722a22c7130b8879902a7853e18f1fcc4c5535bbf4fc42d201f.zip",
-                "reference": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
-                "shasum": "18ea9c6eeb50038af40469633002ff4ea78a6ba1"
+                "url": "file:///dist/b4c6243145a189f6faf4802d257c6cee22e553d1d90e5364a54f2fdd3a4ba2e0.zip",
+                "reference": "859d799f2f93d48e60d5299cb97e74920ddfd518",
+                "shasum": "d77b14f0bd4ccc25aeb482c34130112313c897ae"
             },
             "extra": {
                 "packman": {
@@ -10371,7 +10371,10 @@
                 "staudenmeir/laravel-cte": "^1.12"
             },
             "suggest": {
+                "vaulter/filament": "Filament admin UI for documents, folders and permissions.",
                 "vaulter/media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning.",
+                "vaulter/drive": "File/folder tree behaviour + resumable uploads: StorageManager, the DriveHandle factory, PurgeTrash/SweepUploads. Required for Vaulter::for()/forStorage() and the Drive REST surface.",
+                "vaulter/documents": "Document-node behaviour: document types and codecs, revisions, comments and export. Required for Vaulter::registerHandler()/registerExporter() and the document REST surface.",
                 "packman/testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
                 "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
                 "opis/json-schema": "Testing kit: the OpenAPI contract check (VAULTER_OPENAPI_VALIDATE=1).",
@@ -10395,9 +10398,9 @@
             "description": "Content-addressed file/blob layer (CAS) for Vaulter \u2014 sha256 dedup, race-free commit, two-phase GC over Flysystem.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/4ecb94494e11d26b6458ac7ca13aa1886091f8c6358e5230a0dffd0af69e510a.zip",
-                "reference": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
-                "shasum": "c4231b2f1e98f1a3215c0b2542cd332270fd1c1b"
+                "url": "file:///dist/1caf9cfc94be092cbb6236d4ad0fc5bf9241a6534d28d70ca9506267d9bf5a9f.zip",
+                "reference": "859d799f2f93d48e60d5299cb97e74920ddfd518",
+                "shasum": "3fbd7222af0ffe0074580234258db0d99d365700"
             },
             "extra": {
                 "packman": {
@@ -10406,17 +10409,21 @@
                     "stability": "stable",
                     "error-prefix": "media",
                     "owns": [
+                        "Attachments",
                         "Cas",
+                        "Concerns",
                         "Configuration",
                         "Console",
                         "Content",
                         "Contracts",
+                        "Conversions",
                         "Data",
                         "Doctor",
                         "Encryption",
                         "Enums",
                         "Errors",
                         "Exceptions",
+                        "Facades",
                         "Http",
                         "Models",
                         "Providers",

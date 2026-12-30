@@ -1,0 +1,25 @@
+{
+  "format": "flexcms.vector.recovery-and-sitebundle.v2",
+  "ed25519Envelope": {
+    "format": "flexcms.envelope.v1",
+    "kid": "issuer-2026-01",
+    "payloadB64": "eyJpc3N1ZXIiOiJmbGV4Y21zIiwic2VxdWVuY2UiOjcsInN0cmVhbSI6ImVudGl0bGVtZW50In0=",
+    "signatureB64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  },
+  "topologyProof": {
+    "deploymentId": "dep-demo-01",
+    "app": { "systemIdentifier": "7412345678901234567", "database": "flexcms_app", "recoveryGroup": "rg-app-01" },
+    "control": { "systemIdentifier": "7498765432109876543", "database": "flexcms_control", "recoveryGroup": "rg-control-01" }
+  },
+  "restrictionPair": [
+    { "position": 1, "changeId": "01950000-0000-7000-8000-000000008001", "phase": "intent", "owner": "core.media", "targetRef": "01950000-0000-7000-8000-000000005001" },
+    { "position": 2, "changeId": "01950000-0000-7000-8000-000000008001", "phase": "confirmed", "owner": "core.media", "targetRef": "01950000-0000-7000-8000-000000005001" }
+  ],
+  "siteBundleManifestV2": {
+    "bundleVersion": "2.0",
+    "sourceSiteId": "01950000-0000-7000-8000-000000000100",
+    "sections": ["blueprints", "documents", "revisions", "releases", "media", "routes", "forms", "settings"],
+    "idRemappingRequired": true,
+    "verifyReferenceMultiset": true
+  }
+}

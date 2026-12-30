@@ -55,35 +55,29 @@ final readonly class ContentRoutes
 
     public function register(Router $router): void
     {
-        $self = $this;
-        self::registerRoutes($router, static fn (): self => $self);
+        if (function_exists('app')) {
+            app()->instance(self::class, $this);
+        }
+        self::registerLazy($router);
     }
 
     /**
-     * Registers Content HTTP & Livewire editor routes lazily from ContentServiceProvider::boot()
-     * so BlockRegistry and per-request services are resolved only when an endpoint is invoked.
+     * Registers Content HTTP & Livewire editor routes without closures so
+     * `php artisan route:cache` succeeds and per-request services resolve lazily.
      */
     public static function registerLazy(Router $router): void
     {
-        self::registerRoutes($router, static fn (): self => app(self::class));
+        $router->post('admin/content/pages', [self::class, 'createPageEndpoint'])->middleware('web')->name('content.pages.create');
+        $router->post('admin/content/pages/{nodeId}/resume', [self::class, 'resumePageEndpoint'])->middleware('web')->name('content.pages.resume');
+        $router->patch('admin/content/drafts/{nodeId}', [self::class, 'saveDraftEndpoint'])->middleware('web')->name('content.drafts.save');
+        $router->post('admin/content/preview/select', [self::class, 'resolveSelectionEndpoint'])->middleware('web')->name('content.preview.select');
+        $router->post('admin/content/preview/{nodeId}', [self::class, 'issuePreviewEndpoint'])->middleware('web')->name('content.preview.issue');
+        $router->get('preview/{ticket}', [self::class, 'renderPreviewEndpoint'])->middleware('web')->name('content.preview.render');
+        $router->post('admin/content/publish/{nodeId}', [self::class, 'publishGateEndpoint'])->middleware('web')->name('content.publish.gate');
+        $router->get('admin/content/editor/{nodeId}', [self::class, 'editorPageEndpoint'])->middleware('web')->name('content.editor.open');
     }
 
-    /**
-     * @param  callable(): self  $resolve
-     */
-    private static function registerRoutes(Router $router, callable $resolve): void
-    {
-        $router->post('admin/content/pages', static fn (Request $request): Response => $resolve()->createPageEndpoint($request))->middleware('web');
-        $router->post('admin/content/pages/{nodeId}/resume', static fn (Request $request, string $nodeId): Response => $resolve()->resumePageEndpoint($request, $nodeId))->middleware('web');
-        $router->patch('admin/content/drafts/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->saveDraftEndpoint($request, $nodeId))->middleware('web');
-        $router->post('admin/content/preview/select', static fn (Request $request): Response => $resolve()->resolveSelectionEndpoint($request))->middleware('web');
-        $router->post('admin/content/preview/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->issuePreviewEndpoint($request, $nodeId))->middleware('web');
-        $router->get('preview/{ticket}', static fn (Request $request, string $ticket): Response => $resolve()->renderPreviewEndpoint($request, $ticket))->middleware('web');
-        $router->post('admin/content/publish/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->publishGateEndpoint($request, $nodeId))->middleware('web');
-        $router->get('admin/content/editor/{nodeId}', static fn (Request $request, string $nodeId): Response => $resolve()->editorPageEndpoint($request, $nodeId))->middleware('web');
-    }
-
-    private function createPageEndpoint(Request $request): Response
+    public function createPageEndpoint(Request $request): Response
     {
         return $this->guarded('page.create', 'write', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $locale = $scope->locale;
@@ -116,7 +110,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function resumePageEndpoint(Request $request, string $nodeId): Response
+    public function resumePageEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('page.resume', 'write', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $rows = app(DocumentRows::class);
@@ -166,7 +160,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function saveDraftEndpoint(Request $request, string $nodeId): Response
+    public function saveDraftEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('draft.save', 'write', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $payload = $this->decodeBody($request);
@@ -212,7 +206,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function issuePreviewEndpoint(Request $request, string $nodeId): Response
+    public function issuePreviewEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('preview.issue', 'preview', $nodeId, function (ExecutionContext $scope, Principal $viewer) use ($request, $nodeId): Response {
             $payload = $this->decodeBody($request);
@@ -240,7 +234,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function renderPreviewEndpoint(Request $request, string $ticket): Response
+    public function renderPreviewEndpoint(Request $request, string $ticket): Response
     {
         return $this->guarded('preview.render', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($ticket): Response {
             $sessionId = PreviewSession::current();
@@ -250,7 +244,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function resolveSelectionEndpoint(Request $request): Response
+    public function resolveSelectionEndpoint(Request $request): Response
     {
         return $this->guarded('preview.select', 'preview', null, function (ExecutionContext $scope, Principal $viewer) use ($request): Response {
             $payload = $this->decodeBody($request);
@@ -282,7 +276,7 @@ final readonly class ContentRoutes
         });
     }
 
-    private function editorPageEndpoint(Request $request, string $nodeId): Response
+    public function editorPageEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('editor.open', 'preview', $nodeId, static function (ExecutionContext $scope) use ($request, $nodeId): Response {
             $locale = is_string($request->query('locale')) && $request->query('locale') !== ''
@@ -317,7 +311,7 @@ final readonly class ContentRoutes
     /**
      * Explicit publish permission gate demonstrating that editor role is denied (403) before payload validation.
      */
-    private function publishGateEndpoint(Request $request, string $nodeId): Response
+    public function publishGateEndpoint(Request $request, string $nodeId): Response
     {
         return $this->guarded('content.publish', 'publish', $nodeId, static function (): Response {
             return response()->json(['status' => 'delegated_to_publication'], 202, IssuePreview::SECURITY_HEADERS);

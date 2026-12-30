@@ -23,6 +23,9 @@ final class BlockInspector extends Component
     public array $codeDefaults = [];
 
     /** @var array<string, mixed> */
+    public array $themeValues = [];
+
+    /** @var array<string, mixed> */
     public array $sectionValues = [];
 
     /** @var array<string, mixed> */
@@ -55,32 +58,38 @@ final class BlockInspector extends Component
     }
 
     /**
-     * Returns the 3-step inheritance ladder for a field: Code -> Section -> Local.
+     * Returns the 4-step inheritance ladder for a field: Code -> Theme -> Section -> Local.
      *
      * @return array{
      *     fieldId: string,
-     *     layers: array{code: mixed, section: mixed, local: mixed},
+     *     layers: array{code: mixed, theme: mixed, section: mixed, local: mixed},
      *     hasLocalOverride: bool,
      *     effective: mixed,
-     *     source: 'code'|'section'|'local'
+     *     source: 'code'|'theme'|'section'|'local'
      * }
      */
     public function layerLadder(string $fieldId): array
     {
         $hasCode = array_key_exists($fieldId, $this->codeDefaults);
+        $hasTheme = array_key_exists($fieldId, $this->themeValues);
         $hasSection = array_key_exists($fieldId, $this->sectionValues);
         $hasLocal = array_key_exists($fieldId, $this->localOverrides);
 
         $effective = $hasLocal
             ? $this->localOverrides[$fieldId]
-            : ($hasSection ? $this->sectionValues[$fieldId] : ($hasCode ? $this->codeDefaults[$fieldId] : null));
+            : ($hasSection
+                ? $this->sectionValues[$fieldId]
+                : ($hasTheme
+                    ? $this->themeValues[$fieldId]
+                    : ($hasCode ? $this->codeDefaults[$fieldId] : null)));
 
-        $source = $hasLocal ? 'local' : ($hasSection ? 'section' : 'code');
+        $source = $hasLocal ? 'local' : ($hasSection ? 'section' : ($hasTheme ? 'theme' : 'code'));
 
         return [
             'fieldId' => $fieldId,
             'layers' => [
                 'code' => $hasCode ? $this->codeDefaults[$fieldId] : null,
+                'theme' => $hasTheme ? $this->themeValues[$fieldId] : null,
                 'section' => $hasSection ? $this->sectionValues[$fieldId] : null,
                 'local' => $hasLocal ? $this->localOverrides[$fieldId] : null,
             ],
@@ -98,6 +107,7 @@ final class BlockInspector extends Component
         return view($viewName, [
             'fields' => array_values(array_unique([
                 ...array_keys($this->codeDefaults),
+                ...array_keys($this->themeValues),
                 ...array_keys($this->sectionValues),
                 ...array_keys($this->localOverrides),
             ])),

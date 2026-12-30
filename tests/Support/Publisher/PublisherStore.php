@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Publisher;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use PDO;
 use RuntimeException;
 

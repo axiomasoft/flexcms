@@ -18,6 +18,7 @@ use FlexCMS\Content\Editing\SealRevision;
 use FlexCMS\Migrate\Data\ImportReport;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;
+use FlexCMS\Migrate\Internal\HtmlToMarkdown;
 use FlexCMS\Migrate\Persistence\MigrationJobRepository;
 use FlexCMS\Publication\Redirects\RedirectRepository;
 use SimpleXMLElement;
@@ -202,6 +203,7 @@ final readonly class WordPressWxrImporter
                 );
                 $docId = is_string($created['documentId'] ?? null) ? $created['documentId'] : '';
 
+                $markdown = HtmlToMarkdown::convert($bodyHtml, $title !== '' ? $title : $slug);
                 $docPayload = [
                     'format' => 1,
                     'schemaVersion' => 1,
@@ -214,7 +216,7 @@ final readonly class WordPressWxrImporter
                                 'type' => 'core.rich-text',
                                 'schemaVersion' => 1,
                                 'overrides' => [
-                                    'html' => $bodyHtml,
+                                    'markdown' => $markdown,
                                 ],
                             ],
                         ],

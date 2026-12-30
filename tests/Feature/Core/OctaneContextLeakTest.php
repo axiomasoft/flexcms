@@ -104,7 +104,7 @@ final class OctaneContextLeakTest extends TestCase
 
     public function test_cache_key_matches_golden_vector_and_forbids_octane_store(): void
     {
-        $vectorPath = dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/execution-context.json';
+        $vectorPath = dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/execution-context.json';
         /** @var array{singleSite: array{installationId: string, tenantId: string, isolationMode: string, scope: array{tenantId: string, scopeType: string, scopeId: string}, locale: string, channel: string, restoreEpoch: string, expectedCacheKey: string}} $vector */
         $vector = json_decode((string) file_get_contents($vectorPath), true, flags: JSON_THROW_ON_ERROR);
         $s = $vector['singleSite'];

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\ReceiptReceiver;
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
-use FlexCMS\Delivery\Trust\TrustException;
+use FlexCMS\Trust\Verify\CanonicalJson;
+use FlexCMS\Trust\Verify\TrustException;
 
 final readonly class EventEndpoint
 {

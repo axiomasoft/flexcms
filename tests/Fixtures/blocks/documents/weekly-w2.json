@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "schemaVersion": 1,
+  "nodeId": "weekly",
+  "locale": "ru",
+  "revision": "w2",
+  "values": {
+    "limit": 8
+  }
+}

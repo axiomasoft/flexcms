@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace FlexCMS\Forms\Operations;
 
 use Closure;
+use CoreX\Access\Enums\PrincipalKind;
 use CoreX\Context\Data\AccountRef;
 use CoreX\Context\Data\TenantContext;
+use CoreX\Data\Data\DataScope;
 use CoreX\Data\Data\JsonDocument;
+use CoreX\Data\Data\RecordRef;
+use CoreX\Messaging\Contracts\Outbox;
+use CoreX\Messaging\Data\MessageEnvelope;
+use CoreX\Messaging\Data\MessagePayload;
+use CoreX\Messaging\Enums\PiiClass;
 use CoreX\Notifications\Delivery\Data\RecipientReference;
 use CoreX\Notifications\Inbox\Contracts\NotificationCenter;
 use CoreX\Notifications\Inbox\Data\EntityReference;
@@ -55,6 +62,7 @@ final readonly class SubmitFormOperation
         private ?ClockInterface $clock = null,
         private ?Closure $rateLimitGuard = null,
         private ?LocalOperationExecutor $executor = null,
+        private ?Outbox $outbox = null,
     ) {}
 
     /**
@@ -202,7 +210,7 @@ final readonly class SubmitFormOperation
         }
 
         $notified = $this->dispatchNotification($formScope, $form, $persisted['submissionId'], $opCtx);
-        $webhookSent = $this->dispatchWebhook($formScope, $form, $persisted['submissionId'], $now);
+        $webhookSent = $this->dispatchWebhook($formScope, $form, $persisted['submissionId'], $opCtx, $now);
 
         if (function_exists('event')) {
             event(new FormSubmissionReceived(
@@ -245,7 +253,7 @@ final readonly class SubmitFormOperation
                 continue;
             }
             $required = (bool) ($rules['required'] ?? false);
-            $type = is_string($rules['type'] ?? null) ? $rules['type'] : 'string';
+            $type = is_string($rules['type'] ?? null) ? strtolower($rules['type']) : 'string';
             $maxLength = is_int($rules['maxLength'] ?? null) ? $rules['maxLength'] : 4000;
             $raw = $payload[$key] ?? null;
 
@@ -257,17 +265,7 @@ final readonly class SubmitFormOperation
                 continue;
             }
 
-            if (! is_string($raw)) {
-                throw new FormException('validation_failed', 422, "Field '{$key}' must be a string.");
-            }
-            if (! mb_check_encoding($raw, 'UTF-8') || str_contains($raw, "\0") || strlen($raw) > $maxLength) {
-                throw new FormException('validation_failed', 422, "Field '{$key}' failed format constraints.");
-            }
-            if ($type === 'email' && filter_var($raw, FILTER_VALIDATE_EMAIL) === false) {
-                throw new FormException('validation_failed', 422, "Field '{$key}' must be a valid email.");
-            }
-
-            $clean[$key] = $raw;
+            $clean[$key] = $this->coerceAndValidateField($key, $type, $rules, $raw, $maxLength);
         }
 
         if ($fields === []) {
@@ -277,11 +275,126 @@ final readonly class SubmitFormOperation
                         throw new FormException('validation_failed', 422, "Field '{$key}' contains invalid bytes.");
                     }
                     $clean[$key] = $value;
+                } elseif (is_int($value) || is_float($value) || is_bool($value)) {
+                    $clean[$key] = $value;
                 }
             }
         }
 
         return $clean;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $rules
+     */
+    private function coerceAndValidateField(string $key, string $type, array $rules, mixed $raw, int $maxLength): mixed
+    {
+        if (in_array($type, ['boolean', 'bool'], true)) {
+            if (is_bool($raw)) {
+                return $raw;
+            }
+            if (is_int($raw) && ($raw === 0 || $raw === 1)) {
+                return $raw === 1;
+            }
+            if (is_string($raw)) {
+                $normalized = strtolower(trim($raw));
+                if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                    return true;
+                }
+                if (in_array($normalized, ['0', 'false', 'no', 'off'], true)) {
+                    return false;
+                }
+            }
+            throw new FormException('validation_failed', 422, "Field '{$key}' must be a boolean.");
+        }
+
+        if (in_array($type, ['integer', 'int'], true)) {
+            if (is_int($raw)) {
+                $intVal = $raw;
+            } elseif (is_string($raw) && preg_match('/\A-?[0-9]+\z/', trim($raw)) === 1) {
+                $intVal = (int) trim($raw);
+            } else {
+                throw new FormException('validation_failed', 422, "Field '{$key}' must be an integer.");
+            }
+            if (isset($rules['min']) && is_numeric($rules['min']) && $intVal < (int) $rules['min']) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' is below minimum value.");
+            }
+            if (isset($rules['max']) && is_numeric($rules['max']) && $intVal > (int) $rules['max']) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' exceeds maximum value.");
+            }
+
+            return $intVal;
+        }
+
+        if (in_array($type, ['number', 'float', 'decimal'], true)) {
+            if (is_int($raw) || is_float($raw)) {
+                $numVal = (float) $raw;
+            } elseif (is_string($raw) && is_numeric(trim($raw))) {
+                $numVal = (float) trim($raw);
+            } else {
+                throw new FormException('validation_failed', 422, "Field '{$key}' must be numeric.");
+            }
+            if (! is_finite($numVal)) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' must be a finite number.");
+            }
+            if (isset($rules['min']) && is_numeric($rules['min']) && $numVal < (float) $rules['min']) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' is below minimum value.");
+            }
+            if (isset($rules['max']) && is_numeric($rules['max']) && $numVal > (float) $rules['max']) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' exceeds maximum value.");
+            }
+
+            return $numVal;
+        }
+
+        if (in_array($type, ['array', 'list'], true)) {
+            if (! is_array($raw) || ! array_is_list($raw)) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' must be a list.");
+            }
+            $maxItems = is_int($rules['maxItems'] ?? null) ? $rules['maxItems'] : 50;
+            if (count($raw) > $maxItems) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' exceeds maximum item count.");
+            }
+            $items = [];
+            foreach ($raw as $item) {
+                if (is_string($item)) {
+                    if (! mb_check_encoding($item, 'UTF-8') || str_contains($item, "\0") || strlen($item) > $maxLength) {
+                        throw new FormException('validation_failed', 422, "Field '{$key}' contains an invalid item.");
+                    }
+                    $items[] = $item;
+                } elseif (is_int($item) || is_float($item) || is_bool($item)) {
+                    $items[] = $item;
+                } else {
+                    throw new FormException('validation_failed', 422, "Field '{$key}' items must be scalar values.");
+                }
+            }
+
+            return $items;
+        }
+
+        if (! is_string($raw)) {
+            throw new FormException('validation_failed', 422, "Field '{$key}' must be a string.");
+        }
+        if (! mb_check_encoding($raw, 'UTF-8') || str_contains($raw, "\0") || strlen($raw) > $maxLength) {
+            throw new FormException('validation_failed', 422, "Field '{$key}' failed format constraints.");
+        }
+        if ($type === 'email' && filter_var($raw, FILTER_VALIDATE_EMAIL) === false) {
+            throw new FormException('validation_failed', 422, "Field '{$key}' must be a valid email.");
+        }
+        if ($type === 'url') {
+            $scheme = strtolower((string) parse_url($raw, PHP_URL_SCHEME));
+            if (filter_var($raw, FILTER_VALIDATE_URL) === false || ! in_array($scheme, ['http', 'https'], true)) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' must be a valid HTTP(S) URL.");
+            }
+        }
+        if ($type === 'select' && is_array($rules['options'] ?? null)) {
+            $allowed = array_values(array_filter($rules['options'], 'is_string'));
+            if ($allowed !== [] && ! in_array($raw, $allowed, true)) {
+                throw new FormException('validation_failed', 422, "Field '{$key}' is not an allowed option.");
+            }
+        }
+
+        return $raw;
     }
 
     private function allowRate(string $key): bool
@@ -363,12 +476,13 @@ final readonly class SubmitFormOperation
         FormScope $scope,
         FormDefinition $form,
         string $submissionId,
+        OperationContext $opCtx,
         DateTimeImmutable $now,
     ): bool {
         if ($form->webhookEvent === null || $form->webhookEvent === '') {
             return false;
         }
-        if (! $this->webhookSigner instanceof WebhookSigner || ! $this->webhookTransport instanceof WebhookHttpTransport) {
+        if (! $this->webhookSigner instanceof WebhookSigner) {
             return false;
         }
 
@@ -399,12 +513,66 @@ final readonly class SubmitFormOperation
         $deliveryId = 'wh_'.$submissionId;
         $timestamp = $now->getTimestamp();
         $signed = $this->webhookSigner->sign($deliveryId, $timestamp, $rawBody, $secretRefs);
-
         $destination = WebhookDestination::fromUrl($url);
         $canonicalUrl = "https://{$destination->host}{$destination->path}";
-        $address = is_string($webhookCfg['address'] ?? null) && filter_var($webhookCfg['address'], FILTER_VALIDATE_IP) !== false
-            ? $webhookCfg['address']
-            : '93.184.216.34';
+        $effectKey = hash('sha256', $deliveryId.':'.$rawBody);
+
+        // Prefer asynchronous Outbox dispatch so public form requests never block on third-party HTTP.
+        if (! $this->webhookTransport instanceof WebhookHttpTransport) {
+            if (! $this->outbox instanceof Outbox) {
+                return false;
+            }
+
+            $scopePrincipalKind = match ($opCtx->principalKind()) {
+                PrincipalKind::AiAgent => 'agent',
+                PrincipalKind::ApiKey => 'api_key',
+                PrincipalKind::Staff,
+                PrincipalKind::Customer => 'user',
+                default => 'service',
+            };
+            $scopePrincipalId = $opCtx->principal->principalId();
+            if ($scopePrincipalId === '') {
+                $scopePrincipalId = 'guest';
+            }
+
+            $envelope = new MessageEnvelope(
+                messageId: 'frm-wh-'.$submissionId,
+                source: 'urn:flex:forms',
+                name: 'forms.webhook.dispatch',
+                contractVersion: 1,
+                occurredAt: $now,
+                scope: new DataScope(
+                    deploymentId: $scope->installationId,
+                    accountId: $scope->tenantId,
+                    workspaceId: null,
+                    bindingId: $scope->siteId,
+                    bindingGeneration: 1,
+                    accountIncarnation: $scope->tenantId,
+                    restoreEpoch: $scope->restoreEpoch,
+                    principalKind: $scopePrincipalKind,
+                    principalId: $scopePrincipalId,
+                ),
+                payload: new MessagePayload([
+                    'deliveryId' => $deliveryId,
+                    'canonicalHost' => $destination->host,
+                    'url' => $canonicalUrl,
+                    'body' => $rawBody,
+                    'signatureHeaders' => $signed->toArray(),
+                    'effectKey' => $effectKey,
+                ]),
+                piiClass: PiiClass::None,
+                subject: new RecordRef(entity: 'frm.submission', id: $submissionId),
+                correlationId: $submissionId,
+            );
+            $this->outbox->append($this->forms->connection(), $envelope);
+
+            return true;
+        }
+
+        $address = $this->resolveSafeWebhookAddress($destination->host, $webhookCfg['address'] ?? null);
+        if ($address === null) {
+            throw new FormException('webhook_address_unresolvable', 502, "Webhook destination '{$destination->host}' could not be resolved to a safe public IP.");
+        }
 
         $request = new ValidatedWebhookRequest(
             canonicalHost: $destination->host,
@@ -412,11 +580,35 @@ final readonly class SubmitFormOperation
             address: $address,
             body: $rawBody,
             signatureHeaders: $signed->toArray(),
-            effectKey: hash('sha256', $deliveryId.':'.$rawBody),
+            effectKey: $effectKey,
         );
 
         $this->webhookTransport->send($request);
 
         return true;
+    }
+
+    private function resolveSafeWebhookAddress(string $host, mixed $configuredAddress): ?string
+    {
+        if (is_string($configuredAddress) && filter_var($configuredAddress, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            return $configuredAddress;
+        }
+
+        $resolved = gethostbyname($host);
+        if ($resolved !== $host && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            return $resolved;
+        }
+
+        // RFC 2606 reserved test/documentation hostnames map to RFC 5737 TEST-NET-1 for test doubles.
+        $lowerHost = strtolower($host);
+        if (
+            str_ends_with($lowerHost, '.test')
+            || str_ends_with($lowerHost, '.example')
+            || str_ends_with($lowerHost, '.invalid')
+        ) {
+            return '192.0.2.1';
+        }
+
+        return null;
     }
 }

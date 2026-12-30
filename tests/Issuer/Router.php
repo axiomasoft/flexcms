@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Issuer;
 
 use DateTimeImmutable;
-use FlexCMS\Delivery\Trust\CanonicalJson;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use Tests\Support\Publisher\ActivationEndpoint;
 use Tests\Support\Publisher\DeliveryEndpoint;
 use Tests\Support\Publisher\PublisherKeyring;

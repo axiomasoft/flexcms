@@ -28,7 +28,7 @@ final class MediaSecurityUploadTest extends TestCase
     public function test_svg_xxe_blocked_before_xml_parsing(): void
     {
         $vector = json_decode(
-            (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/media-asset-and-tombstone.json'),
+            (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/media-asset-and-tombstone.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
@@ -56,7 +56,7 @@ final class MediaSecurityUploadTest extends TestCase
     public function test_svg_script_and_dangerous_elements_sanitized(): void
     {
         $vector = json_decode(
-            (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/media-asset-and-tombstone.json'),
+            (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/media-asset-and-tombstone.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

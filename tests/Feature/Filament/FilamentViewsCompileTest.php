@@ -36,7 +36,7 @@ final class FilamentViewsCompileTest extends TestCase
             'packages/media/resources/views/filament/media-library-page.blade.php',
             'packages/media/resources/views/filament/media-picker-field.blade.php',
             'packages/media/resources/views/filament/media-uses-modal.blade.php',
-            'packages/extensions/src/Filament/filament/extensions-page.blade.php',
+            'packages/extensions/resources/views/filament/extensions-page.blade.php',
             'packages/system/resources/views/filament/doctor-page.blade.php',
             'packages/system/resources/views/filament/updates-page.blade.php',
             'packages/system/resources/views/filament/recovery-page.blade.php',

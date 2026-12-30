@@ -54,7 +54,7 @@
   },
   "vaulter": {
     "url": "https://github.com/axiomasoft/vaulter.git",
-    "commit": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+    "commit": "859d799f2f93d48e60d5299cb97e74920ddfd518",
     "ecosystem": "composer",
     "packages": {
       "core": "vaulter/core",
@@ -64,7 +64,7 @@
   },
   "commerz": {
     "url": "https://github.com/axiomasoft/commerz.git",
-    "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+    "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
     "ecosystem": "composer",
     "packages": {
       "core": "commerz/core",

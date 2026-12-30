@@ -52,7 +52,7 @@ final class ZeroLegacyDirectoriesTest extends TestCase
         self::assertSame([], self::findLeftovers($root));
     }
 
-    public function test_expected_vnext_monorepo_topology_exists(): void
+    public function test_expected_monorepo_topology_exists(): void
     {
         $root = dirname(__DIR__, 2);
 

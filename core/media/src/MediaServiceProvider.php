@@ -7,11 +7,13 @@ namespace CoreX\Media;
 use CoreX\Audit\Contracts\AuditLogger;
 use CoreX\Context\Laravel\WorkQueueHandlers;
 use CoreX\Media\Console\ReplayTombstonesCommand;
+use CoreX\Media\Contracts\AssetConversionResolver;
 use CoreX\Media\Contracts\AssetManager;
 use CoreX\Media\Contracts\AssetUsageProvider;
 use CoreX\Media\Contracts\DeletionBlocker;
 use CoreX\Media\Contracts\ImageProcessor;
 use CoreX\Media\Dam\SqlAssetManager;
+use CoreX\Media\Dam\SqlConversionResolver;
 use CoreX\Media\Gc\CompositeDeletionBlocker;
 use CoreX\Media\Gc\FiveStageGarbageCollector;
 use CoreX\Media\Internal\Commands\SweepMediaOperations;
@@ -20,6 +22,8 @@ use CoreX\Media\Internal\Jobs\PurgeMedia;
 use CoreX\Media\Internal\Support\MediaConfigSection;
 use CoreX\Media\Laravel\MediaBindingsRegistrar;
 use CoreX\Media\Processing\GdDriver;
+use CoreX\Media\Processing\ImgproxyDriver;
+use CoreX\Media\Processing\VipsDriver;
 use CoreX\Media\Revocation\RevokeAsset;
 use CoreX\Media\Revocation\TombstoneReplayer;
 use CoreX\Media\Security\SvgSanitizer;
@@ -141,7 +145,51 @@ final class MediaServiceProvider extends ServiceProvider
                 maxChannels: is_int($maxCh) ? $maxCh : 5,
             );
         });
-        $this->app->bind(ImageProcessor::class, GdDriver::class);
+
+        $this->app->bind(ImageProcessor::class, static function (Application $app): ImageProcessor {
+            $config = $app->make(Repository::class);
+            $driver = $config->get('corex-media.processing.driver', 'gd');
+            $maxMp = $config->get('corex-media.max_megapixels', 50);
+            $maxDim = $config->get('corex-media.max_dimension', 12_000);
+            $maxCh = $config->get('corex-media.max_channels', 5);
+            $mp = is_int($maxMp) ? $maxMp : 50;
+            $dim = is_int($maxDim) ? $maxDim : 12_000;
+            $ch = is_int($maxCh) ? $maxCh : 5;
+
+            if ($driver === 'vips') {
+                $bin = $config->get('corex-media.processing.vips_binary', 'vips');
+
+                return new VipsDriver(
+                    vipsBinary: is_string($bin) && $bin !== '' ? $bin : 'vips',
+                    inspector: $app->make(UploadSecurityInspector::class),
+                    maxMegapixels: $mp,
+                    maxDimension: $dim,
+                    maxChannels: $ch,
+                );
+            }
+
+            if ($driver === 'imgproxy') {
+                $baseUrl = $config->get('corex-media.processing.imgproxy.base_url', '');
+                $keyHex = $config->get('corex-media.processing.imgproxy.key_hex', '');
+                $saltHex = $config->get('corex-media.processing.imgproxy.salt_hex', '');
+
+                return new ImgproxyDriver(
+                    baseUrl: is_string($baseUrl) ? $baseUrl : '',
+                    keyHex: is_string($keyHex) ? $keyHex : '',
+                    saltHex: is_string($saltHex) ? $saltHex : '',
+                    inspector: $app->make(UploadSecurityInspector::class),
+                    maxMegapixels: $mp,
+                    maxDimension: $dim,
+                    maxChannels: $ch,
+                );
+            }
+
+            return $app->make(GdDriver::class);
+        });
+
+        $this->app->scoped(AssetConversionResolver::class, static fn (Application $app): SqlConversionResolver => new SqlConversionResolver(
+            connection: $app->make(DatabaseManager::class)->connection(),
+        ));
 
         $this->app->scoped(AssetManager::class, static function (Application $app): SqlAssetManager {
             $config = $app->make(Repository::class);

@@ -22,6 +22,9 @@
             "providers": [
                 "FlexCMS\\System\\SystemServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\System\\SystemModule"
         }
     },
     "minimum-stability": "dev",

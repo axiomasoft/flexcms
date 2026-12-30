@@ -292,7 +292,7 @@ final readonly class ModuleDiscoverer
         if (str_starts_with($composerName, 'corex/')) {
             return DiscoverySource::Core;
         }
-        if (str_starts_with($composerName, 'flexcms/') || str_starts_with($composerName, 'flexstore/')) {
+        if (str_starts_with($composerName, 'flexcms/') || str_starts_with($composerName, 'flexstore/') || str_starts_with($composerName, 'flexchat/')) {
             return DiscoverySource::Official;
         }
         if (str_starts_with($composerName, 'studio/')) {

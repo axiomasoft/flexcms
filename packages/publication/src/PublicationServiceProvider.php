@@ -8,9 +8,14 @@ use CoreX\Access\Contracts\AccessChecker;
 use CoreX\Audit\Contracts\AuditLogger;
 use CoreX\Messaging\Contracts\MessageContractRegistry;
 use CoreX\Messaging\Contracts\Outbox;
-use CoreX\Messaging\Data\MessageContract;
 use CoreX\Operations\Invocation\LocalOperationExecutor;
 use CoreX\Panels\Registry\PanelContributionRegistry;
+use CoreX\Scheduling\Contracts\WakeupScheduler;
+use CoreX\Scheduling\Data\WakeupHandlerDefinition;
+use CoreX\Tools\Mcp\Laravel\ElicitationUrlIssuer;
+use CoreX\Workflow\Approvals\ApprovalBatchRepository;
+use FlexCMS\Content\Blueprints\BlueprintRegistry;
+use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\ValidateDocument;
@@ -24,39 +29,64 @@ use FlexCMS\Publication\Adapters\DisableExtensionCoordinator;
 use FlexCMS\Publication\Adapters\ExtensionDisplay;
 use FlexCMS\Publication\Adapters\ExtensionGateAdapter;
 use FlexCMS\Publication\Adapters\ExtensionPublicationGuard;
+use FlexCMS\Publication\Adapters\GenerationPublicationHeadReader;
 use FlexCMS\Publication\Adapters\HideExtension;
 use FlexCMS\Publication\Adapters\PublishHome;
 use FlexCMS\Publication\Cache\LaravelPageCache;
 use FlexCMS\Publication\Cache\PersistentReleaseStore;
+use FlexCMS\Publication\Console\IntrospectCommand;
+use FlexCMS\Publication\Console\McpServeCommand;
+use FlexCMS\Publication\Console\ThemeAuditCommand;
 use FlexCMS\Publication\Contracts\ExtensionGate;
 use FlexCMS\Publication\Contracts\FieldPolicy;
 use FlexCMS\Publication\Contracts\GenerationRepository;
 use FlexCMS\Publication\Contracts\PageCache;
 use FlexCMS\Publication\Contracts\PublicationGuard;
 use FlexCMS\Publication\Contracts\ReleaseRepository;
+use FlexCMS\Publication\Contracts\SitemapUrlContributor;
 use FlexCMS\Publication\Contracts\SnapshotVerifier;
 use FlexCMS\Publication\Events\PublicationReleased;
 use FlexCMS\Publication\Events\WarmPublishedPage;
 use FlexCMS\Publication\Filament\PublicationPanelContribution;
+use FlexCMS\Publication\Http\ApprovalBatchController;
+use FlexCMS\Publication\Http\McpHttpController;
 use FlexCMS\Publication\Http\PublicationRoutes;
+use FlexCMS\Publication\Http\PublicPageController;
 use FlexCMS\Publication\Http\V1\PageMapper;
 use FlexCMS\Publication\Http\V1\ReadPage;
 use FlexCMS\Publication\Internal\CandidateStore;
+use FlexCMS\Publication\Internal\DecoratingMessageContractRegistry;
 use FlexCMS\Publication\Internal\PublicationAuthorizer;
 use FlexCMS\Publication\Internal\ReleaseRows;
 use FlexCMS\Publication\Internal\ReleaseStore;
 use FlexCMS\Publication\Internal\SchemaSets;
+use FlexCMS\Publication\Mcp\CmsMcpPromptProvider;
+use FlexCMS\Publication\Mcp\CmsMcpResourceProvider;
+use FlexCMS\Publication\Mcp\CmsMcpServerFactory;
+use FlexCMS\Publication\Operations\AuditSeoOperation;
+use FlexCMS\Publication\Operations\InspectBlockCatalogOperation;
+use FlexCMS\Publication\Operations\InspectReleaseImpactOperation;
+use FlexCMS\Publication\Operations\InspectSiteOperation;
+use FlexCMS\Publication\Operations\PublishReleaseToolOperation;
+use FlexCMS\Publication\Operations\RequestReleaseApprovalOperation;
+use FlexCMS\Publication\Operations\UpsertRedirectOperation;
 use FlexCMS\Publication\Queries\CollectPageReferences;
 use FlexCMS\Publication\Queries\ContainsGrant;
 use FlexCMS\Publication\Queries\ReadPublishedPage;
 use FlexCMS\Publication\Queries\ResolvePage;
 use FlexCMS\Publication\Routes\CompileRoutes;
+use FlexCMS\Publication\Scheduling\ScheduledReleaseHandler;
+use FlexCMS\Publication\Scheduling\ScheduledReleasePlanner;
+use FlexCMS\Publication\Search\PublishedPageSearchProjector;
+use FlexCMS\Publication\Search\PublishedPageSearchService;
+use FlexCMS\Publication\Seo\SeoGraphBuilder;
 use FlexCMS\Render\Data\BlockRegistry;
 use FlexCMS\Render\RenderPage;
 use FlexCMS\Render\Themes\BuildLayers;
 use FlexCMS\Setup\Contracts\HomePublisher;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use Packman\Schema\Laravel\SchemaExtensions;
 
@@ -77,43 +107,23 @@ final class PublicationServiceProvider extends ServiceProvider
             }
             $contract = PublicationReleased::contract(PublicationModule::PACKAGE);
 
-            return new class($registry, $contract) implements MessageContractRegistry
-            {
-                public function __construct(
-                    private readonly MessageContractRegistry $inner,
-                    private readonly MessageContract $contract,
-                ) {}
-
-                public function has(string $name, int $version): bool
-                {
-                    return ($name === $this->contract->name && $version === $this->contract->version)
-                        || $this->inner->has($name, $version);
-                }
-
-                public function get(string $name, int $version): MessageContract
-                {
-                    if ($name === $this->contract->name && $version === $this->contract->version) {
-                        return $this->contract;
-                    }
-
-                    return $this->inner->get($name, $version);
-                }
-
-                public function all(): array
-                {
-                    $contracts = [...$this->inner->all(), $this->contract];
-                    usort($contracts, static fn (MessageContract $a, MessageContract $b): int => strcmp($a->id(), $b->id()));
-
-                    return $contracts;
-                }
-            };
+            return new DecoratingMessageContractRegistry($registry, $contract);
         });
 
         $this->app->singleton(PublicationAuthorizer::class);
         $this->app->singleton(CompileRoutes::class);
         $this->app->singleton(Redirects\RedirectRepository::class);
         $this->app->singleton(Redirects\RedirectManager::class);
-        $this->app->bind(Seo\SitemapGenerator::class);
+        $this->app->singleton(SeoGraphBuilder::class);
+        $this->app->bind(Seo\SitemapGenerator::class, static function (Application $app): Seo\SitemapGenerator {
+            /** @var iterable<SitemapUrlContributor> $contributors */
+            $contributors = $app->tagged(SitemapUrlContributor::class);
+
+            return new Seo\SitemapGenerator(
+                releases: $app->make(ReleaseRepository::class),
+                contributors: $contributors,
+            );
+        });
         $this->app->bind(Seo\RobotsGenerator::class);
         $this->app->singleton(PersistentReleaseStore::class, static function (Application $app): PersistentReleaseStore {
             $cacheRepo = null;
@@ -148,12 +158,8 @@ final class PublicationServiceProvider extends ServiceProvider
         });
 
         $this->app->scoped(ReleaseRows::class, static function (Application $app): ReleaseRows {
-            $guards = [];
-            foreach ($app->tagged(PublicationGuard::class) as $guard) {
-                if ($guard instanceof PublicationGuard) {
-                    $guards[] = $guard;
-                }
-            }
+            /** @var iterable<PublicationGuard> $guards */
+            $guards = $app->tagged(PublicationGuard::class);
 
             return new ReleaseRows(guards: $guards);
         });
@@ -292,12 +298,16 @@ final class PublicationServiceProvider extends ServiceProvider
             snapshotRegistry: $app->make(BlockSnapshotRegistry::class),
         ));
 
+        $this->app->bind(PublicPageController::class, static fn (Application $app): PublicPageController => new PublicPageController(
+            reader: $app->make(ReadPublishedPage::class),
+        ));
+
         $this->app->bind(PublicationRoutes::class, static fn (Application $app): PublicationRoutes => new PublicationRoutes(
-            readPage: $app->make(ReadPage::class),
             releases: $app->make(ReleaseRepository::class),
             sitemap: $app->make(Seo\SitemapGenerator::class),
             robots: $app->make(Seo\RobotsGenerator::class),
             redirects: $app->make(Redirects\RedirectManager::class),
+            search: $app->make(PublishedPageSearchService::class),
         ));
         $this->app->bind(PublicationManager::class, static fn (Application $app): PublicationManager => new PublicationManager(
             releases: $app->make(ReleaseRepository::class),
@@ -306,6 +316,39 @@ final class PublicationServiceProvider extends ServiceProvider
             resolvePage: $app->make(ResolvePage::class),
             reader: $app->make(ReadPublishedPage::class),
             reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+        ));
+
+        $this->app->bind(PublishedPageSearchProjector::class, static fn (Application $app): PublishedPageSearchProjector => new PublishedPageSearchProjector(
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+        ));
+        $this->app->bind(PublishedPageSearchService::class, static fn (Application $app): PublishedPageSearchService => new PublishedPageSearchService(
+            projector: $app->make(PublishedPageSearchProjector::class),
+            connection: $app->bound('db') ? $app->make(DatabaseManager::class)->connection() : null,
+        ));
+
+        $this->app->bind(ScheduledReleaseHandler::class, static fn (Application $app): ScheduledReleaseHandler => new ScheduledReleaseHandler(
+            manager: $app->make(PublicationManager::class),
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+        ));
+        $this->app->singleton('flexcms.publication.wakeup.publish', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
+            kind: ScheduledReleaseHandler::KIND_PUBLISH,
+            version: ScheduledReleaseHandler::HANDLER_VERSION,
+            handler: ScheduledReleaseHandler::class,
+        ));
+        $this->app->singleton('flexcms.publication.wakeup.unpublish', static fn (): WakeupHandlerDefinition => new WakeupHandlerDefinition(
+            kind: ScheduledReleaseHandler::KIND_UNPUBLISH,
+            version: ScheduledReleaseHandler::HANDLER_VERSION,
+            handler: ScheduledReleaseHandler::class,
+        ));
+        $this->app->tag(
+            ['flexcms.publication.wakeup.publish', 'flexcms.publication.wakeup.unpublish'],
+            WakeupHandlerDefinition::TAG,
+        );
+        $this->app->bind(ScheduledReleasePlanner::class, static fn (Application $app): ScheduledReleasePlanner => new ScheduledReleasePlanner(
+            scheduler: $app->make(WakeupScheduler::class),
         ));
 
         if (class_exists(PanelContributionRegistry::class)) {
@@ -342,24 +385,71 @@ final class PublicationServiceProvider extends ServiceProvider
             );
             $this->app->bind(
                 PublicationHeadReader::class,
-                static fn (Application $app): PublicationHeadReader => new class($app->make(GenerationRepository::class)) implements PublicationHeadReader
-                {
-                    public function __construct(private readonly GenerationRepository $generations) {}
-
-                    public function currentGeneration(object $site): ?int
-                    {
-                        return $this->generations->head($site)->releaseNo;
-                    }
-                },
+                static fn (Application $app): PublicationHeadReader => new GenerationPublicationHeadReader(
+                    $app->make(GenerationRepository::class),
+                ),
             );
-            $this->app->singleton(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
+            $this->app->scoped(ExtensionPublicationGuard::class, static fn (Application $app): ExtensionPublicationGuard => new ExtensionPublicationGuard(
                 generations: $app->make(GenerationRepository::class),
                 documents: $app->make(DocumentRepository::class),
                 grants: $app->make(ReadGrant::class),
-                blocks: $app->make(BlockRegistry::class),
+                blocks: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
             ));
             $this->app->tag(ExtensionPublicationGuard::class, PublicationGuard::class);
         }
+
+        $this->app->bindIf(ElicitationUrlIssuer::class, static fn (Application $app): ElicitationUrlIssuer => new ElicitationUrlIssuer(
+            connection: $app->make(DatabaseManager::class)->connection(),
+        ));
+        $this->app->bindIf(ApprovalBatchRepository::class, static fn (Application $app): ApprovalBatchRepository => new ApprovalBatchRepository(
+            connection: $app->make(DatabaseManager::class)->connection(),
+        ));
+
+        $this->app->bind(InspectSiteOperation::class, static fn (Application $app): InspectSiteOperation => new InspectSiteOperation(
+            releases: $app->make(ReleaseRepository::class),
+        ));
+        $this->app->bind(InspectBlockCatalogOperation::class, static fn (Application $app): InspectBlockCatalogOperation => new InspectBlockCatalogOperation(
+            registry: $app->bound(BlockRegistry::class) ? $app->make(BlockRegistry::class) : null,
+        ));
+        $this->app->bind(InspectReleaseImpactOperation::class, static fn (Application $app): InspectReleaseImpactOperation => new InspectReleaseImpactOperation(
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+        ));
+        $this->app->bind(AuditSeoOperation::class, static fn (Application $app): AuditSeoOperation => new AuditSeoOperation(
+            releases: $app->make(ReleaseRepository::class),
+            documents: $app->make(DocumentRepository::class),
+            redirects: $app->make(Redirects\RedirectManager::class),
+        ));
+        $this->app->bind(UpsertRedirectOperation::class, static fn (Application $app): UpsertRedirectOperation => new UpsertRedirectOperation(
+            redirects: $app->make(Redirects\RedirectManager::class),
+        ));
+        $this->app->bind(RequestReleaseApprovalOperation::class, static fn (Application $app): RequestReleaseApprovalOperation => new RequestReleaseApprovalOperation(
+            elicitation: $app->make(ElicitationUrlIssuer::class),
+            impact: $app->make(InspectReleaseImpactOperation::class),
+        ));
+        $this->app->bind(PublishReleaseToolOperation::class, static fn (Application $app): PublishReleaseToolOperation => new PublishReleaseToolOperation(
+            manager: $app->make(PublicationManager::class),
+            impact: $app->make(InspectReleaseImpactOperation::class),
+            reservedSubtrees: $app->make(ReservedSubtreeRegistry::class),
+        ));
+
+        $this->app->bind(CmsMcpResourceProvider::class, static fn (Application $app): CmsMcpResourceProvider => new CmsMcpResourceProvider(
+            blueprints: $app->make(BlueprintRegistry::class),
+            blocks: $app->make(InspectBlockCatalogOperation::class),
+            site: $app->make(InspectSiteOperation::class),
+            themesRoot: $app->basePath('themes'),
+            typeGenerator: $app->make(BlueprintTypeGenerator::class),
+        ));
+        $this->app->singleton(CmsMcpPromptProvider::class);
+        $this->app->singleton(CmsMcpServerFactory::class, static fn (Application $app): CmsMcpServerFactory => new CmsMcpServerFactory(
+            app: $app,
+        ));
+        $this->app->bind(McpHttpController::class, static fn (Application $app): McpHttpController => new McpHttpController(
+            factory: $app->make(CmsMcpServerFactory::class),
+        ));
+        $this->app->bind(ApprovalBatchController::class, static fn (Application $app): ApprovalBatchController => new ApprovalBatchController(
+            approvals: $app->make(ApprovalBatchRepository::class),
+        ));
     }
 
     public function boot(): void
@@ -369,6 +459,13 @@ final class PublicationServiceProvider extends ServiceProvider
         }
         if ($this->app->bound('router')) {
             PublicationRoutes::registerLazy($this->app->make('router'));
+        }
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                McpServeCommand::class,
+                IntrospectCommand::class,
+                ThemeAuditCommand::class,
+            ]);
         }
     }
 }

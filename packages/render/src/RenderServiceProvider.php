@@ -6,7 +6,9 @@ namespace FlexCMS\Render;
 
 use FlexCMS\Render\Assets\CollectAssets;
 use FlexCMS\Render\Themes\BuildLayers;
+use FlexCMS\Render\Themes\BuildTokens;
 use FlexCMS\Render\Themes\CheckOverride;
+use FlexCMS\Render\Themes\ThemeAuditor;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,7 +26,11 @@ final class RenderServiceProvider extends ServiceProvider
             policy: $app->make(BlockCompilePolicy::class),
         ));
         $this->app->bind(BuildLayers::class);
+        $this->app->bind(BuildTokens::class);
         $this->app->bind(CheckOverride::class);
+        $this->app->bind(ThemeAuditor::class, static fn (Application $app): ThemeAuditor => new ThemeAuditor(
+            buildTokens: $app->make(BuildTokens::class),
+        ));
         $this->app->bind(ResolveVariant::class);
         $this->app->bind(CollectAssets::class);
         $this->app->bind(RenderPage::class);

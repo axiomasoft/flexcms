@@ -69,6 +69,8 @@ final class ValidateDocument
             $this->validateSectionBody($document->key->nodeId, $document->body, $sections);
         } elseif ($document->body instanceof MenuBody) {
             $this->validateMenuBody($document->body);
+        } elseif ($document->body instanceof GlobalBody) {
+            $this->validateGlobalBody($document->body);
         }
 
         return new ValidatedDocument(
@@ -374,6 +376,55 @@ final class ValidateDocument
                 );
             }
         }
+    }
+
+    private function validateGlobalBody(GlobalBody $body): void
+    {
+        if (count($body->values) > 128) {
+            throw new ContentException('too_many_global_fields', 422, 'Global document exceeds maximum of 128 top-level keys.');
+        }
+
+        foreach ($body->values as $key => $value) {
+            if (trim($key) === '' || preg_match('/\A[a-zA-Z_][a-zA-Z0-9_.-]{0,63}\z/', $key) !== 1) {
+                throw new ContentException('invalid_global_key', 422, "Invalid global key '{$key}'.");
+            }
+            $this->validateGlobalValue($key, $value, 1);
+        }
+    }
+
+    private function validateGlobalValue(string $path, mixed $value, int $depth): void
+    {
+        if ($depth > 5) {
+            throw new ContentException('max_depth_exceeded', 422, "Global field '{$path}' exceeds maximum nesting depth.");
+        }
+
+        if ($value === null || is_bool($value) || is_int($value) || is_float($value)) {
+            return;
+        }
+
+        if (is_string($value)) {
+            if (! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0") || strlen($value) > 20000) {
+                throw new ContentException('invalid_global_value', 422, "Global field '{$path}' violates string constraints.");
+            }
+            if (FieldSchemaValidator::containsForbiddenCode($value)) {
+                throw new ContentException('forbidden_code', 422, "Forbidden code in global field '{$path}'.");
+            }
+
+            return;
+        }
+
+        if (is_array($value)) {
+            if (count($value) > 128) {
+                throw new ContentException('invalid_global_value', 422, "Global field '{$path}' exceeds maximum array size.");
+            }
+            foreach ($value as $k => $item) {
+                $this->validateGlobalValue($path.'.'.$k, $item, $depth + 1);
+            }
+
+            return;
+        }
+
+        throw new ContentException('invalid_global_value', 422, "Unsupported value type in global field '{$path}'.");
     }
 
     /**

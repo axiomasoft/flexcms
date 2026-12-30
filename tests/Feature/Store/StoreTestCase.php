@@ -144,8 +144,9 @@ abstract class StoreTestCase extends TestCase
         $this->appInstance = $app;
         $this->activateApp($app);
 
+        DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public');
         DB::statement("CREATE SCHEMA {$this->schemaName}");
-        DB::statement("SET search_path TO {$this->schemaName}");
+        DB::statement("SET search_path TO {$this->schemaName}, public");
 
         $this->runMigrations($app);
         $this->seedPhysicalProduct();
@@ -492,7 +493,7 @@ abstract class StoreTestCase extends TestCase
     /** @return array<string, mixed> */
     protected function loadGoldenVector(): array
     {
-        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/store-checkout-and-outbox.json');
+        $raw = (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/store-checkout-and-outbox.json');
 
         return StrictJson::decodeObject($raw, 65536, 12);
     }

@@ -6,6 +6,7 @@ namespace FlexCMS\Content\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use CoreX\Panels\Concerns\ScopesToActiveSite;
 use CoreX\Panels\Enums\AdminNavGroup;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -23,7 +24,9 @@ use UnitEnum;
 
 final class PageResource extends Resource
 {
-    use AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveSite {
+        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    }
 
     protected static ?string $model = Document::class;
 

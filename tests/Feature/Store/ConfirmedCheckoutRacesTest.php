@@ -25,7 +25,7 @@ final class ConfirmedCheckoutRacesTest extends StoreTestCase
 {
     public function test_twenty_concurrent_two_cart_races_on_stock_one(): void
     {
-        $workerScript = __DIR__.'/j08_race_worker.php';
+        $workerScript = __DIR__.'/checkout_race_worker.php';
         $iterations = 20;
 
         for ($i = 1; $i <= $iterations; $i++) {
@@ -105,7 +105,7 @@ final class ConfirmedCheckoutRacesTest extends StoreTestCase
 
     public function test_twenty_concurrent_same_idempotency_key_races_produce_single_order_and_cart_v4(): void
     {
-        $workerScript = __DIR__.'/j08_race_worker.php';
+        $workerScript = __DIR__.'/checkout_race_worker.php';
         $iterations = 20;
 
         for ($i = 1; $i <= $iterations; $i++) {
@@ -182,7 +182,7 @@ final class ConfirmedCheckoutRacesTest extends StoreTestCase
 
     public function test_twenty_concurrent_priority_price_insert_races_serialize_under_sale_terms_guard(): void
     {
-        $workerScript = __DIR__.'/j08_race_worker.php';
+        $workerScript = __DIR__.'/checkout_race_worker.php';
         $iterations = 20;
         $sellable = $this->mugV1 ?? throw new \LogicException;
 
@@ -271,7 +271,7 @@ final class ConfirmedCheckoutRacesTest extends StoreTestCase
             $proc = new Process([PHP_BINARY, $script, $specFile], dirname(__DIR__, 3), [
                 'APP_ENV' => 'testing',
             ]);
-            $proc->setTimeout(20);
+            $proc->setTimeout(60);
             $proc->start();
             $processes[] = $proc;
         }

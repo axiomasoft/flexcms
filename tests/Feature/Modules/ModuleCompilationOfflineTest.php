@@ -57,7 +57,7 @@ final class ModuleCompilationOfflineTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $vector = json_decode(
-            (string) file_get_contents($root.'/plan/platform-architecture/target/golden-vectors/module-manifest.json'),
+            (string) file_get_contents($root.'/tests/Fixtures/golden-vectors/module-manifest.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

@@ -8,6 +8,7 @@ use App\Filament\Widgets\SiteOverviewWidget;
 use AzGuard\Filament\AzGuardPlugin;
 use AzGuard\Filament\FilamentDefinitions;
 use CoreX\Panels\Enums\AdminNavGroup;
+use CoreX\Panels\Http\Middleware\UsePanelSessionCookie;
 use CoreX\Panels\Pages\FlexDashboard;
 use CoreX\Panels\Pages\SettingsOverviewPage;
 use CoreX\Panels\Registry\PanelContributionRegistry;
@@ -68,6 +69,7 @@ final class AdminPanelProvider extends PanelProvider
             ->strictAuthorization()
             ->colors(ThemeplyOklchPalette::colors($primaryColor))
             ->globalSearch(FlexGlobalSearchProvider::class)
+            ->databaseNotifications()
             ->login()
             ->navigationGroups(self::navigationGroups())
             ->discoverClusters(
@@ -82,6 +84,7 @@ final class AdminPanelProvider extends PanelProvider
                 SiteOverviewWidget::class,
             ])
             ->middleware([
+                UsePanelSessionCookie::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,

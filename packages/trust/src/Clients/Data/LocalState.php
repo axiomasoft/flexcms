@@ -74,7 +74,7 @@ final readonly class LocalState
     ) {}
 
     /**
-     * Canonical serialization preserving exact plan/examples/installer/install/private-state.json fields.
+     * Canonical serialization preserving exact installer private-state.json fields.
      *
      * @return array<string, mixed>
      */

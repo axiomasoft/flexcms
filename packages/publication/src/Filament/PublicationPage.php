@@ -77,10 +77,55 @@ final class PublicationPage extends Page implements HasTable
         ];
     }
 
+    /**
+     * Computes unreleased revision diff between current head manifest and latest sealed content revisions.
+     *
+     * @return array{
+     *     revisions: array<string, array<string, int>>,
+     *     added: int,
+     *     updated: int,
+     *     removed: int,
+     *     unchanged: int,
+     *     pendingCount: int
+     * }
+     */
+    public function computePendingImpact(): array
+    {
+        $scope = $this->resolveScope();
+        if ($scope === null) {
+            return ['revisions' => [], 'added' => 0, 'updated' => 0, 'removed' => 0, 'unchanged' => 0, 'pendingCount' => 0];
+        }
+
+        $rows = app(ReleaseRepository::class);
+        $base = $rows->load($scope, $rows->head($scope));
+        $baseDocs = $base instanceof Manifest ? $base->documents : [];
+        $revisions = $baseDocs;
+
+        if (app()->bound(DocumentRepository::class)) {
+            $documents = app(DocumentRepository::class);
+            foreach (ContentBridge::pageKeys($documents, $scope) as $pageKey) {
+                $latest = ContentBridge::latestRevisionNumber($documents, $scope, $pageKey);
+                if ($latest > 0) {
+                    $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
+                }
+            }
+        }
+
+        $summary = ImpactPreviewSlideOver::summarize($baseDocs, $revisions);
+
+        return ['revisions' => $revisions] + $summary;
+    }
+
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
+        $impact = $this->computePendingImpact();
+
         return [
+            ImpactPreviewSlideOver::make(
+                pendingCount: $impact['pendingCount'],
+                summary: $impact,
+            ),
             Action::make('publish')
                 ->label(self::trans('admin.publication.actions.publish_now'))
                 ->icon(Heroicon::OutlinedRocketLaunch)
@@ -103,16 +148,7 @@ final class PublicationPage extends Page implements HasTable
                     $rawTheme = $data['theme'] ?? null;
                     $theme = trim(is_string($rawTheme) ? $rawTheme : ($base instanceof Manifest ? $base->theme : 'agency'));
 
-                    $revisions = $base instanceof Manifest ? $base->documents : [];
-                    if ($base === null && app()->bound(DocumentRepository::class)) {
-                        $documents = app(DocumentRepository::class);
-                        foreach (ContentBridge::pageKeys($documents, $scope) as $pageKey) {
-                            $latest = ContentBridge::latestRevisionNumber($documents, $scope, $pageKey);
-                            if ($latest > 0) {
-                                $revisions[$pageKey->nodeId][$pageKey->locale] = $latest;
-                            }
-                        }
-                    }
+                    $revisions = $this->computePendingImpact()['revisions'];
 
                     if ($revisions === []) {
                         Notification::make()

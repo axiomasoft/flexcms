@@ -1,0 +1,48 @@
+{
+  "siteId": "s1",
+  "releaseId": "b1-studio-1",
+  "packageId": "pickup.terms",
+  "digest": "acc1311103ff96afd02849baaccd231cf1a8c04e6d86c018761c1899374f698c",
+  "unpublished": {
+    "nodeId": "promo",
+    "version": "d8"
+  },
+  "timeline": [
+    {
+      "action": "enable",
+      "grantVersion": 1,
+      "generation": "g43",
+      "render": "absent"
+    },
+    {
+      "action": "publish",
+      "grantVersion": 1,
+      "generation": "g44",
+      "render": "caption"
+    },
+    {
+      "action": "disable",
+      "grantVersion": 2,
+      "generation": "g44",
+      "render": "fallback"
+    },
+    {
+      "action": "publishFallback",
+      "grantVersion": 2,
+      "generation": "g45",
+      "render": "fallback"
+    },
+    {
+      "action": "enable",
+      "grantVersion": 3,
+      "generation": "g45",
+      "render": "fallback"
+    },
+    {
+      "action": "publish",
+      "grantVersion": 3,
+      "generation": "g46",
+      "render": "caption"
+    }
+  ]
+}

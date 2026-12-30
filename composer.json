@@ -1,6 +1,6 @@
 {
     "name": "flexcms/monorepo",
-    "description": "FlexCMS v2 monorepo combining core packages, profiles, storefront, and studio modules",
+    "description": "FlexCMS monorepo combining CoreX platform packages, CMS vertical packages, Store and Chat products, editions, and studio customization",
     "type": "project",
     "license": "proprietary",
     "repositories": [
@@ -267,16 +267,14 @@
             "Examples\\StoreDemo\\": "examples/store-demo/src/",
             "FlexCMS\\Bench\\": "bench/src/",
             "Tests\\": "tests/"
-        },
-        "files": [
-            "tests/Unit/Trust/legacy_delivery_test_aliases.php"
-        ]
+        }
     },
     "config": {
         "allow-plugins": {
             "pestphp/pest-plugin": false,
             "phpstan/extension-installer": false
         },
+        "process-timeout": 600,
         "sort-packages": true
     },
     "extra": {

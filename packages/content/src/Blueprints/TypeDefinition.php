@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlexCMS\Content\Blueprints;
 
+use FlexCMS\Content\Enums\ContentKind;
 use JsonSerializable;
 
 final readonly class TypeDefinition implements JsonSerializable
@@ -23,9 +24,13 @@ final readonly class TypeDefinition implements JsonSerializable
         public int $schemaVersion,
         public array $fields,
         public array $tables,
-        public array $indexes,
-        public array $constraints,
-        public array $views,
+        public array $indexes = [],
+        public array $constraints = [],
+        public array $views = [],
+        public ContentKind $contentKind = ContentKind::Collection,
+        public ?string $routePattern = null,
+        public string $label = '',
+        public string $description = '',
     ) {}
 
     public function fieldById(string $id): ?Field
@@ -66,6 +71,10 @@ final readonly class TypeDefinition implements JsonSerializable
             indexes: $this->indexes,
             constraints: $this->constraints,
             views: $this->views,
+            contentKind: $this->contentKind,
+            routePattern: $this->routePattern,
+            label: $this->label,
+            description: $this->description,
         );
     }
 
@@ -78,6 +87,10 @@ final readonly class TypeDefinition implements JsonSerializable
             'tablePrefix' => $this->tablePrefix,
             'primaryTable' => $this->primaryTable,
             'schemaVersion' => $this->schemaVersion,
+            'contentKind' => $this->contentKind->value,
+            'routePattern' => $this->routePattern,
+            'label' => $this->label !== '' ? $this->label : $this->typeKey,
+            'description' => $this->description,
             'fields' => array_map(static fn (Field $f): array => $f->toArray(), $this->fields),
             'tables' => $this->tables,
             'indexes' => $this->indexes,

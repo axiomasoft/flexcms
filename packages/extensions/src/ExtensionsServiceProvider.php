@@ -37,7 +37,7 @@ final class ExtensionsServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->loadViewsFrom(__DIR__.'/Filament', 'extensions');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'extensions');
         if ($this->app->runningInConsole()) {
             $this->app->make(Gate::class)->define('corex.lifecycle.enable', [HandlerPolicy::class, 'enable']);
             $this->app->make(Gate::class)->define('corex.lifecycle.inspect', [HandlerPolicy::class, 'inspect']);

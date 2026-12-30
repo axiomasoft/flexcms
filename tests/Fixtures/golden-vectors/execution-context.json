@@ -1,0 +1,37 @@
+{
+  "format": "flexcms.vector.execution-context.v2",
+  "singleSite": {
+    "installationId": "01950000-0000-7000-8000-000000000001",
+    "tenantId": "01950000-0000-7000-8000-000000000010",
+    "isolationMode": "single",
+    "scope": {
+      "tenantId": "01950000-0000-7000-8000-000000000010",
+      "scopeType": "site",
+      "scopeId": "01950000-0000-7000-8000-000000000100"
+    },
+    "locale": "ru",
+    "channel": "web",
+    "restoreEpoch": "0000000000000000000000000000000000000000000000000000000000000001",
+    "expectedCacheKey": "t:01950000-0000-7000-8000-000000000010:s:01950000-0000-7000-8000-000000000100:l:ru:c:web:page:delivery"
+  },
+  "saasTenant": {
+    "installationId": "01950000-0000-7000-8000-000000000002",
+    "tenantId": "01950000-0000-7000-8000-000000000020",
+    "isolationMode": "tenant",
+    "searchPath": ["tenant_t20", "public", "pg_temp"],
+    "scope": {
+      "tenantId": "01950000-0000-7000-8000-000000000020",
+      "scopeType": "site",
+      "scopeId": "01950000-0000-7000-8000-000000000200"
+    },
+    "locale": "ru",
+    "channel": "admin_ui",
+    "restoreEpoch": "0000000000000000000000000000000000000000000000000000000000000001"
+  },
+  "hostMatchingCases": [
+    { "host": "shop.example", "path": "/en/about", "matchedPrefix": "/en", "expectedStatus": 200 },
+    { "host": "shop.example", "path": "/engineering", "matchedPrefix": "/", "expectedStatus": 200 },
+    { "host": "unknown.example", "path": "/", "matchedPrefix": null, "expectedStatus": 421 },
+    { "host": "dup.example, dup2.example", "path": "/", "matchedPrefix": null, "expectedStatus": 400 }
+  ]
+}

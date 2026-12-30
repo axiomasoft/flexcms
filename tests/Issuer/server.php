@@ -16,8 +16,8 @@ require_once $repoRoot.'/tests/Support/Publisher/ActivationEndpoint.php';
 require_once $repoRoot.'/tests/Support/Publisher/DeliveryEndpoint.php';
 require_once $repoRoot.'/tests/Issuer/Router.php';
 
-use FlexCMS\Delivery\Trust\CanonicalJson;
 use FlexCMS\Release\LocalAutoload;
+use FlexCMS\Trust\Verify\CanonicalJson;
 use Tests\Issuer\Router;
 use Tests\Support\Publisher\PublisherKeyring;
 use Tests\Support\Publisher\PublisherStore;

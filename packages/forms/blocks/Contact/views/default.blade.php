@@ -1,13 +1,14 @@
-<section aria-label="{{ $view->heading }}">
+<section class="fcms-contact-form" aria-label="{{ $view->heading }}">
     <h2>{{ $view->heading }}</h2>
     @if (isset($view->action))
         <form method="post" action="{{ $view->action }}">
             <input type="hidden" name="_token" value="{{ $view->csrf }}">
-            <label>Сообщение <textarea name="text" maxlength="4000" required></textarea></label>
-            <label>Тестовый обратный адрес <input name="reply" type="email" maxlength="254" placeholder="visitor@example.test" required></label>
-            <button type="submit">Отправить сообщение</button>
+            <input type="text" name="_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+            <label>Message <textarea name="text" maxlength="4000" required></textarea></label>
+            <label>Email <input name="reply" type="email" maxlength="254" placeholder="you@example.com" required></label>
+            <button type="submit">Send message</button>
         </form>
     @else
-        <p>Тестовая форма доступна на опубликованной странице.</p>
+        <p>Contact form is available on the published page.</p>
     @endif
 </section>

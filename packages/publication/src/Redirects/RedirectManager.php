@@ -77,4 +77,85 @@ final readonly class RedirectManager
         $normalized = CompileRoutes::normalizeRequestPath($sourcePath)['normalized'];
         $this->repository->delete($scope, $normalized, $locale);
     }
+
+    /**
+     * Compresses multi-hop redirect chains (`A -> B -> C` becomes `A -> C`) across the site/locale
+     * and rejects any cycle (`A -> B -> A`) with `409 redirect_cycle`.
+     *
+     * @return array{
+     *     checked: int,
+     *     compressed: int,
+     *     rewrites: list<array{locale: string, sourcePath: string, fromTarget: string, toTarget: string}>,
+     * }
+     */
+    public function compressChains(object $scope, ?string $locale = null): array
+    {
+        $ctx = ScopeContext::from($scope);
+        $all = $this->repository->listAll($ctx, $locale);
+
+        /** @var array<string, array<string, array{id: string, locale: string, sourcePath: string, targetPath: string, statusCode: int, active: bool}>> $byLocale */
+        $byLocale = [];
+        foreach ($all as $row) {
+            if (! $row['active']) {
+                continue;
+            }
+            $byLocale[$row['locale']][$row['sourcePath']] = $row;
+        }
+
+        $rewrites = [];
+        $checked = 0;
+
+        foreach ($byLocale as $loc => $map) {
+            foreach ($map as $sourcePath => $row) {
+                $checked++;
+                if ($row['statusCode'] === 410 || ! str_starts_with($row['targetPath'], '/')) {
+                    continue;
+                }
+
+                $cursor = $row['targetPath'];
+                $visited = [$sourcePath => true];
+                $hops = 0;
+
+                while (isset($map[$cursor])) {
+                    $next = $map[$cursor];
+                    if ($next['statusCode'] === 410 || ! str_starts_with($next['targetPath'], '/')) {
+                        if ($next['statusCode'] !== 410 && $next['targetPath'] !== '') {
+                            $cursor = $next['targetPath'];
+                            $hops++;
+                        }
+                        break;
+                    }
+                    if (isset($visited[$cursor])) {
+                        throw new PublicationException('redirect_cycle', 409, "Redirect cycle detected at '{$cursor}' (locale: {$loc}).");
+                    }
+                    $visited[$cursor] = true;
+                    $cursor = $next['targetPath'];
+                    $hops++;
+
+                    if (isset($visited[$cursor])) {
+                        throw new PublicationException('redirect_cycle', 409, "Redirect cycle detected at '{$cursor}' (locale: {$loc}).");
+                    }
+                    if ($hops > 64) {
+                        throw new PublicationException('redirect_cycle', 409, "Redirect chain depth exceeded limit at '{$sourcePath}' (locale: {$loc}).");
+                    }
+                }
+
+                if ($hops > 0 && $cursor !== $row['targetPath']) {
+                    $this->repository->upsert($ctx, $sourcePath, $cursor, $row['statusCode'], true, $loc);
+                    $rewrites[] = [
+                        'locale' => $loc,
+                        'sourcePath' => $sourcePath,
+                        'fromTarget' => $row['targetPath'],
+                        'toTarget' => $cursor,
+                    ];
+                }
+            }
+        }
+
+        return [
+            'checked' => $checked,
+            'compressed' => count($rewrites),
+            'rewrites' => $rewrites,
+        ];
+    }
 }

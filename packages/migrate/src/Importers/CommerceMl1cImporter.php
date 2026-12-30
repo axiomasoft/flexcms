@@ -5,33 +5,9 @@ declare(strict_types=1);
 namespace FlexCMS\Migrate\Importers;
 
 use Closure;
-use Commerz\Catalog\Categories\Data\AssignProductCategories;
-use Commerz\Catalog\Categories\Data\CategoryId;
-use Commerz\Catalog\Categories\Data\CreateCategory;
-use Commerz\Catalog\Facades\Catalog;
-use Commerz\Catalog\Listings\Data\PublishProduct;
-use Commerz\Catalog\Products\Data\CreateProduct;
-use Commerz\Catalog\Products\Data\ProductId;
-use Commerz\Catalog\ProductTypes\Data\CreateProductType;
-use Commerz\Catalog\ProductTypes\Exceptions\ProductTypeNotFound;
-use Commerz\Catalog\Variants\Data\CreateVariant;
-use Commerz\Context\CommerceContext;
-use Commerz\Identity\SellableRef;
-use Commerz\Inventory\Facades\Inventory;
-use Commerz\Inventory\Items\Data\CreateStockItem;
-use Commerz\Inventory\Items\Data\LinkSellable;
-use Commerz\Inventory\Items\Data\StockItemId;
-use Commerz\Inventory\Locations\Data\LocationId;
-use Commerz\Inventory\Stock\Data\ReceiveStock;
-use Commerz\Measures\LocalizedText;
-use Commerz\Money\Currency;
-use Commerz\Money\Money;
-use Commerz\Pricing\Facades\Pricing;
-use Commerz\Pricing\PriceLists\Data\PriceListId;
-use Commerz\Pricing\Prices\Data\SetPrice;
-use Commerz\Stores\Data\ChannelId;
 use CoreX\Context\Contracts\Principal;
 use CoreX\Context\ExecutionContext;
+use FlexCMS\Migrate\Contracts\CatalogProductSink;
 use FlexCMS\Migrate\Data\ImportReport;
 use FlexCMS\Migrate\Data\MigrationCursor;
 use FlexCMS\Migrate\Exceptions\MigrateException;
@@ -40,12 +16,16 @@ use SimpleXMLElement;
 
 /**
  * Resumable 1C CommerceML 2.x importer backed by `mig_jobs` and `mig_cursors`.
- * Writes catalog, variants, prices, and stock strictly through public Commerz APIs.
+ *
+ * Delegates catalog/pricing/inventory writes to {@see CatalogProductSink} so `flexcms/migrate`
+ * remains commerce-agnostic in CMS-only editions. Enforces duplicate-SKU quarantine and rejects
+ * fractional inventory quantities instead of silently rounding.
  */
 final readonly class CommerceMl1cImporter
 {
     public function __construct(
         private MigrationJobRepository $jobs,
+        private ?CatalogProductSink $sink = null,
     ) {}
 
     /**
@@ -55,14 +35,20 @@ final readonly class CommerceMl1cImporter
         ExecutionContext $ctx,
         Principal $actor,
         string $commerceMlXml,
-        ChannelId $channelId,
-        PriceListId $priceListId,
-        LocationId $locationId,
-        Currency $currency,
+        string $channelId,
+        string $priceListId,
+        string $locationId,
+        string $currencyCode,
         ?string $jobId = null,
         string $productTypeCode = 'cml_1c',
         ?Closure $onStep = null,
+        ?CatalogProductSink $sink = null,
     ): ImportReport {
+        $activeSink = $sink ?? $this->sink;
+        if (! $activeSink instanceof CatalogProductSink) {
+            throw new MigrateException('catalog_sink_unavailable', 422, 'No CatalogProductSink is registered; install flexstore/cms-bridge to import CommerceML catalogs.');
+        }
+
         $prevUseErrors = libxml_use_internal_errors(true);
         try {
             $xml = simplexml_load_string($commerceMlXml, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOCDATA);
@@ -84,27 +70,23 @@ final readonly class CommerceMl1cImporter
             'offers' => 0,
             'prices' => 0,
             'stock' => 0,
+            'quarantined' => 0,
         ];
+        /** @var list<string> $warnings */
+        $warnings = [];
         $skipped = 0;
         $processed = 0;
         $locale = $ctx->locale;
 
         try {
-            $commerceCtx = CommerceContext::for($channelId, $currency, $locale);
-            try {
-                $productType = Catalog::productTypes()->findByCode($productTypeCode);
-            } catch (ProductTypeNotFound) {
-                $productType = Catalog::productTypes()->create(new CreateProductType(
-                    $productTypeCode,
-                    LocalizedText::of($locale, '1C CommerceML'),
-                ));
-            }
+            $productTypeId = $activeSink->ensureProductType($productTypeCode, $locale, '1C CommerceML');
 
             // 1. Groups (categories)
             /** @var array<string, string> $groupIds */
             $groupIds = [];
             if (isset($xml->{'Классификатор'}->{'Группы'})) {
                 $this->importGroups(
+                    $activeSink,
                     $xml->{'Классификатор'}->{'Группы'},
                     null,
                     $job->id,
@@ -142,30 +124,29 @@ final readonly class CommerceMl1cImporter
                     }
 
                     $handle = $this->sanitizeHandle($extId);
-                    $product = Catalog::products()->create(new CreateProduct(
-                        $productType->id,
-                        $handle,
-                        LocalizedText::of($locale, $name !== '' ? $name : $handle),
-                        $desc !== '' ? LocalizedText::of($locale, $desc) : null,
-                    ));
-
+                    /** @var list<string> $catRefs */
                     $catRefs = [];
                     if (isset($prodNode->{'Группы'}->{'Ид'})) {
                         foreach ($prodNode->{'Группы'}->{'Ид'} as $gRef) {
                             $gKey = trim((string) $gRef);
                             if (isset($groupIds[$gKey])) {
-                                $catRefs[] = new CategoryId($groupIds[$gKey]);
+                                $catRefs[] = $groupIds[$gKey];
                             }
                         }
                     }
-                    if ($catRefs !== []) {
-                        Catalog::categories()->assign(new AssignProductCategories($product->id, $catRefs));
-                    }
 
-                    Catalog::listings()->publish(new PublishProduct($product->id, $channelId));
-                    $productsByExternalId[$extId] = ['productId' => $product->id->value, 'sku' => $sku];
+                    $productId = $activeSink->createProduct(
+                        productTypeId: $productTypeId,
+                        handle: $handle,
+                        locale: $locale,
+                        name: $name !== '' ? $name : $handle,
+                        description: $desc !== '' ? $desc : null,
+                        categoryIds: $catRefs,
+                        channelId: $channelId,
+                    );
+                    $productsByExternalId[$extId] = ['productId' => $productId, 'sku' => $sku];
 
-                    $this->jobs->recordCursor($job->id, 'cml_product', $extId, $product->id->value, hash('sha256', "{$extId}|{$sku}|{$name}"));
+                    $this->jobs->recordCursor($job->id, 'cml_product', $extId, $productId, hash('sha256', "{$extId}|{$sku}|{$name}"));
                     $counts['products']++;
                     $processed++;
                     if ($onStep instanceof Closure) {
@@ -174,7 +155,9 @@ final readonly class CommerceMl1cImporter
                 }
             }
 
-            // 3. Offers -> Variants, Prices, Inventory
+            // 3. Offers -> Variants, Prices, Inventory (with duplicate-SKU quarantine & strict integer stock)
+            /** @var array<string, string> $seenOfferSkus sku => externalId */
+            $seenOfferSkus = [];
             if (isset($xml->{'ПакетПредложений'}->{'Предложения'}->{'Предложение'})) {
                 foreach ($xml->{'ПакетПредложений'}->{'Предложения'}->{'Предложение'} as $offerNode) {
                     $extId = trim((string) $offerNode->{'Ид'});
@@ -191,29 +174,36 @@ final readonly class CommerceMl1cImporter
                     if ($offerSku === '') {
                         $offerSku = $prodInfo['sku'] !== '' ? $prodInfo['sku'] : $this->sanitizeSku($extId);
                     }
+                    $normalizedSku = $this->sanitizeSku($offerSku);
+
+                    if (isset($seenOfferSkus[$normalizedSku]) && $seenOfferSkus[$normalizedSku] !== $extId) {
+                        $counts['quarantined']++;
+                        $warnings[] = "duplicate_sku:{$normalizedSku}:{$extId}";
+
+                        continue;
+                    }
+                    $seenOfferSkus[$normalizedSku] = $extId;
 
                     $offerCursor = $this->jobs->findCursor($job->id, 'cml_offer', $extId);
                     if ($offerCursor instanceof MigrationCursor) {
                         $parts = explode('|', $offerCursor->localId, 2);
-                        $sellable = SellableRef::fromString($parts[0]);
-                        $itemId = new StockItemId($parts[1]);
+                        $sellableRef = $parts[0];
+                        $stockItemId = $parts[1] ?? '';
                         $skipped++;
                     } else {
-                        $variant = Catalog::variants()->create(new CreateVariant(
-                            new ProductId($prodInfo['productId']),
-                            $this->sanitizeSku($offerSku),
-                        ));
-                        $item = Inventory::items()->create(new CreateStockItem($variant->sku))->id;
-                        Inventory::items()->link(new LinkSellable($variant->sellable, $item, 1));
-                        $sellable = $variant->sellable;
-                        $itemId = $item;
+                        $createdVariant = $activeSink->createVariantWithStockItem(
+                            productId: $prodInfo['productId'],
+                            sku: $normalizedSku,
+                        );
+                        $sellableRef = $createdVariant['sellableRef'];
+                        $stockItemId = $createdVariant['stockItemId'];
 
                         $this->jobs->recordCursor(
                             $job->id,
                             'cml_offer',
                             $extId,
-                            $sellable.'|'.$itemId->value,
-                            hash('sha256', "{$extId}|{$offerSku}"),
+                            $sellableRef.'|'.$stockItemId,
+                            hash('sha256', "{$extId}|{$normalizedSku}"),
                         );
                         $counts['offers']++;
                         $processed++;
@@ -227,24 +217,34 @@ final readonly class CommerceMl1cImporter
                     if ($priceNode instanceof SimpleXMLElement) {
                         $priceStr = str_replace(',', '.', trim((string) $priceNode->{'ЦенаЗаЕдиницу'}));
                         $minor = (int) round(((float) $priceStr) * 100);
-                        $priceHash = hash('sha256', "{$extId}|{$minor}|{$currency->code}");
+                        $priceHash = hash('sha256', "{$extId}|{$minor}|{$currencyCode}");
                         if ($minor >= 0 && ! $this->jobs->findCursor($job->id, 'cml_price', $extId) instanceof MigrationCursor) {
-                            Pricing::prices()->set(new SetPrice(
-                                $priceListId,
-                                $sellable,
-                                Money::ofMinor($minor, $commerceCtx->currency),
-                            ));
+                            $activeSink->setPrice($priceListId, $sellableRef, $minor, $currencyCode);
                             $this->jobs->recordCursor($job->id, 'cml_price', $extId, (string) $minor, $priceHash);
                             $counts['prices']++;
                         }
                     }
 
-                    // Stock (strictly once via cml_stock cursor so resume never double-receives!)
+                    // Stock: strictly integer units (quarantine fractional quantities instead of silent rounding)
                     $qtyRaw = trim((string) $offerNode->{'Количество'});
                     if ($qtyRaw !== '') {
-                        $qty = (int) round((float) str_replace(',', '.', $qtyRaw));
+                        $normalizedQty = str_replace(',', '.', $qtyRaw);
+                        if (! is_numeric($normalizedQty)) {
+                            $counts['quarantined']++;
+                            $warnings[] = "invalid_quantity:{$extId}:{$qtyRaw}";
+
+                            continue;
+                        }
+                        $qtyFloat = (float) $normalizedQty;
+                        if (abs($qtyFloat - round($qtyFloat)) > 1e-9 || $qtyFloat < 0.0) {
+                            $counts['quarantined']++;
+                            $warnings[] = "fractional_quantity:{$extId}:{$qtyRaw}";
+
+                            continue;
+                        }
+                        $qty = (int) round($qtyFloat);
                         if ($qty > 0 && ! $this->jobs->findCursor($job->id, 'cml_stock', $extId) instanceof MigrationCursor) {
-                            Inventory::stock()->receive(new ReceiveStock($itemId, $locationId, $qty));
+                            $activeSink->receiveStock($stockItemId, $locationId, $qty);
                             $this->jobs->recordCursor($job->id, 'cml_stock', $extId, (string) $qty, hash('sha256', "{$extId}|{$qty}"));
                             $counts['stock']++;
                         }
@@ -260,6 +260,7 @@ final readonly class CommerceMl1cImporter
                 resumed: $resumed,
                 counts: $counts,
                 skippedByCursor: $skipped,
+                warnings: $warnings,
             );
         } catch (\Throwable $e) {
             $this->jobs->markFailed($job->id, $e instanceof MigrateException ? $e->errorCode : 'cml_import_interrupted', $counts + ['skippedByCursor' => $skipped]);
@@ -273,8 +274,9 @@ final readonly class CommerceMl1cImporter
      * @param  ?Closure(string, string, int): void  $onStep
      */
     private function importGroups(
+        CatalogProductSink $sink,
         SimpleXMLElement $groupsNode,
-        ?CategoryId $parentId,
+        ?string $parentId,
         string $jobId,
         string $locale,
         array &$groupIds,
@@ -296,19 +298,19 @@ final readonly class CommerceMl1cImporter
 
             $cursor = $this->jobs->findCursor($jobId, 'cml_group', $extId);
             if ($cursor instanceof MigrationCursor) {
-                $catId = new CategoryId($cursor->localId);
+                $catId = $cursor->localId;
                 $groupIds[$extId] = $cursor->localId;
                 $skipped++;
             } else {
                 $code = $this->sanitizeCode($extId);
-                $created = Catalog::categories()->create(new CreateCategory(
-                    $code,
-                    LocalizedText::of($locale, $name !== '' ? $name : $code),
-                    $parentId,
-                ));
-                $catId = $created->id;
-                $groupIds[$extId] = $catId->value;
-                $this->jobs->recordCursor($jobId, 'cml_group', $extId, $catId->value, hash('sha256', "{$extId}|{$name}"));
+                $catId = $sink->createCategory(
+                    handle: $code,
+                    locale: $locale,
+                    name: $name !== '' ? $name : $code,
+                    parentCategoryId: $parentId,
+                );
+                $groupIds[$extId] = $catId;
+                $this->jobs->recordCursor($jobId, 'cml_group', $extId, $catId, hash('sha256', "{$extId}|{$name}"));
                 $counts['groups']++;
                 $processed++;
                 if ($onStep instanceof Closure) {
@@ -317,7 +319,7 @@ final readonly class CommerceMl1cImporter
             }
 
             if (isset($group->{'Группы'})) {
-                $this->importGroups($group->{'Группы'}, $catId, $jobId, $locale, $groupIds, $counts, $skipped, $processed, $onStep);
+                $this->importGroups($sink, $group->{'Группы'}, $catId, $jobId, $locale, $groupIds, $counts, $skipped, $processed, $onStep);
             }
         }
     }

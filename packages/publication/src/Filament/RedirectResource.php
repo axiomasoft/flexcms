@@ -6,6 +6,7 @@ namespace FlexCMS\Publication\Filament;
 
 use AzGuard\Filament\Concerns\AuthorizesResource;
 use BackedEnum;
+use CoreX\Panels\Concerns\ScopesToActiveSite;
 use Filament\Resources\Pages\PageRegistration;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -18,7 +19,9 @@ use FlexCMS\Publication\Models\Redirect;
 
 final class RedirectResource extends Resource
 {
-    use AuthorizesResource;
+    use AuthorizesResource, ScopesToActiveSite {
+        ScopesToActiveSite::modifyEloquentQuery insteadof AuthorizesResource;
+    }
 
     protected static ?string $model = Redirect::class;
 

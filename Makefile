@@ -54,7 +54,7 @@ test-filament: ## Run Filament panel test suite
 
 test-pg: ## Boot isolated PG17 topology and run database-backed test suites
 	$(COMPOSE) up -d --wait
-	$(PHPUNIT) --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-p6,performance
+	$(PHPUNIT) --testsuite=filament,feature-cms,feature-studio,feature-chat,feature-store,acceptance-journeys,performance
 
 bench: ## Run PHPBench performance suite
 	$(PHPBENCH) run --report=default

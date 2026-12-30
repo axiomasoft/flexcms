@@ -6,6 +6,7 @@ namespace FlexStore\CmsBridge;
 
 use FlexCMS\Content\Contracts\BlockPreviewProvider;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
+use FlexCMS\Migrate\Contracts\CatalogProductSink;
 use FlexCMS\Publication\BlockApiProjectorRegistry;
 use FlexCMS\Publication\BlockSnapshotRegistry;
 use FlexCMS\Publication\Contracts\BlockApiProjector;
@@ -18,6 +19,7 @@ use FlexStore\CmsBridge\Adapters\CmsInstallationProvider;
 use FlexStore\CmsBridge\Adapters\CmsPathAvailabilityChecker;
 use FlexStore\CmsBridge\Adapters\CmsStoreContextResolver;
 use FlexStore\CmsBridge\Health\CmsReceiverLagHealthContributor;
+use FlexStore\CmsBridge\Migrate\CommerzCatalogProductSink;
 use FlexStore\CmsBridge\Publication\OfferGridApiProjector;
 use FlexStore\CmsBridge\Publication\OfferGridPreviewProvider;
 use FlexStore\CmsBridge\Publication\OfferGridSnapshotProvider;
@@ -35,6 +37,10 @@ final class StoreCmsBridgeServiceProvider extends ServiceProvider
         $this->app->bind(StoreInstallationProvider::class, CmsInstallationProvider::class);
         $this->app->bind(PathAvailabilityChecker::class, CmsPathAvailabilityChecker::class);
         $this->app->bind(StoreContextResolver::class, CmsStoreContextResolver::class);
+
+        if (interface_exists(CatalogProductSink::class)) {
+            $this->app->singleton(CatalogProductSink::class, CommerzCatalogProductSink::class);
+        }
 
         if (class_exists(SiteCapabilities::class)) {
             $this->app->afterResolving(SiteCapabilities::class, static function (SiteCapabilities $capabilities): void {

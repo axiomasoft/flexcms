@@ -135,27 +135,19 @@ final readonly class ReplayRestrictions
     public static function mediaHandler(): callable
     {
         return static function (ConnectionInterface $app, RecordedRestriction $rec): int {
-            $repo = app('flexcms.recovery.media_grants');
-            if (! is_object($repo)) {
+            if (! app()->bound('flexcms.recovery.media_grants')) {
                 throw new RecoveryException('replay_restrictions', 'media_grants_missing', 'Media grants repository is not bound.');
             }
+            $repo = app('flexcms.recovery.media_grants');
             if (str_starts_with($rec->objectRef, 'use:')) {
                 $useId = substr($rec->objectRef, 4);
-                if (! method_exists($repo, 'revokeUse')) {
-                    throw new RecoveryException('replay_restrictions', 'media_grants_invalid', 'Media grants repository missing revokeUse().');
-                }
-                $res = $repo->revokeUse($app, $rec->siteId, $useId, $rec->changeId, $rec->position);
 
-                return is_int($res) ? $res : 0;
+                return $repo->revokeUse($app, $rec->siteId, $useId, $rec->changeId, $rec->position);
             }
             if (str_starts_with($rec->objectRef, 'source:')) {
                 $fileRef = substr($rec->objectRef, 7);
-                if (! method_exists($repo, 'revokeSource')) {
-                    throw new RecoveryException('replay_restrictions', 'media_grants_invalid', 'Media grants repository missing revokeSource().');
-                }
-                $res = $repo->revokeSource($app, $rec->siteId, $fileRef, $rec->changeId, $rec->position);
 
-                return is_int($res) ? $res : 0;
+                return $repo->revokeSource($app, $rec->siteId, $fileRef, $rec->changeId, $rec->position);
             }
 
             throw new RecoveryException('replay_restrictions', 'unsupported_media_target', "Unsupported media objectRef '{$rec->objectRef}'.");

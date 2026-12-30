@@ -1,0 +1,36 @@
+{
+  "format": "flexcms.vector.media-asset-and-tombstone.v2",
+  "asset": {
+    "id": "01950000-0000-7000-8000-000000005001",
+    "installationId": "01950000-0000-7000-8000-000000000001",
+    "scopeType": "site",
+    "scopeId": "01950000-0000-7000-8000-000000000100",
+    "shortId": "a7K9mP2xQ4nR",
+    "slug": "warehouse-entrance",
+    "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    "mimeType": "image/jpeg",
+    "width": 4000,
+    "height": 3000,
+    "focalX": 0.35,
+    "focalY": 0.42,
+    "visibility": "public",
+    "status": "active",
+    "version": 1,
+    "expectedPublicUrl": "/media/p/s1/a7K9mP2xQ4nR/v1-9f3c2a1b4d8e7f01/warehouse-entrance-1600w.webp",
+    "mustNotContainSha256InUrl": true
+  },
+  "tombstoneSiteA": {
+    "id": "01950000-0000-7000-8000-000000006001",
+    "scopeType": "site",
+    "scopeId": "01950000-0000-7000-8000-000000000100",
+    "fileId": "01950000-0000-7000-8000-000000005001",
+    "reason": "rights_expired",
+    "restoreEpoch": "0000000000000000000000000000000000000000000000000000000000000001",
+    "expectedHttpOnSiteA": 410,
+    "expectedHttpOnSiteB": 200
+  },
+  "svgSecurityRejected": [
+    "<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><svg>&xxe;</svg>",
+    "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
+  ]
+}

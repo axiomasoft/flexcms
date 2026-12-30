@@ -79,7 +79,7 @@ final class DraftRoundTripTest extends TestCase
     {
         $conn = $this->connection ?? throw new \LogicException('No DB connection.');
         $vector = json_decode(
-            (string) file_get_contents(dirname(__DIR__, 3).'/plan/platform-architecture/target/golden-vectors/document-and-release.json'),
+            (string) file_get_contents(dirname(__DIR__, 3).'/tests/Fixtures/golden-vectors/document-and-release.json'),
             true,
             flags: JSON_THROW_ON_ERROR,
         );

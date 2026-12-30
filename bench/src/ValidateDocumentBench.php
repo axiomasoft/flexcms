@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace FlexCMS\Bench;
 
-use CoreX\Context\Data\PhysicalBinding;
+use CoreX\Access\GuestPrincipal;
+use CoreX\Context\Contracts\Principal;
+use CoreX\Context\ExecutionContext;
+use CoreX\Context\ScopeDimension;
 use Examples\PickupDemo\Blocks\PickupPoints\Definition as PickupDefinition;
 use FilesystemIterator;
 use FlexCMS\Blocks\BlocksModule;
@@ -21,8 +24,6 @@ use FlexCMS\Render\BlockCompilePolicy;
 use FlexCMS\Render\CompileBlocks;
 use FlexCMS\Render\Data\BlockPackageSource;
 use FlexCMS\Render\Data\ReleaseInputs;
-use FlexCMS\Sites\SiteScope;
-use FlexCMS\Sites\Viewer;
 use Packman\Modules\Data\Lifecycle\ModuleManifest;
 use PhpBench\Attributes\AfterMethods;
 use PhpBench\Attributes\BeforeMethods;
@@ -30,6 +31,7 @@ use PhpBench\Attributes\Iterations;
 use PhpBench\Attributes\Revs;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Tenant\Enums\IsolationMode;
 
 #[BeforeMethods('setUp')]
 #[AfterMethods('tearDown')]
@@ -39,9 +41,9 @@ final class ValidateDocumentBench
 
     private ?ValidateDocument $validator = null;
 
-    private ?SiteScope $scope = null;
+    private ?ExecutionContext $scope = null;
 
-    private ?Viewer $viewer = null;
+    private ?Principal $viewer = null;
 
     private ?DraftDocument $pageDocument = null;
 
@@ -63,15 +65,15 @@ final class ValidateDocumentBench
         $this->tempDir = sys_get_temp_dir().'/flexcms-bench-validate-'.bin2hex(random_bytes(6));
         mkdir($this->tempDir, 0700, true);
 
-        $themeJson = json_decode((string) file_get_contents($repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-        $workspaceJson = json_decode((string) file_get_contents($repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+        $themeJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+        $workspaceJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $repoRoot.'/tests/Fixtures/themeply/packages/css';
 
-        $registry = (new CompileBlocks(policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\Storefront\\'])))->handle(
+        $registry = (new CompileBlocks(policy: new BlockCompilePolicy(['Commerz\\', 'FlexStore\\'])))->handle(
             new ReleaseInputs(
                 releaseId: 'bench-validate-1',
                 baseRelease: 'b1',
-                profile: 'studio',
+                profile: 'cms',
                 sources: [
                     new BlockPackageSource(
                         (new BlocksModule)->manifest(),
@@ -85,12 +87,11 @@ final class ValidateDocumentBench
                     ),
                 ],
                 themes: [$repoRoot.'/themes/agency', $repoRoot.'/themes/showcase'],
-                projects: ['s1' => $repoRoot.'/projects/s1'],
+                projects: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
                 allowedRoots: [
                     $repoRoot.'/packages/blocks',
                     $repoRoot.'/examples/studio-pickup-demo',
                     $repoRoot.'/themes',
-                    $repoRoot.'/projects',
                 ],
                 cacheFile: $this->tempDir.'/bootstrap/cache/flex-blocks.php',
                 bladeCacheDir: $this->tempDir.'/storage/framework/views',
@@ -114,22 +115,16 @@ final class ValidateDocumentBench
 
         $this->validator = new ValidateDocument(registry: $registry, sharedSections: $sharedSections);
 
-        $this->scope = new SiteScope(
+        $this->scope = new ExecutionContext(
             installationId: 'inst-bench',
-            accountId: 'acc-bench',
-            workspaceId: null,
-            siteId: 's1',
+            tenantId: 'acc-bench',
+            isolationMode: IsolationMode::Single,
+            scope: new ScopeDimension('acc-bench', 'site', 's1'),
             locale: 'ru',
-            physical: new PhysicalBinding(
-                deploymentId: 'dep-bench',
-                bindingId: 'bind-bench',
-                bindingGeneration: 1,
-                accountIncarnation: 'inc-1',
-                restoreEpoch: str_repeat('b', 64),
-            ),
-            version: 1,
+            channel: 'web',
+            restoreEpoch: str_repeat('b', 64),
         );
-        $this->viewer = Viewer::guest();
+        $this->viewer = GuestPrincipal::instance();
 
         $placements = [];
         for ($i = 1; $i <= 6; $i++) {
@@ -238,12 +233,12 @@ final class ValidateDocumentBench
         return $this->validator ?? throw new \LogicException('Benchmark not initialized.');
     }
 
-    private function scope(): SiteScope
+    private function scope(): ExecutionContext
     {
         return $this->scope ?? throw new \LogicException('Benchmark not initialized.');
     }
 
-    private function viewer(): Viewer
+    private function viewer(): Principal
     {
         return $this->viewer ?? throw new \LogicException('Benchmark not initialized.');
     }

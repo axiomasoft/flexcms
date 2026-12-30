@@ -13,9 +13,14 @@
             </p>
         @endif
     </div>
-    @if (! empty($view->image) && is_object($view->image) && ! empty($view->image->url))
+    @if (! empty($view->image) && is_object($view->image) && (! empty($view->image->url) || ! empty($view->image->src)))
         <figure class="fcms-hero__media">
-            <img src="{{ $view->image->url }}" alt="{{ $view->image->alt ?? '' }}" loading="eager">
+            <img src="{{ $view->image->url ?? $view->image->src }}" alt="{{ $view->image->alt ?? '' }}"
+                 @if (! empty($view->image->width)) width="{{ $view->image->width }}"@endif
+                 @if (! empty($view->image->height)) height="{{ $view->image->height }}"@endif
+                 @if (! empty($view->image->srcset)) srcset="{{ $view->image->srcset }}" sizes="{{ $view->image->sizes ?? '100vw' }}"@endif
+                 @if (isset($view->image->focalX, $view->image->focalY) && is_numeric($view->image->focalX) && is_numeric($view->image->focalY)) style="object-position: {{ (float) $view->image->focalX }}% {{ (float) $view->image->focalY }}%;"@endif
+                 loading="eager" fetchpriority="high" decoding="async">
         </figure>
     @endif
 </section>

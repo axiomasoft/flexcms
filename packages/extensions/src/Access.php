@@ -6,6 +6,8 @@ namespace FlexCMS\Extensions;
 
 use Closure;
 use CoreX\Access\Contracts\AccessChecker;
+use CoreX\Access\Enums\PrincipalKind;
+use CoreX\Access\Principal as AccessPrincipal;
 use CoreX\Context\Contracts\Principal;
 use FlexCMS\Extensions\Exceptions\ExtensionException;
 use FlexCMS\Extensions\Internal\ExtensionScope;
@@ -16,6 +18,10 @@ use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Fail-closed authorization gate for per-site extension mutations (`install`, `disable`, `manage`).
+ * Never bypasses {@see AccessChecker} for any principal or {@see StaffUser}.
+ */
 final class Access
 {
     public static function check(object $scope, ?object $actor, string $right): string
@@ -31,31 +37,26 @@ final class Access
             throw new ExtensionException('forbidden', 403);
         }
 
-        if ($resolved instanceof Principal) {
-            $checker = function_exists('app') && app()->bound(AccessChecker::class)
-                ? app(AccessChecker::class)
-                : null;
-            if (! $checker instanceof AccessChecker) {
-                throw new ExtensionException('forbidden', 403);
-            }
-            $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
-            if (! $checker->allowed($resolved, ExtensionsModule::ENTITY_KEY, $normalized)
-                && ! $checker->allowed($resolved, ExtensionsModule::ENTITY_KEY, $right)
-                && ! $checker->allowed($resolved, 'sit.node', $right)) {
-                throw new ExtensionException('forbidden', 403);
-            }
-
-            return $resolved->principalId();
+        $principal = self::toPrincipal($resolved);
+        if (! $principal instanceof Principal) {
+            throw new ExtensionException('forbidden', 403);
         }
 
-        if ($resolved instanceof StaffUser && $resolved->is_active && $resolved->revoked_at === null) {
-            $key = $resolved->getKey();
-            if (is_string($key) && $key !== '') {
-                return $key;
-            }
+        $checker = function_exists('app') && app()->bound(AccessChecker::class)
+            ? app(AccessChecker::class)
+            : null;
+        if (! $checker instanceof AccessChecker) {
+            throw new ExtensionException('forbidden', 403);
         }
 
-        throw new ExtensionException('forbidden', 403);
+        $normalized = str_starts_with($right, 'extensions.') ? $right : 'extensions.'.$right;
+        if (! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $normalized)
+            && ! $checker->allowed($principal, ExtensionsModule::ENTITY_KEY, $right)
+            && ! $checker->allowed($principal, 'sit.node', $right)) {
+            throw new ExtensionException('forbidden', 403);
+        }
+
+        return $principal->principalId();
     }
 
     /**
@@ -100,5 +101,21 @@ final class Access
 
             return $work($activeRelease);
         });
+    }
+
+    private static function toPrincipal(?object $actor): ?Principal
+    {
+        if ($actor instanceof Principal) {
+            return $actor;
+        }
+
+        if ($actor instanceof StaffUser && $actor->is_active && $actor->revoked_at === null) {
+            $key = $actor->getKey();
+            if (is_string($key) && $key !== '') {
+                return new AccessPrincipal(PrincipalKind::Staff, $key);
+            }
+        }
+
+        return null;
     }
 }

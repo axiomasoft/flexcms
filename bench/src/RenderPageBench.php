@@ -178,14 +178,14 @@ final class RenderPageBench
 
     private function compileStudioRegistry(string $repoRoot, string $outDir, string $releaseId): BlockRegistry
     {
-        $themeJson = json_decode((string) file_get_contents($repoRoot.'/profiles/theme.json'), true, flags: JSON_THROW_ON_ERROR);
-        $workspaceJson = json_decode((string) file_get_contents($repoRoot.'/profiles/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
+        $themeJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/theme.json'), true, flags: JSON_THROW_ON_ERROR);
+        $workspaceJson = json_decode((string) file_get_contents($repoRoot.'/config/platform/workspace.json'), true, flags: JSON_THROW_ON_ERROR);
         $themeplyDir = $repoRoot.'/tests/Fixtures/themeply/packages/css';
 
         $inputs = new ReleaseInputs(
             releaseId: $releaseId,
             baseRelease: 'b1',
-            profile: 'studio',
+            profile: 'cms',
             sources: [
                 new BlockPackageSource(
                     (new BlocksModule)->manifest(),
@@ -199,12 +199,11 @@ final class RenderPageBench
                 ),
             ],
             themes: [$repoRoot.'/themes/agency', $repoRoot.'/themes/showcase'],
-            projects: ['s1' => $repoRoot.'/projects/s1'],
+            projects: ['s1' => $repoRoot.'/examples/studio-pickup-demo/studio/s1'],
             allowedRoots: [
                 $repoRoot.'/packages/blocks',
                 $repoRoot.'/examples/studio-pickup-demo',
                 $repoRoot.'/themes',
-                $repoRoot.'/projects',
             ],
             cacheFile: $outDir.'/bootstrap/cache/flex-blocks.php',
             bladeCacheDir: $outDir.'/storage/framework/views',
@@ -220,7 +219,7 @@ final class RenderPageBench
             ],
         );
 
-        $policy = new BlockCompilePolicy(['Commerz\\', 'FlexStore\\Storefront\\']);
+        $policy = new BlockCompilePolicy(['Commerz\\', 'FlexStore\\']);
 
         return (new CompileBlocks(policy: $policy))->handle($inputs);
     }

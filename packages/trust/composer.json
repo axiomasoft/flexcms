@@ -20,6 +20,9 @@
             "providers": [
                 "FlexCMS\\Trust\\TrustServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Trust\\TrustModule"
         }
     },
     "minimum-stability": "dev",

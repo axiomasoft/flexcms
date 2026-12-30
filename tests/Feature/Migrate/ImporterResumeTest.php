@@ -42,6 +42,7 @@ use FlexCMS\Migrate\Importers\CommerceMl1cImporter;
 use FlexCMS\Migrate\Importers\WordPressWxrImporter;
 use FlexCMS\Migrate\Persistence\MigrationJobRepository;
 use FlexCMS\Publication\Redirects\RedirectRepository;
+use FlexStore\CmsBridge\Migrate\CommerzCatalogProductSink;
 use Illuminate\Cache\CacheServiceProvider;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
@@ -139,8 +140,9 @@ final class ImporterResumeTest extends TestCase
         Facade::setFacadeApplication($app);
         $app->boot();
 
+        DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA public');
         DB::statement("CREATE SCHEMA {$this->schema}");
-        DB::statement("SET search_path TO {$this->schema}");
+        DB::statement("SET search_path TO {$this->schema}, public");
 
         $migrator = new Migrator(
             new DatabaseMigrationRepository($app->make('db'), 'migrations'),
@@ -386,10 +388,10 @@ XML;
 </КоммерческаяИнформация>
 XML;
 
-        $importer = new CommerceMl1cImporter(new MigrationJobRepository($conn));
+        $importer = new CommerceMl1cImporter(new MigrationJobRepository($conn), new CommerzCatalogProductSink);
 
         try {
-            $importer->import($ctx, $actor, $xml, $channel->id, $priceList->id, $location->id, $rub, onStep: static function (string $kind, string $extId, int $n): void {
+            $importer->import($ctx, $actor, $xml, $channel->id->value, $priceList->id->value, $location->id->value, $rub->code, onStep: static function (string $kind, string $extId, int $n): void {
                 if ($n === 3) {
                     throw new RuntimeException('cml_crash');
                 }
@@ -399,14 +401,14 @@ XML;
         }
 
         $jobId = (string) $conn->table('mig_jobs')->where('source_kind', 'commerceml_1c')->value('id');
-        $report = $importer->import($ctx, $actor, $xml, $channel->id, $priceList->id, $location->id, $rub, jobId: $jobId);
+        $report = $importer->import($ctx, $actor, $xml, $channel->id->value, $priceList->id->value, $location->id->value, $rub->code, jobId: $jobId);
         self::assertTrue($report->resumed);
         self::assertSame(2, $report->counts['offers']);
         self::assertSame(2, $report->counts['prices']);
         self::assertSame(2, $report->counts['stock']);
 
         // Replay must NOT double-receive stock or duplicate products
-        $replay = $importer->import($ctx, $actor, $xml, $channel->id, $priceList->id, $location->id, $rub, jobId: $jobId);
+        $replay = $importer->import($ctx, $actor, $xml, $channel->id->value, $priceList->id->value, $location->id->value, $rub->code, jobId: $jobId);
         self::assertSame(0, $replay->counts['products']);
         self::assertSame(0, $replay->counts['stock']);
 

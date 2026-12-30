@@ -21,6 +21,9 @@
             "providers": [
                 "FlexCMS\\Blocks\\BlocksServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Blocks\\BlocksModule"
         }
     },
     "minimum-stability": "dev",

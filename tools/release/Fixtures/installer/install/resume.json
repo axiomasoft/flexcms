@@ -1,0 +1,54 @@
+{
+  "operationId": "019bf6ad-1656-7a8a-838b-5caf55918101",
+  "marker": {
+    "installation_id": "019bf6ad-1656-7a8a-838b-5caf55918001",
+    "account_id": "acct-01",
+    "deployment_id": "deployment-demo",
+    "binding_id": "app-demo-01",
+    "binding_generation": 1,
+    "account_incarnation": "incarnation-demo",
+    "restore_epoch": "846f1e1b020cc2eade8807dc4cbd35638fc1887375de47fafc77f7fb0fb54297"
+  },
+  "control": {
+    "mode": "open",
+    "controlRevision": 1
+  },
+  "interruptions": [
+    {
+      "barrier": "after_register_before_result",
+      "expected": "resolve_and_compare"
+    },
+    {
+      "barrier": "after_admin_and_role_commit",
+      "expected": "read_existing_refs"
+    },
+    {
+      "barrier": "after_current_before_ready",
+      "expected": "repeat_closed_probes"
+    }
+  ],
+  "stepInput": {
+    "step": "first-admin.v1",
+    "operationId": "019bf6ad-1656-7a8a-838b-5caf55918101",
+    "installationId": "i1",
+    "siteId": "s1",
+    "subjectId": "019bf6ad-1656-7a8a-838b-5caf55918102",
+    "profile": "store"
+  },
+  "dlv_steps": {
+    "installation_id": "019bf6ad-1656-7a8a-838b-5caf55918001",
+    "operation_id": "019bf6ad-1656-7a8a-838b-5caf55918101",
+    "site_id": "019bf6ad-1656-7a8a-838b-5caf55918002",
+    "step": "first-admin.v1",
+    "attempt": 1,
+    "input_hash": "078568b4487c50ed82dcef03e9166ac8416710bf687db580a3224a0fcb47b235",
+    "stage": "done",
+    "postcondition_digest": "9ec614a0097b6bb264ac1763fea19a01ff8b204669bdce9988a6d24b2c435fc4",
+    "result_refs": {
+      "subjectId": "019bf6ad-1656-7a8a-838b-5caf55918102",
+      "assignmentRef": "admin-role-01"
+    },
+    "error_code": null,
+    "updated_at": "2026-12-15T06:08:00Z"
+  }
+}

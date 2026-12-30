@@ -5,18 +5,21 @@ declare(strict_types=1);
 namespace FlexCMS\Content;
 
 use CoreX\Access\Contracts\AccessChecker;
-use CoreX\Context\Contracts\Principal;
-use CoreX\Context\ExecutionContext;
 use CoreX\Panels\Registry\PanelContributionRegistry;
+use FlexCMS\Content\Blueprints\BlueprintRegistry;
 use FlexCMS\Content\Blueprints\BlueprintRepository;
+use FlexCMS\Content\Blueprints\BlueprintTypeGenerator;
 use FlexCMS\Content\Blueprints\Compiler\CompileType;
+use FlexCMS\Content\Console\ContentTypesGenerateCommand;
+use FlexCMS\Content\Console\MakeBlockCommand;
+use FlexCMS\Content\Console\MakeBlueprintCommand;
 use FlexCMS\Content\Contracts\DocumentRepository;
 use FlexCMS\Content\Contracts\SaveTransportHook;
 use FlexCMS\Content\Documents\CollectReferences;
 use FlexCMS\Content\Documents\DocumentManager;
-use FlexCMS\Content\Documents\RevisionKey;
 use FlexCMS\Content\Documents\ValidateDocument;
 use FlexCMS\Content\Editing\ImpactPreview;
+use FlexCMS\Content\Editing\NoopPrepareImages;
 use FlexCMS\Content\Editing\NoopSaveTransportHook;
 use FlexCMS\Content\Editing\PageDraftMapper;
 use FlexCMS\Content\Editing\PrepareImages;
@@ -29,6 +32,11 @@ use FlexCMS\Content\Filament\EditPage;
 use FlexCMS\Content\Http\ContentRoutes;
 use FlexCMS\Content\Internal\ContentAuthorizer;
 use FlexCMS\Content\Internal\DocumentRows;
+use FlexCMS\Content\Operations\CreatePageDraftOperation;
+use FlexCMS\Content\Operations\GetPageOperation;
+use FlexCMS\Content\Operations\InspectBlueprintsOperation;
+use FlexCMS\Content\Operations\ListPagesOperation;
+use FlexCMS\Content\Operations\SavePageDraftOperation;
 use FlexCMS\Content\Preview\BlockPreviewRegistry;
 use FlexCMS\Content\Preview\IssuePreview;
 use FlexCMS\Content\Preview\PreviewTicketStore;
@@ -59,14 +67,7 @@ final class ContentServiceProvider extends ServiceProvider
             });
         }
 
-        $this->app->bindIf(PrepareImages::class, static fn (): PrepareImages => new class implements PrepareImages
-        {
-            /** @return list<object> */
-            public function handle(ExecutionContext $site, Principal $viewer, RevisionKey $key): array
-            {
-                return [];
-            }
-        });
+        $this->app->bindIf(PrepareImages::class, NoopPrepareImages::class);
 
         $this->app->singleton(ResolveField::class);
         $this->app->singleton(CollectReferences::class);
@@ -129,10 +130,17 @@ final class ContentServiceProvider extends ServiceProvider
             sealRevision: $app->make(SealRevision::class),
             workspace: $app->make(PageWorkspace::class),
         ));
-        $this->app->bind(Migration\SiteBundleExporter::class);
-        $this->app->bind(Migration\SiteBundleImporter::class);
 
         $this->app->singleton(CompileType::class, static fn (): CompileType => new CompileType);
+        $this->app->singleton(BlueprintTypeGenerator::class, static fn (): BlueprintTypeGenerator => new BlueprintTypeGenerator);
+        $this->app->singleton(BlueprintRegistry::class, static function (Application $app): BlueprintRegistry {
+            $registry = new BlueprintRegistry;
+            if (function_exists('base_path')) {
+                $registry->discoverFromDirectory(base_path('studio/content-types'));
+            }
+
+            return $registry;
+        });
         $this->app->scoped(BlueprintRepository::class, static fn (Application $app): BlueprintRepository => new BlueprintRepository(
             $app->make(ConnectionInterface::class),
         ));
@@ -147,6 +155,23 @@ final class ContentServiceProvider extends ServiceProvider
             $app->make(ConnectionInterface::class),
             $app->make(CollectReferences::class),
             $app->bound(AccessChecker::class) ? $app->make(AccessChecker::class) : null,
+        ));
+
+        $this->app->bind(InspectBlueprintsOperation::class, static fn (Application $app): InspectBlueprintsOperation => new InspectBlueprintsOperation(
+            registry: $app->make(BlueprintRegistry::class),
+            typeGenerator: $app->make(BlueprintTypeGenerator::class),
+        ));
+        $this->app->bind(ListPagesOperation::class, static fn (Application $app): ListPagesOperation => new ListPagesOperation(
+            documents: $app->make(DocumentRepository::class),
+        ));
+        $this->app->bind(GetPageOperation::class, static fn (Application $app): GetPageOperation => new GetPageOperation(
+            documents: $app->make(DocumentRepository::class),
+        ));
+        $this->app->bind(CreatePageDraftOperation::class, static fn (Application $app): CreatePageDraftOperation => new CreatePageDraftOperation(
+            createPage: $app->make(CreatePage::class),
+        ));
+        $this->app->bind(SavePageDraftOperation::class, static fn (Application $app): SavePageDraftOperation => new SavePageDraftOperation(
+            saveDraft: $app->make(SaveDraft::class),
         ));
     }
 
@@ -168,8 +193,9 @@ final class ContentServiceProvider extends ServiceProvider
         }
         if ($this->app->runningInConsole()) {
             $this->commands([
-                Console\SiteExportCommand::class,
-                Console\SiteImportCommand::class,
+                MakeBlueprintCommand::class,
+                MakeBlockCommand::class,
+                ContentTypesGenerateCommand::class,
             ]);
         }
     }
