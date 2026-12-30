@@ -23,6 +23,9 @@
             "providers": [
                 "FlexCMS\\Setup\\SetupServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Setup\\SetupModule"
         }
     },
     "minimum-stability": "dev",

@@ -30,6 +30,9 @@
             "providers": [
                 "FlexCMS\\Site\\SiteServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Site\\SiteModule"
         }
     },
     "minimum-stability": "dev",

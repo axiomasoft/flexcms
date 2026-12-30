@@ -16,9 +16,13 @@ final class ContentModule extends ModuleDefinition implements WithPanels, WithSc
 {
     use OwnsSchema;
 
-    public const string PACKAGE = 'flexcms/content';
+    public const string NAME = 'flexcms/content';
 
-    public const string PREFIX = 'cms';
+    public const string TABLE_PREFIX = 'cms';
+
+    public const string PACKAGE = self::NAME;
+
+    public const string PREFIX = self::TABLE_PREFIX;
 
     public const string SET_ID = 'flexcms/content:tenant';
 
@@ -26,9 +30,9 @@ final class ContentModule extends ModuleDefinition implements WithPanels, WithSc
 
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make(self::PACKAGE)
-            ->title('Содержимое страниц')
-            ->description('Документы, черновики, неизменяемые редакции, Blueprints, ссылки и авторизованное превью')
+        return ModuleManifest::make(self::NAME)
+            ->title('Content & Blueprints')
+            ->description('Documents, drafts, immutable revisions, code-first Blueprints, references, and authorized previews')
             ->tablePrefix($this->tablePrefix())
             ->components([]);
     }

@@ -32,6 +32,9 @@
             "providers": [
                 "FlexCMS\\Publication\\PublicationServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Publication\\PublicationModule"
         }
     },
     "minimum-stability": "dev",

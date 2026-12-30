@@ -25,7 +25,7 @@ final class NoEnvOutsideConfigArchTest extends TestCase
         if (is_dir($root.'/app')) {
             $scanDirs[] = $root.'/app';
         }
-        foreach (['core/*/src', 'packages/*/src', 'products/*/src'] as $pattern) {
+        foreach (['core/*/src', 'packages/*/src', 'products/*/src', 'products/store/*/src'] as $pattern) {
             $dirs = glob($root.'/'.$pattern, GLOB_ONLYDIR);
             if ($dirs !== false) {
                 array_push($scanDirs, ...$dirs);
@@ -33,6 +33,11 @@ final class NoEnvOutsideConfigArchTest extends TestCase
         }
 
         $scannedFiles = 0;
+        $bootstrapApp = $root.'/bootstrap/app.php';
+        if (is_file($bootstrapApp)) {
+            $scannedFiles++;
+            array_push($violations, ...self::findEnvCalls($parser, $finder, (string) file_get_contents($bootstrapApp), 'bootstrap/app.php'));
+        }
         foreach ($scanDirs as $dir) {
             foreach (self::phpFiles($dir) as $file) {
                 $rel = str_replace('\\', '/', substr($file, strlen($root) + 1));

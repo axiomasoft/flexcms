@@ -152,20 +152,20 @@ final readonly class PageResponseAssembler
                     'unavailableReason' => 'source_unavailable',
                 ];
                 $effectiveLimit = (int) $entry['limit'];
-                $collection = (string) ($entry['collection'] ?? 'city');
+                $collection = (string) ($entry['collection'] ?? 'default');
                 $items = $placed['items'];
                 $refs = $placed['refs'];
                 $status = $placed['status'];
 
                 $viewItems = array_map(
-                    static fn (array $row): object => (object) [
-                        'id' => is_string($row['id'] ?? null) ? $row['id'] : '',
-                        'title' => is_string($row['title'] ?? null) ? $row['title'] : '',
-                        'address' => is_string($row['address'] ?? null) ? $row['address'] : null,
-                        'district' => is_string($row['district'] ?? null) ? $row['district'] : null,
-                        'hoursText' => is_string($row['hoursText'] ?? null) ? $row['hoursText'] : null,
-                        'status' => is_string($row['status'] ?? null) ? $row['status'] : 'informational',
-                    ],
+                    static function (array $row): object {
+                        $projected = $row;
+                        $projected['id'] = is_string($row['id'] ?? null) ? $row['id'] : '';
+                        $projected['title'] = is_string($row['title'] ?? null) ? $row['title'] : '';
+                        $projected['status'] = is_string($row['status'] ?? null) ? $row['status'] : 'informational';
+
+                        return (object) $projected;
+                    },
                     $items,
                 );
 

@@ -78,7 +78,7 @@ final class StoreCoreServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->bound('view')) {
-            $this->loadViewsFrom(__DIR__.'/../views', 'store-core');
+            $this->loadViewsFrom(__DIR__.'/../resources/views', 'store-core');
         }
         if ($this->app->bound('router')) {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

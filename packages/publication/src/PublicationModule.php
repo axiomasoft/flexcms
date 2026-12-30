@@ -16,17 +16,21 @@ final class PublicationModule extends ModuleDefinition implements WithPanels, Wi
 {
     use OwnsSchema;
 
-    public const string PACKAGE = 'flexcms/publication';
+    public const string NAME = 'flexcms/publication';
 
-    public const string PREFIX = 'pub';
+    public const string TABLE_PREFIX = 'pub';
+
+    public const string PACKAGE = self::NAME;
+
+    public const string PREFIX = self::TABLE_PREFIX;
 
     public const string SET_ID = 'flexcms/publication:tenant';
 
     public function manifest(): ModuleManifest
     {
-        return ModuleManifest::make(self::PACKAGE)
-            ->title('Публикация поколений')
-            ->description('Подготовка, подтверждение, маршруты SEO, единая голова и возврат через новое поколение')
+        return ModuleManifest::make(self::NAME)
+            ->title('Publication & Releases')
+            ->description('Atomic Draft-Revision-Release publishing, canonical SEO routes, redirects, and instant rollback')
             ->tablePrefix($this->tablePrefix());
     }
 

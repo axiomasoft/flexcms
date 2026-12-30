@@ -50,6 +50,7 @@ final class PackageDependencyArchTest extends TestCase
         'media',
         'forms',
         'extensions',
+        'migrate',
     ];
 
     /** @var list<string> */
@@ -58,6 +59,7 @@ final class PackageDependencyArchTest extends TestCase
         'Commerz\\',
         'Studio\\Pickup\\',
         'FlexChat\\',
+        'Chatom\\',
     ];
 
     /** @var list<string> */

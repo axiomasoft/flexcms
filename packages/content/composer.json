@@ -25,6 +25,9 @@
             "providers": [
                 "FlexCMS\\Content\\ContentServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Content\\ContentModule"
         }
     },
     "minimum-stability": "dev",

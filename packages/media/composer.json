@@ -26,6 +26,9 @@
             "providers": [
                 "FlexCMS\\Media\\MediaServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Media\\MediaModule"
         }
     },
     "minimum-stability": "dev",

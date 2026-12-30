@@ -20,6 +20,9 @@
             "providers": [
                 "FlexCMS\\Render\\RenderServiceProvider"
             ]
+        },
+        "packman": {
+            "module": "FlexCMS\\Render\\RenderModule"
         }
     },
     "minimum-stability": "dev",

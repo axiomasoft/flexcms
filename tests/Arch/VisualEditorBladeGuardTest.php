@@ -14,7 +14,7 @@ final class VisualEditorBladeGuardTest extends TestCase
         $violations = [];
         $scanned = 0;
 
-        foreach (['app', 'core/panels', 'packages'] as $dir) {
+        foreach (['app', 'core/panels', 'packages', 'products'] as $dir) {
             $abs = $root.'/'.$dir;
             if (! is_dir($abs)) {
                 continue;
