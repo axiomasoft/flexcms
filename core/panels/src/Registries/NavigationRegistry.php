@@ -29,6 +29,9 @@ final class NavigationRegistry
     /** @var array<string, NavGroupContribution> */
     private array $groups = [];
 
+    /** @var array<string, ?list<string>> */
+    private array $groupPanels = [];
+
     /** @var array<string, int> */
     private array $groupOrder = [];
 
@@ -36,6 +39,9 @@ final class NavigationRegistry
 
     /** @var array<string, NavItemContribution> */
     private array $items = [];
+
+    /** @var array<string, ?list<string>> */
+    private array $itemPanels = [];
 
     /** @var array<string, int> */
     private array $itemOrder = [];
@@ -81,22 +87,34 @@ final class NavigationRegistry
             ));
     }
 
-    public function registerGroup(NavGroupContribution $group): self
+    /** @param  ?list<string>  $panels */
+    public function registerGroup(NavGroupContribution $group, ?array $panels = null): self
     {
         if (! isset($this->groupOrder[$group->id])) {
             $this->groupOrder[$group->id] = $this->groupSeq++;
         }
         $this->groups[$group->id] = $group;
+        $this->groupPanels[$group->id] = $this->mergePanelScope(
+            $this->groupPanels[$group->id] ?? null,
+            array_key_exists($group->id, $this->groupPanels),
+            $panels,
+        );
 
         return $this;
     }
 
-    public function registerItem(NavItemContribution $item): self
+    /** @param  ?list<string>  $panels */
+    public function registerItem(NavItemContribution $item, ?array $panels = null): self
     {
         if (! isset($this->itemOrder[$item->id])) {
             $this->itemOrder[$item->id] = $this->itemSeq++;
         }
         $this->items[$item->id] = $item;
+        $this->itemPanels[$item->id] = $this->mergePanelScope(
+            $this->itemPanels[$item->id] ?? null,
+            array_key_exists($item->id, $this->itemPanels),
+            $panels,
+        );
 
         return $this;
     }
@@ -104,23 +122,27 @@ final class NavigationRegistry
     public function registerContribution(PanelContribution $contribution): self
     {
         foreach ($contribution->navGroups as $group) {
-            $this->registerGroup($group);
+            $this->registerGroup($group, $contribution->panels);
         }
         foreach ($contribution->navItems as $item) {
-            $this->registerItem($item);
+            $this->registerItem($item, $contribution->panels);
         }
 
         return $this;
     }
 
-    public function hasGroup(string $id): bool
+    public function hasGroup(string $id, ?string $panelId = null): bool
     {
-        return isset($this->groups[$id]);
+        if (! isset($this->groups[$id])) {
+            return false;
+        }
+
+        return $panelId === null || $this->matchesPanel($this->groupPanels[$id] ?? null, $panelId);
     }
 
-    public function group(string $id): ?NavGroupContribution
+    public function group(string $id, ?string $panelId = null): ?NavGroupContribution
     {
-        return $this->groups[$id] ?? null;
+        return $this->hasGroup($id, $panelId) ? $this->groups[$id] : null;
     }
 
     /**
@@ -129,13 +151,22 @@ final class NavigationRegistry
      *
      * @return list<NavGroupContribution>
      */
-    public function groups(): array
+    public function groups(?string $panelId = null): array
     {
-        if ($this->groups === []) {
+        /** @var array<string, NavGroupContribution> $scopedGroups */
+        $scopedGroups = [];
+        foreach ($this->groups as $id => $group) {
+            if ($panelId !== null && ! $this->matchesPanel($this->groupPanels[$id] ?? null, $panelId)) {
+                continue;
+            }
+            $scopedGroups[$id] = $group;
+        }
+
+        if ($scopedGroups === []) {
             return [];
         }
 
-        $ids = array_keys($this->groups);
+        $ids = array_keys($scopedGroups);
         /** @var array<string, list<string>> $edges */
         $edges = [];
         /** @var array<string, int> $inDegree */
@@ -147,14 +178,14 @@ final class NavigationRegistry
 
         // Track direct anchors so inserted nodes like `seo (after: content)` precede
         // previously registered successors like `store (after: content)`.
-        foreach ($this->groups as $id => $group) {
-            if ($group->after !== null && isset($this->groups[$group->after]) && $group->after !== $id) {
+        foreach ($scopedGroups as $id => $group) {
+            if ($group->after !== null && isset($scopedGroups[$group->after]) && $group->after !== $id) {
                 if (! in_array($id, $edges[$group->after], true)) {
                     $edges[$group->after][] = $id;
                     $inDegree[$id]++;
                 }
             }
-            if ($group->before !== null && isset($this->groups[$group->before]) && $group->before !== $id) {
+            if ($group->before !== null && isset($scopedGroups[$group->before]) && $group->before !== $id) {
                 if (! in_array($group->before, $edges[$id], true)) {
                     $edges[$id][] = $group->before;
                     $inDegree[$group->before]++;
@@ -166,12 +197,12 @@ final class NavigationRegistry
             ids: $ids,
             edges: $edges,
             inDegree: $inDegree,
-            comparator: function (string $a, string $b): int {
-                $ga = $this->groups[$a];
-                $gb = $this->groups[$b];
+            comparator: function (string $a, string $b) use ($scopedGroups): int {
+                $ga = $scopedGroups[$a];
+                $gb = $scopedGroups[$b];
 
-                $aUnknownAfter = $ga->after !== null && ! isset($this->groups[$ga->after]);
-                $bUnknownAfter = $gb->after !== null && ! isset($this->groups[$gb->after]);
+                $aUnknownAfter = $ga->after !== null && ! isset($scopedGroups[$ga->after]);
+                $bUnknownAfter = $gb->after !== null && ! isset($scopedGroups[$gb->after]);
                 if ($aUnknownAfter !== $bUnknownAfter) {
                     return $aUnknownAfter ? 1 : -1;
                 }
@@ -192,7 +223,7 @@ final class NavigationRegistry
             label: 'navigation group',
         );
 
-        return array_map(fn (string $id): NavGroupContribution => $this->groups[$id], $order);
+        return array_map(static fn (string $id): NavGroupContribution => $scopedGroups[$id], $order);
     }
 
     /**
@@ -204,10 +235,14 @@ final class NavigationRegistry
         ?string $groupId = null,
         ?callable $featureChecker = null,
         ?callable $permissionChecker = null,
+        ?string $panelId = null,
     ): array {
         /** @var array<string, NavItemContribution> $filtered */
         $filtered = [];
         foreach ($this->items as $id => $item) {
+            if ($panelId !== null && ! $this->matchesPanel($this->itemPanels[$id] ?? null, $panelId)) {
+                continue;
+            }
             if ($groupId !== null && $item->groupId !== $groupId) {
                 continue;
             }
@@ -266,10 +301,10 @@ final class NavigationRegistry
      *
      * @return array<string, NavigationGroup>
      */
-    public function filamentNavigationGroups(): array
+    public function filamentNavigationGroups(?string $panelId = null): array
     {
         $result = [];
-        foreach ($this->groups() as $group) {
+        foreach ($this->groups($panelId) as $group) {
             $navGroup = NavigationGroup::make()
                 ->label($group->resolveLabel())
                 ->collapsible($group->collapsible);
@@ -290,18 +325,44 @@ final class NavigationRegistry
      *     items: list<array{id: string, groupId: ?string, labelKey: string, target: array{kind: string, target: string, parameters: array<string, bool|float|int|string>}, fallbackLabel: ?string, icon: ?string, requiredPermission: ?string, requiredFeature: ?string, after: ?string, sort: int}>,
      * }
      */
-    public function compile(): array
+    public function compile(?string $panelId = null): array
     {
         return [
             'groups' => array_map(
                 static fn (NavGroupContribution $group): array => $group->toArray(),
-                $this->groups(),
+                $this->groups($panelId),
             ),
             'items' => array_map(
                 static fn (NavItemContribution $item): array => $item->toArray(),
-                $this->items(),
+                $this->items(panelId: $panelId),
             ),
         ];
+    }
+
+    /**
+     * @param  ?list<string>  $existing
+     * @param  ?list<string>  $incoming
+     * @return ?list<string>
+     */
+    private function mergePanelScope(?array $existing, bool $hasExisting, ?array $incoming): ?array
+    {
+        if (! $hasExisting) {
+            return $incoming;
+        }
+
+        if ($existing === null || $incoming === null) {
+            return null;
+        }
+
+        return array_values(array_unique([...$existing, ...$incoming]));
+    }
+
+    /**
+     * @param  ?list<string>  $panels
+     */
+    private function matchesPanel(?array $panels, string $panelId): bool
+    {
+        return $panels === null || in_array($panelId, $panels, true);
     }
 
     /**

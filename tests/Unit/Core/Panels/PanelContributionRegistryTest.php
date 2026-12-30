@@ -16,12 +16,14 @@ use FlexCMS\Foundation\Modules\Data\ModuleDescriptor;
 use FlexCMS\Foundation\Modules\Enums\DiscoverySource;
 use FlexCMS\Media\Filament\MediaLibraryPage;
 use FlexCMS\Panels\Contracts\ContributesToPanel;
+use FlexCMS\Panels\Data\NavGroupContribution;
 use FlexCMS\Panels\Data\NavItemContribution;
 use FlexCMS\Panels\Data\NavTarget;
 use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Panels\Data\SettingsContribution;
 use FlexCMS\Panels\Data\SlotContribution;
 use FlexCMS\Panels\Pages\FlexDashboard;
+use FlexCMS\Panels\Registries\NavigationRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
 use FlexCMS\Panels\Security\FeatureGatedFilamentSurfaceGate;
 use FlexCMS\System\Filament\DoctorPage;
@@ -136,6 +138,105 @@ final class PanelContributionRegistryTest extends TestCase
         self::assertContains(FlexDashboard::class, $internalPanel->getPages());
         self::assertNotContains(ExtensionResource::class, $internalPanel->getResources());
         self::assertNotContains(MediaLibraryPage::class, $internalPanel->getPages());
+    }
+
+    public function test_isolates_nav_groups_and_nav_items_by_panel_id(): void
+    {
+        $nav = NavigationRegistry::withCoreGroups();
+        $nav->registerGroup(new NavGroupContribution(
+            id: 'global-ops',
+            labelKey: 'global::nav.ops',
+            fallbackLabel: 'Global Ops',
+            after: NavigationRegistry::GROUP_CONTENT,
+        ));
+
+        $registry = (new PanelContributionRegistry(navigation: $nav))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/admin-nav',
+                panels: ['admin'],
+                navGroups: [new NavGroupContribution(
+                    id: 'admin-ops',
+                    labelKey: 'admin::nav.ops',
+                    fallbackLabel: 'Admin Ops',
+                    after: NavigationRegistry::GROUP_CONTENT,
+                )],
+                navItems: [new NavItemContribution(
+                    id: 'admin.item',
+                    groupId: 'admin-ops',
+                    labelKey: 'admin::item',
+                    target: NavTarget::url('/admin-item'),
+                )],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/internal-nav',
+                panels: ['internal'],
+                navGroups: [new NavGroupContribution(
+                    id: 'internal-ops',
+                    labelKey: 'internal::nav.ops',
+                    fallbackLabel: 'Internal Ops',
+                    after: NavigationRegistry::GROUP_CONTENT,
+                )],
+                navItems: [new NavItemContribution(
+                    id: 'internal.item',
+                    groupId: 'internal-ops',
+                    labelKey: 'internal::item',
+                    target: NavTarget::url('/internal-item'),
+                )],
+            ))
+            ->register(new PanelContribution(
+                moduleId: 'flexcms/shared-nav',
+                panels: ['admin', 'internal'],
+                navGroups: [new NavGroupContribution(
+                    id: 'shared-ops',
+                    labelKey: 'shared::nav.ops',
+                    fallbackLabel: 'Shared Ops',
+                    after: NavigationRegistry::GROUP_CONTENT,
+                )],
+                navItems: [new NavItemContribution(
+                    id: 'shared.item',
+                    groupId: 'shared-ops',
+                    labelKey: 'shared::item',
+                    target: NavTarget::url('/shared-item'),
+                )],
+            ));
+
+        $adminGroupIds = array_column($nav->groups('admin'), 'id');
+        $adminItemIds = array_column($nav->items(panelId: 'admin'), 'id');
+        $adminNav = $registry->navigationForPanel('admin');
+
+        self::assertContains('global-ops', $adminGroupIds);
+        self::assertContains('admin-ops', $adminGroupIds);
+        self::assertContains('shared-ops', $adminGroupIds);
+        self::assertNotContains('internal-ops', $adminGroupIds);
+        self::assertContains('admin.item', $adminItemIds);
+        self::assertContains('shared.item', $adminItemIds);
+        self::assertNotContains('internal.item', $adminItemIds);
+        self::assertTrue($adminNav->hasGroup('global-ops'));
+        self::assertTrue($adminNav->hasGroup('admin-ops'));
+        self::assertTrue($adminNav->hasGroup('shared-ops'));
+        self::assertFalse($adminNav->hasGroup('internal-ops'));
+        self::assertContains('admin.item', array_column($adminNav->items(), 'id'));
+        self::assertContains('shared.item', array_column($adminNav->items(), 'id'));
+        self::assertNotContains('internal.item', array_column($adminNav->items(), 'id'));
+
+        $internalGroupIds = array_column($nav->groups('internal'), 'id');
+        $internalItemIds = array_column($nav->items(panelId: 'internal'), 'id');
+        $internalNav = $registry->navigationForPanel('internal');
+
+        self::assertContains('global-ops', $internalGroupIds);
+        self::assertContains('internal-ops', $internalGroupIds);
+        self::assertContains('shared-ops', $internalGroupIds);
+        self::assertNotContains('admin-ops', $internalGroupIds);
+        self::assertContains('internal.item', $internalItemIds);
+        self::assertContains('shared.item', $internalItemIds);
+        self::assertNotContains('admin.item', $internalItemIds);
+        self::assertTrue($internalNav->hasGroup('global-ops'));
+        self::assertTrue($internalNav->hasGroup('internal-ops'));
+        self::assertTrue($internalNav->hasGroup('shared-ops'));
+        self::assertFalse($internalNav->hasGroup('admin-ops'));
+        self::assertContains('internal.item', array_column($internalNav->items(), 'id'));
+        self::assertContains('shared.item', array_column($internalNav->items(), 'id'));
+        self::assertNotContains('admin.item', array_column($internalNav->items(), 'id'));
     }
 
     public function test_feature_toggle_works_at_runtime_after_unconditional_panel_registration(): void

@@ -69,6 +69,21 @@ final class PanelContributionRegistry
         return $this->navigation;
     }
 
+    public function navigationForPanel(string $panelId): NavigationRegistry
+    {
+        $scoped = NavigationRegistry::withCoreGroups();
+
+        foreach ($this->navigation->groups($panelId) as $group) {
+            $scoped->registerGroup($group);
+        }
+
+        foreach ($this->navigation->items(panelId: $panelId) as $item) {
+            $scoped->registerItem($item);
+        }
+
+        return $scoped;
+    }
+
     public function slots(): SlotRegistry
     {
         return $this->slots;

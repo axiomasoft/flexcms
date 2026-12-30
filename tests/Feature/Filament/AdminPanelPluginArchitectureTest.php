@@ -33,6 +33,7 @@ use FlexCMS\Media\Filament\MediaLibraryPage;
 use FlexCMS\Media\Filament\MediaPanelContribution;
 use FlexCMS\Panels\Clusters\DeveloperCluster;
 use FlexCMS\Panels\Clusters\SettingsCluster;
+use FlexCMS\Panels\Data\NavGroupContribution;
 use FlexCMS\Panels\Data\PanelContribution;
 use FlexCMS\Panels\Pages\FlexDashboard;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
@@ -270,5 +271,47 @@ final class AdminPanelPluginArchitectureTest extends TestCase
         self::assertContains(SettingsCluster::class, $panel->getClusters());
         self::assertContains(DeveloperCluster::class, $panel->getClusters());
         self::assertContains(PublicationCluster::class, $panel->getClusters());
+    }
+
+    public function test_internal_panel_nav_group_does_not_leak_into_admin_panel(): void
+    {
+        $navigation = NavigationRegistry::withCoreGroups();
+        $registry = new PanelContributionRegistry(navigation: $navigation);
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/internal-only',
+            panels: ['internal'],
+            navGroups: [new NavGroupContribution(
+                id: 'internal-ops',
+                labelKey: 'internal::nav.ops',
+                fallbackLabel: 'Internal Ops',
+                after: NavigationRegistry::GROUP_CONTENT,
+            )],
+        ));
+        $registry->register(new PanelContribution(
+            moduleId: 'flexcms/admin-extra',
+            panels: ['admin'],
+            navGroups: [new NavGroupContribution(
+                id: 'admin-extra',
+                labelKey: 'admin::nav.extra',
+                fallbackLabel: 'Admin Extra',
+                after: NavigationRegistry::GROUP_CONTENT,
+            )],
+        ));
+
+        $this->app()->instance(NavigationRegistry::class, $navigation);
+        $this->app()->instance(PanelContributionRegistry::class, $registry);
+
+        $adminGroups = AdminPanelProvider::navigationGroups('admin');
+        self::assertArrayHasKey('admin-extra', $adminGroups);
+        self::assertArrayNotHasKey('internal-ops', $adminGroups);
+
+        $panel = AdminPanelProvider::configurePanel(Panel::make()->id('admin')->path('admin'));
+        $configuredGroups = $panel->getNavigationGroups();
+        self::assertArrayHasKey('admin-extra', $configuredGroups);
+        self::assertArrayNotHasKey('internal-ops', $configuredGroups);
+
+        $internalGroups = AdminPanelProvider::navigationGroups('internal');
+        self::assertArrayHasKey('internal-ops', $internalGroups);
+        self::assertArrayNotHasKey('admin-extra', $internalGroups);
     }
 }

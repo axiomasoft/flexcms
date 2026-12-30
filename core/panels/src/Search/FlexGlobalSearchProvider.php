@@ -8,11 +8,13 @@ use Filament\Facades\Filament;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\GlobalSearch\GlobalSearchResults;
 use Filament\GlobalSearch\Providers\Contracts\GlobalSearchProvider;
+use Filament\Panel;
 use Filament\Resources\Resource;
 use FlexCMS\Foundation\Context\ExecutionContext;
 use FlexCMS\Panels\Pages\SettingsOverviewPage;
 use FlexCMS\Panels\Registries\SearchProviderRegistry;
 use FlexCMS\Panels\Registry\PanelContributionRegistry;
+use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -58,7 +60,15 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         }
 
         if ($activeContext instanceof ExecutionContext && function_exists('app') && app()->bound(SearchProviderRegistry::class)) {
-            $grouped = app(SearchProviderRegistry::class)->search($trimmed, $activeContext, self::MAX_RESULTS_PER_RESOURCE);
+            $user = $this->resolveAuthenticatedUser($panel);
+            $permissionChecker = static fn (string $permission): bool => $user instanceof Authorizable && $user->can($permission);
+
+            $grouped = app(SearchProviderRegistry::class)->search(
+                $trimmed,
+                $activeContext,
+                self::MAX_RESULTS_PER_RESOURCE,
+                $permissionChecker,
+            );
             foreach ($grouped as $category => $items) {
                 $mapped = [];
                 foreach ($items as $item) {
@@ -209,6 +219,17 @@ final class FlexGlobalSearchProvider implements GlobalSearchProvider
         }
 
         return new Collection($matches);
+    }
+
+    private function resolveAuthenticatedUser(Panel $panel): ?Authorizable
+    {
+        if (! function_exists('app') || ! app()->bound('auth')) {
+            return null;
+        }
+
+        $user = $panel->auth()->user();
+
+        return $user instanceof Authorizable ? $user : null;
     }
 
     private function resolveActiveContext(): ?ExecutionContext

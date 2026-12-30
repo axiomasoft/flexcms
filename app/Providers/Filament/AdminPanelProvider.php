@@ -129,19 +129,18 @@ final class AdminPanelProvider extends PanelProvider
     /** @return array<string, NavigationGroup> */
     public static function navigationGroups(?string $panelId = null): array
     {
+        $targetPanel = $panelId ?? 'admin';
         $registry = NavigationRegistry::withCoreGroups();
 
         if (function_exists('app') && app()->bound(NavigationRegistry::class)) {
-            foreach (app(NavigationRegistry::class)->groups() as $group) {
+            foreach (app(NavigationRegistry::class)->groups($targetPanel) as $group) {
                 $registry->registerGroup($group);
             }
         }
 
         if (function_exists('app') && app()->bound(PanelContributionRegistry::class)) {
-            foreach (app(PanelContributionRegistry::class)->allContributions($panelId ?? 'admin') as $contribution) {
-                foreach ($contribution->navGroups as $group) {
-                    $registry->registerGroup($group);
-                }
+            foreach (app(PanelContributionRegistry::class)->navigationForPanel($targetPanel)->groups() as $group) {
+                $registry->registerGroup($group);
             }
         }
 
