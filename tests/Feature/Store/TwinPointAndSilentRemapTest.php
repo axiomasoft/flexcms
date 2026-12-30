@@ -42,27 +42,27 @@ final class TwinPointAndSilentRemapTest extends StoreTestCase
             ),
         ));
 
-        // Pass the NEW cart version alongside the old offer — simulate twin point change keeping expected version aligned
-        // OR directly mutate execution_refs pickupPointId in the offer (verifying T2 check #4 catches it!).
+        // Verify twin points have distinct internal pickupPointIds while sharing address and rate.
         $otherCart = $this->preparePhysicalPickupCart('p2');
         $otherOffer = $this->quoteCart($otherCart);
         $p2Refs = json_decode((string) DB::table('cmz_checkout_offers')->where('id', $otherOffer->offerId)->value('execution_refs'), true, 16, JSON_THROW_ON_ERROR);
         $p1Refs = json_decode((string) DB::table('cmz_checkout_offers')->where('id', $offer->offerId)->value('execution_refs'), true, 16, JSON_THROW_ON_ERROR);
         self::assertNotSame($p1Refs['pickupPointId'], $p2Refs['pickupPointId'], 'Twin points must have distinct pickupPointIds.');
 
-        // Replace saved execution_refs on $otherOffer with p1's pickupPointId (keeping identical terms, hash, cart version, total).
-        DB::table('cmz_checkout_offers')
-            ->where('id', $otherOffer->offerId)
-            ->update(['execution_refs' => json_encode($p1Refs, JSON_THROW_ON_ERROR)]);
+        // Keep the quoted offer immutable (enforced by cmz_checkout_offers_guard_fn) and pin the mutated cart
+        // back to the quoted cart version so confirm() must catch the pickupPointId drift via execution_refs.
+        DB::table('cmz_carts')
+            ->where('id', $cart->id->value)
+            ->update(['version' => $cart->version]);
 
         $reservesBefore = DB::table('cmz_stock_reservations')->where('state', 'active')->count();
         $ordersBefore = DB::table('cmz_orders')->count();
 
         $receipt = Sales::confirmedCheckout()->confirm(new ConfirmOffer(
-            cart: $otherCart->id,
-            offerId: $otherOffer->offerId,
-            cartVersion: $otherCart->version,
-            termsHash: $otherOffer->termsHash,
+            cart: $cart->id,
+            offerId: $offer->offerId,
+            cartVersion: $cart->version,
+            termsHash: $offer->termsHash,
             expectedTotal: Money::ofMinor(self::UNIT_PRICE_MINOR, self::CURRENCY),
             idempotencyKey: IdempotencyKey::of('twin-point-check-1'),
             scopeRef: self::INSTALL_ID.'/'.self::SITE_ID,
@@ -85,12 +85,11 @@ final class TwinPointAndSilentRemapTest extends StoreTestCase
         $cart = $this->preparePhysicalPickupCart('p1', $this->mugV1);
         $offer = $this->quoteCart($cart, [(string) $this->mugV1 => 'v1']);
 
-        // Silently remap sellableRef in execution_refs behind alias v1 to mugV2 while keeping terms & terms_hash identical!
-        $refs = json_decode((string) DB::table('cmz_checkout_offers')->where('id', $offer->offerId)->value('execution_refs'), true, 16, JSON_THROW_ON_ERROR);
-        $refs['lines'][0]['sellableRef'] = (string) $this->mugV2;
-        DB::table('cmz_checkout_offers')
-            ->where('id', $offer->offerId)
-            ->update(['execution_refs' => json_encode($refs, JSON_THROW_ON_ERROR)]);
+        // Silently remap the cart line's sellable_ref to mugV2 while keeping the immutable offer, cart version,
+        // and alias 'v1' identical so confirm() must catch the sellableRef drift via execution_refs.
+        DB::table('cmz_cart_lines')
+            ->where('cart_id', $cart->id->value)
+            ->update(['sellable_ref' => (string) $this->mugV2]);
 
         $reservesBefore = DB::table('cmz_stock_reservations')->where('state', 'active')->count();
         $ordersBefore = DB::table('cmz_orders')->count();
@@ -105,7 +104,7 @@ final class TwinPointAndSilentRemapTest extends StoreTestCase
             scopeRef: self::INSTALL_ID.'/'.self::SITE_ID,
             subjectRef: $this->guestSubjectHash(),
             testMode: true,
-            aliases: [(string) $this->mugV1 => 'v1'],
+            aliases: [(string) $this->mugV2 => 'v1'],
             sellerRef: 'seller1',
             saleTermsVersion: 'demo-1',
             rulesVersion: 'retail-1',

@@ -1,6 +1,6 @@
 {
     "name": "vaulter/core",
-    "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics.",
+    "description": "Vaulter kernel: module registry, operation pipeline, idempotency, events and outbox, problem details, tenancy and diagnostics. Install vaulter/core for the full product.",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -34,7 +34,10 @@
         "staudenmeir/laravel-cte": "^1.12"
     },
     "suggest": {
+        "vaulter/filament": "Filament admin UI for documents, folders and permissions.",
         "vaulter/media": "Content-addressed file/blob layer (CAS): the concrete ContentStore/StorageDriver/BlobStore engine behind the Contracts\\Cas seam. Required for Drive file upload/download/versioning.",
+        "vaulter/drive": "File/folder tree behaviour + resumable uploads: StorageManager, the DriveHandle factory, PurgeTrash/SweepUploads. Required for Vaulter::for()/forStorage() and the Drive REST surface.",
+        "vaulter/documents": "Document-node behaviour: document types and codecs, revisions, comments and export. Required for Vaulter::registerHandler()/registerExporter() and the document REST surface.",
         "packman/testkit": "Testing kit (`Packman\\Testkit\\*`) powering core test suites.",
         "orchestra/testbench": "Testing kit: the base of every suite and of FreshApplication; the kit is loaded by tests only.",
         "opis/json-schema": "Testing kit: the OpenAPI contract check (VAULTER_OPENAPI_VALIDATE=1).",

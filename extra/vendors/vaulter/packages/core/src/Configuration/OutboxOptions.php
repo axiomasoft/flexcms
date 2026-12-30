@@ -95,7 +95,7 @@ final readonly class OutboxOptions implements OptionsFactory
         if (!is_int($value) || $value < 1 || $value > $max) {
             $validator->add(
                 path: $basePath.'.'.$key,
-                message: "must be an integer between 1 and {$max}. Docs: https://github.com/axiomasoft/vaulter/blob/main/docs/reference/config.md",
+                message: "must be an integer between 1 and {$max}. Docs: https://github.com/vaulter/core/blob/main/docs/reference/config.md",
             );
 
             return 1;

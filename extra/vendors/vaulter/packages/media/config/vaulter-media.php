@@ -27,6 +27,8 @@ return [
     'content_store' => Sha256ContentStore::class,
     'storage_driver' => FlysystemStorageDriver::class,
     'blob_store' => BlobStore::class,
+    // Optional ContentScanner implementation class (null disables content scanning).
+    'scan' => ['scanner' => null],
     // Swappable Eloquent model of the blob table (must extend the package model).
     'models' => ['blob' => Blob::class],
 ];

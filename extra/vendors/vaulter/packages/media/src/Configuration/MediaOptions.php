@@ -15,6 +15,7 @@ use Vaulter\Media\Cas\BlobStore as DefaultBlobStore;
 use Vaulter\Media\Cas\FlysystemStorageDriver;
 use Vaulter\Media\Cas\Sha256ContentStore;
 use Vaulter\Media\Contracts\Cas\BlobStore;
+use Vaulter\Media\Contracts\Cas\ContentScanner;
 use Vaulter\Media\Contracts\Cas\ContentStore;
 use Vaulter\Media\Contracts\Cas\StorageDriver;
 use Vaulter\Media\Models\Cas\Blob;
@@ -56,7 +57,7 @@ final readonly class MediaOptions implements OptionsFactory
         $validator = new ConfigurationValidator;
         $validator->rejectUnknownKeys(
             $config,
-            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'models'],
+            ['disk', 'dedup', 'gc', 'scrub', 'schedule', 'content_store', 'storage_driver', 'blob_store', 'scan', 'models'],
             $path,
         );
 
@@ -92,6 +93,7 @@ final readonly class MediaOptions implements OptionsFactory
             $path.'.blob_store',
             DefaultBlobStore::class,
         );
+        self::parseScan($validator, $config['scan'] ?? [], $path.'.scan');
         $blobModel = self::parseModels($validator, $config['models'] ?? [], $path.'.models');
 
         $validator->failIfAny();
@@ -318,6 +320,23 @@ final readonly class MediaOptions implements OptionsFactory
 
         /** @var class-string $raw */
         return $raw;
+    }
+
+    private static function parseScan(ConfigurationValidator $validator, mixed $raw, string $path): void
+    {
+        if (!is_array($raw)) {
+            $validator->add(path: $path, message: 'must be an array');
+
+            return;
+        }
+        $validator->rejectUnknownKeys($raw, ['scanner'], $path);
+
+        $scanner = $raw['scanner'] ?? null;
+        if ($scanner === null) {
+            return;
+        }
+
+        self::validateImplementation($validator, $scanner, ContentScanner::class, $path.'.scanner', ContentScanner::class);
     }
 
     /** @return class-string<Blob> */

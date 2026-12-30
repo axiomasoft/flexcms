@@ -33,8 +33,12 @@
             "axiomasoft/azguard": "azguard/core",
             "axiomasoft/azguard-filament": "azguard/filament",
             "axiomasoft/chatom": "chatom/core",
+            "axiomasoft/vaulter": "vaulter/core",
             "axiomasoft/vaulter-core": "vaulter/core",
             "axiomasoft/vaulter-media": "vaulter/media",
+            "axiomasoft/vaulter-drive": "vaulter/drive",
+            "axiomasoft/vaulter-documents": "vaulter/documents",
+            "axiomasoft/vaulter-filament": "vaulter/filament",
             "axiomasoft/tenant": "tenant/core",
             "axiomasoft/tenant-laravel": "tenant/laravel",
             "axiomasoft/azguard-core": "azguard/core",
@@ -156,7 +160,7 @@
         },
         "vaulter": {
             "url": "https://github.com/axiomasoft/vaulter.git",
-            "commit": "a33f01e3113b7e333dd384073d5d9fdfefec91a0",
+            "commit": "f2ad9d2b9df9346388697d167622764fe353a997",
             "version": "1.0.0",
             "license": "MIT",
             "subdir": "packages",
@@ -165,8 +169,8 @@
                 "media": "vaulter/media"
             },
             "digests": {
-                "vaulter/core": "c44f8df7c0f48f61a140f5f702b8e8651c96c8f321df248b43165acc46e59014",
-                "vaulter/media": "5ff95bbadb2b0de8c64d5fb7c6965e5d728afb4cf448002f8d27b0e513bcdf18"
+                "vaulter/core": "900d31d8e34d92ccac3dd0467477bde30a7dd6d853eb2ca9f04fb4e7ce93f8af",
+                "vaulter/media": "5b26bea5af5997af8e169ec0d93dbe2b321fcbb35a772719bd433b2b249a21c1"
             }
         },
         "tenant": {
@@ -190,7 +194,7 @@
         },
         "commerz": {
             "url": "https://github.com/axiomasoft/commerz.git",
-            "commit": "dea33caadd02f1324c700eda1299d8d0c80d99ee",
+            "commit": "3362217dc81972ea02c4e8b0540b8c93ea2132ad",
             "version": "0.1.20261226",
             "license": "MIT",
             "subdir": "packages",
@@ -215,7 +219,7 @@
                 "commerz/inventory": "72cb84cf088b1dd0f5cdb9881f5e9ab1f8aeb4e9a22538a9a4eb20497a17737a",
                 "commerz/pricing": "a1e036e7828acf2aae72f1dbaf2a992b4d1ad0842106cc823b47ed579710a185",
                 "commerz/promotions": "0d5d4df6d30a8786386b75abb9ac52b616e03fae39a874bf586a449eabbc27de",
-                "commerz/sales": "eb83a66d3c64186d85af65ec151181bb34f6569fa424217d1ece678617cb3092",
+                "commerz/sales": "bad66264749ae734c4f3a31f64e549159579da9662bc7e8a538be508600f481a",
                 "commerz/shipping": "cc911cc08306bac72b4f7fd523cb9029e78f410f591e19c4d445b61e0d594168",
                 "commerz/stored-value": "938ab6ed4fdb216ade96bed925f02df89333ad8b3be6ef7fc08781ab468ce3f9",
                 "commerz/subscriptions": "75a1bcb1cf361caa383f762d60f555b47a1a6a37ab7451bc287c1a957fd281d6"

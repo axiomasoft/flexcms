@@ -63,8 +63,8 @@ final class InstallCommand extends Command
         $this->newLine();
         $this->call('vaulter:doctor');
 
-        if ($interactive && confirm('Star vaulter on GitHub?', false)) {
-            $this->line('https://github.com/axiomasoft/vaulter');
+        if ($interactive && confirm('Star vaulter/core on GitHub?', false)) {
+            $this->line('https://github.com/vaulter/core');
         }
 
         return self::SUCCESS;

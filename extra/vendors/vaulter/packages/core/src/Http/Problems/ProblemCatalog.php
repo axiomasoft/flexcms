@@ -18,7 +18,7 @@ use Packman\Attributes\Internal;
 #[Internal]
 final class ProblemCatalog
 {
-    public const string TYPE_BASE = 'https://github.com/axiomasoft/vaulter/blob/main/docs/reference/errors.md#';
+    public const string TYPE_BASE = 'https://github.com/vaulter/core/blob/main/docs/reference/errors.md#';
 
     /** @var array<string, array{spec: ProblemSpec, module: string, namespace: string}>|null */
     private ?array $entries = null;

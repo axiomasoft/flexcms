@@ -134,7 +134,7 @@ final class MediaModule implements ExtensionPlugin, WithCapabilities, WithConfig
     public function providedCapabilities(): array
     {
         return [
-            ContentScanner::class => ['config' => 'vaulter-drive.scan.scanner'],
+            ContentScanner::class => ['config' => 'vaulter-media.scan.scanner'],
             StorageDriver::class => ['config' => 'vaulter-media.storage_driver', 'default' => FlysystemStorageDriver::class],
         ];
     }

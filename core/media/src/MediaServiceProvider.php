@@ -67,28 +67,7 @@ final class MediaServiceProvider extends ServiceProvider
 
         $this->mergeConfigFrom(__DIR__.'/../config/corex-media.php', 'corex-media');
 
-        // UR-03 explicit fallback bind: bypasses broken 'vaulter-drive.scan.scanner' key in read-only Vaulter MediaModule.
-        $this->app->singleton(ContentScanner::class, static function (Application $app): ContentScanner {
-            $raw = $app->make(Repository::class)->get('corex-media.scanner', []);
-            $scannerConfig = is_array($raw) ? $raw : [];
-            $driver = is_string($scannerConfig['driver'] ?? null) ? $scannerConfig['driver'] : 'clamav';
-
-            if ($driver !== 'clamav' && class_exists($driver)) {
-                $custom = $app->make($driver);
-                if ($custom instanceof ContentScanner) {
-                    return $custom;
-                }
-            }
-
-            $endpoint = is_string($scannerConfig['endpoint'] ?? null)
-                ? $scannerConfig['endpoint']
-                : 'unix:///run/clamav/clamd.ctl';
-            $timeout = isset($scannerConfig['timeout_seconds']) && is_int($scannerConfig['timeout_seconds'])
-                ? $scannerConfig['timeout_seconds']
-                : 60;
-
-            return new ClamAvContentScanner(endpoint: $endpoint, timeoutSeconds: $timeout);
-        });
+        $this->configureVaulterContentScanner();
 
         $this->registerDamServices();
 
@@ -112,6 +91,36 @@ final class MediaServiceProvider extends ServiceProvider
         foreach (self::REGISTRARS as $registrar) {
             (new $registrar)->boot($this->app);
         }
+    }
+
+    private function configureVaulterContentScanner(): void
+    {
+        $config = $this->app->make(Repository::class);
+        $raw = $config->get('corex-media.scanner', []);
+        $scannerConfig = is_array($raw) ? $raw : [];
+
+        if ($config->get('vaulter-media.scan.scanner') === null) {
+            $driver = is_string($scannerConfig['driver'] ?? null) ? $scannerConfig['driver'] : 'clamav';
+            $scannerClass = match (true) {
+                $driver === 'clamav' => ClamAvContentScanner::class,
+                class_exists($driver) && is_a($driver, ContentScanner::class, true) => $driver,
+                default => ClamAvContentScanner::class,
+            };
+            $config->set('vaulter-media.scan.scanner', $scannerClass);
+        }
+
+        $this->app->singleton(ClamAvContentScanner::class, static function (Application $app): ClamAvContentScanner {
+            $rawConfig = $app->make(Repository::class)->get('corex-media.scanner', []);
+            $cfg = is_array($rawConfig) ? $rawConfig : [];
+            $endpoint = is_string($cfg['endpoint'] ?? null)
+                ? $cfg['endpoint']
+                : 'unix:///run/clamav/clamd.ctl';
+            $timeout = isset($cfg['timeout_seconds']) && is_int($cfg['timeout_seconds'])
+                ? $cfg['timeout_seconds']
+                : 60;
+
+            return new ClamAvContentScanner(endpoint: $endpoint, timeoutSeconds: $timeout);
+        });
     }
 
     private function registerDamServices(): void

@@ -21,6 +21,7 @@ use Illuminate\Foundation\Application;
 use PHPUnit\Framework\TestCase;
 use Vaulter\Media\Content\ClamAvContentScanner;
 use Vaulter\Media\Contracts\Cas\ContentScanner;
+use Vaulter\Media\MediaModule as VaulterMediaModule;
 
 final class MediaSecurityUploadTest extends TestCase
 {
@@ -255,7 +256,7 @@ final class MediaSecurityUploadTest extends TestCase
         self::assertStringEndsWith('.avif', $signed);
     }
 
-    public function test_media_service_provider_explicitly_binds_clamav_content_scanner_for_ur03(): void
+    public function test_media_service_provider_configures_vaulter_media_content_scanner(): void
     {
         $app = new Application(dirname(__DIR__, 3));
         $app->singleton('config', static fn (): Repository => new Repository([
@@ -271,8 +272,17 @@ final class MediaSecurityUploadTest extends TestCase
         $provider = new MediaServiceProvider($app);
         $provider->register();
 
-        self::assertTrue($app->bound(ContentScanner::class));
-        $scanner = $app->make(ContentScanner::class);
+        self::assertFalse($app->bound(ContentScanner::class));
+        self::assertSame(
+            ClamAvContentScanner::class,
+            $app->make('config')->get('vaulter-media.scan.scanner'),
+        );
+        self::assertSame(
+            ['config' => 'vaulter-media.scan.scanner'],
+            (new VaulterMediaModule)->providedCapabilities()[ContentScanner::class],
+        );
+
+        $scanner = $app->make(ClamAvContentScanner::class);
         self::assertInstanceOf(ClamAvContentScanner::class, $scanner);
         self::assertSame('clamav', $scanner->key());
     }

@@ -28,7 +28,7 @@ class VaulterException extends CodedException
 
     protected static function docs(string $anchor): string
     {
-        return 'https://github.com/axiomasoft/vaulter/blob/main/docs/guides/errors.md#'.$anchor;
+        return 'https://github.com/vaulter/core/blob/main/docs/guides/errors.md#'.$anchor;
     }
 
     protected static function boundedDetail(string $value, int $maxChars = 512, int $maxJsonBytes = 1024): string
