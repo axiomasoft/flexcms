@@ -17,5 +17,5 @@
 
 ## 2. Проверки приёмки
 - Тест уникальности PSR-4 префиксов зелёный.
-- `grep -rn 'CoreX\\' core/ packages/ app/ tests/ tools/ config/ bootstrap/ editions/ ; test $? -eq 1` (exit 1 = 0 совпадений, exit 2 = ошибка).
+- `! git grep -nE 'CoreX\\|"corex/|corex_' -- ':!plan' ':!extra/vendors' ':!docs/adr'` (exit 0 = 0 совпадений).
 - В `flexcrm` сняты `conflict: axiomasoft/corex` и `axiomasoft/flex-*`.

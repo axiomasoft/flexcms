@@ -11,9 +11,10 @@
 1. Работай строго внутри `writeSet` своей фазы и только в репозитории `REPO`. Не меняй `READ_ONLY_REPOS` (detached read-only worktrees). Для `extra/vendors/` (`flexcms`): по умолчанию 0 ручных правок; в `P01` (`vendorSyncAllowed: true`) обновление допускается строго через `composer vendor:sync`; в `P09` (`vendorDeletions: ["extra/vendors/commerz/"]`) допускается только удаление (`D`). В `flexcrm` `.private-vendor/` строго read-only.
 2. Для `flexcms`-фаз все команды PHP / Composer / PHPUnit / PHPStan / Pint / Rector запускай **только** через `QA_WRAPPER` (`$QA_WRAPPER --repo flexcms`, образ `flexcms-t01:p1`, PHP 8.5 + PG 17). Не запускай хостовый `/usr/bin/php`.
 3. Для `flexcrm`-фаз запускай проверки через `QA_WRAPPER` (`$QA_WRAPPER --repo flexcrm`, `tools/bin/gate`, PHP 8.6 + PG 19).
-4. Не ослабляй PHPStan, Pint, Rector, Deptrac, AST-тесты `tests/Arch/*`, пороги `tools/bin/gate`. Не добавляй `|| true` к проверкам (для проверки отсутствия совпадений используй `grep ... ; test $? -eq 1`). Не делай `git push`.
-5. В конце сделай ровно **один** чистый локальный коммит с префиксом `COMMIT_PREFIX`, убедись, что `git status --porcelain` пуст, и запиши валидный `handoff.json` по точному пути `HANDOFF_PATH` (вне Git) с полем `repo`. В `nextPhaseNotes` (≤ 500 символов) зафиксируй ключевые факты для следующей фазы.
-6. Если упёрся в настоящий архитектурный блокер или недоступный ресурс — остановись, опиши факт и два варианта, не подменяй требования заглушками.
+4. Не ослабляй PHPStan, Pint, Rector, Deptrac, AST-тесты `tests/Arch/*`, пороги `tools/bin/gate`. Не добавляй `|| true` к проверкам. Для проверки отсутствия совпадений под `bash -euo pipefail` используй **`! git grep -n ...`**. Не делай `git push`.
+5. В `P08`/`P09` подписывай `build/platform-dist` ключом из `$ECO_SIGNING_KEY` (профиль `pipeline` в `trust/keys.json`); в `P10` проверяй `$ECO_ARTIFACTS_DIR/P09/build/platform-dist` с `--profile=pipeline`.
+6. В конце сделай ровно **один** чистый локальный коммит с префиксом `COMMIT_PREFIX`, убедись, что `git status --porcelain` пуст, и запиши валидный `handoff.json` по точному пути `HANDOFF_PATH` (вне Git) с полем `repo`. В `nextPhaseNotes` (≤ 500 символов) зафиксируй ключевые факты для следующей фазы.
+7. Если упёрся в настоящий архитектурный блокер или недоступный ресурс — остановись, опиши факт и два варианта, не подменяй требования заглушками.
 
 ## repair
 

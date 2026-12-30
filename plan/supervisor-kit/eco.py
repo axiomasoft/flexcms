@@ -316,6 +316,9 @@ class EcoQueue:
             self.complete = True
             self.events += 1
             return
+        if kind == "plan_repin":
+            self.events += 1
+            return
         require(pid in self.phases, f"Unknown phase in event: {pid}")
         st = self.phases[pid]
         if kind == "start":
@@ -458,10 +461,19 @@ def _check_vendor_entry(
     return f"Read-only vendor modified ({vendor_prefix}, status={status}): {path}"
 
 
-def _run_acceptance_cmd(label: str, cmd: list[str] | str, tree: Path, timeout_seconds: int, shell: bool = False) -> str | None:
+def _run_acceptance_cmd(
+    label: str,
+    cmd: list[str] | str,
+    tree: Path,
+    timeout_seconds: int,
+    shell: bool = False,
+    extra_env: dict[str, str] | None = None,
+) -> str | None:
     env = dict(os.environ)
     env["FLEXCMS_ROOT"] = str(REPO_ROOT)
     env["QA_WRAPPER"] = str(QA_WRAPPER)
+    if extra_env:
+        env.update(extra_env)
     try:
         proc = subprocess.run(
             ["bash", "-euo", "pipefail", "-c", cmd] if shell else cmd,
@@ -487,6 +499,7 @@ def run_gate(
     handoff_path: Path,
     ops: dict[str, Any],
     run_acceptance: bool = False,
+    extra_env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     errors: list[str] = []
     ph = ops["phases"][phase_id]
@@ -579,8 +592,21 @@ def run_gate(
                     errors.append(f"handoff {key}={data[key]!r} failed {spec['op']} {spec['value']!r}")
 
     if not errors and run_acceptance:
+        merged_env: dict[str, str] = {}
+        repo_env = repo_cfg.get("env", {})
+        if isinstance(repo_env, dict):
+            merged_env.update({str(k): str(v) for k, v in repo_env.items()})
+        if extra_env:
+            merged_env.update({str(k): str(v) for k, v in extra_env.items()})
         for cmd in ph.get("acceptanceCommands", []):
-            err = _run_acceptance_cmd(f"Acceptance command [{cmd}]", cmd, tree, timeout_seconds=qa_timeout, shell=True)
+            err = _run_acceptance_cmd(
+                f"Acceptance command [{cmd}]",
+                cmd,
+                tree,
+                timeout_seconds=qa_timeout,
+                shell=True,
+                extra_env=merged_env,
+            )
             if err is not None:
                 errors.append(err)
         suites = list(ph.get("qaSuites", []))
@@ -593,6 +619,7 @@ def run_gate(
                 tree,
                 timeout_seconds=qa_timeout,
                 shell=False,
+                extra_env=merged_env,
             )
             if err is not None:
                 errors.append(err)
@@ -619,22 +646,32 @@ def preflight(state: Path | None = None) -> dict[str, Any]:
     require(val_proc.returncode == 0, f"check_target_plan.py failed:\n{val_proc.stdout}\n{val_proc.stderr}")
 
     repo_checks: dict[str, bool] = {}
+    docker_images: dict[str, bool] = {}
     for rname, rcfg in ops["repos"].items():
         rpath = resolve_repo_path(rname, rcfg)
         repo_checks[rname] = rpath.is_dir() and (rpath / ".git").exists()
+        img = rcfg.get("dockerImage")
+        if img:
+            try:
+                insp = subprocess.run(["docker", "image", "inspect", img], capture_output=True, text=True, timeout=15)
+                docker_images[img] = insp.returncode == 0
+            except (OSError, subprocess.TimeoutExpired):
+                docker_images[img] = False
 
     disk_mode = "UNKNOWN"
     if state is not None and (state / "volumes.json").is_file():
         snap = w1.sample(state)
         disk_mode = snap.get("mode", "UNKNOWN")
 
+    qa_exec = os.access(QA_WRAPPER, os.X_OK)
     return {
-        "ok": all(repo_checks.values()),
+        "ok": all(repo_checks.values()) and qa_exec,
         "repos": repo_checks,
+        "dockerImages": docker_images,
         "diskMode": disk_mode,
         "planDigest": plan_digest(),
         "validator": val_proc.stdout.strip(),
-        "qaWrapperExecutable": os.access(QA_WRAPPER, os.X_OK),
+        "qaWrapperExecutable": qa_exec,
     }
 
 

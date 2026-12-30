@@ -37,12 +37,13 @@ python3 plan/supervisor-kit/eco_runner.py --dry-run
 При запуске `diagnose` и `review` используется `gemini-4-neon-high` в режиме `--mode plan` (без `--dangerously-skip-permissions` и без `--settings`). Промпт исполнителя не содержит упоминаний оркестратора или имён моделей.
 
 Что делает раннер на каждой фазе:
-1. Проверяет `baseRef`/`baseSha` через `merge-base --is-ancestor` (позволяет коммиты плана поверх `ee7a0a2e` и merge в `main`), фиксирует хэш-отпечаток `plan/` и поднимает `composeFile`.
-2. Создаёт изолированный `git worktree` в целевом репозитории (`../.wt/{repo}-eco-{Pxx}`), безопасно клонирует `vendor/` через `cp -a --reflink=auto` (не портит inode основного checkout!) и монтирует detached read-only worktree соседнего репозитория.
-3. Подставляет реальные пути текущей машины (`$FLEXCMS_ROOT`, `$QA_WRAPPER`) в промпт на лету, чтобы фазы `flexcrm` находили все спеки и QA-раннер.
-4. Проверяет `eco.py gate --run-acceptance`: `--no-renames --name-status -z`, `vendorDeletions` / `vendorSyncAllowed`, все `acceptanceCommands` **И** все `qaSuites` (`qa`, `pg`, `vendor-verify`, `gate`) с таймаутом и перехватом `TimeoutExpired`.
-5. Перед удалением worktree сохраняет объявленные `artifacts` (например `build/platform-dist/`) в `$STATE/artifacts/<phase>/` с SHA-256.
-6. Продвигает `eco/unification-v1` строго через `--ff-only`.
+1. Проверяет `baseRef`/`baseSha` через `merge-base --is-ancestor`, проверяет `dependsOn` и SHA-256 манифесты артефактов зависимостей, фиксирует хэш-отпечаток `plan/` (`--accept-plan-change` для явного перепина), генерирует Ed25519 ключ подписи `pipeline` (`$ECO_SIGNING_KEY` / `$ECO_SIGNING_PUB`) и поднимает `composeFile` с фиксированным `-p`.
+2. Создаёт изолированный `git worktree` в целевом репозитории (`../.wt/{repo}-eco-{Pxx}`), безопасно клонирует `vendor/` через `cp -a --reflink=auto` (не копирует `.private-platform`!), обновляет автолоадер через `composer install --no-scripts` и монтирует detached read-only worktree соседнего репозитория.
+3. Запускает агента с `--effort`, `--add-dir`, `--sandbox --dangerously-skip-permissions` (для read-only ролей), `--json-schema` (для `review`), подставляя реальные пути текущей машины (`$FLEXCMS_ROOT`, `$QA_WRAPPER`, `FLEXCRM_PROFILE=full`).
+4. Проверяет `eco.py gate --run-acceptance`: `--no-renames --name-status -z`, `vendorDeletions` / `vendorSyncAllowed`, все `acceptanceCommands` (`! git grep` под `bash -euo pipefail`) **И** все Dockerized `qaSuites` (`qa`, `pg`, `vendor-verify`, `gate` с `FLEXCRM_PROFILE=full`) с таймаутом и перехватом `TimeoutExpired`.
+5. Требует наличия и непустоты всех объявленных `artifacts` (например `build/platform-dist/`), сохраняет их в `$STATE/artifacts/<phase>/` с `manifest.sha256` до удаления worktree.
+6. При провале `review` записывает `findings` в `pause`, чтобы `--resume` передал их в `repair`; оборачивает сбои в `pause` (не оставляет фазу в `running`).
+7. Продвигает `eco/unification-v1` строго через `--ff-only`.
 
 ```bash
 # Полный прогон с AGY Orchestrator и независимым read-only ревью
@@ -116,4 +117,4 @@ python3 plan/supervisor-kit/eco.py status "$HOME/.local/state/flexcms/eco"
 python3 plan/supervisor-kit/eco.py next "$HOME/.local/state/flexcms/eco"
 ```
 
-**Запрещено:** запускать хостовый `/usr/bin/php` для `flexcms`-фаз, ослаблять PHPStan/Pint/Rector/Deptrac/`tests/Arch/*`/`tools/bin/gate`, использовать `! grep` вместо `grep ... ; test $? -eq 1`, делать `git push`, править read-only вендоры (кроме фаз с `vendorSyncAllowed` / `vendorDeletions`).
+**Запрещено:** запускать хостовый `/usr/bin/php` для `flexcms`-фаз (и для `flexcrm` без `FLEXCRM_USE_HOST_PHP=1`), ослаблять PHPStan/Pint/Rector/Deptrac/`tests/Arch/*`/`tools/bin/gate`, использовать `! grep` вместо `! git grep -n ...`, делать `git push`, править read-only вендоры (кроме фаз с `vendorSyncAllowed` / `vendorDeletions`).

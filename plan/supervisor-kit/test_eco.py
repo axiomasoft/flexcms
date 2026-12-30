@@ -77,6 +77,7 @@ class EcoSupervisorTest(unittest.TestCase):
             tree=Path("/tmp/wt"),
             prompt_text="hello",
             orchestrator=orch,
+            add_dirs=[Path("/tmp/state/P01"), Path("/tmp/plan")],
         )
         self.assertEqual(
             cmd_exec,
@@ -86,8 +87,14 @@ class EcoSupervisorTest(unittest.TestCase):
                 "gemini-pro-orchestrator-neon",
                 "--mode",
                 "auto",
+                "--effort",
+                "high",
                 "--disable-slash-commands",
                 "--dangerously-skip-permissions",
+                "--add-dir",
+                "/tmp/state/P01",
+                "--add-dir",
+                "/tmp/plan",
                 "--settings",
                 '{"orchestrator":{"planner":"Gemini Neon (High)","executor":"Gemini Helium (High)"}}',
                 "-p",
@@ -103,6 +110,8 @@ class EcoSupervisorTest(unittest.TestCase):
             tree=Path("/tmp/wt"),
             prompt_text="check",
             orchestrator=orch,
+            add_dirs=[Path("/tmp/state/P01")],
+            json_schema=eco_agents.REVIEW_JSON_SCHEMA,
         )
         self.assertEqual(
             cmd_review,
@@ -112,13 +121,174 @@ class EcoSupervisorTest(unittest.TestCase):
                 "gemini-4-neon-high",
                 "--mode",
                 "plan",
+                "--effort",
+                "high",
                 "--disable-slash-commands",
+                "--sandbox",
+                "--dangerously-skip-permissions",
+                "--add-dir",
+                "/tmp/state/P01",
+                "--json-schema",
+                eco_agents.REVIEW_JSON_SCHEMA,
                 "-p",
                 "check",
             ],
         )
-        self.assertNotIn("--dangerously-skip-permissions", cmd_review)
         self.assertNotIn("--settings", cmd_review)
+
+    def test_preserve_artifacts_fails_on_missing_or_empty(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state"
+            wt = root / "wt"
+            wt.mkdir()
+            with self.assertRaises(RuntimeError):
+                eco_runner.preserve_artifacts(state, "P08", wt, ["build/platform-dist"])
+            (wt / "build" / "platform-dist").mkdir(parents=True)
+            with self.assertRaises(RuntimeError):
+                eco_runner.preserve_artifacts(state, "P08", wt, ["build/platform-dist"])
+
+    def test_depends_on_and_artifact_manifest_verification(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state"
+            wt = root / "wt"
+            (wt / "build" / "platform-dist").mkdir(parents=True)
+            (wt / "build" / "platform-dist" / "manifest.json").write_text('{"ok":true}\n', encoding="utf-8")
+            eco_runner.preserve_artifacts(state, "P09", wt, ["build/platform-dist"])
+            eco_runner.verify_artifact_manifest(state, "P09")
+            # Tamper artifact -> mismatch must raise!
+            (state / "artifacts" / "P09" / "build" / "platform-dist" / "manifest.json").write_text('{"ok":false}\n', encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                eco_runner.verify_artifact_manifest(state, "P09")
+
+            # Missing dependency done -> run_phase_sequence pauses cleanly!
+            crm = root / "flexcrm"
+            _init_git_repo(crm)
+            ops = {
+                "format": "flexcms.eco.operations.v1",
+                "repos": {"flexcrm": {"path": str(crm), "integrationBranch": "eco/unification-v1", "worktreeRoot": str(root / "wt2"), "vendorReadOnlyPrefix": ".private-vendor/", "env": {"FLEXCRM_PROFILE": "full"}}},
+                "executionOrder": ["P09", "P10"],
+                "diagnoseAgent": {"engine": "agy", "model": "gemini-4-neon-high", "effort": "high"},
+                "reviewAgent": {"engine": "agy", "model": "gemini-4-neon-high", "effort": "high"},
+                "phases": {
+                    "P09": {"title": "a", "wave": "W3", "repo": "flexcrm", "readOnlyRepos": [], "dependsOn": [], "after": None, "feeds": "P10", "executor": {"engine": "agy", "model": "gemini-pro-orchestrator-neon", "effort": "high"}, "timeoutSeconds": 60, "commitPrefix": "feat: ", "writeSet": ["a"], "artifacts": ["build/platform-dist"], "qaSuites": ["gate"], "acceptanceCommands": [], "criteria": {k: "ok" for k in eco.KEYS}, "extraHandoffChecks": {"okFlag": {"op": "==", "value": True}}},
+                    "P10": {"title": "b", "wave": "W4", "repo": "flexcrm", "readOnlyRepos": [], "dependsOn": ["P09"], "after": "P09", "feeds": None, "executor": {"engine": "agy", "model": "gemini-pro-orchestrator-neon", "effort": "high"}, "timeoutSeconds": 60, "commitPrefix": "feat: ", "writeSet": ["b"], "artifacts": [], "qaSuites": ["gate"], "acceptanceCommands": [], "criteria": {k: "ok" for k in eco.KEYS}, "extraHandoffChecks": {"okFlag": {"op": "==", "value": True}}},
+                },
+            }
+            with (
+                mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
+                mock.patch.object(eco_runner, "pin_plan_digest", return_value="0" * 64),
+                mock.patch.object(eco_runner, "ensure_pipeline_signing_key", return_value=(root / "k", root / "p")),
+                mock.patch.object(eco_runner.eco, "REPO_ROOT", root / "fake-plan-root"),
+            ):
+                rc = eco_runner.run_phase_sequence(state, ops, "P10", "P10")
+            self.assertEqual(rc, 1)
+            q = eco.EcoQueue.load(state, ops)
+            self.assertEqual(q.phases["P10"]["stage"], "paused")
+            self.assertIn("Dependency P09 is not done", q.phases["P10"]["lastError"])
+
+    def test_negative_git_grep_under_bash_euo_pipefail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            _init_git_repo(repo)
+            ok = eco._run_acceptance_cmd(
+                "neg-ok",
+                "! git grep -n 'NONEXISTENT_TOKEN_XYZ' -- README.md",
+                repo,
+                timeout_seconds=15,
+                shell=True,
+            )
+            self.assertIsNone(ok)
+            fail = eco._run_acceptance_cmd(
+                "neg-fail",
+                "! git grep -n 'init' -- README.md",
+                repo,
+                timeout_seconds=15,
+                shell=True,
+            )
+            self.assertIsNotNone(fail)
+
+    def test_flexcrm_env_profile_merged_in_acceptance(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state"
+            state.mkdir()
+            repo = root / "crm"
+            base = _init_git_repo(repo)
+            (repo / "x.txt").write_text("1\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "x.txt"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "chg"], check=True, capture_output=True)
+            cand = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, text=True, capture_output=True).stdout.strip()
+            hf = state / "hf.json"
+            hf.write_text(
+                json.dumps({
+                    "phase": "P10", "repo": "flexcrm", "BASE_SHA": base, "CANDIDATE_SHA": cand,
+                    "gateExitCode": 0, "deferred": [], "checks": {k: "ok" for k in eco.KEYS}, "okFlag": True,
+                }),
+                encoding="utf-8",
+            )
+            ops = {
+                "qaTimeoutSeconds": 30,
+                "repos": {"flexcrm": {"vendorReadOnlyPrefix": ".private-vendor/", "env": {"FLEXCRM_PROFILE": "full"}}},
+                "phases": {"P10": {"repo": "flexcrm", "writeSet": ["x.txt"], "acceptanceCommands": ["test \"$FLEXCRM_PROFILE\" = \"full\""], "qaSuites": [], "extraHandoffChecks": {"okFlag": {"op": "==", "value": True}}}},
+            }
+            res = eco.run_gate(state, "P10", repo, base, hf, ops, run_acceptance=True)
+            self.assertTrue(res["ok"], res["errors"])
+
+    def test_review_failure_records_findings_and_resume_uses_repair(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            state = root / "state"
+            cms = root / "flexcms"
+            _init_git_repo(cms)
+            rev_log = root / "rev.log"
+            rev_log.write_text(
+                '{"result":"{\\"verdict\\":\\"changes\\",\\"summary\\":\\"bad\\",\\"findings\\":[{\\"id\\":\\"R1\\",\\"criterion\\":\\"S\\",\\"where\\":\\"a.php\\",\\"fix\\":\\"fix it\\"}]}"}\n',
+                encoding="utf-8",
+            )
+            ops = {
+                "format": "flexcms.eco.operations.v1",
+                "repos": {"flexcms": {"path": str(cms), "integrationBranch": "eco/unification-v1", "worktreeRoot": str(root / "wt"), "vendorReadOnlyPrefix": "extra/vendors/"}},
+                "executionOrder": ["P01"],
+                "diagnoseAgent": {"engine": "agy", "model": "gemini-4-neon-high", "effort": "high"},
+                "reviewAgent": {"engine": "agy", "model": "gemini-4-neon-high", "effort": "high"},
+                "phases": {"P01": {"title": "t", "wave": "W1", "repo": "flexcms", "readOnlyRepos": [], "dependsOn": [], "after": None, "feeds": None, "executor": {"engine": "agy", "model": "gemini-pro-orchestrator-neon", "effort": "high"}, "timeoutSeconds": 60, "commitPrefix": "feat: ", "writeSet": ["a.txt"], "artifacts": [], "qaSuites": ["vendor-verify"], "acceptanceCommands": [], "criteria": {k: "ok" for k in eco.KEYS}, "extraHandoffChecks": {"okFlag": {"op": "==", "value": True}}}},
+            }
+
+            def fake_launch(**kw: object) -> dict[str, object]:
+                role = str(kw["role"])
+                if role == "review":
+                    return {"exitCode": 0, "log": str(rev_log)}
+                tree = Path(str(kw["tree"]))
+                (tree / "a.txt").write_text("v1\n", encoding="utf-8")
+                subprocess.run(["git", "-C", str(tree), "add", "a.txt"], check=True, capture_output=True)
+                subprocess.run(["git", "-C", str(tree), "commit", "-m", "v1"], check=True, capture_output=True)
+                cand = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], check=True, text=True, capture_output=True).stdout.strip()
+                Path(str(kw["handoff_path"])).write_text(
+                    json.dumps({"phase": "P01", "repo": "flexcms", "BASE_SHA": str(kw["base_sha"]), "CANDIDATE_SHA": cand, "qaExitCode": 0, "pgExitCode": 0, "vendorVerifyExitCode": 0, "deferred": [], "checks": {k: "ok" for k in eco.KEYS}, "okFlag": True}),
+                    encoding="utf-8",
+                )
+                return {"exitCode": 0, "log": ""}
+
+            orig_run_gate = eco.run_gate
+            with (
+                mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
+                mock.patch.object(eco_runner, "pin_plan_digest", return_value="0" * 64),
+                mock.patch.object(eco_runner, "ensure_pipeline_signing_key", return_value=(root / "k", root / "p")),
+                mock.patch.object(eco_runner, "refresh_worktree_vendors", return_value=None),
+                mock.patch.object(eco_runner, "ensure_compose_services", return_value=None),
+                mock.patch.object(eco_runner.eco_agents, "launch", side_effect=fake_launch),
+                mock.patch.object(eco_runner.eco, "run_gate", side_effect=lambda st, pid, tr, b, hf, op, **kw: orig_run_gate(st, pid, tr, b, hf, op, run_acceptance=False)),
+                mock.patch.object(eco_runner.eco, "REPO_ROOT", root / "fake-plan-root"),
+            ):
+                rc = eco_runner.run_phase_sequence(state, ops, "P01", "P01", with_review=True)
+            self.assertEqual(rc, 1)
+            q = eco.EcoQueue.load(state, ops)
+            self.assertEqual(q.phases["P01"]["stage"], "paused")
+            self.assertIn("R1", q.phases["P01"]["lastError"])
+            self.assertIn("fix it", q.phases["P01"]["lastError"])
 
     def test_resolve_repo_path_relative_and_env_override(self) -> None:
         with mock.patch.dict("os.environ", {}, clear=True):
@@ -514,15 +684,18 @@ class EcoSupervisorTest(unittest.TestCase):
 
             orig_run_gate = eco.run_gate
 
-            def fake_run_gate(st: Path, pid: str, tr: Path, b: str, hf: Path, op: dict[str, object], run_acceptance: bool = False) -> dict[str, object]:
+            def fake_run_gate(st: Path, pid: str, tr: Path, b: str, hf: Path, op: dict[str, object], run_acceptance: bool = False, extra_env: dict[str, str] | None = None) -> dict[str, object]:
                 return orig_run_gate(st, pid, tr, b, hf, op, run_acceptance=False)
 
             with (
                 mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
                 mock.patch.object(eco_runner.eco_agents, "launch", side_effect=fake_launch),
                 mock.patch.object(eco_runner.eco, "run_gate", side_effect=fake_run_gate),
                 mock.patch.object(eco_runner.eco, "REPO_ROOT", root / "fake-plan-root"),
                 mock.patch.object(eco_runner, "pin_plan_digest", return_value="0" * 64),
+                mock.patch.object(eco_runner, "ensure_pipeline_signing_key", return_value=(root / "k", root / "p")),
+                mock.patch.object(eco_runner, "refresh_worktree_vendors", return_value=None),
                 mock.patch.object(eco_runner, "ensure_compose_services", return_value=None),
             ):
                 rc = eco_runner.run_phase_sequence(state, ops, "P09", "P10")
@@ -611,15 +784,18 @@ class EcoSupervisorTest(unittest.TestCase):
 
             orig_run_gate = eco.run_gate
 
-            def fake_run_gate(st: Path, pid: str, tr: Path, b: str, hf: Path, op: dict[str, object], run_acceptance: bool = False) -> dict[str, object]:
+            def fake_run_gate(st: Path, pid: str, tr: Path, b: str, hf: Path, op: dict[str, object], run_acceptance: bool = False, extra_env: dict[str, str] | None = None) -> dict[str, object]:
                 return orig_run_gate(st, pid, tr, b, hf, op, run_acceptance=False)
 
             with (
                 mock.patch.object(eco_runner.w1, "sample", return_value={"mode": "OK"}),
+                mock.patch.object(eco_runner.eco, "verify_or_render", return_value=[]),
                 mock.patch.object(eco_runner.eco_agents, "launch", side_effect=fake_launch),
                 mock.patch.object(eco_runner.eco, "run_gate", side_effect=fake_run_gate),
                 mock.patch.object(eco_runner.eco, "REPO_ROOT", root / "fake-plan-root"),
                 mock.patch.object(eco_runner, "pin_plan_digest", return_value="0" * 64),
+                mock.patch.object(eco_runner, "ensure_pipeline_signing_key", return_value=(root / "k", root / "p")),
+                mock.patch.object(eco_runner, "refresh_worktree_vendors", return_value=None),
                 mock.patch.object(eco_runner, "ensure_compose_services", return_value=None),
             ):
                 rc = eco_runner.run_phase_sequence(state, ops, "P01", "P01", resume=True)

@@ -2,12 +2,13 @@
 """Autonomous sequential 14-phase runner for FlexCMS + FlexCRM unification (P01 -> P14).
 
 Resolves each phase's writable repository (`flexcms` or `flexcrm`) from operations.eco.json,
-verifies baseRef/baseSha and plan digest pin, starts compose services when configured,
-creates isolated git worktrees (plus detached read-only sibling worktrees), safely copies
-vendor trees with `--reflink=auto` (never `cp -al`), preserves phase artifacts across
-worktree cleanup with SHA-256 manifests, parses review verdicts strictly from the last
-JSON object, supports faithful `--resume` (preserving original BASE_SHA and lastError),
-and advances each repository's integration branch via ff-only.
+verifies spec sync, baseRef/baseSha, dependsOn completion, artifact SHA-256 manifests, and
+plan digest pin, generates an ephemeral pipeline Ed25519 signing key pair, starts compose
+services under a pinned project name, creates isolated git worktrees (plus detached
+read-only sibling worktrees), safely copies/refreshes vendor trees without touching
+`.private-platform`, enforces strict artifact preservation, parses review verdicts strictly
+(including JSON-envelope unwrapping), passes review findings into repair on `--resume`,
+catches unexpected exceptions as `pause` events, and advances integration branches via ff-only.
 """
 from __future__ import annotations
 
@@ -79,11 +80,41 @@ def pin_plan_digest(state: Path, allow_mismatch: bool = False) -> str:
     pin_file = state / "plan.sha256"
     if pin_file.is_file():
         recorded = pin_file.read_text(encoding="utf-8").strip()
-        if recorded != digest and not allow_mismatch:
-            raise RuntimeError(f"Plan digest changed mid-run: pinned={recorded[:12]}, current={digest[:12]}")
+        if recorded != digest:
+            if not allow_mismatch:
+                raise RuntimeError(
+                    f"Plan digest changed mid-run: pinned={recorded[:12]}, current={digest[:12]}. "
+                    "Pass --accept-plan-change to repin explicitly."
+                )
+            eco.append_event(state, {"event": "plan_repin", "old": recorded, "new": digest})
+            pin_file.write_text(digest + "\n", encoding="utf-8")
     else:
         pin_file.write_text(digest + "\n", encoding="utf-8")
     return digest
+
+
+def ensure_pipeline_signing_key(state: Path) -> tuple[Path, Path]:
+    """Generate or reuse an Ed25519 signing key pair for pipeline-profile dist verification."""
+    keys_dir = state / "keys"
+    keys_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(keys_dir, 0o700)
+    priv = keys_dir / "pipeline.key"
+    pub = keys_dir / "pipeline.pub"
+    if not priv.is_file() or not pub.is_file():
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(priv)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        os.chmod(priv, 0o600)
+        subprocess.run(
+            ["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(pub)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    return priv.resolve(), pub.resolve()
 
 
 def ensure_compose_services(repo_name: str, repo_path: Path, repo_cfg: dict[str, Any]) -> None:
@@ -93,17 +124,29 @@ def ensure_compose_services(repo_name: str, repo_path: Path, repo_cfg: dict[str,
     compose_file = repo_path / compose_name
     if not compose_file.is_file():
         return
+    project = repo_cfg.get("composeProject") or ("flexcms-test" if repo_name == "flexcms" else "flexcrm-dev")
     subprocess.run(
-        ["docker", "compose", "-f", str(compose_file), "up", "-d", "--wait"],
+        ["docker", "compose", "-p", project, "-f", str(compose_file), "up", "-d", "--wait"],
         cwd=str(repo_path),
         check=True,
     )
 
 
-def ensure_integration_branch(repo: Path, branch: str, base_ref: str = "HEAD") -> str:
+def ensure_integration_branch(
+    repo: Path,
+    branch: str,
+    base_ref: str = "HEAD",
+    base_sha: str | None = None,
+) -> str:
     exists = git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0
     if not exists:
         git(repo, "branch", branch, base_ref)
+    elif base_sha:
+        anc = git(repo, "merge-base", "--is-ancestor", base_sha, branch, check=False)
+        if anc.returncode != 0:
+            raise RuntimeError(
+                f"Existing integration branch {branch!r} does not contain required baseSha {base_sha}"
+            )
     return git(repo, "rev-parse", branch).stdout.strip()
 
 
@@ -126,7 +169,6 @@ def _copy_vendor_trees(repo_name: str, repo: Path, wt: Path) -> None:
         candidates.extend([
             repo / "tools" / "vendor",
             repo / ".private-vendor",
-            repo / ".private-platform",
         ])
         apps_dir = repo / "apps"
         if apps_dir.is_dir():
@@ -139,6 +181,32 @@ def _copy_vendor_trees(repo_name: str, repo: Path, wt: Path) -> None:
             _copy_dir_safe(src, wt / rel)
 
 
+def refresh_worktree_vendors(repo_name: str, wt: Path) -> None:
+    """Refresh Composer autoloaders/packages inside a newly created worktree."""
+    if (wt / "composer.lock").is_file():
+        subprocess.run(
+            [str(eco.QA_WRAPPER), "--repo", repo_name, "exec", "composer", "install", "--no-interaction", "--no-scripts"],
+            cwd=str(wt),
+            check=True,
+        )
+    if repo_name == "flexcrm" and (wt / "tools" / "composer.lock").is_file():
+        subprocess.run(
+            [
+                str(eco.QA_WRAPPER),
+                "--repo",
+                repo_name,
+                "exec",
+                "composer",
+                "install",
+                "--working-dir=tools",
+                "--no-interaction",
+                "--no-scripts",
+            ],
+            cwd=str(wt),
+            check=True,
+        )
+
+
 def prepare_worktree(
     repo_name: str,
     repo: Path,
@@ -146,13 +214,21 @@ def prepare_worktree(
     phase_id: str,
     integration_branch: str,
     base_override: str | None = None,
+    state: Path | None = None,
 ) -> tuple[Path, str]:
     worktree_root.mkdir(parents=True, exist_ok=True)
     branch = f"eco/{phase_id}"
     wt = worktree_root / f"{repo_name}-eco-{phase_id}"
     base_sha = base_override or git(repo, "rev-parse", integration_branch).stdout.strip()
+    marker = (state / phase_id / ".vendor-ready") if state is not None else None
 
     if wt.exists():
+        if marker is None or not marker.is_file():
+            _copy_vendor_trees(repo_name, repo, wt)
+            refresh_worktree_vendors(repo_name, wt)
+            if marker is not None:
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text("ok\n", encoding="utf-8")
         return wt.resolve(), base_sha
 
     branch_exists = git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0
@@ -162,6 +238,10 @@ def prepare_worktree(
         git(repo, "worktree", "add", "-b", branch, str(wt), base_sha)
 
     _copy_vendor_trees(repo_name, repo, wt)
+    refresh_worktree_vendors(repo_name, wt)
+    if marker is not None:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("ok\n", encoding="utf-8")
     return wt.resolve(), base_sha
 
 
@@ -206,28 +286,70 @@ def preserve_artifacts(state: Path, phase_id: str, wt: Path, artifacts: list[str
     dest_root = state / "artifacts" / phase_id
     dest_root.mkdir(parents=True, exist_ok=True)
     manifest_lines: list[str] = []
-    copied_any = False
     for rel in artifacts:
         src = wt / rel
         if not src.exists():
-            continue
+            raise RuntimeError(f"[{phase_id}] Declared artifact is missing: {rel}")
         dst = dest_root / rel
         if dst.exists():
             shutil.rmtree(dst) if dst.is_dir() else dst.unlink()
         dst.parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
+            files = sorted(p for p in src.rglob("*") if p.is_file())
+            if not files:
+                raise RuntimeError(f"[{phase_id}] Declared artifact directory is empty: {rel}")
             shutil.copytree(src, dst)
             for f in sorted(p for p in dst.rglob("*") if p.is_file()):
                 manifest_lines.append(f"{_sha256_file(f)}  {f.relative_to(dest_root).as_posix()}")
         else:
             shutil.copy2(src, dst)
             manifest_lines.append(f"{_sha256_file(dst)}  {dst.relative_to(dest_root).as_posix()}")
-        copied_any = True
-    if not copied_any:
-        return None
     manifest_lines.sort(key=lambda ln: ln.split("  ", 1)[1])
     (dest_root / "manifest.sha256").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     return dest_root
+
+
+def verify_artifact_manifest(state: Path, phase_id: str) -> None:
+    dest_root = state / "artifacts" / phase_id
+    manifest = dest_root / "manifest.sha256"
+    if not manifest.is_file():
+        raise RuntimeError(f"Missing artifact manifest for dependency {phase_id}: {manifest}")
+    lines = [ln.strip() for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        raise RuntimeError(f"Empty artifact manifest for dependency {phase_id}: {manifest}")
+    for line in lines:
+        parts = line.split("  ", 1)
+        if len(parts) != 2:
+            raise RuntimeError(f"Malformed line in {manifest}: {line!r}")
+        expected_sha, rel = parts
+        target = dest_root / rel
+        if not target.is_file():
+            raise RuntimeError(f"Missing artifact file for dependency {phase_id}: {target}")
+        actual_sha = _sha256_file(target)
+        if actual_sha != expected_sha:
+            raise RuntimeError(
+                f"Artifact SHA-256 mismatch for {phase_id}/{rel}: expected {expected_sha[:12]}, got {actual_sha[:12]}"
+            )
+
+
+def _extract_verdict_dict(obj: Any) -> dict[str, Any] | None:
+    if (
+        isinstance(obj, dict)
+        and obj.get("verdict") in ("pass", "changes")
+        and isinstance(obj.get("findings"), list)
+    ):
+        return obj
+    if isinstance(obj, dict):
+        for key in ("structured_output", "result", "response", "text", "output"):
+            if key not in obj:
+                continue
+            val = obj[key]
+            found = _extract_verdict_dict(val) if isinstance(val, dict) else (
+                parse_review_verdict(val) if isinstance(val, str) else None
+            )
+            if found is not None:
+                return found
+    return None
 
 
 def parse_review_verdict(log_text: str) -> dict[str, Any] | None:
@@ -245,12 +367,9 @@ def parse_review_verdict(log_text: str) -> dict[str, Any] | None:
         except json.JSONDecodeError:
             idx = brace + 1
             continue
-        if (
-            isinstance(obj, dict)
-            and obj.get("verdict") in ("pass", "changes")
-            and isinstance(obj.get("findings"), list)
-        ):
-            last_obj = obj
+        found = _extract_verdict_dict(obj)
+        if found is not None:
+            last_obj = found
         idx = max(brace + 1, end)
     return last_obj
 
@@ -288,6 +407,7 @@ def run_phase_sequence(
     cleanup: bool = True,
     resume: bool = False,
     dry_run: bool = False,
+    accept_plan_change: bool = False,
 ) -> int:
     order: list[str] = list(ops["executionOrder"])
     start_idx = order.index(start_phase)
@@ -338,13 +458,20 @@ def run_phase_sequence(
         print(json.dumps({"dryRun": True, "count": len(schedule), "phases": schedule}, ensure_ascii=False, indent=2))
         return 0
 
+    eco.verify_or_render(render=False)
     eco.init_state(state)
-    pin_plan_digest(state)
+    pin_plan_digest(state, allow_mismatch=accept_plan_change)
+    priv_key, pub_key = ensure_pipeline_signing_key(state)
     q = eco.EcoQueue.load(state, ops)
 
     for rname, rcfg in ops["repos"].items():
         resolved_ref = assert_base_ref(rname, rcfg)
-        ensure_integration_branch(eco.resolve_repo_path(rname, rcfg), rcfg["integrationBranch"], resolved_ref)
+        ensure_integration_branch(
+            eco.resolve_repo_path(rname, rcfg),
+            rcfg["integrationBranch"],
+            resolved_ref,
+            base_sha=rcfg.get("baseSha"),
+        )
 
     for pid in selected:
         if q.phases[pid]["stage"] == "done":
@@ -354,58 +481,77 @@ def run_phase_sequence(
         repo_cfg = ops["repos"][repo_name]
         repo_path = eco.resolve_repo_path(repo_name, repo_cfg)
         wt_root = (repo_path / repo_cfg.get("worktreeRoot", "../.wt")).resolve()
-
-        snap = w1.sample(state)
-        if snap.get("mode") not in ("OK", "SERIAL"):
-            eco.append_event(state, {"event": "pause", "phase": pid, "reason": f"Disk pressure: {snap.get('mode')}"})
-            print(f"PAUSED before {pid}: disk mode {snap.get('mode')}")
-            return 1
-
-        ensure_compose_services(repo_name, repo_path, repo_cfg)
-
-        st_phase = q.phases[pid]
-        is_resuming = resume and bool(st_phase["base"])
-        base_override = st_phase["base"] if is_resuming else None
-        wt, base_sha = prepare_worktree(
-            repo_name,
-            repo_path,
-            wt_root,
-            pid,
-            repo_cfg["integrationBranch"],
-            base_override=base_override,
-        )
-        ro_paths = prepare_readonly_worktrees(pid, ph.get("readOnlyRepos", []), ops, wt_root)
-
-        eco.append_event(
-            state,
-            {"event": "resume" if is_resuming else "start", "phase": pid, "repo": repo_name, "base": base_sha},
-        )
-        resume = False
-
-        prev_notes = ""
-        if ph.get("after"):
-            prev_notes = q.phases[ph["after"]]["nextPhaseNotes"]
-
-        note_text = st_phase["lastError"] if is_resuming else ""
-        prior_attempts = st_phase["attempts"] if is_resuming else 0
-        passed_gate: dict[str, Any] | None = None
-        engine = engine_override or ph["executor"]["engine"]
-        model = model_override or ph["executor"]["model"]
-        effort = effort_override or ph["executor"].get("effort", "high")
-        orchestrator = resolve_orchestrator(
-            engine,
-            model,
-            ph["executor"],
-            ops,
-            planner_override=planner_override,
-            exec_model_override=exec_model_override,
-        )
         artifacts_root = state / "artifacts"
+        extra_env: dict[str, str] = {
+            "ECO_ARTIFACTS_DIR": str(artifacts_root),
+            "ECO_SIGNING_KEY": str(priv_key),
+            "ECO_SIGNING_PUB": str(pub_key),
+        }
 
+        ro_paths: dict[str, Path] = {}
         try:
+            for dep in ph.get("dependsOn", []):
+                if q.phases[dep]["stage"] != "done":
+                    raise RuntimeError(f"Dependency {dep} is not done (stage={q.phases[dep]['stage']})")
+                if ops["phases"][dep].get("artifacts"):
+                    verify_artifact_manifest(state, dep)
+
+            snap = w1.sample(state)
+            if snap.get("mode") not in ("OK", "SERIAL"):
+                eco.append_event(state, {"event": "pause", "phase": pid, "reason": f"Disk pressure: {snap.get('mode')}"})
+                print(f"PAUSED before {pid}: disk mode {snap.get('mode')}")
+                return 1
+
+            ensure_compose_services(repo_name, repo_path, repo_cfg)
+
+            st_phase = q.phases[pid]
+            is_resuming = resume and bool(st_phase["base"])
+            base_override = st_phase["base"] if is_resuming else None
+            wt, base_sha = prepare_worktree(
+                repo_name,
+                repo_path,
+                wt_root,
+                pid,
+                repo_cfg["integrationBranch"],
+                base_override=base_override,
+                state=state,
+            )
+            ro_paths = prepare_readonly_worktrees(pid, ph.get("readOnlyRepos", []), ops, wt_root)
+
+            eco.append_event(
+                state,
+                {"event": "resume" if is_resuming else "start", "phase": pid, "repo": repo_name, "base": base_sha},
+            )
+            resume = False
+
+            prev_notes = ""
+            if ph.get("after"):
+                prev_notes = q.phases[ph["after"]]["nextPhaseNotes"]
+
+            note_text = st_phase["lastError"] if is_resuming else ""
+            prior_attempts = st_phase["attempts"] if is_resuming else 0
+            passed_gate: dict[str, Any] | None = None
+            engine = engine_override or ph["executor"]["engine"]
+            model = model_override or ph["executor"]["model"]
+            effort = effort_override or ph["executor"].get("effort", "high")
+            orchestrator = resolve_orchestrator(
+                engine,
+                model,
+                ph["executor"],
+                ops,
+                planner_override=planner_override,
+                exec_model_override=exec_model_override,
+            )
+            wt_head_res = git(wt, "rev-parse", "HEAD", check=False)
+            wt_ahead = wt_head_res.returncode == 0 and wt_head_res.stdout.strip() != base_sha
+
             for offset in range(1, max_attempts + 1):
                 attempt_num = prior_attempts + offset
-                role = "repair" if (is_resuming and note_text) or offset > 1 else "executor"
+                use_repair = (
+                    offset > 1
+                    or (is_resuming and (bool(note_text) or st_phase["stage"] in ("paused", "failed") or wt_ahead))
+                )
+                role = "repair" if use_repair else "executor"
                 handoff_path = state / pid / f"attempt-{attempt_num}" / "handoff.json"
                 handoff_path.parent.mkdir(parents=True, exist_ok=True)
                 launch_meta = eco_agents.launch(
@@ -425,6 +571,7 @@ def run_phase_sequence(
                     read_only_paths=ro_paths,
                     artifacts_dir=artifacts_root,
                     orchestrator=orchestrator,
+                    extra_env=extra_env,
                 )
                 agent_rc = int(launch_meta.get("exitCode", 0))
                 if agent_rc != 0:
@@ -435,7 +582,16 @@ def run_phase_sequence(
                         eco.append_event(state, {"event": "repair", "phase": pid, "attempt": attempt_num + 1, "note": note_text})
                     continue
 
-                gate = eco.run_gate(state, pid, wt, base_sha, handoff_path, ops, run_acceptance=True)
+                gate = eco.run_gate(
+                    state,
+                    pid,
+                    wt,
+                    base_sha,
+                    handoff_path,
+                    ops,
+                    run_acceptance=True,
+                    extra_env=extra_env,
+                )
                 if gate["ok"]:
                     passed_gate = gate
                     break
@@ -460,6 +616,7 @@ def run_phase_sequence(
                     timeout_seconds=600,
                     read_only_paths=ro_paths,
                     artifacts_dir=artifacts_root,
+                    extra_env=extra_env,
                 )
                 eco.append_event(state, {"event": "diagnose", "phase": pid, "summary": diag.get("log", "")})
                 eco.append_event(state, {"event": "pause", "phase": pid, "reason": f"{pid} exhausted {max_attempts} attempts: {note_text}"})
@@ -481,12 +638,21 @@ def run_phase_sequence(
                     timeout_seconds=900,
                     read_only_paths=ro_paths,
                     artifacts_dir=artifacts_root,
+                    extra_env=extra_env,
                 )
                 log_path = Path(rev["log"])
                 log_text = log_path.read_text(encoding="utf-8") if log_path.is_file() else ""
                 verdict_obj = parse_review_verdict(log_text) if int(rev.get("exitCode", 1)) == 0 else None
                 if verdict_obj is None or verdict_obj.get("verdict") != "pass":
+                    findings_json = ""
+                    if verdict_obj is not None:
+                        findings_json = eco_agents._truncate_utf8(
+                            json.dumps(verdict_obj.get("findings", []), ensure_ascii=False, separators=(",", ":")),
+                            eco_agents.MAX_NOTE_BYTES,
+                        )
                     reason = f"review did not pass (exit={rev.get('exitCode')}, log={rev.get('log')})"
+                    if findings_json:
+                        reason = f"{reason}\nfindings={findings_json}"
                     eco.append_event(state, {"event": "pause", "phase": pid, "reason": reason})
                     return 1
 
@@ -505,8 +671,12 @@ def run_phase_sequence(
             merge_and_cleanup(repo_name, repo_path, wt, pid, repo_cfg["integrationBranch"], passed_gate["candidate"], cleanup=cleanup)
             eco.append_event(state, {"event": "finish", "phase": pid})
             q = eco.EcoQueue.load(state, ops)
+        except Exception as exc:
+            eco.append_event(state, {"event": "pause", "phase": pid, "reason": repr(exc)[:2000]})
+            print(f"PAUSED on {pid}: {exc}", file=sys.stderr)
+            return 1
         finally:
-            if cleanup:
+            if cleanup and ro_paths:
                 cleanup_readonly_worktrees(ro_paths, ops)
 
     if q.next_phase() is None:
@@ -529,6 +699,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-cleanup", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--accept-plan-change", action="store_true")
     args = parser.parse_args(argv)
     _, ops = eco.load_specs()
     return run_phase_sequence(
@@ -546,6 +717,7 @@ def main(argv: list[str] | None = None) -> int:
         cleanup=not args.no_cleanup,
         resume=args.resume,
         dry_run=args.dry_run,
+        accept_plan_change=args.accept_plan_change,
     )
 
 

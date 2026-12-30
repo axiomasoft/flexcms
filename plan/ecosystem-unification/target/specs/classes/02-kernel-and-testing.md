@@ -11,6 +11,7 @@
 | `packages/kernel/src/{Json,Money,Identifiers,Hierarchy,Problem,StateMachine,Scope,Events,Ports,Entitlements,Sql}/*` | `core/kernel/src/*` | Namespace `FlexCMS\Kernel\*`; PHPStan `phpVersion: 80500` |
 
 ## 2. `core/testing` (`flexcms/testing`, `FlexCMS\Testing\`, dev)
-- Переносятся 13 классов (`GuardedPostgresProvisioner`, `TestRunJournal`, `PostgresAdmin`, `PostgresCatalog`, `LaravelDestructiveGuard`, `TestResourceGuard`, `ModuleTestCase`, `ServiceComponentTestCase`, `ProvisioningScenarioTestCase`, ...).
+- В **`P02`** переносятся 10 pure-testing классов (`GuardedPostgresProvisioner`, `TestRunJournal`, `PostgresCatalog`, `TestResourceGuard`, `ModuleTestCase`, `ProvisioningScenarioTestCase`, ...).
+- **Отложены до `P05`** (импортируют `FlexChassis\Runtime`, который появляется в `P05`!): **`LaravelDestructiveGuard`**, **`PostgresAdmin`**, **`ServiceComponentTestCase`**.
 - `phpunit/phpunit`: **`^11.5 || ^12.0 || ^13.0`** (работает и в `flexcrm` root, и в `flexcms`).
 - `VerticalComplianceSuite` переносится в `flexcrm/modules/crm/Sdk`.

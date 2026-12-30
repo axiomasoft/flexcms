@@ -1,6 +1,6 @@
 {
   "format": "flexcms.eco.operations.v1",
-  "version": "1.1",
+  "version": "1.2",
   "repos": {
     "flexcms": {
       "path": ".",
@@ -10,6 +10,8 @@
       "worktreeRoot": "../.wt",
       "dockerImage": "flexcms-t01:p1",
       "composeFile": "docker-compose.test.yml",
+      "composeProject": "flexcms-test",
+      "env": {},
       "qaWrapper": "plan/supervisor-kit/eco-run-qa.sh",
       "vendorReadOnlyPrefix": "extra/vendors/"
     },
@@ -21,6 +23,8 @@
       "worktreeRoot": "../.wt",
       "dockerImage": "flexcrm-dev-crm-http:latest",
       "composeFile": "compose.yaml",
+      "composeProject": "flexcrm-dev",
+      "env": { "FLEXCRM_PROFILE": "full" },
       "qaWrapper": "plan/supervisor-kit/eco-run-qa.sh",
       "vendorReadOnlyPrefix": ".private-vendor/"
     }
@@ -71,10 +75,7 @@
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": true, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P01): ",
@@ -92,14 +93,14 @@
         "test -d core/foundation",
         "test ! -d core/media",
         "test ! -d core/core",
-        "grep -rn 'CoreX\\\\' core/ packages/ app/ tests/ tools/ config/ bootstrap/ editions/ ; test $? -eq 1",
-        "grep -rn '\"corex/' core/*/composer.json packages/*/composer.json products/*/composer.json composer.json ; test $? -eq 1"
+        "! git grep -nE 'CoreX\\\\|\"corex/|corex_' -- ':!plan' ':!extra/vendors' ':!docs/adr'",
+        "! git grep -nE '\"(packman|azguard|vaulter|tenant|chatom|commerz)/' -- '*composer.json' ':!extra/vendors'"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, вендоры обновлены строго через vendor:sync",
-        "P": "core/foundation, core/dam, scp_*/srch_*/xfer_*/intl_* и extra.flexcms.layer созданы",
+        "S": "writeSet соблюдён, вендоры обновлены строго через vendor:sync без rewrite.packages/regex",
+        "P": "core/foundation, core/dam, scp_*/srch_*/xfer_*/intl_* и schema-map пересобраны",
         "N": "Динамический AST-гард и PSR-4 uniqueness ловят нарушения",
-        "X": "0 CoreX\\ и 0 \"corex/ (exit 1 от grep)",
+        "X": "0 CoreX\\, 0 \"corex/, 0 corex_ и 0 старых vendor-префиксов",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
@@ -109,16 +110,13 @@
       }
     },
     "P02": {
-      "title": "core/sdk (ModuleContract), core/kernel (strictBackendAffinity) и core/testing",
+      "title": "core/sdk (ModuleContract, LtreePathCodec), core/kernel и core/testing",
       "wave": "W1", "repo": "flexcms", "readOnlyRepos": ["flexcrm"], "dependsOn": ["P01"], "after": "P01", "feeds": "P03",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P02): ",
@@ -129,21 +127,22 @@
         "specs/classes/01-sdk-and-module-manifest.md",
         "specs/classes/02-kernel-and-testing.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/sdk/**", "core/kernel/**", "core/testing/**", "tests/Arch/**", "tests/Unit/Core/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/sdk/**", "core/kernel/**", "core/testing/**", "tests/Arch/**", "tests/Unit/Core/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/sdk/src/ModuleContract.php",
         "test -f core/kernel/src/Json/JcsCanonicalizer.php",
         "test -f core/testing/src/GuardedPostgresProvisioner.php",
         "test ! -f core/testing/src/Verticals/VerticalComplianceSuite.php",
-        "grep -rn 'FlexChassis\\\\' core/sdk/ core/kernel/ core/testing/ ; test $? -eq 1",
-        "grep -rn 'Illuminate\\\\' core/sdk/src/ ; test $? -eq 1"
+        "! git grep -n 'FlexChassis\\\\' -- core/sdk core/kernel core/testing",
+        "! git grep -n 'FlexCrm\\\\' -- core/",
+        "! git grep -n 'Illuminate\\\\' -- core/sdk/src"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, flexcrm и extra/vendors не изменены",
-        "P": "core/sdk, core/kernel и core/testing созданы",
+        "S": "writeSet соблюдён, 3 runtime-зависимых класса testing отложены до P05",
+        "P": "core/sdk (со встроенным LtreePathCodec), core/kernel и core/testing созданы",
         "N": "SdkZeroFrameworkArchTest и TenantSqlTransactionTest зелёные",
-        "X": "0 FlexChassis\\ и 0 Illuminate\\ в core/sdk/src/",
+        "X": "0 FlexChassis\\, 0 FlexCrm\\ в core/, 0 Illuminate\\ в core/sdk/src",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
@@ -156,10 +155,7 @@
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P03): ",
@@ -171,37 +167,35 @@
         "specs/ddl/03-extensions-scope-generalization.md",
         "journeys/J02-app-and-site-scope-isolation.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "core/identity/**", "core/trust/**", "core/setup/**", "core/system/**", "core/extensions/**", "core/tenancy/**", "packages/**", "products/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "pint.json", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "core/schema/**", "core/access/**", "core/identity/**", "core/trust/**", "core/setup/**", "core/system/**", "core/extensions/**", "core/tenancy/**", "packages/**", "products/**", "editions/**", "tools/**", "docs/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/identity/src/Models/StaffUser.php",
         "test -d core/trust && test -d core/setup && test -d core/system && test -d core/extensions",
         "test ! -d packages/trust && test ! -d packages/setup && test ! -d packages/system && test ! -d packages/extensions",
         "test ! -f core/tenancy/database/migrations/tenant/2026_10_01_020200_create_users.php",
-        "grep -rn 'ext_site_grants' core/ packages/ ; test $? -eq 1",
-        "grep -rn 'flexcms/delivery' core/setup/src/ ; test $? -eq 1"
+        "! git grep -n 'ext_site_grants' -- core packages tests",
+        "! git grep -n 'flexcms/delivery' -- core/setup/src",
+        "! git grep -n 'FlexCMS\\\\Site\\\\' -- core/trust core/setup core/system core/extensions"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, extra/vendors не изменён",
-        "P": "core/identity, tnt_user_profiles и 4 повышенных пакета созданы",
+        "S": "writeSet соблюдён, порты SiteDirectoryPort/DocumentPlacementPort в core",
+        "P": "core/identity (единственный создатель users/customers/sessions), prerequisiteSets и 4 пакета готовы",
         "N": "Customer без AzGuardSubject, SetupSchemaCommand fail-closed",
-        "X": "0 ext_site_grants, 0 flexcms/delivery, дубль /tenant/ users удалён",
+        "X": "0 ext_site_grants, 0 flexcms/delivery, 0 FlexCMS\\Site\\ в core/{trust,setup,system,extensions}",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "usersCollisionResolved": { "op": "==", "value": true } }
     },
     "P04": {
-      "title": "core/wire (единый PG 17+ SQL) и усиленный core/outbox",
+      "title": "core/wire (единый PG 17+ SQL) и усиленный core/outbox (без удаления Messaging/*)",
       "wave": "W2", "repo": "flexcms", "readOnlyRepos": ["flexcrm"], "dependsOn": ["P02"], "after": "P03", "feeds": "P05",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P04): ",
@@ -215,36 +209,37 @@
         "journeys/J05-dual-outbox-classic-vs-partitioned.md",
         "journeys/J06-wire-pg17-pg19-idempotency-parity.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/wire/**", "core/outbox/**", "core/foundation/**", "tests/Arch/**", "tests/Unit/Core/**", "tests/Feature/Core/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/wire/**", "core/outbox/**", "core/foundation/**", "tests/Arch/**", "tests/Unit/Core/**", "tests/Feature/Core/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/wire/src/Server/WireCommandStore.php",
         "test -f core/outbox/src/Classic/ClassicOutboxDriver.php",
         "test ! -f core/wire/src/Server/PgServerVersion.php",
-        "grep -rn 'FlexChassis\\\\' core/wire/ core/outbox/ ; test $? -eq 1",
-        "grep -rn 'sys_outbox_messages' core/foundation/src/ ; test $? -eq 1"
+        "! git grep -n 'FlexChassis\\\\' -- core/wire core/outbox",
+        "! git grep -n 'uuidv7(' -- core/wire core/outbox core/kernel",
+        "git grep -q \"'submitting'\" -- core/outbox/src/Schema",
+        "git grep -q 'lease_epoch' -- core/outbox/src/Schema",
+        "! git grep -n 'fencing_token' -- core/outbox/src/Intent",
+        "git grep -q 'sys_outbox_receipts' -- core/outbox/src/Classic"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, flexcrm и extra/vendors не изменены",
-        "P": "core/wire (без PgServerVersion) и core/outbox работают на PG 17",
-        "N": "Concurrent purge, lease reaper и lease_epoch проверены",
-        "X": "0 sys_outbox_messages и 0 FlexChassis\\",
+        "S": "writeSet соблюдён; Messaging/* сохранён до миграции в P09",
+        "P": "core/wire (jcs-sha256-v1:, incarnation 128, expires_at), ClassicOutboxDriver и 9-статусный integration_intents готовы",
+        "N": "Concurrent purge, lease reaper, effects/worker_leases и lease_epoch проверены на PG 17",
+        "X": "0 FlexChassis\\, 0 PG18 uuidv7(), 0 fencing_token в Intent",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "pg17WireParityPassed": { "op": "==", "value": true } }
     },
     "P05": {
-      "title": "core/runtime, rt_apps, ExecutionContext::$appId, OperationBus и XChaCha20 Settings",
+      "title": "core/runtime, rt_apps (backfill), ExecutionContext::$appId, OperationBus и XChaCha20 Settings",
       "wave": "W2", "repo": "flexcms", "readOnlyRepos": ["flexcrm"], "dependsOn": ["P03", "P04"], "after": "P04", "feeds": "P06",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P05): ",
@@ -260,35 +255,33 @@
         "journeys/J01-classic-shared-hosting-cms.md",
         "journeys/J04-operation-bus-local-vs-wire.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "core/runtime/**", "core/operations/**", "core/foundation/**", "packages/site/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "core/runtime/**", "core/operations/**", "core/foundation/**", "core/testing/**", "core/dam/src/Gc/**", "core/setup/src/**", "packages/site/**", "packages/media/src/Delivery/**", "packages/publication/src/**", "products/store/cms-bridge/src/Adapters/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/runtime/src/Bootstrap/AppBootstrap.php",
         "test -f core/operations/src/OperationBus.php",
-        "grep -rn 'FlexChassis\\\\' core/runtime/ ; test $? -eq 1",
-        "grep -rn 'sys_settings_scope_type_check' core/ ; test $? -eq 1"
+        "! git grep -n 'FlexChassis\\\\' -- core/runtime core/testing",
+        "! git grep -n 'sys_settings_scope_type_check' -- core",
+        "! git grep -n 'WireInTransactionException' -- core"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, extra/vendors не изменён",
-        "P": "core/runtime, rt_apps, OperationBus и защищённый CascadeSettingsStore работают",
-        "N": "bus_in_transaction, forGuest, XChaCha20 и expectedVersion проверены",
-        "X": "0 FlexChassis\\ и 0 sys_settings_scope_type_check",
+        "S": "writeSet охватывает все 6 вызовов ExecutionContext и 3 отложенных класса testing",
+        "P": "rt_apps с backfill site_sites.app_id, OperationBus (с привязкой OperationInvoker) и sys_settings COALESCE(scope_key,'') готовы",
+        "N": "bus_in_transaction, MCP->wire, SET LOCAL ROLE в Tx1 и fromScalarProjection проверены",
+        "X": "0 FlexChassis\\, 0 sys_settings_scope_type_check, 0 WireInTransactionException",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "topologyCompiledClosureFree": { "op": "==", "value": true } }
     },
     "P06": {
-      "title": "Обобщение core/panels (NavTarget::page, FormSlotHandler, фикс реестра)",
+      "title": "Обобщение core/panels (NavTarget::page, FormSlotHandler, PanelContribution::$panels)",
       "wave": "W2", "repo": "flexcms", "readOnlyRepos": [], "dependsOn": ["P03", "P05"], "after": "P05", "feeds": "P07",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P06): ",
@@ -300,36 +293,34 @@
         "journeys/J02-app-and-site-scope-isolation.md",
         "journeys/J03-seo-module-admin-kit-end-to-end.md"
       ],
-      "writeSet": ["core/panels/**", "core/foundation/**", "app/**", "packages/**", "products/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "composer-dependency-analyser.php", "config/platform/schema-map.json", "config/platform/boot.json", "core/panels/**", "core/foundation/**", "app/**", "packages/**", "products/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/panels/src/Registries/NavigationRegistry.php",
         "test -f core/panels/src/Contracts/FormSlotHandler.php",
         "test -f core/panels/src/Registries/AppPlacementRegistry.php",
         "test ! -f core/panels/src/Enums/AdminNavGroup.php",
-        "test ! -f core/panels/src/Enums/SettingsCategory.php"
+        "test ! -f core/panels/src/Enums/SettingsCategory.php",
+        "! git grep -nE 'Enums\\\\(AdminNavGroup|SettingsCategory)' -- app core packages products tests"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, extra/vendors не изменён",
-        "P": "5 открытых реестров и FormSlotHandler работают",
-        "N": "Мульти-провайдер, panelId и офлайн-компиляция проверены",
-        "X": "Закрытые AdminNavGroup и SettingsCategory удалены",
+        "S": "writeSet соблюдён, все callers обоих enum обновлены",
+        "P": "5 открытых реестров, PanelContribution::$panels и canAccess/shouldRegisterNavigation gating работают",
+        "N": "Мульти-провайдер, переключение фичи после route:cache и офлайн-компиляция проверены",
+        "X": "0 ссылок на AdminNavGroup и SettingsCategory",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "closedNavEnumRemoved": { "op": "==", "value": true } }
     },
     "P07": {
-      "title": "core/admin-kit (SRI-ассеты, MediaPickerField) и встроенный packages/seo",
+      "title": "core/admin-kit (SRI-ассеты, MediaPickerField+view) и встроенный packages/seo",
       "wave": "W3", "repo": "flexcms", "readOnlyRepos": [], "dependsOn": ["P06"], "after": "P06", "feeds": "P08",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P07): ",
@@ -342,35 +333,34 @@
         "examples/01-seo-module-with-admin-kit.md",
         "journeys/J03-seo-module-admin-kit-end-to-end.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/admin-kit/**", "core/dam/**", "packages/media/**", "packages/content/**", "packages/publication/**", "packages/seo/**", "app/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/admin-kit/**", "core/dam/**", "packages/media/**", "packages/content/**", "packages/publication/**", "packages/site/**", "packages/seo/**", "editions/**", "app/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f core/admin-kit/src/AdminKitServiceProvider.php",
         "test -f core/admin-kit/src/Components/MediaPickerField.php",
+        "test -f core/admin-kit/resources/views/filament/media-picker-field.blade.php",
         "test -f packages/seo/src/SeoModule.php",
-        "test ! -f public/vendor/flex-admin/manifest.json"
+        "test ! -f public/vendor/flex-admin/manifest.json",
+        "! git grep -n 'seo_redirects_extra' -- packages core"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, extra/vendors не изменён",
-        "P": "core/admin-kit и встроенный packages/seo работают",
-        "N": "Ревизионная изоляция SEO, секреты в Livewire и @layer проверены",
-        "X": "0 манифестов модулей в public/ и 0 @island вокруг слайд-оверов",
+        "S": "writeSet включает schema-map, editions и packages/site (seo.robots_indexing перенесён)",
+        "P": "core/admin-kit (view перенесён), PageEditorPage slot host и встроенный packages/seo работают",
+        "N": "SEO документов пишет в PageBody.seo, не-CMS в seo_meta_revisions, редиректы только в pub_redirects",
+        "X": "0 seo_redirects_extra, 0 манифестов модулей в public/, 0 @island вокруг слайд-оверов",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "seoPackageIntegrated": { "op": "==", "value": true } }
     },
     "P08": {
-      "title": "Подписанный artifact platform-dist, trust/keys.json и packages/bundle",
+      "title": "Подписанный artifact platform-dist (профиль pipeline), trust/keys.json и packages/bundle",
       "wave": "W3", "repo": "flexcms", "readOnlyRepos": [], "dependsOn": ["P05", "P07"], "after": "P07", "feeds": "P09",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": ["build/platform-dist"],
       "commitPrefix": "feat(eco/P08): ",
@@ -383,36 +373,36 @@
         "specs/ddl/03-extensions-scope-generalization.md",
         "journeys/J01-classic-shared-hosting-cms.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "packages/bundle/**", "packages/migrate/**", "products/store/cms-bridge/**", "editions/platform-core/**", "trust/**", "tools/release/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "packages/bundle/**", "packages/migrate/**", "products/store/cms-bridge/**", "editions/platform-core/**", "trust/**", "tools/release/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test -f tools/release/build-platform-dist.php",
         "test -f tools/release/verify-platform-dist.php",
         "test -f trust/keys.json",
         "test -f packages/bundle/src/SiteBundle/BundleManifestV2.php",
-        "test -f editions/platform-core/edition.json"
+        "test -f editions/platform-core/edition.json",
+        "$QA_WRAPPER --repo flexcms exec php tools/release/build-platform-dist.php --source-commit=HEAD",
+        "$QA_WRAPPER --repo flexcms exec php tools/release/verify-platform-dist.php --dir build/platform-dist --profile=pipeline",
+        "test -s build/platform-dist/manifest.json"
       ],
       "criteria": {
         "S": "writeSet соблюдён, extra/vendors не изменён",
-        "P": "build-platform-dist.php, trust/keys.json, packages/bundle и platform-core готовы",
-        "N": "verify-platform-dist.php отвергает подмену zip, packages.json и dev-* ключей",
-        "X": "В каждом zip есть version и нет repositories",
+        "P": "build-platform-dist.php (license allowlist по слою, монотонный dist_version) и trust/keys.json готовы",
+        "N": "verify-platform-dist.php --profile=prod отвергает pipeline-* и dev-* ключи",
+        "X": "build/platform-dist собран, подписан и проверен",
         "B": "git revert откатывает фазу чисто",
         "I": "vendor-verify, qa и pg exit 0"
       },
       "extraHandoffChecks": { "distDeterministic": { "op": "==", "value": true } }
     },
     "P09": {
-      "title": "Вынос flexstore, bitrix-migrate, meilisearch; удаление WP; packages/chat встроен (6 вендоров)",
+      "title": "Вынос 3 репо, удаление WP, flexcms/chat встроен и миграция Messaging/* -> core/outbox",
       "wave": "W3", "repo": "flexcms", "readOnlyRepos": [], "dependsOn": ["P07", "P08"], "after": "P08", "feeds": "P10",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": ["extra/vendors/commerz/"], "artifacts": ["build/platform-dist", "docs/extraction-receipts"],
       "commitPrefix": "feat(eco/P09): ",
@@ -424,24 +414,27 @@
         "journeys/J07-flexstore-and-flexchat-extracted-install.md",
         "journeys/J08-bitrix-and-meilisearch-extracted.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "extra/manifest.json", "extra/vendors/commerz/**", "core/foundation/**", "core/setup/**", "core/search-meilisearch/**", "products/**", "packages/chat/**", "packages/migrate/**", "editions/**", "scripts/**", "tools/release/**", "docs/extraction-receipts/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "extra/manifest.json", "extra/vendors/commerz/**", "core/foundation/**", "core/setup/**", "core/search-meilisearch/**", "core/webhooks/**", "core/custom-fields/**", "core/search/**", "core/tenancy/**", "products/**", "packages/chat/**", "packages/migrate/**", "packages/publication/**", "packages/forms/**", "editions/**", "scripts/**", "tools/release/**", "docs/extraction-receipts/**", "tests/**"],
       "qaSuites": ["vendor-verify", "qa", "pg"],
       "acceptanceCommands": [
         "test ! -d products/store && test ! -d products/chat && test ! -d packages/migrate && test ! -d core/search-meilisearch",
-        "test -d packages/chat",
-        "test ! -d extra/vendors/commerz",
+        "test -d packages/chat && test ! -d extra/vendors/commerz",
         "test -d extra/vendors/packman && test -d extra/vendors/azguard && test -d extra/vendors/tenant && test -d extra/vendors/vaulter && test -d extra/vendors/chatom && test -d extra/vendors/themeply",
-        "test -f docs/extraction-receipts/flexstore.json",
-        "test -f docs/extraction-receipts/flexcms-bitrix-migrate.json",
-        "test -f docs/extraction-receipts/flexcms-search-meilisearch.json",
-        "grep -rn 'BitrixImporter\\|WordPressWxrImporter\\|CommerceMl1cImporter' packages/ core/ ; test $? -eq 1",
-        "grep -rn 'flexstore/store-core' core/setup/src/ ; test $? -eq 1"
+        "test -f docs/extraction-receipts/flexstore.json && test -f docs/extraction-receipts/flexcms-bitrix-migrate.json && test -f docs/extraction-receipts/flexcms-search-meilisearch.json",
+        "! git grep -nE 'BitrixImporter|WordPressWxrImporter|CommerceMl1cImporter' -- packages core",
+        "! git grep -n 'flexstore/store-core' -- core/setup/src",
+        "! git grep -n 'flexchat/' -- composer.json packages editions config",
+        "! git grep -nE 'flexcms/migrate|flexstore/' -- editions",
+        "! git grep -n 'sys_outbox_messages' -- core/foundation/src",
+        "$QA_WRAPPER --repo flexcms exec php tools/release/build-platform-dist.php --source-commit=HEAD",
+        "$QA_WRAPPER --repo flexcms exec php tools/release/verify-platform-dist.php --dir build/platform-dist --profile=pipeline",
+        "test -s build/platform-dist/manifest.json"
       ],
       "criteria": {
         "S": "writeSet и vendorDeletions (только D в extra/vendors/commerz/) соблюдены",
-        "P": "3 квитанции git filter-repo созданы; packages/chat встроен без flexcms/site",
-        "N": "PackageDependencyArchTest и VendorReadOnlyArchTest чистые",
-        "X": "0 commerz, WordPressWxrImporter, BitrixImporter и core/search-meilisearch",
+        "P": "3 квитанции git filter-repo; flexcms/chat встроен; Messaging/* переведён на EventPublisherInterface",
+        "N": "ChatStandaloneTest без site, editions/store* удалены, dist подписан и проверен",
+        "X": "0 commerz, flexchat/, WordPressWxrImporter, flexcms/migrate в editions, sys_outbox_messages",
         "B": "git revert и тег pre-extraction-p09 позволяют полный откат",
         "I": "vendor-verify, qa и pg exit 0"
       },
@@ -451,16 +444,13 @@
       }
     },
     "P10": {
-      "title": "Синхронизация вендоров FlexCRM, platform-trust и artifact platform-dist",
+      "title": "Синхронизация вендоров FlexCRM (chatom, packman 0.1.4), platform-trust и artifact dist",
       "wave": "W4", "repo": "flexcrm", "readOnlyRepos": ["flexcms"], "dependsOn": ["P08", "P09"], "after": "P09", "feeds": "P11",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [".private-platform"],
       "commitPrefix": "feat(eco/P10): ",
@@ -474,36 +464,34 @@
         "specs/upstream-requests/UR-03-azguard-sync-and-app-scope.md",
         "specs/upstream-requests/UR-04-themeply-token-parity.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", ".gitignore", "architecture/manifests/private-packages.json", "architecture/manifests/platform-lock.json", "architecture/manifests/platform-trust.json", "architecture/manifests/version-exceptions.json", "tools/composer.json", "tools/composer.lock", "tools/bin/sync-platform", "tools/src/**", "tools/tests/**", "apps/*/composer.json", "apps/*/composer.lock", "apps/*/app/**", "modules/central/**", "frontend/package.json", "frontend/pnpm-lock.yaml"],
+      "writeSet": ["composer.json", "composer.lock", ".gitignore", "architecture/manifests/private-packages.json", "architecture/manifests/platform-lock.json", "architecture/manifests/platform-trust.json", "architecture/manifests/version-exceptions.json", "tools/composer.json", "tools/composer.lock", "tools/bin/sync-platform", "tools/bin/fetch-private", "tools/bin/sync-cells", "tools/bin/gate", "tools/src/**", "tools/tests/**", "apps/*/composer.json", "apps/*/composer.lock", "apps/*/app/**", "modules/central/**", "frontend/package.json", "frontend/pnpm-lock.yaml"],
       "qaSuites": ["gate"],
       "acceptanceCommands": [
         "test -f architecture/manifests/platform-lock.json",
         "test -f architecture/manifests/platform-trust.json",
         "test -x tools/bin/sync-platform",
-        "grep -rn '\"axiomasoft/corex\"' composer.json apps/*/composer.json ; test $? -eq 1",
-        "tools/bin/sync-platform --verify"
+        "grep -q '^\\.private-platform' .gitignore",
+        "! git grep -n '\"axiomasoft/corex\"' -- composer.json 'apps/*/composer.json'",
+        "tools/bin/sync-platform --from \"$ECO_ARTIFACTS_DIR/P09/build/platform-dist\" --profile=pipeline --verify"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, .private-vendor не правился вручную",
-        "P": "platform-lock.json, platform-trust.json и sync-platform работают",
-        "N": "SyncPlatformTest и VendorParityTest зелёные",
-        "X": "0 axiomasoft/corex в composer.json",
+        "S": "writeSet включает fetch-private/sync-cells/gate; .private-vendor не правился вручную",
+        "P": "chatom->axiomasoft/chatom@1c2b8683, packman->0.1.4, platform-dist синхронизирован с очисткой dist/",
+        "N": "SyncPlatformTest, VendorParityTest и gate step sync-platform --verify зелёные",
+        "X": "0 axiomasoft/corex и .private-platform в .gitignore",
         "B": "git revert откатывает фазу чисто",
-        "I": "tools/bin/gate exit 0"
+        "I": "tools/bin/gate --mode=full exit 0"
       },
       "extraHandoffChecks": { "platformLockVerified": { "op": "==", "value": true } }
     },
     "P11": {
-      "title": "Cutover 6 клеток и 36 модулей FlexCRM на flexcms/* и modules/crm/Sdk",
+      "title": "Cutover 6 клеток и 36 модулей FlexCRM, modules/crm/Sdk, workspace generator и cp_integration",
       "wave": "W4", "repo": "flexcrm", "readOnlyRepos": ["flexcms"], "dependsOn": ["P10"], "after": "P10", "feeds": "P12",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P11): ",
@@ -520,36 +508,32 @@
         "journeys/J06-wire-pg17-pg19-idempotency-parity.md",
         "journeys/J09-flexcrm-six-cell-cutover-and-gate.md"
       ],
-      "writeSet": ["composer.json", "composer.lock", "apps/**", "modules/**", "packages/**", "architecture/**", "contracts/**", "docker/**", "compose*.yaml", "tools/**", "tests/**", "phpunit.xml"],
+      "writeSet": ["composer.json", "composer.lock", ".github/workflows/**", "Makefile", "apps/**", "modules/**", "packages/**", "architecture/**", "contracts/**", "docker/**", "compose*.yaml", "tools/**", "tests/**", "phpunit.xml"],
       "qaSuites": ["gate"],
       "acceptanceCommands": [
-        "test ! -d packages/kernel && test ! -d packages/wire && test ! -d packages/outbox && test ! -d packages/runtime && test ! -d packages/testing",
+        "test ! -d packages/kernel && test ! -d packages/wire && test ! -d packages/outbox && test ! -d packages/runtime && test ! -d packages/testing && test ! -d packages/sdk",
         "test -d modules/crm/Sdk",
-        "grep -rn 'FlexChassis\\\\' apps/ modules/ packages/ tools/ ; test $? -eq 1",
-        "grep -rn 'axiomasoft/flex-' composer.json apps/*/composer.json ; test $? -eq 1",
-        "grep -rn 'packages/testing' apps/ tools/ ; test $? -eq 1"
+        "! git grep -nE 'FlexChassis\\\\|axiomasoft/flex-' -- apps modules packages tools architecture docker composer.json",
+        "! git grep -n 'packages/testing' -- apps modules tools .github Makefile phpunit.xml"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, flexcms и .private-vendor не изменялись",
-        "P": "6 клеток и 36 модулей работают на flexcms/*; modules/crm/Sdk выделен",
-        "N": "J06, Deptrac и 42501 RLS-матрица зелёные",
-        "X": "0 FlexChassis\\, 0 axiomasoft/flex-, 0 packages/testing",
+        "S": "writeSet включает .github/workflows и Makefile; правки deptrac выполнены в tools/bin/workspace",
+        "P": "modules/crm/Sdk (kind: library, PSR-4 FlexCrm\\Sdk\\), layers.yaml/deptrac.yaml/phpunit.xml и cp_integration готовы",
+        "N": "J06, Deptrac, live-tests-100pct и 42501 RLS-матрица зелёные",
+        "X": "0 FlexChassis\\, 0 axiomasoft/flex-, 0 packages/testing, packages/sdk удалён",
         "B": "git revert откатывает фазу чисто",
-        "I": "Все 12 шагов tools/bin/gate exit 0"
+        "I": "Все 12 шагов tools/bin/gate --mode=full exit 0"
       },
       "extraHandoffChecks": { "flexChassisCount": { "op": "==", "value": 0 } }
     },
     "P12": {
-      "title": "Settings, кросс-клеточный ShellBootstrap и bridge-sites-flexcms",
+      "title": "Settings, кросс-клеточный ShellBootstrap и PublicSitePublisherPort (src/)",
       "wave": "W4", "repo": "flexcrm", "readOnlyRepos": ["flexcms"], "dependsOn": ["P11"], "after": "P11", "feeds": "P13",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P12): ",
@@ -566,30 +550,27 @@
       "writeSet": ["AGENTS.md", "apps/crm/**", "modules/**", "architecture/manifests/**", "contracts/**", "tests/**", "tools/**"],
       "qaSuites": ["gate"],
       "acceptanceCommands": [
-        "test -f modules/crm/Sites/Application/Ports/PublicSitePublisherPort.php",
-        "grep -rn 'FlexCMS\\\\Site' modules/crm/Sites/ ; test $? -eq 1"
+        "test -f modules/crm/Sites/src/Application/Ports/PublicSitePublisherPort.php",
+        "! git grep -n 'FlexCMS\\\\Site' -- modules/crm/Sites"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, frontend не ломался",
-        "P": "Settings, кросс-клеточный ShellBootstrap и PublicSitePublisherPort работают",
+        "S": "writeSet соблюдён; правило Deptrac обновлено через tools/bin/workspace",
+        "P": "Settings, кросс-клеточный ShellBootstrap и PublicSitePublisherPort в src/ работают",
         "N": "Snapshot ui-bootstrap/v1 и правило Sites -> FlexCMS зелёные",
-        "X": "flexcrm/AGENTS.md обновлён",
+        "X": "flexcrm/AGENTS.md обновлён, 0 FlexCMS\\Site в modules/crm/Sites",
         "B": "git revert откатывает фазу чисто",
-        "I": "tools/bin/gate exit 0"
+        "I": "tools/bin/gate --mode=full exit 0"
       },
       "extraHandoffChecks": { "uiBootstrapCompatible": { "op": "==", "value": true } }
     },
     "P13": {
-      "title": "Профиль ModularBox (profiles.json, BoxControlPlane, gate --profile=box)",
+      "title": "Профиль ModularBox (profiles.json, BoxControlPlane, BridgeSitesFlexCms, gate --topology=box)",
       "wave": "W5", "repo": "flexcrm", "readOnlyRepos": ["flexcms"], "dependsOn": ["P12"], "after": "P12", "feeds": "P14",
       "executor": {
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": [],
       "commitPrefix": "feat(eco/P13): ",
@@ -602,21 +583,22 @@
         "specs/classes/08-flexcrm-cutover-and-box.md",
         "journeys/J10-flexcrm-box-composable-with-cms-and-store.md"
       ],
-      "writeSet": ["AGENTS.md", "apps/box/**", "modules/box/**", "editions/**", "docker/box/**", "architecture/manifests/**", "architecture/schemas/**", "architecture/generated/ast-facts/**", "contracts/**", "tests/Box/**", "tools/**"],
+      "writeSet": ["AGENTS.md", "composer.json", "composer.lock", "phpunit.xml", "apps/box/**", "modules/box/**", "editions/**", "docker/box/**", "architecture/manifests/**", "architecture/schemas/**", "architecture/generated/ast-facts/**", "contracts/**", "tests/Box/**", "tools/**"],
       "qaSuites": ["gate"],
       "acceptanceCommands": [
         "test -f architecture/manifests/profiles.json",
         "test -f apps/box/bootstrap/app.php",
         "test -f docker/box/compose.yaml",
-        "test ! -f apps/box/vendor/axiomasoft/tenant-postgres/composer.json"
+        "(cd apps/box && ! composer why axiomasoft/tenant-postgres)",
+        "! git grep -n 'modules/central' -- apps/box modules/box"
       ],
       "criteria": {
-        "S": "writeSet соблюдён, cells.json не загрязнён 7-й клеткой",
-        "P": "apps/box, BoxControlPlane, profiles.json и editions/box-* работают",
-        "N": "tenant-postgres отсутствует, 42501 RLS-матрица и bus_in_transaction зелёные",
-        "X": "realtime и scheduler присутствуют, pm.max_requests = 1",
+        "S": "writeSet включает composer.json/lock и phpunit.xml; BridgeSitesFlexCms в modules/box/",
+        "P": "apps/box, BoxControlPlane, profiles.json (⊆ cells.json), meta и docker/box/compose.yaml работают",
+        "N": "tenant-postgres отсутствует, 42501 RLS-матрица и SET LOCAL ROLE в Tx1 зелёные",
+        "X": "0 modules/central в box, realtime/scheduler выведены из cells.json",
         "B": "git revert откатывает фазу чисто",
-        "I": "gate --profile=box и облачный gate exit 0"
+        "I": "gate --mode=full --topology=box и облачный gate exit 0"
       },
       "extraHandoffChecks": { "boxRunsWithoutTenantPostgres": { "op": "==", "value": true } }
     },
@@ -627,10 +609,7 @@
         "engine": "agy",
         "model": "gemini-pro-orchestrator-neon",
         "effort": "high",
-        "orchestrator": {
-          "planner": "Gemini Neon (High)",
-          "executor": "Gemini Helium (High)"
-        }
+        "orchestrator": { "planner": "Gemini Neon (High)", "executor": "Gemini Helium (High)" }
       },
       "timeoutSeconds": 3600, "stallSeconds": 900, "vendorSyncAllowed": false, "vendorDeletions": [], "artifacts": ["build/platform-dist"],
       "commitPrefix": "feat(eco/P14): ",
@@ -644,8 +623,8 @@
         "test -f docs/extraction-receipts/flexcms-bitrix-migrate.json",
         "test -f docs/extraction-receipts/flexcms-search-meilisearch.json",
         "test -d packages/seo && test -d packages/chat",
-        "plan/supervisor-kit/eco-run-qa.sh --repo flexcms exec php tools/release/build-platform-dist.php",
-        "plan/supervisor-kit/eco-run-qa.sh --repo flexcms exec php tools/release/verify-platform-dist.php"
+        "$QA_WRAPPER --repo flexcms exec php tools/release/build-platform-dist.php --source-commit=HEAD",
+        "$QA_WRAPPER --repo flexcms exec php tools/release/verify-platform-dist.php --dir build/platform-dist --profile=pipeline"
       ],
       "criteria": {
         "S": "writeSet соблюдён, extra/vendors и flexcrm не изменялись",

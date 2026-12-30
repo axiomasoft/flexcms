@@ -13,7 +13,9 @@
 | `core/tenancy/database/migrations/tenant/2026_10_01_020240_create_sessions.php` | `core/identity/database/migrations/2026_12_30_000110_create_sessions.php` | Доступна без `core/tenancy` |
 
 ## 2. Повышение `trust`, `setup`, `system`, `extensions` и ранняя чистка `SetupSchemaCommand`
-- `packages/{trust,setup,system,extensions}` → `core/{trust,setup,system,extensions}`.
+- `packages/{trust,setup,system,extensions}` → `core/{trust,setup,system,extensions}` с портами **`SiteDirectoryPort`** и **`DocumentPlacementPort`** в `core` (реализуются в `packages/site` и `packages/content`), чтобы `core/*` не содержал импортов `FlexCMS\Site\*` / `FlexCMS\Content\*`!
 - **`core/setup/src/Schema/SetupSchemaCommand.php:166-169,180-181`** чистится **в `P03`** (`InstalledVersions::getInstallPath()` + `realpath` containment + fail-closed `null`, убрать legacy `flexcms/delivery`).
 - `core/extensions`: `ext_site_grants` → `ext_scope_grants`.
-- `core/tenancy`: удалить **`database/migrations/tenant/2026_10_01_020200_create_users.php`**, добавить `tnt_user_profiles`, запускаться в Группе C строго **после** `flexcms/identity:tenant`.
+- `core/tenancy`: удалить **`database/migrations/tenant/2026_10_01_020200_create_users.php`**, добавить `tnt_user_profiles`, задать **`prerequisiteSets: ['flexcms/identity:tenant']`** на tenant SchemaSet (НЕ править `SchemaGroupExecutor`!).
+- `packages/site/database/migrations/2026_12_16_000030_create_site_tables.php:97-139`: удалить создание `users` и `customers` (передать владение `identity` в `TableOwnershipArchTest`).
+- Обновить также `core/schema/src/Data/SchemaComposition.php`, `core/access/config/corex-access.php`, `core/access/src/Laravel/AuthOptions.php`, `tools/release/{BuildSetup,LocalAutoload,current,prepare}.php`, `rector.php`, `pint.json`, `docs/architecture/*`.

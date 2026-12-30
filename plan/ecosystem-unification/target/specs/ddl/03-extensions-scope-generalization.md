@@ -1,4 +1,4 @@
-# DDL 03: `ext_scope_grants`, `packages/seo` и `packages/bundle`
+# DDL 03: `ext_scope_grants`, `packages/seo` (не-CMS) и `packages/bundle` (v3.2)
 
 > Владельцы: `core/extensions` (`P03`), `packages/seo` (`P07`), `packages/bundle` (`P08`).
 
@@ -17,33 +17,34 @@ CREATE TABLE ext_scope_grants (
     CONSTRAINT ext_scope_grants_scope_type_ck CHECK ((scope_type ~ '^[a-z][a-z0-9_]{1,31}$') IS TRUE)
 );
 
--- Встроенный изолированный packages/seo (P07): привязка к ревизии/релизу!
+-- Встроенный изолированный packages/seo (P07):
+-- 1) Для CMS-документов (content.document) SEO хранится ВНУТРИ PageBody.seo / cms_document_variants.seo_meta (единый писатель — packages/content!).
+-- 2) Таблица seo_meta_revisions используется ТОЛЬКО для НЕ-CMS сущностей (например карточки каталога, профили, внешние сущности).
+--    Ключ совместим с cms_revisions (installation_id, site_id, ..., revision bigint NULL для черновиков).
+-- 3) seo_redirects_extra УДАЛЕНА: все редиректы живут исключительно в pub_redirects через операцию packages/publication.
 CREATE TABLE seo_meta_revisions (
-    installation_id uuid NOT NULL,
-    entity_type     varchar(64) COLLATE "C" NOT NULL,
-    entity_id       uuid NOT NULL,
-    revision_id     uuid NOT NULL,
-    locale          varchar(16) COLLATE "C" NOT NULL,
-    meta_title      varchar(200),
+    installation_id  uuid NOT NULL,
+    site_id          uuid NOT NULL,
+    entity_type      varchar(64) COLLATE "C" NOT NULL,
+    entity_id        uuid NOT NULL,
+    locale           varchar(16) COLLATE "C" NOT NULL,
+    revision         bigint,
+    meta_title       varchar(200),
     meta_description text,
-    canonical_url   varchar(512),
-    og_image_id     uuid,
-    robots          varchar(64) COLLATE "C",
-    version         bigint NOT NULL DEFAULT 1,
-    updated_at      timestamptz(6) NOT NULL DEFAULT clock_timestamp(),
-    PRIMARY KEY (entity_type, entity_id, revision_id, locale)
+    canonical_url    varchar(512),
+    og_image_id      uuid,
+    robots           varchar(64) COLLATE "C",
+    version          bigint NOT NULL DEFAULT 1,
+    updated_at       timestamptz(6) NOT NULL DEFAULT clock_timestamp(),
+    CONSTRAINT seo_meta_revisions_entity_ck CHECK ((entity_type <> 'content.document') IS TRUE),
+    CONSTRAINT seo_meta_revisions_rev_ck CHECK ((revision IS NULL OR revision >= 1) IS TRUE)
 );
-
-CREATE TABLE seo_redirects_extra (
-    installation_id uuid NOT NULL,
-    redirect_id     uuid PRIMARY KEY,
-    site_id         uuid NOT NULL,
-    source_path     varchar(512) COLLATE "C" NOT NULL,
-    target_url      varchar(512) COLLATE "C" NOT NULL,
-    status_code     smallint NOT NULL DEFAULT 301,
-    version         bigint NOT NULL DEFAULT 1,
-    CONSTRAINT seo_redirects_status_ck CHECK ((status_code IN (301, 302, 307, 308, 410)) IS TRUE)
-);
+CREATE UNIQUE INDEX seo_meta_revisions_pub_uq
+    ON seo_meta_revisions (installation_id, site_id, entity_type, entity_id, locale, revision)
+    WHERE revision IS NOT NULL;
+CREATE UNIQUE INDEX seo_meta_revisions_draft_uq
+    ON seo_meta_revisions (installation_id, site_id, entity_type, entity_id, locale)
+    WHERE revision IS NULL;
 
 -- Чистые таблицы SiteBundle v2 (packages/bundle, P08)
 CREATE TABLE bnd_jobs (

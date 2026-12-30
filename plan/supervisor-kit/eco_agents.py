@@ -23,6 +23,19 @@ FORBIDDEN_PROMPT_TERMS = ("orchestrator", "gemini-helium", "gemini-4-neon", "gem
 MAX_NOTE_BYTES = 16384
 MAX_PREV_NOTES_BYTES = 2048
 MAX_AGY_ARG_BYTES = 110_000
+REVIEW_JSON_SCHEMA = json.dumps(
+    {
+        "type": "object",
+        "required": ["verdict", "summary", "findings"],
+        "properties": {
+            "verdict": {"enum": ["pass", "changes"]},
+            "summary": {"type": "string"},
+            "findings": {"type": "array"},
+        },
+    },
+    ensure_ascii=False,
+    separators=(",", ":"),
+)
 
 
 def compact(obj: Any) -> str:
@@ -96,6 +109,8 @@ def build_cli_command(
     tree: Path,
     prompt_text: str,
     orchestrator: dict[str, str] | None = None,
+    add_dirs: list[Path] | None = None,
+    json_schema: str | None = None,
 ) -> list[str]:
     if engine == "codex":
         sandbox = "danger-full-access" if role in ("executor", "repair") else "read-only"
@@ -126,12 +141,24 @@ def build_cli_command(
             model,
             "--mode",
             mode,
+            "--effort",
+            effort,
             "--disable-slash-commands",
         ]
         if is_writer:
             cmd.append("--dangerously-skip-permissions")
+        else:
+            cmd.extend(["--sandbox", "--dangerously-skip-permissions"])
+        seen_dirs: set[str] = set()
+        for d in add_dirs or []:
+            ds = str(d)
+            if ds not in seen_dirs:
+                seen_dirs.add(ds)
+                cmd.extend(["--add-dir", ds])
         if orchestrator and model.startswith("gemini-pro-orchestrator"):
             cmd.extend(["--settings", compact({"orchestrator": orchestrator})])
+        if role == "review" and json_schema:
+            cmd.extend(["--json-schema", json_schema])
         cmd.extend(["-p", prompt_text])
         return cmd
     raise ValueError(f"Unsupported engine: {engine}")
@@ -154,6 +181,7 @@ def launch(
     read_only_paths: dict[str, Path] | None = None,
     artifacts_dir: Path | None = None,
     orchestrator: dict[str, str] | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     eng_cfg = ops["engines"][engine]
     chosen_model = model or eng_cfg["defaultModel"]
@@ -187,14 +215,43 @@ def launch(
     exit_file = runs_dir / f"{stamp}.exit.json"
     prompt_file.write_text(prompt_text, encoding="utf-8")
 
-    cmd = build_cli_command(engine, chosen_model, effort, role, tree, prompt_text, orchestrator=chosen_orch)
+    add_dirs: list[Path] = [handoff_path.parent, eco.TARGET_DIR]
+    if artifacts_dir is not None:
+        add_dirs.append(artifacts_dir)
+    if read_only_paths:
+        add_dirs.extend(read_only_paths.values())
+
+    cmd = build_cli_command(
+        engine,
+        chosen_model,
+        effort,
+        role,
+        tree,
+        prompt_text,
+        orchestrator=chosen_orch,
+        add_dirs=add_dirs,
+        json_schema=REVIEW_JSON_SCHEMA if role == "review" else None,
+    )
     env = dict(os.environ)
     env["FLEXCMS_ROOT"] = str(eco.REPO_ROOT)
     env["QA_WRAPPER"] = str(eco.QA_WRAPPER)
+    env["PHASE_WORKTREE"] = str(tree)
+    repo_name = ops["phases"][phase_id]["repo"]
+    repo_env = ops["repos"][repo_name].get("env", {})
+    if isinstance(repo_env, dict):
+        env.update({str(k): str(v) for k, v in repo_env.items()})
     if "flexcrm" in ops.get("repos", {}):
-        env["FLEXCRM_ROOT"] = str(eco.resolve_repo_path("flexcrm", ops["repos"]["flexcrm"]))
+        crm_path = read_only_paths["flexcrm"] if read_only_paths and "flexcrm" in read_only_paths else (
+            tree if repo_name == "flexcrm" else eco.resolve_repo_path("flexcrm", ops["repos"]["flexcrm"])
+        )
+        env["FLEXCRM_ROOT"] = str(crm_path)
+    if read_only_paths:
+        for rname, rpath in read_only_paths.items():
+            env[f"READ_ONLY_{rname.upper()}_ROOT"] = str(rpath)
     if artifacts_dir is not None:
         env["ECO_ARTIFACTS_DIR"] = str(artifacts_dir)
+    if extra_env:
+        env.update({str(k): str(v) for k, v in extra_env.items()})
 
     error_msg = ""
     with open(lock_file, "a+", encoding="utf-8") as lf:

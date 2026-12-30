@@ -195,6 +195,11 @@ def main() -> int:
                 for rel_read in op.get("readMap", []):
                     if not (ROOT / rel_read).is_file():
                         fail(errors, f"{pid}: readMap file missing: {rel_read}")
+                for cmd in op.get("acceptanceCommands", []):
+                    if re.search(r"grep[^\n]*\|\|\s*true", cmd):
+                        fail(errors, f"{pid}: silent 'grep ... || true' in acceptanceCommands: {cmd}")
+                    if re.search(r"grep[^\n]*;\s*test\s+\$\?\s+-eq\s+1", cmd):
+                        fail(errors, f"{pid}: pipefail-broken 'grep ... ; test $? -eq 1' in acceptanceCommands (use '! git grep'): {cmd}")
 
     contract_ids = {c["id"] for c in manifest["contracts"]}
     journey_ids = {j["id"] for j in manifest["journeys"]}
@@ -283,6 +288,8 @@ def main() -> int:
                 sec8 = sec8_match.group(1)
                 if re.search(r"grep[^\n]*\|\|\s*true", sec8):
                     fail(errors, f"Silent 'grep ... || true' found in Section 8 of {rel}")
+                if re.search(r"grep[^\n]*;\s*test\s+\$\?\s+-eq\s+1", sec8):
+                    fail(errors, f"Pipefail-broken 'grep ... ; test $? -eq 1' found in Section 8 of {rel} (use '! git grep')")
                 if pid in ops_phases:
                     for cmd in ops_phases[pid].get("acceptanceCommands", []):
                         if cmd not in sec8:

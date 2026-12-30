@@ -1,6 +1,6 @@
 {
   "format": "flexcms.ecosystem.target.v3",
-  "version": "3.1",
+  "version": "3.2",
   "decisions": {
     "confirmed": ["D01", "D02", "D03", "D04", "D05", "D06", "D07", "D08", "D09", "D10", "D11", "D12", "D13", "D14", "D15", "D16"],
     "closedQuestions": ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07"],
@@ -124,52 +124,52 @@
     },
     {
       "id": "P02", "wave": "W1", "repo": "flexcms", "file": "phases/P02.md", "dependsOn": ["P01"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/sdk/**", "core/kernel/**", "core/testing/**", "tests/Arch/**", "tests/Unit/Core/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/sdk/**", "core/kernel/**", "core/testing/**", "tests/Arch/**", "tests/Unit/Core/**"],
       "contracts": ["K01", "K05"], "journeys": [], "upstreamRefs": []
     },
     {
       "id": "P03", "wave": "W1", "repo": "flexcms", "file": "phases/P03.md", "dependsOn": ["P02"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "core/identity/**", "core/trust/**", "core/setup/**", "core/system/**", "core/extensions/**", "core/tenancy/**", "packages/**", "products/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "pint.json", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "app/**", "core/schema/**", "core/access/**", "core/identity/**", "core/trust/**", "core/setup/**", "core/system/**", "core/extensions/**", "core/tenancy/**", "packages/**", "products/**", "editions/**", "tools/**", "docs/**", "tests/**"],
       "contracts": ["K08"], "journeys": ["J02"], "upstreamRefs": ["UR-03"]
     },
     {
       "id": "P04", "wave": "W2", "repo": "flexcms", "file": "phases/P04.md", "dependsOn": ["P02"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/wire/**", "core/outbox/**", "core/foundation/**", "tests/Arch/**", "tests/Unit/Core/**", "tests/Feature/Core/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/wire/**", "core/outbox/**", "core/foundation/**", "tests/Arch/**", "tests/Unit/Core/**", "tests/Feature/Core/**"],
       "contracts": ["K05", "K06"], "journeys": ["J05", "J06"], "upstreamRefs": []
     },
     {
       "id": "P05", "wave": "W2", "repo": "flexcms", "file": "phases/P05.md", "dependsOn": ["P03", "P04"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "core/runtime/**", "core/operations/**", "core/foundation/**", "packages/site/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "core/runtime/**", "core/operations/**", "core/foundation/**", "core/testing/**", "core/dam/src/Gc/**", "core/setup/src/**", "packages/site/**", "packages/media/src/Delivery/**", "packages/publication/src/**", "products/store/cms-bridge/src/Adapters/**", "tests/**"],
       "contracts": ["K03", "K04", "K07"], "journeys": ["J01", "J02", "J04"], "upstreamRefs": []
     },
     {
       "id": "P06", "wave": "W2", "repo": "flexcms", "file": "phases/P06.md", "dependsOn": ["P03", "P05"],
-      "writeSet": ["core/panels/**", "core/foundation/**", "app/**", "packages/**", "products/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "composer-dependency-analyser.php", "config/platform/schema-map.json", "config/platform/boot.json", "core/panels/**", "core/foundation/**", "app/**", "packages/**", "products/**", "tests/**"],
       "contracts": ["K09"], "journeys": ["J02", "J03"], "upstreamRefs": ["UR-01", "UR-04"]
     },
     {
       "id": "P07", "wave": "W3", "repo": "flexcms", "file": "phases/P07.md", "dependsOn": ["P06"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/admin-kit/**", "core/dam/**", "packages/media/**", "packages/content/**", "packages/publication/**", "packages/seo/**", "app/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "core/admin-kit/**", "core/dam/**", "packages/media/**", "packages/content/**", "packages/publication/**", "packages/site/**", "packages/seo/**", "editions/**", "app/**", "tests/**"],
       "contracts": ["K10"], "journeys": ["J03"], "upstreamRefs": ["UR-01", "UR-04"]
     },
     {
       "id": "P08", "wave": "W3", "repo": "flexcms", "file": "phases/P08.md", "dependsOn": ["P05", "P07"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "packages/bundle/**", "packages/migrate/**", "products/store/cms-bridge/**", "editions/platform-core/**", "trust/**", "tools/release/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "config/platform/schema-map.json", "config/platform/boot.json", "phpunit.xml", "phpstan.neon", "composer-dependency-analyser.php", "packages/bundle/**", "packages/migrate/**", "products/store/cms-bridge/**", "editions/platform-core/**", "trust/**", "tools/release/**", "tests/**"],
       "contracts": ["K11"], "journeys": ["J01"], "upstreamRefs": []
     },
     {
       "id": "P09", "wave": "W3", "repo": "flexcms", "file": "phases/P09.md", "dependsOn": ["P07", "P08"],
-      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "extra/manifest.json", "extra/vendors/commerz/**", "core/foundation/**", "core/setup/**", "core/search-meilisearch/**", "products/**", "packages/chat/**", "packages/migrate/**", "editions/**", "scripts/**", "tools/release/**", "docs/extraction-receipts/**", "tests/**"],
+      "writeSet": ["composer.json", "composer.lock", "phpunit.xml", "phpstan.neon", "rector.php", "composer-dependency-analyser.php", "config/**", "bootstrap/**", "extra/manifest.json", "extra/vendors/commerz/**", "core/foundation/**", "core/setup/**", "core/search-meilisearch/**", "core/webhooks/**", "core/custom-fields/**", "core/search/**", "core/tenancy/**", "products/**", "packages/chat/**", "packages/migrate/**", "packages/publication/**", "packages/forms/**", "editions/**", "scripts/**", "tools/release/**", "docs/extraction-receipts/**", "tests/**"],
       "contracts": ["K11"], "journeys": ["J07", "J08"], "upstreamRefs": []
     },
     {
       "id": "P10", "wave": "W4", "repo": "flexcrm", "file": "phases/P10.md", "dependsOn": ["P08", "P09"],
-      "writeSet": ["composer.json", "composer.lock", ".gitignore", "architecture/manifests/private-packages.json", "architecture/manifests/platform-lock.json", "architecture/manifests/platform-trust.json", "architecture/manifests/version-exceptions.json", "tools/composer.json", "tools/composer.lock", "tools/bin/sync-platform", "tools/src/**", "tools/tests/**", "apps/*/composer.json", "apps/*/composer.lock", "apps/*/app/**", "modules/central/**", "frontend/package.json", "frontend/pnpm-lock.yaml"],
+      "writeSet": ["composer.json", "composer.lock", ".gitignore", "architecture/manifests/private-packages.json", "architecture/manifests/platform-lock.json", "architecture/manifests/platform-trust.json", "architecture/manifests/version-exceptions.json", "tools/composer.json", "tools/composer.lock", "tools/bin/sync-platform", "tools/bin/fetch-private", "tools/bin/sync-cells", "tools/bin/gate", "tools/src/**", "tools/tests/**", "apps/*/composer.json", "apps/*/composer.lock", "apps/*/app/**", "modules/central/**", "frontend/package.json", "frontend/pnpm-lock.yaml"],
       "contracts": ["K11", "K12"], "journeys": [], "upstreamRefs": ["UR-01", "UR-02", "UR-03", "UR-04"]
     },
     {
       "id": "P11", "wave": "W4", "repo": "flexcrm", "file": "phases/P11.md", "dependsOn": ["P10"],
-      "writeSet": ["composer.json", "composer.lock", "apps/**", "modules/**", "packages/**", "architecture/**", "contracts/**", "docker/**", "compose*.yaml", "tools/**", "tests/**", "phpunit.xml"],
+      "writeSet": ["composer.json", "composer.lock", ".github/workflows/**", "Makefile", "apps/**", "modules/**", "packages/**", "architecture/**", "contracts/**", "docker/**", "compose*.yaml", "tools/**", "tests/**", "phpunit.xml"],
       "contracts": ["K02", "K05", "K06", "K12"], "journeys": ["J04", "J05", "J06", "J09"], "upstreamRefs": []
     },
     {
@@ -179,7 +179,7 @@
     },
     {
       "id": "P13", "wave": "W5", "repo": "flexcrm", "file": "phases/P13.md", "dependsOn": ["P12"],
-      "writeSet": ["AGENTS.md", "apps/box/**", "modules/box/**", "editions/**", "docker/box/**", "architecture/manifests/**", "architecture/schemas/**", "architecture/generated/ast-facts/**", "contracts/**", "tests/Box/**", "tools/**"],
+      "writeSet": ["AGENTS.md", "composer.json", "composer.lock", "phpunit.xml", "apps/box/**", "modules/box/**", "editions/**", "docker/box/**", "architecture/manifests/**", "architecture/schemas/**", "architecture/generated/ast-facts/**", "contracts/**", "tests/Box/**", "tools/**"],
       "contracts": ["K04", "K12"], "journeys": ["J10"], "upstreamRefs": []
     },
     {
@@ -214,6 +214,8 @@
     "integration_events": "core/outbox",
     "integration_deliveries": "core/outbox",
     "integration_intents": "core/outbox",
+    "effects": "core/outbox",
+    "worker_leases": "core/outbox",
     "sys_api_idempotency": "core/operations",
     "sys_api_budget_buckets": "core/operations",
     "sys_api_budget_reservations": "core/operations",
@@ -275,7 +277,6 @@
     "pub_redirects": "packages/publication",
     "pub_preview_tokens": "packages/publication",
     "seo_meta_revisions": "packages/seo",
-    "seo_redirects_extra": "packages/seo",
     "cht_site_spaces": "packages/chat",
     "frm_forms": "packages/forms",
     "frm_submissions": "packages/forms",

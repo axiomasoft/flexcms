@@ -1,4 +1,4 @@
-# Единый реестр владения таблицами, `SchemaSet` и блокировок (v3.1)
+# Единый реестр владения таблицами, `SchemaSet` и блокировок (v3.2)
 
 > **Инвариант:** ровно **один** владелец схемы и **один** писатель на каждую физическую таблицу (модуль может владеть несколькими префиксами, если они явно перечислены здесь). Межмодульные FK запрещены. Проверяется `TableOwnershipArchTest`, `flexcrm` `data-ownership.json` и `check_target_plan.py`.
 
@@ -35,7 +35,7 @@
 | `rt_apps`, `rt_app_module_bindings` | `core/runtime` | **Новые (`P05`)**, переименованы из `app_apps` |
 | `users`, `customers`, `sessions` | `core/identity` | **Перенесены (`P03`)**; `customers` имеет `scope_type`+`scope_id`, `sessions` переехала из `core/tenancy` |
 | `sys_settings`, `sys_audit_log`, `sys_feature_flags`, `sys_feature_overrides`, `sys_departments`, `sys_department_user`, `sys_pubsub_messages`, `sys_pubsub_cursors`, `sys_lifecycle_plans`, `sys_lifecycle_locks` | `core/foundation` | `sys_settings_scope_ck` обновлён (`global`, `scope_key`, `XChaCha20` `$enc`) |
-| `sys_outbox_events`, `sys_outbox_receipts`, `integration_events`, `integration_deliveries`, `integration_intents` | `core/outbox` | **`P04`**: lease/ordering/`sys_outbox_receipts` (`classic`) и `lease_epoch` (`partitioned-pg`) |
+| `sys_outbox_events`, `sys_outbox_receipts`, `integration_events`, `integration_deliveries`, `integration_intents`, `effects`, `worker_leases` | `core/outbox` | **`P04`**: lease/ordering/`sys_outbox_receipts` (`classic`); 9-статусный `integration_intents` + `effects` + `worker_leases` + `lease_epoch` (`partitioned-pg`) |
 | `sys_api_idempotency`, `sys_api_budget_buckets`, `sys_api_budget_reservations`, `sys_api_bulk_operations` | `core/operations` | IETF draft-09 |
 | `sys_api_webhook_subscriptions`, `sys_api_webhook_deliveries`, `sys_api_webhook_attempts` | `core/webhooks` | Standard Webhooks HMAC-SHA256 |
 | `sys_installations`, `sys_restrictions` | `core/system` | Повышен (`P03`) |
@@ -62,7 +62,7 @@
 | `cms_med_presets`, `cms_med_placements` | `packages/media` | Веб-доставка поверх `core/dam` |
 | `cms_blueprints`, `cms_documents`, `cms_document_variants`, `cms_drafts`, `cms_revisions`, `cms_references` | `packages/content` | + компилируемые `ct_*` |
 | `pub_releases`, `pub_release_heads`, `pub_routes`, `pub_redirects`, `pub_preview_tokens` | `packages/publication` | 1536B NFC, атомарный релиз |
-| `seo_meta_revisions`, `seo_redirects_extra` | `packages/seo` | **Новый встроенный (`P07`)**, привязан к ревизиям/релизам |
+| `seo_meta_revisions` | `packages/seo` | **Новый встроенный (`P07`)**, только для **не-CMS** сущностей; SEO страниц пишется в `cms_document_variants.seo_meta`, редиректы — только в `pub_redirects` |
 | `cht_site_spaces` | `packages/chat` | **Перенесён из `products/chat` (`P09`)**, встроен в `flexcms` |
 | `frm_forms`, `frm_submissions` | `packages/forms` | Встроенный опциональный |
 | `bnd_jobs`, `bnd_cursors` | `packages/bundle` | Чистый `SiteBundle` v2 (`P08`) |
@@ -76,7 +76,7 @@
 | Старая таблица | Замена | Фаза |
 |---|---|---|
 | `corex_scope_*`, `corex_provider_observations`, `corex_search_*`, `corex_transfer_*`, `corex_export_*`, `corex_rate_*`, `corex_reference_*` | `scp_*`, `srch_*`, `xfer_*`, `intl_*` | `P01` |
-| `sys_outbox_messages`, `sys_inbox_messages` | `sys_outbox_events` + `sys_outbox_receipts` / `integration.*` | `P04` |
+| `sys_outbox_messages`, `sys_inbox_messages` | `sys_outbox_events` + `sys_outbox_receipts` / `integration.*` | `P09` *(перенос ~20 потребителей `core/foundation/src/Messaging/*` на `EventPublisherInterface`!)* |
 | `ext_site_grants` | `ext_scope_grants` | `P03` |
 | `mig_jobs`, `mig_cursors` | `bnd_jobs`, `bnd_cursors` | `P08` |
 | `core/tenancy` дубль `users` | `core/identity` `users` + `core/tenancy` `tnt_user_profiles` | `P03` |

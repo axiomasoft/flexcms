@@ -10,7 +10,7 @@
 ## Отрицательные контроли
 | Проверка | Вход | Ожидаемое наблюдение | Дефект |
 |---|---|---|---|
-| Поиск `BitrixImporter` / `WordPressWxrImporter` / `CommerceMl1cImporter` | `grep ... ; test $? -eq 1` | exit 1 (0 совпадений) | Не вынесен / не удалён |
+| Поиск `BitrixImporter` / `WordPressWxrImporter` / `CommerceMl1cImporter` | `! git grep -nE 'BitrixImporter\|WordPressWxrImporter\|CommerceMl1cImporter' -- packages core` | exit 0 (0 совпадений) | Не вынесен / не удалён |
 | Битый SHA-256 секции `SiteBundle` | `SiteBundleImporter` | Отказ | Принят повреждённый бандл |
 
 ## Пороги приёмки
