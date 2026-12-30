@@ -275,10 +275,10 @@ final class MediaSecurityUploadTest extends TestCase
         self::assertFalse($app->bound(ContentScanner::class));
         self::assertSame(
             ClamAvContentScanner::class,
-            $app->make('config')->get('vaulter-drive.scan.scanner'),
+            $app->make('config')->get('vaulter-media.scan.scanner'),
         );
         self::assertSame(
-            ['config' => 'vaulter-drive.scan.scanner'],
+            ['config' => 'vaulter-media.scan.scanner'],
             (new VaulterMediaModule)->providedCapabilities()[ContentScanner::class],
         );
 

@@ -48,6 +48,11 @@ if (array_key_exists('verify', $opts)) {
 $packageMap = $manifest['rewrite']['packages'] ?? [];
 uksort($packageMap, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
 
+/** @var array<string, string> $pluginIdMap */
+$pluginIdMap = $manifest['rewrite']['plugin_ids'] ?? [];
+$sourceRewriteMap = array_merge($packageMap, $pluginIdMap);
+uksort($sourceRewriteMap, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+
 $tmpBase = sys_get_temp_dir().'/flexcms-vendor-sync-'.getmypid().'-'.bin2hex(random_bytes(4));
 mkdir($tmpBase, 0700, true);
 
@@ -87,7 +92,7 @@ try {
             mkdir($pkgDst, 0755, true);
             copyPackageRuntime($pkgSrc, $pkgDst, $license);
             rewriteVendorComposer($pkgDst.'/composer.json', (string) $canonicalName, $packageMap);
-            rewriteVendorSource($pkgDst, $packageMap);
+            rewriteVendorSource($pkgDst, $sourceRewriteMap);
             $digests[(string) $canonicalName] = computeTreeDigest($pkgDst);
         }
         copy($license, $stage.'/LICENSE');
@@ -128,7 +133,7 @@ try {
             mkdir($dst, 0755, true);
             copyPackageRuntime($src, $dst, $commerzLicense);
             rewriteVendorComposer($dst.'/composer.json', (string) $canonicalName, $packageMap);
-            rewriteVendorSource($dst, $packageMap);
+            rewriteVendorSource($dst, $sourceRewriteMap);
             $commerzDigests[(string) $canonicalName] = computeTreeDigest($dst);
         }
         copy($commerzLicense, $commerzStage.'/LICENSE');

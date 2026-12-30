@@ -127,7 +127,7 @@ final readonly class BatchEvaluation
         }
         $rebuild = false;
         foreach ($groups as $g => $group) {
-            $first = $group[array_key_first($group)];
+            $first = array_first($group);
             $attempt = $first['frame']->readAttempt;
 
             if ($attempt === null || $starts[$g] instanceof Throwable || array_intersect_key($group, $conflicted) !== []) {
@@ -353,7 +353,7 @@ final readonly class BatchEvaluation
                     }
                 }
             }
-            $entries[array_key_first($entries)]['frame']->readAttempt?->batch(array_values($scopes));
+            array_first($entries)['frame']->readAttempt?->batch(array_values($scopes));
         } catch (Throwable $error) {
             return $error;
         }
@@ -369,7 +369,7 @@ final readonly class BatchEvaluation
      */
     private function group(array $entries, Closure $enter, Closure $leave, array|Throwable $start): array
     {
-        $first = $entries[array_key_first($entries)];
+        $first = array_first($entries);
         $attempt = $first['frame']->readAttempt;
         $decisions = [];
         $started = is_array($start) ? $start['started'] : [];

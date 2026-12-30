@@ -37,6 +37,13 @@ final class WriteGuardedBuilder extends Builder
     }
 
     /** @param array<mixed> $values
+     * @param array<mixed> $returning */
+    final public function insertReturning(array $values, array $returning = ['*']): never
+    {
+        $this->rejectDirectWrite();
+    }
+
+    /** @param array<mixed> $values
      * @param array<mixed> $returning
      * @param array<mixed>|string|null $uniqueBy */
     final public function insertOrIgnoreReturning(array $values, array $returning = ['*'], mixed $uniqueBy = null): never
@@ -72,6 +79,13 @@ final class WriteGuardedBuilder extends Builder
 
     /** @param array<mixed> $values */
     final public function update(array $values): never
+    {
+        $this->rejectDirectWrite();
+    }
+
+    /** @param array<mixed> $values
+     * @param array<mixed> $returning */
+    final public function updateReturning(array $values, array $returning = ['*']): never
     {
         $this->rejectDirectWrite();
     }

@@ -116,7 +116,7 @@
         },
         "azguard": {
             "url": "https://github.com/axiomasoft/azguard.git",
-            "commit": "785bed48b516af5516cc31b2e8c006d3566c593b",
+            "commit": "f8357d260fd29e36f56be419b4360eeacdc3e75b",
             "version": "2.0.0",
             "license": "MIT",
             "subdir": "packages",
@@ -127,9 +127,9 @@
                 "scopes": "azguard/scopes"
             },
             "digests": {
-                "azguard/audit": "7dab43c0829a225395e601f2cf1a5518c80624b08c6d95b5fbbd6f9d6bc1bd0c",
-                "azguard/core": "f25669cf901ea964734eec180580a8763b3d45fa0db4100f61d0867961395fb2",
-                "azguard/filament": "f56eeeaa4e3d0c37691c6d60b4be7a8dce936c5de042ac0cb702ce6d94e1df7e",
+                "azguard/audit": "efb1c3a0672e0b43b0973d0396712c106e0911acc45569778c0be99e774707de",
+                "azguard/core": "4557e9d3906a58c0fa0e88db622554a38e23f1bf208e96bc53dfe42ef15d843f",
+                "azguard/filament": "7a5fe6f3a1f495c08ce00007b9fd47a0e665c13a2bdc0f4e73aa1b3aab0d7ad7",
                 "azguard/scopes": "931ed1406f6cd0a864ae2f53b0ea6e0eda30f3ad9d59dc579d8a23bb5cf3c8de"
             }
         },
@@ -160,7 +160,7 @@
         },
         "vaulter": {
             "url": "https://github.com/axiomasoft/vaulter.git",
-            "commit": "859d799f2f93d48e60d5299cb97e74920ddfd518",
+            "commit": "5fac0d6345374e6c22193b69c08a2bf67da0eff2",
             "version": "1.0.0",
             "license": "MIT",
             "subdir": "packages",
@@ -170,7 +170,7 @@
             },
             "digests": {
                 "vaulter/core": "900d31d8e34d92ccac3dd0467477bde30a7dd6d853eb2ca9f04fb4e7ce93f8af",
-                "vaulter/media": "77ecb20331207f6a7d2a9526f5c636065a2f1b75047146fa5ae7f7d38d26c1bf"
+                "vaulter/media": "1dd158a34244d40c0e683ce6a73a69c0a89ab0ba526aadbc7af38240c9c5359b"
             }
         },
         "tenant": {

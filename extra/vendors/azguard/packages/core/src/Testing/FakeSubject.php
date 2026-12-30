@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Override;
 use Packman\Attributes\Api;
 use Packman\Attributes\Internal;
 
@@ -24,9 +25,11 @@ final class FakeSubject extends Model implements AuthenticatableContract
 
     public const string TYPE = 'azguard.fake-subject';
 
+    #[Override]
     protected $table = 'azguard_fake_subjects';
 
     /** @var array<string> */
+    #[Override]
     protected $guarded = [];
 
     public static function of(int|string $id = 1): self

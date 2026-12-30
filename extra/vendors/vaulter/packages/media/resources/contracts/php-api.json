@@ -1814,6 +1814,16 @@
                     "return": "int",
                     "doc": []
                 },
+                "scanScanner": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "by_reference": false,
+                    "parameters": [],
+                    "return": "?string",
+                    "doc": []
+                },
                 "storageDriver": {
                     "visibility": "public",
                     "static": false,
@@ -1899,6 +1909,16 @@
                 "orphanGraceHours": {
                     "flags": 1,
                     "type": "int",
+                    "readonly": true,
+                    "visibility": "public",
+                    "static": false,
+                    "default": null,
+                    "doc": [],
+                    "hooks": []
+                },
+                "scanScanner": {
+                    "flags": 1,
+                    "type": "?string",
                     "readonly": true,
                     "visibility": "public",
                     "static": false,

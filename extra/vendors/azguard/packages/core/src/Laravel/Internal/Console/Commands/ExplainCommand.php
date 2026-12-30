@@ -13,6 +13,7 @@ use AzGuard\Kernel\Identity\TenantRef;
 use AzGuard\Laravel\Console\CommandSupport;
 use AzGuard\Laravel\Console\InvalidCommandInput;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 #[Internal]
@@ -21,6 +22,7 @@ final class ExplainCommand extends Command
     use CommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:explain
         {subject : type:id}
         {permission : The permission in any accepted form: posts.view, admin.posts.view or admin:posts.view}
@@ -30,6 +32,7 @@ final class ExplainCommand extends Command
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Explain one AzGuard authorization decision with secrets redacted';
 
     public function handle(Authorizer $authorizer, ModelSubjectResolver $subjects): int

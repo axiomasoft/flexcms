@@ -14,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Panel as FilamentPanel;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Override;
 use Packman\Attributes\Internal;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -28,6 +29,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 final class FilamentGenerateCommand extends Command
 {
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:filament:generate
         {--filament-panel= : The Filament panel; the default one when omitted}
         {--panel= : The panel directory of the AzGuard panel, such as Admin; the guard panel of the plugin when omitted}
@@ -38,6 +40,7 @@ final class FilamentGenerateCommand extends Command
         {--dry-run : Print what would be created and write nothing}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Create the permission enums of the resources, pages and widgets of a Filament panel';
 
     public function handle(): int
@@ -202,7 +205,7 @@ final class FilamentGenerateCommand extends Command
         }
         $panelName = Str::studly($panel);
         $segments = array_map(Str::studly(...), explode('/', $group['group']));
-        $name = Str::singular($segments[array_key_last($segments)]).'Permission';
+        $name = Str::singular(array_last($segments)).'Permission';
         $relative = $panelName.'/'.trim(str_replace('\\', '/', $folder), '/').'/'.implode('/', $segments).'/'.$name;
         $expected = trim($namespace, '\\').'\\'.str_replace('/', '\\', $relative);
         $path = base_path(rtrim(str_replace('\\', '/', $directory), '/').'/'.$relative.'.php');

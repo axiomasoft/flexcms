@@ -296,6 +296,16 @@
                     },
                     "additionalProperties": false
                 },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "scope": {
+                            "type": "string",
+                            "default": "central"
+                        }
+                    },
+                    "additionalProperties": false
+                },
                 "sources": {
                     "type": [
                         "array",

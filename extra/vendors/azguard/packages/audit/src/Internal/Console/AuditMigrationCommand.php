@@ -10,6 +10,7 @@ use AzGuard\Laravel\Console\CommandSupport;
 use AzGuard\Laravel\Console\InvalidCommandInput;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,8 +22,10 @@ final class AuditMigrationCommand extends Command
 {
     use CommandSupport;
 
+    #[Override]
     protected $signature = 'azguard:audit:migration {storage : Configured non-default storage}';
 
+    #[Override]
     protected $description = 'Generate the audit journal migration for a configured AzGuard storage';
 
     public function handle(AzGuard $azguard, Filesystem $files): int

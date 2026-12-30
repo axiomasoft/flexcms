@@ -15,6 +15,7 @@ use Packman\Attributes\Internal;
 use Packman\Config\Data\SecretRef;
 use Packman\Config\Exceptions\InvalidConfiguration;
 use Packman\Config\Laravel\ConfigurationValidator;
+use Packman\Schema\Enums\SchemaScope;
 use ReflectionMethod;
 
 /**
@@ -56,6 +57,9 @@ final readonly class OptionsCompiler
 
     /** @var list<string> */
     private const array IDS_KEYS = ['host_keys'];
+
+    /** @var list<string> */
+    private const array SCHEMA_KEYS = ['scope'];
 
     /** @var list<string> */
     private const array STORAGE_KEYS = ['connection', 'connection_resolver', 'transaction_initializer', 'table_prefix', 'host_keys'];
@@ -104,7 +108,7 @@ final readonly class OptionsCompiler
             ? Container::getInstance()->make(ConfigSections::class)
             : null;
         $owned = $sections instanceof ConfigSections ? $sections->peekOwned() : [];
-        $allowedRoots = [...AzGuardOptions::ROOT_KEYS, ...self::OPTIONAL_SECTIONS, ...array_keys($owned)];
+        $allowedRoots = [...AzGuardOptions::ROOT_KEYS, 'schema', ...self::OPTIONAL_SECTIONS, ...array_keys($owned)];
 
         $compiler->assertKnownKeys('', $config, $allowedRoots);
 
@@ -150,14 +154,15 @@ final readonly class OptionsCompiler
             ? Container::getInstance()->make(ConfigSections::class)
             : new ConfigSections;
         $owned = $sections->owned();
-        $claimed = array_intersect(array_keys($owned), AzGuardOptions::ROOT_KEYS);
+        $coreRoots = [...AzGuardOptions::ROOT_KEYS, 'schema'];
+        $claimed = array_intersect(array_keys($owned), $coreRoots);
 
         if ($claimed !== []) {
             throw new InvalidConfigurationException('The section azguard.'.implode(', azguard.', $claimed).' belongs to core and cannot have another owner.');
         }
 
         $raw = self::section('', $config->get('azguard', []));
-        $compiler->assertKnownKeys('', $raw, [...AzGuardOptions::ROOT_KEYS, ...self::OPTIONAL_SECTIONS, ...array_keys($owned)]);
+        $compiler->assertKnownKeys('', $raw, [...$coreRoots, ...self::OPTIONAL_SECTIONS, ...array_keys($owned)]);
 
         foreach (self::OPTIONAL_SECTIONS as $optionalRoot) {
             if (array_key_exists($optionalRoot, $raw) && ! array_key_exists($optionalRoot, $owned)) {
@@ -201,6 +206,7 @@ final readonly class OptionsCompiler
         $groups = [
             'cache' => self::CACHE_KEYS,
             'ids' => self::IDS_KEYS,
+            'schema' => self::SCHEMA_KEYS,
             'catalog' => self::CATALOG_KEYS,
             'discovery' => self::DISCOVERY_KEYS,
             'gate' => self::GATE_KEYS,
@@ -243,6 +249,8 @@ final readonly class OptionsCompiler
         $catalog = $this->checkSection('catalog', self::rawKey($raw, 'catalog'), self::CATALOG_KEYS);
         $ids = $this->checkSection('ids', self::rawKey($raw, 'ids'), self::IDS_KEYS);
         $hostKeys = self::hostKeysFrom(self::rawKey($ids, 'host_keys', 'string'));
+        $schema = $this->checkSection('schema', self::rawKey($raw, 'schema'), self::SCHEMA_KEYS);
+        $schemaScope = self::schemaScopeFrom(self::rawKey($schema, 'scope', SchemaScope::Central->value));
         $defaults = self::section('defaults', self::rawKey($raw, 'defaults'));
         $gate = $this->checkSection('gate', self::rawKey($raw, 'gate'), self::GATE_KEYS);
         $schedule = $this->checkSection('schedule', self::rawKey($raw, 'schedule'), self::SCHEDULE_KEYS);
@@ -291,6 +299,7 @@ final readonly class OptionsCompiler
             maxMemoEntries: $memoLimit,
             maxStateEntries: $stateLimit,
             cacheSaltProvider: $cacheSaltProvider,
+            schemaScope: $schemaScope,
         );
     }
 
@@ -695,6 +704,15 @@ final readonly class OptionsCompiler
         return is_array($section)
             ? $section
             : throw new InvalidConfigurationException(rtrim('azguard.'.$name, '.').' must be an array, got '.get_debug_type($section).'.');
+    }
+
+    private static function schemaScopeFrom(mixed $value): SchemaScope
+    {
+        return match ($value) {
+            SchemaScope::Central->value => SchemaScope::Central,
+            SchemaScope::Tenant->value => SchemaScope::Tenant,
+            default => throw self::invalidValue('schema.scope', $value, 'central or tenant'),
+        };
     }
 
     private static function invalidValue(string $key, mixed $value, string $expected): InvalidConfigurationException

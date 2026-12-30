@@ -50,7 +50,7 @@ final readonly class RuntimeInvoker
             $type = $param['type'];
             $slot = array_key_exists($name, $inputs) ? $name : null;
 
-            if ($policyInputs && $hasUser && ($slot === null || $slot === 'user' || $slot === 'resource')) {
+            if ($policyInputs && $hasUser && (in_array($slot, [null, 'user', 'resource'], true))) {
                 if ($position === 0) {
                     $slot = 'user';
                 } elseif ($before && $position === 1) {

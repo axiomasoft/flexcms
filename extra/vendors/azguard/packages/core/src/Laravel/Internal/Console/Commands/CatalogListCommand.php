@@ -7,6 +7,7 @@ namespace AzGuard\Laravel\Internal\Console\Commands;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use AzGuard\Schema\PermissionSchema;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -19,12 +20,14 @@ final class CatalogListCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:catalog:list
         {--panel= : The panel; otherwise the panel resolver decides}
         {--tenant= : type:id, required for a panel with tenants}
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'List the permissions of an AzGuard panel';
 
     public function handle(): int

@@ -181,6 +181,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Schema
+    |--------------------------------------------------------------------------
+    |
+    | Packman migration scope for AzGuard storage tables (`central` by default).
+    | Set to `tenant` when grants are provisioned per tenant schema or database
+    | rather than on the central database connection.
+    |
+    */
+
+    'schema' => [
+        'scope' => 'central',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Named sources
     |--------------------------------------------------------------------------
     |

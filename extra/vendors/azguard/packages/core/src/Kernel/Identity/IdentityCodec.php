@@ -58,8 +58,7 @@ final readonly class IdentityCodec
      */
     public static function assertSourceLabel(string $label): void
     {
-        if ($label === self::DEFAULT_ORIGIN || $label === 'database' || $label === 'folder'
-            || $label === 'automatic' || $label === 'granted_to_all' || $label === 'generated') {
+        if (in_array($label, [self::DEFAULT_ORIGIN, 'database', 'folder', 'automatic', 'granted_to_all', 'generated'], true)) {
             return;
         }
 

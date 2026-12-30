@@ -9,6 +9,7 @@ use AzGuard\Schema\RoleSchema;
 use AzGuard\Sources\Database\DatabaseSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -21,12 +22,14 @@ final class RolesListCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:roles:list
         {--panel= : The panel; otherwise the panel resolver decides}
         {--tenant= : type:id, required for a panel with tenants}
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'List the code roles of an AzGuard panel and how many subjects hold them';
 
     public function handle(): int

@@ -13,6 +13,7 @@ use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Livewire\Attributes\Locked;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -26,6 +27,7 @@ use Packman\Attributes\Internal;
 #[Internal('Filament read-only detail page for a role.')]
 final class ViewRole extends Page
 {
+    #[Override]
     protected static string $resource = RoleResource::class;
 
     #[Locked]

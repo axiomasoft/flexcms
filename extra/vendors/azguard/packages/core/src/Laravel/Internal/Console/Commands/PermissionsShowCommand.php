@@ -7,6 +7,7 @@ namespace AzGuard\Laravel\Internal\Console\Commands;
 use AzGuard\Laravel\Internal\Console\GrantCommandSupport;
 use DateTimeZone;
 use Illuminate\Console\Command;
+use Override;
 use Packman\Attributes\Internal;
 
 /**
@@ -19,6 +20,7 @@ final class PermissionsShowCommand extends Command
     use GrantCommandSupport;
 
     /** @var string */
+    #[Override]
     protected $signature = 'azguard:permissions:show
         {subject : type:id, or the id when there is one subject model}
         {--panel= : The panel; otherwise the panel resolver decides}
@@ -27,6 +29,7 @@ final class PermissionsShowCommand extends Command
         {--json : Print JSON}';
 
     /** @var string */
+    #[Override]
     protected $description = 'Show the roles and permissions an AzGuard subject holds';
 
     public function handle(): int
