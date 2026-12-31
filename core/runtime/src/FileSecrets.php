@@ -84,7 +84,7 @@ final class FileSecrets
         /** @var array<string, string> $keys */
         $keys = [];
         foreach ($decoded['keys'] as $kid => $encoded) {
-            if (! is_string($kid) || preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! is_string($encoded)) {
+            if (! is_string($kid) || preg_match('/\A[a-zA-Z0-9._:-]{1,64}\z/', $kid) !== 1 || ! is_string($encoded)) {
                 continue;
             }
             $bytes = base64_decode($encoded, true);
@@ -109,7 +109,7 @@ final class FileSecrets
     {
         $ring = $this->keyring($file);
         $kid ??= $ring->active;
-        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1) {
+        if (preg_match('/\A[a-zA-Z0-9._:-]{1,64}\z/', $kid) !== 1) {
             throw new RuntimeException('Invalid secret key ID.');
         }
         $key = $ring->key($kid, $minimumBytes, $maximumBytes);

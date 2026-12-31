@@ -14,6 +14,10 @@ use LogicException;
 
 final class CurlWireTransport implements WireTransportInterface
 {
+    public const int DEFAULT_MAX_RESPONSE_BYTES = 4_194_304;
+
+    public const int MAX_RESPONSE_HEADER_BYTES = 32_768;
+
     private CurlShareHandle|CurlSharePersistentHandle|null $share = null;
 
     /**
@@ -50,6 +54,11 @@ final class CurlWireTransport implements WireTransportInterface
             throw WireTransportException::timeout();
         }
 
+        $effectiveMaxBytes = $this->maxResponseBytes ?? self::DEFAULT_MAX_RESPONSE_BYTES;
+        if ($effectiveMaxBytes < 1) {
+            throw new LogicException('Expected a positive Wire response limit.');
+        }
+
         $open = $this->openHandle ?? static fn (string $url): CurlHandle|false => ('curl_'.'init')($url);
         $curl = $open($origin.$request->path);
         if ($curl === false) {
@@ -64,9 +73,15 @@ final class CurlWireTransport implements WireTransportInterface
         }
 
         $responseHeaders = [];
+        $responseHeaderBytes = 0;
+        $headerOverflow = false;
+        $bufferedBody = '';
+        $bodyOverflow = false;
+        $useStreamingWrite = $this->execute === null;
+
         $options = [
             CURLOPT_HTTPHEADER => $requestHeaders,
-            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_RETURNTRANSFER => ! $useStreamingWrite,
             CURLOPT_SHARE => $this->share ??= self::initShare(),
             CURLOPT_PROTOCOLS_STR => 'HTTP,HTTPS',
             CURLOPT_PROXY => '',
@@ -77,7 +92,14 @@ final class CurlWireTransport implements WireTransportInterface
             CURLOPT_NOSIGNAL => true,
             CURLOPT_CONNECTTIMEOUT_MS => max(1, min(WireDeadlineBudget::CONNECT_TIMEOUT_MS, $timeoutMs)),
             CURLOPT_TIMEOUT_MS => max(1, $timeoutMs),
-            CURLOPT_HEADERFUNCTION => static function (CurlHandle $handle, string $line) use (&$responseHeaders): int {
+            CURLOPT_MAXFILESIZE => $effectiveMaxBytes,
+            CURLOPT_HEADERFUNCTION => static function (CurlHandle $handle, string $line) use (&$responseHeaders, &$responseHeaderBytes, &$headerOverflow): int {
+                $responseHeaderBytes += strlen($line);
+                if ($responseHeaderBytes > self::MAX_RESPONSE_HEADER_BYTES) {
+                    $headerOverflow = true;
+
+                    return 0;
+                }
                 if (str_starts_with($line, 'HTTP/')) {
                     $responseHeaders = [];
                 } elseif (str_contains($line, ':')) {
@@ -89,14 +111,21 @@ final class CurlWireTransport implements WireTransportInterface
             },
         ];
 
+        if ($useStreamingWrite) {
+            $options[CURLOPT_WRITEFUNCTION] = static function (CurlHandle $handle, string $chunk) use (&$bufferedBody, &$bodyOverflow, $effectiveMaxBytes): int {
+                if (strlen($bufferedBody) + strlen($chunk) > $effectiveMaxBytes) {
+                    $bodyOverflow = true;
+
+                    return 0;
+                }
+                $bufferedBody .= $chunk;
+
+                return strlen($chunk);
+            };
+        }
+
         if ($this->caFile !== null) {
             $options[CURLOPT_CAINFO] = $this->caFile;
-        }
-        if ($this->maxResponseBytes !== null) {
-            if ($this->maxResponseBytes < 1) {
-                throw new LogicException('Expected a positive Wire response limit.');
-            }
-            $options[CURLOPT_MAXFILESIZE] = $this->maxResponseBytes;
         }
 
         if ($method === 'GET') {
@@ -115,13 +144,27 @@ final class CurlWireTransport implements WireTransportInterface
         }
 
         $exec = $this->execute ?? static fn (CurlHandle $handle): string|bool => ('curl_'.'exec')($handle);
-        $body = $exec($curl);
-        if (! is_string($body)) {
-            throw curl_errno($curl) === CURLE_OPERATION_TIMEDOUT
-                ? WireTransportException::timeout() : WireTransportException::unavailable();
+        $result = $exec($curl);
+
+        if ($bodyOverflow || $headerOverflow) {
+            throw WireTransportException::unavailable();
         }
 
-        if ($this->maxResponseBytes !== null && strlen($body) > $this->maxResponseBytes) {
+        if ($useStreamingWrite) {
+            if ($result === false) {
+                throw curl_errno($curl) === CURLE_OPERATION_TIMEDOUT
+                    ? WireTransportException::timeout() : WireTransportException::unavailable();
+            }
+            $body = $bufferedBody;
+        } else {
+            if (! is_string($result)) {
+                throw curl_errno($curl) === CURLE_OPERATION_TIMEDOUT
+                    ? WireTransportException::timeout() : WireTransportException::unavailable();
+            }
+            $body = $result;
+        }
+
+        if (strlen($body) > $effectiveMaxBytes) {
             throw WireTransportException::unavailable();
         }
 

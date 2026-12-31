@@ -64,15 +64,13 @@ final readonly class WebhookFanout
             }
 
             $rows = $this->connection->table('sys_api_webhook_subscriptions')
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('status', 'active')
                 ->where('topic', $message->name)
                 ->where('topic_version', $message->contractVersion)
                 ->orderBy('id')
+                ->limit(100)
                 ->get();
-
-            if ($rows->count() > 100) {
-                throw new RuntimeException('Webhook fan-out exceeds 100 matching subscriptions.');
-            }
 
             $projected = $projector->project($message, $topic);
             $encoded = $this->codec->encodeExternal(message: $message, data: $projected);

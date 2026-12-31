@@ -23,7 +23,7 @@ final readonly class MountedWireKeys implements KeyRingInterface
     public function verificationKey(string $issuerCell, string $kid): ?WireKey
     {
         $ring = $this->files->keyring($issuerCell.'.json');
-        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! array_key_exists($kid, $ring->keys)) {
+        if (preg_match('/\A'.WireKey::ID.'\z/', $kid) !== 1 || ! array_key_exists($kid, $ring->keys)) {
             return null;
         }
         $key = $ring->key($kid, 32);

@@ -50,7 +50,9 @@ final readonly class WebhookManagement
     {
         $this->assertScope($scope);
 
-        $rows = $this->connection->table('sys_api_webhook_subscriptions')->where('major', 'v2')->oldest()
+        $rows = $this->connection->table('sys_api_webhook_subscriptions')
+            ->where(WebhookDeliveryScope::logical($scope))
+            ->where('major', 'v2')->oldest()
             ->orderBy('id')
             ->get()
             ->map(fn (object $row): array => $this->subscriptionRow($row))

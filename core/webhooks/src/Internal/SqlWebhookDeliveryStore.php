@@ -158,6 +158,7 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             }
 
             $subscription = $this->connection->table('sys_api_webhook_subscriptions')
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $delivery->subscriptionId)
                 ->first();
 
@@ -191,6 +192,7 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             $this->assertScope($scope);
             $now = $this->clock->now();
             $subscription = $this->connection->table('sys_api_webhook_subscriptions')
+                ->where(WebhookDeliveryScope::logical($scope))
                 ->where('id', $delivery->subscriptionId)->where('status', 'active')
                 ->where('revision', $delivery->subscriptionRevision)->lockForUpdate()->first();
 
@@ -203,7 +205,9 @@ final readonly class SqlWebhookDeliveryStore implements WebhookDeliveryStore
             return $this->scoped($scope)->where('id', $delivery->id)
                 ->where('status', 'claimed')->where('claim_token', $delivery->claimToken)
                 ->where('lease_until', '>', $now)->update([
-                    'status' => 'sending', 'provider_ticket' => $ticket,
+                    'status' => 'sending',
+                    'provider_ticket' => $ticket,
+                    'lease_until' => $now->add(new DateInterval("PT{$this->leaseSeconds}S")),
                 ]) === 1;
         });
     }

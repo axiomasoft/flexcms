@@ -132,7 +132,7 @@ final class WebhookBindingsRegistrar implements PackageRegistrar
             return;
         }
 
-        $app->singleton(WebhookSigner::class, static fn (Application $app): HmacWebhookSigner => self::signer($app));
+        $app->scoped(WebhookSigner::class, static fn (Application $app): HmacWebhookSigner => self::signer($app));
         $app->singleton(WebhookHttpTransport::class, static fn (): CurlWebhookTransport => self::transport());
     }
 

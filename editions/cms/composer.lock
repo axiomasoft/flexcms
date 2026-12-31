@@ -2714,9 +2714,9 @@
             "description": "CoreX application foundation \u2014 tenant context, settings, audit and messaging on Packman modules and schema.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/6841e5645d5ed3b9669f99a1acbb6d269228f9e19ba8ba3d9de1a071a39d66a5.zip",
+                "url": "file:///dist/ef76277f813b596518e16055317fe844053a02b33cfa70cca2abd83136de6f7d.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "d41a357256b1c351a8b03a1226280bb503d3fd6c"
+                "shasum": "e5a10b677017a420413989cfd3485debb273d01a"
             },
             "extra": {
                 "laravel": {
@@ -2840,9 +2840,9 @@
             "description": "Product-neutral platform kernel providing scope descriptors, single-RTT tenant SQL transactions, migration and local port guards, declarative state machines, event/port contracts, ltree codec, and zero-float money arithmetic.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/f45ab65fd1f27bd1c0cc8b109557427e0c90cbf3e147e387f4a14cc2357db7fe.zip",
+                "url": "file:///dist/4713f0d0c4a8e594fcd8a32d0bad8dde7711a29ec41044382cf8f0e649559cea.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "dffb35edfc36f758e26a9033e8e7bd2efc923245"
+                "shasum": "e940aa3afcf31777a77b4e909605d261b10c4605"
             },
             "extra": {
                 "flexcms": {
@@ -2972,9 +2972,9 @@
             "description": "Product-neutral dual-mode transactional outbox (classic sys_outbox_events/receipts and partitioned PG with Dirty-Set coordinator, fenced consumer, and 3-phase remote custody intent worker).",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/a8d7ba5402ea52a40a245f2015d15b9ff8b7e8a5ae6db6fa8882e7a46a4227fb.zip",
+                "url": "file:///dist/c83c8ae7cd078ba209381c9d9a3062cea650da438a2108ac722f466793caa6e1.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "390aa6fa2cf353146bdd551250325884c3a128c4"
+                "shasum": "b33b18dd7166d402cf50c057364d24ad70e69286"
             },
             "extra": {
                 "flexcms": {
@@ -3230,9 +3230,9 @@
             "description": "Signed cross-cell RPC, canonical JSON and PostgreSQL command idempotency.",
             "dist": {
                 "type": "zip",
-                "url": "file:///dist/343da232b35f6bc9954884c739001697ddb5572966bca7e90336b0d5376d7faa.zip",
+                "url": "file:///dist/b90346753f73340774ba80ce23a063392cba165f5decb88ba09c638cb46d978a.zip",
                 "reference": "0ac5480455037830cb26c59d38b3bd1bc2530f08",
-                "shasum": "66a34692ea95998c62d449ac77f719ade94f16de"
+                "shasum": "0648b2464c670ae44118754bf8758025ebf38f47"
             },
             "extra": {
                 "flexcms": {

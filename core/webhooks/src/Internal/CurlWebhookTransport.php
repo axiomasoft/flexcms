@@ -114,11 +114,16 @@ final class CurlWebhookTransport implements WebhookHttpTransport
                 return $this->failure(errorCode: WebhookFailureReason::AddressNotAllowed, startedAt: $startedAt, status: $status);
             }
 
-            if ($bodyOverflow) {
-                return $this->failure(errorCode: WebhookFailureReason::PayloadTooLarge, startedAt: $startedAt, status: $status);
-            }
+            if ($bodyOverflow || $headerOverflow) {
+                if ($status >= 200 && $status < 300) {
+                    return new WebhookHttpResult(
+                        status: $status,
+                        retryAfter: $retryAfter,
+                        errorCode: null,
+                        durationMs: $this->durationMs($startedAt),
+                    );
+                }
 
-            if ($headerOverflow) {
                 return $this->failure(errorCode: WebhookFailureReason::PayloadTooLarge, startedAt: $startedAt, status: $status);
             }
 

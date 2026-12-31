@@ -53,7 +53,7 @@ final readonly class WebhookDelivery
             throw new InvalidArgumentException('Webhook delivery status is not declared.');
         }
 
-        $expiredBody = $body === '' && in_array($status, ['succeeded', 'dead'], true);
+        $expiredBody = $body === '' && in_array($status, ['succeeded', 'dead', 'quarantined', 'unknown'], true);
 
         if (! $expiredBody && ! hash_equals(hash('sha256', $body), $bodyHash)) {
             throw new InvalidArgumentException('Webhook delivery body hash does not match the body.');

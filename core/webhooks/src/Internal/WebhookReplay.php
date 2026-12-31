@@ -213,6 +213,7 @@ final readonly class WebhookReplay
         }
 
         $subscription = $this->connection->table('sys_api_webhook_subscriptions')
+            ->where(WebhookDeliveryScope::logical($scope))
             ->where('id', TypedValue::text(TypedValue::field(row: $row, name: 'subscription_id'), strictString: true))
             ->first();
 

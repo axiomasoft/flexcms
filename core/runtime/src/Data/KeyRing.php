@@ -17,7 +17,7 @@ final readonly class KeyRing
 
     public function key(string $kid, int $minimumBytes, ?int $maximumBytes = null): ?string
     {
-        if (preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $kid) !== 1 || ! array_key_exists($kid, $this->keys)) {
+        if (preg_match('/\A[a-zA-Z0-9._:-]{1,64}\z/', $kid) !== 1 || ! array_key_exists($kid, $this->keys)) {
             return null;
         }
 
